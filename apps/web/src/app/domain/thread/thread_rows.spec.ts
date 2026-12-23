@@ -47,6 +47,18 @@ describe('threadRows', () => {
     ])
   })
 
+  it('test_the_name_of_a_doubtful_place_brings_no_history_of_that_land', () => {
+    const american: HistoryEvent = { ...event, year: 1325, region: 'americas' }
+    const told = (doubtful: boolean) => {
+      const birthPlace = { name: 'Zandrobar, Quarzel, Brazil', doubtful }
+      const persons = [person(1350), person(1300)].map((each) => ({ ...each, birthPlace }))
+      return threadRows({ ...line([1350, 1300]), persons }, [american], 'en')[1].event?.title
+    }
+
+    expect(told(false)).toBe('Something')
+    expect(told(true)).toBeUndefined()
+  })
+
   it('test_the_thread_begins_at_the_viewer_and_ends_at_the_oldest', () => {
     const rows = threadRows(line([20, -10, -40]), [], 'en')
 
