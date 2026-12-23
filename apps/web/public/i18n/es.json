@@ -751,8 +751,8 @@
     "loadingWorld": "Abriendo el mapa…",
     "worldFailed": "No pudimos traer el mapa. La lista de países y la tabla sí están completas.",
     "born": {
-      "one": "Sabemos en qué país nació {{count}} de tus antepasados: {{countries}} en total.",
-      "other": "Sabemos en qué país nacieron {{count}} de tus antepasados: {{countries}} en total."
+      "one": "Sabemos en qué país nació {{count}} de tus antepasados: {{countries}}.",
+      "other": "Sabemos en qué país nacieron {{count}} de tus antepasados: {{countries}}."
     },
     "bornThen": {
       "one": "En el siglo {{century}} nació {{count}} de tus antepasados, en {{countries}}.",
@@ -769,8 +769,8 @@
       "moves": "De dónde a dónde"
     },
     "drawing": "Mapa del mundo con los países donde nacieron tus antepasados. La lista y la tabla de esta página dicen lo mismo.",
-    "keys": "Mapa. Flechas: moverlo. Más y menos: acercar y alejar. Cero: volver a los países de tus antepasados. Para elegir un país, usa la lista de abajo.",
-    "fit": "Ver los países de tus antepasados",
+    "keys": "Mapa. Flechas: moverlo. Más y menos: acercar y alejar. Cero: ajustarlo a tus antepasados. Para elegir un país, usa la lista de abajo.",
+    "fit": "Ajustar el mapa a tus antepasados",
     "whole": "Ver todo el mundo",
     "legend": "Qué significa cada color",
     "class": "{{from}} a {{to}}",
@@ -820,7 +820,7 @@
     "nobodyThen": "Nadie que sepamos en el siglo {{century}}.",
     "part": "Personas {{from}} a {{to}} que nacieron en {{country}}",
     "ranking": "Los países",
-    "more": "Ver los {{count}} países",
+    "more": "Ver la lista completa",
     "fewer": "Ver solo los primeros",
     "column": {
       "country": "País y años",
@@ -852,7 +852,31 @@
     },
     "today": "Usamos los países de hoy, aunque entonces tuvieran otro nombre u otras fronteras.",
     "emptyTitle": "Todavía no hay lugares",
-    "emptyText": "Nadie ha anotado dónde nacieron tus antepasados. Si lo sabes, cuéntaselo a quien cuida el árbol para que lo agregue."
+    "emptyText": "Nadie ha anotado dónde nacieron tus antepasados. Si lo sabes, cuéntaselo a quien cuida el árbol para que lo agregue.",
+    "andGuesses": {
+      "one": "{{countries}}, y {{count}} más que es aproximado",
+      "other": "{{countries}}, y {{count}} más que son aproximados"
+    },
+    "guessedCountries": {
+      "one": "{{count}} país aproximado",
+      "other": "{{count}} países aproximados"
+    },
+    "birthCount": {
+      "one": "{{count}} nacimiento",
+      "other": "{{count}} nacimientos"
+    },
+    "outside": {
+      "one": "Fuera de esta vista: {{count}} país más, con {{births}}.",
+      "other": "Fuera de esta vista: {{count}} países más, con {{births}}."
+    },
+    "outsideOwnAnd": {
+      "one": "Fuera de esta vista: {{country}}, donde naciste tú, y {{count}} país más, con {{births}}.",
+      "other": "Fuera de esta vista: {{country}}, donde naciste tú, y {{count}} países más, con {{births}}."
+    },
+    "outsideOwn": "Fuera de esta vista: {{country}}, donde naciste tú, con {{births}}.",
+    "outsideOwnOnly": "Fuera de esta vista: {{country}}, donde naciste tú.",
+    "seeWorld": "Ver el mundo",
+    "allInView": "Todos los países con nacimientos están a la vista."
   },
   "kit": {
     "title": "Componentes",

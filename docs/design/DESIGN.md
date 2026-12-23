@@ -376,8 +376,9 @@ The world on paper, from edge to edge: hairline meridians, land in `surface-1`, 
 
 - Four classes of the ramp, steps 1, 3, 4 and 6. A country that is only a guess is hatched in `ink-2` with a dashed border.
 - A country under 24px has a dot of 11px with an ink ring and a halo. The larger count stays on top.
-- Moves are curves in accent, 1.5, 3 or 5px wide, with an arrowhead and a halo. There and back bend to different sides. Twelve at most.
+- Moves are curves in `ink-1`, 1.5, 3 or 5px wide, with an arrowhead. A 2px casing of `surface-0` keeps them apart from the darkest class in both themes. There and back bend to different sides. Twelve at most.
 - Selected: a 2.5px accent outline with a halo, or a ringed dot.
+- The first view has nine in ten births. A giant that is not the first country counts by the place of its name, not by its whole shape. A sentence under the map (`rt-world-map-caption`) counts the countries outside it and leads to the whole world; it keeps room for two lines, so the slider below never leaves the finger. A century never moves the map.
 - Lines and dots keep their width at any scale. 48px buttons in the corners: whole world, back to the first view, out and in. One finger scrolls the page until it is enlarged.
 - `rt-world-map-legend` says every class and width in words.
 

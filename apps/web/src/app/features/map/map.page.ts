@@ -17,9 +17,11 @@ import { TranslocoPipe } from '@jsverse/transloco'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { lastValue } from '../../core/last_value'
 import { TreeStore } from '../../core/tree/tree.store'
+import type { OriginsPeriod } from '../../core/tree/tree_view_models'
 import { whenFree } from '../../core/when_free'
 import { centuryText } from '../../domain/century'
-import { bornInAll } from '../../domain/origins/origin_counts'
+import { nineInTenBirths } from '../../domain/origins/first_view'
+import { bornInAll, isGuess } from '../../domain/origins/origin_counts'
 import {
   originsQuery,
   readOriginsAddress,
@@ -126,9 +128,17 @@ const ADDRESS_DELAY_MS = 300
               <app-origins-drawing
                 [period]="period()!"
                 [frame]="frame()"
+                [subject]="subject()"
+                [viewerCountry]="summary.viewerCountry"
                 [layer]="choice().layer"
                 [selected]="selected()"
                 (choose)="select($event)"
+              />
+              <app-century-chooser
+                [summary]="summary"
+                [century]="chosenCentury()"
+                (centuryChange)="moveTo($event)"
+                (playingChange)="isPlaying.set($event)"
               />
               @if (choice().layer === 'moves' && hiddenMoves()) {
                 <rt-stack direction="row">
@@ -142,12 +152,6 @@ const ADDRESS_DELAY_MS = 300
                   </button>
                 </rt-stack>
               }
-              <app-century-chooser
-                [summary]="summary"
-                [century]="chosenCentury()"
-                (centuryChange)="moveTo($event)"
-                (playingChange)="isPlaying.set($event)"
-              />
               @if (selected(); as code) {
                 <rt-fan-dock>
                   <rt-fan-panel
@@ -268,13 +272,23 @@ export default class MapPage {
   private readonly known = computed(
     () => this.summary()?.whole.countries.map(({ countryCode }) => countryCode) ?? []
   )
-  /** The first view: every country with ancestors or, for the moves, those the lines join. */
+  /**
+   * What the frame button shows of the chosen century: where nine in ten were born or,
+   * for the moves, the countries that the lines join.
+   */
   protected readonly frame = computed(() => {
-    const moves = this.summary()?.whole.moves.slice(0, DRAWN_MOVES) ?? []
+    const [summary, period] = [this.summary(), this.period()]
+    if (!summary || !period) return []
+    const { countries, moves } = period.countries.length > 0 ? period : summary.whole
     return this.choice().layer === 'births' || moves.length === 0
-      ? this.known()
-      : moves.flatMap(({ from, to }) => [from, to])
+      ? nineInTenBirths(countries)
+      : moves.slice(0, DRAWN_MOVES).flatMap(({ from, to }) => [from, to])
   })
+  private readonly layerShown = computed(() => this.choice().layer)
+  protected readonly subject = computed(() => ({
+    summary: this.summary(),
+    layer: this.layerShown(),
+  }))
   /** One with ancestors in some century: it stays selected where it has none. */
   protected readonly selected = computed(() => {
     const { country } = this.choice()
@@ -317,13 +331,24 @@ export default class MapPage {
     const period = this.period()
     if (!period) return ''
     const count = bornInAll(period.countries)
-    const countries = this.countryTexts.counted('map.countries', period.countries.length)
+    const countries = this.countriesText(period.countries)
     if (period.century === null) return this.countryTexts.counted('map.born', count, { countries })
     const century = centuryText(period.century, this.texts.language())
     return count === 0
       ? this.texts.key('map.nobody', { century })
       : this.countryTexts.counted('map.bornThen', count, { countries, century })
   })
+
+  /** Certain ones, as the cover counts them, and those that are only a guess apart. */
+  private countriesText(countries: OriginsPeriod['countries']): string {
+    const guesses = countries.filter(isGuess).length
+    const certain = countries.length - guesses
+    if (certain === 0) return this.countryTexts.counted('map.guessedCountries', guesses)
+    const text = this.countryTexts.counted('map.countries', certain)
+    return guesses === 0
+      ? text
+      : this.countryTexts.counted('map.andGuesses', guesses, { countries: text })
+  }
 
   protected readonly largestMove = computed(() => {
     const move = this.period()?.moves.at(0)
@@ -358,7 +383,7 @@ export default class MapPage {
   protected readonly notes = computed(() => {
     const [period, summary] = [this.period(), this.summary()]
     if (!period || !summary) return []
-    const guesses = period.countries.filter(({ certain }) => certain === 0).length
+    const guesses = period.countries.filter(isGuess).length
     const doubtful = period.countries.reduce((sum, { approximate }) => sum + approximate, 0)
     const counted = (key: string, count: number) =>
       count === 0 ? [] : [this.countryTexts.counted(key, count)]

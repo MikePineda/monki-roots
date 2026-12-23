@@ -31,6 +31,8 @@ export const PAIRS = [
   ['ink-1', ['century-1', 'century-2'], 4.5],
   ['on-ramp-3', ['century-3'], 4.5],
   ['surface-1', ['century-4', 'century-5', 'century-6', 'ink-1', 'ink-2'], 4.5],
+  // The casing of the lines of rt-world-map, where ink alone is lost on the shades.
+  ['surface-0', ['century-3', 'century-4', 'century-6'], 3],
   ['hairline-strong', SURFACES, 3],
   ['focus', TEXT_GROUNDS, 3],
   ['accent-fill', MARK_GROUNDS, 3],

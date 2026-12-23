@@ -133,6 +133,33 @@ test.describe('J08 the origins map', () => {
     await expect.poll(scale).toBe(first)
   })
 
+  test('test_the_slider_stays_under_the_finger_and_the_map_where_it_was', async ({ page }) => {
+    await openMap(page)
+    for (let time = 0; time < 3; time++) await page.getByTestId('map.zoomIn').click()
+    const caption = page.getByTestId('map.outside').locator('p')
+    // From the map to the slider: the sentence between them must not change it.
+    const layout = async () => {
+      const [stage, control] = [
+        await page.locator(STAGE).boundingBox(),
+        await slider(page).boundingBox(),
+      ]
+      const view = await page.locator('[data-scale]').getAttribute('transform')
+      return { distance: Math.round(control!.y - stage!.y), view }
+    }
+    const first = await layout()
+    const sentences = new Set<string>()
+    for (let at = Number(await slider(page).getAttribute('max')); at >= 0; at--) {
+      await slider(page).fill(String(at))
+      await expect(slider(page)).toHaveValue(String(at))
+      expect(await layout()).toEqual(first)
+      sentences.add(await caption.innerText())
+    }
+    expect(sentences.size).toBeGreaterThan(1)
+
+    await page.getByTestId('map.seeWorld').click()
+    await expect(caption).toHaveText('Todos los países con nacimientos están a la vista.')
+  })
+
   test('test_the_map_stands_still_with_reduced_motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await openMap(page)

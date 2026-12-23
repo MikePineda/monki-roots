@@ -73,3 +73,4 @@ One dated line per thing that did not work as written.
 - 2026-12-23 `getBoundingClientRect` of an SVG shape ignores what its frame cuts off, so a map larger than its stage fails a check that looks for elements past the edge. `expectNoOverflow` takes `movableIn`, the selector of such a frame, and still checks the frame itself.
 - 2026-12-23 A zero-length line with round caps is a dot whose size is a stroke width. Hundreds of marks keep their size while a map grows by changing one attribute of their group.
 - 2026-12-23 The API sends files without compression, so the raw size of a data file is what a phone downloads.
+- 2026-12-23 A frame made of whole shapes is as wide as its largest country: Russia, with 1% of the births, turned "nine in ten births" into half the world. A giant counts by the place of its name (`frameBoxes`).

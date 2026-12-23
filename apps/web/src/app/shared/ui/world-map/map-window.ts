@@ -23,7 +23,7 @@ export const MAX_SCALE = 1
 /** Pixels between what is framed and the edge. */
 const MARGIN = 18
 /** Units: one small country alone is shown with its neighbours. */
-const LEAST_FRAME = 700
+export const LEAST_FRAME = 700
 
 /** The smallest scale: the whole world, from side to side. */
 export function wholeScale(stage: MapSize, world: MapSize): number {

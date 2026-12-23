@@ -252,8 +252,12 @@ MapPage ─┬─ TreeStore.origins        every century at once: countries, mov
   installs, and this file only once a map has been opened.
 - Four classes, each ten times the one before (`country_class.ts`). A linear scale
   would shade one country and leave the others alike.
-- The first view frames every country with ancestors, of any century, so sliding
-  moves nothing. For the moves it frames the countries that the lines join.
+- The first view frames the largest countries until they have nine in ten births
+  (`first_view.ts`); for the moves, the countries that the lines join. A century never
+  moves the map: only the frame button frames the chosen one.
+- `rt-world-map` tells which countries are out of sight when it stands still, and a
+  sentence counts them, the country of the viewer first.
+- The headline counts certain countries, as the cover does, and guesses apart.
 - A country under 24 px gets a mark. One whose shape can be seen gives way to a mark
   beside it; one without a visible shape never does (`map-marks.ts`).
 - The query holds numbers and codes: `?century=11&country=FR&pages=2&layer=moves`,

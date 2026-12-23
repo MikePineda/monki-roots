@@ -46,6 +46,7 @@ import { RtThreadComponent } from '../../shared/ui/thread/thread.component'
 import { RtLifeBarsComponent, type LifeBar } from '../../shared/ui/life-bars/life-bars.component'
 import { RtPeriodBarsComponent } from '../../shared/ui/period-bars/period-bars.component'
 import type { MapWorld } from '../../shared/ui/world-map/map-marks'
+import { RtWorldMapCaptionComponent } from '../../shared/ui/world-map/world-map-caption.component'
 import {
   RtWorldMapLegendComponent,
   type MapLegendEntry,
@@ -112,6 +113,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtLifeBarsComponent,
     RtPeriodBarsComponent,
     RtWorldMapComponent,
+    RtWorldMapCaptionComponent,
     RtWorldMapLegendComponent,
     RtRankedBarComponent,
     RtYearSliderComponent,
@@ -733,6 +735,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 [wholeLabel]="'map.whole' | transloco"
                 (choose)="mapCountry.set($event)"
               />
+              <rt-world-map-caption [text]="'map.allInView' | transloco" />
               <rt-world-map-legend [label]="'map.legend' | transloco" [entries]="mapLegend" />
               <h4 rtText="caption">{{ 'kit.ranking' | transloco }}</h4>
               <button

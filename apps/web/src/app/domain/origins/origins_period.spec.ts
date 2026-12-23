@@ -5,7 +5,7 @@ const period = (century: number | null): OriginsPeriod => ({
   ...{ century, countries: [], moves: [], unknown: 0, tooBroadPlaces: 0 },
 })
 const summary: OriginsSummary = {
-  ...{ whole: period(null), centuries: [-1, 1, 2].map(period), undated: 0 },
+  ...{ whole: period(null), centuries: [-1, 1, 2].map(period), undated: 0, viewerCountry: null },
 }
 
 describe('the centuries on the slider', () => {
