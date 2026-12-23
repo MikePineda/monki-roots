@@ -11,6 +11,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Country and precision of each place at import, from its text.
 - 2026-12-23 Unlock screen, cover with the fact of the day, bottom bar and "Más" sheet.
 - 2026-12-23 "El hilo": the longest line of each grandparent, with the legendary line and events of the time.
+- 2026-12-23 The page of a person, the search by name, and "¿Quién soy?" ("Cambiar" in "Más").
 
 ## Next
 
@@ -30,7 +31,6 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Refresh the tree when the network comes back or the app returns to the foreground (`TreeStore.refresh`).
 - 2026-12-23 Let `tree:policy` tighten a tree whose import is outdated without publishing it (stop serving it instead); today the owner imports the export again first.
 - 2026-12-23 Language and theme on the unlock screen; today they are on `/` and in "Más".
-- 2026-12-23 "Cambiar" in "Más": choose who looks at the tree (`TreeStore.chooseViewer`).
 - 2026-12-23 Country of a place that has coordinates and no usable text (`placeCountry` leaves it `null`): needs country polygons, so it belongs to the map package.
 - 2026-12-23 `placeCountry`: `region` instead of `locality` when all that precedes the country is a subdivision (`Jalisco, México`).
 - 2026-12-23 `placeCountry`: postal abbreviations of the United States (`Dallas, TX`), provinces of other countries, and texts without commas.
@@ -39,4 +39,10 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Serve `/content/*` with `no-cache`, like `/i18n/*` (`static_cache_policy.ts`); until then `HistoryClient` asks for it on every load.
 - 2026-12-23 Move the view of a person on a line (kinship by its steps, "about" dates as estimates) and the region of a place to `packages/shared`.
 - 2026-12-23 The thread: a quiet header that stays while scrolling, "Generación 13 de 68" with "Ir a ti".
-- 2026-12-23 Tap a person of the thread to open their page.
+- 2026-12-23 Move `ViewerKinship` (the fast `kinshipFrom`), the tie of a partner and the grandparent of a path (`domain/tree`) to `packages/shared`.
+- 2026-12-23 Name more relatives than the core can: in-laws, step-relatives and partners of cousins get "no encontramos un parentesco directo".
+- 2026-12-23 `syntheticImportDocument` writes no `sources`, so no end to end test sees a documented person.
+- 2026-12-23 Search by place, and mark in each result the letters that matched.
+- 2026-12-23 Siblings on the page of a person (`PersonSheet.siblings` has them).
+- 2026-12-23 A header with the name that stays while the page of a person scrolls.
+- 2026-12-23 Keep names out of the history of the browser: `/buscar?q=` stores what was typed.
