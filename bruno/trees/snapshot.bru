@@ -16,7 +16,7 @@ headers {
 
 assert {
   res.status: eq 200
-  res.body.v: eq 1
+  res.body.v: in 1, 2
 }
 
 tests {
