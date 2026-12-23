@@ -1025,7 +1025,7 @@
     "generations": {
       "title": "Apellidos por generación",
       "blur": "En la generación {{generation}} los apellidos ya son una multitud: {{unshared}} de {{count}} antepasados llevan uno que nadie más de esa generación comparte.",
-      "closest": "En ninguna generación los apellidos llegan a ser casi todos distintos. La que más se acerca es la {{generation}}: {{unshared}} de {{count}} antepasados llevan uno que nadie más comparte.",
+      "closest": "En ninguna generación los apellidos llegan a ser casi todos distintos. La que más se acerca es la {{generation}}, donde {{unshared}} de {{count}} antepasados llevan uno que nadie más comparte.",
       "few": "Todavía conocemos muy pocos apellidos en cada generación para ver dónde se vuelven una multitud.",
       "finding": "La generación con más apellidos distintos es la {{generation}}: {{count}}",
       "bar": "Gen. {{generation}} · {{known}} conocidos, {{named}} con apellido, {{distinct}} distintos, {{unshared}} únicos",
