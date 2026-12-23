@@ -1,3 +1,4 @@
+import { foldPlaceName } from './place_name_folding.ts'
 import { namesIn } from './name_table.ts'
 import type { NameTable } from './name_table.ts'
 
@@ -5,20 +6,23 @@ import type { NameTable } from './name_table.ts'
  * First-level subdivisions that people type without their country, in Spanish,
  * English and the local language. Case and accents do not matter. Names that several countries share are in
  * `ambiguous_names.ts` instead.
+ *
+ * A `*` marks one that shares its name with its chief town, so that the name
+ * alone does not tell which of the two is meant. It is no part of the name.
  */
 export const SUBDIVISIONS: NameTable = {
   MX: [
-    'Aguascalientes|Ags.',
+    '*Aguascalientes|Ags.',
     'Baja California|Baja California Norte|Lower California',
     'Baja California Sur',
-    'Campeche',
+    '*Campeche',
     'Chiapas',
-    'Chihuahua|Chih.',
-    'Ciudad de México|CDMX|Mexico City|Distrito Federal|México D.F.|D.F.',
+    '*Chihuahua|Chih.',
+    '*Ciudad de México|CDMX|Mexico City|Distrito Federal|México D.F.|D.F.',
     'Coahuila|Coahuila de Zaragoza|Coah.',
-    'Colima',
-    'Estado de Durango|Durango State|Dgo.',
-    'Guanajuato|Gto.',
+    '*Colima',
+    '*Estado de Durango|Durango State|Dgo.',
+    '*Guanajuato|Gto.',
     'Guerrero',
     'Hidalgo|Hgo.',
     'Jalisco|Jal.',
@@ -27,19 +31,19 @@ export const SUBDIVISIONS: NameTable = {
     'Morelos',
     'Nayarit',
     'Nuevo León',
-    'Oaxaca|Oax.',
-    'Puebla|Pue.',
-    'Querétaro|Querétaro de Arteaga|Qro.',
+    '*Oaxaca|Oax.',
+    '*Puebla|Pue.',
+    '*Querétaro|Querétaro de Arteaga|Qro.',
     'Quintana Roo',
-    'San Luis Potosí|S.L.P.',
+    '*San Luis Potosí|S.L.P.',
     'Sinaloa',
     'Sonora',
     'Tabasco',
     'Tamaulipas|Tamps.',
-    'Tlaxcala',
-    'Veracruz|Veracruz de Ignacio de la Llave',
+    '*Tlaxcala',
+    '*Veracruz|Veracruz de Ignacio de la Llave',
     'Yucatán',
-    'Zacatecas|Zac.',
+    '*Zacatecas|Zac.',
   ],
   US: [
     'Alabama',
@@ -50,7 +54,7 @@ export const SUBDIVISIONS: NameTable = {
     'Colorado',
     'Connecticut',
     'Delaware',
-    'District of Columbia|Distrito de Columbia|Washington D.C.|D.C.',
+    '*District of Columbia|Distrito de Columbia|Washington D.C.|D.C.',
     'Florida',
     'State of Georgia|Georgia State|Estado de Georgia',
     'Hawaii|Hawái',
@@ -74,7 +78,7 @@ export const SUBDIVISIONS: NameTable = {
     'New Hampshire|Nuevo Hampshire|Nueva Hampshire',
     'New Jersey|Nueva Jersey',
     'New Mexico|Nuevo México',
-    'New York|Nueva York',
+    '*New York|Nueva York',
     'North Carolina|Carolina del Norte',
     'North Dakota|Dakota del Norte',
     'Ohio',
@@ -89,7 +93,7 @@ export const SUBDIVISIONS: NameTable = {
     'Utah',
     'Vermont',
     'Virginia',
-    'Washington',
+    '*Washington',
     'West Virginia|Virginia Occidental',
     'Wisconsin',
     'Wyoming',
@@ -105,7 +109,7 @@ export const SUBDIVISIONS: NameTable = {
     'Nunavut',
     'Ontario',
     'Prince Edward Island|Isla del Príncipe Eduardo',
-    'Quebec',
+    '*Quebec',
     'Saskatchewan',
     'Yukon|Yukon Territory',
   ],
@@ -129,11 +133,11 @@ export const SUBDIVISIONS: NameTable = {
     'Castilla-La Mancha|Castile-La Mancha',
     'Castilla y León|Castile and León',
     'Cataluña|Catalunya|Catalonia',
-    'Ceuta',
+    '*Ceuta',
     'Extremadura',
-    'Comunidad de Madrid|Community of Madrid|Madrid',
-    'Melilla',
-    'Región de Murcia|Region of Murcia|Murcia',
+    '*Comunidad de Madrid|Community of Madrid|Madrid',
+    '*Melilla',
+    '*Región de Murcia|Region of Murcia|Murcia',
     'Navarra|Navarre|Comunidad Foral de Navarra|Nafarroa',
     'Comunidad Valenciana|Comunitat Valenciana|Valencian Community',
   ],
@@ -188,10 +192,10 @@ export const SUBDIVISIONS: NameTable = {
   DE: [
     'Baden-Württemberg|Baden|Württemberg|Wurtemberg',
     'Bayern|Bavaria|Baviera',
-    'Berlin',
-    'Brandenburg|Brandeburgo',
-    'Bremen|Brema',
-    'Hamburg|Hamburgo',
+    '*Berlin',
+    '*Brandenburg|Brandeburgo',
+    '*Bremen|Brema',
+    '*Hamburg|Hamburgo',
     'Hessen|Hesse',
     'Mecklenburg-Vorpommern|Mecklenburg-Western Pomerania|Mecklemburgo-Pomerania Occidental',
     'Mecklenburg|Mecklemburgo',
@@ -225,23 +229,23 @@ export const SUBDIVISIONS: NameTable = {
     'Connacht|Connaught',
     'County Clare|Co. Clare',
     'County Mayo|Co. Mayo',
-    'Cork|County Cork|Co. Cork',
-    'Donegal|County Donegal|Co. Donegal',
-    'Galway|County Galway|Co. Galway',
+    '*Cork|County Cork|Co. Cork',
+    '*Donegal|County Donegal|Co. Donegal',
+    '*Galway|County Galway|Co. Galway',
     'Kerry|County Kerry|Co. Kerry',
-    'Kilkenny|County Kilkenny|Co. Kilkenny',
-    'Tipperary|County Tipperary|Co. Tipperary',
+    '*Kilkenny|County Kilkenny|Co. Kilkenny',
+    '*Tipperary|County Tipperary|Co. Tipperary',
   ],
   NL: [
     'Drenthe',
     'Flevoland',
     'Friesland|Frisia',
     'Gelderland|Güeldres',
-    'Groningen|Groninga',
+    '*Groningen|Groninga',
     'Noord-Brabant|North Brabant|Brabante Septentrional',
     'Noord-Holland|North Holland|Holanda Septentrional',
     'Overijssel',
-    'Utrecht',
+    '*Utrecht',
     'Zeeland|Zelanda',
     'Zuid-Holland|South Holland|Holanda Meridional',
   ],
@@ -290,4 +294,12 @@ export const SUBDIVISIONS: NameTable = {
 /** Folded name → country code. */
 export const SUBDIVISION_NAMES: ReadonlyMap<string, string> = new Map(
   namesIn(SUBDIVISIONS).map(({ name, countryCode }) => [name, countryCode])
+)
+
+/** Folded names of the marked ones, in every spelling. */
+export const SUBDIVISIONS_ALSO_TOWNS: ReadonlySet<string> = new Set(
+  Object.values(SUBDIVISIONS)
+    .flat()
+    .filter((spellings) => spellings.startsWith('*'))
+    .flatMap((spellings) => spellings.split('|').map(foldPlaceName))
 )

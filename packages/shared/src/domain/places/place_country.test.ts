@@ -152,32 +152,61 @@ test('test_precision_follows_the_number_of_parts', () => {
   assert.equal(precisionOf(''), 'unknown')
 })
 
+function assertPrecision(precision: string, texts: readonly string[]) {
+  for (const text of texts) assert.equal(placeCountry(text).precision, precision, text)
+}
+
 test('test_a_subdivision_before_its_country_is_a_region', () => {
-  const expected = {
-    'Jalisco, México': 'region',
-    'Estado de Jalisco, México': 'region',
-    'of Jalisco, México': 'region',
-    ', Jalisco, , México': 'region',
-    'Inglaterra, Reino Unido': 'region',
-    // One subdivision inside another.
-    'Vizcaya, País Vasco, España': 'region',
+  assertPrecision('region', [
+    'Jalisco, México',
+    'Jal., México',
+    'Estado de Jalisco, México',
+    'of Jalisco, México',
+    ', Jalisco, , México',
+    'Estado de México, México',
+    'Andalucía, España',
+    'Inglaterra, Reino Unido',
     // Only ever a region of these countries, whatever else shares the name.
-    'Galicia, España': 'region',
-    'Georgia, Estados Unidos': 'region',
-    // A town and its state share the name.
-    'Puebla, Puebla, México': 'locality',
-    // It may be the town.
-    'Durango, México': 'locality',
-    'Villa Serena, Jalisco, México': 'locality',
-    // Not a subdivision of that country.
-    'Jalisco, España': 'locality',
-    // No country is named.
-    'Villa Serena, Jalisco': 'locality',
-  }
-  for (const [text, precision] of Object.entries(expected)) {
-    assert.equal(placeCountry(text).precision, precision, text)
-  }
+    'Galicia, España',
+    'Georgia, Estados Unidos',
+  ])
   assert.equal(placeCountry('Jalisco, México', { lat: 1, lng: 2 }).precision, 'point')
+})
+
+test('test_a_town_before_its_subdivision_is_a_locality', () => {
+  assertPrecision('locality', [
+    'Puebla, Puebla, México',
+    'Puebla, Pue., México',
+    'Puebla, Estado de Puebla, México',
+    'Querétaro, Querétaro de Arteaga, México',
+    'Zacatecas, Zac., México',
+    'Madrid, Comunidad de Madrid, España',
+    'New York, New York, United States',
+    'Villa Serena, Jalisco, México',
+    // Two parts are always a locality, also when a table knows both.
+    'Vizcaya, País Vasco, España',
+    'Villa Serena, Jalisco',
+  ])
+})
+
+test('test_a_subdivision_that_is_also_a_town_stays_a_locality', () => {
+  assertPrecision('locality', [
+    'Puebla, México',
+    'Oaxaca, México',
+    'Ciudad de México, México',
+    'Madrid, España',
+    'Murcia, España',
+    'Nueva York, Estados Unidos',
+    'Quebec, Canadá',
+    'Berlin, Germany',
+    'Utrecht, Holland',
+    'Cork, Ireland',
+    // Ambiguous names that may be the town.
+    'Durango, México',
+    'La Rioja, Argentina',
+    // Not a subdivision of that country.
+    'Jalisco, España',
+  ])
 })
 
 test('test_coordinates_make_a_point', () => {

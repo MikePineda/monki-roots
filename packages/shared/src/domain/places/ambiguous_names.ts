@@ -28,7 +28,7 @@ const BY_NAME: Readonly<Record<string, AmbiguousName>> = {
   // Also how Spanish calls the island country (`GD`).
   'Granada': { candidates: ['ES', 'NI', 'CO', 'GD'], otherwise: null },
   'Santander': { candidates: ['ES', 'CO'], otherwise: null },
-  'La Rioja': { candidates: ['ES', 'AR'], otherwise: 'ES', regionOf: ['ES', 'AR'] },
+  'La Rioja': { candidates: ['ES', 'AR'], otherwise: 'ES', regionOf: ['ES'] },
   // The other Galicia lies in Poland and Ukraine.
   'Galicia': { candidates: ['ES', 'PL', 'UA'], otherwise: 'ES', regionOf: ['ES'] },
   // Regions that a border cuts.
