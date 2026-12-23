@@ -20,6 +20,7 @@ const PAGES: [name: string, address: string, part: string, typed?: string][] = [
   ['fan', '/abanico?look=table', 'fan.table'],
   ['line ends', '/donde-se-corta', 'lineEnds.halfOpen'],
   ['surnames', '/apellidos', 'surnames.inOrder'],
+  ['star chart', '/carta-celeste?look=table&open=1', 'sky.row'],
   ['search', '/buscar', 'people.person', 'zed'],
   ['who', '/quien-soy', 'who.person', 'zed'],
 ]

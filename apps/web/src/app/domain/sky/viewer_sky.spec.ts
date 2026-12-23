@@ -57,6 +57,34 @@ describe('ViewerSky', () => {
     expect(new Set(found.map((name) => name.slice(2).join())).size).toBe(8)
   })
 
+  it('test_a_name_goes_beyond_the_stars_of_its_own_constellation', () => {
+    for (const tree of [collapsedFamily(), collapsedFamily(9)]) {
+      const { x, y, constellationOf, constellations } = skyOf(tree).chart()
+      for (const [at, name] of constellations.entries()) {
+        const own = [...constellationOf.keys()].filter((star) => constellationOf[star] === at + 1)
+        const radius = Math.hypot(name.x, name.y)
+        const farthest = Math.max(...own.map((star) => Math.hypot(x[star], y[star])))
+
+        // The others have a line that goes on to the rim.
+        if (farthest < 0.7) expect(radius).toBeGreaterThan(farthest)
+        expect(radius).toBeLessThan(0.9)
+        // In the direction of its head.
+        expect(x[own[0]] * name.x + y[own[0]] * name.y).toBeCloseTo(
+          Math.hypot(x[own[0]], y[own[0]]) * radius
+        )
+      }
+    }
+  })
+
+  it('test_a_name_keeps_off_the_stars_that_reach_the_rim', () => {
+    const { x, y, constellationOf, constellations } = skyOf(eightSurnames()).chart()
+    for (const [at, name] of constellations.entries()) {
+      const head = constellationOf.indexOf(at + 1)
+      expect(Math.hypot(x[head] - name.x, y[head] - name.y)).toBeGreaterThan(0.1)
+      expect(Math.hypot(name.x, name.y)).toBeLessThan(0.9)
+    }
+  })
+
   it('test_the_nearest_belong_to_no_constellation_and_the_rest_to_one', () => {
     const { constellationOf, hangsFrom, constellations } = skyOf(
       syntheticTree({ seed: 4, personCount: 900, depth: 9 })

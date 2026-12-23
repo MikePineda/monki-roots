@@ -7,6 +7,7 @@ import {
   FACTS_PATH,
   LINE_ENDS_PATH,
   MAP_PATH,
+  STAR_CHART_PATH,
   SURNAMES_PATH,
   TIMELINE_PATH,
   treePath,
@@ -68,6 +69,17 @@ type Closing = 'idle' | 'closing' | 'offline' | 'failed'
               [routerLink]="links().surnames"
               [heading]="'surnames.title' | transloco"
               [detail]="'surnames.detail' | transloco"
+              (click)="open.set(false)"
+            ></a>
+          </li>
+          <li>
+            <a
+              rt-list-row
+              icon="star"
+              data-testid="more.sky"
+              [routerLink]="links().sky"
+              [heading]="'sky.title' | transloco"
+              [detail]="'sky.detail' | transloco"
               (click)="open.set(false)"
             ></a>
           </li>
@@ -144,6 +156,7 @@ export class MoreSheet {
       facts: `${tree}/${FACTS_PATH}`,
       lineEnds: `${tree}/${LINE_ENDS_PATH}`,
       map: `${tree}/${MAP_PATH}`,
+      sky: `${tree}/${STAR_CHART_PATH}`,
       surnames: `${tree}/${SURNAMES_PATH}`,
       timeline: `${tree}/${TIMELINE_PATH}`,
     }

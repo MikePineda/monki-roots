@@ -111,6 +111,7 @@ describe('CoverPage', () => {
     const { find } = await render()
 
     expect(find('seeSurnames')?.getAttribute('href')).toBe('/t/glim/apellidos')
+    expect(find('seeSky')?.getAttribute('href')).toBe('/t/glim/carta-celeste')
   })
 
   it('test_the_fact_of_the_day_leads_to_all_of_them', async () => {

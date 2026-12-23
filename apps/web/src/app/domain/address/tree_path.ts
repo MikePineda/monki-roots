@@ -23,6 +23,9 @@ export const MAP_PATH_IN_ENGLISH = 'map'
 /** The surnames of the viewer and of their ancestors. */
 export const SURNAMES_PATH = 'apellidos'
 export const SURNAMES_PATH_IN_ENGLISH = 'surnames'
+/** Every known ancestor, as a star around the viewer. */
+export const STAR_CHART_PATH = 'carta-celeste'
+export const STAR_CHART_PATH_IN_ENGLISH = 'star-chart'
 export const WHO_PATH = 'quien-soy'
 export const WHO_PATH_IN_ENGLISH = 'who-am-i'
 

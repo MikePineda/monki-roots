@@ -130,7 +130,8 @@
     "factTitle": "Dato del día",
     "anotherFact": "Otro dato",
     "seeMap": "Ver el mapa",
-    "seeSurnames": "Ver apellidos"
+    "seeSurnames": "Ver apellidos",
+    "seeSky": "Ver tu cielo"
   },
   "fact": {
     "oldestAncestor": "El año más antiguo entre tus antepasados es {{year}}, el de {{name}}.",
@@ -1051,6 +1052,72 @@
       "less": "Ver menos generaciones"
     }
   },
+  "sky": {
+    "title": "Carta celeste",
+    "detail": "Todos tus antepasados en un solo cielo",
+    "loading": "Trazando tu cielo…",
+    "emptyTitle": "Todavía no conocemos a tus papás",
+    "emptyText": "Tu cielo empieza con ellos. Si sabes quiénes son, cuéntaselo a quien cuida el árbol para que los agregue.",
+    "chart": "Cielo",
+    "summary": {
+      "one": "{{count}} antepasado conocido: una sola estrella.",
+      "other": "{{count}} antepasados conocidos, cada uno una sola estrella."
+    },
+    "farthest": {
+      "one": "El más lejano está a {{count}} generación de ti.",
+      "other": "El más lejano está a {{count}} generaciones de ti, por el camino más corto."
+    },
+    "several": {
+      "one": "A {{count}} persona llegas por varios caminos. Aparece una sola vez, por el más corto.",
+      "other": "A {{count}} personas llegas por varios caminos. Cada una aparece una sola vez, por el más corto."
+    },
+    "chartLabel": "Carta celeste de tus antepasados: tú en el centro y una estrella por persona. La vista de tabla tiene los mismos datos.",
+    "keys": "Carta celeste. Flechas: mover el cielo. Más y menos: acercar y alejar. Cero: ver el cielo completo. Para ir de persona en persona, usa la vista de tabla.",
+    "whole": "Ver el cielo completo",
+    "legend": "Qué significa cada estrella",
+    "mark": {
+      "pole": "Tú",
+      "near": "De cerca",
+      "far": "De muy lejos",
+      "hollow": "De leyenda",
+      "double": "Por varios caminos"
+    },
+    "help": "Cada círculo es una generación. Las constelaciones son las ramas de tus bisabuelos y llevan su apellido. Acerca el cielo y toca una estrella para ver quién es.",
+    "through": {
+      "fathersFather": "por tu abuelo paterno",
+      "fathersMother": "por tu abuela paterna",
+      "mothersFather": "por tu abuelo materno",
+      "mothersMother": "por tu abuela materna"
+    },
+    "unnamed": "Sin apellido: {{head}}",
+    "shared": "{{surname}}: {{head}}",
+    "startsAt": "Empieza en tu {{head}}.",
+    "persons": {
+      "one": "{{count}} persona",
+      "other": "{{count}} personas"
+    },
+    "reaches": "hasta la generación {{generation}}",
+    "oldest": "desde {{year}}",
+    "noYear": "sin fechas",
+    "ofLegend": "{{count}} de leyenda",
+    "bySeveral": "{{count}} por varios caminos",
+    "severalPaths": "por varios caminos",
+    "nearest": "Tú, tus papás y tus abuelos",
+    "tableLabel": "Las constelaciones de tu cielo",
+    "fromLabel": "Desde qué generación",
+    "from": "Desde la generación {{generation}}",
+    "steps": "Cambiar de generación",
+    "nearer": {
+      "one": "{{count}} generación más cerca",
+      "other": "{{count}} generaciones más cerca"
+    },
+    "farther": {
+      "one": "{{count}} generación más lejos",
+      "other": "{{count}} generaciones más lejos"
+    },
+    "towardsYou": "Hacia ti",
+    "repeated": "Llegas por varios caminos. Aquí está por el más corto."
+  },
   "share": {
     "action": "Compartir",
     "about": "Compartir: {{what}}",
@@ -1386,6 +1453,7 @@
     "shareFigure": "71 años",
     "shareLong": "Según las fechas del árbol, ninguno de tus antepasados tuvo un hijo a mayor edad que {{name}}: tenía alrededor de 71 años cuando nació {{child}}, en 1712.",
     "numbered": "Lista numerada",
-    "switch": "Interruptor"
+    "switch": "Interruptor",
+    "sky": "Carta celeste"
   }
 }

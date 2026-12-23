@@ -49,6 +49,9 @@ import { RtThreadComponent } from '../../shared/ui/thread/thread.component'
 import { RtLifeBarsComponent, type LifeBar } from '../../shared/ui/life-bars/life-bars.component'
 import { RtPeriodBarsComponent } from '../../shared/ui/period-bars/period-bars.component'
 import type { MapWorld } from '../../shared/ui/world-map/map-marks'
+import { RtStarChartComponent } from '../../shared/ui/star-chart/star-chart.component'
+import { RtStarLegendComponent } from '../../shared/ui/star-chart/star-legend.component'
+import type { StarName, StarSky } from '../../shared/ui/star-chart/star-marks'
 import { RtWorldMapCaptionComponent } from '../../shared/ui/world-map/world-map-caption.component'
 import {
   RtWorldMapLegendComponent,
@@ -121,6 +124,8 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtDisclosureComponent,
     RtLifeBarsComponent,
     RtPeriodBarsComponent,
+    RtStarChartComponent,
+    RtStarLegendComponent,
     RtWorldMapComponent,
     RtWorldMapCaptionComponent,
     RtWorldMapLegendComponent,
@@ -813,6 +818,28 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
               />
               <rt-world-map-caption [text]="'map.allInView' | transloco" />
               <rt-world-map-legend [label]="'map.legend' | transloco" [entries]="mapLegend" />
+              <h4 rtText="caption">{{ 'kit.sky' | transloco }}</h4>
+              <rt-star-chart
+                [sky]="sky"
+                [names]="skyNames"
+                [selected]="star()"
+                [label]="'sky.chartLabel' | transloco"
+                [keysLabel]="'sky.keys' | transloco"
+                [zoomInLabel]="'fan.zoomIn' | transloco"
+                [zoomOutLabel]="'fan.zoomOut' | transloco"
+                [wholeLabel]="'sky.whole' | transloco"
+                (choose)="star.set($event)"
+              />
+              <rt-star-legend
+                [label]="'sky.legend' | transloco"
+                [entries]="[
+                  { mark: 'pole', label: ('sky.mark.pole' | transloco) },
+                  { mark: 'near', label: ('sky.mark.near' | transloco) },
+                  { mark: 'far', label: ('sky.mark.far' | transloco) },
+                  { mark: 'hollow', label: ('sky.mark.hollow' | transloco) },
+                  { mark: 'double', label: ('sky.mark.double' | transloco) },
+                ]"
+              />
               <h4 rtText="caption">{{ 'kit.ranking' | transloco }}</h4>
               <button
                 rt-ranked-bar
@@ -997,6 +1024,21 @@ export default class KitPage {
     { slot: 4, name: 'Clotilde' },
   ]
   protected readonly year = signal(1712)
+  protected readonly star = signal<number | null>(3)
+  /** Seven stars: the arrays run in parallel, and the first one is the pole. */
+  protected readonly sky: StarSky = {
+    x: [0, -0.18, 0.18, -0.42, -0.2, 0.44, -0.8],
+    y: [0, -0.05, 0.02, -0.2, 0.45, 0.1, -0.35],
+    hangsFrom: [-1, 0, 0, 1, 1, 2, 3],
+    magnitudes: [1, 1, 1, 2, 2, 3, 4],
+    isHollow: [0, 0, 0, 0, 0, 0, 1],
+    isDouble: [0, 0, 0, 0, 1, 0, 0],
+    radii: [0, 0.2, 0.47, 0.88],
+    boundaries: [Math.PI],
+  }
+  protected readonly skyNames: StarName[] = [
+    { lines: [this.surname], x: -0.55, y: -0.05, stars: 4 },
+  ]
   /** Boxes in place of countries: the shapes belong to the page of the map. */
   protected readonly world: MapWorld = {
     ...{ width: 1000, height: 800, land: '', graticule: 'M0 400l1000 0M500 0l0 800' },

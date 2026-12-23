@@ -88,7 +88,7 @@ export class ViewerSky {
       return !living && reliability.get(id) === 'legendary' ? 1 : 0
     })
     const constellationOf = constellationOfStars(this.#stars)
-    const found = constellations(tree, this.#stars, { x, y }, constellationOf, isHollow)
+    const found = constellations(tree, this.#stars, { x, y, angle }, constellationOf, isHollow)
     const heads = found.map((_, at) => constellationOf.indexOf(at + 1))
     const deepest = generations[generations.length - 1]
     this.#chart = {

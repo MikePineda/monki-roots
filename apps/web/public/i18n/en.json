@@ -130,7 +130,8 @@
     "factTitle": "Fact of the day",
     "anotherFact": "Another fact",
     "seeMap": "See the map",
-    "seeSurnames": "See them"
+    "seeSurnames": "See them",
+    "seeSky": "See your sky"
   },
   "fact": {
     "oldestAncestor": "The oldest year among your ancestors is {{year}}, and it belongs to {{name}}.",
@@ -1051,6 +1052,72 @@
       "less": "See fewer generations"
     }
   },
+  "sky": {
+    "title": "Star chart",
+    "detail": "All your ancestors in one sky",
+    "loading": "Drawing your sky…",
+    "emptyTitle": "We do not know your parents yet",
+    "emptyText": "Your sky starts with them. If you know who they are, tell whoever looks after the tree so they can add them.",
+    "chart": "Sky",
+    "summary": {
+      "one": "{{count}} known ancestor: a single star.",
+      "other": "{{count}} known ancestors, each one a single star."
+    },
+    "farthest": {
+      "one": "The farthest is {{count}} generation away from you.",
+      "other": "The farthest is {{count}} generations away from you, by the shortest path."
+    },
+    "several": {
+      "one": "You reach {{count}} person by several paths. They appear only once, by the shortest.",
+      "other": "You reach {{count}} people by several paths. Each appears only once, by the shortest."
+    },
+    "chartLabel": "Star chart of your ancestors: you in the middle and a star for each person. The table view has the same data.",
+    "keys": "Star chart. Arrows: move the sky. Plus and minus: zoom in and out. Zero: see the whole sky. To go from person to person, use the table view.",
+    "whole": "See the whole sky",
+    "legend": "What each star means",
+    "mark": {
+      "pole": "You",
+      "near": "Close to you",
+      "far": "Very far away",
+      "hollow": "Legendary",
+      "double": "By several paths"
+    },
+    "help": "Each circle is a generation. The constellations are the branches of your great-grandparents and carry their surname. Zoom in and tap a star to see who it is.",
+    "through": {
+      "fathersFather": "through your father’s father",
+      "fathersMother": "through your father’s mother",
+      "mothersFather": "through your mother’s father",
+      "mothersMother": "through your mother’s mother"
+    },
+    "unnamed": "No surname: {{head}}",
+    "shared": "{{surname}}: {{head}}",
+    "startsAt": "Starts at your {{head}}.",
+    "persons": {
+      "one": "{{count}} person",
+      "other": "{{count}} people"
+    },
+    "reaches": "to generation {{generation}}",
+    "oldest": "since {{year}}",
+    "noYear": "no dates",
+    "ofLegend": "{{count}} legendary",
+    "bySeveral": "{{count}} by several paths",
+    "severalPaths": "by several paths",
+    "nearest": "You, your parents and your grandparents",
+    "tableLabel": "The constellations of your sky",
+    "fromLabel": "From which generation",
+    "from": "From generation {{generation}}",
+    "steps": "Change the generation",
+    "nearer": {
+      "one": "{{count}} generation nearer",
+      "other": "{{count}} generations nearer"
+    },
+    "farther": {
+      "one": "{{count}} generation farther",
+      "other": "{{count}} generations farther"
+    },
+    "towardsYou": "Towards you",
+    "repeated": "You reach them by several paths. Here they are by the shortest."
+  },
   "share": {
     "action": "Share",
     "about": "Share: {{what}}",
@@ -1386,6 +1453,7 @@
     "shareFigure": "71 years",
     "shareLong": "By the dates in the tree, none of your ancestors had a child at an older age than {{name}}: about 71 years old when {{child}} was born, in 1712.",
     "numbered": "Numbered list",
-    "switch": "Switch"
+    "switch": "Switch",
+    "sky": "Star chart"
   }
 }

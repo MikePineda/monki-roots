@@ -24,7 +24,7 @@ export interface Constellation {
   legendary: number
   /** Reached by more than one path. */
   severalPaths: number
-  /** The middle of its stars. */
+  /** Where its name goes: in its own sector, beyond nearly all of its stars when there is room. */
   x: number
   y: number
 }

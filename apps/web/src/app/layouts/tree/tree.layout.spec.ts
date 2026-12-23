@@ -503,6 +503,18 @@ describe('TreeLayout', () => {
       id('map.country')!.click()
       await appears('map.births')
       look()
+      await harness.navigateByUrl('/t/glim/carta-celeste')
+      await appears('sky.stars')
+      host
+        .querySelector('[data-star-stage]')!
+        .dispatchEvent(new MouseEvent('click', { clientX: 195, clientY: 195, bubbles: true }))
+      await appears('sky.panel')
+      look()
+      id('sky.view.table')!.click()
+      await appears('sky.group')
+      host.querySelectorAll<HTMLElement>('[data-testid="sky.group"]')[1].click()
+      await appears('sky.row')
+      look()
       addresses.push(
         ...writes.flatMap(({ mock }) => mock.calls.map(([path, query]) => `${path}?${query ?? ''}`))
       )
@@ -521,6 +533,7 @@ describe('TreeLayout', () => {
       expect(seen).toContain('donde se corta grandparent 3')
       expect(seen).toContain('linea del tiempo year 1890 grandparent 3')
       expect(seen).toContain('apellidos count 16')
+      expect(seen).toContain('carta celeste look table open 1')
       expect(seen).toMatch(/mapa century 20 country [a-z]{2}/)
       expect(words.filter((word) => seen.includes(word))).toEqual([])
     })
@@ -543,6 +556,7 @@ describe('TreeLayout', () => {
         ['/linea-del-tiempo?year=1890', 'timeline.line'],
         ['/mapa?country=MX', 'map.births'],
         ['/apellidos?count=16', 'surnames.ranked'],
+        ['/carta-celeste', 'sky.stars'],
       ]) {
         await harness.navigateByUrl(`/t/glim${address}`)
         await appears(seen)
@@ -567,6 +581,7 @@ describe('TreeLayout', () => {
           'Línea del tiempo',
           'Mapa de orígenes',
           'Apellidos',
+          'Carta celeste',
         ].map((view) => `${view} · Familia Glimworth`)
       )
       await harness.navigateByUrl('/')
@@ -585,6 +600,7 @@ describe('TreeLayout', () => {
     ['/t/glim/timeline?year=1650', '/t/glim/linea-del-tiempo?year=1650'],
     ['/t/glim/map?century=11&country=FR', '/t/glim/mapa?century=11&country=FR'],
     ['/t/glim/surnames?count=16', '/t/glim/apellidos?count=16'],
+    ['/t/glim/star-chart?look=table', '/t/glim/carta-celeste?look=table'],
   ])('test_the_english_address_leads_to_the_same_page: %s', async (english, spanish) => {
     await visit(english)
 
@@ -630,6 +646,7 @@ describe('TreeLayout', () => {
       ['timeline', 'timeline.count', '/t/glim/linea-del-tiempo'],
       ['map', 'map.count', '/t/glim/mapa'],
       ['surnames', 'surnames.totals', '/t/glim/apellidos'],
+      ['sky', 'sky.stars', '/t/glim/carta-celeste'],
     ])('test_the_sheet_leads_to_the_views_outside_the_bar: %s', async (view, seen, address) => {
       const { harness, appears, id, find } = await openMore()
       id(`more.${view}`)!.click()
