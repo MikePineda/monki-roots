@@ -3,7 +3,7 @@ import db from '@adonisjs/lucid/services/db'
 import type { PortraitEntry } from '@monkiroots/shared'
 import Portrait from '#models/portrait'
 import { mayShowPortrait } from '#domain/portrait_visibility'
-import type { PortraitPolicies } from '#domain/portrait_visibility'
+import type { PortraitConditions } from '#domain/portrait_visibility'
 import { ServedPersons } from '#services/served_persons'
 import type { ServedTree } from '#services/unlocked_snapshot'
 
@@ -16,7 +16,7 @@ export class ShownPortraits {
 
   async list(served: ServedTree): Promise<PortraitEntry[]> {
     const persons = await this.persons.of(served.snapshot)
-    const policies = policiesOf(served)
+    const conditions = conditionsOf(served)
     // Rows and not models: there may be thousands.
     const rows: PortraitRow[] = await db
       .from('portraits')
@@ -24,7 +24,7 @@ export class ShownPortraits {
       .orderBy('person_id')
       .select('person_id as personId', 'sha256', 'width', 'height')
     return rows
-      .filter(({ personId }) => mayShowPortrait(persons.get(personId), policies))
+      .filter(({ personId }) => mayShowPortrait(persons.get(personId), conditions))
       .map(({ personId, sha256, width, height }) => ({
         personId,
         version: portraitVersion(sha256),
@@ -40,7 +40,7 @@ export class ShownPortraits {
       .where('tree_id', served.tree.id)
       .where('person_id', personId)
       .first()
-    return mayShowPortrait(persons.get(personId), policiesOf(served)) ? portrait : null
+    return mayShowPortrait(persons.get(personId), conditionsOf(served)) ? portrait : null
   }
 }
 
@@ -49,6 +49,10 @@ export function portraitVersion(sha256: string): string {
   return sha256.slice(0, 16)
 }
 
-function policiesOf({ tree, snapshot }: ServedTree): PortraitPolicies {
-  return { tree: tree.livingPolicy, snapshot: snapshot.livingPolicy }
+function conditionsOf({ tree, snapshot }: ServedTree): PortraitConditions {
+  return {
+    tree: tree.livingPolicy,
+    snapshot: snapshot.livingPolicy,
+    livingPortraitsShown: tree.livingPortraitsShown,
+  }
 }
