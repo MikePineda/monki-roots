@@ -14,5 +14,11 @@ export const FAMILY = {
   passphrase: setting('TREE_PASSPHRASE'),
 }
 
+/** The family whose names look like `{{name}}` (see write-braces-document.mjs). */
+export const BRACES = {
+  path: `/t/${setting('E2E_BRACES_SLUG')}`,
+  passphrase: setting('TREE_PASSPHRASE'),
+}
+
 /** Cookies of a device that already entered the tree, written by `unlock.setup.ts`. */
 export const UNLOCKED_STATE = join(dirname(setting('DB_PATH')), 'unlocked.json')

@@ -2,10 +2,12 @@ import type { ModuleWithProviders } from '@angular/core'
 import {
   TranslocoTestingModule,
   provideTranslocoMissingHandler,
+  provideTranslocoTranspiler,
   type TranslocoMissingHandler,
 } from '@jsverse/transloco'
 import en from '../../public/i18n/en.json'
 import es from '../../public/i18n/es.json'
+import { SinglePassTranspiler } from '../app/core/i18n/single_pass_transpiler'
 import { DEFAULT_LANGUAGE, LANGUAGES } from '../app/domain/language'
 
 /** A key no catalog has fails the spec instead of rendering as raw text. */
@@ -28,6 +30,11 @@ export function i18nTesting(): ModuleWithProviders<TranslocoTestingModule> {
   })
   return {
     ngModule: testing.ngModule,
-    providers: [...(testing.providers ?? []), provideTranslocoMissingHandler(FailOnMissingKey)],
+    providers: [
+      ...(testing.providers ?? []),
+      provideTranslocoMissingHandler(FailOnMissingKey),
+      // The one of the app: no spec may pass on Transloco's own.
+      provideTranslocoTranspiler(SinglePassTranspiler),
+    ],
   }
 }
