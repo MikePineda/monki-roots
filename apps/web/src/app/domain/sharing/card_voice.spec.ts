@@ -4,15 +4,22 @@ import es from '../../../../public/i18n/es.json'
 import { catalogText } from '../../../testing/catalog-text'
 import { FACTS, KINDS } from '../../../testing/facts-of-each-kind'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
+import type { TreeQuery, TreeQueryInput, TreeQueryKind } from '../../core/tree/tree_queries'
 import { TreeQueryEngine } from '../../core/tree/tree_query_engine'
 import { factCards } from '../facts/fact_card'
 import { LANGUAGES, type Language } from '../language'
+import { ancestorShareCard } from './ancestor_share_card'
 import type { CardCast, CardPerson } from './card_cast'
 import { factPeople } from './fact_people'
 import { factShareCard } from './fact_share_card'
+import { fanShareCard } from './fan_share_card'
+import { generationsShareCard } from './generations_share_card'
 import { lineShareCard } from './line_share_card'
 import { numbersShareCard } from './numbers_share_card'
 import { originsShareCard } from './origins_share_card'
+import { surnameShareCard } from './surname_share_card'
+import { surnamesShareCard } from './surnames_share_card'
+import { timelineShareCard } from './timeline_share_card'
 import { cardAlt, cardText, sayCard, type ShareCard } from './share_card'
 
 /** Words that speak to the reader, or for a "we" the reader would be part of. */
@@ -88,11 +95,38 @@ function everyCard(language: Language): ShareCard[] {
       )
     })
   )
+  const ask = <K extends TreeQueryKind>(kind: K, input: TreeQueryInput<K>) =>
+    engine.answer<K>({ ...input, kind, viewerId } as unknown as TreeQuery<K>)
+  const timeline = ask('cardTimeline', { year: 1950, untilYear: 2026 })!
+  const surname = { surname: 'Vexlantis', generations: 7, earliestYear: 1743, isLastDated: true }
+  const ancestor = ask('cardAncestor', { personId: 'founder' })!
+  const drawn = [
+    fanShareCard(ask('cardFan', {})!, language),
+    generationsShareCard(
+      [
+        { generation: 7, known: 81, expected: 128 },
+        { generation: 8, known: 40, expected: 256 },
+      ],
+      language
+    ),
+    timelineShareCard(timeline, language),
+    timelineShareCard({ ...timeline, alive: 1 }, language),
+    surnamesShareCard({ level: 1, surnames: ['Vexlantis', null] }, language),
+    ...[
+      surname,
+      { ...surname, isLastDated: false },
+      { ...surname, earliestYear: null },
+      { ...surname, generations: 1 },
+    ].map((one) => surnameShareCard(one, language)),
+    ancestorShareCard(ancestor, language),
+    ancestorShareCard({ ...ancestor, paths: 2n ** 80n, isLegendary: true }, language),
+  ]
   const counted = (key: string) =>
     catalogText({ key, params: { count: '9', countries: '3', century: 'XVII' } }, language)
   return [
     ...VARIANTS.flatMap((fact) => casts(fact).map((one) => factShareCard(fact, one, language))),
     ...lines,
+    ...drawn,
     numbersShareCard(engine.answer({ kind: 'cardNumbers', viewerId }), language),
     ...['card.map.born.other', 'card.map.bornThen.other'].map((key) =>
       originsShareCard({ countries: '3', sentence: counted(key) })
@@ -106,7 +140,9 @@ describe('the voice of a card', () => {
     expect(cards.length).toBeGreaterThan(80)
     for (const card of cards) {
       const said = sayCard(card, (text) => catalogText(text, language))
-      for (const text of [...Object.values(said).flat(), cardAlt(said), cardText(said)]) {
+      // The words of a drawing are in the last two.
+      const { drawing: _, ...texts } = said
+      for (const text of [...Object.values(texts).flat(), cardAlt(said), cardText(said)]) {
         expect(strangeWords(text ?? '', language), text ?? '').toEqual([])
       }
     }

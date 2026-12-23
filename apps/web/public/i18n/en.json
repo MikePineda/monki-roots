@@ -1057,13 +1057,31 @@
     "title": "Share with the family",
     "fileName": "family-fact.png",
     "save": "Save image",
-    "copy": "Copy text",
+    "copy": "Copy what the card says",
     "copied": "Text copied.",
     "copyFailed": "We could not copy the text.",
     "shareFailed": "It could not be shared. You can save the image and send it yourself.",
     "drawing": "Preparing the image…",
     "drawFailed": "We could not prepare the image. You can copy the text.",
-    "voice": "The card speaks for you."
+    "voice": "The card speaks for you.",
+    "copyMessage": "Copy text",
+    "message": "Look what I found in the family tree.",
+    "messageLabel": "Text to go with the image",
+    "textStays": "Here the image travels alone. Copy the text and paste it yourself.",
+    "sendText": "Send the text with the image",
+    "addLink": "Add the link to the page",
+    "format": {
+      "label": "Shape of the image",
+      "post": "For a chat",
+      "story": "For a story"
+    },
+    "set": {
+      "action": "My tree in {{count}} cards",
+      "position": "Card {{position}} of {{count}}",
+      "previous": "Previous",
+      "next": "Next",
+      "send": "Share all {{count}}"
+    }
   },
   "card": {
     "origin": "From my family tree",
@@ -1230,7 +1248,42 @@
         "one": "In the {{century}} century, {{count}} of my ancestors was born, in {{countries}}.",
         "other": "In the {{century}} century, {{count}} of my ancestors were born, in {{countries}}."
       }
-    }
+    },
+    "deadOnly": "I only count those who have passed away.",
+    "fan": {
+      "heading": "My tree as a fan",
+      "finding": "I know {{known}} of my {{total}} ancestors in {{generations}} generations."
+    },
+    "generations": {
+      "heading": "How far back I know my family",
+      "finding": "I know {{known}} of my {{expected}} {{name}}.",
+      "count": "{{known}} of {{expected}}"
+    },
+    "years": {
+      "heading": "My ancestors through time",
+      "alive": {
+        "one": "In {{year}}, {{count}} of my ancestors was alive.",
+        "other": "In {{year}}, {{count}} of my ancestors were alive."
+      }
+    },
+    "ledger": {
+      "heading": "My {{count}} surnames",
+      "missing": "not shown here",
+      "from": "They come from my {{count}} {{name}}, in the traditional order."
+    },
+    "surname": {
+      "heading": "The surname {{surname}}",
+      "dated": "The surname {{surname}} reaches me from {{year}}: {{count}} generations from father to child.",
+      "partlyDated": "The surname {{surname}} reaches me through {{count}} generations from father to child. The earliest year I know is {{year}}.",
+      "undated": "The surname {{surname}} reaches me through {{count}} generations from father to child.",
+      "single": "The surname {{surname}} reaches me from {{year}}."
+    },
+    "ancestor": {
+      "heading": "My {{kinship}}",
+      "paths": "I descend from this person by {{count}} different paths.",
+      "countlessPaths": "I descend from this person by {{count}} different paths."
+    },
+    "mapInk": "The darker the ink, the more ancestors."
   },
   "kit": {
     "title": "Components",

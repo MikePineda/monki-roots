@@ -9,6 +9,7 @@ import type {
 import { AppUpdater } from '../app_update/app_updater'
 import { CLOCK } from '../clock'
 import { EntryText } from '../navigation/entry_text'
+import { cardSurnameLevel } from '../../domain/sharing/card_surnames'
 import { viewerFrom } from '../../domain/tree/viewer_choice'
 import { SavedTrees } from './saved_trees'
 import { SnapshotClient } from './snapshot.client'
@@ -26,12 +27,18 @@ import type {
   AlivePage,
   AncestorFan,
   BirthsPage,
+  CardAncestor,
   CardFacts,
+  CardFan,
   CardLine,
   CardNumbers,
   CardOrigins,
+  CardSurname,
+  CardSurnames,
+  CardTimeline,
   Completeness,
   GrandparentReach,
+  KnownGeneration,
   LifeLine,
   LineEndsPage,
   LineEndsSummary,
@@ -398,6 +405,38 @@ export class TreeStore {
 
   cardOrigins(): Resource<CardOrigins[] | undefined> {
     return this.ask('cardOrigins', () => ({}))
+  }
+
+  cardFan(): Resource<CardFan | null | undefined> {
+    return this.ask('cardFan', () => ({}))
+  }
+
+  cardGenerations(): Resource<KnownGeneration[] | undefined> {
+    return this.ask('cardGenerations', () => ({}))
+  }
+
+  /** Idle while there is no year. */
+  cardTimeline(year: () => number | undefined): Resource<CardTimeline | null | undefined> {
+    return this.ask('cardTimeline', () => {
+      const asked = year()
+      return asked === undefined ? undefined : { year: asked, untilYear: this.thisYear() }
+    })
+  }
+
+  cardSurnames(level: () => SurnameLevel): Resource<CardSurnames | null | undefined> {
+    return this.ask('cardSurnames', () => ({ level: cardSurnameLevel(level()) }))
+  }
+
+  cardSurname(key: () => string): Resource<CardSurname | null | undefined> {
+    return this.ask('cardSurname', () => ({ key: key() }))
+  }
+
+  /** Idle while there is no id. */
+  cardAncestor(personId: () => string | undefined): Resource<CardAncestor | null | undefined> {
+    return this.ask('cardAncestor', () => {
+      const id = personId()
+      return id === undefined ? undefined : { personId: id }
+    })
   }
 
   private thisYear(): number {

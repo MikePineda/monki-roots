@@ -159,6 +159,18 @@ export class TreeQueryEngine {
         return this.#cardsOf(viewerId).numbers()
       case 'cardOrigins':
         return this.#cardsOf(viewerId).origins()
+      case 'cardFan':
+        return this.#cardsOf(viewerId).fan()
+      case 'cardGenerations':
+        return this.#cardsOf(viewerId).generations()
+      case 'cardTimeline':
+        return this.#cardsOf(viewerId).timeline(query)
+      case 'cardSurnames':
+        return this.#cardsOf(viewerId).surnames(query.level)
+      case 'cardSurname':
+        return this.#cardsOf(viewerId).surname(query.key)
+      case 'cardAncestor':
+        return this.#cardsOf(viewerId).ancestor(query.personId)
       default:
         // Does not compile when a kind has no case above.
         query satisfies never

@@ -1,5 +1,10 @@
 import type { FeedFact, TreeData } from '@monkiroots/shared'
-import { smallTree, type SmallTreePerson } from '@monkiroots/shared/testing'
+import {
+  CpuBudget,
+  smallTree,
+  syntheticTree,
+  type SmallTreePerson,
+} from '@monkiroots/shared/testing'
 import { fictionalSnapshot } from '../../../testing/fictional-family'
 import { TreeQueryEngine } from '../../core/tree/tree_query_engine'
 import { bornInAll } from '../origins/origin_counts'
@@ -150,5 +155,151 @@ describe('a card is computed as if the living were absent', () => {
       )
     expect(told(false)).toMatchObject({ generations: 3, grandparent: null })
     expect(told(true)).toBeUndefined()
+  })
+})
+
+describe('cards with a drawing are computed as if the living were absent', () => {
+  it('test_the_fan_card_counts_only_what_the_dead_make_known', () => {
+    const fanOf = (tree: TreeData) => engineOf(tree).answer({ kind: 'cardFan', viewerId })
+
+    // Only the grandmother (5) and the great-grandfather (8) are dead.
+    expect(fanOf(family())).toEqual({ generations: 5, known: [5, 8] })
+    expect(fanOf(family({ mum: { living: false } }))?.known).toEqual([3, 5, 8])
+    expect(fanOf(smallTree({ viewer: { father: 'dad' }, dad: { living: true } }))).toBeNull()
+  })
+
+  it('test_the_fan_card_has_as_many_rings_as_it_needs', () => {
+    const line = (length: number) =>
+      smallTree(
+        Object.fromEntries(
+          Array.from({ length: length + 1 }, (_, at) => [
+            at === 0 ? viewerId : `p${at}`,
+            at < length ? { father: `p${at + 1}` } : {},
+          ])
+        )
+      )
+    const rings = (length: number) =>
+      engineOf(line(length)).answer({ kind: 'cardFan', viewerId })?.generations
+
+    expect([1, 5, 6, 7, 20].map(rings)).toEqual([5, 5, 6, 7, 7])
+  })
+
+  it('test_a_generation_with_somebody_living_is_not_on_the_card', () => {
+    expect(engineOf(family()).answer({ kind: 'cardGenerations', viewerId })).toEqual([
+      { generation: 3, known: 1, expected: 8 },
+    ])
+    const dead = family({ grandpa: { living: false } })
+    expect(engineOf(dead).answer({ kind: 'cardGenerations', viewerId })).toEqual([
+      { generation: 2, known: 2, expected: 4 },
+      { generation: 3, known: 1, expected: 8 },
+    ])
+  })
+
+  it('test_the_timeline_card_counts_the_dead_alone', () => {
+    const ask = (year: number) =>
+      engineOf(family()).answer({ kind: 'cardTimeline', viewerId, year, untilYear: 2026 })
+
+    // The page counts the parents and the grandfather too.
+    expect(ask(1970)).toMatchObject({ year: 1970, alive: 1, isRecent: true })
+    expect(ask(2010)).toBeNull()
+    expect(ask(1200)).toBeNull()
+  })
+
+  it('test_a_surname_known_only_through_the_living_is_not_on_the_card', () => {
+    const tree = family({
+      dad: { surname: 'Ocultez' },
+      mum: { surname: 'Latente' },
+      grandpa: { surname: 'Ocultez' },
+      grandma: { surname: 'Skrindle' },
+      great: { surname: 'Ocultez' },
+    })
+    const engine = engineOf(tree)
+    const listed = (level: 1 | 2 | 3) => engine.answer({ kind: 'cardSurnames', viewerId, level })
+    const open = (key: string) => engine.answer({ kind: 'cardSurname', viewerId, key })
+
+    // The father of the living grandfather would tell his surname, and it is still left out.
+    expect(listed(2)).toEqual({ level: 2, surnames: [null, null, 'Skrindle', null] })
+    expect(listed(1)).toBeNull()
+    expect(listed(3)?.surnames.filter((one) => one !== null)).toEqual(['Ocultez'])
+    expect(open('latente')).toBeNull()
+    // One person without an exact year is nothing to tell.
+    expect(open('ocultez')).toBeNull()
+    expect(open('skrindle')).toBeNull()
+  })
+
+  it('test_an_open_surname_counts_its_longest_line_among_the_dead', () => {
+    const on = (year: number) => ({ year, formal: `+${year}`, original: null, placeId: null })
+    const persons = (oldest: SmallTreePerson): Record<string, SmallTreePerson> => ({
+      viewer: { father: 'a', living: true, surname: 'Vexley' },
+      a: { father: 'b', living: true, surname: 'Vexley' },
+      b: { father: 'c', surname: 'Vexley', born: on(1900) },
+      c: { father: 'd', surname: 'Vexley', born: on(1870) },
+      d: { surname: 'Vexley', ...oldest },
+    })
+    const open = (oldest: SmallTreePerson) =>
+      engineOf(smallTree(persons(oldest))).answer({ kind: 'cardSurname', viewerId, key: 'vexley' })
+
+    const base = { surname: 'Vexley', generations: 3 }
+    expect(open({ born: on(1840) })).toEqual({ ...base, earliestYear: 1840, isLastDated: true })
+    expect(open({})).toEqual({ ...base, earliestYear: 1870, isLastDated: false })
+  })
+
+  it('test_an_ancestor_card_is_not_offered_for_a_living_person', () => {
+    const engine = engineOf(
+      family({ aunt: { father: 'great', givenName: 'Ombria' }, grandma: { givenName: 'Yortu' } })
+    )
+    const card = (personId: string) => engine.answer({ kind: 'cardAncestor', viewerId, personId })
+
+    for (const id of ['viewer', 'dad', 'mum', 'grandpa', 'aunt']) expect(card(id), id).toBeNull()
+    expect(card('grandma')).toMatchObject({
+      ...{ name: 'Yortu', generations: 2, countryCode: 'ES', paths: 1n },
+      ...{ birth: { year: 1937, isEstimate: false }, death: { year: 2001, isEstimate: false } },
+    })
+    // The page works a year out from a son who is alive, and the card has none.
+    expect(engine.answer({ kind: 'person', viewerId, personId: 'great' }).year).not.toBeNull()
+    expect(card('great')).toMatchObject({ birth: null, death: null, year: null })
+    expect(() => card('nobody')).toThrow()
+  })
+
+  it('test_an_ancestor_card_never_places_somebody_for_certain_when_it_is_a_guess', () => {
+    const [here] = PLACES
+    const tree = family()
+    tree.places.push({
+      ...{ ...here, id: 'near', standardName: null, precision: 'country', approximate: true },
+    } as TreeData['places'][number])
+    const great = tree.persons.find(({ id }) => id === 'great')!
+    great.birth = born(1905, 'near')
+    const card = engineOf(tree).answer({ kind: 'cardAncestor', viewerId, personId: 'great' })
+
+    expect(card).toMatchObject({ birth: { year: 1905 }, countryCode: null })
+  })
+
+  it('test_the_answers_for_cards_stay_within_their_budget', () => {
+    const tree = syntheticTree({
+      ...{ seed: 3, personCount: 35_000, realShape: true, depth: 60, spineLength: 120 },
+      twoSurnames: true,
+    })
+    const viewerId = tree.rootPersonId
+    const engine = engineOf(tree)
+    const { rows } = engine.answer({ kind: 'surnameRanking', viewerId, text: null, page: 0 })
+    const budget = new CpuBudget(4000)
+
+    budget.measure('every drawn card', () => {
+      engine.answer({ kind: 'cardFan', viewerId })
+      engine.answer({ kind: 'cardGenerations', viewerId })
+      engine.answer({ kind: 'cardOrigins', viewerId })
+      engine.answer({ kind: 'cardSurnames', viewerId, level: 4 })
+      for (const { key } of rows) engine.answer({ kind: 'cardSurname', viewerId, key })
+      for (const { id } of tree.persons.slice(0, 50)) {
+        engine.answer({ kind: 'cardAncestor', viewerId, personId: id })
+      }
+    })
+    budget.measure('slide over 100 years', () => {
+      for (let year = 1500; year < 1600; year++) {
+        engine.answer({ kind: 'cardTimeline', viewerId, year, untilYear: 2026 })
+      }
+    })
+    console.info(`35,000 persons: ${budget.report()}`)
+    budget.assertKept()
   })
 })

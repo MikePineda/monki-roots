@@ -1,5 +1,6 @@
 import { LAST_CALENDAR_YEAR } from '@monkiroots/shared'
 import { LINE_END_LISTS } from '../../domain/line_ends/line_end_lists'
+import { CARD_SURNAME_LEVELS } from '../../domain/sharing/card_surnames'
 import { SURNAME_LEVELS } from '../../domain/surnames/surname_order'
 import { MAX_FAN_GENERATIONS } from '../../domain/tree/ancestor_fan'
 import { GRANDPARENTS } from '../../domain/tree/grandparent_slot'
@@ -62,6 +63,12 @@ const FIELDS: { [K in TreeQueryKind]: Record<keyof TreeQueryInput<K>, Check> } =
   cardLine: { branch: isGrandparent, ranking: isRanking },
   cardNumbers: {},
   cardOrigins: {},
+  cardFan: {},
+  cardGenerations: {},
+  cardTimeline: { untilYear: isYear, year: isYear },
+  cardSurnames: { level: oneOf(CARD_SURNAME_LEVELS) },
+  cardSurname: { key: isId },
+  cardAncestor: { personId: isId },
 }
 
 /** Checks the type, the length and the range of every field. Throws a `TreeEngineError`. */

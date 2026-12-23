@@ -36,6 +36,12 @@ const GOOD: { [K in TreeQueryKind]: Omit<TreeQuery<K>, 'kind' | 'viewerId'> } = 
   cardLine: { branch: 'fathersFather', ranking: 'total' },
   cardNumbers: {},
   cardOrigins: {},
+  cardFan: {},
+  cardGenerations: {},
+  cardTimeline: { untilYear, year: 1650 },
+  cardSurnames: { level: 3 },
+  cardSurname: { key: 'glimworth' },
+  cardAncestor: { personId: 'dad' },
 }
 
 const TOO_LONG = 'x'.repeat(1001)
@@ -83,6 +89,11 @@ const BAD: Partial<Record<TreeQueryKind, Record<string, readonly unknown[]>>> = 
     branch: [null, ...BAD_BRANCH],
     ranking: [undefined, null, 'constructor', 1],
   },
+  cardTimeline: { untilYear: BAD_YEAR, year: BAD_YEAR },
+  // The page lists up to 64 surnames, and a card 16.
+  cardSurnames: { level: [undefined, null, '3', 0, 5, 6, 1.5, NaN, Infinity] },
+  cardSurname: { key: BAD_ID },
+  cardAncestor: { personId: BAD_ID },
 }
 
 describe('questions at the boundary of the worker', () => {
