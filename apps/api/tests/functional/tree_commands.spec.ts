@@ -200,6 +200,107 @@ test.group('Tree commands', (group) => {
     }
   })
 
+  test('test_policy_turns_the_portraits_of_the_living_on_and_off_alone', async ({ assert }) => {
+    const tree = await TreeFactory.create()
+    await files.import(tree, syntheticTree())
+    // Nothing is published, so an import that an older parser read is no obstacle.
+    await TreeImport.query().update({ parser_version: PARSER_VERSION - 1 })
+    const served = tree.currentSnapshotId
+
+    for (const [value, isShown] of [
+      ['shown', true],
+      ['shown', true],
+      ['hidden', false],
+    ] as const) {
+      const { exitCode, output } = await run(TreePolicy, [tree.slug, `--living-portraits=${value}`])
+
+      assert.equal(exitCode, 0)
+      assert.include(output, `living persons: name_only, portraits ${value}`)
+      assert.include(output, `Policy of ${tree.slug} saved. Serving version 1.`)
+      assert.lengthOf(output.split('\n'), 2)
+      await tree.refresh()
+      assert.strictEqual(tree.livingPortraitsShown, isShown)
+      assert.equal(tree.livingPolicy, 'name_only')
+      assert.equal(tree.currentSnapshotId, served)
+      assert.lengthOf(await Snapshot.all(), 1)
+      const list = await run(TreeList, [])
+      assert.include(list.output, `name_only, portraits ${value}`)
+    }
+  })
+
+  test('test_policy_takes_the_portraits_of_the_living_with_the_other_flags', async ({ assert }) => {
+    const tree = await TreeFactory.apply('hidden').create()
+    const flags = ['--living=name_only', '--living-portraits=shown', '--legend-cutoff=1600']
+
+    const empty = await run(TreePolicy, [tree.slug, ...flags])
+    assert.include(empty.output, 'living persons: name_only, portraits shown')
+    assert.include(empty.output, 'It has no snapshot yet')
+    await files.import(await tree.refresh(), syntheticTree())
+    const cutoff = await run(TreePolicy, [tree.slug, '--legend-cutoff=1700'])
+
+    assert.include(cutoff.output, 'Serving version 2')
+    await tree.refresh()
+    assert.equal(tree.livingPolicy, 'name_only')
+    assert.equal(tree.legendCutoffYear, 1700)
+    assert.isTrue(tree.livingPortraitsShown)
+  })
+
+  test('test_policy_warns_when_the_policy_leaves_the_portrait_setting_without_effect: {$self}')
+    .with(['full', 'hidden'] as const)
+    .run(async ({ assert }, policy) => {
+      const tree = await TreeFactory.apply(policy).create()
+      await files.import(tree, syntheticTree())
+      const [useless, useful] = policy === 'full' ? ['hidden', 'shown'] : ['shown', 'hidden']
+
+      const warned = await run(TreePolicy, [tree.slug, `--living-portraits=${useless}`])
+      const quiet = await run(TreePolicy, [tree.slug, `--living-portraits=${useful}`])
+
+      assert.equal(warned.exitCode, 0)
+      for (const { output } of [warned, quiet]) {
+        assert.include(output, `living persons: ${policy}, portraits ${useful}`)
+      }
+      assert.include(warned.output, `has no effect while what is served is ${policy}`)
+      assert.notInclude(quiet.output, 'has no effect')
+    })
+
+  test('test_policy_refuses_{code}')
+    .with([
+      { code: 'E_INVALID_LIVING_PORTRAITS', argv: ['--living=full', '--living-portraits=yes'] },
+      { code: 'E_INVALID_LIVING_POLICY', argv: ['--living=all', '--living-portraits=shown'] },
+      { code: 'E_INVALID_LEGEND_CUTOFF', argv: ['--legend-cutoff=0', '--living-portraits=shown'] },
+      { code: 'E_INVALID_POLICY_OPTIONS', argv: [] },
+    ])
+    .run(async ({ assert }, { code, argv }) => {
+      const tree = await TreeFactory.create()
+
+      const { exitCode, output } = await run(TreePolicy, [tree.slug, ...argv])
+
+      assert.equal(exitCode, 1)
+      assert.include(output, code)
+      await tree.refresh()
+      assert.isFalse(tree.livingPortraitsShown)
+      assert.equal(tree.livingPolicy, 'name_only')
+    })
+
+  test('test_a_policy_that_cannot_be_published_leaves_the_portrait_setting_alone', async ({
+    assert,
+  }) => {
+    const tree = await TreeFactory.create()
+    await files.import(tree, syntheticTree())
+    await TreeImport.query().update({ parser_version: PARSER_VERSION - 1 })
+
+    const { exitCode, output } = await run(TreePolicy, [
+      tree.slug,
+      '--living=full',
+      '--living-portraits=shown',
+    ])
+
+    assert.equal(exitCode, 1)
+    assert.include(output, 'E_OUTDATED_IMPORT')
+    await tree.refresh()
+    assert.isFalse(tree.livingPortraitsShown)
+  })
+
   test('test_an_unknown_policy_or_tree_fails', async ({ assert }) => {
     const { slug } = await TreeFactory.create()
 
@@ -267,13 +368,14 @@ test.group('Tree commands', (group) => {
       await run(TreePack, [duplicated, `--out=${out}`]),
       await run(TreePack, [unquoted, `--out=${out}`]),
       await run(TreePolicy, [tree.slug, '--living=full']),
+      await run(TreePolicy, [tree.slug, '--living-portraits=shown']),
       await run(TreeRollback, [tree.slug]),
       await run(TreeList, []),
     ]
 
     assert.deepEqual(
       outputs.map(({ exitCode }) => exitCode),
-      [0, 0, 1, 1, 0, 1, 0, 0, 0]
+      [0, 0, 1, 1, 0, 1, 0, 0, 0, 0]
     )
     assert.isTrue(existsSync(out))
     const lines: string[] = outputs.map(({ output }) => output)

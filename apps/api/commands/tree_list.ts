@@ -1,5 +1,6 @@
 import { BaseCommand } from '@adonisjs/core/ace'
 import type { CommandOptions } from '@adonisjs/core/types/ace'
+import { describeLiving } from '#domain/living_portraits'
 import { isOutdatedImport } from '#domain/tree_import/outdated_import'
 import { reportingFailures } from '#services/command_output'
 import { TreeRegistry } from '#services/tree_registry'
@@ -19,7 +20,16 @@ export default class TreeList extends BaseCommand {
       }
       const table = this.ui
         .table()
-        .head(['Slug', 'Name', 'Persons', 'Version', 'Snapshot of', 'Import', 'Portraits'])
+        .head([
+          'Slug',
+          'Name',
+          'Persons',
+          'Version',
+          'Snapshot of',
+          'Import',
+          'Living',
+          'Portraits',
+        ])
       for (const tree of trees) {
         const { slug, name, personCount, version, snapshotAt, parserVersion, portraitCount } = tree
         table.row([
@@ -29,6 +39,7 @@ export default class TreeList extends BaseCommand {
           String(version ?? '-'),
           snapshotAt ?? '-',
           parserVersion === null ? '-' : isOutdatedImport(parserVersion) ? 'import again' : 'ok',
+          describeLiving(tree),
           String(portraitCount),
         ])
       }

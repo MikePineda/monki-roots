@@ -1,13 +1,14 @@
 import hash from '@adonisjs/core/services/hash'
 import db from '@adonisjs/lucid/services/db'
 import Tree from '#models/tree'
+import type { LivingDecisions } from '#domain/living_portraits'
 import { normalizePassphrase, requireStrongPassphrase } from '#domain/passphrase'
 import { requireTreeDetails } from '#domain/tree_details'
 import type { TreeDetails } from '#domain/tree_details'
 import { TreeOperationError } from '#domain/tree_operation_error'
 import { newPassphraseGeneration } from '#services/passphrase_generation'
 
-export interface TreeListEntry {
+export interface TreeListEntry extends LivingDecisions {
   slug: string
   name: string
   personCount: number | null
@@ -61,14 +62,16 @@ export class TreeRegistry {
     return hash.verify(tree.passphraseHash, normalizePassphrase(passphrase))
   }
 
-  list(): Promise<TreeListEntry[]> {
-    return db
+  async list(): Promise<TreeListEntry[]> {
+    const rows = await db
       .from('trees')
       .leftJoin('snapshots', 'snapshots.id', 'trees.current_snapshot_id')
       .leftJoin('imports', 'imports.id', 'snapshots.import_id')
       .orderBy('trees.slug')
       .select('trees.slug', 'trees.name', 'snapshots.version')
       .select({ personCount: 'snapshots.person_count', snapshotAt: 'snapshots.created_at' })
+      .select({ livingPolicy: 'trees.living_policy', snapshotPolicy: 'snapshots.living_policy' })
+      .select({ livingPortraitsShown: 'trees.living_portraits_shown' })
       .select({ parserVersion: 'imports.parser_version' })
       .select(
         db
@@ -77,5 +80,7 @@ export class TreeRegistry {
           .count('*')
           .as('portraitCount')
       )
+    // SQLite has no booleans.
+    return rows.map((row) => ({ ...row, livingPortraitsShown: Boolean(row.livingPortraitsShown) }))
   }
 }
