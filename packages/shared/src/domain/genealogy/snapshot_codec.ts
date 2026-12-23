@@ -71,9 +71,10 @@ export interface TreeSnapshot {
     lat: (number | null)[]
     lng: (number | null)[]
     countryCode: StringRef[]
-    /** Both came later: older snapshots do not have them, older readers ignore them. */
+    /** The rest came later: older snapshots do not have them, older readers ignore them. */
     precision?: number[]
     approximate?: (0 | 1)[]
+    standardName?: StringRef[]
   }
 }
 
@@ -147,6 +148,7 @@ export function encodeSnapshot(tree: TreeData, generatedAt: string): TreeSnapsho
       countryCode: places.map(({ countryCode }) => strings.ref(countryCode)),
       precision: places.map(({ precision }) => PRECISIONS.indexOf(precision)),
       approximate: places.map(({ approximate }) => (approximate ? 1 : 0)),
+      standardName: places.map(({ standardName }) => strings.ref(standardName)),
     },
   }
 }
@@ -203,6 +205,7 @@ export function decodeSnapshot(snapshot: TreeSnapshot): TreeData {
       // Unknown too when a later version added a code this one does not have.
       precision: PRECISIONS[places.precision?.[row] ?? -1] ?? 'unknown',
       approximate: places.approximate?.[row] === 1,
+      standardName: text(places.standardName?.[row] ?? -1),
     })),
   }
 }

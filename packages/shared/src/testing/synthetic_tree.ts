@@ -393,6 +393,7 @@ class SyntheticTreeBuilder {
       return {
         id: `P${index + 1}`,
         name: `${PLACE_NAMES[index % PLACE_NAMES.length]} ${index + 1}`,
+        standardName: null,
         lat: isLocated ? this.#random.between(-600, 600) / 10 : null,
         lng: isLocated ? this.#random.between(-1700, 1700) / 10 : null,
         countryCode: isLocated ? COUNTRY_CODES[index % COUNTRY_CODES.length] : null,

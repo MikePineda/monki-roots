@@ -55,6 +55,7 @@ test('test_the_snapshot_round_trips_the_new_place_fields', () => {
     [true, false].map((approximate): Place => ({
       id: `${precision} ${approximate}`,
       name: 'Port Glimmer',
+      standardName: approximate ? 'Port Glimmer, Quarzelia' : null,
       lat: null,
       lng: null,
       countryCode: 'XA',
@@ -70,6 +71,7 @@ test('test_an_older_snapshot_still_decodes', () => {
   const older = encodeSnapshot(tree, 'then')
   delete older.places.precision
   delete older.places.approximate
+  delete older.places.standardName
 
   const places = tree.places.map((place) => ({
     ...place,

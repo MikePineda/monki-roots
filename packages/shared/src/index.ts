@@ -8,11 +8,13 @@ export type {
   ImportMeta,
   ImportName,
   ImportNameForm,
+  ImportNormalizedText,
   ImportParents,
   ImportPerson,
   ImportPlace,
   ImportReference,
   ImportRelationship,
+  ImportSource,
   TreeImportDocument,
 } from './tree_import_document.ts'
 
