@@ -63,3 +63,8 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Move `TimelineLives` (lives by year, periods, the counts by grandparent, the viewer's own life) and the scale without a year 0 (`domain/timeline`) to `packages/shared`.
 - 2026-12-23 Open the timeline from other pages at a year: from a fact, from an event of the thread, from the page of a person.
 - 2026-12-23 The timeline: a filter of who was alive by grandparent.
+- 2026-12-23 The map: filter by grandparent.
+- 2026-12-23 The map: regions inside a country, once places say more than a country.
+- 2026-12-23 The map: one birth on another continent makes the first view the whole world. Try framing where nearly everybody was born and saying in words who is outside.
+- 2026-12-23 Serve static files with Brotli or gzip: the map would go from 181 to 65 kB, and the scripts gain as much.
+- 2026-12-23 Open the map at a country from the page of a person and from the country legend of the fan.
