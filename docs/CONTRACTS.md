@@ -71,7 +71,10 @@ result. The same export always gives the same bytes. Treat it like the export.
 A pack without `parserVersion`, or with an older one, is refused with
 `E_OUTDATED_PACK` by `tree:import` and `tree:pack`, and nothing is stored: pack
 the export again. The titles, occupations and other names of a pack go through
-the same limits as those of an export.
+the same limits as those of an export. One whose columns do not fit together, or
+with a year outside -9999 to 9999 (or 0) or more than 1,000,000 sources for one
+person, is refused with `E_INVALID_TREE_PACK`. No export gives such a year: its
+dates have four digits.
 
 ## Database snapshot (`monki-roots-<time>.sqlite.gz`)
 
@@ -213,6 +216,11 @@ typed place. The tables are in the repository and the country names come from
   Case, accents, punctuation, articles and designations (`Reino de`,
   `State of`) do not matter. England, Scotland, Wales and Northern Ireland are
   subdivisions of `GB`.
+- A historic polity gives way to a country of today to its left, which is then
+  certain: `Košice, Slovakia, Czechoslovakia` is `SK`, and so it is before
+  something too broad (`Croatia, Yugoslavia`). An unknown name after the country
+  makes it approximate. With a subdivision between the two the polity stays: the
+  first part of `Lebanon, Pennsylvania, British America` is a town.
 - `precision`: `point` with coordinates. Otherwise `locality` when something
   comes before the part that decided, `country` or `region` when nothing does,
   and `unknown` when nothing matched. One exception: a single part before the
@@ -238,6 +246,7 @@ when it is one of their candidates. Without one:
 | Name                                                                                                                             | Alone                                              |
 | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | León, Córdoba, Guadalajara, Santiago, Toledo, Valencia, Cartagena, Mérida, Durango, Granada, Santander, Limburg, Brabant, Ulster | unknown                                            |
+| Friburgo, Neuenburg, Tessin, Tesino, Wallis (Swiss cantons in other languages)                                                   | unknown                                            |
 | Georgia                                                                                                                          | `GE`, approximate; `US` next to a county or a city |
 | Galicia, La Rioja                                                                                                                | `ES`, approximate                                  |
 | Guadalupe, San Bartolomé, San Martín, Santa Elena, Santa Lucía                                                                   | the island, approximate                            |
@@ -247,7 +256,9 @@ when it is one of their candidates. Without one:
 The format of tree packs, of the stored source of an import, and of what was
 served before version 2. `encodeSnapshot(tree, generatedAt)` gives a
 `TreeSnapshot`, plain JSON; `decodeSnapshot` reads both versions and throws
-`UnsupportedSnapshotVersionError` for any other `v`.
+`UnsupportedSnapshotVersionError` for any other `v`, and for a version 1 that it
+cannot read. It does not check version 1 value by value: `tree:import` does that
+for packs.
 
 - One array per field; the same position is the same person, link, couple or place.
 - `strings` holds repeated texts once. A reference of `-1` is `null`.
@@ -271,14 +282,29 @@ and stay on the server), and that an event naming a place the tree does not have
 names none.
 
 - **Compatibility.** A stored snapshot of version 1 is served as it is until the
-  next import or change of policy. Nothing is rewritten in place. A web app older
-  than version 2 answers `E_UNSUPPORTED_SNAPSHOT_VERSION` until it updates.
+  next import or change of policy. Nothing is rewritten in place.
+- **A web app installed before version 2** cannot open it: its engine rejects the
+  snapshot with `E_UNSUPPORTED_SNAPSHOT_VERSION`. With a copy saved on the
+  device it keeps showing that tree and says that it could not look for changes.
+  Without one it shows that the tree could not be opened, and trying again does
+  not help. Nothing tells the person to update. The service worker fetches the
+  new build in the background, and the next time the app is opened or reloaded
+  after that it reads both versions. `RUNBOOK.md` has the order that avoids this.
 - **Deterministic.** The same tree and `generatedAt` give the same bytes: no
   column depends on anything but the order of the lists.
-- **Checked.** The columns of a table have one length, every number is in range,
-  every text and event is used, and no table has a key named like a prototype
-  one. Otherwise it is `UnsupportedSnapshotVersionError` with `version: 2`. Keys
+- **Checked.** The columns of a table have one length and no holes, every number
+  is in range, every text and event is used, and no table has a key named like a
+  prototype one. A year, once the differences are added, is from -9999 to 9999
+  and never 0; a person has at most 1,000,000 sources; `generatedAt` is a UTC time
+  as `toISOString` writes it (`2001-01-01T00:00:00.000Z`, the fraction optional).
+  Otherwise it is `UnsupportedSnapshotVersionError` with `version: 2`. Keys
   it does not know are ignored; a new code or style is a new `v`.
+- **Not checked**, because the tree can be read all the same: that ids are unique,
+  that `rootPersonId` is one of them, that a day exists in its month, that degrees
+  are on the map and that a country code is a real one.
+- **Read back before it is stored.** `buildServedSnapshot` decodes what it made.
+  An import or a change of policy whose snapshot does not decode fails with
+  `E_UNREADABLE_SNAPSHOT` and stores nothing.
 - **Text reference.** 0 is the next text of `strings` that nobody named yet, `n`
   is `strings[n - 1]`, named before. "Next" follows this order: given names,
   surnames, display names, titles, occupations, other names, texts of dates, name
