@@ -173,7 +173,8 @@ never later, and whoever would begin after it is left out. `lineEnds` does not e
 
 **Origins** look at the ancestors, the viewer not included, and count what the
 snapshot tells, so living ancestors count only under `full`. Approximate
-countries have a count of their own. A migration needs two certain countries;
+countries have a count of their own. All three can be limited to some years; for a
+migration they are the years in which the child was born. A migration needs two certain countries;
 a child whose parents come from one country counts once.
 
 **Facts.** `feedFacts` gives those of `treeFacts` first, then the others, always

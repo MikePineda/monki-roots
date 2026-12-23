@@ -232,6 +232,33 @@ TimelinePage ─┬─ TreeStore.timeline      range, periods, how many have no 
 - `grandparentChoice` (`layouts/people`) is shared with the thread: the four
   options, and the farthest one until somebody chooses.
 
+### The origins map (`/t/:slug/mapa`)
+
+```
+MapPage ─┬─ TreeStore.origins        every century at once: countries, moves, what has no country
+         ├─ OriginsDrawing ── WorldMapClient (/geo/world.json) ── rt-world-map
+         ├─ CenturyChooser           rt-year-slider over "all" and each century, and the play button
+         ├─ TreeStore.bornInCountry  BirthsSection, BirthsPart (one per page after the first)
+         └─ CountryRanking, or OriginsTables for the other view
+```
+
+- The worker counts all the centuries once for each viewer (`ViewerOrigins`, over
+  the core's `originsByCountry` and `migrations`). The slider asks it for nothing.
+- `scripts/build-world-map.mjs` writes `public/geo/world.json` from Natural Earth
+  1:50m: simplified, already projected and in whole units, 181 kB as it is and 65 kB
+  with gzip. The server does not compress files, so the raw size counts. The app
+  has no projection code: moving the map is one transform.
+- The file is no script on purpose. The service worker takes every script when it
+  installs, and this file only once a map has been opened.
+- Four classes, each ten times the one before (`country_class.ts`). A linear scale
+  would shade one country and leave the others alike.
+- The first view frames every country with ancestors, of any century, so sliding
+  moves nothing. For the moves it frames the countries that the lines join.
+- A country under 24 px gets a mark. One whose shape can be seen gives way to a mark
+  beside it; one without a visible shape never does (`map-marks.ts`).
+- The query holds numbers and codes: `?century=11&country=FR&pages=2&layer=moves`,
+  `look=table` and `all=1`. It follows the rules of the timeline.
+
 ### A person, the search and "Who am I?"
 
 ```
@@ -318,7 +345,9 @@ end) answer one view each, for the viewer it is given.
 
 `domain/places` beside it tells the country of today from what somebody typed.
 It runs once, at import (`PlaceCatalog`), and the answer travels in the
-snapshot. The web app never imports it, so its tables stay out of the bundle.
+snapshot. Of it the web app imports only `isTooBroadPlace`, in the worker: the map
+counts the places that name no single country. The table of countries stays out of the
+bundle, and `scripts/build-world-map.mjs` reads the codes and points of the map.
 
 Import: parse → `buildTreeGraph` cuts cycles → store without the cut links. Read: `redactLiving` → `encodeCompactSnapshot` →
 wire → `decodeSnapshot` → `buildTreeGraph` in the browser. `compact_snapshot.ts` has the

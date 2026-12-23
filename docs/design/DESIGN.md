@@ -310,7 +310,7 @@ At least 64px, hairline between rows, the whole row is the target, chevron in ac
 
 ### rt-stat-tile
 
-A number over its label, without a box. One hero number per screen. The column widths fit "50 a. C.". For the four grandparents: marker and name as the label, a second line, and columns of one width.
+A number over its label, without a box. One hero number per screen. The column widths fit "50 a. C.". For the four grandparents: marker and name as the label, a second line, and columns of one width. An `rt-stat-link` under the label leads to the page behind the number, and the whole tile can be pressed.
 
 ### rt-fact-card
 
@@ -322,7 +322,7 @@ Bars that are each a part of their own whole: "43 de 128 sextos abuelos" written
 
 ### rt-year-slider
 
-A year in hero type, a native slider over the whole range, and four step buttons. The thumb is a rectangle of cut paper; the area that listens is 48px tall. The slider says the year in words, "50 a. C." included.
+A year in hero type, a native slider over the whole range, and four step buttons. The thumb is a rectangle of cut paper; the area that listens is 48px tall. The slider says the year in words, "50 a. C." included. For centuries the text is a title, "Todos los siglos" is the first position, and a play button joins the steps.
 
 ### rt-period-bars
 
@@ -369,6 +369,21 @@ Seven generations around one person: the father's side above, the mother's below
 - Two fingers, or 48px buttons in the empty corners, enlarge it up to 6 times. One finger scrolls the page until then.
 - `rt-fan-legend` says every colour in words with its count. Countries are buttons there.
 - `rt-fan-panel`, in its `rt-fan-dock`, names the selected person above the navigation, with one step to the child and to each parent.
+
+### rt-world-map
+
+The world on paper, from edge to edge: hairline meridians, land in `surface-1`, borders in `hairline-strong`. No neatline.
+
+- Four classes of the ramp, steps 1, 3, 4 and 6. A country that is only a guess is hatched in `ink-2` with a dashed border.
+- A country under 24px has a dot of 11px with an ink ring and a halo. The larger count stays on top.
+- Moves are curves in accent, 1.5, 3 or 5px wide, with an arrowhead and a halo. There and back bend to different sides. Twelve at most.
+- Selected: a 2.5px accent outline with a halo, or a ringed dot.
+- Lines and dots keep their width at any scale. 48px buttons in the corners: whole world, back to the first view, out and in. One finger scrolls the page until it is enlarged.
+- `rt-world-map-legend` says every class and width in words.
+
+### rt-ranked-bar
+
+A row of a ranking that is not about people: name, number and a bar against the largest. The whole row is a button. Selected has wash, line and check.
 
 ### rt-person-header
 
