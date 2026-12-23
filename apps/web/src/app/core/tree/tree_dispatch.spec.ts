@@ -78,6 +78,24 @@ describe('dispatch of tree questions', () => {
       3,
       'E_INVALID_REQUEST',
     ],
+    ...(
+      [
+        ['a list that is not one', { list: 'constructor' }],
+        ['a branch that is not one', { branch: '__proto__' }],
+        ['a page before the first', { page: -1 }],
+        ['half a page', { page: 0.5 }],
+        ['no page', { page: undefined }],
+      ] as const
+    ).map(([name, wrong]): [string, unknown, number, string] => [
+      name,
+      {
+        ...envelope,
+        type: 'query',
+        query: { ...query, kind: 'lineEndsPage', list: 'ends', branch: null, page: 0, ...wrong },
+      },
+      3,
+      'E_INVALID_REQUEST',
+    ]),
     ['no snapshot', { ...envelope, type: 'load' }, 3, 'E_INVALID_REQUEST'],
     [
       'another protocol',

@@ -6,6 +6,14 @@
  */
 export type { Completeness, PedigreeCollapse } from '@monkiroots/shared'
 export type { AncestorFan, FanPerson } from '../../domain/tree/ancestor_fan'
+export type {
+  LineEndBranch,
+  LineEndList,
+  LineEndsPage,
+  LineEndsSummary,
+  LineEndView,
+} from '../../domain/line_ends/line_end_lists'
+export type { KnownGeneration } from '../../domain/line_ends/known_generations'
 export type { AncestorLineView } from '../../domain/tree/ancestor_line_view'
 export type { LinePersonView } from '../../domain/tree/line_person_view'
 export type { GrandparentReach } from '../../domain/tree/grandparent_reach'
