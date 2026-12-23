@@ -1389,6 +1389,7 @@
     "shareCard": "Card to share",
     "shareFigure": "71 years",
     "shareLong": "By the dates in the tree, none of your ancestors had a child at an older age than {{name}}: about 71 years old when {{child}} was born, in 1712.",
-    "numbered": "Numbered list"
+    "numbered": "Numbered list",
+    "switch": "Switch"
   }
 }

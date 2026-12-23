@@ -1389,6 +1389,7 @@
     "shareCard": "Tarjeta para compartir",
     "shareFigure": "71 años",
     "shareLong": "Según las fechas del árbol, ninguno de tus antepasados tuvo un hijo a mayor edad que {{name}}: tenía alrededor de 71 años cuando nació {{child}}, en 1712.",
-    "numbered": "Lista numerada"
+    "numbered": "Lista numerada",
+    "switch": "Interruptor"
   }
 }

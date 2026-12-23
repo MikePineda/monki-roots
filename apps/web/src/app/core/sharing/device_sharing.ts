@@ -11,22 +11,23 @@ const SAVED_ADDRESS_MS = 60_000
 export class DeviceSharing {
   private readonly document = inject(DOCUMENT)
 
-  /** Many browsers share links and no files, and some say so with an error. */
-  canShare(file: File): boolean {
+  /** Many browsers share links and no files, or no text with them, and some say so with an error. */
+  canShare(files: readonly File[], text: string | null = null): boolean {
     const navigator = this.navigator
     try {
       return (
-        typeof navigator?.share === 'function' && navigator.canShare?.({ files: [file] }) === true
+        typeof navigator?.share === 'function' &&
+        navigator.canShare?.(shareData(files, text)) === true
       )
     } catch {
       return false
     }
   }
 
-  /** Only the file: with a text beside it some messengers send the text and drop the image. */
-  async share(file: File): Promise<ShareOutcome> {
+  /** The images, with a text when there is one. */
+  async share(files: readonly File[], text: string | null = null): Promise<ShareOutcome> {
     try {
-      await this.navigator!.share({ files: [file] })
+      await this.navigator!.share(shareData(files, text))
       return 'shared'
     } catch (error) {
       return (error as Partial<Error> | null)?.name === 'AbortError' ? 'dismissed' : 'failed'
@@ -54,4 +55,9 @@ export class DeviceSharing {
   private get navigator(): Navigator | undefined {
     return this.document.defaultView?.navigator
   }
+}
+
+/** Never the `url` field, not even for a link: whoever gets one tends to send it and drop the image. */
+function shareData(files: readonly File[], text: string | null): ShareData {
+  return { files: [...files], ...(text === null ? {} : { text }) }
 }

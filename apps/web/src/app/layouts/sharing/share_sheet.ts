@@ -1,21 +1,28 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   DestroyRef,
   computed,
   inject,
+  input,
   linkedSignal,
-  viewChild,
+  viewChildren,
 } from '@angular/core'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { CardSharing } from '../../core/sharing/card_sharing'
-import { DeviceSharing } from '../../core/sharing/device_sharing'
-import { cardAlt, cardText } from '../../domain/sharing/share_card'
+import { DeviceSharing, type ShareOutcome } from '../../core/sharing/device_sharing'
+import { SharePreferences } from '../../core/sharing/share_preferences'
+import { cardAlt, cardText, type SaidCard } from '../../domain/sharing/share_card'
+import { SHARE_FORMATS } from '../../domain/sharing/share_format'
+import { coverAddress, shareMessage } from '../../domain/sharing/share_message'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
+import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/segmented-control.component'
 import { RtShareCardComponent } from '../../shared/ui/share-card/share-card.component'
 import { RtSheetComponent } from '../../shared/ui/sheet/sheet.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
+import { RtSwitchComponent } from '../../shared/ui/switch/switch.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 
 type Notice = 'copied' | 'copyFailed' | 'shareFailed'
@@ -25,9 +32,11 @@ type Notice = 'copied' | 'copyFailed' | 'shareFailed'
   selector: 'app-share-sheet',
   imports: [
     RtButtonComponent,
+    RtSegmentedControlComponent,
     RtShareCardComponent,
     RtSheetComponent,
     RtStackComponent,
+    RtSwitchComponent,
     RtTextDirective,
     TranslocoPipe,
   ],
@@ -41,17 +50,66 @@ type Notice = 'copied' | 'copyFailed' | 'shareFailed'
       [open]="sharing.card() !== null"
       (openChange)="$event || sharing.close()"
     >
-      @if (sharing.card(); as card) {
+      @if (sharing.card()) {
         <rt-stack gap="sm">
-          <rt-share-card
-            data-testid="share.card"
-            [content]="card"
-            [alt]="alt()"
-            [loadingLabel]="'share.drawing' | transloco"
-            [failedLabel]="'share.drawFailed' | transloco"
+          <rt-segmented-control
+            testId="share.format"
+            [label]="'share.format.label' | transloco"
+            [options]="formats()"
+            [value]="preferences.format()"
+            (valueChange)="preferences.choose($event)"
           />
+          @for (card of sharing.cards(); track $index) {
+            <rt-share-card
+              [hidden]="$index !== position()"
+              [attr.data-testid]="$index === position() ? 'share.card' : null"
+              [content]="card"
+              [format]="preferences.format()"
+              [alt]="altOf(card)"
+              [loadingLabel]="'share.drawing' | transloco"
+              [failedLabel]="'share.drawFailed' | transloco"
+            />
+          }
+          @if (isSet()) {
+            <rt-stack direction="row" gap="sm">
+              <button
+                rt-button
+                type="button"
+                variant="text"
+                data-testid="share.previous"
+                [disabled]="position() === 0"
+                (click)="turn(-1)"
+              >
+                {{ 'share.set.previous' | transloco }}
+              </button>
+              <p rtText="label" role="status" data-testid="share.position">
+                {{ 'share.set.position' | transloco: { position: position() + 1, count: count() } }}
+              </p>
+              <button
+                rt-button
+                type="button"
+                variant="text"
+                data-testid="share.next"
+                [disabled]="position() === count() - 1"
+                (click)="turn(1)"
+              >
+                {{ 'share.set.next' | transloco }}
+              </button>
+            </rt-stack>
+          }
           <p rtText="label" data-testid="share.voice">{{ 'share.voice' | transloco }}</p>
-          @if (canShare()) {
+          @if (isSet() && canShareAll()) {
+            <button
+              rt-button
+              type="button"
+              variant="primary"
+              data-testid="share.sendAll"
+              [disabled]="allFiles() === null"
+              (click)="sendAll()"
+            >
+              {{ 'share.set.send' | transloco: { count: count() } }}
+            </button>
+          } @else if (canShare()) {
             <button
               rt-button
               type="button"
@@ -73,7 +131,47 @@ type Notice = 'copied' | 'copyFailed' | 'shareFailed'
           >
             {{ 'share.save' | transloco }}
           </button>
-          <button rt-button type="button" variant="text" data-testid="share.copy" (click)="copy()">
+          <rt-stack gap="none">
+            <h3 rtText="caption">{{ 'share.messageLabel' | transloco }}</h3>
+            <p rtText="body" data-testid="share.message">{{ caption() }}</p>
+            @if (address(); as address) {
+              <p rtText="label" data-testid="share.address">{{ address }}</p>
+            }
+            <rt-switch
+              testId="share.link"
+              [label]="'share.addLink' | transloco"
+              [checked]="preferences.withLink()"
+              (checkedChange)="preferences.addLink($event)"
+            />
+            @if (canShareText()) {
+              <rt-switch
+                testId="share.text"
+                [label]="'share.sendText' | transloco"
+                [checked]="preferences.withText()"
+                (checkedChange)="preferences.sendText($event)"
+              />
+            } @else if (canShare()) {
+              <p rtText="label" data-testid="share.textStays">
+                {{ 'share.textStays' | transloco }}
+              </p>
+            }
+          </rt-stack>
+          <button
+            rt-button
+            type="button"
+            variant="quiet"
+            data-testid="share.copyMessage"
+            (click)="copy(message())"
+          >
+            {{ 'share.copyMessage' | transloco }}
+          </button>
+          <button
+            rt-button
+            type="button"
+            variant="text"
+            data-testid="share.copy"
+            (click)="copyCard()"
+          >
             {{ 'share.copy' | transloco }}
           </button>
           <p rtText="label" role="status" data-testid="share.notice">
@@ -88,27 +186,62 @@ type Notice = 'copied' | 'copyFailed' | 'shareFailed'
 })
 export class ShareSheet {
   protected readonly sharing = inject(CardSharing)
+  protected readonly preferences = inject(SharePreferences)
   private readonly device = inject(DeviceSharing)
   private readonly texts = inject(PhraseTexts)
+  private readonly document = inject(DOCUMENT)
 
-  private readonly drawing = viewChild(RtShareCardComponent)
+  /** Of the tree, for the address of its cover. */
+  readonly slug = input.required<string>()
 
-  protected readonly alt = computed(() => {
-    const card = this.sharing.card()
-    return card === null ? '' : cardAlt(card)
+  private readonly drawings = viewChildren(RtShareCardComponent)
+
+  protected readonly count = computed(() => this.sharing.cards().length)
+  protected readonly isSet = computed(() => this.count() > 1)
+  /** Which card of a set is on show. */
+  protected readonly position = linkedSignal<unknown, number>({
+    source: this.sharing.cards,
+    computation: () => 0,
   })
+  protected readonly formats = computed(() =>
+    SHARE_FORMATS.map((value) => ({ value, label: this.texts.key(`share.format.${value}`) }))
+  )
+
+  protected readonly caption = computed(() => this.texts.key('share.message'))
+  protected readonly address = computed(() =>
+    this.preferences.withLink() ? coverAddress(this.document.location.origin, this.slug()) : null
+  )
+  /** The address is only ever here: the image has none. */
+  protected readonly message = computed(() => shareMessage(this.caption(), this.address()))
+
   /** Ready before anybody presses: a browser shares only right after the press. */
-  protected readonly file = computed(() => {
-    const image = this.drawing()?.image() ?? null
-    return image && new File([image], this.texts.key('share.fileName'), { type: image.type })
+  private readonly files = computed(() =>
+    this.drawings().map((drawing) => {
+      const image = drawing.image()
+      return image && new File([image], this.texts.key('share.fileName'), { type: image.type })
+    })
+  )
+  protected readonly file = computed(() => this.files().at(this.position()) ?? null)
+  /** `null` until the last one is drawn. Each has a name of its own. */
+  protected readonly allFiles = computed(() => {
+    const files = this.files().filter((file) => file !== null)
+    if (files.length < this.count()) return null
+    return files.map((file, at) => new File([file], numbered(file.name, at + 1), file))
   })
-  /** Asked with an empty image, so that no button moves once the card is drawn. */
-  protected readonly canShare = computed(() =>
-    this.device.canShare(new File([], this.texts.key('share.fileName'), { type: 'image/png' }))
+  /** Asked with empty images, so that no button moves once the card is drawn. */
+  private readonly blanks = computed(() =>
+    this.sharing
+      .cards()
+      .map(() => new File([], this.texts.key('share.fileName'), { type: 'image/png' }))
+  )
+  protected readonly canShare = computed(() => this.device.canShare(this.blanks().slice(0, 1)))
+  protected readonly canShareAll = computed(() => this.device.canShare(this.blanks()))
+  protected readonly canShareText = computed(() =>
+    this.device.canShare(this.blanks().slice(0, 1), this.message())
   )
   /** What the last button has to say. A share that was dismissed says nothing. */
   protected readonly notice = linkedSignal<unknown, Notice | null>({
-    source: this.sharing.card,
+    source: this.sharing.cards,
     computation: () => null,
   })
 
@@ -117,12 +250,26 @@ export class ShareSheet {
     inject(DestroyRef).onDestroy(() => this.sharing.close())
   }
 
+  protected altOf(card: SaidCard): string {
+    return cardAlt(card)
+  }
+
+  protected turn(by: number): void {
+    this.position.update((position) => Math.min(this.count() - 1, Math.max(0, position + by)))
+    this.notice.set(null)
+  }
+
+  /** In a set, the next card takes the place of the one that was sent. */
   protected async send(): Promise<void> {
     const file = this.file()
     if (file === null) return
-    this.notice.set(null)
-    const outcome = await this.device.share(file)
-    if (outcome === 'failed' && this.file() === file) this.notice.set('shareFailed')
+    const outcome = await this.hand([file])
+    if (outcome === 'shared' && this.file() === file) this.turn(1)
+  }
+
+  protected async sendAll(): Promise<void> {
+    const files = this.allFiles()
+    if (files !== null) await this.hand(files)
   }
 
   protected save(): void {
@@ -130,10 +277,30 @@ export class ShareSheet {
     if (file !== null) this.device.save(file)
   }
 
-  protected async copy(): Promise<void> {
-    const card = this.sharing.card()
-    if (card === null) return
-    const isCopied = await this.device.copy(cardText(card))
-    if (this.sharing.card() === card) this.notice.set(isCopied ? 'copied' : 'copyFailed')
+  protected async copyCard(): Promise<void> {
+    const card = this.sharing.cards().at(this.position())
+    if (card !== undefined) await this.copy(cardText(card))
   }
+
+  protected async copy(text: string): Promise<void> {
+    const cards = this.sharing.cards()
+    const isCopied = await this.device.copy(text)
+    if (this.sharing.cards() === cards) this.notice.set(isCopied ? 'copied' : 'copyFailed')
+  }
+
+  /** With the text where the device takes both; the image alone otherwise. */
+  private async hand(files: readonly File[]): Promise<ShareOutcome> {
+    const cards = this.sharing.cards()
+    this.notice.set(null)
+    const text = this.preferences.withText() ? this.message() : null
+    const isTaken = text !== null && this.device.canShare(files, text)
+    const outcome = await this.device.share(files, isTaken ? text : null)
+    if (outcome === 'failed' && this.sharing.cards() === cards) this.notice.set('shareFailed')
+    return outcome
+  }
+}
+
+/** "dato-familiar-2.png": files of one name would replace each other. */
+function numbered(name: string, number: number): string {
+  return name.replace(/(?=\.\w+$)/, `-${number}`)
 }
