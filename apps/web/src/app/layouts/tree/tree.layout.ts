@@ -195,7 +195,9 @@ export default class TreeLayout {
   /** Closed again whenever the tree comes or goes: the sheet leaves with it and cannot say so. */
   protected readonly more = linkedSignal({ source: this.treeIsShown, computation: () => false })
   protected readonly moreIsOpen = computed(() => this.more() && this.treeIsShown())
-  protected readonly shareIsOpen = computed(() => this.sharing.card() !== null && this.treeIsShown())
+  protected readonly shareIsOpen = computed(
+    () => this.sharing.card() !== null && this.treeIsShown()
+  )
   protected readonly home = computed(() => treePath(this.slug()))
   protected readonly thread = computed(() => `${this.home()}/${THREAD_PATH}`)
   protected readonly fan = computed(() => fanPath(this.slug()))
