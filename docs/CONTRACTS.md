@@ -16,6 +16,55 @@ no-store`.
 `version` and `sha` come from `APP_VERSION` and `GIT_SHA` when not empty, then
 from `.app-version` and `.git-sha` written into the image.
 
+## Trees (`/api/v1/trees/:slug`)
+
+Types in `tree_api.ts`. There is no route that creates, imports or lists trees:
+the owner does that with `node ace tree:*` (`docs/RUNBOOK.md`).
+
+| Method | Route       | Answer                                                                                                                                                         |
+| ------ | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/`         | 200 `{ slug, name, unlocked, snapshotVersion }`. `snapshotVersion` is `null` while locked or before the first import. 404 `E_TREE_NOT_FOUND`.                  |
+| POST   | `/unlock`   | `{ passphrase }` → 200 with the same summary and the cookie. 401 `E_INVALID_PASSPHRASE`, 404 `E_TREE_NOT_FOUND`, 429 `E_TOO_MANY_REQUESTS` with `Retry-After`. |
+| POST   | `/lock`     | 204. Takes the tree out of the cookie. Also 204 for an unknown slug.                                                                                           |
+| GET    | `/snapshot` | 200 with the snapshot, 304, or 404 `E_TREE_NOT_FOUND`.                                                                                                         |
+
+**The 404 rule.** A snapshot that is locked, of an unknown tree, or not
+imported yet gives the same 404, body and headers. That a tree exists is not a
+secret: `GET /` tells its name to anybody who knows the slug.
+
+**The POST routes** want `Content-Type: application/json` (else 415
+`E_UNSUPPORTED_MEDIA_TYPE`; `lock` takes `{}`) and refuse other sites with 403
+`E_CROSS_SITE_REQUEST`. `Sec-Fetch-Site` decides when the browser sends it, a
+sibling subdomain counting as another site; otherwise `Origin` must name the
+`Host`. A body without a passphrase is 422 `E_VALIDATION_ERROR`, malformed JSON
+400 `E_INVALID_JSON`; neither counts as an attempt.
+
+**The cookie** `monkiroots_unlocked` is encrypted, `HttpOnly`, `SameSite=Lax`,
+`Secure` in production, `Path=/api`, 180 days. It holds a list of
+`{ treeId, passphraseVersion }`. A tree is unlocked when its entry has the
+tree's current version, so changing the passphrase locks every device. A cookie
+that does not decrypt counts as empty.
+
+**Rate limit.** 5 failed unlocks per minute per client and 30 per hour per tree,
+in memory. Unknown slugs count too, together as one tree. An attempt counts
+while it is being checked, and a right passphrase gives it back. A limited
+client gets 429 even with the right passphrase. The client is the address of
+the connection, or `CF-Connecting-IP` when `TRUSTED_PROXY=cloudflare`; an IPv6
+/64 is one client. `X-Forwarded-For` is never read.
+
+**The snapshot** is `TreeSnapshot` JSON (below) with living persons redacted by
+the tree's policy. `Content-Encoding: br` for clients that accept it, plain JSON
+for the rest. `Cache-Control: private, no-cache`, `Vary: Cookie,
+Accept-Encoding`, and a strong `ETag` made of tree, version and hash, one per
+encoding. Send it back in `If-None-Match`.
+
+## Tree pack (`*.tree.json.gz`)
+
+What `node ace tree:pack` writes: gzip of `encodeSnapshot(tree, exportedAt)`,
+**not redacted** and with its cycles. It is the same wire format as the served
+snapshot, so `tree:import` reads it like the export document and gives the same
+result. The same export always gives the same bytes. Treat it like the export.
+
 ## Errors
 
 `{ "code": "E_ROUTE_NOT_FOUND", "message": "…" }` with the matching status. In
@@ -113,6 +162,22 @@ the tree, and every place that no remaining event names.
 `TreeImportDocument` types the export file the API reads. An export without
 the details pass has only `persons` and `preferredParents`. `parent1` is the
 father, `parent2` the mother; either may be missing.
+
+How the API reads it:
+
+- `format` and `version` must match and `rootPersonId`, `persons` and
+  `preferredParents` must be there. Any other malformed entry is skipped and
+  counted.
+- A person is living unless `living` is exactly `false`.
+- The name marked `preferred` and the fact marked `primary` win, then the first.
+  Without name parts only the display name is known.
+- `preferredParents` gives the links ancestry follows. A set that is only in
+  `childAndParentsRelationships` gives alternates. Lineages come from
+  `parent1Facts` and `parent2Facts` (`BiologicalParent`, `AdoptiveParent`,
+  `StepParent`), source counts from the length of a person's `sources`. All
+  three are optional GEDCOM X fields that `TreeImportDocument` does not type.
+- A place that a fact only typed becomes a place without coordinates.
+- The root is the one given to `tree:create`, whatever the document says.
 
 ### Test data
 
