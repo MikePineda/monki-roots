@@ -16,6 +16,7 @@ const HealthController = () => import('#controllers/health_controller')
 const RobotsController = () => import('#controllers/robots_controller')
 const SpaController = () => import('#controllers/spa_controller')
 const TreeLocksController = () => import('#controllers/tree_locks_controller')
+const TreePortraitsController = () => import('#controllers/tree_portraits_controller')
 const TreesController = () => import('#controllers/trees_controller')
 const TreeSnapshotsController = () => import('#controllers/tree_snapshots_controller')
 
@@ -30,6 +31,8 @@ router
   .group(() => {
     router.get('/', [TreesController, 'show']).as('show')
     router.get('snapshot', [TreeSnapshotsController, 'show']).as('snapshot')
+    router.get('portraits', [TreePortraitsController, 'index']).as('portraits.index')
+    router.get('portraits/:personId', [TreePortraitsController, 'show']).as('portraits.show')
     router
       .group(() => {
         router.post('unlock', [TreeLocksController, 'unlock']).as('unlock')

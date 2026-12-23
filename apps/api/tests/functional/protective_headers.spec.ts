@@ -51,6 +51,12 @@ test.group('Protective headers', (group) => {
       { kind: 'robots', status: 200, message: get('/robots.txt') },
       { kind: 'health', status: 200, message: get('/api/health') },
       { kind: 'an unknown tree', status: 404, message: get('/api/v1/trees/nobody/snapshot') },
+      { kind: 'a portrait', status: 404, message: get('/api/v1/trees/nobody/portraits/S1') },
+      {
+        kind: 'a portrait whose address does not decode',
+        status: 404,
+        message: get('/api/v1/trees/nobody/portraits/%FF'),
+      },
       { kind: 'an unknown API route', status: 404, message: get('/api/nothing') },
       {
         kind: 'a method nobody answers',

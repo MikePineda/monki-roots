@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/core/http'
+import { isPortraitAddress } from '#domain/portrait_address'
 import { refuseRequest } from '#services/http_refusal'
 
 export const http = defineConfig({
@@ -13,7 +14,8 @@ export const http = defineConfig({
   useAsyncLocalStorage: false,
 
   /** An address that does not decode is refused before any middleware runs. */
-  onBadUrl: (_request: IncomingMessage, response: ServerResponse) => refuseRequest(response, 400),
+  onBadUrl: ({ url = '' }: IncomingMessage, response: ServerResponse) =>
+    refuseRequest(response, isPortraitAddress(url) ? 404 : 400),
 
   /**
    * X-Forwarded-* is believed from loopback and private networks only (the
