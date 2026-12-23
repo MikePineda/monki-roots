@@ -1,0 +1,806 @@
+[
+  {
+    "id": "first-punic-war",
+    "year": -264,
+    "region": "mediterranean",
+    "title": "Empieza la primera guerra púnica"
+  },
+  {
+    "id": "qin-unifies-china",
+    "year": -221,
+    "region": "world",
+    "title": "Qin unifica China"
+  },
+  {
+    "id": "second-punic-war",
+    "year": -218,
+    "region": "mediterranean",
+    "title": "Empieza la segunda guerra púnica"
+  },
+  {
+    "id": "han-dynasty",
+    "year": -202,
+    "region": "world",
+    "title": "Empieza la dinastía Han en China"
+  },
+  {
+    "id": "roman-provinces-in-hispania",
+    "year": -197,
+    "region": "iberia",
+    "title": "Roma divide Hispania en dos provincias"
+  },
+  {
+    "id": "fall-of-carthage",
+    "year": -146,
+    "region": "mediterranean",
+    "title": "Roma destruye Cartago"
+  },
+  {
+    "id": "fall-of-numantia",
+    "year": -133,
+    "region": "iberia",
+    "title": "Cae Numancia ante Roma"
+  },
+  {
+    "id": "revolt-of-spartacus",
+    "year": -73,
+    "region": "mediterranean",
+    "title": "Se rebela Espartaco"
+  },
+  {
+    "id": "caesar-lands-in-britain",
+    "year": -55,
+    "region": "british_isles",
+    "title": "César desembarca en Britania"
+  },
+  {
+    "id": "battle-of-alesia",
+    "year": -52,
+    "region": "europe",
+    "title": "César vence en Alesia"
+  },
+  {
+    "id": "death-of-caesar",
+    "year": -44,
+    "region": "mediterranean",
+    "title": "Asesinan a Julio César"
+  },
+  {
+    "id": "first-roman-emperor",
+    "year": -27,
+    "region": "mediterranean",
+    "title": "Augusto, primer emperador romano"
+  },
+  {
+    "id": "hispania-is-roman",
+    "year": -19,
+    "region": "iberia",
+    "title": "Roma termina de conquistar Hispania"
+  },
+  {
+    "id": "teutoburg-forest",
+    "year": 9,
+    "region": "europe",
+    "title": "Roma pierde en el bosque de Teutoburgo"
+  },
+  {
+    "id": "roman-britain",
+    "year": 43,
+    "region": "british_isles",
+    "title": "Roma invade Britania"
+  },
+  {
+    "id": "vesuvius",
+    "year": 79,
+    "region": "mediterranean",
+    "title": "El Vesubio sepulta Pompeya"
+  },
+  {
+    "id": "paper-in-china",
+    "year": 105,
+    "region": "world",
+    "title": "Se da a conocer el papel en China"
+  },
+  {
+    "id": "hadrians-wall",
+    "year": 122,
+    "region": "british_isles",
+    "title": "Empieza el muro de Adriano"
+  },
+  {
+    "id": "roman-citizenship",
+    "year": 212,
+    "region": "mediterranean",
+    "title": "Roma da la ciudadanía a los libres del Imperio"
+  },
+  {
+    "id": "classic-maya",
+    "year": 250,
+    "region": "americas",
+    "title": "Empieza el periodo clásico maya"
+  },
+  {
+    "id": "edict-of-milan",
+    "year": 313,
+    "region": "mediterranean",
+    "title": "Roma permite el cristianismo"
+  },
+  {
+    "id": "constantinople-founded",
+    "year": 330,
+    "region": "mediterranean",
+    "title": "Constantinopla, nueva capital romana"
+  },
+  {
+    "id": "teotihuacan-at-tikal",
+    "year": 378,
+    "region": "americas",
+    "title": "Teotihuacan interviene en Tikal"
+  },
+  {
+    "id": "suebi-and-vandals",
+    "year": 409,
+    "region": "iberia",
+    "title": "Suevos, vándalos y alanos entran en Hispania"
+  },
+  {
+    "id": "end-of-roman-britain",
+    "year": 410,
+    "region": "british_isles",
+    "title": "Termina el gobierno romano en Britania"
+  },
+  {
+    "id": "fall-of-western-rome",
+    "year": 476,
+    "region": "world",
+    "title": "Cae el Imperio romano de Occidente"
+  },
+  {
+    "id": "hagia-sophia",
+    "year": 537,
+    "region": "mediterranean",
+    "title": "Se consagra Santa Sofía"
+  },
+  {
+    "id": "plague-of-justinian",
+    "year": 541,
+    "region": "mediterranean",
+    "title": "Empieza la peste de Justiniano"
+  },
+  {
+    "id": "council-of-toledo",
+    "year": 589,
+    "region": "iberia",
+    "title": "El reino visigodo se hace católico"
+  },
+  {
+    "id": "augustine-in-kent",
+    "year": 597,
+    "region": "british_isles",
+    "title": "Agustín llega a Canterbury"
+  },
+  {
+    "id": "tang-dynasty",
+    "year": 618,
+    "region": "world",
+    "title": "Empieza la dinastía Tang en China"
+  },
+  {
+    "id": "hijra",
+    "year": 622,
+    "region": "world",
+    "title": "Mahoma va de La Meca a Medina"
+  },
+  {
+    "id": "death-of-pakal",
+    "year": 683,
+    "region": "americas",
+    "title": "Muere Pakal, señor de Palenque"
+  },
+  {
+    "id": "muslims-in-iberia",
+    "year": 711,
+    "region": "iberia",
+    "title": "Los musulmanes entran en la península"
+  },
+  {
+    "id": "covadonga",
+    "year": 722,
+    "region": "iberia",
+    "title": "Batalla de Covadonga"
+  },
+  {
+    "id": "battle-of-tours",
+    "year": 732,
+    "region": "europe",
+    "title": "Batalla de Poitiers"
+  },
+  {
+    "id": "emirate-of-cordoba",
+    "year": 756,
+    "region": "iberia",
+    "title": "Nace el emirato de Córdoba"
+  },
+  {
+    "id": "lindisfarne",
+    "year": 793,
+    "region": "british_isles",
+    "title": "Los vikingos atacan Lindisfarne"
+  },
+  {
+    "id": "charlemagne-emperor",
+    "year": 800,
+    "region": "europe",
+    "title": "Carlomagno, emperador"
+  },
+  {
+    "id": "treaty-of-verdun",
+    "year": 843,
+    "region": "europe",
+    "title": "Se reparte el imperio de Carlomagno"
+  },
+  {
+    "id": "settlement-of-iceland",
+    "year": 874,
+    "region": "europe",
+    "title": "Llegan los primeros colonos a Islandia"
+  },
+  {
+    "id": "battle-of-edington",
+    "year": 878,
+    "region": "british_isles",
+    "title": "Alfredo el Grande vence a los vikingos"
+  },
+  {
+    "id": "last-maya-long-count",
+    "year": 909,
+    "region": "americas",
+    "title": "Última fecha maya en cuenta larga"
+  },
+  {
+    "id": "kingdom-of-england",
+    "year": 927,
+    "region": "british_isles",
+    "title": "Athelstan, primer rey de Inglaterra"
+  },
+  {
+    "id": "caliphate-of-cordoba",
+    "year": 929,
+    "region": "iberia",
+    "title": "Nace el califato de Córdoba"
+  },
+  {
+    "id": "song-dynasty",
+    "year": 960,
+    "region": "world",
+    "title": "Empieza la dinastía Song en China"
+  },
+  {
+    "id": "otto-emperor",
+    "year": 962,
+    "region": "europe",
+    "title": "Otón I, emperador"
+  },
+  {
+    "id": "norse-in-america",
+    "year": 1000,
+    "region": "americas",
+    "title": "Los nórdicos llegan a Norteamérica"
+  },
+  {
+    "id": "end-of-the-caliphate",
+    "year": 1031,
+    "region": "iberia",
+    "title": "Se disuelve el califato de Córdoba"
+  },
+  {
+    "id": "crab-supernova",
+    "year": 1054,
+    "region": "world",
+    "title": "Se ve en el cielo la supernova del Cangrejo"
+  },
+  {
+    "id": "battle-of-hastings",
+    "year": 1066,
+    "region": "british_isles",
+    "title": "Batalla de Hastings"
+  },
+  {
+    "id": "toledo-taken",
+    "year": 1085,
+    "region": "iberia",
+    "title": "Castilla toma Toledo"
+  },
+  {
+    "id": "university-of-bologna",
+    "year": 1088,
+    "region": "mediterranean",
+    "title": "Empieza la universidad de Bolonia"
+  },
+  {
+    "id": "crusaders-in-jerusalem",
+    "year": 1099,
+    "region": "mediterranean",
+    "title": "Los cruzados toman Jerusalén"
+  },
+  {
+    "id": "kingdom-of-portugal",
+    "year": 1143,
+    "region": "iberia",
+    "title": "Se reconoce el reino de Portugal"
+  },
+  {
+    "id": "notre-dame",
+    "year": 1163,
+    "region": "europe",
+    "title": "Empieza la catedral de Notre-Dame de París"
+  },
+  {
+    "id": "saladin-in-jerusalem",
+    "year": 1187,
+    "region": "mediterranean",
+    "title": "Saladino toma Jerusalén"
+  },
+  {
+    "id": "sack-of-constantinople",
+    "year": 1204,
+    "region": "mediterranean",
+    "title": "Los cruzados saquean Constantinopla"
+  },
+  {
+    "id": "genghis-khan",
+    "year": 1206,
+    "region": "world",
+    "title": "Gengis Kan une a los mongoles"
+  },
+  {
+    "id": "navas-de-tolosa",
+    "year": 1212,
+    "region": "iberia",
+    "title": "Batalla de Las Navas de Tolosa"
+  },
+  {
+    "id": "magna-carta",
+    "year": 1215,
+    "region": "british_isles",
+    "title": "Se otorga la Carta Magna"
+  },
+  {
+    "id": "seville-taken",
+    "year": 1248,
+    "region": "iberia",
+    "title": "Castilla toma Sevilla"
+  },
+  {
+    "id": "fall-of-baghdad",
+    "year": 1258,
+    "region": "world",
+    "title": "Los mongoles toman Bagdad"
+  },
+  {
+    "id": "marco-polo",
+    "year": 1271,
+    "region": "world",
+    "title": "Marco Polo sale hacia China"
+  },
+  {
+    "id": "bannockburn",
+    "year": 1314,
+    "region": "british_isles",
+    "title": "Batalla de Bannockburn"
+  },
+  {
+    "id": "tenochtitlan-founded",
+    "year": 1325,
+    "region": "americas",
+    "title": "Se funda Tenochtitlan"
+  },
+  {
+    "id": "hundred-years-war",
+    "year": 1337,
+    "region": "europe",
+    "title": "Empieza la guerra de los Cien Años"
+  },
+  {
+    "id": "black-death",
+    "year": 1347,
+    "region": "europe",
+    "title": "La peste negra llega a Europa"
+  },
+  {
+    "id": "black-death-in-iberia",
+    "year": 1348,
+    "region": "iberia",
+    "title": "La peste negra llega a la península"
+  },
+  {
+    "id": "ming-dynasty",
+    "year": 1368,
+    "region": "world",
+    "title": "Empieza la dinastía Ming en China"
+  },
+  {
+    "id": "peasants-revolt",
+    "year": 1381,
+    "region": "british_isles",
+    "title": "Revuelta de los campesinos ingleses"
+  },
+  {
+    "id": "aljubarrota",
+    "year": 1385,
+    "region": "iberia",
+    "title": "Batalla de Aljubarrota"
+  },
+  {
+    "id": "triple-alliance",
+    "year": 1428,
+    "region": "americas",
+    "title": "Nace la Triple Alianza mexica"
+  },
+  {
+    "id": "joan-of-arc",
+    "year": 1431,
+    "region": "europe",
+    "title": "Muere Juana de Arco"
+  },
+  {
+    "id": "fall-of-constantinople",
+    "year": 1453,
+    "region": "world",
+    "title": "Cae Constantinopla"
+  },
+  {
+    "id": "gutenberg-bible",
+    "year": 1455,
+    "region": "world",
+    "title": "Gutenberg imprime la Biblia"
+  },
+  {
+    "id": "isabella-and-ferdinand",
+    "year": 1469,
+    "region": "iberia",
+    "title": "Se casan Isabel y Fernando"
+  },
+  {
+    "id": "fall-of-granada",
+    "year": 1492,
+    "region": "iberia",
+    "title": "Cae el reino de Granada"
+  },
+  {
+    "id": "columbus",
+    "year": 1492,
+    "region": "americas",
+    "title": "Colón llega a América"
+  },
+  {
+    "id": "vasco-da-gama",
+    "year": 1498,
+    "region": "world",
+    "title": "Vasco da Gama llega a la India"
+  },
+  {
+    "id": "luthers-theses",
+    "year": 1517,
+    "region": "europe",
+    "title": "Lutero da a conocer sus tesis"
+  },
+  {
+    "id": "fall-of-tenochtitlan",
+    "year": 1521,
+    "region": "americas",
+    "title": "Cae Tenochtitlan"
+  },
+  {
+    "id": "first-voyage-around-the-world",
+    "year": 1522,
+    "region": "world",
+    "title": "Termina la primera vuelta al mundo"
+  },
+  {
+    "id": "church-of-england",
+    "year": 1534,
+    "region": "british_isles",
+    "title": "Enrique VIII rompe con Roma"
+  },
+  {
+    "id": "viceroyalty-of-new-spain",
+    "year": 1535,
+    "region": "americas",
+    "title": "Nace el virreinato de Nueva España"
+  },
+  {
+    "id": "first-press-in-the-americas",
+    "year": 1539,
+    "region": "americas",
+    "title": "Primera imprenta de América, en México"
+  },
+  {
+    "id": "copernicus",
+    "year": 1543,
+    "region": "world",
+    "title": "Copérnico pone al Sol en el centro"
+  },
+  {
+    "id": "philip-ii",
+    "year": 1556,
+    "region": "iberia",
+    "title": "Felipe II, rey de España"
+  },
+  {
+    "id": "manila-galleon",
+    "year": 1565,
+    "region": "americas",
+    "title": "Primer viaje de Filipinas a Acapulco"
+  },
+  {
+    "id": "lepanto",
+    "year": 1571,
+    "region": "mediterranean",
+    "title": "Batalla de Lepanto"
+  },
+  {
+    "id": "gregorian-calendar",
+    "year": 1582,
+    "region": "world",
+    "title": "Empieza el calendario gregoriano"
+  },
+  {
+    "id": "spanish-armada",
+    "year": 1588,
+    "region": "british_isles",
+    "title": "Fracasa la Armada Invencible"
+  },
+  {
+    "id": "don-quixote",
+    "year": 1605,
+    "region": "iberia",
+    "title": "Se publica el Quijote"
+  },
+  {
+    "id": "jamestown",
+    "year": 1607,
+    "region": "americas",
+    "title": "Se funda Jamestown"
+  },
+  {
+    "id": "expulsion-of-the-moriscos",
+    "year": 1609,
+    "region": "iberia",
+    "title": "Empieza la expulsión de los moriscos"
+  },
+  {
+    "id": "moons-of-jupiter",
+    "year": 1610,
+    "region": "world",
+    "title": "Galileo ve las lunas de Júpiter"
+  },
+  {
+    "id": "thirty-years-war",
+    "year": 1618,
+    "region": "europe",
+    "title": "Empieza la guerra de los Treinta Años"
+  },
+  {
+    "id": "portuguese-restoration",
+    "year": 1640,
+    "region": "iberia",
+    "title": "Portugal se separa de España"
+  },
+  {
+    "id": "execution-of-charles-i",
+    "year": 1649,
+    "region": "british_isles",
+    "title": "Ejecutan a Carlos I de Inglaterra"
+  },
+  {
+    "id": "great-fire-of-london",
+    "year": 1666,
+    "region": "british_isles",
+    "title": "Gran incendio de Londres"
+  },
+  {
+    "id": "pueblo-revolt",
+    "year": 1680,
+    "region": "americas",
+    "title": "Rebelión de los indios pueblo"
+  },
+  {
+    "id": "newtons-gravity",
+    "year": 1687,
+    "region": "world",
+    "title": "Newton explica la gravedad"
+  },
+  {
+    "id": "spanish-bourbons",
+    "year": 1700,
+    "region": "iberia",
+    "title": "Llegan los Borbones al trono de España"
+  },
+  {
+    "id": "kingdom-of-great-britain",
+    "year": 1707,
+    "region": "british_isles",
+    "title": "Inglaterra y Escocia se unen"
+  },
+  {
+    "id": "lisbon-earthquake",
+    "year": 1755,
+    "region": "iberia",
+    "title": "Terremoto de Lisboa"
+  },
+  {
+    "id": "expulsion-of-the-jesuits",
+    "year": 1767,
+    "region": "americas",
+    "title": "Expulsan a los jesuitas de Nueva España"
+  },
+  {
+    "id": "watts-steam-engine",
+    "year": 1769,
+    "region": "world",
+    "title": "Watt patenta su máquina de vapor"
+  },
+  {
+    "id": "united-states-independence",
+    "year": 1776,
+    "region": "americas",
+    "title": "Independencia de Estados Unidos"
+  },
+  {
+    "id": "french-revolution",
+    "year": 1789,
+    "region": "europe",
+    "title": "Empieza la Revolución francesa"
+  },
+  {
+    "id": "smallpox-vaccine",
+    "year": 1796,
+    "region": "world",
+    "title": "Primera vacuna contra la viruela"
+  },
+  {
+    "id": "independence-of-haiti",
+    "year": 1804,
+    "region": "americas",
+    "title": "Independencia de Haití"
+  },
+  {
+    "id": "peninsular-war",
+    "year": 1808,
+    "region": "iberia",
+    "title": "Napoleón invade España"
+  },
+  {
+    "id": "mexican-war-of-independence",
+    "year": 1810,
+    "region": "americas",
+    "title": "Empieza la independencia de México"
+  },
+  {
+    "id": "waterloo",
+    "year": 1815,
+    "region": "europe",
+    "title": "Batalla de Waterloo"
+  },
+  {
+    "id": "independence-of-mexico",
+    "year": 1821,
+    "region": "americas",
+    "title": "México es independiente"
+  },
+  {
+    "id": "irish-famine",
+    "year": 1845,
+    "region": "british_isles",
+    "title": "Empieza la gran hambruna irlandesa"
+  },
+  {
+    "id": "revolutions-of-1848",
+    "year": 1848,
+    "region": "europe",
+    "title": "Revoluciones en gran parte de Europa"
+  },
+  {
+    "id": "battle-of-puebla",
+    "year": 1862,
+    "region": "americas",
+    "title": "Batalla de Puebla"
+  },
+  {
+    "id": "suez-canal",
+    "year": 1869,
+    "region": "world",
+    "title": "Se abre el canal de Suez"
+  },
+  {
+    "id": "german-empire",
+    "year": 1871,
+    "region": "europe",
+    "title": "Se unifica Alemania"
+  },
+  {
+    "id": "telephone",
+    "year": 1876,
+    "region": "world",
+    "title": "Bell patenta el teléfono"
+  },
+  {
+    "id": "end-of-slavery-in-brazil",
+    "year": 1888,
+    "region": "americas",
+    "title": "Brasil termina con la esclavitud"
+  },
+  {
+    "id": "spain-loses-cuba",
+    "year": 1898,
+    "region": "iberia",
+    "title": "España pierde Cuba y Filipinas"
+  },
+  {
+    "id": "first-powered-flight",
+    "year": 1903,
+    "region": "world",
+    "title": "Primer vuelo de los hermanos Wright"
+  },
+  {
+    "id": "mexican-revolution",
+    "year": 1910,
+    "region": "americas",
+    "title": "Revolución mexicana"
+  },
+  {
+    "id": "first-world-war",
+    "year": 1914,
+    "region": "world",
+    "title": "Empieza la Primera Guerra Mundial"
+  },
+  {
+    "id": "influenza-pandemic",
+    "year": 1918,
+    "region": "world",
+    "title": "Pandemia de influenza"
+  },
+  {
+    "id": "irish-free-state",
+    "year": 1922,
+    "region": "british_isles",
+    "title": "Nace el Estado Libre Irlandés"
+  },
+  {
+    "id": "penicillin",
+    "year": 1928,
+    "region": "world",
+    "title": "Fleming descubre la penicilina"
+  },
+  {
+    "id": "spanish-civil-war",
+    "year": 1936,
+    "region": "iberia",
+    "title": "Empieza la guerra civil española"
+  },
+  {
+    "id": "mexican-oil",
+    "year": 1938,
+    "region": "americas",
+    "title": "México expropia el petróleo"
+  },
+  {
+    "id": "second-world-war",
+    "year": 1939,
+    "region": "world",
+    "title": "Empieza la Segunda Guerra Mundial"
+  },
+  {
+    "id": "united-nations",
+    "year": 1945,
+    "region": "world",
+    "title": "Se fundan las Naciones Unidas"
+  },
+  {
+    "id": "human-rights",
+    "year": 1948,
+    "region": "world",
+    "title": "Declaración Universal de los Derechos Humanos"
+  }
+]
