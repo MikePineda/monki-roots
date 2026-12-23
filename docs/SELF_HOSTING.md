@@ -23,7 +23,14 @@ docker compose exec app node ace tree:create <slug> --name="<name>" --root=<pers
 
 `<slug>` is its address (lowercase letters, digits, hyphens) and `<person id>`
 the id, in your export, of the person the tree starts from. The command asks for
-the passphrase you will share with your family.
+the passphrase you will share with your family. Without a terminal, pass it in a
+variable, and never write it in a command, which your shell would remember:
+
+```bash
+read -rs TREE_PASSPHRASE && export TREE_PASSPHRASE
+docker compose exec -T -e TREE_PASSPHRASE app node ace tree:create <slug> --name="<name>" --root=<person id>
+unset TREE_PASSPHRASE
+```
 
 ## Import a tree
 
@@ -48,7 +55,8 @@ of it, for example at `https://roots.example.com`. The unlock cookie and the
 installed app need HTTPS. The proxy must pass the `Host` header on.
 
 Failed unlocks are counted per address. Behind a proxy that is the proxy's own
-address, so five wrong passphrases in a minute make the whole family wait. Set
+address, so five wrong passphrases in a minute, or twenty in an hour, make the
+whole family wait. Set
 `TRUSTED_PROXY=cloudflare` if, and only if, the app is reachable through
 Cloudflare alone.
 
@@ -67,11 +75,13 @@ migrates the database first. Back up before upgrading.
 Everything is in the `data` volume. Stop the app so the copy is consistent:
 
 ```bash
+mkdir -p monki-roots-backup && chmod 700 monki-roots-backup
 docker compose stop
 docker compose cp app:/data ./monki-roots-backup
 docker compose start
 ```
 
+The copy holds everything the export told about living persons.
 Never run two containers on the same volume.
 
 ## Remove

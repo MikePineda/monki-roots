@@ -18,3 +18,8 @@ One dated line per thing that did not work as written.
 - 2026-12-23 Checking a limit before a slow password hash and counting after it lets a burst through: `UnlockLimiter` counts first and gives the attempt back on success.
 - 2026-12-23 Lucid turns `fileSha256` into `file_sha_256`; columns with digits need `columnName`.
 - 2026-12-23 V8 strings end at about 512 MB, below the import limit, so `parseJsonBytes` parses longer files in parts.
+- 2026-12-23 A nameless place took its name from the first fact that pointed at it, so a living person's typed text was served through somebody else's event. Text of a fact stays in what belongs to that fact.
+- 2026-12-23 An hourly limit per tree let one client lock the family out for good. A limit shared by everybody is short and far above what one client may use.
+- 2026-12-23 Revoking cookies with a counter fails after a restore: it counts up to the revoked value again. `passphrase_generation` is random.
+- 2026-12-23 A `umask 077` for every ace command would also cover `node ace build`, and the image runs that build as another user. `bin/console.ts` skips it there.
+- 2026-12-23 Node answers a missing `Host`, an unknown `Expect` and bytes it cannot parse before any middleware. `createNodeHttpServer` answers them instead.

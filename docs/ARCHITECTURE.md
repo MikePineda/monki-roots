@@ -17,7 +17,7 @@ browser (PWA) ── HTTPS ── reverse proxy ── node: API + web app ─�
 | Trees are managed with `node ace`        | No administration surface on the network, no admin secret. Cost: the owner needs a shell on the server.                                |
 | No table of persons                      | Every calculation runs in the browser on one snapshot. The database holds whole payloads.                                              |
 | One wire format                          | Tree pack, stored source and served snapshot are all `TreeSnapshot`. Only `buildServedSnapshot` makes the served one, redacted first.  |
-| Unlock state in an encrypted cookie      | No session table. A version per passphrase revokes every cookie at once.                                                               |
+| Unlock state in an encrypted cookie      | No session table. A random token per passphrase revokes every cookie at once, and stays revoked after a restore.                       |
 | Rate limit in memory                     | One process. Cost: a restart forgets the counts.                                                                                       |
 | Pure domain modules in `packages/shared` | The same rules can run on the server and in a browser worker.                                                                          |
 | Tokens and an `rt-*` ui-kit              | Features never style, so the design round changes `tokens.css` and `shared/ui` only.                                                   |

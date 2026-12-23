@@ -17,8 +17,6 @@ One line per idea, dated. Work packages are cut from here.
 
 ## Later
 
-- 2026-12-23 Give the web app a tree's `legend_cutoff_year`: neither the summary nor the snapshot carries it.
-- 2026-12-23 Name the optional GEDCOM X fields the parser reads (`parent1Facts`, `sources`, `preferred`, `primary`) in `TreeImportDocument`.
 - 2026-12-23 Warn in `tree:import` when the document says it is not `complete`.
 - 2026-12-23 Trust the client address of proxies other than Cloudflare.
 - 2026-12-23 Content-Security-Policy, report-only first. `theme-boot.js` is already an external file.
@@ -27,3 +25,4 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Bump Node by hand (`.nvmrc` and both image tags in one commit) when a 24.x patch lands; Dependabot ignores the `node` image.
 - 2026-12-23 Tell the other open tabs when a tree is locked (`BroadcastChannel`); today each one finds out at its next request.
 - 2026-12-23 Refresh the tree when the network comes back or the app returns to the foreground (`TreeStore.refresh`).
+- 2026-12-23 Refuse `tree:rollback` and `tree:policy` on an import that an older `PARSER_VERSION` read; today the owner imports it again.
