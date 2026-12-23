@@ -58,6 +58,7 @@ import {
 } from '../../shared/ui/world-map/world-map.component'
 import { RtRankedBarComponent } from '../../shared/ui/ranked-bar/ranked-bar.component'
 import { RtYearSliderComponent } from '../../shared/ui/year-slider/year-slider.component'
+import { RtShareCardComponent } from '../../shared/ui/share-card/share-card.component'
 import { RtDisclosureComponent } from '../../shared/ui/disclosure/disclosure.component'
 import { RtPersonHeaderComponent } from '../../shared/ui/person-header/person-header.component'
 import { RtSectionComponent } from '../../shared/ui/section/section.component'
@@ -109,6 +110,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtThemeFrameComponent,
     RtThreadComponent,
     RtThreadRowComponent,
+    RtShareCardComponent,
     RtDisclosureComponent,
     RtLifeBarsComponent,
     RtPeriodBarsComponent,
@@ -454,6 +456,39 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
               >
                 <a rt-list-row routerLink="/__kit" [heading]="'kit.row.thread' | transloco"></a>
               </rt-fact-card>
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.shareCard' | transloco }}</h4>
+              <rt-share-card
+                [attr.data-testid]="'kit.' + theme + '.shortCard'"
+                [content]="{
+                  headline: ('kit.stat.ancestors' | transloco),
+                  figure: '1,284',
+                  lines: ['kit.fact' | transloco],
+                  treeName: 'Montefrío',
+                  origin: ('share.origin' | transloco),
+                }"
+                [alt]="'kit.fact' | transloco"
+                [loadingLabel]="'share.drawing' | transloco"
+                [failedLabel]="'share.drawFailed' | transloco"
+              />
+              <rt-share-card
+                [attr.data-testid]="'kit.' + theme + '.longCard'"
+                [content]="{
+                  headline: ('facts.oldestParent.title' | transloco),
+                  figure: ('kit.shareFigure' | transloco),
+                  lines: [
+                    'kit.shareLong' | transloco: { name: longName, child: person },
+                    'kit.legendText' | transloco,
+                  ],
+                  treeName: longName,
+                  origin: ('share.origin' | transloco),
+                }"
+                [alt]="'kit.shareLong' | transloco: { name: longName, child: person }"
+                [loadingLabel]="'share.drawing' | transloco"
+                [failedLabel]="'share.drawFailed' | transloco"
+              />
             </rt-stack>
 
             <rt-stack gap="sm">

@@ -137,6 +137,10 @@
       "one": "None of your dated ancestors lived longer than {{name}}: about {{count}} year.",
       "other": "None of your dated ancestors lived longer than {{name}}: about {{count}} years."
     },
+    "longestLivedUnsourced": {
+      "one": "According to an entry without sources, none of your ancestors lived longer than {{name}}: about {{count}} year.",
+      "other": "According to an entry without sources, none of your ancestors lived longer than {{name}}: about {{count}} years."
+    },
     "repeatedName": {
       "one": "{{count}} of your ancestors was called {{name}}. No name comes up more often.",
       "other": "{{count}} of your ancestors were called {{name}}. No name comes up more often."
@@ -495,6 +499,10 @@
       "one": "By the dates in the tree, none of your ancestors lived longer than {{name}}: about {{count}} year.",
       "other": "By the dates in the tree, none of your ancestors lived longer than {{name}}: about {{count}} years."
     },
+    "longestLivedUnsourced": {
+      "one": "According to an entry without sources, none of your ancestors lived longer than {{name}}: about {{count}} year.",
+      "other": "According to an entry without sources, none of your ancestors lived longer than {{name}}: about {{count}} years."
+    },
     "repeatedName": {
       "title": "The name that comes up most"
     },
@@ -510,9 +518,15 @@
       "title": "A child at the youngest age",
       "text": "By the dates in the tree, none of your ancestors had a child at a younger age than {{name}}: about {{age}} years old when {{child}} was born, in {{year}}."
     },
+    "youngestParentUnsourced": {
+      "text": "According to an entry without sources, none of your ancestors had a child at a younger age than {{name}}: about {{age}} years old when {{child}} was born, in {{year}}."
+    },
     "oldestParent": {
       "title": "A child at the oldest age",
       "text": "By the dates in the tree, none of your ancestors had a child at an older age than {{name}}: about {{age}} years old when {{child}} was born, in {{year}}."
+    },
+    "oldestParentUnsourced": {
+      "text": "According to an entry without sources, none of your ancestors had a child at an older age than {{name}}: about {{age}} years old when {{child}} was born, in {{year}}."
     },
     "largestFamily": {
       "title": "The largest family",
@@ -878,6 +892,64 @@
     "seeWorld": "See the world",
     "allInView": "Every country with births is in view."
   },
+  "share": {
+    "action": "Share",
+    "about": "Share: {{what}}",
+    "title": "Share with the family",
+    "origin": "From the family tree",
+    "fileName": "family-fact.png",
+    "save": "Save image",
+    "copy": "Copy text",
+    "copied": "Text copied.",
+    "copyFailed": "We could not copy the text.",
+    "shareFailed": "It could not be shared. You can save the image and send it yourself.",
+    "drawing": "Preparing the image…",
+    "drawFailed": "We could not prepare the image. You can copy the text.",
+    "side": {
+      "named": {
+        "fathersFather": "{{name}}, your father’s father",
+        "fathersMother": "{{name}}, your father’s mother",
+        "mothersFather": "{{name}}, your mother’s father",
+        "mothersMother": "{{name}}, your mother’s mother"
+      },
+      "unnamed": {
+        "fathersFather": "your father’s father",
+        "fathersMother": "your father’s mother",
+        "mothersFather": "your mother’s father",
+        "mothersMother": "your mother’s mother"
+      }
+    },
+    "line": {
+      "total": {
+        "title": "The longest thread",
+        "reaches": "Through {{side}}, your longest line goes back to {{year}}: {{count}} generations.",
+        "undated": "Through {{side}}, your longest line has {{count}} generations."
+      },
+      "documented": {
+        "title": "The longest documented thread",
+        "reaches": "Through {{side}}, your longest line, legend left out, goes back to {{year}}: {{count}} generations.",
+        "undated": "Through {{side}}, your longest line, legend left out, has {{count}} generations."
+      },
+      "end": "It ends with {{name}}.",
+      "legendEnd": "It ends with {{name}}, a name that is already legend.",
+      "legend": "The last stretch is already legend."
+    },
+    "numbers": {
+      "ancestors": {
+        "one": "{{count}} known ancestor, in {{generations}}.",
+        "other": "{{count}} known ancestors, in {{generations}}."
+      },
+      "generations": {
+        "one": "{{count}} generation",
+        "other": "{{count}} generations"
+      },
+      "surnames": {
+        "one": "{{count}} surname",
+        "other": "{{count}} surnames"
+      },
+      "oldest": "oldest year: {{year}}"
+    }
+  },
   "kit": {
     "title": "Components",
     "type": "Typography",
@@ -978,6 +1050,9 @@
     "periods": "Periods",
     "lives": "Lives",
     "map": "Map",
-    "ranking": "Countries in order"
+    "ranking": "Countries in order",
+    "shareCard": "Card to share",
+    "shareFigure": "71 years",
+    "shareLong": "By the dates in the tree, none of your ancestors had a child at an older age than {{name}}: about 71 years old when {{child}} was born, in 1712."
   }
 }

@@ -137,6 +137,10 @@
       "one": "Nadie entre tus antepasados con fechas vivió más que {{name}}: alrededor de {{count}} año.",
       "other": "Nadie entre tus antepasados con fechas vivió más que {{name}}: alrededor de {{count}} años."
     },
+    "longestLivedUnsourced": {
+      "one": "Según un registro sin fuentes, ninguno de tus antepasados vivió más que {{name}}: alrededor de {{count}} año.",
+      "other": "Según un registro sin fuentes, ninguno de tus antepasados vivió más que {{name}}: alrededor de {{count}} años."
+    },
     "repeatedName": {
       "one": "{{count}} de tus antepasados se llamó {{name}}. Ningún nombre se repite más.",
       "other": "{{count}} de tus antepasados se llamaron {{name}}. Ningún nombre se repite más."
@@ -495,6 +499,10 @@
       "one": "Según las fechas del árbol, ninguno de tus antepasados vivió más que {{name}}: alrededor de {{count}} año.",
       "other": "Según las fechas del árbol, ninguno de tus antepasados vivió más que {{name}}: alrededor de {{count}} años."
     },
+    "longestLivedUnsourced": {
+      "one": "Según un registro sin fuentes, ninguno de tus antepasados vivió más que {{name}}: alrededor de {{count}} año.",
+      "other": "Según un registro sin fuentes, ninguno de tus antepasados vivió más que {{name}}: alrededor de {{count}} años."
+    },
     "repeatedName": {
       "title": "El nombre que más se repite"
     },
@@ -510,9 +518,15 @@
       "title": "Con hijos a la edad más joven",
       "text": "Según las fechas del árbol, ninguno de tus antepasados tuvo un hijo a menor edad que {{name}}: tenía alrededor de {{age}} años cuando nació {{child}}, en {{year}}."
     },
+    "youngestParentUnsourced": {
+      "text": "Según un registro sin fuentes, ninguno de tus antepasados tuvo un hijo a menor edad que {{name}}: tenía alrededor de {{age}} años cuando nació {{child}}, en {{year}}."
+    },
     "oldestParent": {
       "title": "Con hijos a la edad más avanzada",
       "text": "Según las fechas del árbol, ninguno de tus antepasados tuvo un hijo a mayor edad que {{name}}: tenía alrededor de {{age}} años cuando nació {{child}}, en {{year}}."
+    },
+    "oldestParentUnsourced": {
+      "text": "Según un registro sin fuentes, ninguno de tus antepasados tuvo un hijo a mayor edad que {{name}}: tenía alrededor de {{age}} años cuando nació {{child}}, en {{year}}."
     },
     "largestFamily": {
       "title": "La familia más grande",
@@ -878,6 +892,64 @@
     "seeWorld": "Ver el mundo",
     "allInView": "Todos los países con nacimientos están a la vista."
   },
+  "share": {
+    "action": "Compartir",
+    "about": "Compartir: {{what}}",
+    "title": "Compartir con la familia",
+    "origin": "Del árbol de la familia",
+    "fileName": "dato-familiar.png",
+    "save": "Guardar imagen",
+    "copy": "Copiar texto",
+    "copied": "Texto copiado.",
+    "copyFailed": "No pudimos copiar el texto.",
+    "shareFailed": "No se pudo compartir. Puedes guardar la imagen y mandarla tú.",
+    "drawing": "Preparando la imagen…",
+    "drawFailed": "No pudimos preparar la imagen. Puedes copiar el texto.",
+    "side": {
+      "named": {
+        "fathersFather": "{{name}}, tu abuelo paterno",
+        "fathersMother": "{{name}}, tu abuela paterna",
+        "mothersFather": "{{name}}, tu abuelo materno",
+        "mothersMother": "{{name}}, tu abuela materna"
+      },
+      "unnamed": {
+        "fathersFather": "tu abuelo paterno",
+        "fathersMother": "tu abuela paterna",
+        "mothersFather": "tu abuelo materno",
+        "mothersMother": "tu abuela materna"
+      }
+    },
+    "line": {
+      "total": {
+        "title": "El hilo más largo",
+        "reaches": "Por {{side}}, tu línea más larga llega hasta {{year}}: {{count}} generaciones.",
+        "undated": "Por {{side}}, tu línea más larga tiene {{count}} generaciones."
+      },
+      "documented": {
+        "title": "El hilo documentado más largo",
+        "reaches": "Por {{side}}, tu línea más larga sin contar la leyenda llega hasta {{year}}: {{count}} generaciones.",
+        "undated": "Por {{side}}, tu línea más larga sin contar la leyenda tiene {{count}} generaciones."
+      },
+      "end": "Termina en {{name}}.",
+      "legendEnd": "Termina en {{name}}, un nombre que ya es leyenda.",
+      "legend": "El último tramo ya es leyenda."
+    },
+    "numbers": {
+      "ancestors": {
+        "one": "{{count}} antepasado conocido, en {{generations}}.",
+        "other": "{{count}} antepasados conocidos, en {{generations}}."
+      },
+      "generations": {
+        "one": "{{count}} generación",
+        "other": "{{count}} generaciones"
+      },
+      "surnames": {
+        "one": "{{count}} apellido",
+        "other": "{{count}} apellidos"
+      },
+      "oldest": "año más antiguo: {{year}}"
+    }
+  },
   "kit": {
     "title": "Componentes",
     "type": "Tipografía",
@@ -978,6 +1050,9 @@
     "periods": "Épocas",
     "lives": "Vidas",
     "map": "Mapa",
-    "ranking": "Países en orden"
+    "ranking": "Países en orden",
+    "shareCard": "Tarjeta para compartir",
+    "shareFigure": "71 años",
+    "shareLong": "Según las fechas del árbol, ninguno de tus antepasados tuvo un hijo a mayor edad que {{name}}: tenía alrededor de 71 años cuando nació {{child}}, en 1712."
   }
 }
