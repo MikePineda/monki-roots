@@ -1,5 +1,12 @@
 export { API_PREFIX } from './api_prefix.ts'
 export type { DegradedHealthReport, HealthReport } from './health.ts'
+export { API_V1_PREFIX } from './tree_api.ts'
+export type {
+  ApiErrorBody,
+  TreeApiErrorCode,
+  TreeSummary,
+  UnlockTreeRequest,
+} from './tree_api.ts'
 export type {
   ImportChildAndParents,
   ImportFact,

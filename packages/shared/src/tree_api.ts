@@ -1,0 +1,37 @@
+import { API_PREFIX } from './api_prefix.ts'
+
+/** Prefix of the versioned routes. `/api/health` stays outside: infrastructure depends on it. */
+export const API_V1_PREFIX = `${API_PREFIX}/v1`
+
+/** `GET /api/v1/trees/:slug`, and the answer to a successful unlock. */
+export interface TreeSummary {
+  slug: string
+  name: string
+  /** Whether this browser may read the snapshot. */
+  unlocked: boolean
+  /** Version of the served snapshot; `null` while locked or before the first import. */
+  snapshotVersion: number | null
+}
+
+/** Body of `POST /api/v1/trees/:slug/unlock`. */
+export interface UnlockTreeRequest {
+  passphrase: string
+}
+
+/** Codes the tree routes answer with, next to a message for developers. */
+export type TreeApiErrorCode =
+  /** Unknown tree. For a snapshot also: locked, or nothing imported yet. */
+  | 'E_TREE_NOT_FOUND'
+  | 'E_INVALID_PASSPHRASE'
+  /** `Retry-After` says how many seconds to wait. */
+  | 'E_TOO_MANY_REQUESTS'
+  | 'E_CROSS_SITE_REQUEST'
+  | 'E_UNSUPPORTED_MEDIA_TYPE'
+  | 'E_INVALID_JSON'
+  | 'E_VALIDATION_ERROR'
+
+/** Body of every error of the API. */
+export interface ApiErrorBody {
+  code: string
+  message: string
+}
