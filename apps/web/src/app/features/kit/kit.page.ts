@@ -1,52 +1,371 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core'
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core'
 import { TranslocoPipe } from '@jsverse/transloco'
+import { type Bar, RtBarChartComponent } from '../../shared/ui/bar-chart/bar-chart.component'
+import type { BranchRef } from '../../shared/ui/branch/branch'
+import { RtBottomNavComponent } from '../../shared/ui/bottom-nav/bottom-nav.component'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
+import { RtChartFrameComponent } from '../../shared/ui/chart-frame/chart-frame.component'
+import { RtChartTableDirective } from '../../shared/ui/chart-frame/chart-table.directive'
+import { RtChartViewDirective } from '../../shared/ui/chart-frame/chart-view.directive'
+import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { ICON_NAMES } from '../../shared/ui/icon/icon-names'
 import { RtIconComponent } from '../../shared/ui/icon/icon.component'
+import { RtLegendMarkerComponent } from '../../shared/ui/legend-marker/legend-marker.component'
+import { RtListComponent } from '../../shared/ui/list/list.component'
+import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
+import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
+import { RtPersonChipComponent } from '../../shared/ui/person-chip/person-chip.component'
+import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/segmented-control.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
-import { RtTextDirective } from '../../shared/ui/text/text.directive'
+import { RtStatGroupComponent } from '../../shared/ui/stat-tile/stat-group.component'
+import { RtStatTileComponent } from '../../shared/ui/stat-tile/stat-tile.component'
+import { RtTableComponent } from '../../shared/ui/table/table.component'
+import { RtTextFieldComponent } from '../../shared/ui/text-field/text-field.component'
+import { RtTextDirective, TEXT_STYLES } from '../../shared/ui/text/text.directive'
 import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.component'
 
-/** Every ui-kit primitive in both themes (`/__kit`, development only). */
+/** Every ui-kit component in both themes (`/__kit`, development only). */
 @Component({
   selector: 'app-kit',
   imports: [
+    RtBarChartComponent,
+    RtBottomNavComponent,
     RtButtonComponent,
+    RtChartFrameComponent,
+    RtChartTableDirective,
+    RtChartViewDirective,
+    RtEmptyStateComponent,
     RtIconComponent,
+    RtLegendMarkerComponent,
+    RtListComponent,
+    RtListRowComponent,
+    RtLoadingStateComponent,
+    RtPersonChipComponent,
+    RtSegmentedControlComponent,
     RtStackComponent,
+    RtStatGroupComponent,
+    RtStatTileComponent,
+    RtTableComponent,
     RtTextDirective,
+    RtTextFieldComponent,
     RtThemeFrameComponent,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <rt-stack>
-      <h2 rtText="heading">{{ 'kit.title' | transloco }}</h2>
+      <h2 rtText="title">{{ 'kit.title' | transloco }}</h2>
       @for (theme of themes; track theme) {
-        <rt-theme-frame [theme]="theme">
-          <rt-stack>
-            <h3 rtText="heading">{{ 'theme.' + theme | transloco }}</h3>
-            <p rtText="muted">{{ 'kit.buttons' | transloco }}</p>
-            <rt-stack direction="row" gap="sm">
-              <button rt-button type="button" variant="primary">
-                {{ 'kit.primary' | transloco }}
-              </button>
-              <button rt-button type="button">{{ 'kit.secondary' | transloco }}</button>
-              <button rt-button type="button" [pressed]="true">
-                {{ 'kit.pressed' | transloco }}
-              </button>
-              <button rt-button type="button" disabled>{{ 'kit.disabled' | transloco }}</button>
-            </rt-stack>
-            <p rtText="muted">{{ 'kit.icons' | transloco }}</p>
-            <rt-stack direction="row">
-              @for (icon of icons; track icon) {
-                <rt-icon [name]="icon" [label]="icon" />
+        <rt-theme-frame [theme]="theme" [attr.data-testid]="'kit.' + theme">
+          <rt-stack gap="lg">
+            <h3 rtText="title">{{ 'theme.' + theme | transloco }}</h3>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.type' | transloco }}</h4>
+              @for (style of styles; track style) {
+                <p [rtText]="style">{{ person }} 1712</p>
               }
             </rt-stack>
-            <p rtText="muted">{{ 'kit.text' | transloco }}</p>
-            <p rtText="body">{{ 'kit.sample' | transloco }}</p>
-            <p rtText="muted">{{ 'kit.muted' | transloco }}</p>
-            <p rtText="critical">{{ 'kit.critical' | transloco }}</p>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.buttons' | transloco }}</h4>
+              <rt-stack direction="row" gap="sm">
+                <button rt-button type="button" variant="primary">
+                  {{ 'kit.primary' | transloco }}
+                </button>
+                <button rt-button type="button">{{ 'kit.quiet' | transloco }}</button>
+                <button rt-button type="button" variant="text">
+                  <rt-icon name="refresh-cw" />
+                  {{ 'kit.text' | transloco }}
+                </button>
+                <button rt-button type="button" variant="icon">
+                  <rt-icon name="arrow-left" [label]="'kit.back' | transloco" />
+                </button>
+                <button rt-button type="button" [pressed]="true">
+                  {{ 'kit.pressed' | transloco }}
+                </button>
+                <button rt-button type="button" disabled>{{ 'kit.disabled' | transloco }}</button>
+                <button
+                  rt-button
+                  type="button"
+                  variant="primary"
+                  [loading]="true"
+                  [loadingLabel]="'kit.busy' | transloco"
+                >
+                  {{ 'kit.primary' | transloco }}
+                </button>
+              </rt-stack>
+            </rt-stack>
+
+            <rt-stack>
+              <h4 rtText="caption">{{ 'kit.fields' | transloco }}</h4>
+              <rt-text-field
+                kind="passphrase"
+                [attr.data-testid]="'kit.' + theme + '.passphrase'"
+                [label]="'kit.field.passphrase' | transloco"
+                [hint]="'kit.field.hint' | transloco"
+                [revealLabel]="'kit.field.reveal' | transloco"
+                [hideLabel]="'kit.field.hide' | transloco"
+                [(value)]="passphrase"
+              />
+              <rt-text-field
+                kind="passphrase"
+                [label]="'kit.field.passphrase' | transloco"
+                [error]="'kit.field.error' | transloco"
+                [revealLabel]="'kit.field.reveal' | transloco"
+                [hideLabel]="'kit.field.hide' | transloco"
+                [(value)]="passphrase"
+              />
+              <rt-text-field
+                [label]="'kit.field.search' | transloco"
+                [value]="'kit.field.sample' | transloco"
+              />
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.rows' | transloco }}</h4>
+              <ul rt-list>
+                <li>
+                  <button
+                    rt-list-row
+                    type="button"
+                    icon="git-commit-vertical"
+                    [heading]="'kit.row.thread' | transloco"
+                    [detail]="'kit.row.threadDetail' | transloco"
+                  ></button>
+                </li>
+                <li>
+                  <button
+                    rt-list-row
+                    type="button"
+                    icon="book-open"
+                    trailing="312"
+                    [heading]="'kit.row.surnames' | transloco"
+                  ></button>
+                </li>
+                <li>
+                  <button
+                    rt-list-row
+                    type="button"
+                    kind="person"
+                    trailing="68"
+                    [heading]="person"
+                    [branch]="branches[0]"
+                    [detail]="'kit.row.aldara' | transloco"
+                  ></button>
+                </li>
+                <li>
+                  <button
+                    rt-list-row
+                    type="button"
+                    kind="person"
+                    trailing="22"
+                    [heading]="longName"
+                    [branch]="branches[2]"
+                    [detail]="'kit.row.benigno' | transloco"
+                  ></button>
+                </li>
+                <li>
+                  <div
+                    rt-list-row
+                    icon="globe"
+                    trailing="9"
+                    [heading]="'kit.row.countries' | transloco"
+                  ></div>
+                </li>
+              </ul>
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.stats' | transloco }}</h4>
+              <dl rt-stat-group>
+                <div
+                  rt-stat-tile
+                  size="hero"
+                  value="1,284"
+                  [label]="'kit.stat.ancestors' | transloco"
+                ></div>
+                <div rt-stat-tile value="68" [label]="'kit.stat.generations' | transloco"></div>
+                <div
+                  rt-stat-tile
+                  [attr.data-testid]="'kit.' + theme + '.bce'"
+                  [value]="'kit.stat.oldestValue' | transloco"
+                  [label]="'kit.stat.oldest' | transloco"
+                ></div>
+                <div rt-stat-tile value="9" [label]="'kit.stat.countries' | transloco"></div>
+                <div rt-stat-tile value="312" [label]="'kit.stat.surnames' | transloco"></div>
+              </dl>
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.people' | transloco }}</h4>
+              <rt-stack direction="row" gap="sm">
+                <button
+                  rt-person-chip
+                  type="button"
+                  years="1712–1780"
+                  [name]="person"
+                  [branch]="branches[0]"
+                ></button>
+                <button
+                  rt-person-chip
+                  type="button"
+                  name="Fermín Valdeluna"
+                  [branch]="branches[2]"
+                  [pressed]="chosen()"
+                  (click)="chosen.set(!chosen())"
+                ></button>
+                <button
+                  rt-person-chip
+                  type="button"
+                  name="Orsavio de Monteniebla"
+                  [legendaryLabel]="'kit.legendary' | transloco"
+                ></button>
+              </rt-stack>
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.segments' | transloco }}</h4>
+              <rt-segmented-control
+                [label]="'kit.grandparents' | transloco"
+                [options]="[
+                  {
+                    value: 'Aurelio',
+                    label: 'Aurelio',
+                    branch: 1,
+                    detail: ('kit.generationsShort' | transloco: { count: 68 }),
+                  },
+                  {
+                    value: 'Ofelia',
+                    label: 'Ofelia',
+                    branch: 2,
+                    detail: ('kit.generationsShort' | transloco: { count: 31 }),
+                  },
+                  {
+                    value: 'Fermín',
+                    label: 'Fermín',
+                    branch: 3,
+                    detail: ('kit.generationsShort' | transloco: { count: 22 }),
+                  },
+                  {
+                    value: 'Clotilde',
+                    label: 'Clotilde',
+                    branch: 4,
+                    detail: ('kit.generationsShort' | transloco: { count: 14 }),
+                  },
+                ]"
+                [(value)]="grandparent"
+              />
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.navigation' | transloco }}</h4>
+              <rt-bottom-nav
+                [label]="'kit.nav.label' | transloco"
+                [items]="[
+                  { path: '/__kit', label: ('kit.nav.home' | transloco), icon: 'house' },
+                  {
+                    path: '/thread',
+                    label: ('kit.nav.thread' | transloco),
+                    icon: 'git-commit-vertical',
+                  },
+                  { path: '/map', label: ('kit.nav.map' | transloco), icon: 'map' },
+                  { path: '/search', label: ('kit.nav.search' | transloco), icon: 'search' },
+                ]"
+              />
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.empty' | transloco }}</h4>
+              <rt-empty-state
+                [level]="5"
+                [heading]="'kit.emptyTitle' | transloco"
+                [text]="'kit.emptyText' | transloco"
+              >
+                <button rt-button type="button">{{ 'kit.emptyAction' | transloco }}</button>
+              </rt-empty-state>
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.loading' | transloco }}</h4>
+              <rt-loading-state [progress]="0.62" [label]="'kit.loadingLabel' | transloco" />
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.legend' | transloco }}</h4>
+              <rt-legend-marker
+                [heading]="'kit.legendTitle' | transloco"
+                [text]="'kit.legendText' | transloco"
+              />
+            </rt-stack>
+
+            <rt-stack>
+              <h4 rtText="caption">{{ 'kit.charts' | transloco }}</h4>
+              <rt-chart-frame
+                [level]="5"
+                [attr.data-testid]="'kit.' + theme + '.branches'"
+                [heading]="'kit.chart.branchTitle' | transloco"
+                [measure]="'kit.chart.branchMeasure' | transloco"
+                [viewLabel]="'kit.chart.view' | transloco"
+                [chartLabel]="'kit.chart.chart' | transloco"
+                [tableLabel]="'kit.chart.table' | transloco"
+              >
+                <rt-bar-chart rtChartView [bars]="generations" />
+                <table rt-table rtChartTable>
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ 'kit.chart.grandparent' | transloco }}</th>
+                      <th scope="col">{{ 'kit.chart.generations' | transloco }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (bar of generations; track bar.label) {
+                      <tr>
+                        <th scope="row">{{ bar.label }}</th>
+                        <td>{{ bar.value }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </rt-chart-frame>
+              <rt-chart-frame
+                view="table"
+                [level]="5"
+                [heading]="'kit.chart.centuryTitle' | transloco"
+                [measure]="'kit.chart.centuryMeasure' | transloco"
+                [viewLabel]="'kit.chart.view' | transloco"
+                [chartLabel]="'kit.chart.chart' | transloco"
+                [tableLabel]="'kit.chart.table' | transloco"
+              >
+                <rt-bar-chart rtChartView [bars]="centuries" />
+                <table rt-table rtChartTable>
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ 'kit.chart.century' | transloco }}</th>
+                      <th scope="col">{{ 'kit.chart.people' | transloco }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (bar of centuries; track bar.label) {
+                      <tr>
+                        <th scope="row">{{ bar.label }}</th>
+                        <td>{{ bar.value }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </rt-chart-frame>
+              <rt-bar-chart [bars]="centuries" />
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.icons' | transloco }}</h4>
+              <rt-stack direction="row">
+                @for (icon of icons; track icon) {
+                  <rt-icon [name]="icon" [label]="icon" />
+                }
+              </rt-stack>
+            </rt-stack>
           </rt-stack>
         </rt-theme-frame>
       }
@@ -56,4 +375,33 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
 export default class KitPage {
   protected readonly themes = ['light', 'dark'] as const
   protected readonly icons = ICON_NAMES
+  protected readonly styles = TEXT_STYLES
+
+  // Every person here is invented.
+  protected readonly person = 'Aldara Montefrío'
+  protected readonly longName = 'Benigno Valdeluna de la Peñaluz y Monteniebla'
+  protected readonly branches: BranchRef[] = [
+    { slot: 1, name: 'Aurelio' },
+    { slot: 2, name: 'Ofelia' },
+    { slot: 3, name: 'Fermín' },
+    { slot: 4, name: 'Clotilde' },
+  ]
+  protected readonly generations: Bar[] = [
+    { label: 'Aurelio', value: 68, branch: 1 },
+    { label: 'Ofelia', value: 31, branch: 2 },
+    { label: 'Fermín', value: 22, branch: 3 },
+    { label: 'Clotilde', value: 14, branch: 4 },
+  ]
+  protected readonly centuries: Bar[] = [
+    { label: '≤ XV', value: 41, century: 1 },
+    { label: 'XVI', value: 96, century: 2 },
+    { label: 'XVII', value: 187, century: 3 },
+    { label: 'XVIII', value: 342, century: 4 },
+    { label: 'XIX', value: 415, century: 5 },
+    { label: 'XX–XXI', value: 203, century: 6 },
+  ]
+
+  protected readonly passphrase = signal('río manso y pan caliente')
+  protected readonly grandparent = signal('Aurelio')
+  protected readonly chosen = signal(true)
 }

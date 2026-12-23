@@ -1,6 +1,7 @@
 /*
- * Global stylesheet. Tailwind's own palette is removed: its colour utilities
- * exist only for the semantic tokens of tokens.css.
+ * Global stylesheet: maps the tokens of tokens.css to Tailwind. Tailwind's
+ * own colours, type sizes, radii and shadows are removed, so its utilities
+ * exist only for tokens.
  */
 @import 'tailwindcss';
 @import './tokens.css';
@@ -12,15 +13,130 @@
   --color-surface-2: var(--surface-2);
   --color-ink-1: var(--ink-1);
   --color-ink-2: var(--ink-2);
-  --color-line: var(--line);
-  --color-line-strong: var(--line-strong);
+  --color-ink-3: var(--ink-3);
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
   --color-accent: var(--accent);
-  --color-accent-ink: var(--accent-ink);
-  --color-status-critical: var(--status-critical);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-pressed: var(--accent-pressed);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-fill: var(--accent-fill);
+  --color-accent-fill-hover: var(--accent-fill-hover);
+  --color-accent-fill-pressed: var(--accent-fill-pressed);
+  --color-on-accent: var(--on-accent);
+  --color-branch-1: var(--branch-1);
+  --color-branch-2: var(--branch-2);
+  --color-branch-3: var(--branch-3);
+  --color-branch-4: var(--branch-4);
+  --color-century-1: var(--century-1);
+  --color-century-2: var(--century-2);
+  --color-century-3: var(--century-3);
+  --color-century-4: var(--century-4);
+  --color-century-5: var(--century-5);
+  --color-century-6: var(--century-6);
+
+  --spacing: var(--space-1);
+
+  --text-*: initial;
+  --font-sans: var(--family-sans);
+  --font-serif: var(--family-serif);
 
   --radius-*: initial;
-  --radius-sm: var(--corner-sm);
-  --radius-md: var(--corner-md);
+  --radius-sm: var(--corner-1);
+  --radius-md: var(--corner-2);
+  --radius-full: var(--corner-round);
+
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --blur-*: initial;
+  --animate-*: initial;
+
+  --default-transition-duration: var(--motion-fast);
+  --default-transition-timing-function: ease-out;
+}
+
+/* One class per style of the type scale. Below the utilities, so `font-semibold` can win. */
+@layer components {
+  .type-number-hero {
+    font: var(--type-number-hero);
+    letter-spacing: var(--type-number-hero-tracking);
+  }
+  .type-display {
+    font: var(--type-display);
+  }
+  .type-number {
+    font: var(--type-number);
+  }
+  .type-title {
+    font: var(--type-title);
+  }
+  .type-name {
+    font: var(--type-name);
+  }
+  .type-name-legendary {
+    font: var(--type-name-legendary);
+  }
+  .type-lead {
+    font: var(--type-lead);
+  }
+  .type-body {
+    font: var(--type-body);
+  }
+  .type-body-strong {
+    font: var(--type-body-strong);
+  }
+  .type-year {
+    font: var(--type-year);
+    font-variant-numeric: tabular-nums;
+  }
+  .type-label {
+    font: var(--type-label);
+  }
+  .type-caption {
+    font: var(--type-caption);
+  }
+}
+
+/* The accent line of a selected item: one of its cues besides the wash. */
+@utility line-selected {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--selected-line);
+    background: var(--accent);
+  }
+}
+
+/* The double rule where records end. */
+@utility rule-double {
+  position: relative;
+  border-top: 3px solid var(--ink-1);
+  border-bottom: 1px solid var(--ink-1);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 2px 0 auto;
+    border-top: 1px solid var(--ink-1);
+  }
+}
+
+/* The ring around a whole field when its input has the focus. */
+@utility ring-field {
+  &:has(input:focus-visible) {
+    outline: var(--focus-width) solid var(--focus);
+  }
+}
+
+/* A focus ring drawn inside: for items whose neighbours or frame touch them. */
+@utility ring-inside {
+  &:focus-visible {
+    outline-offset: calc(var(--focus-width) * -1);
+  }
 }
 
 @layer base {
@@ -28,10 +144,17 @@
     min-height: 100dvh;
     background: var(--surface-0);
     color: var(--ink-1);
+    font: var(--type-body);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a {
+    touch-action: manipulation;
   }
 
   :focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: var(--focus-gap);
   }
 }

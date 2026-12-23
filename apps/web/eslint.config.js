@@ -38,6 +38,11 @@ export default tseslint.config(
     rules: {
       // Static inline styles are banned (tokens through classes); data-driven bindings are allowed.
       '@angular-eslint/template/no-inline-styles': ['error', { allowBindToStyle: 'dynamic' }],
+      // These ui-kit components fill their own <a> or <button> from their inputs.
+      '@angular-eslint/template/elements-content': [
+        'error',
+        { allowList: ['rt-list-row', 'rt-person-chip'] },
+      ],
       '@angular-eslint/template/prefer-control-flow': 'error',
     },
   }

@@ -2,7 +2,13 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { contrastProblems, contrastRatio, parseTokens } from './check-contrast.mjs'
+import {
+  DECORATIVE,
+  PAIRS,
+  contrastProblems,
+  contrastRatio,
+  parseTokens,
+} from './check-contrast.mjs'
 
 const tokens = () =>
   parseTokens(readFileSync(new URL('../apps/web/src/tokens.css', import.meta.url), 'utf8'))
@@ -15,6 +21,16 @@ test('test_contrast_ratio_matches_the_wcag_reference_values', () => {
 
 test('test_every_token_pair_has_enough_contrast_in_both_themes', () => {
   assert.deepEqual(contrastProblems(tokens()), [])
+})
+
+test('test_every_colour_token_is_checked_or_declared_decorative', () => {
+  const checked = new Set([
+    ...PAIRS.flatMap(([name, grounds]) => [name, ...grounds]),
+    ...DECORATIVE,
+  ])
+
+  assert.ok(tokens().size > 0)
+  assert.deepEqual([...tokens().keys()].sort(), [...checked].sort())
 })
 
 test('test_a_low_contrast_token_is_reported_with_its_theme', () => {
