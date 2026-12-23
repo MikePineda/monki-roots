@@ -23,6 +23,7 @@ import { pluralKey } from '../../domain/plural_key'
 import { lifeBlocks } from '../../domain/timeline/life_blocks'
 import { middleYear } from '../../domain/timeline/periods'
 import { startingYear, withinRange } from '../../domain/timeline/starting_year'
+import { timelineShareCard } from '../../domain/sharing/timeline_share_card'
 import {
   readTimelineAddress,
   timelineQuery,
@@ -31,6 +32,7 @@ import {
 import { yearText } from '../../domain/year_text'
 import { BackButton } from '../../layouts/people/back_button'
 import { grandparentChoice } from '../../layouts/people/grandparent_choice'
+import { ShareButton } from '../../layouts/sharing/share_button'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
@@ -72,6 +74,7 @@ const ADDRESS_DELAY_MS = 300
     RtSegmentedControlComponent,
     RtStackComponent,
     RtTextDirective,
+    ShareButton,
     TranslocoPipe,
     YearChooser,
     YearCount,
@@ -106,6 +109,11 @@ const ADDRESS_DELAY_MS = 300
             />
             @if (alive(); as alive) {
               <app-year-count [answer]="alive" [grandparents]="known()" [names]="names()" />
+              @if (shareable(); as card) {
+                <rt-stack direction="row">
+                  <app-share-button data-testid="timeline.share" [card]="card" />
+                </rt-stack>
+              }
               <app-year-jumps
                 [since]="range.from"
                 [until]="range.to"
@@ -261,6 +269,18 @@ export default class TimelinePage {
     return year === null ? undefined : { year, page: 0 }
   })
   protected readonly alive = lastValue(this.aliveAnswer)
+
+  private readonly tellableYear = whenFree(this.chosenYear, () => this.tellable.isLoading())
+  private readonly tellable = this.store.cardTimeline(() => this.tellableYear() ?? undefined)
+  private readonly lastTellable = lastValue(this.tellable)
+  /**
+   * Of the dead alone. The one before stays while the year moves, so that nothing under
+   * it jumps; a press in between sends the year it says.
+   */
+  protected readonly shareable = computed(() => {
+    const timeline = this.lastTellable()
+    return timeline ? timelineShareCard(timeline, this.texts.language()) : null
+  })
 
   /** Without it the page is whole, only without the world around it. */
   private readonly history = resource({

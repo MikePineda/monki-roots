@@ -35,6 +35,7 @@ import { RtStatGroupComponent } from '../../shared/ui/stat-tile/stat-group.compo
 import { RtStatLinkComponent } from '../../shared/ui/stat-tile/stat-link.component'
 import { RtStatTileComponent } from '../../shared/ui/stat-tile/stat-tile.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
+import { CardSetButton } from './card_set_button'
 
 interface Tile {
   id: string
@@ -47,6 +48,7 @@ interface Tile {
 @Component({
   selector: 'app-cover',
   imports: [
+    CardSetButton,
     RouterLink,
     RtButtonComponent,
     RtEmptyStateComponent,
@@ -114,6 +116,7 @@ interface Tile {
           </dl>
           <rt-stack direction="row">
             <app-share-button data-testid="cover.shareNumbers" [card]="numbersCard()" />
+            <app-card-set-button />
           </rt-stack>
         }
         @if (fact(); as fact) {

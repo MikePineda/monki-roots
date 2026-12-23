@@ -240,8 +240,13 @@ describe('cards with a drawing are computed as if the living were absent', () =>
       engineOf(smallTree(persons(oldest))).answer({ kind: 'cardSurname', viewerId, key: 'vexley' })
 
     const base = { surname: 'Vexley', generations: 3 }
-    expect(open({ born: on(1840) })).toEqual({ ...base, earliestYear: 1840, isLastDated: true })
-    expect(open({})).toEqual({ ...base, earliestYear: 1870, isLastDated: false })
+    const born = { isEstimate: false, event: 'birth' }
+    expect(open({ born: on(1840) })).toEqual({
+      ...{ ...base, earliestYear: { ...born, year: 1840 }, isLastDated: true },
+    })
+    expect(open({})).toEqual({
+      ...{ ...base, earliestYear: { ...born, year: 1870 }, isLastDated: false },
+    })
   })
 
   it('test_an_ancestor_card_is_not_offered_for_a_living_person', () => {

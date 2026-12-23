@@ -1276,7 +1276,7 @@
       "dated": "El apellido {{surname}} me llega desde {{year}}: {{count}} generaciones de padre a hijo.",
       "partlyDated": "El apellido {{surname}} me llega por {{count}} generaciones de padre a hijo. El año más antiguo que conozco es {{year}}.",
       "undated": "El apellido {{surname}} me llega por {{count}} generaciones de padre a hijo.",
-      "single": "El apellido {{surname}} me llega desde {{year}}."
+      "single": "El apellido {{surname}} ya estaba en mi familia en {{year}}."
     },
     "ancestor": {
       "heading": "Mi {{kinship}}",

@@ -1276,7 +1276,7 @@
       "dated": "The surname {{surname}} reaches me from {{year}}: {{count}} generations from father to child.",
       "partlyDated": "The surname {{surname}} reaches me through {{count}} generations from father to child. The earliest year I know is {{year}}.",
       "undated": "The surname {{surname}} reaches me through {{count}} generations from father to child.",
-      "single": "The surname {{surname}} reaches me from {{year}}."
+      "single": "The surname {{surname}} was already in my family in {{year}}."
     },
     "ancestor": {
       "heading": "My {{kinship}}",

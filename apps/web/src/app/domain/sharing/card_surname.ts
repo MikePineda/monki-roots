@@ -1,4 +1,5 @@
-import { surnameCarriers, surnameThread, type SurnameThread } from '@monkiroots/shared'
+import { personIndex, surnameCarriers, surnameThread, type SurnameThread } from '@monkiroots/shared'
+import { deceasedYear, type DeceasedYear } from '../surnames/deceased_year'
 import type { AnnotatedTree } from '../tree/annotated_tree'
 
 /** How far back one surname goes, from father to child among the dead. */
@@ -7,8 +8,8 @@ export interface CardSurname {
   surname: string
   /** Persons of the longest unbroken line. */
   generations: number
-  /** The farthest year that nobody doubted. */
-  earliestYear: number | null
+  /** The farthest year somebody recorded, as the page of the surnames shows it. */
+  earliestYear: DeceasedYear | null
   /** `false` when persons without a year come before that one. */
   isLastDated: boolean
 }
@@ -31,12 +32,16 @@ export function cardSurname(
     for (const step of thread.steps) seen.add(step.personId)
     if (thread.generations > (longest?.generations ?? 0)) longest = thread
   }
-  const earliestYear = longest?.earliestDated?.year?.year ?? null
-  if (longest === null || (longest.generations === 1 && earliestYear === null)) return null
+  if (longest === null) return null
+  const years = longest.steps.map(({ personId }) =>
+    deceasedYear(graph.persons[personIndex(graph, personId)])
+  )
+  const earliestYear = years.filter((year) => year !== null).at(-1) ?? null
+  if (longest.generations === 1 && earliestYear === null) return null
   return {
     surname: found.surname,
     generations: longest.generations,
     earliestYear,
-    isLastDated: longest.earliestDated === longest.earliest,
+    isLastDated: years.at(-1) !== null,
   }
 }

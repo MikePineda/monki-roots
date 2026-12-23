@@ -11,10 +11,16 @@ export function surnameShareCard(
   language: Language
 ): ShareCard {
   const count = numberText(generations, language)
-  const year =
-    earliestYear === null ? null : yearText({ year: earliestYear, isEstimate: false }, language)
+  const year = earliestYear && yearText(earliestYear, language)
   const wording =
-    year === null ? 'undated' : generations === 1 ? 'single' : isLastDated ? 'dated' : 'partlyDated'
+    earliestYear === null
+      ? 'undated'
+      : generations === 1
+        ? 'single'
+        : // A death says when the surname was there, not since when.
+          isLastDated && earliestYear.event === 'birth'
+          ? 'dated'
+          : 'partlyDated'
   const params: NestedPhrase['params'] = {
     surname,
     ...(generations > 1 && { count }),

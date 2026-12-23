@@ -71,13 +71,20 @@ describe('cards with a drawing', () => {
   })
 
   it('test_an_open_surname_says_since_when_it_comes_down', () => {
-    const answer = { surname: 'Vexley', generations: 7, earliestYear: 1743, isLastDated: true }
+    const born = { year: 1743, isEstimate: false, event: 'birth' as const }
+    const answer = { surname: 'Vexley', generations: 7, earliestYear: born, isLastDated: true }
 
     expect(said(surnameShareCard(answer, 'es'))).toMatchObject({
       figure: '1743',
       lines: ['El apellido Vexley me llega desde 1743: 7 generaciones de padre a hijo.'],
     })
     expect(said(surnameShareCard({ ...answer, earliestYear: null }, 'en')).figure).toBe('7')
+    // Of a death alone the surname is older than the year.
+    const died = { ...answer, earliestYear: { ...born, event: 'death' as const, isEstimate: true } }
+    expect(said(surnameShareCard(died, 'es'))).toMatchObject({
+      figure: 'c.\u00a01743',
+      lines: [expect.stringContaining('El año más antiguo que conozco es c.\u00a01743.')],
+    })
   })
 
   it('test_an_ancestor_card_keeps_an_estimate_an_estimate', () => {
