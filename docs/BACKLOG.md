@@ -87,3 +87,5 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 The index of 20,000 portraits is 1.4 MB of JSON, sent as it is: compress it, or write it in columns like the snapshot.
 - 2026-12-24 No command removes a tree. The one that does must delete `portraits/<database file>/<tree id>` too; the rows go by themselves.
 - 2026-12-24 A command that makes a portrait pack from a folder of images, and says which file breaks a rule. It runs on the owner's machine, so it may name files.
+- 2026-12-24 Star chart: open it from the page of a person with that ancestor already selected.
+- 2026-12-24 Star chart: going back from a person returns to the whole sky with nobody selected; keep the window and the star in the entry of the history, as the surnames do with what is typed.

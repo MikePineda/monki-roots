@@ -235,7 +235,7 @@ FactsPage ─┬─ TreeStore.feedFacts   every fact the tree can tell, from the
 ### Cards to share
 
 ```
-page ── TreeStore.cardFacts, cardLine, cardNumbers, cardOrigins, cardFan, cardGenerations,
+page ── TreeStore.cardFacts, cardLine, cardNumbers, cardOrigins, cardFan, cardSky, cardGenerations,
   │     cardTimeline, cardSurnames, cardSurname, cardAncestor
   │       └── worker: ViewerCards ── the tree without the living ── card_facts, card_line, card_numbers, card_cast
   └── domain/sharing ── fact_share_card, line_…, numbers_…, origins_…, fan_…, surnames_share_card…
@@ -339,6 +339,33 @@ SurnamesPage ─┬─ SurnameOrderSection ─────── TreeStore.surna
   a surname where 8 in 10 of them carry one that nobody else of that generation
   has (`surname_blur.ts`). Without one, the page names the closest. The chart and
   its table stop a little after it, at 12 to 30 generations, until all are asked for.
+
+### The star chart (`/t/:slug/carta-celeste`)
+
+```
+SkyPage ─┬─ rt-star-chart ───── TreeStore.sky       positions, lines and marks of every star
+         ├─ StarSelection ───── TreeStore.skyStar   who the selected star is, asked one at a time
+         └─ SkyTable ── ConstellationPanel ── ConstellationPart (one per page) ── skyPersons
+```
+
+- **Everybody once.** `spanningTree` walks from the viewer up, generation by generation and
+  the father first, so each ancestor hangs from the child on the shortest path to them. Its
+  generation is the one of that path: the numbers of the cover count the longest one, and
+  the page says which it means.
+- `skyLayout` gives each branch room by what hangs from it, to the power of 0.6, or the
+  largest one would leave no room for the rest. `skyRadii` gives the first six generations
+  the same room and each one after that less, so the deepest is always inside the rim.
+  The same tree and viewer give the same bytes.
+- The worker lays the sky out once for each viewer (`ViewerSky`) and sends typed arrays,
+  without names. Who a star is, and the persons of a constellation, 25 at a time, are
+  questions of their own.
+- `rt-star-chart` draws the stars into a canvas larger than the stage. While a finger moves
+  the sky only that image moves; it is drawn again, sharp, when the finger lets go or when
+  the image no longer covers the stage. There is one path for each size of star.
+- A tap waits 220 ms before it chooses: the panel it opens can cover the place where the
+  second tap of a double one lands.
+- What the table shows is in the query, as numbers: `?look=table&open=3&from=12&pages=2`.
+  The selected star stays in the page.
 
 ### The timeline (`/t/:slug/linea-del-tiempo`)
 

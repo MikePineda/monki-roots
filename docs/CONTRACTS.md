@@ -498,6 +498,7 @@ reference tree in which no living person can be told apart:
 | Numbers: known ancestors and generations                             | places              |
 | Numbers: countries, surnames, oldest year                            | the dead            |
 | Fan: filled places, "N de mis M", rings                              | places              |
+| Sky: position and size of every star, ancestors and generations      | places              |
 | Generations: "N de M" of each one                                    | places              |
 | Longest line: how many generations                                   | places              |
 | Longest line: name and year of its end, legend                       | the dead            |
@@ -515,7 +516,7 @@ reference tree in which no living person can be told apart:
   the kinship alone ("Por mi abuelo paterno"), dead or alive, and a fact that needs
   somebody living has no card: a family with a living parent gives way to the next one.
 - **A count needs somebody dead.** Without an ancestor who died there is no card of the
-  numbers, the fan, the generations, a line or a fact, because a count alone would say
+  numbers, the fan, the sky, the generations, a line or a fact, because a count alone would say
   that all are alive. Nor is there one of the numbers with nothing but its counts, or of
   a line whose end has neither name, year nor legend.
 - The documented line stops where the legend begins, so its length also follows the years
@@ -530,6 +531,7 @@ Each field is checked in `tree_query_reader.ts`.
 | Question          | Input               | Answer                                                                |
 | ----------------- | ------------------- | --------------------------------------------------------------------- |
 | `cardFan`         |                     | 5 to 7 rings and the recorded positions in them, or `null`            |
+| `cardSky`         |                     | Each star: position, line and size; and the counts, or `null`         |
 | `cardGenerations` |                     | Known and expected for each generation with somebody recorded         |
 | `cardTimeline`    | `year`, `untilYear` | How many were alive that year and in the periods around it, or `null` |
 | `cardSurnames`    | `level`, 1 to 4     | 2, 4, 8 or 16 surnames in the traditional order, or `null`            |
@@ -541,6 +543,10 @@ Each field is checked in `tree_query_reader.ts`.
   recorded, they have no surname, or they are alive. Nothing the living have on record is
   used, not even to split a field with two surnames, so there the card can say both where
   the page says one, and a surname that only such a split tells has no card.
+- `cardSky` has positions alone, in thousandths of the radius. A star is drawn the same for
+  the living, the dead and the legendary, and a card with it has no hollow star, no mark of
+  several paths, and no name of anybody nor of a constellation. Its counts are those of
+  `cardNumbers`.
 - `cardSurname` goes from father to father. Whoever has no surname a card may show, alive or
   dead, is a step and never ends the line; a dead person with a different one does, as on
   the page. The line ends at its farthest carrier who died, and the spelling is theirs. The
