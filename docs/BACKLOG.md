@@ -21,6 +21,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 The surnames core: your surnames in order, how far each one goes, the ranking and the search. No page yet.
 - 2026-12-23 Cards to share: a fact, the longest line, the tree in numbers or the map's headline as an image, without the names of the living. Records without sources say so.
 - 2026-12-23 Delivery: scripts, styles and data files travel with Brotli or gzip, and the smoke checks read the protective headers.
+- 2026-12-24 The page of a person and the thread, finished: siblings, a header that stays while they scroll, "Ir a ti", and links from a person to their year and their country.
 
 ## Next
 
@@ -44,28 +45,23 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Say on the cover how many more countries are approximate (`approximateBirthCountries`).
 - 2026-12-23 Move the server status from `/` to a page about the app.
 - 2026-12-23 Move the view of a person on a line (kinship by its steps, "about" dates as estimates) and the region of a place to `packages/shared`.
-- 2026-12-23 The thread: a quiet header that stays while scrolling, "Generación 13 de 68" with "Ir a ti".
 - 2026-12-23 Move `ViewerKinship` (the fast `kinshipFrom`), the tie of a partner and the grandparent of a path (`domain/tree`) to `packages/shared`.
 - 2026-12-23 Name more relatives than the core can: in-laws, step-relatives and partners of cousins get "no encontramos un parentesco directo".
 - 2026-12-23 Turn on `sources` of `syntheticImportDocument` in `e2e/write-tree-document.mjs`, so an end to end test sees a documented person.
 - 2026-12-23 `Prussia` is Germany, approximate, although it also covered land of Poland and Russia; decide whether it should be unknown like Silesia.
 - 2026-12-23 Search by place, and mark in each result the letters that matched.
-- 2026-12-23 Siblings on the page of a person (`PersonSheet.siblings` has them).
-- 2026-12-23 A header with the name that stays while the page of a person scrolls.
-- 2026-12-23 Tap a person of the thread to open their page.
 - 2026-12-23 `pedigreeCollapse` climbs every generation and keeps every path count: on a collapsed chain of 100,000 persons its time and memory grow out of hand. `mostRepeatedAncestor` and `LAST_COUNTED_GENERATION` avoid it for the facts.
 - 2026-12-23 Move the facts of a fan person (`domain/tree/ancestor_fan.ts`: country, age, known ancestors), `uniqueGrandparent` and `countryName` (`domain/fan`) to `packages/shared`.
 - 2026-12-23 Move `knownGenerations` (`domain/line_ends`) to `packages/shared`, on top of `climbGenerations`, which is not exported today.
 - 2026-12-23 `lineEnds` in the core takes a recorded "about 1650" for an exact year; `LineEndLists` corrects it with `datedYear`.
-- 2026-12-23 The page of a person says "a million" for a huge count of paths; it can use `numberInWords` like the facts.
 - 2026-12-23 The fan: remember the last colour on the device, and share it as an image without the names of the living (`rt-share-card` has the frame and the painter).
 - 2026-12-23 `lifeSpans` in the core calls a recorded "about 1650" exact, and also a doubt that was only typed ("abt 1650"); `TimelineLives` corrects both with `recordedAbout`.
 - 2026-12-23 Move `TimelineLives` (lives by year, periods, the counts by grandparent, the viewer's own life) and the scale without a year 0 (`domain/timeline`) to `packages/shared`.
-- 2026-12-23 Open the timeline from other pages at a year: from a fact, from an event of the thread, from the page of a person.
+- 2026-12-23 Open the timeline from other pages at a year: from a fact, from an event of the thread.
 - 2026-12-23 The timeline: a filter of who was alive by grandparent.
 - 2026-12-23 The map: filter by grandparent.
 - 2026-12-23 The map: regions inside a country, once places say more than a country.
-- 2026-12-23 Open the map at a country from the page of a person and from the country legend of the fan.
+- 2026-12-23 Open the map at a country from the country legend of the fan.
 - 2026-12-23 The map: the headline has two or three lines depending on the century. Chrome keeps the scroll in place, Safari does not: try it on an iPhone, and give the headline a fixed room if the slider moves.
 - 2026-12-23 Closing a tree does not revoke the cookie on the server (stateless by design): a copy taken before still works until the passphrase changes.
 - 2026-12-23 `storedText` of the API and `shownText` of the surnames clean a text in the same way; keep one in `packages/shared`.
@@ -80,3 +76,5 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Open the page of the surnames at one from the page of a person.
 - 2026-12-24 Strip direction and other invisible control characters from names at import and in `personRef`: only the page of the surnames does (`shownText`), and a right-to-left override in a name can turn a sentence of the others around.
 - 2026-12-24 `recordedYearOf` calls a year exact that was typed as "abt 1650", "before 1650" or a range: where a line ends, the cover and the cards say it without "c.". `deceasedYear` of the surnames asks `recordedAbout`.
+- 2026-12-24 Under the `full` policy the page of a living person, and the lists of parents, partners and children, show the dates the server sends; siblings do not. Decide on one rule for all of them.
+- 2026-12-24 The link from a person to the map opens the whole map when no ancestor of the viewer was born in that country.
