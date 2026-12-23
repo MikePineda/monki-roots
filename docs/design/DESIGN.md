@@ -330,7 +330,7 @@ One stacked bar for each stretch of time, on one scale, the latest first. Each r
 
 ### rt-life-bars
 
-One life in each row, on one axis, the past on the left. The bar is in the colour of its branch: solid where the year is recorded, an empty dashed outline where it is worked out, hatched for a legendary person. An ink rule marks the chosen year; the text of a row covers it. A life without years has a row and no bar.
+A stretch of a line, one life in each row, on one axis of at most 490 years, the past on the left: a life of 40 years is never under 24px on a phone. A long line is several of them, each with its generations and years as heading and its own axis. Two lines of text and an 8px bar, 56px in all. The bar is in the colour of its branch: solid where the year is recorded, an empty dashed outline where it is worked out, hatched for a legendary person. An ink rule marks the chosen year; the text of a row covers it. A sentence under the heading says what the rule marks, or that the year is before or after. A life without years has a row and no bar.
 
 ### rt-person-chip
 

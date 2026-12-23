@@ -224,6 +224,9 @@ TimelinePage ─┬─ TreeStore.timeline      range, periods, how many have no 
   and twice that as often as needed: never more than forty bars.
 - The count of each grandparent has only whom you reach through no other one,
   and a sentence counts the rest: the numbers add up.
+- A line is drawn in stretches of twelve generations (`lifeBlocks`), each on its
+  own axis. A stretch ends sooner when its years would make a life too narrow to
+  read. The table has everybody at once.
 - A recorded "about" is an estimate here (`recordedAbout`), though the core
   calls it exact.
 - `grandparentChoice` (`layouts/people`) is shared with the thread: the four
@@ -275,6 +278,12 @@ ViewerStorage ──┘                              └── this thread, when
   ends when the new one can answer. Forgetting a tree is ending its worker.
 - `tree_worker_protocol.ts` is the only shape on the wire: plain values,
   versioned, errors as codes that never quote the tree.
+- **An app older than the tree** (`E_UNSUPPORTED_SNAPSHOT_VERSION`, a version
+  from the future) is not a failure. `AppUpdater` asks the service worker for a
+  newer build and reloads into it, once for each tab. Without one, the layout
+  says that this copy is old and offers to load the page again. A saved tree
+  stays on screen all along. A damaged snapshot (`E_DAMAGED_SNAPSHOT`) is a
+  failure.
 - **A lock wipes.** A 404, or `treeLocked(slug)`, deletes the saved snapshot,
   the worker and the viewer of that tree. A tree is written to IndexedDB
   (`monkiroots`, one record per slug) and `localStorage`

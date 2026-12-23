@@ -714,14 +714,16 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
               <rt-chart-frame
                 [level]="5"
                 [heading]="'kit.lives' | transloco"
-                [measure]="'timeline.line.measure' | transloco: { count: 4 }"
+                [measure]="'timeline.line.measure' | transloco"
                 [viewLabel]="'kit.chart.view' | transloco"
                 [chartLabel]="'kit.chart.chart' | transloco"
                 [tableLabel]="'kit.chart.table' | transloco"
               >
                 <rt-life-bars
                   rtChartView
-                  [label]="'kit.lives' | transloco"
+                  [level]="6"
+                  [heading]="'timeline.line.generations' | transloco: { from: 13, to: 16 }"
+                  [note]="'timeline.line.rule' | transloco: { year: '1748' }"
                   [bars]="lives"
                   [branch]="1"
                   [marks]="[{ at: 0.5, label: '1700' }]"
@@ -730,7 +732,6 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                     recorded: ('timeline.line.recorded' | transloco),
                     estimated: ('timeline.line.estimated' | transloco),
                     legendary: ('timeline.line.legendary' | transloco),
-                    rule: ('timeline.line.rule' | transloco: { year: '1748' }),
                   }"
                 />
                 <p rtChartTable rtText="body">{{ person }}</p>

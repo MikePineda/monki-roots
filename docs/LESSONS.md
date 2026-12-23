@@ -66,3 +66,5 @@ One dated line per thing that did not work as written.
 - 2026-12-23 A privacy test that looks for a text in the payload sees nothing when the format writes dates as numbers. It must look at the decoded tree as well.
 - 2026-12-23 A `z-index` inside a page competes with the bottom bar: names lifted over the rule of `rt-life-bars` were painted on the bar too. The component wraps its layers in `isolate`.
 - 2026-12-23 A slider emits faster than Safari accepts changes of the address (100 in 30 seconds), and the address then comes back behind the finger. `TimelinePage` writes it when the finger rests and ignores what it says until then.
+- 2026-12-23 `SwUpdate.checkForUpdate()` answers no for a build that is already downloaded and waits for the next visit. `AppUpdater` also calls `activateUpdate()`, which tells whether this page was behind. Neither ever answers on a page without a controlling service worker, so there is a time limit.
+- 2026-12-23 The background of inline text is as tall as the font, not as its line: it covered the top of the bars under it. The text of `rt-life-bars` is `inline-block`.

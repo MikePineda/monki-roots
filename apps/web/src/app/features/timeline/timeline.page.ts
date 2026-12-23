@@ -20,6 +20,7 @@ import type { TimelinePeriod } from '../../core/tree/tree_view_models'
 import { whenFree } from '../../core/when_free'
 import { numberText } from '../../domain/number_text'
 import { pluralKey } from '../../domain/plural_key'
+import { lifeBlocks } from '../../domain/timeline/life_blocks'
 import { middleYear } from '../../domain/timeline/periods'
 import { startingYear, withinRange } from '../../domain/timeline/starting_year'
 import {
@@ -46,8 +47,6 @@ import { YearChooser } from './year_chooser'
 import { YearCount } from './year_count'
 import { YearJumps } from './year_jumps'
 
-/** Persons of the line that are drawn before somebody asks for all of them. */
-const NEAREST_LIVES = 40
 /** Browsers refuse an address that changes at every step of a drag. */
 const ADDRESS_DELAY_MS = 300
 
@@ -163,12 +162,13 @@ const ADDRESS_DELAY_MS = 300
               />
               @if (line(); as line) {
                 <app-life-line-chart
-                  [persons]="shownLives()"
+                  [persons]="line.persons"
+                  [stretches]="shownStretches()"
                   [slot]="lineSlot()"
                   [year]="shownYear()"
                   [untilYear]="range.to"
                 />
-                @if (line.persons.length > nearest) {
+                @if (stretches().length > 1) {
                   <rt-stack direction="row">
                     <button
                       rt-button
@@ -213,7 +213,6 @@ export default class TimelinePage {
   private readonly router = inject(Router)
   private readonly texts = inject(PhraseTexts)
   private readonly historyClient = inject(HistoryClient)
-  protected readonly nearest = NEAREST_LIVES
 
   // From the query of the address: see `timeline_address.ts`. They come behind what is on screen.
   readonly year = input<unknown>()
@@ -298,10 +297,14 @@ export default class TimelinePage {
     source: () => ({ isReady: this.lineAnswer.hasValue(), slot: this.chosen()?.slot ?? 1 }),
     computation: ({ isReady, slot }, previous) => (isReady ? slot : (previous?.value ?? slot)),
   })
-  protected readonly shownLives = computed(() => {
-    const persons = this.line()?.persons ?? []
-    return this.choice().wholeLine ? persons : persons.slice(0, NEAREST_LIVES)
+  protected readonly stretches = computed(() => {
+    const until = this.range()?.to
+    return until === undefined ? [] : lifeBlocks(this.line()?.persons ?? [], until)
   })
+  /** The nearest one, until somebody asks for the whole line. */
+  protected readonly shownStretches = computed(() =>
+    this.choice().wholeLine ? this.stretches() : this.stretches().slice(0, 1)
+  )
 
   protected readonly failed = computed(() =>
     [this.timeline, this.aliveAnswer, this.reach, this.lineAnswer].some((one) => one.error())
@@ -320,7 +323,7 @@ export default class TimelinePage {
   })
   protected readonly wholeLineLabel = computed(() =>
     this.choice().wholeLine
-      ? this.texts.key('timeline.line.nearest', { count: this.number(NEAREST_LIVES) })
+      ? this.texts.key('timeline.line.nearest')
       : this.texts.key('timeline.line.whole', {
           count: this.number(this.line()?.persons.length ?? 0),
         })

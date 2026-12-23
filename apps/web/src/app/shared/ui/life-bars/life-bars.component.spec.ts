@@ -14,8 +14,15 @@ describe('RtLifeBarsComponent', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] })
     const fixture = TestBed.createComponent(RtLifeBarsComponent)
     for (const [name, value] of Object.entries({
-      ...{ label: 'Línea', bars, branch: 2, rule, marks: [{ at: 0.5, label: '1800' }] },
-      legend: { recorded: 'Anotado', estimated: 'Calculado', legendary: 'Leyenda', rule: '1750' },
+      ...{
+        heading: 'Generaciones 1 a 12',
+        note: 'La raya marca 1750',
+        bars,
+        branch: 2,
+        rule,
+        marks: [{ at: 0.5, label: '1800' }],
+      },
+      legend: { recorded: 'Anotado', estimated: 'Calculado', legendary: 'Leyenda' },
     })) {
       fixture.componentRef.setInput(name, value)
     }
@@ -60,6 +67,8 @@ describe('RtLifeBarsComponent', () => {
 
     expect(host.querySelector('a')!.getAttribute('href')).toBe('/a')
     expect(host.querySelector('[data-life]')).toBeNull()
+    // No axis either: there is nothing to measure.
+    expect(host.textContent).not.toContain('1800')
     expect(host.querySelector('[data-testid="life.rule"]')).toBeNull()
   })
 
@@ -74,6 +83,6 @@ describe('RtLifeBarsComponent', () => {
 
     expect(plain).not.toContain('repeating')
     expect(legendary).toContain('repeating')
-    expect(host.querySelectorAll('.type-name-legendary')).toHaveLength(1)
+    expect(host.querySelectorAll('.italic')).toHaveLength(1)
   })
 })

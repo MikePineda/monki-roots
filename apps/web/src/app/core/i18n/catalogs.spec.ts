@@ -51,6 +51,13 @@ describe('translation catalogs', () => {
     }
   })
 
+  it('test_english_writes_the_years_before_the_common_era_in_one_way', () => {
+    const { texts } = catalogs.find(({ language }) => language === 'en')!
+    const others = [...texts].filter(([, text]) => /\bB\.?C\b(?!\.?E)/.test(text))
+
+    expect(others.map(([key]) => key)).toEqual([])
+  })
+
   it('test_every_key_the_app_uses_is_in_the_catalogs', () => {
     const used = appSources().flatMap(({ text }) =>
       [...text.matchAll(/'([a-z]\w*(?:\.\w+)+)'\s*\|\s*transloco/g)].map((match) => match[1])

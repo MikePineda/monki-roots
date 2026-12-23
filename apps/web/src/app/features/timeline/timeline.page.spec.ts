@@ -318,7 +318,7 @@ describe('TimelinePage', () => {
   })
 
   it('test_a_line_is_drawn_life_by_life_with_estimates_dashed', async () => {
-    const { all, ids, find, press } = await render()
+    const { all, ids, find, press } = await render(fictionalFamily(), '?year=1926&whole=1')
     const drawn = () =>
       all('life.bar').map((row) =>
         [...row.querySelectorAll('[data-piece]')].map((piece) => piece.getAttribute('data-piece'))
@@ -335,7 +335,7 @@ describe('TimelinePage', () => {
     ])
     const rows = all('life.bar').map((row) => spokenText(row).replaceAll('\u00a0', ' '))
     expect(rows[0]).toContain('Tú vive')
-    expect(rows[4]).toContain('c. 1860–c. 1920 · Gen. 4 · tu tatarabuelo')
+    expect(rows[4]).toContain('c. 1860–c. 1920 · tu tatarabuelo')
     expect(rows[5]).toContain('leyenda')
     expect(spokenText(find('timeline.line'))).toContain('Fecha calculada o dudosa')
 
@@ -356,31 +356,105 @@ describe('TimelinePage', () => {
     expect(find('timeline.grandparent.mothersMother')).toHaveProperty('disabled', true)
   })
 
-  it('test_a_long_line_shows_its_nearest_forty_until_asked_for_all', async () => {
-    const { ids, find, press, text, url } = await render(longFamily(170, 10))
-    expect(ids('life.bar')).toHaveLength(40)
+  it('test_a_long_line_shows_its_first_block_until_asked_for_all', async () => {
+    const { ids, find, all, press, text, url } = await render(longFamily(170, 10))
+    expect(ids('life.bar')).toHaveLength(13)
     expect(text('timeline.wholeLine')).toBe('Ver toda la línea (150)')
     await press(find('timeline.wholeLine'))
 
     await vi.waitFor(() => expect(ids('life.bar')).toHaveLength(150))
+    expect(all('life.block')).toHaveLength(13)
     expect(url()).toContain('whole=1')
     expect(text('timeline.lineCut')).toBe('Ves 150 de las 170 personas de esta línea.')
+    await press(find('timeline.wholeLine'))
+    expect(ids('life.bar')).toHaveLength(13)
+  })
+
+  it('test_the_table_lists_everybody_of_a_long_line', async () => {
+    const { find, press } = await render(longFamily(30, 25))
+    await press([...find('timeline.line')!.querySelectorAll('button')].at(-1)!)
+
+    expect(find('timeline.line')!.querySelectorAll('tbody tr')).toHaveLength(30)
+  })
+
+  it('test_a_long_line_is_split_into_blocks_with_their_own_axes', async () => {
+    const { all } = await render(longFamily(29, 25, 36), '?year=1700&whole=1')
+    const headings = all('life.block').map((block) =>
+      spokenText(block.querySelector('[role="heading"]'))
+    )
+
+    expect(headings).toEqual([
+      'De ti a la generación 12 · 1690–2026',
+      'Generaciones 13 a 24 · 1390–1701',
+      'Generaciones 25 a 28 · 1290–1401',
+    ])
+    for (const block of all('life.block')) {
+      const lives = [...block.querySelectorAll<HTMLElement>('[data-life]')].map(({ style }) => ({
+        start: parseFloat(style.left),
+        end: parseFloat(style.left) + parseFloat(style.width),
+      }))
+      expect(Math.min(...lives.map(({ start }) => start))).toBe(0)
+      expect(Math.max(...lives.map(({ end }) => end))).toBeCloseTo(100)
+    }
+  })
+
+  it('test_the_chosen_year_is_drawn_only_in_its_block', async () => {
+    const { all, slide, says } = await render(longFamily(29, 25, 36), '?year=1600&whole=1')
+    const said = () =>
+      all('life.block').map((block) => {
+        const rule = block.querySelector('[data-testid="life.rule"]')
+        return `${rule ? '| ' : ''}${spokenText(block.querySelector('[data-testid="life.note"]'))}`
+      })
+
+    expect(said()).toEqual([
+      '1600 queda antes de este tramo.',
+      '| La raya marca 1600.',
+      '1600 queda después de este tramo.',
+    ])
+    slide(1700)
+    await says('1700')
+    // Two blocks can share some years.
+    expect(said()).toEqual([
+      '| La raya marca 1700.',
+      '| La raya marca 1700.',
+      '1700 queda después de este tramo.',
+    ])
+  })
+
+  it('test_a_block_without_dates_says_so_instead_of_an_empty_axis', async () => {
+    const tree = smallTree({
+      root: { father: 'dad', mother: 'mum' },
+      dad: { father: 'gramps' },
+      gramps: {},
+      mum: { mother: 'gran', born: 1950 },
+      gran: { born: 1920 },
+    })
+    const { find, all, ids } = await render(tree, '?grandparent=1')
+
+    expect(ids('life.bar')).toEqual(['root', 'dad', 'gramps'])
+    expect(spokenText(find('life.note'))).toBe('Nadie en este tramo tiene fechas que podamos usar.')
+    expect(spokenText(all('life.block')[0].querySelector('[role="heading"]'))).toBe(
+      'De ti a la generación 2'
+    )
+    expect(find('life.block')!.querySelector('[data-life]')).toBeNull()
+    expect(find('life.rule')).toBeNull()
   })
 
   it('test_the_chosen_year_is_a_rule_across_the_lives', async () => {
-    const { find, slide, says } = await render()
+    const { all, find, slide, says } = await render(fictionalFamily(), '?year=1926&whole=1')
     const at = () => parseFloat(find('life.rule')!.style.left)
-    // From 1100 to 2010, when the last of these lives ends.
-    const before = at()
+    expect(at()).toBeGreaterThan(0)
+    expect(at()).toBeLessThan(100)
+    expect(spokenText(find('life.note'))).toBe('La raya marca 1926.')
+    // The first year of the oldest life, alone in the last block.
     slide(1100)
     await says('1100')
 
     expect(at()).toBe(0)
-    expect(before).toBeGreaterThan(80)
-    expect(spokenText(find('timeline.line'))).toContain('El año elegido: 1100')
+    expect(all('life.block').at(-1)!.contains(find('life.rule'))).toBe(true)
     slide(2026)
     await says('2026')
-    expect(find('life.rule')?.style.left ?? '100%').toBe('100%')
+    expect(find('life.rule')).toBeNull()
   })
 
   it.each(['full', 'hidden'] as const)(
@@ -427,7 +501,7 @@ describe('TimelinePage', () => {
     )
 
     expect(slider().value).toBe('2026')
-    expect(ids('life.bar')).toHaveLength(6)
+    expect(ids('life.bar')).toHaveLength(5)
     expect(url()).toContain('year=9999')
   })
 
