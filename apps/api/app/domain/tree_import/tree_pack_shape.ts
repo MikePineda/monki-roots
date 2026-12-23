@@ -1,11 +1,12 @@
+import { isCalendarYear, isSourceCount } from '@monkiroots/shared'
 import { asRecord } from '#domain/tree_import/untrusted_value'
 
 type Check = (value: unknown) => boolean
 
 const isString: Check = (value) => typeof value === 'string'
-const isYear: Check = (value) => value === null || (Number.isInteger(value) && value !== 0)
+const isYearOrNull: Check = (value) => value === null || isCalendarYear(value)
 const isDegrees: Check = (value) => value === null || Number.isFinite(value)
-const isSourceCount: Check = (value) => value === null || isWithin(value, 0, Infinity)
+const isSourceCountOrNull: Check = (value) => value === null || isSourceCount(value)
 
 function isWithin(value: unknown, from: number, before: number): boolean {
   return Number.isInteger(value) && (value as number) >= from && (value as number) < before
@@ -35,7 +36,7 @@ export function isTreePackShape(value: unknown): boolean {
   const hasEvents = (events: unknown, owners: number) =>
     hasColumns(events, lengthOf(asRecord(events)?.row), {
       row: (row) => isWithin(row, 0, owners),
-      year: isYear,
+      year: isYearOrNull,
       formal: isTextOrNull,
       original: isTextOrNull,
       place: isTextOrNull,
@@ -65,7 +66,7 @@ export function isTreePackShape(value: unknown): boolean {
       displayName: (name) => name === null || isString(name),
       gender: isCode(3),
       living: isCode(2),
-      sourceCount: isSourceCount,
+      sourceCount: isSourceCountOrNull,
     }) &&
     hasEvents(persons?.birth, personCount) &&
     hasEvents(persons?.death, personCount) &&

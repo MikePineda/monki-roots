@@ -132,6 +132,22 @@ test.group('Tree pack parser', () => {
       assert.throws(() => parseTreeSource(pack), 'The tree pack is damaged')
     })
 
+  test('test_a_pack_with_absurd_years_or_counts_is_refused', ({ assert }) => {
+    const withYear = (year: unknown) => damaged((pack) => (pack.persons.birth.year[0] = year))
+    const withCount = (count: unknown) => damaged((pack) => (pack.persons.sourceCount[0] = count))
+
+    for (const pack of [
+      ...[10_000, -10_000, 2 ** 53, -(2 ** 60), 1e300, 1800.5].map(withYear),
+      ...[-1, 0.5, 1_000_001, 2 ** 53, 1e300].map(withCount),
+      damaged((it) => (it.persons.death.year[0] = 1e9)),
+    ]) {
+      assert.throws(() => parseTreeSource(pack), 'The tree pack is damaged')
+    }
+    for (const pack of [withYear(9999), withYear(-9999), withYear(null), withCount(1_000_000)]) {
+      assert.equal(parseTreeSource(pack).format, 'tree_pack')
+    }
+  })
+
   test('test_a_pack_with_too_many_persons_is_rejected', ({ assert }) => {
     const parse = () => new TreePackParser().parse(packOf(tree), { maxPersons: 59 })
 
