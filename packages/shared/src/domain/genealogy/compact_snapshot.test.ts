@@ -13,7 +13,8 @@ import {
 } from './snapshot_codec.ts'
 import type { LifeEvent, TreeData } from './tree_graph.ts'
 
-const wire = (tree: TreeData): string => JSON.stringify(encodeCompactSnapshot(tree, '2001-01-01'))
+const NOW = '2001-01-01T00:00:00.000Z'
+const wire = (tree: TreeData): string => JSON.stringify(encodeCompactSnapshot(tree, NOW))
 const overTheWire = (tree: TreeData): TreeData => decodeSnapshot(JSON.parse(wire(tree)))
 
 const event = (
@@ -81,7 +82,7 @@ for (const [name, tree] of Object.entries(TREES)) {
   for (const policy of ['full', 'name_only', 'hidden'] as const) {
     test(`test_v1_and_v2_decode_to_the_same_tree (${name}, ${policy})`, () => {
       const redacted = redactLiving(tree, policy)
-      const first = decodeSnapshot(JSON.parse(JSON.stringify(encodeSnapshot(redacted, 'now'))))
+      const first = decodeSnapshot(JSON.parse(JSON.stringify(encodeSnapshot(redacted, NOW))))
       assert.deepEqual(overTheWire(redacted), placesByPosition(first))
     })
   }
@@ -92,6 +93,16 @@ test('test_v1_and_v2_decode_to_the_same_tree (random trees)', () => {
     const tree = syntheticTree({ seed, personCount: 80, realShape: seed % 2 === 0, placeCount: 30 })
     assert.deepEqual(overTheWire(tree), placesByPosition(tree), `seed ${seed}`)
   }
+})
+
+test('test_no_place_is_not_the_place_whose_id_is_empty', () => {
+  const tree = smallTree(
+    { me: { born: event(1700, null, null, null), died: event(1750, null, null, '') } },
+    { places: [place('', 'MX')] }
+  )
+  const [me] = overTheWire(tree).persons
+  assert.deepEqual([me.birth!.placeId, me.death!.placeId], [null, '0'])
+  assert.deepEqual(overTheWire(tree), placesByPosition(tree))
 })
 
 test('test_the_same_tree_always_encodes_to_the_same_bytes', () => {
@@ -112,7 +123,7 @@ test('test_the_id_of_a_place_never_leaves', () => {
 test('test_a_date_that_the_numbers_tell_is_not_sent_as_text', () => {
   const { strings, events } = encodeCompactSnapshot(
     smallTree({ me: { born: event(1836, '+1836-04-03', '3 April 1836') } }),
-    'now'
+    NOW
   )
   assert.deepEqual(strings, ['me', ''])
   assert.deepEqual([events.month, events.day, events.text], [[4], [3], []])
@@ -157,7 +168,7 @@ for (const policy of ['full', 'name_only', 'hidden'] as const) {
     tree.parentLinks[0].lineage = 'adoptive'
     tree.persons[0].displayName = SECRETS.displayName
 
-    const snapshot = encodeCompactSnapshot(redactLiving(tree, policy), 'now')
+    const snapshot = encodeCompactSnapshot(redactLiving(tree, policy), NOW)
     const text = JSON.stringify(snapshot)
     const [me] = decodeSnapshot(snapshot).persons
 
@@ -215,6 +226,13 @@ const DAMAGES: Record<string, Damage> = {
   'events of another length': (s) => s.events.month.pop(),
   'a year zero': (s) => (s.events.year[0] = 0),
   'a year that is no number': (s) => (s.events.year[0] = '1800'),
+  'a source count beyond any export': (s) => (s.persons.sourceCount[0] = 1e12),
+  'no time': (s) => delete s.generatedAt,
+  'a time that is a number': (s) => (s.generatedAt = 1),
+  'a time in words': (s) => (s.generatedAt = 'now'),
+  'a date without its time': (s) => (s.generatedAt = '2001-01-01'),
+  'a time of another zone': (s) => (s.generatedAt = '2001-01-01T00:00:00+02:00'),
+  'a time of a thirteenth month': (s) => (s.generatedAt = '2001-13-01T00:00:00Z'),
   'a thirteenth month': (s) => (s.events.month[0] = 13),
   'a day without its month': (s) => (s.events.day[0] = 1),
   'an unknown formal code': (s) => (s.events.formal[0] = 4),
@@ -252,9 +270,88 @@ for (const [name, damage] of Object.entries(DAMAGES)) {
   })
 }
 
+test('test_a_malformed_v2_snapshot_is_rejected (years that add up beyond the calendar)', () => {
+  // Without a date to write, nothing but the sum itself is wrong.
+  const bare = smallTree({ a: { born: 9000 }, b: { born: 9000 }, c: { born: -9999 } })
+  const withYears = (...year: number[]) => {
+    const snapshot = JSON.parse(wire(bare))
+    Object.assign(snapshot.events, { year, formal: [0, 0, 0], original: [0, 0, 0], text: [] })
+    return () => decodeSnapshot({ ...snapshot, strings: snapshot.strings.slice(0, 4) })
+  }
+  assert.deepEqual(
+    withYears(9999, -1, -19_997)().persons.map(({ birth }) => birth!.year),
+    [9999, 9998, -9999]
+  )
+  for (const years of [
+    [10_000, 0, 0],
+    [9999, 1, 0],
+    [-9999, -1, 0],
+    [1, -1, 0],
+    [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER],
+  ]) {
+    assert.throws(withYears(...years), UnsupportedSnapshotVersionError, String(years))
+  }
+})
+
+/** No `undefined` anywhere, and no whole number that is not exact. */
+function assertWhole(value: unknown, path: string) {
+  assert.notEqual(value, undefined, path)
+  if (typeof value === 'number') {
+    assert.ok(Number.isFinite(value), path)
+  } else if (typeof value === 'object' && value !== null) {
+    for (const [key, item] of Object.entries(value)) {
+      assertWhole(item, path)
+      // Degrees are any number; everything else counts something.
+      const isDegrees = key === 'lat' || key === 'lng'
+      if (typeof item === 'number' && !isDegrees) assert.ok(Number.isSafeInteger(item), path)
+    }
+  }
+}
+
+/** Every path to a column. */
+function columnsOf(value: unknown, path: string[] = []): string[][] {
+  if (Array.isArray(value)) return [path]
+  if (typeof value !== 'object' || value === null) return []
+  return Object.entries(value).flatMap(([key, item]) => columnsOf(item, [...path, key]))
+}
+const itemAtPath = (value: any, path: readonly (string | number)[]) =>
+  path.reduce((table, key) => table[key], value)
+
+test('test_a_malformed_v2_snapshot_is_rejected (a hole in any column)', () => {
+  const good = JSON.parse(wire(edgeCases))
+  const columns = columnsOf(good)
+  assert.ok(columns.length > 30)
+  // JSON has no holes, but a value from a worker or a database may.
+  const reject = (snapshot: CompactSnapshot, name: string) =>
+    assert.throws(
+      () => decodeSnapshot(snapshot),
+      (error) => error instanceof UnsupportedSnapshotVersionError && error.version === 2,
+      name
+    )
+  for (const path of columns) {
+    const { length } = itemAtPath(good, path)
+    assert.ok(length > 0, path.join('.'))
+    for (const at of new Set([0, length >> 1, length - 1])) {
+      const holed = structuredClone(good)
+      delete itemAtPath(holed, path)[at]
+      reject(holed, `${path.join('.')}[${at}]`)
+
+      // An item that the list only inherits is a hole as well.
+      const heir = structuredClone(good)
+      const column = itemAtPath(heir, path)
+      Object.setPrototypeOf(
+        column,
+        Object.assign(Object.create(Array.prototype), { [at]: column[at] })
+      )
+      delete column[at]
+      reject(heir, `${path.join('.')}[${at}], inherited`)
+    }
+  }
+})
+
 test('test_a_malformed_v2_snapshot_is_rejected (any value anywhere)', () => {
   const good = wire(edgeCases)
-  const values = [null, -1, 0.5, 1e9, 'x', {}, [], true, undefined]
+  const values = [null, -1, 0.5, 1e9, Number.MAX_SAFE_INTEGER, 1e300, 'x', {}, [], true, undefined]
   /** Every path to a table, a column or the first and last value of a column. */
   const paths = (value: unknown, path: (string | number)[] = []): (string | number)[][] => {
     if (Array.isArray(value)) return [path, [...path, 0], [...path, value.length - 1]]
@@ -268,13 +365,36 @@ test('test_a_malformed_v2_snapshot_is_rejected (any value anywhere)', () => {
       owner[path.at(-1)!] = value
       try {
         // Some values are right in some places. Then the tree has no hole in it.
-        const { persons, places } = decodeSnapshot(snapshot)
-        for (const item of [...persons, ...places]) {
-          assert.ok(!Object.values(item).includes(undefined), path.join('.'))
-        }
+        assertWhole(decodeSnapshot(snapshot), path.join('.'))
       } catch (error) {
         assert.ok(error instanceof UnsupportedSnapshotVersionError, `${path.join('.')}: ${error}`)
       }
     }
   }
 })
+
+const FIRST_DAMAGES: Record<string, Damage> = {
+  'the tables of version 2': (s) =>
+    Object.assign(s, encodeCompactSnapshot(edgeCases, NOW), { v: 1 }),
+  'nothing but the version': (s) => {
+    for (const key of Object.keys(s)) if (key !== 'v') delete s[key]
+  },
+  'no strings': (s) => delete s.strings,
+  'no persons': (s) => (s.persons = null),
+  'ids that are no list': (s) => (s.persons.id = 7),
+  'no births': (s) => delete s.persons.birth,
+  'no links': (s) => delete s.links,
+  'no marriages': (s) => (s.couples.marriage = null),
+  'no places': (s) => delete s.places,
+}
+for (const [name, damage] of Object.entries(FIRST_DAMAGES)) {
+  test(`test_a_malformed_v1_snapshot_fails_with_the_documented_error (${name})`, () => {
+    const snapshot = JSON.parse(JSON.stringify(encodeSnapshot(edgeCases, NOW)))
+    decodeSnapshot(snapshot)
+    damage(snapshot)
+    assert.throws(
+      () => decodeSnapshot(snapshot),
+      (error) => error instanceof UnsupportedSnapshotVersionError && error.version === 1
+    )
+  })
+}

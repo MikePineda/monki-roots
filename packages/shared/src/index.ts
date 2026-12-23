@@ -38,6 +38,8 @@ export {
   GRANDPARENT_BRANCH_NAMES,
 } from './domain/genealogy/ancestor_paths.ts'
 export type { GrandparentBranch, GrandparentBranches } from './domain/genealogy/ancestor_paths.ts'
+export { isCalendarYear, LAST_CALENDAR_YEAR } from './domain/genealogy/calendar_year.ts'
+export { isSourceCount, MAX_SOURCE_COUNT } from './domain/genealogy/source_count.ts'
 export { completeness } from './domain/genealogy/completeness.ts'
 export type {
   Completeness,

@@ -157,15 +157,21 @@ export function encodeSnapshot(tree: TreeData, generatedAt: string): TreeSnapsho
 
 /**
  * Gives back the tree that was encoded, from any version. In version 2 the id of
- * a place is its position. Throws `UnsupportedSnapshotVersionError`, also for a
- * damaged snapshot of version 2.
+ * a place is its position. Throws nothing but `UnsupportedSnapshotVersionError`:
+ * for another version, for anything damaged in version 2, and for a version 1
+ * that cannot be read. Version 1 is not checked value by value.
  */
 export function decodeSnapshot(snapshot: TreeSnapshot | CompactSnapshot): TreeData {
   // The value comes from the network or from a cache, whatever its type says.
   const version = (snapshot as { v?: unknown } | null | undefined)?.v
   if (version === COMPACT_SNAPSHOT_VERSION) return decodeCompactSnapshot(snapshot)
   if (version !== SNAPSHOT_VERSION) throw new UnsupportedSnapshotVersionError(version)
-  return decodeFirstVersion(snapshot as TreeSnapshot)
+  try {
+    return decodeFirstVersion(snapshot as TreeSnapshot)
+  } catch {
+    // It reads without checking, so a table that is missing or no table ends here.
+    throw new UnsupportedSnapshotVersionError(version)
+  }
 }
 
 function decodeFirstVersion(snapshot: TreeSnapshot): TreeData {

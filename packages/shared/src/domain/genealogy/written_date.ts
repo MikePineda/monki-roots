@@ -1,3 +1,4 @@
+import { LAST_CALENDAR_YEAR } from './calendar_year.ts'
 import type { DatePoint } from './gedcomx_date.ts'
 
 const ENGLISH_MONTHS = [
@@ -94,7 +95,7 @@ export class WrittenDates {
 
   /** The GEDCOM X formal date with nothing but these numbers in it. Years of four digits at most. */
   formal(year: number, month: number | null, day: number | null, isAbout: boolean): string | null {
-    if (Math.abs(year) > 9999) return null
+    if (Math.abs(year) > LAST_CALENDAR_YEAR) return null
     const yearKey = isAbout ? year + 100_000 : year
     let start = this.#formalYears.get(yearKey)
     if (start === undefined) {
