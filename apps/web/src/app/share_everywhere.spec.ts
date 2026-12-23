@@ -13,6 +13,7 @@ import { MemorySnapshotCache } from '../testing/memory-snapshot-cache'
 import { appRoutes } from './app.routes'
 import { CardSharing } from './core/sharing/card_sharing'
 import { SNAPSHOT_CACHE } from './core/tree/snapshot_cache'
+import { TreeStore } from './core/tree/tree.store'
 import { WorldMapClient } from './core/world/world_map.client'
 import type { WorldMap } from './domain/origins/world_map'
 
@@ -83,7 +84,10 @@ describe('sharing from every section', () => {
       ;(action.matches('button') ? action : action.querySelector<HTMLElement>('button')!).click()
       await settled()
     }
-    return { host, find, appears, press, settled, sharing: TestBed.inject(CardSharing) }
+    return {
+      ...{ host, find, appears, press, settled, server, harness },
+      ...{ sharing: TestBed.inject(CardSharing), store: TestBed.inject(TreeStore) },
+    }
   }
 
   it.each(ACTIONS)('test_every_section_has_a_card_to_send: %s, %s', async (address, id, said) => {
@@ -106,15 +110,13 @@ describe('sharing from every section', () => {
 
   it('test_a_section_with_nothing_to_say_has_no_action', async () => {
     const living = fictionalFamily()
-    // Everybody is alive: the pages have what to show and the cards nothing to tell.
+    // Everybody is alive: the pages have what to show and the cards nobody to tell of.
     for (const person of living.persons) person.living = true
     for (const [address, ready] of [
       ['', 'cover.ancestors'],
       ['/hilo', 'thread.person'],
-      ['/abanico', 'fan.known'],
       ['/mapa', 'map.count'],
       ['/linea-del-tiempo', 'timeline.count'],
-      ['/donde-se-corta', 'lineEnds.summary'],
       ['/apellidos', 'surnames.orderSummary'],
       ['/persona/grandpa', 'person.header'],
     ]) {
@@ -127,6 +129,91 @@ describe('sharing from every section', () => {
       TestBed.resetTestingModule()
       document.body.replaceChildren()
     }
+  })
+
+  it('test_a_card_of_places_does_not_say_whether_anybody_is_alive', async () => {
+    const living = fictionalFamily()
+    for (const person of living.persons) person.living = true
+    for (const [address, action] of [
+      ['/abanico', 'fan.share'],
+      ['/donde-se-corta', 'lineEnds.share'],
+    ]) {
+      const cards: unknown[] = []
+      for (const tree of [fictionalFamily(), living]) {
+        const { press, sharing } = await visit(address, tree)
+        await press(action)
+        cards.push(sharing.card())
+        TestBed.resetTestingModule()
+        document.body.replaceChildren()
+      }
+      expect(cards[1], address).toEqual(cards[0])
+      expect(JSON.stringify(cards[0])).not.toMatch(/ya no están/)
+    }
+  })
+
+  describe('a card on offer answers what the page shows now', () => {
+    /** Only the mother died, and nobody knows her parents. Those of the father live. */
+    const parents = (isMotherLiving: boolean) =>
+      smallTree({
+        root: { father: 'dad', mother: 'mum', surname: 'Glimworth Tarnablix', living: true },
+        dad: { father: 'pa', mother: 'ma', surname: 'Glimworth Skrindle', living: true },
+        pa: { surname: 'Glimworth', living: true },
+        ma: { surname: 'Skrindle', living: true },
+        mum: {
+          ...{ surname: 'Tarnablix', born: 1950, living: isMotherLiving },
+          ...(!isMotherLiving && { died: 2001 }),
+        },
+      })
+
+    it('test_a_newer_tree_where_somebody_is_alive_takes_their_card_away', async () => {
+      const { find, press, settled, server, store, sharing } = await visit(
+        '/apellidos?count=2',
+        parents(false)
+      )
+      await press('surnames.share')
+      expect(JSON.stringify(sharing.card())).toContain('Tarnablix')
+
+      server.snapshot = fictionalSnapshot(parents(true))
+      server.snapshotVersion = 2
+      await store.refresh()
+      await settled()
+
+      expect(find('surnames.orderSummary')).not.toBeNull()
+      expect(find('share.open')).toBeNull()
+    })
+
+    it('test_another_viewer_never_sends_the_surnames_of_the_one_before', async () => {
+      const { host, find, appears, settled, store } = await visit(
+        '/apellidos?count=2',
+        parents(false)
+      )
+      await appears('surnames.share')
+      expect(store.chooseViewer('dad')).toBe(true)
+      await settled()
+      expect(host.textContent).toContain('Skrindle')
+
+      expect(find('share.open')).toBeNull()
+    })
+
+    it('test_another_year_never_sends_the_card_of_the_one_before', async () => {
+      const { find, appears, settled, harness, host } = await visit(
+        '/linea-del-tiempo?year=1990',
+        parents(false)
+      )
+      await appears('timeline.share')
+      const slider = host.querySelector<HTMLInputElement>('input[type="range"]')!
+      slider.value = '1980'
+      slider.dispatchEvent(new Event('input'))
+      harness.fixture.detectChanges()
+      // The page follows the finger, and the card waits until it rests.
+      expect(find('share.open')).toBeNull()
+      await appears('timeline.share')
+
+      await harness.navigateByUrl('/t/glim/linea-del-tiempo?year=2015')
+      await settled()
+      expect(find('timeline.count')!.textContent).toContain('2015')
+      expect(find('share.open')).toBeNull()
+    })
   })
 
   it.each([
@@ -175,6 +262,21 @@ describe('sharing from every section', () => {
     expect(sharing.cards().map(({ drawing }) => drawing?.kind ?? 'words')).toEqual([
       ...['words', 'words', 'fan', 'map', 'ledger'],
     ])
+  })
+
+  it('test_a_set_never_opens_over_another_tree', async () => {
+    let arrive: (map: WorldMap) => void = () => undefined
+    world = () => new Promise((resolve) => (arrive = resolve))
+    const { appears, press, settled, store, sharing } = await visit('')
+    await appears('cover.shareSet')
+    await press('cover.shareSet')
+    expect(sharing.cards()).toEqual([])
+
+    // The same page stays on screen while another tree opens in it.
+    vi.spyOn(store, 'slug').mockReturnValue('other')
+    arrive(WORLD)
+    await settled()
+    expect(sharing.cards()).toEqual([])
   })
 
   it('test_without_the_shapes_the_map_is_told_in_words', async () => {

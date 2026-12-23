@@ -9,7 +9,6 @@ import {
 } from '@angular/core'
 import { RouterLink } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
-import { lastValue } from '../../core/last_value'
 import { DeviceSharing } from '../../core/sharing/device_sharing'
 import { TreeStore } from '../../core/tree/tree.store'
 import type { SurnameLevel, SurnameOrder } from '../../core/tree/tree_view_models'
@@ -168,10 +167,10 @@ export class SurnameOrderSection {
   })
   protected readonly line = computed(() => surnamesLine(this.order().surnames))
   private readonly tellable = this.store.cardSurnames(() => this.order().level)
-  private readonly lastTellable = lastValue(this.tellable)
-  /** Of the dead alone. The one before stays while the next list is on its way. */
+  /** Of the dead alone. Nothing while the next list is on its way: never the one before. */
   protected readonly shareable = computed(() => {
-    const surnames = this.lastTellable()
+    if (this.level() !== this.order().level) return null
+    const surnames = this.tellable.hasValue() ? this.tellable.value() : null
     return surnames ? surnamesShareCard(surnames, this.texts.phrases.language()) : null
   })
   protected readonly rows = computed(() =>
