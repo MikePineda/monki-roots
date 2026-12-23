@@ -65,12 +65,9 @@ export interface AncestorSurnames {
 export function ancestorSurnames(
   graph: TreeGraph,
   viewerId: string,
-  { limit = DEFAULT_LIMIT, offset = 0 }: AncestorSurnamesOptions = {}
+  options: AncestorSurnamesOptions = {}
 ): AncestorSurnames {
   const all = surnameGroups(graph, viewerId)
-  const start = Math.max(0, offset)
-  const page = all.groups.slice(start, start + Math.max(0, limit))
-  const lengths = page.length === 0 ? new Int32Array(0) : threadLengths(graph)
   const withSurname = all.groups.reduce((sum, { carriers }) => sum + carriers.length, 0)
   return {
     totals: {
@@ -79,8 +76,22 @@ export function ancestorSurnames(
       distinct: all.groups.length,
       carriedByOne: all.groups.filter(({ carriers }) => carriers.length === 1).length,
     },
-    surnames: page.map((group) => describe(graph, group, all, lengths)),
+    surnames: describeGroups(graph, all, all.groups, options),
   }
+}
+
+/** One page of these groups, in their order. */
+export function describeGroups(
+  graph: TreeGraph,
+  all: SurnameGroups,
+  groups: readonly SurnameGroup[],
+  { limit = DEFAULT_LIMIT, offset = 0 }: AncestorSurnamesOptions
+): AncestorSurname[] {
+  const start = Math.max(0, offset)
+  const page = groups.slice(start, start + Math.max(0, limit))
+  if (page.length === 0) return []
+  const lengths = threadLengths(graph)
+  return page.map((group) => describe(graph, group, all, lengths))
 }
 
 /** Persons in the thread that starts at each one, by graph position. */
@@ -150,6 +161,7 @@ function describe(
   }
 }
 
-function branchNames(branches: GrandparentBranches): GrandparentBranch[] {
+/** The names of some `GRANDPARENT_BRANCH` bits, in the usual order. */
+export function branchNames(branches: GrandparentBranches): GrandparentBranch[] {
   return GRANDPARENT_BRANCH_NAMES.filter((name) => (branches & GRANDPARENT_BRANCH[name]) !== 0)
 }

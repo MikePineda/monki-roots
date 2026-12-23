@@ -156,7 +156,9 @@ The API and the web app import them and never write them again.
 | `surnamesInOrder`                                     | the 2^g surnames of one generation in the traditional order, and their counts                                 |
 | `surnameThread`, `surnameThreadsOfGrandparents`       | how far back a surname goes from father to father, and why it stops                                           |
 | `ancestorSurnames`, `findSurname`                     | the surnames of the ancestors, ranked and in pages; those that contain a text                                 |
+| `matchingSurnames`, `surnameCarriers`                 | the ranking for those that contain a text; the ancestors with one surname, nearest first and in pages         |
 | `surnamesByGeneration`                                | known ancestors, different surnames and the most frequent ones of each generation                             |
+| `unsharedSurnames`                                    | for each generation, how many ancestors carry a surname that nobody else in it does                           |
 
 ### Rules
 
@@ -245,7 +247,10 @@ relatives tell where the first one ends. `basis` says whose, in this order:
 - An ancestor counts once, in the nearest generation, however many paths lead
   to them. `surnamesInOrder` counts positions instead, as `bigint`, and lists
   them up to level 10; `surnames` is `null` when nobody is known there.
-- The living count like everybody else: call `redactLiving` first.
+- `surnameCarriers` takes the `key` of another answer and is `null` when no
+  ancestor of this viewer carries it.
+- The living count like everybody else: call `redactLiving` first. `ExactYear` and
+  `centuries` date them too when the snapshot does; the web app takes no year from here.
 
 **Centuries** are signed and there is no century 0: 1801 to 1900 is 19, 100 to 1
 BCE is -1.
