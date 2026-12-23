@@ -104,8 +104,15 @@ describe('ThreadPage', () => {
     expect(host.querySelector('h1')?.textContent).toBe('El hilo más largo')
     expect(find('thread.line')!.tagName).toBe('OL')
     expect(find('thread.line')!.getAttribute('aria-label')).toBe('Hilo de ti a Zorvan Tarnablix')
-    // Nobody lands on a dead end: there is no page for a person yet.
-    expect(find('thread.line')!.querySelectorAll('a, button, [tabindex]')).toHaveLength(0)
+  })
+
+  it('test_thread_rows_link_to_the_person_page', async () => {
+    const { all } = await render()
+    const links = all('thread.person').map((row) => row.querySelector('a')?.getAttribute('href'))
+
+    expect(links).toEqual(
+      ['root', 'dad', 'grandpa', 'founder', 'undated', 'myth'].map((id) => `/t/glim/persona/${id}`)
+    )
   })
 
   it('test_each_grandparent_shows_its_generation_count', async () => {

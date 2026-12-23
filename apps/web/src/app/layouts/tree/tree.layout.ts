@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
@@ -8,10 +9,15 @@ import {
   signal,
   untracked,
 } from '@angular/core'
+import { Title } from '@angular/platform-browser'
 import { RouterLink, RouterOutlet } from '@angular/router'
-import { TranslocoPipe } from '@jsverse/transloco'
+import { TranslocoPipe, translateSignal } from '@jsverse/transloco'
+import { ScrollReturn } from '../../core/navigation/scroll_return'
+import { WayBack } from '../../core/navigation/way_back'
 import { TreeGate } from '../../core/tree/tree_gate'
+import { TreeStore } from '../../core/tree/tree.store'
 import { THREAD_PATH } from '../../domain/thread/thread_path'
+import { SEARCH_PATH, treePath } from '../../domain/address/tree_path'
 import { RtBottomNavComponent } from '../../shared/ui/bottom-nav/bottom-nav.component'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
@@ -21,6 +27,7 @@ import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtPageComponent } from '../../shared/ui/page/page.component'
 import { MoreSheet } from './more.sheet'
 import { UnlockScreen } from './unlock.screen'
+import { ViewerNotice } from './viewer_notice'
 
 /**
  * Frame of a tree, `/t/:slug`: the passphrase while it is locked, its pages
@@ -42,6 +49,7 @@ import { UnlockScreen } from './unlock.screen'
     RtPageComponent,
     TranslocoPipe,
     UnlockScreen,
+    ViewerNotice,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -54,7 +62,14 @@ import { UnlockScreen } from './unlock.screen'
           <app-unlock-screen />
         }
         @case ('tree') {
-          <router-outlet />
+          @if (store.isSeenAsSomeoneElse()) {
+            <app-viewer-notice />
+          }
+          <router-outlet
+            #outlet="outlet"
+            (activate)="view.set(outlet.activatedRouteData['view'])"
+            (deactivate)="view.set(null)"
+          />
         }
         @case ('not_found') {
           <rt-empty-state
@@ -120,6 +135,7 @@ import { UnlockScreen } from './unlock.screen'
               label: ('nav.thread' | transloco),
               icon: 'git-commit-vertical',
             },
+            { path: search(), label: ('nav.search' | transloco), icon: 'search' },
             {
               action: 'more',
               label: ('nav.more' | transloco),
@@ -138,6 +154,7 @@ import { UnlockScreen } from './unlock.screen'
 })
 export default class TreeLayout {
   protected readonly gate = inject(TreeGate)
+  protected readonly store = inject(TreeStore)
 
   /** From the address. */
   readonly slug = input.required<string>()
@@ -145,10 +162,27 @@ export default class TreeLayout {
   protected readonly more = signal(false)
   /** A tree that closes by itself takes its sheet with it. */
   protected readonly moreIsOpen = computed(() => this.more() && this.gate.screen() === 'tree')
-  protected readonly home = computed(() => `/t/${encodeURIComponent(this.slug())}`)
+  protected readonly home = computed(() => treePath(this.slug()))
   protected readonly thread = computed(() => `${this.home()}/${THREAD_PATH}`)
+  protected readonly search = computed(() => `${this.home()}/${SEARCH_PATH}`)
+
+  /** Key of what the page on screen shows. */
+  protected readonly view = signal<string | null>(null)
+  private readonly viewTitle = translateSignal(computed(() => this.view() ?? 'app.name'))
 
   constructor() {
+    inject(ScrollReturn)
+    // Counts the pages behind from the first one.
+    inject(WayBack)
+    const title = inject(Title)
+    const outside = title.getTitle()
+    // The tab, its history and whoever looks over a shoulder: no person is named there.
+    effect(() => {
+      const isOpen = this.gate.screen() === 'tree' && this.view() !== null
+      const parts = [isOpen ? this.viewTitle() : '', this.gate.treeName().trim()]
+      title.setTitle(parts.filter((part) => part !== '').join(' · ') || outside)
+    })
+    inject(DestroyRef).onDestroy(() => title.setTitle(outside))
     effect(() => {
       const slug = this.slug()
       untracked(() => {

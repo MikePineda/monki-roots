@@ -6,11 +6,12 @@ import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtSheetComponent } from '../../shared/ui/sheet/sheet.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
+import { ViewerChoice } from '../people/viewer_choice'
 import { PreferencesComponent } from '../preferences/preferences'
 
 type Closing = 'idle' | 'closing' | 'offline' | 'failed'
 
-/** What "Más" opens: theme, language and the way out of the tree. */
+/** What "Más" opens: who looks at the tree, theme, language and the way out of the tree. */
 @Component({
   selector: 'app-more-sheet',
   imports: [
@@ -21,6 +22,7 @@ type Closing = 'idle' | 'closing' | 'offline' | 'failed'
     RtStackComponent,
     RtTextDirective,
     TranslocoPipe,
+    ViewerChoice,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -31,6 +33,9 @@ type Closing = 'idle' | 'closing' | 'offline' | 'failed'
       [(open)]="open"
     >
       <rt-stack gap="lg">
+        @if (open()) {
+          <app-viewer-choice (leave)="open.set(false)" />
+        }
         <app-preferences scope="more" [listed]="true" />
         <rt-stack gap="sm">
           <button

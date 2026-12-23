@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core'
+import { RouterLink } from '@angular/router'
 import { TranslocoPipe, translateObjectSignal } from '@jsverse/transloco'
 import { CLOCK } from '../../core/clock'
 import { LanguageService } from '../../core/i18n/language.service'
@@ -6,8 +7,10 @@ import { TreeStore } from '../../core/tree/tree.store'
 import { numberText } from '../../domain/number_text'
 import { pluralKey } from '../../domain/plural_key'
 import { calendarDay, factOfTheDay } from '../../domain/tree/fact_of_the_day'
+import { factPerson } from '../../domain/tree/fact_person'
 import { factPhrase } from '../../domain/tree/fact_phrase'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
+import { personPath } from '../../domain/address/tree_path'
 import { yearText } from '../../domain/year_text'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
@@ -15,6 +18,7 @@ import { RtIconComponent } from '../../shared/ui/icon/icon.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtPanelComponent } from '../../shared/ui/panel/panel.component'
+import { RtPersonChipComponent } from '../../shared/ui/person-chip/person-chip.component'
 import { RtRiverComponent } from '../../shared/ui/river/river.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtStatGroupComponent } from '../../shared/ui/stat-tile/stat-group.component'
@@ -32,12 +36,14 @@ interface Tile {
 @Component({
   selector: 'app-cover',
   imports: [
+    RouterLink,
     RtButtonComponent,
     RtEmptyStateComponent,
     RtIconComponent,
     RtLoadingStateComponent,
     RtNoteComponent,
     RtPanelComponent,
+    RtPersonChipComponent,
     RtRiverComponent,
     RtStackComponent,
     RtStatGroupComponent,
@@ -52,13 +58,16 @@ interface Tile {
         <rt-stack gap="none">
           <p rtText="label" data-testid="cover.tree">{{ summary.value().treeName }}</p>
           <h1 rtText="display">{{ 'cover.title' | transloco }}</h1>
-          <p rtText="label" data-testid="cover.viewer">
-            @if (summary.value().viewer.name.trim(); as name) {
-              {{ 'cover.viewer' | transloco: { name: name } }}
-            } @else {
-              {{ 'cover.hiddenViewer' | transloco }}
-            }
-          </p>
+          <!-- Somebody else is named by the notice of the layout. -->
+          @if (!store.isSeenAsSomeoneElse()) {
+            <p rtText="label" data-testid="cover.viewer">
+              @if (summary.value().viewer.name.trim(); as name) {
+                {{ 'cover.viewer' | transloco: { name: name } }}
+              } @else {
+                {{ 'cover.hiddenViewer' | transloco }}
+              }
+            </p>
+          }
         </rt-stack>
         @if (branches().length > 0) {
           <rt-river
@@ -96,7 +105,19 @@ interface Tile {
                 {{ 'cover.anotherFact' | transloco }}
               </button>
             }
-            <p rtText="lead" aria-live="polite">{{ fact.key | transloco: fact.params }}</p>
+            <rt-stack gap="sm">
+              <p rtText="lead" aria-live="polite">{{ fact.key | transloco: fact.params }}</p>
+              @if (fact.person; as person) {
+                <rt-stack direction="row"
+                  ><a
+                    rt-person-chip
+                    data-testid="cover.factPerson"
+                    [routerLink]="person.link"
+                    [name]="person.name"
+                  ></a
+                ></rt-stack>
+              }
+            </rt-stack>
           </rt-panel>
         }
         @switch (store.staleReason()) {
@@ -195,6 +216,12 @@ export default class CoverPage {
       version: this.store.version() ?? '',
       turn: this.turn(),
     })
-    return fact && factPhrase(fact, this.language())
+    if (fact === null) return null
+    const person = factPerson(fact)
+    const link = person && personPath(this.store.slug() ?? '', person.id)
+    return {
+      ...factPhrase(fact, this.language()),
+      person: person && link && { name: person.name, link },
+    }
   })
 }

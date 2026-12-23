@@ -4,6 +4,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core'
  * A line of descent, one person per item, going back in time:
  * `<ol rt-thread label="…"><li rt-thread-row …></li></ol>`. It never moves
  * by itself. The explicit role keeps it a list in Safari.
+ *
+ * The `compact` one has no century ruler, for a line inside another page. Its
+ * middle can be folded into an `<li rt-thread-gap>`.
  */
 @Component({
   selector: 'ol[rt-thread]',
@@ -13,4 +16,5 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core'
 })
 export class RtThreadComponent {
   readonly label = input.required<string>()
+  readonly compact = input(false)
 }

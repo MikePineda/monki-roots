@@ -19,9 +19,17 @@ import {
 import { FamilyRecords } from '../../domain/tree/family_records'
 import { grandparentReach } from '../../domain/tree/grandparent_reach'
 import { buildNameIndex, searchNames, type NameIndex } from '../../domain/tree/name_search'
-import { personBrief, type PersonBrief } from '../../domain/tree/person_brief'
+import { nearestPersons } from '../../domain/tree/nearest_persons'
 import { personSheet } from '../../domain/tree/person_sheet'
+import { relatedPerson, type RelatedPerson } from '../../domain/tree/related_person'
+import {
+  buildSurnameIndex,
+  commonSurnames,
+  similarSurnames,
+  type SurnameIndex,
+} from '../../domain/tree/surname_index'
 import { treeSummary, type SnapshotFacts } from '../../domain/tree/tree_summary'
+import { treeViewer } from '../../domain/tree/tree_viewer'
 import { ViewerPerspective } from '../../domain/tree/viewer_perspective'
 import { TreeEngineError } from './tree_engine_error'
 import type { LongestLinesView, TreeAnswer, TreeQuery, TreeQueryKind } from './tree_queries'
@@ -35,6 +43,7 @@ export class TreeQueryEngine {
   #tree: AnnotatedTree
   readonly #names: NameIndex
   #family: FamilyRecords | null = null
+  #surnames: SurnameIndex | null = null
   #viewer: ViewerPerspective | null = null
 
   /** Throws `UnsupportedSnapshotVersionError`, and `UnknownPersonError` for a tree without its root. */
@@ -71,6 +80,20 @@ export class TreeQueryEngine {
         return personSheet(this.#tree, this.#family, this.#from(viewerId), query.personId)
       case 'search':
         return this.#search(viewerId, query.text, query.limit)
+      case 'nearest':
+        return this.#related(viewerId, nearestPersons(this.#from(viewerId).distances, query.limit))
+      case 'persons':
+        return this.#related(
+          viewerId,
+          query.personIds.flatMap((id) => graph.indexById.get(id) ?? [])
+        )
+      case 'surnames':
+        this.#surnames ??= buildSurnameIndex(graph.persons)
+        return query.like === null
+          ? commonSurnames(this.#surnames, query.limit)
+          : similarSurnames(this.#surnames, query.like, query.limit)
+      case 'viewer':
+        return treeViewer(graph, viewerId, this.#facts.rootPersonId)
       case 'completeness':
         return completeness(graph, viewerId)
       case 'pedigreeCollapse':
@@ -84,11 +107,13 @@ export class TreeQueryEngine {
     }
   }
 
-  #search(viewerId: string, text: string, limit: number): PersonBrief[] {
+  #search(viewerId: string, text: string, limit: number): RelatedPerson[] {
     const { distances } = this.#from(viewerId)
-    return searchNames(this.#names, distances, text, limit).map((row) =>
-      personBrief(this.#tree, row)
-    )
+    return this.#related(viewerId, searchNames(this.#names, distances, text, limit))
+  }
+
+  #related(viewerId: string, rows: readonly number[]): RelatedPerson[] {
+    return rows.map((row) => relatedPerson(this.#tree, this.#from(viewerId), row))
   }
 
   #longestLines(

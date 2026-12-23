@@ -11,14 +11,14 @@ import {
 import type { IconName } from '../icon/icon-names'
 import { RtIconComponent } from '../icon/icon.component'
 
-export type TextFieldKind = 'text' | 'passphrase'
+export type TextFieldKind = 'text' | 'passphrase' | 'search'
 
 let created = 0
 
 /**
  * A labelled text input. The `passphrase` kind hides what is typed and adds a
- * button to reveal it. An error is said in ink, with an icon and a sentence:
- * red only means "you can tap this".
+ * button to reveal it; the `search` kind adds one to empty it. An error is said
+ * in ink, with an icon and a sentence: red only means "you can tap this".
  */
 @Component({
   selector: 'rt-text-field',
@@ -28,22 +28,39 @@ let created = 0
   template: `
     <label class="type-label text-ink-2" [attr.for]="id">{{ label() }}</label>
     <div [class]="boxClasses()">
+      @if (searching()) {
+        <rt-icon class="pl-3" name="search" />
+      }
       <input
         #field
-        class="type-body min-h-(--target) min-w-0 flex-1 bg-transparent px-3 text-ink-1 outline-none disabled:text-ink-3"
+        class="type-body min-h-(--target) min-w-0 flex-1 bg-transparent px-3 text-ink-1 outline-none disabled:text-ink-3 [&::-webkit-search-cancel-button]:hidden"
         [id]="id"
-        [type]="secret() && !revealed() ? 'password' : 'text'"
+        [type]="searching() ? 'search' : secret() && !revealed() ? 'password' : 'text'"
         [attr.name]="name() ?? null"
-        [attr.autocomplete]="autocomplete() ?? (secret() ? 'current-password' : null)"
+        [attr.autocomplete]="
+          autocomplete() ?? (secret() ? 'current-password' : searching() ? 'off' : null)
+        "
         [attr.autocapitalize]="secret() ? 'none' : null"
-        [attr.autocorrect]="secret() ? 'off' : null"
-        [attr.spellcheck]="secret() ? 'false' : null"
+        [attr.enterkeyhint]="searching() ? 'search' : null"
+        [attr.autocorrect]="secret() || searching() ? 'off' : null"
+        [attr.spellcheck]="secret() || searching() ? 'false' : null"
         [attr.aria-invalid]="error() && errorKind() === 'value' ? 'true' : null"
         [attr.aria-describedby]="description()"
         [disabled]="disabled()"
         [value]="value()"
         (input)="value.set(field.value)"
+        (keydown.enter)="closeKeyboard(field)"
       />
+      @if (searching() && value()) {
+        <button
+          type="button"
+          class="ring-inside inline-flex size-(--button) shrink-0 cursor-pointer items-center justify-center text-accent hover:text-accent-hover active:text-accent-pressed"
+          [attr.aria-label]="clearLabel()"
+          (click)="value.set(''); field.focus()"
+        >
+          <rt-icon name="x" />
+        </button>
+      }
       @if (secret()) {
         <button
           type="button"
@@ -93,12 +110,20 @@ export class RtTextFieldComponent {
   /** Accessible names of the passphrase button. */
   readonly revealLabel = input<string>()
   readonly hideLabel = input<string>()
+  /** Accessible name of the button that empties a search. */
+  readonly clearLabel = input<string>()
 
   protected readonly id = `rt-text-field-${++created}`
   protected readonly hintId = `${this.id}-hint`
   protected readonly errorId = `${this.id}-error`
   protected readonly revealed = signal(false)
   protected readonly secret = computed(() => this.kind() === 'passphrase')
+  /** The results are there already: Enter only takes the keyboard out of their way. */
+  protected closeKeyboard(field: HTMLInputElement): void {
+    if (this.searching()) field.blur()
+  }
+
+  protected readonly searching = computed(() => this.kind() === 'search')
   protected readonly description = computed(
     () =>
       [this.hint() && this.hintId, this.error() && this.errorId].filter(Boolean).join(' ') || null

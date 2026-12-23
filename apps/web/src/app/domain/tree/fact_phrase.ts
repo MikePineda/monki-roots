@@ -6,7 +6,7 @@ import { pluralKey } from '../plural_key'
 import { yearText } from '../year_text'
 
 /** From here on the exact number of paths says less than "more than a million". */
-const TOO_MANY_PATHS = 1_000_000n
+export const TOO_MANY_PATHS = 1_000_000n
 
 /** The sentence that tells a fact. */
 export function factPhrase(fact: TreeFact, language: Language): Phrase {

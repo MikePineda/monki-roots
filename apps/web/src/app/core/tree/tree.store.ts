@@ -17,9 +17,11 @@ import type {
   Completeness,
   GrandparentReach,
   PedigreeCollapse,
-  PersonBrief,
   PersonSheet,
+  RelatedPerson,
+  SurnameCount,
   TreeSummary,
+  TreeViewer,
 } from './tree_view_models'
 import { ViewerStorage } from './viewer.storage'
 
@@ -28,6 +30,9 @@ export type TreeState = 'idle' | 'loading' | 'ready' | 'locked' | 'offline_witho
 
 /** Why the server could not be asked about a saved tree that is on screen. */
 export type StaleReason = 'offline' | 'failed'
+
+/** How many of the persons last looked at are offered again. */
+const PERSONS_REMEMBERED = 5
 
 interface ShownTree {
   engine: TreeEngine
@@ -59,6 +64,8 @@ export class TreeStore {
   private readonly currentSlug = signal<string | null>(null)
   private readonly tree = signal<ShownTree | null>(null)
   private readonly chosenViewer = signal<string | null>(null)
+  /** In memory only: a list of who was looked at is nobody else's business. */
+  private readonly seen = signal<readonly string[]>([])
   private readonly stale = signal<StaleReason | null>(null)
   private readonly legendCutoffs = signal<ReadonlyMap<string, number>>(new Map())
   private readonly engine = computed(() => this.tree()?.engine ?? null)
@@ -89,6 +96,12 @@ export class TreeStore {
   readonly viewer = computed(() => {
     const tree = this.tree()
     return tree && viewerFrom(this.chosenViewer(), tree)
+  })
+
+  /** Somebody else than the root of the tree looks at it. */
+  readonly isSeenAsSomeoneElse = computed(() => {
+    const tree = this.tree()
+    return tree !== null && this.viewer() !== tree.rootPersonId
   })
 
   /** Shows a tree. For the one already on screen it only looks for a newer version. */
@@ -149,6 +162,19 @@ export class TreeStore {
     return true
   }
 
+  /** Back to the person the tree belongs to. */
+  chooseRoot(): void {
+    const tree = this.tree()
+    if (tree !== null) this.chooseViewer(tree.rootPersonId)
+  }
+
+  /** Remembers, until the tree is left, that the page of a person was opened. */
+  personSeen(personId: string): void {
+    this.seen.update((seen) =>
+      [personId, ...seen.filter((id) => id !== personId)].slice(0, PERSONS_REMEMBERED)
+    )
+  }
+
   summary(): Resource<TreeSummary | undefined> {
     return this.ask('summary', () => ({}))
   }
@@ -177,8 +203,32 @@ export class TreeStore {
   }
 
   /** Idle while there is no text. */
-  search(text: () => string, limit = 20): Resource<PersonBrief[] | undefined> {
+  search(text: () => string, limit = 20): Resource<RelatedPerson[] | undefined> {
     return this.ask('search', () => (text().trim() === '' ? undefined : { text: text(), limit }))
+  }
+
+  /** The closest family of the viewer, who comes first. */
+  nearest(limit: number): Resource<RelatedPerson[] | undefined> {
+    return this.ask('nearest', () => ({ limit }))
+  }
+
+  /** The persons whose page was opened, the last one first. */
+  recentlySeen(): Resource<RelatedPerson[] | undefined> {
+    return this.ask('persons', () => ({ personIds: this.seen() }))
+  }
+
+  commonSurnames(limit: number): Resource<SurnameCount[] | undefined> {
+    return this.ask('surnames', () => ({ like: null, limit }))
+  }
+
+  /** Surnames spelled almost like a text; idle while there is none. */
+  similarSurnames(text: () => string, limit: number): Resource<SurnameCount[] | undefined> {
+    return this.ask('surnames', () => (text().trim() === '' ? undefined : { like: text(), limit }))
+  }
+
+  /** Who looks at the tree, and the person it belongs to. */
+  viewerNames(): Resource<TreeViewer | undefined> {
+    return this.ask('viewer', () => ({}))
   }
 
   completeness(): Resource<Completeness | undefined> {
@@ -322,5 +372,6 @@ export class TreeStore {
     this.engine()?.close()
     this.tree.set(null)
     this.chosenViewer.set(null)
+    this.seen.set([])
   }
 }

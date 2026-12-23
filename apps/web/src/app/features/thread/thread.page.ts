@@ -4,16 +4,14 @@ import {
   computed,
   inject,
   input,
-  linkedSignal,
   resource,
-  type Resource,
-  type Signal,
 } from '@angular/core'
 import { Router } from '@angular/router'
 import { TranslocoPipe, TranslocoService, translateObjectSignal } from '@jsverse/transloco'
 import type { GrandparentBranch, LineRanking } from '@monkiroots/shared'
 import { HistoryClient } from '../../core/history/history.client'
 import { LanguageService } from '../../core/i18n/language.service'
+import { lastValue } from '../../core/last_value'
 import { TreeStore } from '../../core/tree/tree.store'
 import { numberText } from '../../domain/number_text'
 import { pluralKey } from '../../domain/plural_key'
@@ -305,14 +303,7 @@ export default class ThreadPage {
       queryParamsHandling: 'merge',
       // Going back leaves the screen instead of undoing taps one by one.
       replaceUrl: true,
+      scroll: 'manual',
     })
   }
-}
-
-/** Keeps the last answer on screen while the next one is on its way. */
-function lastValue<T>(answer: Resource<T | undefined>): Signal<T | undefined> {
-  return linkedSignal<T | undefined, T | undefined>({
-    source: () => (answer.hasValue() ? answer.value() : undefined),
-    computation: (value, previous) => value ?? previous?.value,
-  })
 }

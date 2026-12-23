@@ -30,6 +30,12 @@ import { RtTextDirective, TEXT_STYLES } from '../../shared/ui/text/text.directiv
 import { RtEventNoteComponent } from '../../shared/ui/thread/event-note.component'
 import { RtThreadRowComponent } from '../../shared/ui/thread/thread-row.component'
 import { RtThreadComponent } from '../../shared/ui/thread/thread.component'
+import { RtDisclosureComponent } from '../../shared/ui/disclosure/disclosure.component'
+import { RtPersonHeaderComponent } from '../../shared/ui/person-header/person-header.component'
+import { RtSectionComponent } from '../../shared/ui/section/section.component'
+import { RtStickyComponent } from '../../shared/ui/sticky/sticky.component'
+import { RtViewerRowComponent } from '../../shared/ui/viewer-row/viewer-row.component'
+import { RtThreadGapComponent } from '../../shared/ui/thread/thread-gap.component'
 import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.component'
 
 /** Every ui-kit component in both themes (`/__kit`, development only). */
@@ -65,6 +71,12 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtThemeFrameComponent,
     RtThreadComponent,
     RtThreadRowComponent,
+    RtDisclosureComponent,
+    RtPersonHeaderComponent,
+    RtSectionComponent,
+    RtStickyComponent,
+    RtViewerRowComponent,
+    RtThreadGapComponent,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -148,6 +160,14 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 [label]="'kit.field.search' | transloco"
                 [value]="'kit.field.sample' | transloco"
               />
+              <rt-sticky>
+                <rt-text-field
+                  kind="search"
+                  [label]="'kit.field.search' | transloco"
+                  [clearLabel]="'search.clear' | transloco"
+                  [value]="'kit.field.sample' | transloco"
+                />
+              </rt-sticky>
             </rt-stack>
 
             <rt-stack gap="sm">
@@ -191,6 +211,28 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                     [heading]="longName"
                     [branch]="branches[2]"
                     [detail]="'kit.row.benigno' | transloco"
+                  ></button>
+                </li>
+                <li>
+                  <button
+                    rt-list-row
+                    type="button"
+                    kind="person"
+                    [heading]="person"
+                    [detail]="'kit.row.aldara' | transloco"
+                    [note]="'who.chosen' | transloco"
+                    [selected]="true"
+                  ></button>
+                </li>
+                <li>
+                  <button
+                    rt-list-row
+                    type="button"
+                    kind="person"
+                    [heading]="lines[0].name"
+                    detail="c. 1452"
+                    [legendary]="true"
+                    [action]="'who.choose' | transloco"
                   ></button>
                 </li>
                 <li>
@@ -450,6 +492,67 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                   />
                 </li>
               </ol>
+            </rt-stack>
+
+            <rt-stack>
+              <h4 rtText="caption">{{ 'kit.personPage' | transloco }}</h4>
+              <rt-person-header
+                [level]="5"
+                [name]="person"
+                [lines]="['1712–1780']"
+                [relation]="'relation.isThrough.fathersFather' | transloco: { kinship: '8.ª' }"
+                [branch]="1"
+              >
+                <rt-note icon="scroll-text" [text]="'person.unsourced' | transloco" />
+              </rt-person-header>
+              <rt-person-header
+                name="Tancredo de Monteniebla"
+                [level]="5"
+                [lines]="['c. 1452']"
+                [legendary]="true"
+              />
+              <rt-viewer-row
+                [label]="'viewer.seenAs' | transloco"
+                [name]="longName"
+                [action]="'viewer.change' | transloco"
+              />
+              <rt-section [level]="5" [heading]="'person.path' | transloco: { name: 'Aldara' }">
+                <button
+                  rt-disclosure
+                  type="button"
+                  [heading]="'person.through.fathersFather' | transloco: { name: branches[0].name }"
+                  [branch]="1"
+                  [expanded]="true"
+                ></button>
+                <ol
+                  rt-thread
+                  [compact]="true"
+                  [label]="'person.path' | transloco: { name: 'Aldara' }"
+                >
+                  <li
+                    rt-thread-row
+                    stretch="begins"
+                    detail="1990"
+                    [name]="'kit.you' | transloco"
+                    [origin]="true"
+                    [branch]="1"
+                  ></li>
+                  <li
+                    rt-thread-gap
+                    [label]="'person.showSteps.other' | transloco: { count: 6 }"
+                    [branch]="1"
+                    [expanded]="false"
+                  ></li>
+                  <li
+                    rt-thread-row
+                    stretch="ends"
+                    detail="1712–1780"
+                    link="/__kit"
+                    [name]="person"
+                    [branch]="1"
+                  ></li>
+                </ol>
+              </rt-section>
             </rt-stack>
 
             <rt-stack>

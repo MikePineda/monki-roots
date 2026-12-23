@@ -78,6 +78,7 @@
     "label": "Main",
     "home": "Home",
     "thread": "The thread",
+    "search": "Search",
     "more": "More"
   },
   "more": {
@@ -192,6 +193,141 @@
     "emptyTitle": "We do not know your grandparents yet",
     "emptyText": "The thread climbs through them. If you know who they are, tell whoever looks after the tree so they can add them."
   },
+  "viewer": {
+    "seenAs": "You see the tree as",
+    "hidden": "a living relative",
+    "change": "Change",
+    "back": "Back to {{name}}",
+    "backHidden": "Back to how it was"
+  },
+  "relation": {
+    "self": "This is you. The tree is drawn from here.",
+    "is": "This is your {{kinship}}.",
+    "wouldBe": "This would be your {{kinship}}.",
+    "grandparent": {
+      "fathersFather": "This is your father’s father.",
+      "fathersMother": "This is your father’s mother.",
+      "mothersFather": "This is your mother’s father.",
+      "mothersMother": "This is your mother’s mother."
+    },
+    "isThrough": {
+      "fathersFather": "This is your {{kinship}} through your father’s father.",
+      "fathersMother": "This is your {{kinship}} through your father’s mother.",
+      "mothersFather": "This is your {{kinship}} through your mother’s father.",
+      "mothersMother": "This is your {{kinship}} through your mother’s mother."
+    },
+    "wouldBeThrough": {
+      "fathersFather": "This would be your {{kinship}} through your father’s father.",
+      "fathersMother": "This would be your {{kinship}} through your father’s mother.",
+      "mothersFather": "This would be your {{kinship}} through your mother’s father.",
+      "mothersMother": "This would be your {{kinship}} through your mother’s mother."
+    },
+    "hadChildrenWith": "Had children with your {{kinship}}.",
+    "hadChildrenWithYou": "Had children with you.",
+    "partnerOf": "Appears as the partner of your {{kinship}}.",
+    "partnerOfYou": "Appears as your partner.",
+    "none": "We found no direct relationship with you.",
+    "short": {
+      "self": "you",
+      "is": "your {{kinship}}",
+      "hadChildrenWith": "had children with your {{kinship}}",
+      "hadChildrenWithYou": "had children with you",
+      "partnerOf": "partner of your {{kinship}}",
+      "partnerOfYou": "your partner",
+      "none": "no direct relationship"
+    }
+  },
+  "person": {
+    "title": "Person",
+    "loading": "Looking for this person…",
+    "goBack": "Back",
+    "bornIn": "Born in {{place}}",
+    "diedIn": "Died in {{place}}",
+    "documented": {
+      "one": "Documented: the tree has {{count}} source for this person.",
+      "other": "Documented: the tree has {{count}} sources for this person."
+    },
+    "unsourced": "No documents: nobody has added a source yet.",
+    "uncounted": "We do not know if there are documents: the file this tree came from does not say.",
+    "legendary": "legend",
+    "legendTitle": "Part of the legend",
+    "legendText": "What we know comes from chronicles, not from records. The name, the years and the relationship may be wrong.",
+    "livingHidden": "Details of living people are not shown.",
+    "path": "From you to {{name}}",
+    "pathHidden": "From you to this person",
+    "you": "You",
+    "step": "your {{kinship}}",
+    "showSteps": {
+      "one": "Show {{count}} more generation",
+      "other": "Show {{count}} more generations"
+    },
+    "hideSteps": "Show less",
+    "paths": "You reach {{name}} by {{count}} paths",
+    "pathsHidden": "You reach this person by {{count}} paths",
+    "countlessPaths": "You reach {{name}} by more than a million paths",
+    "countlessPathsHidden": "You reach this person by more than a million paths",
+    "pathsWhy": "They appear several times because some of their descendants had children with each other.",
+    "pathsShown": "These are the {{count}} shortest.",
+    "through": {
+      "fathersFather": "Through {{name}}, your father’s father",
+      "fathersMother": "Through {{name}}, your father’s mother",
+      "mothersFather": "Through {{name}}, your mother’s father",
+      "mothersMother": "Through {{name}}, your mother’s mother"
+    },
+    "throughHidden": {
+      "fathersFather": "Through your father’s father",
+      "fathersMother": "Through your father’s mother",
+      "mothersFather": "Through your mother’s father",
+      "mothersMother": "Through your mother’s mother"
+    },
+    "throughAgain": "Through {{name}}, another line",
+    "throughAgainHidden": "By another line on the same side",
+    "directly": "By the shortest path",
+    "pathLength": {
+      "one": "{{kinship}} · {{count}} step",
+      "other": "{{kinship}} · {{count}} steps"
+    },
+    "family": "Their family",
+    "parents": "Their parents",
+    "children": "Their children",
+    "coParents": "Had children with",
+    "partners": "Appears as the partner of",
+    "noParents": "We do not know their parents. This is where our knowledge ends.",
+    "adoptive": "by adoption",
+    "otherRecord": "according to another record",
+    "leadsHere": "This is how you reach this person",
+    "showAll": "Show all ({{count}})",
+    "showLess": "Show less",
+    "seeAs": "See the tree as this person",
+    "unknownTitle": "This person is not in the tree",
+    "unknownText": "The link may be incomplete, or somebody may have removed them. Look for them by name.",
+    "stepParent": "step-family"
+  },
+  "search": {
+    "title": "Search",
+    "label": "Name or surname",
+    "clear": "Clear the text",
+    "loading": "Searching the tree…",
+    "found": {
+      "one": "{{count}} person",
+      "other": "{{count}} people, from the closest to the farthest"
+    },
+    "foundMore": "The {{count}} people closest to you. Type more letters to find the rest.",
+    "results": "People found",
+    "recent": "The ones you saw recently",
+    "surnames": "Surnames with the most people",
+    "noneTitle": "Nobody is called “{{text}}”",
+    "noneText": "Names used to be written in many ways. Try fewer letters, or only the surname.",
+    "similar": "The closest ones"
+  },
+  "who": {
+    "title": "Who am I?",
+    "text": "Choose your name and the tree is drawn from you.",
+    "label": "Look for your name",
+    "nearest": "Your closest family",
+    "choose": "This is me",
+    "chosen": "You see the tree as this person"
+  },
   "kit": {
     "title": "Components",
     "type": "Typography",
@@ -282,6 +418,7 @@
     "fact": "Aldara Montefrío (1712–1780) had 11 children, more than anybody in your tree.",
     "lines": "Lines in order",
     "thread": "The thread",
-    "eventText": "Columbus reaches the Americas"
+    "eventText": "Columbus reaches the Americas",
+    "personPage": "The page of a person"
   }
 }

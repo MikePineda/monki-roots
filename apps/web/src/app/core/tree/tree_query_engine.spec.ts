@@ -1,4 +1,4 @@
-import { syntheticTree } from '@monkiroots/shared/testing'
+import { smallTree, syntheticTree } from '@monkiroots/shared/testing'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
 import type { TreeQuery, TreeQueryInput, TreeQueryKind } from './tree_queries'
 import { TreeQueryEngine } from './tree_query_engine'
@@ -227,6 +227,108 @@ describe('TreeQueryEngine', () => {
   it('test_search_ranks_by_closeness_to_the_viewer', () => {
     expect(search('vexlantis')).toEqual(['founder', 'undated'])
     expect(search('vexlantis', 'myth')).toEqual(['undated', 'founder'])
+  })
+
+  it('test_a_found_person_says_what_they_are_to_the_viewer', () => {
+    const [found] = ask('search', { text: 'inigo', limit: 1 })
+
+    expect(found).toMatchObject({
+      id: 'grandpa',
+      birth: { year: 1920, isEstimate: false },
+      death: { year: 1990, isEstimate: false },
+      kinship: { value: { kind: 'ancestor', generations: 2 }, label: { es: 'abuelo' }, tie: null },
+    })
+    expect(ask('search', { text: 'inigo', limit: 1 }, 'dad')[0].kinship.label.es).toBe('padre')
+  })
+
+  it('test_the_nearest_family_starts_with_the_viewer', () => {
+    const ids = (viewerId: string) => ask('nearest', { limit: 4 }, viewerId).map(({ id }) => id)
+
+    expect(ids('root')).toEqual(['root', 'dad', 'mum', 'brother'])
+    expect(ids('myth')).toEqual(['myth', 'undated', 'founder', 'grandpa'])
+  })
+
+  it('test_asked_persons_keep_their_order_and_lose_the_unknown_ones', () => {
+    const persons = ask('persons', { personIds: ['myth', 'nobody', 'dad'] })
+
+    expect(persons.map(({ id, kinship }) => [id, kinship.label.es])).toEqual([
+      ['myth', 'chozno'],
+      ['dad', 'padre'],
+    ])
+  })
+
+  it('test_surnames_come_by_count_or_by_likeness', () => {
+    expect(ask('surnames', { like: null, limit: 2 })).toEqual([
+      { surname: 'Glimworth', count: 5 },
+      { surname: 'Ñandrél', count: 2 },
+    ])
+    expect(ask('surnames', { like: 'glinworth', limit: 2 })[0].surname).toBe('Glimworth')
+  })
+
+  it('test_the_tree_knows_who_looks_and_whose_it_is', () => {
+    expect(ask('viewer', {}, 'dad')).toMatchObject({
+      viewer: { id: 'dad', name: 'Krellan Glimworth' },
+      root: { id: 'root', name: 'Zelpha Glimworth' },
+    })
+  })
+
+  it('test_co_parents_come_from_the_children_with_or_without_a_couple_record', () => {
+    const ids = (personId: string) => ask('person', { personId }).coParents.map(({ id }) => id)
+
+    expect(ids('dad')).toEqual(['mum', 'other'])
+    expect(ids('other')).toEqual(['dad'])
+    expect(ids('founder')).toEqual([])
+    const { kinship } = ask('person', { personId: 'other' })
+    expect(kinship.value).toEqual({ kind: 'unrelated' })
+    expect(kinship.tie).toEqual({ hadChildren: true, partner: { es: 'padre', en: 'father' } })
+  })
+
+  it('test_a_couple_without_children_is_not_called_co_parents', () => {
+    const tree = fictionalFamily()
+    tree.couples.push({ person1Id: 'myth', person2Id: 'brother', marriage: null })
+    tree.couples.push({ person1Id: 'halfSister', person2Id: 'root', marriage: null })
+    tree.persons.push({ ...tree.persons[0], id: 'partner', living: false })
+    tree.couples.push({ person1Id: 'partner', person2Id: 'root', marriage: null })
+    const { kinship, coParents } = new TreeQueryEngine(fictionalSnapshot(tree)).answer<'person'>({
+      ...{ kind: 'person', viewerId: 'root', personId: 'partner' },
+    })
+
+    expect(coParents).toEqual([])
+    expect(kinship.tie).toEqual({ hadChildren: false, partner: null })
+  })
+
+  it('test_each_example_path_names_its_grandparent_and_its_own_kinship', () => {
+    const { examplePaths, pathGrandparents } = ask('person', { personId: 'founder' })
+
+    expect(pathGrandparents).toEqual([
+      { branch: 'fathersFather', givenName: 'Íñigo' },
+      { branch: 'mothersFather', givenName: 'Yortu' },
+    ])
+    expect(examplePaths[1].map(({ kinship }) => kinship.es)).toEqual([
+      ...['tú', 'madre', 'abuelo', 'bisabuelo'],
+    ])
+    expect(ask('person', { personId: 'mum' }).pathGrandparents).toEqual([null])
+    expect(ask('person', { personId: 'grandma' }).pathGrandparents).toMatchObject([
+      { branch: 'fathersMother' },
+    ])
+  })
+
+  it('test_a_person_with_more_paths_than_anybody_can_count_answers_at_once', () => {
+    // Every child has both parents of the generation before: 2^40 paths.
+    const persons: Parameters<typeof smallTree>[0] = {}
+    for (let at = 0; at < 40; at++) {
+      const parents = { father: `m${at + 1}`, mother: `f${at + 1}` }
+      persons[`m${at}`] = { ...parents, gender: 'male' }
+      persons[`f${at}`] = { ...parents, gender: 'female' }
+    }
+    const start = performance.now()
+    const { pathCount, examplePaths } = new TreeQueryEngine(
+      fictionalSnapshot(smallTree(persons))
+    ).answer<'person'>({ kind: 'person', viewerId: 'm0', personId: 'm40' })
+
+    expect(pathCount).toBe(2n ** 39n)
+    expect(examplePaths).toHaveLength(5)
+    expect(performance.now() - start).toBeLessThan(500)
   })
 
   it('test_the_fan_puts_each_ancestor_in_its_ahnentafel_position', () => {

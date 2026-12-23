@@ -13,6 +13,7 @@ export const ICON_NAMES = [
   'eye',
   'eye-off',
   'feather',
+  'file-question-mark',
   'git-commit-vertical',
   'globe',
   'hourglass',
@@ -28,6 +29,7 @@ export const ICON_NAMES = [
   'search',
   'sun',
   'table',
+  'user-round-check',
   'users',
   'x',
 ] as const

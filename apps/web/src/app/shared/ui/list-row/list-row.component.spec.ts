@@ -26,6 +26,16 @@ import { RtListRowComponent } from './list-row.component'
 })
 class Probe {}
 
+@Component({
+  selector: 'app-choice-probe',
+  imports: [RtListRowComponent],
+  template: `
+    <button rt-list-row type="button" heading="Aldara" action="Soy yo" [selected]="true"></button>
+    <button rt-list-row type="button" heading="Benigno" action="Soy yo" [selected]="false"></button>
+  `,
+})
+class ChoiceProbe {}
+
 describe('RtListRowComponent', () => {
   async function render() {
     const fixture = TestBed.createComponent(Probe)
@@ -73,5 +83,20 @@ describe('RtListRowComponent', () => {
     const { host } = await render()
 
     expect(host.querySelector('ul')?.getAttribute('role')).toBe('list')
+  })
+})
+
+describe('RtListRowComponent, as a choice', () => {
+  it('test_the_chosen_row_is_checked_and_the_others_say_what_they_do', async () => {
+    const fixture = TestBed.createComponent(ChoiceProbe)
+    await fixture.whenStable()
+    const [chosen, other] = (fixture.nativeElement as HTMLElement).querySelectorAll('button')
+
+    expect(chosen.getAttribute('aria-pressed')).toBe('true')
+    expect(chosen.querySelector('use')?.getAttribute('href')).toContain('#check')
+    expect(chosen.textContent).not.toContain('Soy yo')
+    expect(other.getAttribute('aria-pressed')).toBe('false')
+    expect(other.textContent).toContain('Soy yo')
+    expect(other.querySelector('use')).toBeNull()
   })
 })
