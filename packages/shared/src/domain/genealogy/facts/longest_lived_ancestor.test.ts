@@ -19,6 +19,7 @@ test('test_the_longest_life_wins_and_an_impossible_one_does_not_count', () => {
     kind: 'longest_lived_ancestor',
     person: { id: 'dad', name: 'Krellan' },
     age: 91,
+    documented: false,
   })
 })
 
@@ -29,6 +30,32 @@ test('test_a_lifespan_above_110_years_is_ignored_as_a_data_error', () => {
     return longestLivedAncestor(buildTreeGraph(smallTree({ ...persons, mum })), 'me')?.age
   }
   assert.deepEqual([ageOf(1810), ageOf(1811), ageOf(1819)], [110, 60, 60])
+})
+
+const recordOf = (sources: Record<string, number | null>) =>
+  longestLivedAncestor(
+    buildTreeGraph(
+      smallTree({
+        me: { father: 'dad', mother: 'mum' },
+        dad: { born: 1700, died: 1810, sources: sources.dad },
+        mum: { mother: 'gran', born: 1700, died: 1780, sources: sources.mum },
+        gran: { born: 1650, died: 1720, sources: sources.gran },
+      })
+    ),
+    'me'
+  )
+
+test('test_a_documented_record_wins_over_an_undocumented_one', () => {
+  for (const dad of [0, null]) {
+    const fact = recordOf({ dad, mum: 2, gran: 9 })
+    assert.deepEqual([fact?.person.id, fact?.age, fact?.documented], ['mum', 80, true])
+  }
+  assert.equal(recordOf({ dad: 1, mum: 1 })?.person.id, 'dad')
+})
+
+test('test_without_documented_persons_the_record_falls_back_and_says_so', () => {
+  const fact = recordOf({ dad: 0, mum: null })
+  assert.deepEqual([fact?.person.id, fact?.age, fact?.documented], ['dad', 110, false])
 })
 
 test('test_a_fact_the_tree_cannot_answer_is_null', () => {

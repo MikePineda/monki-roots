@@ -22,7 +22,29 @@ test('test_the_youngest_parent_is_named_with_the_child', () => {
     child: { id: 'me', name: 'me' },
     age: 18,
     year: 1800,
+    documented: false,
   })
+})
+
+const family = (sources: { me?: number; dad?: number; mum?: number; gramps?: number }) =>
+  factOf({
+    me: { father: 'dad', mother: 'mum', sources: sources.me, ...born('+1800') },
+    dad: { father: 'gramps', sources: sources.dad, ...born('+1770') },
+    mum: { sources: sources.mum, ...born('+1786') },
+    gramps: { sources: sources.gramps, ...born('+1735') },
+  })
+
+test('test_a_documented_record_wins_over_an_undocumented_one', () => {
+  const fact = family({ me: 1, dad: 2, gramps: 0, mum: 0 })
+  assert.deepEqual([fact?.parent.id, fact?.age, fact?.documented], ['dad', 30, true])
+})
+
+test('test_without_documented_persons_the_record_falls_back_and_says_so', () => {
+  // Parent and child both need a source, and no pair has two.
+  for (const sources of [{}, { mum: 3, dad: 1 }, { me: 1, gramps: 1 }]) {
+    const fact = family(sources)
+    assert.deepEqual([fact?.parent.id, fact?.age, fact?.documented], ['mum', 14, false])
+  }
 })
 
 test('test_among_equals_the_smallest_ids_win', () => {
