@@ -42,7 +42,7 @@ Request order: container bindings → `X-Robots-Tag` → static files → routes
 ### Importing a tree
 
 `app/domain/tree_import`, pure: `parseTreeSource` picks a `TreeSourceParser`
-(export document or tree pack) → `buildImport` cuts cycles, counts, warns and reports on the places →
+(export document or tree pack) → `buildImport` cuts cycles, counts, warns and reports on the places and on what each person carries →
 `buildServedSnapshot` redacts and encodes. `TreeImporter` adds the file, the
 compression and the transaction.
 
@@ -205,7 +205,11 @@ every algorithm with plain path enumeration on hundreds of small random trees;
 
 `facts/` has one generator per file. Each takes the graph and the viewer and
 returns values, never text, or `null` when the tree cannot tell. None names a
-living person.
+living person. There are two registries: `tree_facts.ts` is what the fact of the
+day picks from, and `feed_facts.ts` adds the facts for a feed.
+
+`life_spans.ts` (timeline), `origins.ts` (map) and `line_ends.ts` (where lines
+end) answer one view each, for the viewer it is given.
 
 `domain/places` beside it tells the country of today from what somebody typed.
 It runs once, at import (`PlaceCatalog`), and the answer travels in the

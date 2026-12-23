@@ -44,3 +44,6 @@ One dated line per thing that did not work as written.
 - 2026-12-23 `scrollPositionRestoration` restores before a lazy answer has made the page long enough, and stays at the top. `ScrollReturn` waits for the content.
 - 2026-12-23 A `sourceCount` of `null` means nobody counted, not zero. Saying "no documents" for it would be a lie.
 - 2026-12-23 `history.state` survives a reload, and the router hands it to its first navigation. `EntryText` ignores and clears it when there is no navigation before.
+- 2026-12-23 A typed date ("abt 1650") has no formal value, so checking the formal one for "about" calls it exact. Facts that need an exact date ask `exactDate`, which refuses dates that were only typed.
+- 2026-12-23 The type of a custom fact (`data:,…`) is free text, as private as its value. The import report prints kinds from a fixed list and counts the rest as `custom` or `other`.
+- 2026-12-23 Counts of paths are 150-bit numbers in a collapsed tree: climbing every generation took 180 ms of the feed. `climbGenerations` lets a reader stop at the first one it needs.

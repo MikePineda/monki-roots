@@ -88,6 +88,14 @@ Importing the same file again changes nothing (`unchanged`), unless an upgrade
 reads files differently. After such an upgrade pack the export again and import
 it: a pack keeps what the old version read.
 
+Parser version 4 is such an upgrade: it reads titles, occupations and other
+names. **Pack the original export again and import that pack**; an old pack does
+not have them. Until then the tree is served as before, without them.
+
+Both commands print how many persons have each, how many facts of other kinds
+were left out, and a warning when the export says it is not complete. Read them
+when you pack: a pack does not carry the last two.
+
 ### Other commands
 
 | Command                                                                        | Does                                                               |
