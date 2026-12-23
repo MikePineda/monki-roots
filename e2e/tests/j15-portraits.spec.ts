@@ -68,7 +68,7 @@ async function openPortrayed(page: Page) {
   await expectDrawn(face(page).getByRole('img'))
 }
 
-test.describe('J14 the portraits', () => {
+test.describe('J15 the portraits', () => {
   test.use({ storageState: UNLOCKED_STATE })
 
   test('test_a_relative_sees_the_faces_of_the_thread_and_enlarges_one', async ({ page }) => {

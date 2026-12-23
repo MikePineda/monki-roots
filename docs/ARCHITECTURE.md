@@ -532,7 +532,7 @@ PortraitStore ─┬─ TreeStore  the tree on screen, when the server confirmed
   and the next load asks again. A 404 takes the kept one away.
 - **No image is stored by the app**: neither in IndexedDB nor by the service worker, whose
   configuration has no pattern of addresses. They are in the browser's HTTP cache only,
-  which `Clear-Site-Data` empties when a tree is closed. `pwa.spec.ts` and J14 check it.
+  which `Clear-Site-Data` empties when a tree is closed. `pwa.spec.ts` and J15 check it.
 - `rt-portrait` makes a new element for each address, because a browser shows the old image
   in the same one until the next is there: the face of somebody else beside a name.
 - `rt-list-row`, `rt-thread-row`, `rt-fan-panel` and `rt-person-header` take a `portrait`.
