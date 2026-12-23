@@ -151,7 +151,19 @@ One load at a time: a `--prune` or `--clear` during another load can make that o
 
 An import, a rollback and `tree:policy` need no new load: the portraits stay with the
 tree, and only those of the people being served are shown. A living person's is shown
-only under `--living=full`, and stops being shown as soon as the policy is another one.
+only under `--living=full`, or when you turn those portraits on for the tree:
+
+```bash
+docker exec <container> node ace tree:policy <slug> --living-portraits=shown   # or hidden
+```
+
+It is off by default and counts from the next request. Alone, it serves no new version and
+works on an outdated import too. Under `name_only` the living then have a name and a face,
+still without dates or places; under `hidden` it shows nobody, and under `full` they are
+shown even with `hidden` here: the command warns when the setting has no effect. It
+stays when `--living` changes, so going from `full` to `name_only` hides their portraits
+only when it is off. The command ends by printing what holds now, for example
+`living persons: name_only, portraits shown`, and `tree:list` shows the same.
 A device that has it already may keep it in the cache of its browser for up to a year
 (`SECURITY.md`, "Known gaps"). People who were
 skipped need the pack again once an import has them.
@@ -162,15 +174,16 @@ skipped need the pack again once an import has them.
 
 ### Other commands
 
-| Command                                                                        | Does                                                               |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| `tree:list`                                                                    | slug, name, persons, version, date, `import again` when it must be |
-| `tree:portraits <slug> <file> [--prune]`, `tree:portraits <slug> --clear`      | loads or removes portraits, see above                              |
-| `tree:passphrase <slug>`                                                       | changes the passphrase and locks every device                      |
-| `tree:policy <slug> --living=name_only\|hidden\|full [--legend-cutoff=<year>]` | what is told about living persons; serves a new version            |
-| `tree:rollback <slug>`                                                         | serves the previous version, never one the current policy forbids  |
+| Command                                                                          | Does                                                                                                         |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `tree:list`                                                                      | slug, name, persons, version, date, `import again` when it must be, what is told about the living, portraits |
+| `tree:portraits <slug> <file> [--prune]`, `tree:portraits <slug> --clear`        | loads or removes portraits, see above                                                                        |
+| `tree:passphrase <slug>`                                                         | changes the passphrase and locks every device                                                                |
+| `tree:policy <slug> [--living=name_only\|hidden\|full] [--legend-cutoff=<year>]` | what is told about living persons, who counts as legendary; serves a new version                             |
+| `tree:policy <slug> --living-portraits=shown\|hidden`                            | whether living persons show their portrait, alone or with the flags above                                    |
+| `tree:rollback <slug>`                                                           | serves the previous version, never one the current policy forbids                                            |
 
-`tree:policy` and `tree:rollback` answer `E_OUTDATED_IMPORT` when an older
+`tree:policy` (unless `--living-portraits` is its only flag) and `tree:rollback` answer `E_OUTDATED_IMPORT` when an older
 version of the app read the import they would publish: it may hold what a later
 one learned to leave out. Nothing changes. Import the export again (from a fresh
 pack), then run them. `tree:list` marks the trees that serve such an import.
@@ -235,7 +248,7 @@ progress.
    back, with the devices that used them ("The cookie" in
    [CONTRACTS.md](CONTRACTS.md#trees-apiv1treesslug)): unless you are sure that no
    passphrase changed since, run `tree:passphrase` on every tree. It brings back
-   the old `tree:policy` too.
+   the old `tree:policy` too, `--living-portraits` included.
 
 7. **Load the portrait packs again** when the trees have portraits. The copy knows who has
    which image but not the images, and a file that is missing is a 404. Loading reads

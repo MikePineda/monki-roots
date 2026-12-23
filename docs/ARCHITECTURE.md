@@ -96,7 +96,8 @@ has the hash of its name.
   deletes only regular files with the names it gives.
 - **They belong to the tree, not to an import.** A new import and a rollback keep them;
   who is shown depends on the snapshot being served.
-- `mayShowPortrait` is the only rule about who may be shown, and `ShownPortraits` asks
+- `mayShowPortrait` is the only rule about who may be shown: the policy of the tree, the
+  one of the snapshot, and the setting `trees.living_portraits_shown`. `ShownPortraits` asks
   it on every request. `ServedPersons` keeps in memory who is in the last four snapshots
   and who is living, by the hash of the snapshot, because reading one of 35,000 persons
   takes about 50 ms. It never keeps a decision.

@@ -65,7 +65,12 @@ docker compose exec app rm /tmp/portraits.tar
 `-resize 512 0` makes them 512 pixels wide; a photo more than twice as high as wide
 passes the limit of 1,024, so crop it first. Turn photos upright before: `cwebp` does not
 read which way up they are. Keep `portraits.tar`, because `db:snapshot` does not copy the
-images. Those of living persons are shown only with `--living=full`.
+images.
+
+Those of living persons are not shown, unless the tree has `--living=full` or you turn them
+on: `node ace tree:policy <slug> --living-portraits=shown` (`hidden` turns them off again).
+Everybody who knows the passphrase then sees their face next to their name, and a browser
+can keep an image it has seen after you turn it off (`SECURITY.md`).
 
 ## Reach it from your phone
 

@@ -74,8 +74,12 @@ that the service worker saved. `SECURITY.md` says what can stay and for how long
 
 - **Who may be shown** is decided on each request, from the policy of the tree and
   the snapshot being served. Somebody who is not in that snapshot has no portrait.
-  Somebody living has one only when the tree's policy is `full` and the snapshot was
-  made under `full` too: after a rollback to a stricter snapshot there is none.
+  Somebody living has one in two cases: the tree's policy is `full` and the snapshot was
+  made under `full` too, or the owner turned on **the portraits of the living** for the
+  tree (`tree:policy --living-portraits=shown`, off by default). That setting never
+  applies when the policy, or the snapshot after a rollback, is `hidden`. It is read on
+  each request and changes nothing else: neither the snapshot nor the summary of the tree
+  mentions it, and no card to share uses a portrait.
 - Everything else is the 404 of an unknown tree, same body and headers: a locked or
   empty tree, an unknown person, one who may not be shown, one without a portrait, a
   malformed id. Nothing tells "hidden" from "does not exist".
