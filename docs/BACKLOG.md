@@ -78,3 +78,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 `recordedYearOf` calls a year exact that was typed as "abt 1650", "before 1650" or a range: where a line ends, the cover and the cards say it without "c.". `deceasedYear` of the surnames asks `recordedAbout`.
 - 2026-12-24 Under the `full` policy the page of a living person, and the lists of parents, partners and children, show the dates the server sends; siblings do not. Decide on one rule for all of them.
 - 2026-12-24 The link from a person to the map opens the whole map when no ancestor of the viewer was born in that country.
+- 2026-12-24 Doubtful dates typed without a formal value still count as exact (`recorded_about.ts`): `c1650`, `c 1650`, `ant. 1650`, `desp. 1650`, `post 1650`, `<1650`, `1650-1720`, `1650/51`.
+- 2026-12-24 Surnames: a father and a child whose shared words end in a particle (`Glim de la Tarn`, `Glim de la Fizz`) stay two whole surnames (`surname_evidence.ts`).
+- 2026-12-24 Surnames: no test fails when an approximate country stops counting for a surname's origin (`origins_of_a_surname.ts`); a surname whose only place is approximate would catch it.
+- 2026-12-24 `shownText` strips variation selectors, so a surname written with one loses the exact form its family uses.
