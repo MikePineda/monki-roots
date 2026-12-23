@@ -1,6 +1,5 @@
-import { foldText } from '../folded_text.ts'
 import type { TreeGraph } from '../tree_graph.ts'
-import { shownText } from './shown_text.ts'
+import { matchingGroups } from './matching_groups.ts'
 import { spellingsOf, surnameGroups } from './surname_groups.ts'
 
 const DEFAULT_LIMIT = 20
@@ -31,11 +30,7 @@ export function findSurname(
   limit: number = DEFAULT_LIMIT
 ): FoundSurnames {
   const { groups } = surnameGroups(graph, viewerId)
-  const wanted = foldText(shownText(text))
-  if (wanted === '') return { total: 0, surnames: [] }
-  const starting = groups.filter(({ key }) => key.startsWith(wanted))
-  const containing = groups.filter(({ key }) => !key.startsWith(wanted) && key.includes(wanted))
-  const found = [...starting, ...containing]
+  const found = matchingGroups(groups, text)
   return {
     total: found.length,
     surnames: found.slice(0, Math.max(0, limit)).map(({ key, carriers, nearestGeneration }) => ({

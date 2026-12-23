@@ -163,6 +163,15 @@ export type {
   AncestorSurnames,
   AncestorSurnamesOptions,
 } from './domain/genealogy/surnames/ancestor_surnames.ts'
+export { matchingSurnames } from './domain/genealogy/surnames/matching_surnames.ts'
+export type { MatchingSurnames } from './domain/genealogy/surnames/matching_surnames.ts'
+export { surnameCarriers } from './domain/genealogy/surnames/surname_carriers.ts'
+export type {
+  SurnameCarrier,
+  SurnameCarriers,
+  SurnameCarriersOptions,
+} from './domain/genealogy/surnames/surname_carriers.ts'
+export { unsharedSurnames } from './domain/genealogy/surnames/unshared_surnames.ts'
 export { surnamesByGeneration } from './domain/genealogy/surnames/surnames_by_generation.ts'
 export type { GenerationSurnames } from './domain/genealogy/surnames/surnames_by_generation.ts'
 export { findSurname } from './domain/genealogy/surnames/find_surname.ts'

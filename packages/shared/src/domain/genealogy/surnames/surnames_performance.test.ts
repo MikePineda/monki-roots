@@ -7,7 +7,10 @@ import { buildTreeGraph } from '../tree_graph.ts'
 import type { TreeData } from '../tree_graph.ts'
 import { ancestorSurnames } from './ancestor_surnames.ts'
 import { findSurname } from './find_surname.ts'
+import { matchingSurnames } from './matching_surnames.ts'
+import { surnameCarriers } from './surname_carriers.ts'
 import { surnamesByGeneration } from './surnames_by_generation.ts'
+import { unsharedSurnames } from './unshared_surnames.ts'
 
 const COUNT = 100_000
 /**
@@ -54,6 +57,21 @@ for (const [name, make] of TREES) {
     const generations = budget.measure('by generation', () => surnamesByGeneration(fresh, viewerId))
     t.diagnostic(budget.report())
     assert.ok(generations.length > 100)
+    budget.assertKept()
+  })
+
+  test(`test_the_carriers_of_a_surname_of_100_000_persons_stay_within_their_budget (${name})`, (t) => {
+    const budget = new CpuBudget(CPU_BUDGET_MS)
+    const fresh = { ...graph }
+    const found = budget.measure('matching', () => matchingSurnames(fresh, viewerId, 'glim'))
+    const [{ key, ancestors }] = found.surnames
+    const last = Math.max(0, ancestors - 50)
+    const page = budget.measure('carriers', () => surnameCarriers(fresh, viewerId, key))
+    budget.measure('last page', () => surnameCarriers(fresh, viewerId, key, { offset: last }))
+    const unshared = budget.measure('unshared', () => unsharedSurnames(fresh, viewerId))
+    t.diagnostic(budget.report())
+    assert.equal(page!.total, ancestors)
+    assert.ok(unshared.length > 100)
     budget.assertKept()
   })
 }
