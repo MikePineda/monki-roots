@@ -18,6 +18,7 @@ import { namesIn } from './name_table.ts'
 import { placeCountry } from './place_country.ts'
 import type { PlaceCountry } from './place_country.ts'
 import { SUBDIVISIONS } from './subdivision_names.ts'
+import { isTooBroadPlace } from './too_broad_place.ts'
 
 const codeOf = (text: string) => placeCountry(text).countryCode
 const UNKNOWN: PlaceCountry = {
@@ -98,6 +99,84 @@ test('test_a_historic_kingdom_within_one_country_is_not_approximate', () => {
     'Mercia': ['GB', 'historic', false],
     'Anjou': ['FR', 'historic', false],
   })
+})
+
+test('test_historic_lands_typed_in_english_or_spanish_are_known', () => {
+  assertPlaces({
+    'Villa Serena, Czechoslovakia': ['CZ', 'historic', true],
+    'Checoslovaquia': ['CZ', 'historic', true],
+    'Port Glimmer, Bohemia': ['CZ', 'historic', true],
+    'Kingdom of Bohemia': ['CZ', 'historic', true],
+    'Moravia': ['CZ', 'historic', true],
+    'Bohemia and Moravia': ['CZ', 'historic', true],
+    'Carniola': ['SI', 'historic', true],
+    'Duchy of Carniola': ['SI', 'historic', true],
+    'Tyrol': ['AT', 'historic', true],
+    'County of Tyrol': ['AT', 'historic', true],
+    'South Tyrol': ['IT', 'subdivision', false],
+    'Spanish Netherlands': ['BE', 'historic', true],
+    'Transylvania': ['RO', 'historic', true],
+    'Savoy': ['FR', 'historic', true],
+    'Holy Roman Empire of the German Nation': ['DE', 'historic', true],
+    'Ottoman Empire': ['TR', 'historic', true],
+    'Viceroyalty of New Spain': ['MX', 'historic', true],
+    'Viceroyalty of New Granada': ['CO', 'historic', true],
+    'Kingdom of Castile': ['ES', 'historic', false],
+    'Crown of Castile': ['ES', 'historic', false],
+    'Crown of Aragon': ['ES', 'historic', false],
+    'Kingdom of Naples': ['IT', 'historic', false],
+    'Papal States': ['IT', 'historic', false],
+    'Duchy of Milan': ['IT', 'historic', false],
+  })
+})
+
+test('test_every_spelling_of_bosnia_and_herzegovina_is_the_country', () => {
+  for (const name of [
+    ...['Bosnia', 'Herzegovina', 'Bosnia-Herzegovina', 'Bosnia Hercegovina'],
+    ...['Bosnia and Herzegovina', 'Bosnia & Herzegovina', 'Bosnia y Herzegovina'],
+  ]) {
+    assertPlaces({ [name]: ['BA', 'country', false] })
+  }
+})
+
+test('test_a_swiss_canton_without_its_country_is_known', () => {
+  assertPlaces({
+    'Geneva': ['CH', 'subdivision', false],
+    'Port Glimmer, Genève': ['CH', 'subdivision', false],
+    'Canton Tarn, Zürich': ['CH', 'subdivision', false],
+    'Port Glimmer, St. Gallen': ['CH', 'subdivision', false],
+    'Port Glimmer, Graubünden': ['CH', 'subdivision', false],
+    'Geneva, New York': ['US', 'subdivision', false],
+    'Port Glimmer, Jura': [null, 'none', false],
+  })
+  assertPrecision('locality', ['Geneva, Switzerland', 'Bern, Suiza'])
+  assertPrecision('region', ['Ticino, Switzerland', 'Vaud, Suisse'])
+})
+
+test('test_a_german_state_is_known_only_when_its_land_is_in_one_country_today', () => {
+  assertPlaces({
+    'Kingdom of Bavaria': ['DE', 'subdivision', false],
+    'Saxe-Coburg and Gotha': ['DE', 'historic', false],
+    'Hesse-Kassel': ['DE', 'historic', false],
+    'Oldenburg': ['DE', 'historic', false],
+    'West Prussia': ['PL', 'historic', true],
+  })
+  for (const name of ['East Prussia', 'Ostpreußen', 'Silesia', 'Schlesien', 'Pomerania']) {
+    assert.deepEqual(placeCountry(name), UNKNOWN, name)
+  }
+})
+
+test('test_what_is_larger_than_a_country_is_too_broad_and_stays_unknown', () => {
+  for (const name of [
+    ...['Soviet Union', 'Port Glimmer, USSR', 'Europe', 'of Europe', 'Port Glimmer, África'],
+    ...['South America', 'Roman Empire', 'the Balkans', 'Villa Serena, Silesia'],
+  ]) {
+    assert.ok(isTooBroadPlace(name), name)
+    assert.equal(codeOf(name), null, name)
+  }
+  for (const name of ['', '?', 'Bramasol', 'Europe, Bramasol', 'España']) {
+    assert.ok(!isTooBroadPlace(name), name)
+  }
 })
 
 test('test_an_empire_spanning_many_countries_is_unknown_not_guessed', () => {

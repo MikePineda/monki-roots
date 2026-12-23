@@ -132,6 +132,7 @@ test.group('Tree commands', (group) => {
     assert.include(imported.output, 'places: 20 (0 with a country)')
     assert.include(imported.output, 'places by precision: point 15, locality 0')
     assert.include(imported.output, 'places by match: country 0')
+    assert.include(imported.output, 'places too broad for one country: 0')
     const again = await run(ImportTree, [tree.slug, path])
     assert.include(again.output, 'unchanged')
 

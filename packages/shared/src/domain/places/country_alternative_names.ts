@@ -2,6 +2,10 @@ import type { NameTable } from './name_table.ts'
 
 /** What people type for a country besides the names `Intl` knows. */
 export const COUNTRY_ALTERNATIVE_NAMES: NameTable = {
+  BA: [
+    'Bosnia|Herzegovina|Hercegovina|Bosnia-Herzegovina|Bosnia-Hercegovina',
+    'Bosnia and Hercegovina|Bosnia y Hercegovina|Bosnia i Hercegovina',
+  ],
   BO: ['Estado Plurinacional de Bolivia'],
   BY: ['Belarús|Belorusia'],
   CD: ['Democratic Republic of the Congo|DR Congo|DRC|Zaire'],

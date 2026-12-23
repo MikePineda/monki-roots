@@ -36,6 +36,7 @@ test.group('Place report', () => {
       withCountry: 4,
       byPrecision: { point: 2, locality: 1, region: 1, country: 1, unknown: 1 },
       byMatch: { country: 2, subdivision: 1, historic: 1, coordinates: 1, none: 1 },
+      tooBroad: 0,
     })
     assert.deepEqual(unmatchedEndings, [])
   })
@@ -66,6 +67,21 @@ test.group('Place report', () => {
       { ending: 'Bramasol', places: 3 },
       { ending: 'Upper Fizz', places: 2 },
     ])
+  })
+
+  test('test_places_larger_than_a_country_are_counted_and_not_listed_as_unmatched', ({
+    assert,
+  }) => {
+    const report = placeReport(
+      treeOf([
+        ...['X, Soviet Union', 'Y, Soviet Union', 'X, Europe', 'Y, Europe', 'Africa'],
+        ...['X, Bramasol', 'Y, Bramasol', 'Lusitania, Roman Empire'],
+      ])
+    )
+
+    assert.equal(report.tooBroad, 5)
+    assert.equal(report.withCountry, 1)
+    assert.deepEqual(report.unmatchedEndings, [{ ending: 'Bramasol', places: 2 }])
   })
 
   test('test_a_marriage_of_somebody_who_may_be_living_gives_no_fragment', ({ assert }) => {

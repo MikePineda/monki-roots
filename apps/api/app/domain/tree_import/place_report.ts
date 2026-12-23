@@ -1,3 +1,4 @@
+import { isTooBroadPlace } from '@monkiroots/shared'
 import type { LifeEvent, Place, PlaceMatch, PlacePrecision, TreeData } from '@monkiroots/shared'
 import { countryOf, decidingText } from '#domain/tree_import/located_place'
 
@@ -7,6 +8,8 @@ export interface PlaceReport {
   withCountry: number
   byPrecision: Record<PlacePrecision, number>
   byMatch: Record<PlaceMatch, number>
+  /** How many end in a continent, a union or a land that several countries share. */
+  tooBroad: number
   /** The names the tables lack, and how many places end in each. Most frequent first. */
   unmatchedEndings: { ending: string; places: number }[]
 }
@@ -21,16 +24,19 @@ export function placeReport(tree: TreeData): PlaceReport {
   const byPrecision = { point: 0, locality: 0, region: 0, country: 0, unknown: 0 }
   const byMatch = { country: 0, subdivision: 0, historic: 0, coordinates: 0, none: 0 }
   let withCountry = 0
+  let tooBroad = 0
   for (const place of tree.places) {
     byPrecision[place.precision]++
     byMatch[countryOf(place).matched]++
     if (place.countryCode !== null) withCountry++
+    else if (isTooBroadPlace(decidingText(place))) tooBroad++
   }
   return {
     total: tree.places.length,
     withCountry,
     byPrecision,
     byMatch,
+    tooBroad,
     unmatchedEndings: unmatchedEndings(tree),
   }
 }
@@ -41,7 +47,7 @@ function unmatchedEndings(tree: TreeData): PlaceReport['unmatchedEndings'] {
   for (const place of tree.places) {
     if (place.countryCode !== null || !publicPlaces.has(place.id)) continue
     const ending = endingOf(place)
-    if (ending === null) continue
+    if (ending === null || isTooBroadPlace(ending)) continue
     const key = ending.toLowerCase()
     const known = endings.get(key)
     if (known === undefined) endings.set(key, { ending, places: 1 })
