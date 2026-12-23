@@ -310,7 +310,15 @@ At least 64px, hairline between rows, the whole row is the target, chevron in ac
 
 ### rt-stat-tile
 
-A number over its label, without a box. One hero number per screen. The column widths fit "50 a. C.".
+A number over its label, without a box. One hero number per screen. The column widths fit "50 a. C.". For the four grandparents: marker and name as the label, a second line, and columns of one width.
+
+### rt-fact-card
+
+An ink rule, what the fact is about, its number, and a sentence that says it whole. The number is for the eye only. A small table when one sentence cannot hold the numbers, then one row that leads to the page behind the fact.
+
+### rt-share-bars
+
+Bars that are each a part of their own whole: "43 de 128 sextos abuelos" written above, ink on `surface-2`. For values on one scale use `rt-bar-chart`.
 
 ### rt-person-chip
 

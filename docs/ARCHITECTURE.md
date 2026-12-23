@@ -165,6 +165,40 @@ FanPage ─┬─ TreeStore.ancestorFan   seven generations around one centre, f
 - The outer sectors are smaller than a finger: the steps of the panel, the
   arrow keys and the table reach the same people.
 
+### Curious facts (`/t/:slug/datos`)
+
+```
+FactsPage ─┬─ TreeStore.feedFacts   every fact the tree can tell, from the worker
+           └─ domain/facts ── fact_card (words, number, small table), fact_destination
+```
+
+- One card for each fact of the core's `feedFacts`. A kind without words does
+  not compile; at run time one from a newer worker is left out.
+- Records say "by the dates in the tree", ages, averages and distances say
+  "about", and a tie is never called the only one.
+- `number_in_words.ts` writes numbers above a million in words, rounded down
+  ("more than 8 million"). The count of paths crosses as a `bigint`.
+- A name or a surname leads to the search with its text in the state of the
+  navigation (`entryTextState`), never in the address.
+- The cover keeps its five facts (`treeFacts`) and its own words.
+
+### Where it ends (`/t/:slug/donde-se-corta`)
+
+```
+LineEndsPage ─┬─ TreeStore.lineEnds       counts for each grandparent and generation
+              ├─ KnownGenerationsChart    rt-share-bars and the same numbers as a table
+              └─ LineEndsSection (2) ── LineEndsPart (one per page) ── TreeStore.lineEndsPage
+```
+
+- A tree can have thousands of ends. The worker works them out once for each
+  viewer (`LineEndLists`) and answers 50 persons at a time.
+- The query holds positions: `?grandparent=2&ends=3&half=2`, where `ends` and
+  `half` say how many pages are open. Going back from a person finds the row.
+- "Known" counts places, not persons: somebody reached by two paths fills two,
+  as in the fact of the feed.
+- The row says whether a person is documented, without documents, uncounted or
+  legendary. About a living one it only says that they are alive.
+
 ### A person, the search and "Who am I?"
 
 ```
