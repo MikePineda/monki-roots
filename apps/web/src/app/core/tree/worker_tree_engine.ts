@@ -1,6 +1,6 @@
 import type { TreeSnapshot } from '@monkiroots/shared'
 import type { TreeEngine } from './tree_engine'
-import { TreeEngineError, type TreeEngineErrorCode } from './tree_engine_error'
+import { TreeEngineError, treeEngineErrorCode, type TreeEngineErrorCode } from './tree_engine_error'
 import type { TreeAnswer, TreeQuery, TreeQueryKind } from './tree_queries'
 import {
   TREE_WORKER_PROTOCOL,
@@ -81,7 +81,7 @@ export class WorkerTreeEngine implements TreeEngine {
     } else if (response.ok) {
       pending.resolve(response)
     } else {
-      pending.reject(new TreeEngineError(response.code))
+      pending.reject(new TreeEngineError(treeEngineErrorCode(response)))
     }
   }
 
