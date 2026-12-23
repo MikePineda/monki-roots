@@ -61,12 +61,18 @@ export DB_PATH="$RUN_DIR/monki-roots.sqlite"
 echo "e2e: migrating a throwaway database"
 (cd "$API_BUILD" && node ace migration:run --force)
 
-echo "e2e: importing an invented family"
+echo "e2e: importing two invented families"
 root_person_id="$(node e2e/write-tree-document.mjs "$RUN_DIR/family.json")"
 (
   cd "$API_BUILD"
   node ace tree:create "$E2E_TREE_SLUG" --name="$E2E_TREE_NAME" --root="$root_person_id"
   node ace tree:import "$E2E_TREE_SLUG" "$RUN_DIR/family.json"
+)
+braces_root_id="$(node e2e/write-braces-document.mjs "$RUN_DIR/braces.json")"
+(
+  cd "$API_BUILD"
+  node ace tree:create "$E2E_BRACES_SLUG" --name="{{name}}" --root="$braces_root_id"
+  node ace tree:import "$E2E_BRACES_SLUG" "$RUN_DIR/braces.json"
 )
 
 echo "e2e: running Playwright on port $PORT"

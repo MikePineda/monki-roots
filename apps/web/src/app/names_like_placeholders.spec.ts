@@ -1,0 +1,97 @@
+import { TestBed } from '@angular/core/testing'
+import { provideRouter, withComponentInputBinding } from '@angular/router'
+import { RouterTestingHarness } from '@angular/router/testing'
+import { installFakeDialog } from '../testing/fake-dialog'
+import { FakeTreeServer } from '../testing/fake-tree-server'
+import { FakeTreeWorker } from '../testing/fake-tree-worker'
+import { fictionalFamily, fictionalSnapshot } from '../testing/fictional-family'
+import { i18nTesting } from '../testing/i18n-testing'
+import { MemorySnapshotCache } from '../testing/memory-snapshot-cache'
+import { spokenText } from '../testing/spoken-text'
+import { appRoutes } from './app.routes'
+import { SNAPSHOT_CACHE } from './core/tree/snapshot_cache'
+
+/** A page, what has to be on it, and the text typed in its search. */
+const PAGES: [name: string, address: string, part: string, typed?: string][] = [
+  ['cover', '', 'cover.fact'],
+  ['thread', '/hilo', 'thread.person'],
+  ['facts', '/datos', 'facts.card'],
+  ['person', '/persona/founder', 'person.header'],
+  ['fan', '/abanico?look=table', 'fan.table'],
+  ['line ends', '/donde-se-corta', 'lineEnds.halfOpen'],
+  ['search', '/buscar', 'people.person', 'zed'],
+  ['who', '/quien-soy', 'who.person', 'zed'],
+]
+
+/** Names somebody could type into a family tree: data, whatever they look like. */
+describe('names that look like placeholders', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    installFakeDialog()
+    vi.stubGlobal('Worker', FakeTreeWorker)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    document.body.replaceChildren()
+  })
+
+  async function visit(givenName: string, address: string) {
+    const family = fictionalFamily()
+    for (const person of family.persons) {
+      person.givenName = givenName
+      person.displayName = `${givenName} ${person.surname}`
+    }
+    const server = new FakeTreeServer()
+    server.unlocked = true
+    server.snapshot = fictionalSnapshot(family)
+    vi.spyOn(globalThis, 'fetch').mockImplementation(server.fetch)
+    TestBed.configureTestingModule({
+      imports: [i18nTesting()],
+      providers: [
+        provideRouter(appRoutes(false), withComponentInputBinding()),
+        { provide: SNAPSHOT_CACHE, useValue: new MemorySnapshotCache() },
+      ],
+    })
+    const harness = await RouterTestingHarness.create()
+    const host = harness.fixture.nativeElement as HTMLElement
+    document.body.append(host)
+    await harness.navigateByUrl(`/t/glim${address}`)
+    const all = (id: string) => [...host.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)]
+    const appears = (id: string) => vi.waitFor(() => expect(all(id), id).not.toEqual([]))
+    const type = async (text: string) => {
+      await appears('search.field')
+      const field = host.querySelector('input')!
+      field.value = text
+      field.dispatchEvent(new Event('input'))
+    }
+    return { all, appears, type }
+  }
+
+  const NAMES = ['Zed {{ more.close }}', 'Zed{{ foo }}y', 'Zed{{name}}', '{{count}}Zed{{', 'Zed$&']
+
+  describe.each(NAMES)('%s', (name) => {
+    it.each(PAGES)(
+      'test_a_person_named_like_a_placeholder_never_hangs_a_page: %s',
+      async (_, address, part, typed) => {
+        const { all, appears, type } = await visit(name, address)
+        if (typed !== undefined) await type(typed)
+        await appears(part)
+
+        expect(all(part).map(spokenText).join(' ')).toContain(name)
+      }
+    )
+  })
+
+  it.each(['{{text}}', '{{ more.close }}', 'x{{ foo }}y'])(
+    'test_a_search_like_a_placeholder_finds_nothing_and_says_what_was_typed: %s',
+    async (typed) => {
+      const { all, appears, type } = await visit('Zorvan', '/buscar')
+      await type(typed)
+      await appears('search.none')
+
+      expect(spokenText(all('search.none')[0])).toContain(typed)
+    }
+  )
+})

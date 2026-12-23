@@ -51,6 +51,15 @@ describe('translation catalogs', () => {
     }
   })
 
+  it('test_every_blank_is_one_the_transpiler_fills', () => {
+    for (const { language, texts } of catalogs) {
+      for (const [key, text] of texts) {
+        const braces = text.match(/[{}]/g)?.length ?? 0
+        expect(braces, `${language}: ${key}`).toBe(4 * parameters(text).length)
+      }
+    }
+  })
+
   it('test_english_writes_the_years_before_the_common_era_in_one_way', () => {
     const { texts } = catalogs.find(({ language }) => language === 'en')!
     const others = [...texts].filter(([, text]) => /\bB\.?C\b(?!\.?E)/.test(text))
