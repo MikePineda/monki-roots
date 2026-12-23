@@ -1,6 +1,6 @@
 import { redactLiving, type FeedFact, type LivingPolicy, type TreeData } from '@monkiroots/shared'
 import {
-  CpuBudget,
+  cpuMsInTurns,
   smallTree,
   syntheticTree,
   type SmallTreePerson,
@@ -508,26 +508,32 @@ describe('cards with a drawing are computed as if the living were absent', () =>
       twoSurnames: true,
     })
     const viewerId = tree.rootPersonId
-    const engine = engineOf(tree)
-    const { rows } = engine.answer({ kind: 'surnameRanking', viewerId, text: null, page: 0 })
-    const budget = new CpuBudget(4000)
-
-    budget.measure('every drawn card', () => {
-      engine.answer({ kind: 'cardFan', viewerId })
-      engine.answer({ kind: 'cardGenerations', viewerId })
-      engine.answer({ kind: 'cardOrigins', viewerId })
-      engine.answer({ kind: 'cardSurnames', viewerId, level: 4 })
-      for (const { key } of rows) engine.answer({ kind: 'cardSurname', viewerId, key })
-      for (const { id } of tree.persons.slice(0, 50)) {
-        engine.answer({ kind: 'cardAncestor', viewerId, personId: id })
+    // An engine remembers its answers, so each round has a new one. The cheapest round is
+    // the cost of the code; the others also pay for what else the machine is doing.
+    const times = cpuMsInTurns(5, () => {
+      const engine = engineOf(tree)
+      const { rows } = engine.answer({ kind: 'surnameRanking', viewerId, text: null, page: 0 })
+      return {
+        'every drawn card': () => {
+          engine.answer({ kind: 'cardFan', viewerId })
+          engine.answer({ kind: 'cardGenerations', viewerId })
+          engine.answer({ kind: 'cardOrigins', viewerId })
+          engine.answer({ kind: 'cardSurnames', viewerId, level: 4 })
+          for (const { key } of rows) engine.answer({ kind: 'cardSurname', viewerId, key })
+          for (const { id } of tree.persons.slice(0, 50)) {
+            engine.answer({ kind: 'cardAncestor', viewerId, personId: id })
+          }
+        },
+        'slide over 100 years': () => {
+          for (let year = 1500; year < 1600; year++) {
+            engine.answer({ kind: 'cardTimeline', viewerId, year, untilYear: 2026 })
+          }
+        },
       }
     })
-    budget.measure('slide over 100 years', () => {
-      for (let year = 1500; year < 1600; year++) {
-        engine.answer({ kind: 'cardTimeline', viewerId, year, untilYear: 2026 })
-      }
-    })
-    console.info(`35,000 persons: ${budget.report()}`)
-    budget.assertKept()
-  })
+    const report = Object.entries(times).map(([name, [ms]]) => `${name}: ${ms.toFixed(0)} ms`)
+    console.info(`35,000 persons: ${report.join(', ')}`)
+    const total = times['every drawn card'][0] + times['slide over 100 years'][0]
+    expect(total, report.join(', ')).toBeLessThanOrEqual(4000)
+  }, 60_000)
 })
