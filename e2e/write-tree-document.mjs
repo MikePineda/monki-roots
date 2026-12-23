@@ -19,9 +19,19 @@ const tree = syntheticTree({
 })
 // The import reads the country from the text of a place; some say none, and some are a guess.
 const COUNTRIES = ['México', 'México', 'España', null]
+// For the map: other continents, a microstate, an island, a country nobody is sure of, and a place too broad.
+const ELSEWHERE = {
+  3: (town) => `${town}, Marruecos`,
+  7: () => 'Ciudad del Vaticano',
+  11: (town) => `cerca de ${town}, Francia`,
+  15: () => 'Imperio Romano',
+  18: (town) => `${town}, Malta`,
+}
 for (const [at, place] of tree.places.entries()) {
   const country = COUNTRIES[at % COUNTRIES.length]
-  if (country) place.name = `${at % 5 === 1 ? 'cerca de ' : ''}${place.name}, ${country}`
+  const elsewhere = ELSEWHERE[at]
+  if (elsewhere) place.name = elsewhere(place.name)
+  else if (country) place.name = `${at % 5 === 1 ? 'cerca de ' : ''}${place.name}, ${country}`
 }
 writeFileSync(process.argv[2], JSON.stringify(syntheticImportDocument(tree)))
 console.log(tree.rootPersonId)

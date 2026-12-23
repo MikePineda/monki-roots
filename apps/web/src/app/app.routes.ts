@@ -7,6 +7,8 @@ import {
   FAN_PATH_IN_ENGLISH,
   LINE_ENDS_PATH,
   LINE_ENDS_PATH_IN_ENGLISH,
+  MAP_PATH,
+  MAP_PATH_IN_ENGLISH,
   PERSON_PATH,
   PERSON_PATH_IN_ENGLISH,
   SEARCH_PATH,
@@ -104,6 +106,12 @@ export function appRoutes(devMode: boolean): Routes {
           loadComponent: () => import('./features/timeline/timeline.page'),
         },
         { path: TIMELINE_PATH_IN_ENGLISH, redirectTo: TIMELINE_PATH },
+        {
+          path: MAP_PATH,
+          data: { view: 'map.title' },
+          loadComponent: () => import('./features/map/map.page'),
+        },
+        { path: MAP_PATH_IN_ENGLISH, redirectTo: MAP_PATH },
         {
           path: WHO_PATH,
           data: { view: 'who.title' },

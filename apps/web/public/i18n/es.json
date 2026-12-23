@@ -128,7 +128,8 @@
       "other": "apellidos"
     },
     "factTitle": "Dato del día",
-    "anotherFact": "Otro dato"
+    "anotherFact": "Otro dato",
+    "seeMap": "Ver el mapa"
   },
   "fact": {
     "oldestAncestor": "El año más antiguo entre tus antepasados es {{year}}, el de {{name}}.",
@@ -479,7 +480,7 @@
       "thread": "Seguir el hilo por ese lado",
       "longestThread": "Seguir el hilo más largo",
       "fan": "Ver a tus antepasados en el abanico",
-      "countries": "Ver los países en el abanico",
+      "map": "Ver los países en el mapa",
       "centuries": "Ver los siglos en el abanico",
       "name": "Buscar a quienes se llaman {{text}}",
       "surname": "Buscar el apellido {{text}}",
@@ -743,6 +744,116 @@
     "emptyTitle": "Todavía no hay fechas",
     "emptyText": "Nadie ha anotado cuándo vivieron tus antepasados. Si sabes algún año, cuéntaselo a quien cuida el árbol para que lo agregue."
   },
+  "map": {
+    "title": "Mapa de orígenes",
+    "detail": "Dónde nacieron tus antepasados",
+    "loading": "Buscando dónde nació cada quien…",
+    "loadingWorld": "Abriendo el mapa…",
+    "worldFailed": "No pudimos traer el mapa. La lista de países y la tabla sí están completas.",
+    "born": {
+      "one": "Sabemos en qué país nació {{count}} de tus antepasados: {{countries}} en total.",
+      "other": "Sabemos en qué país nacieron {{count}} de tus antepasados: {{countries}} en total."
+    },
+    "bornThen": {
+      "one": "En el siglo {{century}} nació {{count}} de tus antepasados, en {{countries}}.",
+      "other": "En el siglo {{century}} nacieron {{count}} de tus antepasados, en {{countries}}."
+    },
+    "nobody": "No sabemos el país de nadie que naciera en el siglo {{century}}.",
+    "countries": {
+      "one": "{{count}} país",
+      "other": "{{count}} países"
+    },
+    "layerLabel": "Qué muestra el mapa",
+    "layer": {
+      "births": "Nacimientos",
+      "moves": "De dónde a dónde"
+    },
+    "drawing": "Mapa del mundo con los países donde nacieron tus antepasados. La lista y la tabla de esta página dicen lo mismo.",
+    "keys": "Mapa. Flechas: moverlo. Más y menos: acercar y alejar. Cero: volver a los países de tus antepasados. Para elegir un país, usa la lista de abajo.",
+    "fit": "Ver los países de tus antepasados",
+    "whole": "Ver todo el mundo",
+    "legend": "Qué significa cada color",
+    "class": "{{from}} a {{to}}",
+    "classOrMore": "{{from}} o más",
+    "guess": "Solo aproximado",
+    "movesClass": "{{from}} a {{to}} veces",
+    "movesOrMore": "{{from}} veces o más",
+    "century": "Siglo",
+    "all": "Todos los siglos",
+    "allShort": "Todos",
+    "steps": "Mover el siglo",
+    "earlier": "Antes",
+    "later": "Después",
+    "earlierName": "Un siglo antes",
+    "laterName": "Un siglo después",
+    "play": "Recorrer los siglos uno por uno",
+    "pause": "Detener el recorrido",
+    "largestMove": {
+      "one": "Lo más repetido: nacer en {{to}} con papá o mamá de {{from}}. Pasó {{count}} vez.",
+      "other": "Lo más repetido: nacer en {{to}} con papá o mamá de {{from}}. Pasó {{count}} veces."
+    },
+    "noMoves": "No conocemos a nadie que naciera en otro país que sus papás.",
+    "allMoves": "Ver los {{count}} movimientos en la tabla",
+    "movesHelp": "Del país donde nació un papá o una mamá al país donde nació su hijo o hija. Solo contamos los que tienen los dos países seguros.",
+    "selected": "País elegido",
+    "seePeople": "Ver quiénes son",
+    "births": {
+      "one": "{{count}} antepasado",
+      "other": "{{count}} antepasados"
+    },
+    "approximate": {
+      "one": "{{count}} es aproximado",
+      "other": "{{count}} son aproximados"
+    },
+    "onlyGuess": "Solo aproximado",
+    "years": "{{from}} – {{to}}",
+    "about": "país aproximado",
+    "bornIn": "Nacieron en {{country}}",
+    "nearestFirst": {
+      "one": "{{count}} antepasado.",
+      "other": "{{count}} antepasados, de la generación más cercana a la más lejana."
+    },
+    "nearestFirstThen": {
+      "one": "{{count}} antepasado del siglo {{century}}.",
+      "other": "{{count}} antepasados del siglo {{century}}, de la generación más cercana a la más lejana."
+    },
+    "nobodyThen": "Nadie que sepamos en el siglo {{century}}.",
+    "part": "Personas {{from}} a {{to}} que nacieron en {{country}}",
+    "ranking": "Los países",
+    "more": "Ver los {{count}} países",
+    "fewer": "Ver solo los primeros",
+    "column": {
+      "country": "País y años",
+      "certain": "Seguros",
+      "approximate": "Aprox.",
+      "from": "De",
+      "to": "A",
+      "moves": "Veces"
+    },
+    "unknown": {
+      "one": "De {{count}} antepasado no sabemos en qué país nació, así que no está en el mapa.",
+      "other": "De {{count}} antepasados no sabemos en qué país nacieron, así que no están en el mapa."
+    },
+    "tooBroad": {
+      "one": "{{count}} lugar anotado es demasiado amplio para un solo país, como un imperio o un continente.",
+      "other": "{{count}} lugares anotados son demasiado amplios para un solo país, como un imperio o un continente."
+    },
+    "doubtful": {
+      "one": "{{count}} nacimiento está en su país más probable, porque el lugar anotado no es seguro.",
+      "other": "{{count}} nacimientos están en su país más probable, porque el lugar anotado no es seguro."
+    },
+    "guesses": {
+      "one": "{{count}} país es solo aproximado: ningún nacimiento ahí es seguro. En el mapa va rayado.",
+      "other": "{{count}} países son solo aproximados: ningún nacimiento ahí es seguro. En el mapa van rayados."
+    },
+    "undated": {
+      "one": "{{count}} antepasado tiene país pero no año, así que solo aparece en “Todos los siglos”.",
+      "other": "{{count}} antepasados tienen país pero no año, así que solo aparecen en “Todos los siglos”."
+    },
+    "today": "Usamos los países de hoy, aunque entonces tuvieran otro nombre u otras fronteras.",
+    "emptyTitle": "Todavía no hay lugares",
+    "emptyText": "Nadie ha anotado dónde nacieron tus antepasados. Si lo sabes, cuéntaselo a quien cuida el árbol para que lo agregue."
+  },
   "kit": {
     "title": "Componentes",
     "type": "Tipografía",
@@ -841,6 +952,8 @@
     "rowsGoOn": "Lista que continúa",
     "year": "Elegir un año",
     "periods": "Épocas",
-    "lives": "Vidas"
+    "lives": "Vidas",
+    "map": "Mapa",
+    "ranking": "Países en orden"
   }
 }

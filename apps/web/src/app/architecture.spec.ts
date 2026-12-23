@@ -109,7 +109,7 @@ describe('architecture', () => {
       '@Component({ template: `<rt-stack><button rt-button type="button">x</button></rt-stack>` })'
 
     expect(styleViolations(feature(text))).toEqual([])
-    for (const component of ['rt-list-row', 'rt-person-chip', 'rt-ranked-line']) {
+    for (const component of ['rt-list-row', 'rt-person-chip', 'rt-ranked-bar', 'rt-ranked-line']) {
       const row = `@Component({ template: \`<button ${component} type="button"></button>\` })`
       expect(styleViolations(feature(row))).toEqual([])
     }

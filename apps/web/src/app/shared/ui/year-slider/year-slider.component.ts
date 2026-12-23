@@ -11,10 +11,11 @@ export interface YearStep {
 }
 
 /**
- * Picks a year: the year in big type, a native slider over the whole range and
+ * Picks a year, or a longer stretch of time: what is chosen in big type, a native slider over the whole range and
  * buttons for exact steps. It moves over positions on an unbroken scale and
  * gets every text ready to show, because years have no 0 and the kit does not
- * know. The slider says the year in words to a screen reader.
+ * know. The slider says the year in words to a screen reader. A
+ * `<button rt-button rtSliderAction>` joins the row of steps.
  */
 @Component({
   selector: 'rt-year-slider',
@@ -22,7 +23,12 @@ export interface YearStep {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-2' },
   template: `
-    <p class="type-number-hero whitespace-nowrap lining-nums" aria-hidden="true">{{ text() }}</p>
+    <p
+      aria-hidden="true"
+      [class]="size() === 'hero' ? 'type-number-hero whitespace-nowrap lining-nums' : 'type-title'"
+    >
+      {{ text() }}
+    </p>
     <input
       #slider
       type="range"
@@ -56,6 +62,7 @@ export interface YearStep {
           {{ step.label }}
         </button>
       }
+      <ng-content select="[rtSliderAction]" />
     </div>
   `,
 })
@@ -66,6 +73,8 @@ export class RtYearSliderComponent {
   readonly position = input.required<number>()
   /** The chosen year, as it is written and said. */
   readonly text = input.required<string>()
+  /** `title` for words, which are longer than a year. */
+  readonly size = input<'hero' | 'title'>('hero')
   readonly minText = input.required<string>()
   readonly maxText = input.required<string>()
   /** Name of the group of buttons. */

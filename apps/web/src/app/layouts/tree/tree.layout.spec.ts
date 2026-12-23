@@ -2,8 +2,9 @@ import { Location } from '@angular/common'
 import { TestBed } from '@angular/core/testing'
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router'
 import { RouterTestingHarness } from '@angular/router/testing'
+import type { TreeData } from '@monkiroots/shared'
 import { FakeTreeServer, PASSPHRASE } from '../../../testing/fake-tree-server'
-import { fictionalFamily } from '../../../testing/fictional-family'
+import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { installFakeDialog } from '../../../testing/fake-dialog'
 import { i18nTesting } from '../../../testing/i18n-testing'
@@ -16,6 +17,16 @@ import { OPENED_TREES_KEY } from '../../core/opened_trees/opened_trees'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
 import { TreeStore } from '../../core/tree/tree.store'
 import { foldName } from '../../domain/tree/folded_name'
+
+/** The fictional family with a grandfather whose country is on the map. */
+function bornSomewhere(): TreeData {
+  const tree = fictionalFamily()
+  const [{ lat, lng, ...place }] = tree.places
+  tree.places.push({ ...place, id: 'P2', name: 'Quarzel, México', countryCode: 'MX', lat, lng })
+  const grandpa = tree.persons.find(({ id }) => id === 'grandpa')!
+  grandpa.birth = { year: 1920, formal: null, original: null, ...grandpa.birth, placeId: 'P2' }
+  return tree
+}
 
 describe('TreeLayout', () => {
   let server: FakeTreeServer
@@ -351,6 +362,7 @@ describe('TreeLayout', () => {
 
     it('test_no_address_carries_typed_text_or_names', async () => {
       server.unlocked = true
+      server.snapshot = fictionalSnapshot(bornSomewhere())
       const { harness, host, appears, id } = await visit()
       const location = TestBed.inject(Location)
       const addresses: string[] = []
@@ -414,11 +426,16 @@ describe('TreeLayout', () => {
         expect(TestBed.inject(Router).url).toBe('/t/glim/linea-del-tiempo?year=1890&grandparent=3')
       )
       look()
+      await harness.navigateByUrl('/t/glim/mapa?century=20')
+      await appears('map.country')
+      id('map.country')!.click()
+      await appears('map.births')
+      look()
       addresses.push(
         ...writes.flatMap(({ mock }) => mock.calls.map(([path, query]) => `${path}?${query ?? ''}`))
       )
 
-      const { persons, places } = fictionalFamily()
+      const { persons, places } = bornSomewhere()
       const words = [
         ...persons.flatMap(({ givenName, surname }) => [givenName, surname]),
         ...places.map(({ name }) => name),
@@ -431,11 +448,13 @@ describe('TreeLayout', () => {
       expect(seen).toContain('abanico grandpa colour country')
       expect(seen).toContain('donde se corta grandparent 3')
       expect(seen).toContain('linea del tiempo year 1890 grandparent 3')
+      expect(seen).toMatch(/mapa century 20 country [a-z]{2}/)
       expect(words.filter((word) => seen.includes(word))).toEqual([])
     })
 
     it('test_the_tab_title_never_names_a_person', async () => {
       server.unlocked = true
+      server.snapshot = fictionalSnapshot(bornSomewhere())
       document.title = 'monki-roots'
       const { harness, host, appears } = await visit('/t/glim/persona/dad')
       await appears('person.header')
@@ -449,6 +468,7 @@ describe('TreeLayout', () => {
         ['/datos', 'facts.card'],
         ['/donde-se-corta?grandparent=1', 'lineEnds.ends'],
         ['/linea-del-tiempo?year=1890', 'timeline.line'],
+        ['/mapa?country=MX', 'map.births'],
       ]) {
         await harness.navigateByUrl(`/t/glim${address}`)
         await appears(seen)
@@ -471,6 +491,7 @@ describe('TreeLayout', () => {
           'Datos curiosos',
           'Dónde se corta',
           'Línea del tiempo',
+          'Mapa de orígenes',
         ].map((view) => `${view} · Familia Glimworth`)
       )
       await harness.navigateByUrl('/')
@@ -487,6 +508,7 @@ describe('TreeLayout', () => {
     ['/t/glim/facts', '/t/glim/datos'],
     ['/t/glim/line-ends?grandparent=2', '/t/glim/donde-se-corta?grandparent=2'],
     ['/t/glim/timeline?year=1650', '/t/glim/linea-del-tiempo?year=1650'],
+    ['/t/glim/map?century=11&country=FR', '/t/glim/mapa?century=11&country=FR'],
   ])('test_the_english_address_leads_to_the_same_page: %s', async (english, spanish) => {
     await visit(english)
 
@@ -530,6 +552,7 @@ describe('TreeLayout', () => {
       ['facts', 'facts.card', '/t/glim/datos'],
       ['lineEnds', 'lineEnds.summary', '/t/glim/donde-se-corta'],
       ['timeline', 'timeline.count', '/t/glim/linea-del-tiempo'],
+      ['map', 'map.count', '/t/glim/mapa'],
     ])('test_the_sheet_leads_to_the_views_outside_the_bar: %s', async (view, seen, address) => {
       const { harness, appears, id, find } = await openMore()
       id(`more.${view}`)!.click()

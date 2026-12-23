@@ -28,6 +28,8 @@ export const ICON_NAMES = [
   'monitor',
   'moon',
   'palette',
+  'pause',
+  'play',
   'plus',
   'refresh-cw',
   'route',

@@ -12,14 +12,25 @@ export async function expectNoSeriousViolations(page: Page): Promise<void> {
   expect(serious.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)).toEqual([])
 }
 
-/** Nothing reaches past the right edge, even where the page itself does not scroll. */
-export async function expectNoOverflow(page: Page, message: string): Promise<void> {
+/**
+ * Nothing reaches past the right edge, even where the page itself does not scroll.
+ * `movableIn` selects a drawing that is larger than its frame on purpose, as a map is:
+ * the frame has to fit, and what it cuts off does not count.
+ */
+export async function expectNoOverflow(
+  page: Page,
+  message: string,
+  { movableIn }: { movableIn?: string } = {}
+): Promise<void> {
   await page.evaluate(() => document.fonts.ready)
-  const past = await page.evaluate(() =>
-    [...document.querySelectorAll('body *')]
-      .filter((element) => !element.closest('.sr-only'))
-      .filter((element) => element.getBoundingClientRect().right > innerWidth + 0.5)
-      .map((element) => element.outerHTML.slice(0, 120))
+  const past = await page.evaluate(
+    (frame) =>
+      [...document.querySelectorAll('body *')]
+        .filter((element) => !element.closest('.sr-only'))
+        .filter((element) => !frame || !element.parentElement?.closest(frame))
+        .filter((element) => element.getBoundingClientRect().right > innerWidth + 0.5)
+        .map((element) => element.outerHTML.slice(0, 120)),
+    movableIn
   )
   expect(past, message).toEqual([])
   const overflow = await page.evaluate(

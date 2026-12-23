@@ -46,6 +46,7 @@ export default tseslint.config(
             'rt-disclosure',
             'rt-list-row',
             'rt-person-chip',
+            'rt-ranked-bar',
             'rt-ranked-line',
             'rt-table-person',
           ],

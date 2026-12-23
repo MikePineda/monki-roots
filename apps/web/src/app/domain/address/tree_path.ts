@@ -17,6 +17,9 @@ export const LINE_ENDS_PATH_IN_ENGLISH = 'line-ends'
 /** The lives of the ancestors in time. */
 export const TIMELINE_PATH = 'linea-del-tiempo'
 export const TIMELINE_PATH_IN_ENGLISH = 'timeline'
+/** Where the ancestors were born. */
+export const MAP_PATH = 'mapa'
+export const MAP_PATH_IN_ENGLISH = 'map'
 export const WHO_PATH = 'quien-soy'
 export const WHO_PATH_IN_ENGLISH = 'who-am-i'
 
