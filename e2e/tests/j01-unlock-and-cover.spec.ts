@@ -6,9 +6,7 @@ import {
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
-
-const LANGUAGES = ['es', 'en'] as const
-const THEMES = ['light', 'dark'] as const
+import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 
 /** What the device keeps of the tree: IndexedDB records and localStorage keys. */
 const kept = (page: Page) =>
@@ -39,17 +37,6 @@ const kept = (page: Page) =>
       viewers: Object.keys(localStorage).filter((key) => key.includes('viewer')),
     }
   })
-
-/** Chosen before the app starts, as on a later visit. */
-async function prefer(page: Page, language: string, theme: string) {
-  await page.addInitScript(
-    ([lang, look]) => {
-      localStorage.setItem('monkiroots:language', lang)
-      localStorage.setItem('monkiroots:theme', look)
-    },
-    [language, theme]
-  )
-}
 
 async function openLocked(page: Page) {
   await page.goto(FAMILY.path)
