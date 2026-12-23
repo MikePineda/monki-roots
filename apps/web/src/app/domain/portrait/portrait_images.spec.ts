@@ -30,4 +30,14 @@ describe('portraitImages', () => {
     }
     expect(portraitImages('glim', []).size).toBe(0)
   })
+
+  it('test_an_entry_that_can_have_no_address_is_left_out_and_the_others_stand', () => {
+    const bad = ['', '.', '..', '../unlock', 'a\\b', '\ud800'].map((personId) => ({
+      ...entry('mum'),
+      personId,
+    }))
+    const versions = ['', '../x', '\ud800'].map((version) => ({ ...entry('mum'), version }))
+
+    expect([...portraitImages('glim', [...bad, entry('dad'), ...versions]).keys()]).toEqual(['dad'])
+  })
 })
