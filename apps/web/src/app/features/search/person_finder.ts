@@ -9,11 +9,10 @@ import {
   linkedSignal,
   output,
   signal,
-  untracked,
 } from '@angular/core'
-import { Router } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { LanguageService } from '../../core/i18n/language.service'
+import { EntryText } from '../../core/navigation/entry_text'
 import { TreeStore } from '../../core/tree/tree.store'
 import type { RelatedPerson } from '../../core/tree/tree_view_models'
 import { numberText } from '../../domain/number_text'
@@ -38,7 +37,7 @@ const SIMILAR_SURNAMES = 4
 /**
  * A search field and its results, which change while somebody types. The
  * field stays at the top of the screen, over the results and the keyboard,
- * and the text lives in the address (`?q=`) so going back finds it. The
+ * and going back finds the text again, which no address ever has. The
  * content is what to show while the field is empty.
  */
 @Component({
@@ -124,32 +123,31 @@ const SIMILAR_SURNAMES = 4
 })
 export class PersonFinder {
   protected readonly store = inject(TreeStore)
-  private readonly router = inject(Router)
+  private readonly entry = inject(EntryText)
   private readonly language = inject(LanguageService).language
 
   readonly label = input.required<string>()
-  /** `q`, from the address. */
-  readonly query = input<unknown>()
   /** The results are choices instead of links. */
   readonly chooses = input(false)
   readonly choose = output<string>()
 
-  protected readonly text = signal('')
+  /** What was here when this entry of the history was left. */
+  private readonly restored = readSearchText(this.entry.read())
+  protected readonly text = signal(this.restored)
   private readonly pause = debounced(this.text, PAUSE_MS)
-  /** What the address says, as far as this field knows. */
-  private readonly written = signal('')
 
   /**
-   * The text of the results. What came with the address counts at once, what
-   * is typed after a pause; until then the one before stays.
+   * The text of the results. What is typed counts after a pause; until
+   * then the one before stays.
    */
   protected readonly asked = linkedSignal<{ text: string; isSettled: boolean }, string>({
     source: () => {
       const text = readSearchText(this.text())
       const isPaused = this.pause.hasValue() && this.pause.value() === this.text()
-      return { text, isSettled: text === '' || text === this.written() || isPaused }
+      return { text, isSettled: text === '' || isPaused }
     },
-    computation: ({ text, isSettled }, previous) => (isSettled ? text : (previous?.value ?? '')),
+    computation: ({ text, isSettled }, previous) =>
+      isSettled ? text : (previous?.value ?? this.restored),
   }).asReadonly()
 
   protected readonly results = this.store.search(this.asked, PERSONS_SHOWN + 1)
@@ -180,28 +178,7 @@ export class PersonFinder {
   }, SIMILAR_SURNAMES)
 
   constructor() {
-    effect(() => {
-      const query = readSearchText(this.query())
-      untracked(() => {
-        // An older address on its way back from the router says nothing new.
-        if (query === this.written()) return
-        this.written.set(query)
-        this.text.set(query)
-      })
-    })
-    effect(() => {
-      const asked = this.asked()
-      untracked(() => {
-        if (asked === this.written()) return
-        this.written.set(asked)
-        void this.router.navigate([], {
-          queryParams: { q: asked || null },
-          queryParamsHandling: 'merge',
-          replaceUrl: true,
-          scroll: 'manual',
-        })
-      })
-    })
+    effect(() => this.entry.write(this.asked()))
   }
 
   look(surname: string): void {

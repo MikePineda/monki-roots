@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core'
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core'
 import { Router } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { TreeStore } from '../../core/tree/tree.store'
@@ -32,7 +32,6 @@ const NEAREST_OFFERED = 12
       </rt-stack>
       <app-person-finder
         [label]="'who.label' | transloco"
-        [query]="q()"
         [chooses]="true"
         (choose)="choose($event)"
       >
@@ -52,9 +51,6 @@ const NEAREST_OFFERED = 12
 export default class WhoPage {
   private readonly store = inject(TreeStore)
   private readonly router = inject(Router)
-
-  /** From the address. */
-  readonly q = input<unknown>()
 
   protected readonly nearest = this.store.nearest(NEAREST_OFFERED)
 

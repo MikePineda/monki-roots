@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core'
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { TreeStore } from '../../core/tree/tree.store'
 import { PersonList } from '../../layouts/people/person_list'
@@ -11,7 +11,7 @@ import { SurnameChips } from './surname_chips'
 
 const SURNAMES_OFFERED = 6
 
-/** Anybody in the tree by name: `/t/:slug/buscar?q=`. */
+/** Anybody in the tree by name: `/t/:slug/buscar`. */
 @Component({
   selector: 'app-search',
   imports: [
@@ -27,7 +27,7 @@ const SURNAMES_OFFERED = 6
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 rtText="display">{{ 'search.title' | transloco }}</h1>
-    <app-person-finder #finder [label]="'search.label' | transloco" [query]="q()">
+    <app-person-finder #finder [label]="'search.label' | transloco">
       <rt-stack gap="lg">
         <!-- Seen as somebody else, the notice of the layout already says it. -->
         @if (!store.isSeenAsSomeoneElse()) {
@@ -49,9 +49,6 @@ const SURNAMES_OFFERED = 6
 })
 export default class SearchPage {
   protected readonly store = inject(TreeStore)
-
-  /** From the address. */
-  readonly q = input<unknown>()
 
   protected readonly recent = this.store.recentlySeen()
   protected readonly surnames = this.store.commonSurnames(SURNAMES_OFFERED)

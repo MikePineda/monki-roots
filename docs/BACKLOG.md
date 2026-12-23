@@ -45,4 +45,3 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Search by place, and mark in each result the letters that matched.
 - 2026-12-23 Siblings on the page of a person (`PersonSheet.siblings` has them).
 - 2026-12-23 A header with the name that stays while the page of a person scrolls.
-- 2026-12-23 Keep names out of the history of the browser: `/buscar?q=` stores what was typed.

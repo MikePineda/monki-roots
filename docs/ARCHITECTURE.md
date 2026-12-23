@@ -111,8 +111,9 @@ TreeLayout ── TreeGate ─┬─ TreeAccessClient   summary, unlock, lock
   values are English in both languages, a default is left out, and a choice is
   a position: `?grandparent=2&ranking=documented&line=3`, `?path=2`. A value
   that makes no sense any more falls back to the default.
-- Only two addresses say something about a person: `/persona/:personId` has an
-  id, and `/buscar?q=` what somebody typed.
+- **No address carries a person's name, a place or typed text**, in its path,
+  query or fragment: it would stay in the history of the browser and in the
+  logs of every server on the way. The id in `/persona/:personId` is accepted.
 - The tab says the view and the tree ("Persona · …"), never a person:
   `data.view` of the route, written by `TreeLayout`.
 - A choice replaces the entry of the history: going back leaves the page.
@@ -159,8 +160,9 @@ TreeLayout ── ViewerNotice      "Más", SearchPage ── ViewerChoice
 - About a living person the page shows what the snapshot carries, never a year
   estimated from their family.
 - "No sources" and "the export did not count them" are two sentences.
-- The search field keeps the text; the address follows it after a pause and
-  replaces the entry of the history. Results stay until the next ones arrive.
+- What is typed in a search lives in the state of its history entry
+  (`EntryText`): going back restores it, a reload or a new visit starts empty.
+  Results stay until the next ones arrive.
 - The persons looked at lately are in the memory of `TreeStore` only.
 - `chooseViewer` changes every question at once. While the viewer is not the
   root, `ViewerNotice` says so above every page and offers the way back.
