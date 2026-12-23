@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import { buildTreeGraph, decodeSnapshot, treeStats } from '@monkiroots/shared'
-import type { LivingPolicy, ParentLink } from '@monkiroots/shared'
+import type { LivingPolicy, ParentLink, TreeData } from '@monkiroots/shared'
 import { smallTree, syntheticTree } from '@monkiroots/shared/testing'
 import { buildImport } from '#domain/tree_import/build_import'
 import { buildServedSnapshot } from '#domain/tree_import/build_served_snapshot'
@@ -41,6 +41,24 @@ test.group('Build import', () => {
       () => buildImport(source, { treeName: '', rootPersonId: 'a' }),
       'Two persons of the file share one id'
     )
+  })
+
+  test('test_the_generations_are_counted_after_the_cycles_are_cut_and_on_any_line', ({
+    assert,
+  }) => {
+    // The root is alone: the long line goes up through mothers beside it.
+    const line = (generations: number, last: object) =>
+      smallTree({
+        root: {},
+        ...Object.fromEntries(
+          Array.from({ length: generations }, (_, n) => [`n${n}`, { mother: `n${n + 1}` }])
+        ),
+        [`n${generations}`]: last,
+      })
+    const build = (source: TreeData) => buildImport(source, { treeName: '', rootPersonId: 'root' })
+
+    assert.lengthOf(build(line(1000, { father: 'n0' })).warnings, 1)
+    assert.throws(() => build(line(1001, {})), /more than 1,000 generations/)
   })
 
   test('test_the_built_tree_has_no_cycle_left_to_cut', ({ assert }) => {

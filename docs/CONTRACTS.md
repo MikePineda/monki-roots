@@ -76,6 +76,10 @@ with a year outside -9999 to 9999 (or 0) or more than 1,000,000 sources for one
 person, is refused with `E_INVALID_TREE_PACK`. No export gives such a year: its
 dates have four digits.
 
+**Depth.** An export or a pack in which somebody has more than 1,000 generations
+above them, counted after the cycles are cut, is refused as a whole with
+`E_TREE_TOO_DEEP` by `tree:import` and `tree:pack`, and nothing is stored.
+
 ## Database snapshot (`monki-roots-<time>.sqlite.gz`)
 
 What `node ace db:snapshot` writes: gzip of a whole SQLite database, **not
@@ -99,6 +103,9 @@ address that does not decode, no `Host`, not HTTP), 408 `E_REQUEST_TIMEOUT`, 413
 - Any other GET outside `/api` that matches no file returns the web app shell.
 - Every response carries `X-Robots-Tag: noindex, nofollow`, those refusals
   included. A reverse proxy must add it to the errors it answers itself.
+- So does every response carry `Content-Security-Policy`, `X-Content-Type-Options:
+nosniff`, `Referrer-Policy: no-referrer` and `Cross-Origin-Opener-Policy:
+same-origin` (`app/domain/protective_headers.ts`). No domain is in the policy.
 
 ## Genealogy domain (`@monkiroots/shared`)
 
