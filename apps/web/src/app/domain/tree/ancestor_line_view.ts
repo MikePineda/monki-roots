@@ -1,10 +1,10 @@
 import { personIndex, type AncestorLine } from '@monkiroots/shared'
 import type { AnnotatedTree } from './annotated_tree'
-import { personBrief, type PersonBrief } from './person_brief'
+import { linePersonView, type LinePersonView } from './line_person_view'
 
 export interface AncestorLineView {
   /** From the viewer up to the last known person. */
-  persons: PersonBrief[]
+  persons: LinePersonView[]
   /** Generations above the viewer. */
   generations: number
   /** Best known year of the last person, never an estimate. */
@@ -14,7 +14,9 @@ export interface AncestorLineView {
 }
 
 export function ancestorLineView(tree: AnnotatedTree, line: AncestorLine): AncestorLineView {
-  const persons = line.personIds.map((id) => personBrief(tree, personIndex(tree.graph, id)))
+  const persons = line.personIds.map((id, generation) =>
+    linePersonView(tree, personIndex(tree.graph, id), generation)
+  )
   const legend = persons.findIndex(({ reliability }) => reliability === 'legendary')
   return {
     persons,

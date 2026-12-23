@@ -104,6 +104,7 @@ export class TreeQueryEngine {
     const views = (list: AncestorLine[]) => list.map((line) => ancestorLineView(this.#tree, line))
     const { fathersFather, fathersMother, mothersFather, mothersMother } = lines.byGrandparent
     return {
+      legendCutoffYear: this.#tree.legendCutoffYear,
       overall: views(lines.overall),
       byGrandparent: {
         fathersFather: views(fathersFather),
