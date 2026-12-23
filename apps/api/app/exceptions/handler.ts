@@ -9,9 +9,18 @@ import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 export default class HttpExceptionHandler extends ExceptionHandler {
   protected override debug = !app.inProduction
 
+  /** Everyday answers of the tree routes; nothing to look at in the log. */
+  protected override ignoreCodes = ['E_TREE_NOT_FOUND']
+
   override async handle(error: unknown, ctx: HttpContext): Promise<unknown> {
     const httpError = this.toHttpError(error) as { status: number; code?: string; message: string }
 
+    // The parser's own message quotes the body, which may hold a passphrase.
+    if (error instanceof SyntaxError && 'body' in error) {
+      return ctx.response
+        .status(400)
+        .send({ code: 'E_INVALID_JSON', message: 'The body is not valid JSON' })
+    }
     if (httpError.status >= 400 && httpError.status < 500) {
       return ctx.response
         .status(httpError.status)

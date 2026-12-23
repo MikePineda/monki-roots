@@ -22,3 +22,7 @@ server.use([
 ])
 
 router.use([() => import('@adonisjs/core/bodyparser_middleware')])
+
+export const middleware = router.named({
+  sameSiteJson: () => import('#middleware/same_site_json_middleware'),
+})
