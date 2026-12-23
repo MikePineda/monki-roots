@@ -20,6 +20,14 @@ async function openThread(page: Page, query = '') {
   await expect(page.getByTestId('thread.event').first()).toBeAttached()
 }
 
+/** Scrolls until the person of that generation is the first one below the header. */
+async function toTop(page: Page, generation: number) {
+  await persons(page)
+    .nth(generation)
+    .getByRole('link')
+    .evaluate((link) => scrollBy(0, link.getBoundingClientRect().top - 80))
+}
+
 test.describe('J02 the longest thread', () => {
   test('test_a_relative_follows_the_longest_thread_to_the_oldest_ancestor', async ({ page }) => {
     await page.goto(FAMILY.path)
@@ -80,6 +88,57 @@ test.describe('J02 the longest thread', () => {
       await expect(page).toHaveURL(/\/hilo\?grandparent=1&line=2$/)
     })
 
+    test('test_back_from_a_person_returns_to_the_same_place_of_the_same_line', async ({ page }) => {
+      await openThread(page, '?grandparent=1&line=2')
+      const heading = await page.getByTestId('thread.heading').textContent()
+      const row = persons(page).nth(24)
+      await toTop(page, 24)
+      const scrolled = () => page.evaluate(() => Math.round(scrollY))
+      const before = await scrolled()
+      expect(before).toBeGreaterThan(1000)
+      await row.getByRole('link').click()
+      await expect(page.getByTestId('person.header')).toBeVisible()
+      await expect.poll(scrolled).toBe(0)
+
+      await page.goBack()
+      await expect(page.getByTestId('thread.heading')).toHaveText(heading!)
+      await expect(page).toHaveURL(/\/hilo\?grandparent=1&line=2$/)
+      await expect.poll(async () => Math.abs((await scrolled()) - before)).toBeLessThanOrEqual(2)
+      await expect(row).toBeInViewport()
+    })
+
+    test('test_the_header_names_the_generation_and_takes_the_reader_back_to_the_start', async ({
+      page,
+    }) => {
+      await openThread(page)
+      const head = page.getByTestId('thread.position')
+      await expect(page.getByTestId('thread.toYou')).toHaveCount(0)
+      await page.getByTestId('thread.heading').evaluate((heading) => heading.scrollIntoView())
+      await expect(page.getByTestId('thread.toYou')).toHaveCount(0)
+
+      for (const generation of [13, 40]) {
+        await toTop(page, generation)
+        await expect(head).toContainText(`Generación ${generation} de 76`)
+        // The row it names is whole below it.
+        const [bar, row] = await Promise.all([
+          head.locator('> div').boundingBox(),
+          persons(page).nth(generation).getByRole('link').boundingBox(),
+        ])
+        expect(bar!.y).toBe(0)
+        expect(row!.y).toBeGreaterThanOrEqual(bar!.y + bar!.height)
+      }
+      await persons(page).last().scrollIntoViewIfNeeded()
+      // Tabbing back, the focused row is never under the header.
+      await persons(page).nth(41).getByRole('link').focus()
+      await page.keyboard.press('Shift+Tab')
+      await expect(persons(page).nth(40).getByRole('link')).toBeFocused()
+
+      await page.getByTestId('thread.toYou').click()
+      await expect(persons(page).first()).toBeInViewport({ ratio: 1 })
+      await expect(persons(page).first().getByRole('link')).toBeFocused()
+      await expect(page.getByTestId('thread.toYou')).toHaveCount(0)
+    })
+
     for (const language of LANGUAGES) {
       for (const theme of THEMES) {
         test(`test_the_thread_fits_and_is_accessible_${language}_${theme}`, async ({ page }) => {
@@ -88,6 +147,12 @@ test.describe('J02 the longest thread', () => {
           await openThread(page)
           await expect(page.locator('html')).toHaveAttribute('lang', language)
           await expectNoOverflow(page, 'thread')
+          await expectLargeTargets(page)
+          await expectNoSeriousViolations(page)
+
+          await toTop(page, 30)
+          await expect(page.getByTestId('thread.toYou')).toBeVisible()
+          await expectNoOverflow(page, 'thread with its header')
           await expectLargeTargets(page)
           await expectNoSeriousViolations(page)
         })
@@ -100,6 +165,9 @@ test.describe('J02 the longest thread', () => {
       await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
 
       await expectNoOverflow(page, 'thread')
+      await toTop(page, 30)
+      await expect(page.getByTestId('thread.toYou')).toBeVisible()
+      await expectNoOverflow(page, 'thread with its header')
     })
   })
 })
