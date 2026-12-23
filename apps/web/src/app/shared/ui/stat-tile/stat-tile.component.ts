@@ -1,4 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core'
+import { isPlainNumber } from '../text/plain-number'
+import type { BranchSlot } from '../branch/branch'
+import { RtBranchMarkerComponent } from '../branch/branch-marker.component'
 
 /** `hero` is the single largest number of a screen. */
 export type StatTileSize = 'hero' | 'normal'
@@ -9,10 +12,14 @@ export type StatTileSize = 'hero' | 'normal'
  */
 @Component({
   selector: 'div[rt-stat-tile]',
+  imports: [RtBranchMarkerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class]': 'classes()' },
   template: `
     <dt [class]="hero() ? 'type-body-strong text-ink-1' : 'type-caption text-ink-2'">
+      @if (branch(); as slot) {
+        <rt-branch-marker [slot]="slot" />
+      }
       {{ label() }}
     </dt>
     <dd
@@ -24,20 +31,27 @@ export type StatTileSize = 'hero' | 'normal'
     >
       {{ value() }}
     </dd>
+    @if (detail()) {
+      <!-- Last for the eye as well, although the tile is reversed. -->
+      <dd class="type-caption order-first wrap-anywhere text-ink-2">{{ detail() }}</dd>
+    }
   `,
 })
 export class RtStatTileComponent {
   readonly value = input.required<string>()
   readonly label = input.required<string>()
   readonly size = input<StatTileSize>('normal')
+  /** The grandparent the number belongs to; the label names them. */
+  readonly branch = input<BranchSlot>()
+  /** A second line under the label of a `normal` tile. */
+  readonly detail = input<string>()
 
-  /** Figures of one width also space out the points of "50 a. C.", so only numbers get them. */
-  protected readonly isPlainNumber = computed(() => /^[\d.,\s]+$/.test(this.value()))
+  protected readonly isPlainNumber = computed(() => isPlainNumber(this.value()))
   protected readonly hero = computed(() => this.size() === 'hero')
   // Reversed: the label comes first for a screen reader, the number for the eye.
   protected readonly classes = computed(() =>
     this.hero()
       ? 'flex w-full flex-row-reverse flex-wrap-reverse items-baseline justify-end gap-x-3 border-b border-hairline pb-2'
-      : 'flex flex-col-reverse'
+      : 'flex flex-col-reverse justify-end'
   )
 }

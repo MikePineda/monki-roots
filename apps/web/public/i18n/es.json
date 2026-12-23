@@ -89,7 +89,8 @@
     "closeDetail": "Se borra de este dispositivo. Para volver necesitas la frase.",
     "closing": "Cerrando el árbol…",
     "closeOffline": "No hay conexión, así que el árbol sigue abierto. Conéctate y vuelve a intentar.",
-    "closeFailed": "No pudimos cerrar el árbol. Sigue abierto; vuelve a intentar."
+    "closeFailed": "No pudimos cerrar el árbol. Sigue abierto; vuelve a intentar.",
+    "views": "Más vistas"
   },
   "cover": {
     "title": "Tu árbol en números",
@@ -424,6 +425,235 @@
     "emptyText": "Aquí se acaba lo que sabemos. Si tienes una pista, cuéntasela a quien cuida el árbol.",
     "unknownText": "Puede que el enlace esté incompleto o que alguien la haya quitado."
   },
+  "number": {
+    "moreThan": {
+      "e6": {
+        "one": "más de un millón",
+        "other": "más de {{count}} millones"
+      },
+      "e9": {
+        "one": "más de mil millones",
+        "other": "más de {{count}} mil millones"
+      },
+      "e12": {
+        "one": "más de un billón",
+        "other": "más de {{count}} billones"
+      },
+      "e15": {
+        "one": "más de mil billones",
+        "other": "más de {{count}} mil billones"
+      },
+      "e18": {
+        "one": "más de un trillón",
+        "other": "más de {{count}} trillones"
+      },
+      "e21": {
+        "one": "más de mil trillones",
+        "other": "más de {{count}} mil trillones"
+      },
+      "e24": {
+        "one": "más de un cuatrillón",
+        "other": "más de {{count}} cuatrillones"
+      },
+      "e27": {
+        "one": "más de mil cuatrillones"
+      }
+    }
+  },
+  "facts": {
+    "title": "Datos curiosos",
+    "detail": "Lo más llamativo de tu familia",
+    "intro": "Todo sale de lo que está anotado en el árbol, visto desde ti.",
+    "loading": "Buscando datos de tu familia…",
+    "emptyTitle": "El árbol todavía no tiene datos que contar",
+    "emptyText": "Los datos salen de tus antepasados: sus nombres, sus fechas y sus lugares. Cuando alguien los agregue, aparecerán aquí.",
+    "all": "Ver todos los datos",
+    "about": "alrededor de {{year}}",
+    "see": {
+      "person": "Ver la página de {{name}}",
+      "thread": "Seguir el hilo por ese lado",
+      "longestThread": "Seguir el hilo más largo",
+      "fan": "Ver a tus antepasados en el abanico",
+      "countries": "Ver los países en el abanico",
+      "centuries": "Ver los siglos en el abanico",
+      "name": "Buscar a quienes se llaman {{text}}",
+      "surname": "Buscar el apellido {{text}}",
+      "lineEnds": "Ver dónde se corta cada línea"
+    },
+    "oldestAncestor": {
+      "title": "El año más antiguo",
+      "text": "Según las fechas del árbol, el año más antiguo entre tus antepasados es {{year}}, el de {{name}}."
+    },
+    "longestLived": {
+      "title": "La vida más larga",
+      "one": "Según las fechas del árbol, ninguno de tus antepasados vivió más que {{name}}: alrededor de {{count}} año.",
+      "other": "Según las fechas del árbol, ninguno de tus antepasados vivió más que {{name}}: alrededor de {{count}} años."
+    },
+    "repeatedName": {
+      "title": "El nombre que más se repite"
+    },
+    "severalPaths": {
+      "title": "Antepasados repetidos",
+      "one": "Llegas a {{count}} antepasado por más de un camino: {{name}}, por {{paths}} de caminos distintos.",
+      "other": "Llegas a {{count}} antepasados por más de un camino. A {{name}} llegas por {{paths}} de caminos distintos."
+    },
+    "deepestLine": {
+      "title": "El lado que llega más lejos"
+    },
+    "youngestParent": {
+      "title": "Con hijos a la edad más joven",
+      "text": "Según las fechas del árbol, ninguno de tus antepasados tuvo un hijo a menor edad que {{name}}: tenía alrededor de {{age}} años cuando nació {{child}}, en {{year}}."
+    },
+    "oldestParent": {
+      "title": "Con hijos a la edad más avanzada",
+      "text": "Según las fechas del árbol, ninguno de tus antepasados tuvo un hijo a mayor edad que {{name}}: tenía alrededor de {{age}} años cuando nació {{child}}, en {{year}}."
+    },
+    "largestFamily": {
+      "title": "La familia más grande",
+      "both": "El árbol tiene anotados {{children}} hijos de {{father}} y {{mother}}, sin contar a los que viven. Ninguna otra familia de tus antepasados tiene más.",
+      "one": "El árbol tiene anotados {{children}} hijos de {{name}}, sin contar a los que viven. Ninguna otra familia de tus antepasados tiene más."
+    },
+    "handedDown": {
+      "title": "Un nombre que se heredó",
+      "text": "{{generations}} generaciones seguidas llevaron el nombre {{name}}: desde {{first}} hasta {{last}}."
+    },
+    "sameDay": {
+      "title": "El mismo día que tú",
+      "one": "{{name}} nació un {{day}}, como tú, en {{year}}.",
+      "other": "{{count}} de tus antepasados nacieron un {{day}}, como tú. El nacimiento más antiguo es el de {{name}}, en {{year}}."
+    },
+    "changedCountry": {
+      "title": "De un país a otro",
+      "one": "Sabemos de {{count}} antepasado que nació en un país y murió en otro, según las fronteras de hoy: de {{from}} a {{to}}.",
+      "other": "Sabemos de {{count}} antepasados que nacieron en un país y murieron en otro, según las fronteras de hoy. Ningún cambio se repite más que de {{from}} a {{to}}: {{times}}."
+    },
+    "busiestCentury": {
+      "title": "El siglo con más antepasados",
+      "text": "{{count}} de tus {{dated}} antepasados con año de nacimiento nacieron en el siglo {{century}}. Ningún otro siglo tiene más."
+    },
+    "parentAge": {
+      "title": "A qué edad tenían hijos",
+      "single": "En el siglo {{century}}, tus antepasados tenían en promedio alrededor de {{age}} años cuando nacían sus hijos.",
+      "several": "En el siglo {{first}}, tus antepasados tenían en promedio alrededor de {{firstAge}} años cuando nacían sus hijos. En el {{last}}, alrededor de {{lastAge}}.",
+      "table": "Edad promedio al nacer sus hijos, por siglo",
+      "century": "Siglo",
+      "age": "Edad promedio",
+      "births": "Casos contados"
+    },
+    "knownGenerations": {
+      "title": "Hasta dónde los conocemos a todos",
+      "figure": "Generación {{generation}}",
+      "both": "Conocemos a todos tus antepasados hasta la generación {{complete}}, contando a tus papás como la 1. En la {{sparse}} solo conocemos a {{known}} de los {{expected}} que caben.",
+      "complete": "Conocemos a todos tus antepasados hasta la generación {{complete}}, contando a tus papás como la 1.",
+      "sparse": "En la generación {{sparse}}, contando a tus papás como la 1, solo conocemos a {{known}} de los {{expected}} que caben."
+    },
+    "titled": {
+      "title": "Títulos de nobleza",
+      "one": "{{count}} de tus antepasados tiene anotado un título de nobleza.",
+      "other": "{{count}} de tus antepasados tienen anotado un título de nobleza.",
+      "shared": "{{count}} de tus antepasados tienen anotado un título de nobleza. Ninguno se repite más que “{{title}}”: lo tienen {{times}}."
+    },
+    "occupation": {
+      "title": "El oficio más común",
+      "text": "{{count}} de tus antepasados tienen anotado el mismo oficio: “{{occupation}}”. Ningún otro se repite más."
+    },
+    "countries": {
+      "title": "Los países de tu familia",
+      "one": "Todos los antepasados de los que sabemos con seguridad dónde nacieron son de {{count}} país de hoy: {{country}}.",
+      "other": "Sabemos que tus antepasados nacieron en {{count}} países de hoy. Ninguno se repite más que {{country}}.",
+      "table": "Los países con más antepasados",
+      "country": "País",
+      "ancestors": "Antepasados"
+    },
+    "farthest": {
+      "title": "El nacimiento más lejano",
+      "figure": "{{distance}} km",
+      "text": "Entre el lugar donde naciste y el de {{name}} hay alrededor de {{distance}} kilómetros en línea recta. De nadie más sabemos que naciera más lejos."
+    },
+    "surname": {
+      "title": "El apellido más común",
+      "text": "{{count}} de tus antepasados llevan el apellido {{surname}}. Ningún otro se repite más."
+    }
+  },
+  "lineEnds": {
+    "title": "Dónde se corta",
+    "detail": "Hasta dónde llega cada línea",
+    "loading": "Siguiendo cada línea hasta su final…",
+    "summary": {
+      "one": "Tu árbol se corta en {{count}} persona: nadie ha anotado todavía quiénes fueron sus papás.",
+      "other": "Tu árbol se corta en {{count}} personas: nadie ha anotado todavía quiénes fueron sus papás."
+    },
+    "start": {
+      "one": "Si quieres investigar, empieza por el lado de {{name}}: el corte más cercano está en la generación {{generation}} y es {{count}} persona por buscar. Cuanto más cerca y menos personas, más fácil es avanzar.",
+      "other": "Si quieres investigar, empieza por el lado de {{name}}: el corte más cercano está en la generación {{generation}} y son {{count}} personas por buscar. Cuanto más cerca y menos personas, más fácil es avanzar."
+    },
+    "tile": {
+      "ends": {
+        "one": "línea que se corta, en la generación {{generation}}",
+        "other": "líneas que se cortan; la más cercana, en la generación {{generation}}"
+      },
+      "none": "no se corta ninguna línea",
+      "unknown": "sin datos",
+      "unknownDetail": "todavía no sabemos quién fue"
+    },
+    "note": "Una línea se corta donde nadie ha anotado a los papás todavía, no donde termina la familia.",
+    "generations": {
+      "title": "Lo que conocemos por generación",
+      "complete": "Los conocemos a todos hasta la generación {{generation}}",
+      "incomplete": "Conocemos a {{known}} de tus {{expected}} papás",
+      "knownOf": "{{known}} de {{expected}} {{name}}",
+      "measure": "Antepasados conocidos de los que caben en cada generación. Quien llega por dos caminos cuenta dos veces.",
+      "generation": "Generación",
+      "known": "Conocidos",
+      "expected": "Caben",
+      "name": {
+        "1": "papás",
+        "2": "abuelos",
+        "3": "bisabuelos",
+        "4": "tatarabuelos",
+        "5": "choznos",
+        "6": "quintos abuelos",
+        "7": "sextos abuelos",
+        "8": "séptimos abuelos",
+        "9": "octavos abuelos",
+        "10": "novenos abuelos",
+        "11": "décimos abuelos",
+        "12": "undécimos abuelos"
+      }
+    },
+    "filter": "Ver solo un lado de la familia",
+    "failed": "No pudimos traer estas personas.",
+    "all": "Todos los lados",
+    "ends": {
+      "title": "Las personas donde se corta",
+      "one": "{{count}} persona sin papás anotados.",
+      "other": "{{count}} personas sin papás anotados, de la más cercana a la más lejana."
+    },
+    "halfOpen": {
+      "title": "Solo conocemos a uno de sus papás",
+      "one": "{{count}} persona. La línea sigue solo por el lado que conocemos.",
+      "other": "{{count}} personas, de la más cercana a la más lejana. La línea sigue solo por el lado que conocemos."
+    },
+    "through": "Por {{name}}: {{text}}",
+    "nobody": "Nadie por este lado.",
+    "shown": "Ves {{shown}} de {{total}}.",
+    "more": "Ver más",
+    "part": "Personas {{from}} a {{to}}",
+    "missing": {
+      "father": "No conocemos a su papá",
+      "mother": "No conocemos a su mamá"
+    },
+    "noCountry": "sin país",
+    "alive": "vive",
+    "trust": {
+      "documented": "con documentos",
+      "unsourced": "sin documentos",
+      "uncounted": "documentos: no se sabe",
+      "legendary": "leyenda"
+    },
+    "emptyTitle": "Tu árbol se corta en ti",
+    "emptyText": "Nadie ha anotado todavía quiénes son tus papás. Si lo sabes, cuéntaselo a quien cuida el árbol para que los agregue."
+  },
   "kit": {
     "title": "Componentes",
     "type": "Tipografía",
@@ -516,6 +746,9 @@
     "thread": "El hilo",
     "eventText": "Colón llega a América",
     "personPage": "Página de una persona",
-    "fan": "Abanico"
+    "fan": "Abanico",
+    "facts": "Dato curioso",
+    "shares": "Partes de un total",
+    "rowsGoOn": "Lista que continúa"
   }
 }

@@ -1,0 +1,35 @@
+import { TestBed } from '@angular/core/testing'
+import { RtFactCardComponent } from './fact-card.component'
+
+describe('RtFactCardComponent', () => {
+  async function render(inputs: Record<string, unknown>) {
+    const fixture = TestBed.createComponent(RtFactCardComponent)
+    for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value)
+    await fixture.whenStable()
+    return fixture.nativeElement as HTMLElement
+  }
+  const fact = { heading: 'El apellido más común', sentence: '12 llevan el apellido Tarnablix.' }
+
+  it('test_the_number_is_for_the_eye_and_the_sentence_for_everybody', async () => {
+    const host = await render({ ...fact, figure: '12', level: 3 })
+
+    expect(host.querySelector('[role="heading"]')?.getAttribute('aria-level')).toBe('3')
+    expect(host.querySelector('[data-figure]')?.textContent?.trim()).toBe('12')
+    expect(host.querySelector('[data-figure]')?.getAttribute('aria-hidden')).toBe('true')
+    expect(host.textContent).toContain(fact.sentence)
+  })
+
+  it('test_only_a_plain_number_has_figures_of_one_width', async () => {
+    const isTabular = async (figure: string) =>
+      (await render({ ...fact, figure }))
+        .querySelector('[data-figure]')!
+        .classList.contains('tabular-nums')
+
+    expect(await isTabular('1,284')).toBe(true)
+    expect(await isTabular('50 a. C.')).toBe(false)
+  })
+
+  it('test_a_fact_without_one_number_has_no_empty_figure', async () => {
+    expect((await render({ ...fact, figure: null })).querySelector('[data-figure]')).toBeNull()
+  })
+})

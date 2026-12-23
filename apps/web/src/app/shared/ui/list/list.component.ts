@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core'
+import { ChangeDetectionStrategy, Component, input } from '@angular/core'
 
 /**
  * A list with a hairline between its items: `<ul rt-list><li>…</li></ul>`.
@@ -7,7 +7,13 @@ import { ChangeDetectionStrategy, Component } from '@angular/core'
 @Component({
   selector: 'ul[rt-list], ol[rt-list]',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'divide-y divide-hairline', role: 'list' },
+  host: {
+    '[class]': "'divide-y divide-hairline' + (continues() ? ' border-t border-hairline' : '')",
+    'role': 'list',
+  },
   template: `<ng-content />`,
 })
-export class RtListComponent {}
+export class RtListComponent {
+  /** The next part of the list above it: the hairline between items goes on. */
+  readonly continues = input(false)
+}
