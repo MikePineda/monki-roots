@@ -14,6 +14,12 @@ reproduce and the affected version (`GET /api/health` reports `version` and
 - No personal data in the repository: fixtures are synthetic, and CI scans
   files and commits.
 - Every response asks search engines not to index it.
+- Every response carries a `Content-Security-Policy` whose only origin is
+  `'self'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and
+  `Cross-Origin-Opener-Policy: same-origin`. No page may be put in a frame. A
+  reverse proxy must keep them.
+- What comes from a tree or from the keyboard is data: it never becomes a
+  template, a pattern or markup.
 - `GET /api/health` is public and exposes a status, a version and a commit,
   never paths or error details.
 - The container runs as `node` and cannot change its own code. It writes to
@@ -32,6 +38,9 @@ reproduce and the affected version (`GET /api/health` reports `version` and
   they keep their name, gender and links; dates, places, marriages and whether
   they were adopted are left out. The owner can hide the names too, or show
   everything.
+- No page dates a living person from their family: years come from one module,
+  which has none for them.
+- Closing a tree erases it from the device and closes it in every open tab.
 - Without the passphrase, whoever knows a tree's address sees its name, and
   nothing that is in it.
 - Nothing is administered over HTTP. Trees are created, imported and changed with
@@ -45,4 +54,29 @@ owner only, but not encrypted: protect the server, the volume and the backups.
 - A passphrase that leaves the family opens the tree until the owner changes it.
 - A device keeps a copy of the tree to work offline. Changing the passphrase does
   not reach a device that stays offline.
-- There is no Content-Security-Policy yet ([docs/BACKLOG.md](docs/BACKLOG.md)).
+- Closing a tree does not revoke its cookie on the server: a copy of the cookie
+  taken before works until the passphrase changes.
+- A page can rewrite only the history entry it is on. After a tree is closed, a
+  text typed on an earlier entry is never shown again, but the browser holds it
+  until somebody goes back to that entry or the tab is closed.
+- The policy allows inline styles, which Angular needs.
+
+## Reviews
+
+### 2026-12-23, ref `68a7bf9`
+
+An independent review of the code and of the production build. Scope: the views of
+the web app, its worker, the store on the device, how the server sends files, and CI.
+
+| Severity | Found                                                                         | Now                                                                     |
+| -------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| high     | Text of a tree or of a search was read as a template and could freeze the app | Blanks are filled in one pass                                           |
+| medium   | "El hilo" showed an estimated year for a living person                        | One module gives years, none for the living; a spec fails for any other |
+| medium   | A tree closed in one tab stayed open in the others and could be saved again   | Every tab forgets it; nothing is saved after a lock                     |
+| low      | No protective headers                                                         | On every answer, checked for each kind of answer and on every page      |
+| low      | A made-up tree of extreme depth could exhaust the memory of a phone           | Refused at import above 1,000 generations                               |
+| minor    | Some fields of a question to the worker were not checked                      | Type, length and range of every field                                   |
+| minor    | Two writes of the saved tree could overwrite each other                       | One at a time per tree                                                  |
+
+Not checked: real phones, WebKit, the headers that the deployed proxy sends, and an
+audit of the dependencies for known vulnerabilities.
