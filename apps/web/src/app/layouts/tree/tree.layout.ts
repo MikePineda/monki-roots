@@ -226,6 +226,13 @@ export default class TreeLayout {
         void this.gate.open(slug)
       })
     })
+    // An open card speaks of the tree and the viewer it was made from, and of none after them.
+    effect(() => {
+      this.store.version()
+      this.store.viewer()
+      this.gate.screen()
+      untracked(() => this.sharing.close())
+    })
   }
 
   protected retry(): void {

@@ -5,6 +5,8 @@ import { RouterTestingHarness } from '@angular/router/testing'
 import type { TreeData } from '@monkiroots/shared'
 import { FakeTreeServer, PASSPHRASE } from '../../../testing/fake-tree-server'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
+import { FakeBrowserTabs } from '../../../testing/fake-tree-lock-channel'
+import { installFakeCanvas, removeFakeCanvas } from '../../../testing/fake-canvas'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { installFakeDialog } from '../../../testing/fake-dialog'
 import { i18nTesting } from '../../../testing/i18n-testing'
@@ -15,6 +17,8 @@ import { PAGE_RELOAD } from '../../core/app_update/page_reload'
 import { CLOCK } from '../../core/clock'
 import { OPENED_TREES_KEY } from '../../core/opened_trees/opened_trees'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
+import { CardSharing } from '../../core/sharing/card_sharing'
+import { TREE_LOCK_CHANNEL } from '../../core/tree/tree_lock_channel'
 import { TreeStore } from '../../core/tree/tree.store'
 import { foldName } from '../../domain/tree/folded_name'
 
@@ -32,6 +36,7 @@ describe('TreeLayout', () => {
   let server: FakeTreeServer
   let cache: MemorySnapshotCache
   let now: number
+  let tabs: FakeBrowserTabs
 
   async function visit(url = '/t/glim', reload: () => void = vi.fn()) {
     TestBed.resetTestingModule()
@@ -41,6 +46,7 @@ describe('TreeLayout', () => {
         provideRouter(appRoutes(false), withComponentInputBinding()),
         { provide: SNAPSHOT_CACHE, useValue: cache },
         { provide: PAGE_RELOAD, useValue: reload },
+        { provide: TREE_LOCK_CHANNEL, useValue: tabs.newTab() },
         { provide: CLOCK, useValue: () => new Date(now) },
       ],
     })
@@ -69,6 +75,7 @@ describe('TreeLayout', () => {
     installFakeDialog()
     server = new FakeTreeServer()
     cache = new MemorySnapshotCache()
+    tabs = new FakeBrowserTabs()
     now = Date.UTC(2026, 11, 23)
     vi.stubGlobal('Worker', FakeTreeWorker)
     vi.spyOn(globalThis, 'fetch').mockImplementation(server.fetch)
@@ -233,6 +240,57 @@ describe('TreeLayout', () => {
     expect(id('unlock.name')).toBeNull()
     expect(host.firstElementChild).toBe(before)
     expect(TestBed.inject(Router).url).toBe('/t/glim')
+  })
+
+  describe('with a card open', () => {
+    beforeEach(() => void installFakeCanvas())
+    afterEach(() => removeFakeCanvas())
+
+    async function openCard() {
+      server.unlocked = true
+      const page = await visit()
+      await page.appears('share.open')
+      page.id('share.open')!.click()
+      await page.harness.fixture.whenStable()
+      const sheetIsOpen = () => page.find('[data-testid="share"] dialog')?.hasAttribute('open')
+      const card = TestBed.inject(CardSharing).card
+      expect(sheetIsOpen()).toBe(true)
+      expect(card()).not.toBeNull()
+      return { ...page, card, sheetIsOpen, store: TestBed.inject(TreeStore) }
+    }
+
+    it('test_an_open_card_does_not_outlive_the_data_it_was_made_from', async () => {
+      const { harness, card, sheetIsOpen, store } = await openCard()
+      // Asked again without a change, nothing closes.
+      await store.open('glim')
+      await harness.fixture.whenStable()
+      expect(sheetIsOpen()).toBe(true)
+
+      server.snapshotVersion = 2
+      server.snapshot = fictionalSnapshot(bornSomewhere(), '2026-02-02T00:00:00Z')
+      await store.open('glim')
+      await harness.fixture.whenStable()
+      expect(card()).toBeNull()
+      expect(sheetIsOpen()).toBe(false)
+    })
+
+    it('test_an_open_card_does_not_outlive_its_viewer', async () => {
+      const { harness, card, sheetIsOpen, store } = await openCard()
+      expect(store.chooseViewer('dad')).toBe(true)
+      await harness.fixture.whenStable()
+
+      expect(card()).toBeNull()
+      expect(sheetIsOpen()).toBe(false)
+    })
+
+    it('test_a_tree_closed_in_another_tab_takes_the_open_card_with_it', async () => {
+      const { appears, card, find } = await openCard()
+      tabs.newTab().announce('glim')
+      await appears('unlock.name')
+
+      expect(card()).toBeNull()
+      expect(find('dialog')).toBeNull()
+    })
   })
 
   it('test_an_unknown_tree_says_it_was_not_found', async () => {
