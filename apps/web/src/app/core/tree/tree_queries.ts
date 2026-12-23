@@ -4,7 +4,9 @@ import type {
   AncestorFan,
   AncestorLineView,
   BirthsPage,
-  CardCast,
+  CardFacts,
+  CardLine,
+  CardNumbers,
   Completeness,
   GrandparentReach,
   LifeLine,
@@ -77,8 +79,15 @@ export interface TreeQuestions {
     asks: { countryCode: string; century: number | null; page: number }
     answer: BirthsPage
   }
-  /** What a card that leaves the app may call these persons, and the tree. */
-  cardCast: { asks: { personIds: readonly string[] }; answer: CardCast }
+  /**
+   * What a card that leaves the app may say, as if the living were absent: a card is
+   * made from these answers only, never from the ones a page shows.
+   */
+  cardFacts: { asks: object; answer: CardFacts }
+  /** `null` without a longest line through that grandparent that a card may tell. */
+  cardLine: { asks: { branch: GrandparentBranch; ranking: LineRanking }; answer: CardLine | null }
+  cardNumbers: { asks: object; answer: CardNumbers }
+  cardOrigins: { asks: object; answer: OriginsSummary }
 }
 
 export type TreeQueryKind = keyof TreeQuestions
@@ -106,7 +115,10 @@ const KINDS = {
   lifeLine: true,
   origins: true,
   bornInCountry: true,
-  cardCast: true,
+  cardFacts: true,
+  cardLine: true,
+  cardNumbers: true,
+  cardOrigins: true,
 } satisfies Record<TreeQueryKind, true>
 
 const KNOWN_KINDS: ReadonlySet<unknown> = new Set(Object.keys(KINDS))

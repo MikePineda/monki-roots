@@ -907,7 +907,7 @@
     "voice": "The card speaks for you."
   },
   "card": {
-    "origin": "From the family tree",
+    "origin": "From my family tree",
     "title": "My tree in numbers",
     "relation": {
       "self": "me",

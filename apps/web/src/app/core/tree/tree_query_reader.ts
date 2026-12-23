@@ -27,6 +27,7 @@ const isYear = butNotZero(wholeNumber(-LAST_CALENDAR_YEAR, LAST_CALENDAR_YEAR))
 const isCentury = butNotZero(wholeNumber(-100, 100))
 const isCountryCode: Check = (value) => typeof value === 'string' && /^[A-Z]{2}$/.test(value)
 const isGrandparent = oneOf(GRANDPARENTS)
+const isRanking = oneOf(['total', 'documented'])
 
 /** One check for every field of every question: a new one does not compile without its own. */
 const FIELDS: { [K in TreeQueryKind]: Record<keyof TreeQueryInput<K>, Check> } = {
@@ -34,7 +35,7 @@ const FIELDS: { [K in TreeQueryKind]: Record<keyof TreeQueryInput<K>, Check> } =
   facts: {},
   feedFacts: {},
   grandparentReach: {},
-  longestLines: { ranking: oneOf(['total', 'documented']), limit: isLimit },
+  longestLines: { ranking: isRanking, limit: isLimit },
   person: { personId: isId },
   search: { text: isText, limit: isLimit },
   nearest: { limit: isLimit },
@@ -51,6 +52,10 @@ const FIELDS: { [K in TreeQueryKind]: Record<keyof TreeQueryInput<K>, Check> } =
   lifeLine: { untilYear: isYear, branch: isGrandparent },
   origins: {},
   bornInCountry: { countryCode: isCountryCode, century: orNull(isCentury), page: isPage },
+  cardFacts: {},
+  cardLine: { branch: isGrandparent, ranking: isRanking },
+  cardNumbers: {},
+  cardOrigins: {},
 }
 
 /** Checks the type, the length and the range of every field. Throws a `TreeEngineError`. */

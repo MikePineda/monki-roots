@@ -27,6 +27,10 @@ const GOOD: { [K in TreeQueryKind]: Omit<TreeQuery<K>, 'kind' | 'viewerId'> } = 
   lifeLine: { untilYear, branch: 'fathersFather' },
   origins: {},
   bornInCountry: { countryCode: 'ES', century: 17, page: 0 },
+  cardFacts: {},
+  cardLine: { branch: 'fathersFather', ranking: 'total' },
+  cardNumbers: {},
+  cardOrigins: {},
 }
 
 const TOO_LONG = 'x'.repeat(1001)
@@ -66,6 +70,10 @@ const BAD: Partial<Record<TreeQueryKind, Record<string, readonly unknown[]>>> = 
     countryCode: [undefined, null, 'es', 'ESP', 7, ['ES']],
     century: [undefined, '17', 0, 1.5, 101, -101],
     page: BAD_PAGE,
+  },
+  cardLine: {
+    branch: [null, ...BAD_BRANCH],
+    ranking: [undefined, null, 'constructor', 1],
   },
 }
 

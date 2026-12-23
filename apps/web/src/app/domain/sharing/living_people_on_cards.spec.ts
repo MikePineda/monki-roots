@@ -1,19 +1,29 @@
-import type { FactPerson, FeedFact, GrandparentBranch, TreeData } from '@monkiroots/shared'
-import { redactLiving } from '@monkiroots/shared'
+import {
+  greatCircleDistance,
+  redactLiving,
+  type FactPerson,
+  type FeedFact,
+  type GrandparentBranch,
+  type TreeData,
+} from '@monkiroots/shared'
 import { smallTree, syntheticTree } from '@monkiroots/shared/testing'
 import { catalogText } from '../../../testing/catalog-text'
 import { FACTS, KINDS } from '../../../testing/facts-of-each-kind'
 import { fictionalSnapshot } from '../../../testing/fictional-family'
-import { withUnmistakableLiving } from '../../../testing/living-people'
+import { withUnmistakableLiving, type UnmistakableLiving } from '../../../testing/living-people'
 import { TreeQueryEngine } from '../../core/tree/tree_query_engine'
+import { roundedDistance } from '../facts/rounded_distance'
 import { LANGUAGES, type Language } from '../language'
-import type { CardCast } from './card_cast'
+import { bornInAll } from '../origins/origin_counts'
+import { ViewerPerspective } from '../tree/viewer_perspective'
+import { cardCast, type CardCast } from './card_cast'
 import { factPeople } from './fact_people'
-import { factShareCard } from './fact_share_card'
-import { linePeople, lineShareCard } from './line_share_card'
+import { factShareCard, factShareCards } from './fact_share_card'
+import { lineShareCard } from './line_share_card'
 import { numbersShareCard } from './numbers_share_card'
 import { originsShareCard } from './origins_share_card'
 import { cardAlt, cardText, sayCard, type ShareCard } from './share_card'
+import { treeForCards } from './viewer_cards'
 
 const BRANCHES: GrandparentBranch[] = [
   'fathersFather',
@@ -37,7 +47,7 @@ const SLOTS = KINDS.flatMap((kind) =>
 /** `father` is `null` in the sample. */
 const PERSON_SLOTS = [...SLOTS, ['largest_family', 'father'] as const]
 
-/** A family where the four nearest are alive, and one who is tied to them by a child only. */
+/** A family where the nearest are alive: by blood, by marriage and by a child only. */
 const family = (): TreeData =>
   smallTree({
     viewer: {
@@ -47,6 +57,15 @@ const family = (): TreeData =>
       givenName: 'Vivaldo',
       surname: 'Ocultez',
     },
+    wife: {
+      ...{ mother: 'inLaw', living: true, gender: 'female' },
+      ...{ givenName: 'Presenta', surname: 'Actuel' },
+    },
+    child: {
+      ...{ father: 'viewer', mother: 'wife', living: true, gender: 'female' },
+      ...{ givenName: 'Novela', surname: 'Ocultez' },
+    },
+    inLaw: { living: true, gender: 'female', givenName: 'Durama', surname: 'Actuel' },
     dad: { father: 'grandpa', living: true, givenName: 'Alivio', surname: 'Ocultez' },
     mum: { living: true, givenName: 'Respira', surname: 'Latente' },
     half: {
@@ -61,13 +80,14 @@ const family = (): TreeData =>
     a: { givenName: 'Quimbo', surname: 'Tarnablix' },
     b: { givenName: 'Yortu', surname: 'Vexley' },
   })
-const LIVING_NAMES = /Vivaldo|Ocultez|Alivio|Respira|Latente|Lozana|Perenne|Vigente|Eterno/
-const LIVING = ['viewer', 'dad', 'mum', 'half', 'partner', 'grandpa']
+const LIVING_NAMES =
+  /Vivaldo|Ocultez|Alivio|Respira|Latente|Lozana|Perenne|Vigente|Eterno|Presenta|Actuel|Novela|Durama/
+const LIVING_ANCESTORS = ['dad', 'mum', 'grandpa']
+const LIVING = ['viewer', 'half', 'partner', 'wife', 'child', 'inLaw', ...LIVING_ANCESTORS]
 
 function castOf(tree: TreeData, personIds: string[], viewerId = tree.rootPersonId): CardCast {
-  return new TreeQueryEngine(fictionalSnapshot(tree)).answer({
-    ...{ kind: 'cardCast', viewerId, personIds },
-  })
+  const { graph } = treeForCards(tree)
+  return cardCast(graph, new ViewerPerspective(graph, viewerId), personIds)
 }
 
 describe('living people on a card', () => {
@@ -89,11 +109,15 @@ describe('living people on a card', () => {
       const cast = castOf(tree, ['a', 'b', ...LIVING])
       for (const language of LANGUAGES) {
         const card = factShareCard(fact, cast, language)
+        // Only an ancestor has a word. This one fact says the grandparent without the person.
+        if (!LIVING_ANCESTORS.includes(id) && kind !== 'deepest_line_by_grandparent') {
+          expect(card).toBeNull()
+        }
         if (card === null) continue
         const words = everyWord(card, language)
         expect(words).not.toMatch(LIVING_NAMES)
         // Said by what they are, never by a blank or by a verb that does not agree.
-        expect(words).toMatch(/\bmi\b|\bmy\b/)
+        expect(words).toMatch(/\b(mi|my) (padre|madre|abuel|\d|father|mother|grand|great)/)
         expect(words).not.toMatch(/undefined|null,"name"|\{\{/)
       }
       // The control: the same fact about the dead does name them.
@@ -157,72 +181,79 @@ describe('living people on a card', () => {
     }
   })
 
-  it.each([
-    ['El árbol de Vivaldo', null],
-    ['Árbol de VIVÁLDO y los suyos', null],
-    ['Familia Ocultez', 'Familia Ocultez'],
-    ['Los Tarnablix', 'Los Tarnablix'],
-    ['tree.example.com', null],
-    ['https://example', null],
-    ['  ', null],
-  ])('test_the_name_of_the_tree_names_no_living_person: %s', (name, expected) => {
-    const tree = { ...family(), name }
-
-    expect(castOf(tree, []).treeName).toBe(expected)
-  })
-
-  it('test_a_tree_that_hides_the_living_does_not_say_its_name', () => {
-    const tree = redactLiving({ ...family(), name: 'El árbol de Vivaldo' }, 'hidden')
-
-    expect(castOf(tree, []).treeName).toBeNull()
-  })
-
-  /** Every card this viewer could send. */
-  function cardsOf(engine: TreeQueryEngine, viewerId: string, language: Language): ShareCard[] {
-    const facts = engine.answer({ kind: 'feedFacts', viewerId })
-    const cast = (personIds: string[]) => engine.answer({ kind: 'cardCast', viewerId, personIds })
-    const factCast = cast(facts.flatMap(factPeople).map(({ id }) => id))
-    const lines = (['total', 'documented'] as const).flatMap((ranking) => {
-      const { byGrandparent } = engine.answer({ kind: 'longestLines', viewerId, ranking, limit: 1 })
-      return BRANCHES.flatMap((branch) =>
-        byGrandparent[branch].map((line) =>
-          lineShareCard(line, { branch, ranking }, cast(linePeople(line)), language)
-        )
-      )
-    })
-    return [
-      ...facts.map((fact) => factShareCard(fact, factCast, language)),
-      ...lines,
-      numbersShareCard(engine.answer({ kind: 'summary', viewerId }), factCast, language),
-      originsShareCard({ countries: '3', sentence: '3' }, factCast),
-    ].filter((card) => card !== null)
+  /** Every card this viewer could send, by what it tells. */
+  function cardsOf(engine: TreeQueryEngine, viewerId: string, language: Language) {
+    const cards = new Map<string, ShareCard>(
+      factShareCards(engine.answer({ kind: 'cardFacts', viewerId }), language)
+    )
+    for (const ranking of ['total', 'documented'] as const) {
+      for (const branch of BRANCHES) {
+        const line = engine.answer({ kind: 'cardLine', viewerId, branch, ranking })
+        if (line) {
+          const card = lineShareCard(line, { branch, ranking }, language)
+          cards.set(`${ranking} line, ${branch}`, card)
+        }
+      }
+    }
+    const numbers = numbersShareCard(engine.answer({ kind: 'cardNumbers', viewerId }), language)
+    if (numbers) cards.set('numbers', numbers)
+    const { whole, centuries } = engine.answer({ kind: 'cardOrigins', viewerId })
+    for (const { century, countries } of [whole, ...centuries]) {
+      const params = { count: String(bornInAll(countries)), countries: String(countries.length) }
+      const sentence = catalogText({ key: 'card.map.born.other', params }, language)
+      const card = originsShareCard({ countries: params.countries, sentence })
+      if (countries.length > 0) cards.set(`map, century ${century}`, card)
+    }
+    return cards
   }
 
   // One test for each tree, so that a slow machine has time for every one.
-  it.each(Array.from({ length: 24 }, (_, at) => at + 1))(
-    'test_a_card_never_names_a_living_person: any near viewer of tree %i',
+  const SEEDS = Array.from({ length: 24 }, (_, at) => at + 1)
+  const treeOf = (seed: number) =>
+    withUnmistakableLiving(
+      syntheticTree({
+        ...{ seed, personCount: 160, depth: 8, spineLength: seed % 3 === 0 ? 20 : 0 },
+        ...{ livingGenerations: 1 + (seed % 5), titledRate: 0.2, occupationRate: 0.2 },
+        ...{ collapseRate: 0.2, undatedRate: 0.3 },
+      })
+    )
+
+  // The tree carries everything about the living, as under the policy `full`.
+  it.each(SEEDS)(
+    'test_a_card_tells_nothing_of_a_living_person: any near viewer of tree %i',
     (seed) => {
-      const { tree, names } = withUnmistakableLiving(
-        syntheticTree({
-          ...{ seed, personCount: 160, depth: 8, spineLength: seed % 3 === 0 ? 20 : 0 },
-          ...{ livingGenerations: 1 + (seed % 5), titledRate: 0.2, occupationRate: 0.2 },
-          collapseRate: 0.2,
-        })
-      )
-      expect(names.length).toBeGreaterThan(0)
+      const living = treeOf(seed)
+      const { tree, words } = living
+      expect(words.length).toBeGreaterThan(0)
       const viewers = firstGenerations(tree)
       expect(viewers.length).toBeGreaterThan(3)
       const engine = new TreeQueryEngine(fictionalSnapshot(tree))
+      const numbers = numbersOf(living)
       const dead = tree.persons.filter(({ living }) => !living).map((one) => one.displayName)
       let checked = 0
       let withDeadNames = 0
       for (const viewerId of viewers) {
         for (const language of LANGUAGES) {
-          for (const card of cardsOf(engine, viewerId, language)) {
-            const words = everyWord(card, language)
-            expect(names.filter((name) => words.includes(name))).toEqual([])
+          for (const [what, card] of cardsOf(engine, viewerId, language)) {
+            const said = everyWord(card, language)
+            expect(
+              words.filter((word) => said.includes(word)),
+              what
+            ).toEqual([])
+            const tokens = numbersIn(said)
+            expect(
+              [...numbers.years, ...numbers.distances].filter((number) => tokens.has(number)),
+              what
+            ).toEqual([])
+            // The sentence of an age; anywhere else 40 is a count, and an average can be any number.
+            if (/^(longest_lived|youngest|oldest_parent)/.test(what)) {
+              expect(
+                [...numbers.ages].filter((age) => tokens.has(age)),
+                what
+              ).toEqual([])
+            }
             checked++
-            if (dead.some((name) => words.includes(name))) withDeadNames++
+            if (dead.some((name) => said.includes(name))) withDeadNames++
           }
         }
       }
@@ -231,7 +262,89 @@ describe('living people on a card', () => {
       expect(withDeadNames).toBeGreaterThan(5)
     }
   )
+
+  it('test_the_search_for_the_living_finds_them_on_a_page', () => {
+    // The control of the test above: what the pages say under `full` does tell of them.
+    const found = { years: 0, distances: 0 }
+    for (const seed of SEEDS) {
+      const living = treeOf(seed)
+      const numbers = numbersOf(living)
+      const engine = new TreeQueryEngine(fictionalSnapshot(living.tree))
+      for (const viewerId of firstGenerations(living.tree)) {
+        const [far] = engine
+          .answer({ kind: 'feedFacts', viewerId })
+          .filter((fact) => fact.kind === 'farthest_birthplace')
+        if (far && numbers.distances.has(roundedDistance(far.kilometres))) found.distances++
+        const { birth } = engine.answer({ kind: 'person', viewerId, personId: viewerId })
+        const tokens = numbersIn(JSON.stringify(birth))
+        if ([...numbers.years].some((year) => tokens.has(year))) found.years++
+      }
+    }
+    expect(found.distances).toBeGreaterThan(10)
+    expect(found.years).toBeGreaterThan(10)
+  })
+
+  it.each([1, 3, 4, 9, 14])(
+    'test_a_card_is_the_same_whatever_the_tree_shows_of_the_living: tree %i',
+    (seed) => {
+      const { tree } = treeOf(seed)
+      const cards = (['full', 'name_only', 'hidden'] as const).map((policy) => {
+        const engine = new TreeQueryEngine(fictionalSnapshot(redactLiving(tree, policy)))
+        return firstGenerations(tree).map((viewerId) => cardsOf(engine, viewerId, 'es'))
+      })
+      expect(cards[0]).toEqual(cards[2])
+      expect(cards[1]).toEqual(cards[2])
+    }
+  )
 })
+
+/** Numbers as whole tokens, without the commas of the thousands. */
+function numbersIn(text: string): Set<number> {
+  return new Set((text.match(/\d[\d,]*/g) ?? []).map((token) => Number(token.replaceAll(',', ''))))
+}
+
+/** What a card could give away in digits, without what the dead account for by themselves. */
+function numbersOf({ tree, years }: UnmistakableLiving) {
+  const personOf = new Map(tree.persons.map((person) => [person.id, person]))
+  const places = new Map(tree.places.map((place) => [place.id, place]))
+  const born = tree.persons.filter(({ birth }) => birth?.year != null)
+  const ages = { living: new Set<number>(), dead: new Set<number>() }
+  // One less while the birthday of that year was still to come.
+  const addAge = (side: 'living' | 'dead', age: number) => ages[side].add(age).add(age - 1)
+  for (const { living, birth, death } of born) {
+    const last = living ? 2026 : death?.year
+    if (last != null) addAge(living ? 'living' : 'dead', last - birth!.year!)
+  }
+  for (const { childId, parentId } of tree.parentLinks) {
+    const [child, parent] = [personOf.get(childId)!, personOf.get(parentId)!]
+    if (child.birth?.year == null || parent.birth?.year == null) continue
+    addAge(child.living || parent.living ? 'living' : 'dead', child.birth.year - parent.birth.year)
+  }
+  const distances = { living: new Set<number>(), dead: new Set<number>() }
+  const spots = born.flatMap(({ living, birth }) => {
+    const place = places.get(birth!.placeId ?? '')
+    return place?.lat == null || place.lng == null
+      ? []
+      : [{ living, at: { lat: place.lat, lng: place.lng } }]
+  })
+  for (const from of spots) {
+    for (const to of spots) {
+      const kilometres = roundedDistance(greatCircleDistance(from.at, to.at))
+      if (kilometres > 0) {
+        distances[from.living || to.living ? 'living' : 'dead'].add(kilometres)
+      }
+    }
+  }
+  return {
+    years: new Set(years),
+    ages: without(ages.living, ages.dead),
+    distances: without(distances.living, distances.dead),
+  }
+}
+
+function without(some: ReadonlySet<number>, others: ReadonlySet<number>): Set<number> {
+  return new Set([...some].filter((one) => !others.has(one)))
+}
 
 /** The root, the parents and the grandparents. */
 function firstGenerations({ rootPersonId, parentLinks }: TreeData): string[] {

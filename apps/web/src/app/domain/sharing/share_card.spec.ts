@@ -1,4 +1,4 @@
-import type { TreeSummary } from '../tree/tree_summary'
+import type { GrandparentBranch, LineRanking } from '@monkiroots/shared'
 import { catalogText } from '../../../testing/catalog-text'
 import { FACTS, KINDS, other, somebody } from '../../../testing/facts-of-each-kind'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
@@ -6,13 +6,12 @@ import { TreeQueryEngine } from '../../core/tree/tree_query_engine'
 import { LANGUAGES, type Language } from '../language'
 import type { CardCast } from './card_cast'
 import { factShareCard } from './fact_share_card'
-import { linePeople, lineShareCard } from './line_share_card'
+import { lineShareCard } from './line_share_card'
 import { numbersShareCard } from './numbers_share_card'
 import { cardAlt, cardText, sayCard, type ShareCard } from './share_card'
 
 /** Everybody in the samples is long dead. */
 const cast: CardCast = {
-  treeName: 'Familia Glimworth',
   viewerIsLiving: false,
   people: new Map([somebody, other].map(({ id, name }) => [id, { as: 'named', name }])),
 }
@@ -30,9 +29,8 @@ describe('share cards', () => {
       expect(said.lines.length).toBeLessThanOrEqual(2)
       expect(said.lines[0]).toMatch(/\.$/)
       expect(said.origin).toBe(
-        { es: 'Del árbol de la familia', en: 'From the family tree' }[language]
+        { es: 'Del árbol de mi familia', en: 'From my family tree' }[language]
       )
-      expect(said.treeName).toBe('Familia Glimworth')
     }
   })
 
@@ -50,7 +48,7 @@ describe('share cards', () => {
       const words = [JSON.stringify(card), cardAlt(inWords(card)), cardText(inWords(card))].join()
 
       expect(words, kind).not.toMatch(/https?:|www\.|\/t\/|\/persona|\w\.(?:com|org|net|app)\b/)
-      expect(Object.keys(card).sort()).toEqual(['figure', 'headline', 'lines', 'treeName'])
+      expect(Object.keys(card).sort()).toEqual(['figure', 'headline', 'lines'])
     }
   })
 
@@ -59,28 +57,18 @@ describe('share cards', () => {
     const sentence =
       'Según las fechas del árbol, ninguno de mis antepasados vivió más que Quimbo Tarnablix: alrededor de 97 años.'
 
-    expect(cardText(said)).toBe(
-      `La vida más larga\n${sentence}\nDel árbol de la familia · Familia Glimworth`
-    )
-    expect(cardAlt(said)).toBe(
-      `La vida más larga. ${sentence} Del árbol de la familia · Familia Glimworth.`
-    )
-    expect(cardText({ ...said, treeName: null })).toMatch(/\nDel árbol de la familia$/)
+    expect(cardText(said)).toBe(`La vida más larga\n${sentence}\nDel árbol de mi familia`)
+    expect(cardAlt(said)).toBe(`La vida más larga. ${sentence} Del árbol de mi familia.`)
   })
 
   const engine = new TreeQueryEngine(fictionalSnapshot(fictionalFamily()))
   const viewerId = 'root'
-  const lineOf = (branch: 'fathersFather' | 'fathersMother') => {
-    const line = engine.answer({ kind: 'longestLines', viewerId, ranking: 'total', limit: 1 })
-      .byGrandparent[branch][0]
-    const people = engine.answer({ kind: 'cardCast', viewerId, personIds: linePeople(line) })
-    return { line, people }
-  }
+  const lineOf = (choice: { branch: GrandparentBranch; ranking: LineRanking }) =>
+    engine.answer({ kind: 'cardLine', viewerId, ...choice })!
+  const LONGEST = { branch: 'fathersFather', ranking: 'total' } as const
 
   it('test_the_longest_line_of_a_grandparent_has_a_card', () => {
-    const { line, people } = lineOf('fathersFather')
-    const choice = { branch: 'fathersFather', ranking: 'total' } as const
-    const said = inWords(lineShareCard(line, choice, people, 'es')!)
+    const said = inWords(lineShareCard(lineOf(LONGEST), LONGEST, 'es'))
 
     expect(said).toMatchObject({
       headline: 'El hilo más largo',
@@ -90,63 +78,59 @@ describe('share cards', () => {
         'Termina en Zorvan Tarnablix, un nombre que ya es leyenda.',
       ],
     })
-    const documented = { ...choice, ranking: 'documented' } as const
-    expect(inWords(lineShareCard(line, documented, people, 'en')!, 'en').lines[0]).toBe(
+    const documented = { ...LONGEST, ranking: 'documented' } as const
+    expect(inWords(lineShareCard(lineOf(LONGEST), documented, 'en'), 'en').lines[0]).toBe(
       'Through Íñigo Glimworth, my father’s father, my longest line, legend left out, goes back to 1100: 5 generations.'
     )
   })
 
   it('test_a_line_without_a_year_counts_its_generations', () => {
-    const { line, people } = lineOf('fathersFather')
-    const persons = line.persons.map((person) => ({ ...person, year: null }))
-    const choice = { branch: 'fathersFather', ranking: 'total' } as const
-    const said = inWords(lineShareCard({ ...line, persons }, choice, people, 'es')!)
+    const line = { ...lineOf(LONGEST), endYear: null }
+    const said = inWords(lineShareCard(line, LONGEST, 'es'))
 
     expect(said.figure).toBe('5')
     expect(said.lines[0]).toMatch(/mi línea más larga tiene 5 generaciones\.$/)
   })
 
   it('test_an_estimated_year_is_said_as_one', () => {
-    const { line, people } = lineOf('fathersFather')
-    const year = { year: -50, isEstimate: true }
-    const persons = line.persons.map((person) => ({ ...person, year }))
-    const choice = { branch: 'fathersFather', ranking: 'total' } as const
-    const said = inWords(lineShareCard({ ...line, persons }, choice, people, 'es')!)
+    const line = { ...lineOf(LONGEST), endYear: { year: -50, isEstimate: true } }
+    const said = inWords(lineShareCard(line, LONGEST, 'es'))
 
     expect(said.figure).toBe('c.\u00a050\u00a0a.\u00a0C.')
     expect(said.lines[0]).toContain('llega hasta alrededor de 50\u00a0a.\u00a0C.:')
   })
 
-  it('test_a_living_grandparent_and_a_living_end_are_not_named_nor_dated', () => {
+  it('test_a_living_grandparent_is_not_named_nor_dated', () => {
     const tree = fictionalFamily()
-    for (const person of tree.persons) if (person.id !== 'myth') person.living = true
+    tree.persons.find(({ id }) => id === 'grandpa')!.living = true
     const alive = new TreeQueryEngine(fictionalSnapshot(tree))
-    const { byGrandparent } = alive.answer({
-      ...{ kind: 'longestLines', viewerId, ranking: 'total', limit: 1 },
-    })
-    const [line] = byGrandparent.fathersMother
-    const people = alive.answer({ kind: 'cardCast', viewerId, personIds: linePeople(line) })
-    const choice = { branch: 'fathersMother', ranking: 'total' } as const
-    const card = lineShareCard(line, choice, people, 'es')!
+    const line = alive.answer({ kind: 'cardLine', viewerId, ...LONGEST })!
+    const card = lineShareCard(line, LONGEST, 'es')
 
-    expect(inWords(card)).toMatchObject({
-      figure: '2',
-      lines: ['Por mi abuela paterna, mi línea más larga tiene 2 generaciones.'],
-    })
-    expect(JSON.stringify(card)).not.toMatch(/Brisella|Skrindle|1922/)
+    expect(inWords(card).lines[0]).toBe(
+      'Por mi abuelo paterno, mi línea más larga llega hasta 1100: 5 generaciones.'
+    )
+    expect(JSON.stringify(card)).not.toMatch(/Íñigo|Glimworth|1920|1990/)
+  })
+
+  it('test_a_line_that_ends_with_somebody_living_has_no_card', () => {
+    const tree = fictionalFamily()
+    tree.persons.find(({ id }) => id === 'grandma')!.living = true
+    const alive = new TreeQueryEngine(fictionalSnapshot(tree))
+    const choice = { branch: 'fathersMother', ranking: 'total' } as const
+
+    expect(engine.answer({ kind: 'cardLine', viewerId, ...choice })).not.toBeNull()
+    expect(alive.answer({ kind: 'cardLine', viewerId, ...choice })).toBeNull()
   })
 
   it('test_the_tree_in_numbers_has_a_card', () => {
-    const summary = engine.answer({ kind: 'summary', viewerId })
-    const said = inWords(numbersShareCard(summary, cast, 'es')!)
+    const numbers = engine.answer({ kind: 'cardNumbers', viewerId })
+    const said = inWords(numbersShareCard(numbers, 'es')!)
 
     expect(said.headline).toBe('Mi árbol en números')
     expect(said.lines[0]).toBe(`${said.figure} antepasados conocidos, en 5 generaciones.`)
     expect(said.lines[1]).toMatch(/ · \d+ apellidos · año más antiguo: 1100$/)
 
-    const nobody: TreeSummary = { ...summary, stats: { ...summary.stats, distinctAncestors: 0 } }
-    expect(numbersShareCard(nobody, cast, 'es')).toBeNull()
-    const alive = { ...summary, earliest: { ...summary.earliest!, living: true } }
-    expect(cardText(inWords(numbersShareCard(alive, cast, 'es')!))).not.toContain('1100')
+    expect(numbersShareCard({ ...numbers, ancestors: 0 }, 'es')).toBeNull()
   })
 })

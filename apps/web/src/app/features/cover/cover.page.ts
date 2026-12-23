@@ -10,9 +10,9 @@ import { calendarDay, factOfTheDay } from '../../domain/tree/fact_of_the_day'
 import { factPerson } from '../../domain/tree/fact_person'
 import { factPhrase } from '../../domain/tree/fact_phrase'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
-import { factPeople } from '../../domain/sharing/fact_people'
-import { factShareCard } from '../../domain/sharing/fact_share_card'
+import { factShareCards } from '../../domain/sharing/fact_share_card'
 import { numbersShareCard } from '../../domain/sharing/numbers_share_card'
+import type { ShareCard } from '../../domain/sharing/share_card'
 import { FACTS_PATH, MAP_PATH, personPath, treePath } from '../../domain/address/tree_path'
 import { yearText } from '../../domain/year_text'
 import { ShareButton } from '../../layouts/sharing/share_button'
@@ -214,19 +214,18 @@ export default class CoverPage {
     ]
   })
 
-  /** What a card may say of the persons in every fact, and of the tree. */
-  private readonly cast = this.store.cardCast(() =>
-    this.facts.hasValue()
-      ? this.facts
-          .value()
-          .flatMap(factPeople)
-          .map(({ id }) => id)
-      : undefined
-  )
+  private readonly tellableNumbers = this.store.cardNumbers()
+  /** Of the dead alone: it can say less than the page. */
   protected readonly numbersCard = computed(() =>
-    this.summary.hasValue() && this.cast.hasValue()
-      ? numbersShareCard(this.summary.value(), this.cast.value(), this.language())
+    this.tellableNumbers.hasValue()
+      ? numbersShareCard(this.tellableNumbers.value(), this.language())
       : null
+  )
+  private readonly tellableFacts = this.store.cardFacts()
+  private readonly factCards = computed(() =>
+    this.tellableFacts.hasValue()
+      ? factShareCards(this.tellableFacts.value(), this.language())
+      : new Map<string, ShareCard>()
   )
 
   private readonly grandparents = computed(() => (this.reach.hasValue() ? this.reach.value() : []))
@@ -263,7 +262,7 @@ export default class CoverPage {
     return {
       ...factPhrase(fact, this.language()),
       person: person && link && { name: person.name, link },
-      card: this.cast.hasValue() ? factShareCard(fact, this.cast.value(), this.language()) : null,
+      card: this.factCards().get(fact.kind) ?? null,
     }
   })
 }

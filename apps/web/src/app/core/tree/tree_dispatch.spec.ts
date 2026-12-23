@@ -103,8 +103,11 @@ describe('dispatch of tree questions', () => {
         ['a page before the first', { page: -1 }],
         ['half a page', { page: 0.5 }],
         ['no page', { page: undefined }],
-        ['a card of nobody', { kind: 'cardCast' }],
-        ['a card of persons that are no ids', { kind: 'cardCast', personIds: ['root', 7] }],
+        ['a card of the line of nobody', { kind: 'cardLine', ranking: 'total' }],
+        [
+          'a card of a ranking that is none',
+          { kind: 'cardLine', branch: 'fathersFather', ranking: 'constructor' },
+        ],
       ] as const
     ).map(([name, wrong]): [string, unknown, number, string] => [
       name,

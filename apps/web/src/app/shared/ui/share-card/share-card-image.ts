@@ -5,7 +5,16 @@ import {
   type CardFont,
   type ShareCardContent,
 } from './share-card-layout'
-import { canvasFont, paintShareCard, readPaper, textMeasure } from './share-card-painter'
+import {
+  canvasFont,
+  paintShareCard,
+  readPaper,
+  textMeasure,
+  type CardPaper,
+} from './share-card-painter'
+
+/** Milliseconds. A connection that hangs answers nothing, not even an error. */
+export const LONGEST_WAIT_FOR_FONTS = 3000
 
 /** One of each file a card is drawn with; the weights share a file. */
 const FACES: CardFont[] = [
@@ -18,20 +27,16 @@ const FACES: CardFont[] = [
 
 /**
  * The card as a PNG, drawn on this device. It fails rather than use another
- * font, and when the text does not fit. A canvas writes no metadata.
+ * font, when the fonts take too long, and when the text does not fit. A canvas writes no metadata.
  */
 export async function shareCardImage(page: Document, content: ShareCardContent): Promise<Blob> {
   const { fonts } = page
   const paper = readPaper(page)
   const said = [
     ...[content.headline, content.figure, ...content.lines],
-    ...[content.origin, content.treeName, '0123456789'],
+    ...[content.origin, '0123456789'],
   ].join(' ')
-  for (const face of FACES) {
-    const loaded = await fonts.load(canvasFont(face, paper), said)
-    if (loaded.length === 0) throw new Error('The fonts of the card are not there')
-  }
-  await fonts.ready
+  await soonEnough(loadFaces(fonts, paper, said))
 
   const canvas = page.createElement('canvas')
   canvas.width = CARD_WIDTH
@@ -47,4 +52,23 @@ export async function shareCardImage(page: Document, content: ShareCardContent):
       'image/png'
     )
   )
+}
+
+async function loadFaces(fonts: FontFaceSet, paper: CardPaper, said: string): Promise<void> {
+  for (const face of FACES) {
+    const loaded = await fonts.load(canvasFont(face, paper), said)
+    if (loaded.length === 0) throw new Error('The fonts of the card are not there')
+  }
+  await fonts.ready
+}
+
+/** Fails when the time is over; what still comes is ignored. */
+function soonEnough(work: Promise<void>): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const limit = setTimeout(
+      () => reject(new Error('The fonts of the card take too long')),
+      LONGEST_WAIT_FOR_FONTS
+    )
+    work.then(resolve, reject).finally(() => clearTimeout(limit))
+  })
 }

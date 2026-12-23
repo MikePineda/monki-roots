@@ -170,6 +170,40 @@ describe('MapPage', () => {
     expect(card.lines[0]).toContain(card.figure)
   })
 
+  it('test_the_card_of_the_map_counts_the_dead_alone', async () => {
+    const tree = longLine(10)
+    // The policy `full`: the page counts these two, and nothing about them is hidden.
+    for (const { id, ...person } of tree.persons) {
+      if (id === 'p1' || id === 'p2') {
+        Object.assign(
+          tree.persons.find((one) => one.id === id)!,
+          { ...person, living: true }
+        )
+      }
+    }
+    const { host, text } = await render('', tree)
+    const button = () => host.querySelector<HTMLElement>('[data-testid="share.open"]')
+    await vi.waitFor(() => expect(button()).not.toBeNull())
+    button()!.click()
+
+    expect(text('map.count')).toContain('nacieron 9 de tus antepasados')
+    expect(TestBed.inject(CardSharing).card()!.lines[0]).toContain('nacieron 7 de mis antepasados')
+  })
+
+  it('test_a_century_of_the_living_alone_has_no_card', async () => {
+    const tree = longLine(10)
+    for (const person of tree.persons) person.living = person.birth!.year! > 1900
+    const { harness, host, text } = await render('?century=20', tree)
+    const button = () => host.querySelector('[data-testid="share.open"]')
+    expect(text('map.count')).toContain('En el siglo XX')
+    // The control, on the same page: all the centuries have a card.
+    await harness.navigateByUrl('/t/glim/mapa')
+    await vi.waitFor(() => expect(button()).not.toBeNull())
+    await harness.navigateByUrl('/t/glim/mapa?century=20')
+    await vi.waitFor(() => expect(text('map.count')).toContain('En el siglo XX'))
+    expect(button()).toBeNull()
+  })
+
   it('test_the_first_view_shades_every_country_with_ancestors', async () => {
     const { shades, text, host, all } = await render()
 
