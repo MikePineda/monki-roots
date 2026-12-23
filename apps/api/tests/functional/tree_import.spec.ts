@@ -4,7 +4,12 @@ import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import { decodeSnapshot } from '@monkiroots/shared'
 import type { TreeData, TreeSnapshot } from '@monkiroots/shared'
-import { smallTree, syntheticImportDocument, syntheticTree } from '@monkiroots/shared/testing'
+import {
+  CpuBudget,
+  smallTree,
+  syntheticImportDocument,
+  syntheticTree,
+} from '@monkiroots/shared/testing'
 import { join } from 'node:path'
 import { TreeFactory } from '#database/factories/tree_factory'
 import { PARSER_VERSION } from '#domain/tree_import/parser_version'
@@ -22,7 +27,7 @@ const treeIn = (bytes: Buffer): TreeData =>
   decodeSnapshot(JSON.parse(brotliDecompressSync(bytes).toString()) as TreeSnapshot)
 
 /** 20,000 persons take well under two seconds on a laptop; CI is slower. */
-const LARGE_IMPORT_BUDGET_MS = 15_000
+const LARGE_IMPORT_CPU_BUDGET_MS = 15_000
 
 test.group('Tree import', (group) => {
   let files: TreeFiles
@@ -110,9 +115,8 @@ test.group('Tree import', (group) => {
     const tree = await TreeFactory.merge({ rootPersonId: id(0) }).create()
     const path = await files.export(data)
 
-    const start = performance.now()
-    const report = await importFile(tree, path)
-    const elapsed = performance.now() - start
+    const budget = new CpuBudget(LARGE_IMPORT_CPU_BUDGET_MS)
+    const report = await budget.measureAsync('import', () => importFile(tree, path))
 
     assert.containsSubset(report, {
       status: 'imported',
@@ -124,8 +128,8 @@ test.group('Tree import', (group) => {
     const { counts, warnings } = JSON.parse(warningsJson)
     assert.deepEqual(counts, { 'cycle_cut.back_edge': count })
     assert.lengthOf(warnings, 1000)
-    assert.isBelow(elapsed, LARGE_IMPORT_BUDGET_MS)
-    if (process.env.REPORT_IMPORT) console.log('cycles', Math.round(elapsed), warningsJson.length)
+    budget.assertKept()
+    if (process.env.REPORT_IMPORT) console.log('cycles', budget.report(), warningsJson.length)
   }).timeout(60_000)
 
   test('test_a_plain_json_file_imports_like_a_compressed_one', async ({ assert }) => {
@@ -372,12 +376,11 @@ test.group('Tree import', (group) => {
       syntheticTree({ personCount: 20_000, depth: 30, spineLength: 120, placeCount: 2000 })
     )
 
-    const start = performance.now()
-    const report = await importFile(tree, path)
-    const elapsed = performance.now() - start
+    const budget = new CpuBudget(LARGE_IMPORT_CPU_BUDGET_MS)
+    const report = await budget.measureAsync('import', () => importFile(tree, path))
 
     assert.containsSubset(report, { status: 'imported', personCount: 20_000 })
-    assert.isBelow(elapsed, LARGE_IMPORT_BUDGET_MS)
-    if (process.env.REPORT_IMPORT) console.log(Math.round(elapsed), report)
+    budget.assertKept()
+    if (process.env.REPORT_IMPORT) console.log(budget.report(), report)
   }).timeout(60_000)
 })
