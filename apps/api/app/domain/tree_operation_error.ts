@@ -1,0 +1,37 @@
+export type TreeOperationErrorCode =
+  | 'E_INVALID_SLUG'
+  | 'E_INVALID_TREE_NAME'
+  | 'E_INVALID_ROOT'
+  | 'E_INVALID_LIVING_POLICY'
+  | 'E_INVALID_LEGEND_CUTOFF'
+  | 'E_PASSPHRASE_TOO_SHORT'
+  | 'E_PASSPHRASE_TOO_LONG'
+  | 'E_PASSPHRASE_MISMATCH'
+  | 'E_TREE_EXISTS'
+  | 'E_UNKNOWN_TREE'
+  | 'E_TREE_CHANGED'
+  | 'E_NO_PREVIOUS_SNAPSHOT'
+  | 'E_UNREADABLE_FILE'
+  | 'E_FILE_TOO_LARGE'
+  | 'E_NOT_JSON'
+  | 'E_UNKNOWN_DOCUMENT'
+  | 'E_UNSUPPORTED_DOCUMENT_VERSION'
+  | 'E_INVALID_TREE_PACK'
+  | 'E_TOO_MANY_PERSONS'
+  | 'E_DUPLICATE_PERSON'
+  | 'E_ROOT_NOT_FOUND'
+  | 'E_INVALID_OUTPUT_FILE'
+
+/**
+ * Something the owner can fix. Its message is printed as it is, so it never
+ * carries anything read from a tree.
+ */
+export class TreeOperationError extends Error {
+  readonly code: TreeOperationErrorCode
+
+  constructor(code: TreeOperationErrorCode, message: string) {
+    super(message)
+    this.name = 'TreeOperationError'
+    this.code = code
+  }
+}
