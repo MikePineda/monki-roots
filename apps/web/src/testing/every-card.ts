@@ -12,6 +12,7 @@ import { lineShareCard } from '../app/domain/sharing/line_share_card'
 import { numbersShareCard } from '../app/domain/sharing/numbers_share_card'
 import { originsShareCard } from '../app/domain/sharing/origins_share_card'
 import type { ShareCard } from '../app/domain/sharing/share_card'
+import { skyShareCard } from '../app/domain/sharing/sky_share_card'
 import { surnameShareCard } from '../app/domain/sharing/surname_share_card'
 import { surnamesShareCard } from '../app/domain/sharing/surnames_share_card'
 import { timelineShareCard } from '../app/domain/sharing/timeline_share_card'
@@ -60,6 +61,8 @@ export function cardsOf(
   }
   const fan = engine.answer({ kind: 'cardFan', viewerId })
   if (fan) cards.set('fan', fanShareCard(fan, language))
+  const sky = engine.answer({ kind: 'cardSky', viewerId })
+  if (sky) cards.set('sky', skyShareCard(sky, language))
   const known = engine.answer({ kind: 'cardGenerations', viewerId })
   const generations = generationsShareCard(known, language)
   if (generations) cards.set('generations', generations)

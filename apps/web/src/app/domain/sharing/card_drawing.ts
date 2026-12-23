@@ -41,6 +41,8 @@ export interface CardShade {
 export type CardDrawing<Text = CardText> =
   /** The places of the fan that are filled, as Ahnentafel positions. */
   | { kind: 'fan'; generations: number; known: readonly number[] }
+  /** A star for each recorded ancestor, around whoever sends the card: see `CardSky`. */
+  | { kind: 'sky'; x: Int16Array; y: Int16Array; hangsFrom: Int32Array; magnitudes: Uint8Array }
   | {
       kind: 'map'
       world: WorldMap

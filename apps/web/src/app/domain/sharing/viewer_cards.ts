@@ -18,6 +18,7 @@ import { cardFan, type CardFan } from './card_fan'
 import { cardGenerations } from './card_generations'
 import { cardLine, type CardLine } from './card_line'
 import { cardNumbers, type CardNumbers } from './card_numbers'
+import { cardSky, type CardSky } from './card_sky'
 import { cardSurname, type CardSurname } from './card_surname'
 import { cardSurnames, type CardSurnames } from './card_surnames'
 import { cardTimeline, type CardTimeline } from './card_timeline'
@@ -85,6 +86,10 @@ export class ViewerCards {
 
   fan(): CardFan | null {
     return this.#tellsOfTheDead ? cardFan(this.tree, this.viewerId) : null
+  }
+
+  sky(): CardSky | null {
+    return this.#tellsOfTheDead ? cardSky(this.tree, this.viewerId) : null
   }
 
   generations(): KnownGeneration[] {

@@ -110,6 +110,7 @@ describe('a card is computed as if the living were absent', () => {
     const engine = engineOf(nobodyDied)
     expect(engine.answer({ kind: 'cardNumbers', viewerId })).toBeNull()
     expect(engine.answer({ kind: 'cardFan', viewerId })).toBeNull()
+    expect(engine.answer({ kind: 'cardSky', viewerId })).toBeNull()
     expect(engine.answer({ kind: 'cardGenerations', viewerId })).toEqual([])
     expect(engine.answer({ kind: 'cardFacts', viewerId }).facts).toEqual([])
   })
@@ -176,6 +177,31 @@ describe('cards with a drawing are computed as if the living were absent', () =>
     const alone = smallTree({ viewer: { father: 'dad' }, dad: { living: true } })
     expect(fanOf(alone)).toBeNull()
     expect(fanOf(smallTree({ viewer: {} }))).toBeNull()
+  })
+
+  it('test_the_card_of_the_sky_has_a_star_for_everybody_recorded_alive_or_not', () => {
+    const skyOf = (tree: TreeData) => engineOf(tree).answer({ kind: 'cardSky', viewerId })
+    const tree = family()
+    const sky = skyOf(tree)!
+
+    expect(Array.from(sky.hangsFrom)).toEqual([-1, 0, 0, 1, 1, 3])
+    // The same numbers as the card of the tree in numbers.
+    const { ancestors, generations } = engineOf(tree).answer({ kind: 'cardNumbers', viewerId })!
+    expect([sky.ancestors, sky.generations]).toEqual([ancestors, generations])
+    const dead = family()
+    for (const person of dead.persons) person.living = false
+    expect(skyOf(dead)).toEqual(sky)
+  })
+
+  it('test_the_card_of_the_sky_does_not_say_who_is_a_legend_or_reached_twice', () => {
+    const tree = (year: number) => family({ great: { born: year, died: year + 50 } })
+    const [old, late] = [900, 1900].map((year) =>
+      engineOf(tree(year)).answer({ kind: 'cardSky', viewerId })
+    )
+    expect(old).toEqual(late)
+    expect(Object.keys(old!).sort()).toEqual(
+      ['ancestors', 'generations', 'hangsFrom', 'magnitudes', 'x', 'y'].sort()
+    )
   })
 
   it('test_the_fan_card_has_as_many_rings_as_it_needs', () => {

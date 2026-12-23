@@ -15,6 +15,7 @@ import {
 import { LineEndLists } from '../../domain/line_ends/line_end_lists'
 import { ViewerOrigins } from '../../domain/origins/viewer_origins'
 import { treeForCards, ViewerCards } from '../../domain/sharing/viewer_cards'
+import { ViewerSky } from '../../domain/sky/viewer_sky'
 import { surnameCarriersPage } from '../../domain/surnames/surname_carriers_page'
 import { surnameGenerations } from '../../domain/surnames/surname_generations'
 import { surnameOrder } from '../../domain/surnames/surname_order'
@@ -63,6 +64,7 @@ export class TreeQueryEngine {
   #lineEnds: LineEndLists | null = null
   #timeline: TimelineLives | null = null
   #origins: ViewerOrigins | null = null
+  #sky: ViewerSky | null = null
   #cards: ViewerCards | null = null
 
   /** Throws the errors of `readSnapshot`, and `UnknownPersonError` for a tree without its root. */
@@ -151,6 +153,12 @@ export class TreeQueryEngine {
         return surnameCarriersPage(this.#tree, viewerId, query.key, query.page)
       case 'surnameGenerations':
         return surnameGenerations(graph, viewerId)
+      case 'sky':
+        return this.#skyOf(viewerId).chart()
+      case 'skyStar':
+        return this.#skyOf(viewerId).star(query.star)
+      case 'skyPersons':
+        return this.#skyOf(viewerId).persons(query)
       case 'cardFacts':
         return this.#cardsOf(viewerId).facts()
       case 'cardLine':
@@ -161,6 +169,8 @@ export class TreeQueryEngine {
         return this.#cardsOf(viewerId).origins()
       case 'cardFan':
         return this.#cardsOf(viewerId).fan()
+      case 'cardSky':
+        return this.#cardsOf(viewerId).sky()
       case 'cardGenerations':
         return this.#cardsOf(viewerId).generations()
       case 'cardTimeline':
@@ -235,6 +245,14 @@ export class TreeQueryEngine {
       this.#origins = new ViewerOrigins(this.#tree, viewerId)
     }
     return this.#origins
+  }
+
+  /** Kept like the line ends: stars are asked for one by one. */
+  #skyOf(viewerId: string): ViewerSky {
+    if (this.#sky?.viewerId !== viewerId || this.#sky.tree !== this.#tree) {
+      this.#sky = new ViewerSky(this.#tree, viewerId)
+    }
+    return this.#sky
   }
 
   /** Kept like the viewer, with the cutoff of the tree on screen. */

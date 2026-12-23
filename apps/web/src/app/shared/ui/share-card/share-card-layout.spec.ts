@@ -184,6 +184,10 @@ const DRAWINGS: Record<string, ShareCardDrawing> = {
     generations: 7,
     known: Array.from({ length: 200 }, (_, at) => at + 2),
   },
+  'sky': {
+    ...{ kind: 'sky', x: [0, -400, 400, -950], y: [0, 0, 0, 0] },
+    ...{ hangsFrom: [-1, 0, 0, 1], magnitudes: [1, 1, 1, 5] },
+  },
   'map': {
     kind: 'map',
     world: WORLD,
@@ -354,6 +358,21 @@ describe('a card with a drawing', () => {
     expect(runs.map(({ text }) => text)).toEqual([
       ...[SHORT.headline, ...runs.slice(1, -1).map(({ text }) => text), SHORT.origin],
     ])
+  })
+
+  it('test_every_star_of_a_card_is_ink_inside_the_rim_and_only_its_size_differs', () => {
+    const { shapes, rings, runs } = layoutOf(drawnCard(DRAWINGS['sky']))
+    const [lines, ...stars] = shapes
+
+    expect(lines.path).toBe('M0 0L-400 0M0 0L400 0M-400 0L-950 0')
+    expect(stars.map(({ path, fill }) => [path.split('M').length - 1, fill])).toEqual([
+      [2, 'ink-1'],
+      [1, 'ink-1'],
+    ])
+    const [rim] = rings
+    expect(950 * lines.scale).toBeLessThan(rim.radius)
+    // Nobody is named, and no ring says a generation.
+    expect(runs.some(({ text }) => /^\d+$/.test(text))).toBe(false)
   })
 
   it('test_a_country_that_is_a_guess_is_hatched', () => {

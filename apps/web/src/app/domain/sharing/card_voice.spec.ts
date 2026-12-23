@@ -17,6 +17,7 @@ import { generationsShareCard } from './generations_share_card'
 import { lineShareCard } from './line_share_card'
 import { numbersShareCard } from './numbers_share_card'
 import { originsShareCard } from './origins_share_card'
+import { skyShareCard } from './sky_share_card'
 import { surnameShareCard } from './surname_share_card'
 import { surnamesShareCard } from './surnames_share_card'
 import { timelineShareCard } from './timeline_share_card'
@@ -101,6 +102,9 @@ function everyCard(language: Language): ShareCard[] {
   const ancestor = ask('cardAncestor', { personId: 'founder' })!
   const drawn = [
     fanShareCard(ask('cardFan', {})!, language),
+    ...[ask('cardSky', {})!, { ...ask('cardSky', {})!, ancestors: 1, generations: 1 }].map((sky) =>
+      skyShareCard(sky, language)
+    ),
     generationsShareCard(
       [
         { generation: 7, known: 81, expected: 128 },

@@ -6,6 +6,7 @@ import { layoutLedger } from './share-card-ledger'
 import { layoutMap } from './share-card-map'
 import type { CardArea, CardLayout, MeasureText } from './share-card-marks'
 import { layoutPeriods } from './share-card-periods'
+import { layoutSky, type CardSkyDrawing } from './share-card-sky'
 import { layoutSteps } from './share-card-steps'
 
 /** One bar of a row of them. `share` goes from 0 to 1. */
@@ -27,6 +28,8 @@ export interface CardLedgerEntry {
 export type ShareCardDrawing =
   /** The places of a fan that are filled, 2 for the father of the centre and 3 for the mother. */
   | { kind: 'fan'; generations: number; known: readonly number[] }
+  /** A star for each place of the family that is recorded, around whoever sends the card. */
+  | ({ kind: 'sky' } & CardSkyDrawing)
   | { kind: 'map'; world: MapWorld; shades: readonly MapShade[]; frame: readonly string[] }
   | { kind: 'periods'; bars: readonly CardBar[] }
   | { kind: 'generations'; rows: readonly CardBar[] }
@@ -65,6 +68,8 @@ export function layoutDrawing(
   switch (drawing.kind) {
     case 'fan':
       return layoutFan(drawing, room)
+    case 'sky':
+      return layoutSky(drawing, room)
     case 'map':
       return layoutMap(drawing, room)
     case 'periods':

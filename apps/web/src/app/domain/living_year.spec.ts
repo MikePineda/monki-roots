@@ -108,7 +108,16 @@ describe('the years of the living', () => {
     // It would pass for free if no answer had anybody living in it.
     expect([...seen].sort()).toEqual([
       ...['ancestorFan', 'lifeLine', 'lineEndsPage', 'longestLines', 'nearest', 'person'],
-      ...['persons', 'search', 'summary', 'surnameCarriers', 'surnameOrder', 'surnameThreads'],
+      ...[
+        'persons',
+        'search',
+        'skyPersons',
+        'skyStar',
+        'summary',
+        'surnameCarriers',
+        'surnameOrder',
+        'surnameThreads',
+      ],
       ...['thread', 'viewer'],
     ])
     // Nor would the check see anything if it looked in the wrong fields.
@@ -116,11 +125,11 @@ describe('the years of the living', () => {
     for (const kind of ['aliveInYear', 'ancestorFan', 'bornInCountry', 'lifeLine', 'person']) {
       expect(told).toContain(kind)
     }
-    // The surnames date and place only the dead, also when the server sends all about the living.
+    // The surnames and the lists of the sky date and place only the dead, also when the server sends all about the living.
     for (let seed = 1; seed <= 10; seed++) {
       const found = [...everythingSaidAboutTheLiving(seed, 'full', new Set())]
       expect(
-        found.filter((what) => what.startsWith('surname')),
+        found.filter((what) => /^(surname|skyPersons)/.test(what)),
         `seed ${seed}`
       ).toEqual([])
     }
@@ -200,6 +209,11 @@ function* everythingSaidAboutTheLiving(
       surnameRanking,
       surnameCarriers,
       surnameGenerations: [ask('surnameGenerations', {})],
+      sky: [ask('sky', {})],
+      skyStar: personIds.map((_, star) => ask('skyStar', { star })),
+      skyPersons: Array.from({ length: 9 }, (_, constellation) =>
+        [0, 1].map((page) => ask('skyPersons', { constellation, generation: 0, page }))
+      ),
       cardFacts: [ask('cardFacts', {})],
       cardLine: GRANDPARENT_BRANCH_NAMES.flatMap((branch) =>
         (['total', 'documented'] as const).map((ranking) => ask('cardLine', { branch, ranking }))
@@ -207,6 +221,7 @@ function* everythingSaidAboutTheLiving(
       cardNumbers: [ask('cardNumbers', {})],
       cardOrigins: [ask('cardOrigins', {})],
       cardFan: [ask('cardFan', {})],
+      cardSky: [ask('cardSky', {})],
       cardGenerations: [ask('cardGenerations', {})],
       cardTimeline: [1850, 1900, 1950, 1975, 2000, 2026].map((year) =>
         ask('cardTimeline', { year, untilYear })

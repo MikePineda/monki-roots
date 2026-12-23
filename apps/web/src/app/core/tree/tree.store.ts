@@ -33,6 +33,7 @@ import type {
   CardLine,
   CardNumbers,
   CardOrigins,
+  CardSky,
   CardSurname,
   CardSurnames,
   CardTimeline,
@@ -46,6 +47,9 @@ import type {
   PedigreeCollapse,
   PersonSheet,
   RelatedPerson,
+  SkyChart,
+  SkyPersonsPage,
+  StarView,
   SurnameCarriersPage,
   SurnameCount,
   SurnameGeneration,
@@ -387,6 +391,24 @@ export class TreeStore {
     return this.ask('surnameGenerations', () => ({}))
   }
 
+  /** Every known ancestor on one chart. */
+  sky(): Resource<SkyChart | undefined> {
+    return this.ask('sky', () => ({}))
+  }
+
+  /** Who a star is. Idle while none is chosen. */
+  skyStar(star: () => number | null): Resource<StarView | null | undefined> {
+    return this.ask('skyStar', () => {
+      const asked = star()
+      return asked === null ? undefined : { star: asked }
+    })
+  }
+
+  /** The persons of a constellation, some at a time. */
+  skyPersons(options: () => TreeQueryInput<'skyPersons'>): Resource<SkyPersonsPage | undefined> {
+    return this.ask('skyPersons', options)
+  }
+
   /** What a card may tell as facts, and what it may call the persons in them. */
   cardFacts(): Resource<CardFacts | undefined> {
     return this.ask('cardFacts', () => ({}))
@@ -409,6 +431,10 @@ export class TreeStore {
 
   cardFan(): Resource<CardFan | null | undefined> {
     return this.ask('cardFan', () => ({}))
+  }
+
+  cardSky(): Resource<CardSky | null | undefined> {
+    return this.ask('cardSky', () => ({}))
   }
 
   cardGenerations(): Resource<KnownGeneration[] | undefined> {

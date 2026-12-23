@@ -1,6 +1,7 @@
 import { LAST_CALENDAR_YEAR } from '@monkiroots/shared'
 import { LINE_END_LISTS } from '../../domain/line_ends/line_end_lists'
 import { CARD_SURNAME_LEVELS } from '../../domain/sharing/card_surname_level'
+import { MOST_CONSTELLATIONS } from '../../domain/sky/constellation'
 import { SURNAME_LEVELS } from '../../domain/surnames/surname_order'
 import { MAX_FAN_GENERATIONS } from '../../domain/tree/ancestor_fan'
 import { GRANDPARENTS } from '../../domain/tree/grandparent_slot'
@@ -23,7 +24,8 @@ const isId: Check = (value) => isText(value) && value !== ''
 const isIdList: Check = (value) =>
   Array.isArray(value) && value.length <= MAX_PERSONS_ASKED && value.every(isId)
 const isLimit = wholeNumber(1, MAX_PERSONS_ASKED)
-const isPage = wholeNumber(0, Number.MAX_SAFE_INTEGER)
+const isCount = wholeNumber(0, Number.MAX_SAFE_INTEGER)
+const isPage = isCount
 /** There is no year 0, nor a century 0. */
 const isYear = butNotZero(wholeNumber(-LAST_CALENDAR_YEAR, LAST_CALENDAR_YEAR))
 const isCentury = butNotZero(wholeNumber(-100, 100))
@@ -59,11 +61,19 @@ const FIELDS: { [K in TreeQueryKind]: Record<keyof TreeQueryInput<K>, Check> } =
   surnameRanking: { text: orNull(isText), page: isPage },
   surnameCarriers: { key: isId, page: isPage },
   surnameGenerations: {},
+  sky: {},
+  skyStar: { star: isCount },
+  skyPersons: {
+    constellation: wholeNumber(0, MOST_CONSTELLATIONS),
+    generation: isCount,
+    page: isPage,
+  },
   cardFacts: {},
   cardLine: { branch: isGrandparent, ranking: isRanking },
   cardNumbers: {},
   cardOrigins: {},
   cardFan: {},
+  cardSky: {},
   cardGenerations: {},
   cardTimeline: { untilYear: isYear, year: isYear },
   cardSurnames: { level: oneOf(CARD_SURNAME_LEVELS) },

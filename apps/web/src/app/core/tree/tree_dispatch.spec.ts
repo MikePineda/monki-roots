@@ -98,6 +98,30 @@ describe('dispatch of tree questions', () => {
     expect(structuredClone(response)).toMatchObject({ id: 2, ok: true, answer })
   })
 
+  it.each([
+    [{ kind: 'sky' }, { ancestors: 8, deepest: 5, constellations: [{ surname: 'Vexlantis' }] }],
+    [
+      { kind: 'skyStar', star: 6 },
+      { person: { id: 'founder' }, generation: 3 },
+    ],
+    [{ kind: 'skyStar', star: 99 }, null],
+    [
+      { kind: 'skyPersons', constellation: 1, generation: 4, page: 0 },
+      { total: 2, rows: [{ id: 'undated' }, { id: 'myth', legendary: true }] },
+    ],
+    [{ kind: 'cardSky' }, { ancestors: 8, generations: 5 }],
+  ])(
+    'test_the_questions_of_the_star_chart_are_answered_across_the_boundary: %o',
+    (asked, answer) => {
+      const message = { type: 'query', query: { viewerId: 'root', ...asked } }
+      const response = loaded().handle(
+        structuredClone({ protocol: TREE_WORKER_PROTOCOL, id: 2, ...message })
+      )
+
+      expect(structuredClone(response)).toMatchObject({ id: 2, ok: true, answer })
+    }
+  )
+
   const query = { kind: 'summary', viewerId: 'root' }
   const envelope = { protocol: TREE_WORKER_PROTOCOL, id: 3 }
   class Request {

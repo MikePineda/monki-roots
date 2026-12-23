@@ -1239,6 +1239,13 @@
       "heading": "Mi árbol en abanico",
       "finding": "Conozco a {{known}} de mis {{total}} antepasados en {{generations}} generaciones."
     },
+    "sky": {
+      "heading": "Mi cielo",
+      "finding": {
+        "one": "Mi cielo tiene {{count}} estrella: un antepasado conocido, en {{generations}}.",
+        "other": "Mi cielo tiene {{count}} estrellas: un antepasado conocido en cada una, en {{generations}}."
+      }
+    },
     "generations": {
       "heading": "Hasta dónde conozco a mi familia",
       "finding": "Conozco a {{known}} de mis {{expected}} {{name}}.",

@@ -1239,6 +1239,13 @@
       "heading": "My tree as a fan",
       "finding": "I know {{known}} of my {{total}} ancestors in {{generations}} generations."
     },
+    "sky": {
+      "heading": "My sky",
+      "finding": {
+        "one": "My sky has {{count}} star: one known ancestor, in {{generations}}.",
+        "other": "My sky has {{count}} stars: one known ancestor in each, in {{generations}}."
+      }
+    },
     "generations": {
       "heading": "How far back I know my family",
       "finding": "I know {{known}} of my {{expected}} {{name}}.",
