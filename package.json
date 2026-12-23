@@ -35,9 +35,13 @@
     "@adonisjs/prettier-config": "1.5.0",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
+    "d3-geo": "3.1.2",
     "lefthook": "2.3.3",
     "prettier": "3.10.3",
-    "turbo": "2.11.17"
+    "topojson-client": "3.1.0",
+    "topojson-simplify": "3.0.3",
+    "turbo": "2.11.17",
+    "world-atlas": "2.0.2"
   },
   "packageManager": "npm@11.19.0",
   "allowScripts": {

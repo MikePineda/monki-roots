@@ -10,6 +10,7 @@ playwright-report*
 test-results*
 package-lock.json
 apps/web/public/sprite
+apps/web/public/geo
 apps/web/src/app/shared/ui/icon/icon-names.ts
 # Owned by release-please
 CHANGELOG.md

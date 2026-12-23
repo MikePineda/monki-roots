@@ -42,6 +42,15 @@ dependencies. The licence texts come from the Google Fonts repository. The
 service worker keeps the Latin files offline; a browser fetches Latin Extended
 only when a name needs it. The figures of Source Sans 3 are tabular by default.
 
+## Map
+
+`apps/web/public/geo/world.json` is Natural Earth 1:50m (public domain) as
+`world-atlas` 2.0.2 packs it (ISC, `apps/web/public/geo/LICENSE`), simplified and
+already projected with Natural Earth 1. `node scripts/build-world-map.mjs` writes
+it, and a test fails when the committed file is not the generated one. The
+libraries that read it are development dependencies: the app has no projection
+code and asks no other server for a map.
+
 ## Icons
 
 Lucide (ISC, `apps/web/icons/LICENSE`), drawn with a 1.6 stroke. To add one,

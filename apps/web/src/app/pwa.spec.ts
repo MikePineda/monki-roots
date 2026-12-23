@@ -63,6 +63,15 @@ describe('PWA', () => {
     expect(group?.installMode).toBe('lazy')
   })
 
+  it('test_service_worker_keeps_the_world_map_once_it_is_used_and_not_before', () => {
+    const groups = worker.assetGroups.filter(({ resources }) =>
+      resources.files.some((pattern) => pattern.startsWith('/geo/'))
+    )
+
+    expect(groups.map(({ installMode }) => installMode)).toEqual(['lazy'])
+    expect(read('public/geo/LICENSE')).toContain('Permission to use, copy, modify')
+  })
+
   it('test_fonts_are_self_hosted_with_their_licences', () => {
     const urls = [...read('src/tokens.css').matchAll(/url\('([^']+)'\)/g)].map((match) => match[1])
 
