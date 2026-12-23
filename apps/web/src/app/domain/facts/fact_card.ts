@@ -1,4 +1,4 @@
-import type { FeedFact } from '@monkiroots/shared'
+import type { FactPerson, FeedFact, TreeFact } from '@monkiroots/shared'
 import { centuryText } from '../century'
 import { countryName } from '../fan/country_name'
 import type { Language } from '../language'
@@ -42,14 +42,21 @@ export interface FactCard {
 
 type Told = Omit<FactCard, 'kind' | 'title' | 'table'> & { name: string; table?: FactTable }
 
-/** Every fact in words. One of a kind nobody has worded yet is left out. */
+/** What a sentence calls somebody. */
+type CallPerson = (person: FactPerson) => string | NestedPhrase
+
+/**
+ * Every fact in words. One of a kind nobody has worded yet is left out.
+ * `call` is for sentences that leave the app, where not everybody has a name.
+ */
 export function factCards(
   facts: readonly FeedFact[],
   slug: string,
-  language: Language
+  language: Language,
+  call: CallPerson = ({ name }) => name
 ): FactCard[] {
   return facts.flatMap((fact) => {
-    const told = tell(fact, slug, language)
+    const told = tell(fact, slug, language, call)
     if (told === null) return []
     const { name, table = null, ...card } = told
     return [{ ...card, kind: fact.kind, title: `facts.${name}.title`, table }]
@@ -57,7 +64,7 @@ export function factCards(
 }
 
 /** Records are worded as what the tree says: a wrong date makes a record easily. */
-function tell(fact: FeedFact, slug: string, language: Language): Told | null {
+function tell(fact: FeedFact, slug: string, language: Language, call: CallPerson): Told | null {
   const number = (value: number) => numberText(value, language)
   const century = (value: number) => centuryText(value, language)
   const country = (code: string) => countryName(code, language)
@@ -67,6 +74,12 @@ function tell(fact: FeedFact, slug: string, language: Language): Told | null {
   const counted = (name: string, count: number, params: NestedPhrase['params'] = {}) =>
     phrase(pluralKey(`facts.${name}`, count, language), { count: number(count), ...params })
 
+  /** The sentences of the cover, with whatever a person is called here. */
+  const covered = (told: TreeFact, person: FactPerson | null) => {
+    const { key, params } = factPhrase(told, language)
+    return phrase(key, { ...params, ...(person && { name: call(person) }) })
+  }
+
   switch (fact.kind) {
     case 'oldest_ancestor': {
       const { person } = fact
@@ -75,7 +88,7 @@ function tell(fact: FeedFact, slug: string, language: Language): Told | null {
         name: 'oldestAncestor',
         figure: yearText(fact.year, language),
         sentence: phrase('facts.oldestAncestor.text', {
-          name: person.name,
+          name: call(person),
           year: fact.year.isEstimate ? phrase('facts.about', { year: said }) : said,
         }),
         destination: toPerson(slug, person),
@@ -85,7 +98,7 @@ function tell(fact: FeedFact, slug: string, language: Language): Told | null {
       return {
         name: 'longestLived',
         figure: years(fact.age),
-        sentence: counted('longestLived', fact.age, { name: fact.person.name }),
+        sentence: counted(`longestLived${unsourced(fact)}`, fact.age, { name: call(fact.person) }),
         destination: toPerson(slug, fact.person),
       }
     case 'most_repeated_given_name':
@@ -101,9 +114,9 @@ function tell(fact: FeedFact, slug: string, language: Language): Told | null {
         figure: numberInWords(fact.pathCount, language),
         sentence:
           fact.pathCount <= LARGEST_IN_FIGURES
-            ? factPhrase(fact, language)
+            ? covered(fact, fact.person)
             : counted('severalPaths', fact.count, {
-                name: fact.person.name,
+                name: call(fact.person),
                 paths: numberInWords(fact.pathCount, language),
               }),
         destination: toPerson(slug, fact.person),
@@ -112,7 +125,7 @@ function tell(fact: FeedFact, slug: string, language: Language): Told | null {
       return {
         name: 'deepestLine',
         figure: number(fact.generations),
-        sentence: factPhrase(fact, language),
+        sentence: covered(fact, fact.grandparent),
         destination: toThread(slug, fact.branch),
       }
     case 'youngest_parent':
@@ -121,9 +134,9 @@ function tell(fact: FeedFact, slug: string, language: Language): Told | null {
       return {
         name,
         figure: years(fact.age),
-        sentence: phrase(`facts.${name}.text`, {
-          name: fact.parent.name,
-          child: fact.child.name,
+        sentence: phrase(`facts.${name}${unsourced(fact)}.text`, {
+          name: call(fact.parent),
+          child: call(fact.child),
           age: number(fact.age),
           year: year(fact.year),
         }),
@@ -141,9 +154,9 @@ function tell(fact: FeedFact, slug: string, language: Language): Told | null {
         sentence:
           father && mother
             ? phrase('facts.largestFamily.both', {
-                ...{ father: father.name, mother: mother.name, children },
+                ...{ father: call(father), mother: call(mother), children },
               })
-            : phrase('facts.largestFamily.one', { name: parent.name, children }),
+            : phrase('facts.largestFamily.one', { name: call(parent), children }),
         destination: toPerson(slug, parent),
       }
     }
@@ -152,7 +165,7 @@ function tell(fact: FeedFact, slug: string, language: Language): Told | null {
         name: 'handedDown',
         figure: number(fact.generations),
         sentence: phrase('facts.handedDown.text', {
-          ...{ name: fact.givenName, first: fact.first.name, last: fact.last.name },
+          ...{ name: fact.givenName, first: call(fact.first), last: call(fact.last) },
           generations: number(fact.generations),
         }),
         destination: toPerson(slug, fact.first),
@@ -163,7 +176,7 @@ function tell(fact: FeedFact, slug: string, language: Language): Told | null {
         name: 'sameDay',
         figure: day,
         sentence: counted('sameDay', fact.count, {
-          ...{ day, name: fact.person.name, year: year(fact.year) },
+          ...{ day, name: call(fact.person), year: year(fact.year) },
         }),
         destination: toPerson(slug, fact.person),
       }
@@ -277,7 +290,7 @@ function tell(fact: FeedFact, slug: string, language: Language): Told | null {
       return {
         name: 'farthest',
         figure: phrase('facts.farthest.figure', { distance }),
-        sentence: phrase('facts.farthest.text', { distance, name: fact.person.name }),
+        sentence: phrase('facts.farthest.text', { distance, name: call(fact.person) }),
         destination: toPerson(slug, fact.person),
       }
     }
@@ -296,6 +309,11 @@ function tell(fact: FeedFact, slug: string, language: Language): Told | null {
       fact satisfies never
       return null
   }
+}
+
+/** A record that nobody with a source could hold says so. */
+function unsourced({ documented }: { documented?: boolean }): 'Unsourced' | '' {
+  return documented === false ? 'Unsourced' : ''
 }
 
 function phrase(key: string, params: NestedPhrase['params'] = {}): NestedPhrase {

@@ -52,6 +52,17 @@ describe('factPhrase', () => {
     }
   })
 
+  it('test_a_record_without_sources_says_so_on_the_cover', () => {
+    const fact = (documented?: boolean): TreeFact => ({
+      ...{ kind: 'longest_lived_ancestor', person, age: 91, documented },
+    })
+
+    expect(read(fact(false), 'es')).toMatch(/^Según un registro sin fuentes, .*Zorvan Tarnablix/)
+    expect(read(fact(false), 'en')).toMatch(/^According to an entry without sources, .*Zorvan/)
+    expect(read(fact(true), 'es')).not.toContain('sin fuentes')
+    expect(read(fact(), 'es')).not.toContain('sin fuentes')
+  })
+
   it('test_a_fact_says_its_numbers_for_the_language', () => {
     expect(read(FACTS[0], 'es')).toContain('50\u00a0a.\u00a0C., ')
     expect(read(FACTS[0], 'en')).toContain('50\u00a0BCE')
