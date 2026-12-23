@@ -10,8 +10,34 @@ import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { movableView } from '../../../testing/movable-view'
 import { spokenText } from '../../../testing/spoken-text'
+import { LanguageService } from '../../core/i18n/language.service'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
 import { TreeStore } from '../../core/tree/tree.store'
+
+/** For what must not appear: the worker has had time to answer everything it was asked. */
+const settledQuestions = () => new Promise((done) => setTimeout(done, 50))
+
+/** Everybody has two parents who share the paths, down to one path to `last`. */
+function familyWithPaths(paths: number): TreeData {
+  const persons: Record<string, SmallTreePerson> = {
+    last: { gender: 'male', givenName: 'Feldrin' },
+  }
+  const add = (count: number, gender: 'male' | 'female'): string => {
+    const id = `${gender}${count}`
+    if (persons[id]) return id
+    persons[id] = { gender }
+    const half = Math.floor(count / 2)
+    Object.assign(
+      persons[id],
+      count === 1
+        ? { father: 'last' }
+        : { father: add(count - half, 'male'), mother: add(half, 'female') }
+    )
+    return id
+  }
+  const root = add(paths, 'male')
+  return { ...smallTree(persons), rootPersonId: root }
+}
 
 describe('PersonPage', () => {
   let server: FakeTreeServer
@@ -283,9 +309,35 @@ describe('PersonPage', () => {
     expect(heading()).toBe('Llegas a Zorvan11 por 1,024 caminos')
   })
 
+  it('test_a_million_paths_are_still_said_in_figures', async () => {
+    const heading = async (paths: number) => {
+      const { find, text } = await visit('last', familyWithPaths(paths))
+      return text(find('person.paths')?.querySelector('[role="heading"]'))
+    }
+
+    expect(await heading(1_000_000)).toBe('Llegas a Feldrin por 1,000,000 caminos')
+    expect(await heading(1_000_001)).toBe('Llegas a Feldrin por más de un millón de caminos')
+  })
+
+  it('test_a_legendary_name_is_also_in_italics_in_the_header', async () => {
+    const { host, find, harness, go } = await visit('dad')
+    const view = movableView(host, { '[aria-level="1"]': 0 })
+    const style = async () => {
+      view.scrollTo(200)
+      await harness.fixture.whenStable()
+      return find('person.runningHead')!.querySelector('.type-name-legendary') !== null
+    }
+
+    expect(await style()).toBe(false)
+    await go('myth')
+    expect(await style()).toBe(true)
+  })
+
   it('test_a_dated_person_links_to_the_timeline_at_their_year', async () => {
     const { find, text, go } = await visit('grandpa')
 
+    await vi.waitFor(() => expect(find('person.timeline')).not.toBeNull())
+    await vi.waitFor(() => expect(find('person.map')).not.toBeNull())
     expect(find('person.timeline')?.getAttribute('href')).toBe('/t/glim/linea-del-tiempo?year=1920')
     expect(text(find('person.timeline'))).toBe('Ver su año en la línea del tiempo 1920')
     expect(find('person.map')?.getAttribute('href')).toBe('/t/glim/mapa?country=XA')
@@ -295,11 +347,55 @@ describe('PersonPage', () => {
     expect(find('person.map')).toBeNull()
   })
 
+  it('test_a_doubtful_country_is_said_to_be_approximate', async () => {
+    const tree = fictionalFamily()
+    Object.assign(tree.places[0], { countryCode: 'DE', approximate: true })
+    const { harness, find, text } = await visit('grandpa', tree)
+    await vi.waitFor(() => expect(find('person.map')).not.toBeNull())
+
+    expect(text(find('person.map'))).toBe('Ver su país en el mapa Alemania (aproximado)')
+    TestBed.inject(LanguageService).choose('en')
+    await harness.fixture.whenStable()
+    await vi.waitFor(() =>
+      expect(text(find('person.map'))).toBe('See their country on the map Germany (approximate)')
+    )
+  })
+
+  it('test_a_link_exists_only_where_the_timeline_or_the_map_opens_there', async () => {
+    const tree = fictionalFamily()
+    tree.places.push({ ...tree.places[0], id: 'P2', countryCode: 'XB' })
+    const { birth } = tree.persons.find(({ id }) => id === 'grandpa')!
+    const add = (id: string, year: number, placeId: string) =>
+      tree.persons.push({
+        ...{ ...tree.persons.find((person) => person.id === 'grandma')!, id },
+        birth: { ...birth!, year, formal: `+${year}`, placeId },
+      })
+    add('older', 1050, 'P1')
+    add('abroad', 1900, 'P2')
+    const { store, find, go } = await visit('older', tree)
+
+    // Each page shows the other link, so the worker has answered.
+    await vi.waitFor(() => expect(find('person.map')).not.toBeNull())
+    await settledQuestions()
+    expect(find('person.timeline')).toBeNull()
+    await go('abroad')
+    await vi.waitFor(() => expect(find('person.timeline')).not.toBeNull())
+    await settledQuestions()
+    expect(find('person.map')).toBeNull()
+
+    // Seen by somebody without a single dated ancestor, there is no timeline at all.
+    store.chooseViewer('grandma')
+    await vi.waitFor(() => expect(find('person.timeline')).toBeNull())
+    await settledQuestions()
+    expect(find('person.timeline')).toBeNull()
+  })
+
   it('test_a_living_person_has_no_link_to_a_year_or_a_country', async () => {
     const tree = fictionalFamily()
     const { birth } = tree.persons.find(({ id }) => id === 'dad')!
     Object.assign(tree.persons[0], { birth })
     const { find, host } = await visit('root', tree)
+    await settledQuestions()
 
     expect(find('person.timeline')).toBeNull()
     expect(find('person.map')).toBeNull()
