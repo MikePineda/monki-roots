@@ -1,5 +1,5 @@
 import { redactLiving, type TreeData } from '@monkiroots/shared'
-import { CpuBudget, smallTree, syntheticTree } from '@monkiroots/shared/testing'
+import { cpuMsInTurns, smallTree, syntheticTree } from '@monkiroots/shared/testing'
 import { fictionalFamily } from '../../../testing/fictional-family'
 import { annotateTree } from '../tree/annotated_tree'
 import { TimelineLives } from './timeline_lives'
@@ -193,23 +193,30 @@ describe('TimelineLives', () => {
     const tree = syntheticTree({
       ...{ seed: 5, personCount: 100_000, depth: 40, collapseRate: 0.2, spineLength: 150 },
     })
-    const annotated = annotateTree(tree)
-    const open = new CpuBudget(1500)
-    const slide = new CpuBudget(600)
-
-    const lives = open.measure('open', () => {
-      const all = new TimelineLives(annotated, tree.rootPersonId, NOW)
-      all.summary()
-      all.line('fathersFather')
-      return all
+    // Each round reads the tree anew. The cheapest one is the cost of the code; the others
+    // also pay for what else the machine is doing.
+    const times = cpuMsInTurns(5, () => {
+      const annotated = annotateTree(tree)
+      let lives: TimelineLives
+      return {
+        'open': () => {
+          lives = new TimelineLives(annotated, tree.rootPersonId, NOW)
+          lives.summary()
+          lives.line('fathersFather')
+        },
+        'slide over 100 years and read a page': () => {
+          for (let year = 1500; year < 1600; year++) lives.aliveIn(year, 0)
+          lives.aliveIn(1599, 3)
+        },
+      }
     })
-    slide.measure('slide over 100 years and read a page', () => {
-      for (let year = 1500; year < 1600; year++) lives.aliveIn(year, 0)
-      lives.aliveIn(1599, 3)
-    })
-    console.info(`100,000 persons: ${open.report()}, ${slide.report()}`)
+    const report = Object.entries(times)
+      .map(([name, [ms]]) => `${name}: ${ms.toFixed(0)} ms`)
+      .join(', ')
+    console.info(`100,000 persons: ${report}`)
 
-    open.assertKept()
-    slide.assertKept()
-  })
+    expect(times['open'][0], report).toBeLessThanOrEqual(1500)
+    expect(times['slide over 100 years and read a page'][0], report).toBeLessThanOrEqual(600)
+    // The time on the clock is no part of the budget: this only stops a test that hangs.
+  }, 60_000)
 })
