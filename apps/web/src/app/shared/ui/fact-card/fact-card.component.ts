@@ -12,8 +12,13 @@ import { isPlainNumber } from '../text/plain-number'
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-2 border-t border-ink-1 pt-3' },
   template: `
-    <div class="flex items-center justify-between gap-x-3">
-      <div class="type-label text-ink-2" role="heading" [attr.aria-level]="level()">
+    <!-- The action goes under the heading where letters are so large that both do not fit. -->
+    <div class="flex flex-wrap items-center justify-between gap-x-3">
+      <div
+        class="type-label min-w-0 flex-1 basis-40 wrap-anywhere text-ink-2"
+        role="heading"
+        [attr.aria-level]="level()"
+      >
         {{ heading() }}
       </div>
       <!-- As tall as a finger needs, without pushing the number away from its heading. -->

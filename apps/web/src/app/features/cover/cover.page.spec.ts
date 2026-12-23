@@ -8,6 +8,7 @@ import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { CLOCK } from '../../core/clock'
 import { LanguageService } from '../../core/i18n/language.service'
+import { CardSharing } from '../../core/sharing/card_sharing'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
 import { TreeStore } from '../../core/tree/tree.store'
 import CoverPage from './cover.page'
@@ -111,6 +112,24 @@ describe('CoverPage', () => {
 
     expect(find('allFacts')?.textContent?.trim()).toBe('Ver todos los datos')
     expect(find('allFacts')?.getAttribute('href')).toBe('/t/glim/datos')
+  })
+
+  it('test_the_numbers_and_the_fact_of_the_day_can_be_shared', async () => {
+    const { host, find, text } = await render()
+    const press = (id: string) => find(id)!.querySelector('button')!.click()
+    await vi.waitFor(() =>
+      expect(host.querySelectorAll('[data-testid="share.open"]')).toHaveLength(2)
+    )
+    const sharing = TestBed.inject(CardSharing)
+
+    press('shareNumbers')
+    expect(sharing.card()).toMatchObject({ headline: 'Tu árbol en números' })
+    expect(sharing.card()!.figure).toBe(number(find('ancestors')))
+    press('shareFact')
+    expect(sharing.card()!.headline).not.toBe('Tu árbol en números')
+    const link = find('factPerson')?.textContent?.trim()
+    if (link) expect(sharing.card()!.lines[0]).toContain(link)
+    expect(text('fact')).toContain('Compartir')
   })
 
   it('test_the_cover_changes_with_the_language', async () => {

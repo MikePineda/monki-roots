@@ -12,6 +12,7 @@ import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { spokenText } from '../../../testing/spoken-text'
 import { appRoutes } from '../../app.routes'
 import { LanguageService } from '../../core/i18n/language.service'
+import { CardSharing } from '../../core/sharing/card_sharing'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
 import { TreeStore } from '../../core/tree/tree.store'
 
@@ -98,6 +99,35 @@ describe('FactsPage', () => {
     const pages = new Set(living.map(({ id }) => `/t/glim/persona/${id}`))
     const links = [...host.querySelectorAll('a')].map((link) => link.getAttribute('href')!)
     expect(links.filter((link) => pages.has(link))).toEqual([])
+  })
+
+  it('test_a_fact_is_shared_from_its_card_without_the_living', async () => {
+    const tree = fictionalFamily()
+    for (const person of tree.persons) if (person.id === 'mumsDad') person.living = true
+    const { cards, card, settle } = await render(tree)
+    const button = (of: HTMLElement) => of.querySelector<HTMLElement>('[data-testid="share.open"]')
+    await vi.waitFor(() => expect(button(card('oldest_ancestor')!)).not.toBeNull())
+
+    const sharing = TestBed.inject(CardSharing)
+    for (const one of cards()) {
+      button(one)?.click()
+      await settle()
+      const shown = JSON.stringify(sharing.card())
+      if (button(one))
+        expect(shown).toContain(one.querySelector('[role="heading"]')!.textContent!.trim())
+      expect(shown).not.toMatch(/Yortu|Zelpha/)
+    }
+    button(card('oldest_ancestor')!)!.click()
+    expect(sharing.card()!.lines[0]).toContain('Zorvan Tarnablix')
+    expect(sharing.card()!.treeName).toBe(server.snapshot.treeName)
+  })
+
+  it('test_a_record_without_sources_says_so_in_the_feed', async () => {
+    const tree = fictionalFamily()
+    for (const person of tree.persons) person.sourceCount = null
+    const { card } = await render(tree)
+
+    expect(spokenText(card('longest_lived_ancestor'))).toContain('Según un registro sin fuentes, ')
   })
 
   it('test_the_feed_works_when_the_server_hides_the_living', async () => {
