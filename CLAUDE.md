@@ -63,7 +63,7 @@ continue with the work in progress.
   documented in `apps/api/.env.example` (a test checks it).
 - **No domains in source code**; docs and examples use `example.com`.
 - **Tokens only.** `apps/web/src/tokens.css` is the only file with raw colours.
-  Its values are placeholders until the design round.
+  Its values come from `docs/design/DESIGN.md`, which wins over any mock.
 - **Features never style.** Features and layouts use `rt-*` components, the
   layout primitives and tokens (`architecture.spec.ts`).
 - **Never indexed.** Every response says `X-Robots-Tag: noindex, nofollow`.
