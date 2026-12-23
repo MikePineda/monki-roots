@@ -1,3 +1,4 @@
+import { Location } from '@angular/common'
 import { TestBed } from '@angular/core/testing'
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router'
 import { RouterTestingHarness } from '@angular/router/testing'
@@ -7,6 +8,7 @@ import { FakeTreeServer } from '../../../testing/fake-tree-server'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
 import { i18nTesting } from '../../../testing/i18n-testing'
+import { movableView } from '../../../testing/movable-view'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { CardSharing } from '../../core/sharing/card_sharing'
 import { HistoryClient } from '../../core/history/history.client'
@@ -42,7 +44,10 @@ describe('ThreadPage', () => {
       imports: [i18nTesting()],
       providers: [
         provideRouter(
-          [{ path: 'hilo', loadComponent: () => import('./thread.page') }],
+          [
+            { path: 'hilo', loadComponent: () => import('./thread.page') },
+            { path: 't/glim/persona/:personId', children: [] },
+          ],
           withComponentInputBinding()
         ),
         { provide: SNAPSHOT_CACHE, useValue: cache },
@@ -127,6 +132,102 @@ describe('ThreadPage', () => {
     expect(links).toEqual(
       ['root', 'dad', 'grandpa', 'founder', 'undated', 'myth'].map((id) => `/t/glim/persona/${id}`)
     )
+  })
+
+  it('test_a_person_of_the_thread_opens_their_page', async () => {
+    history = [{ id: 'x', year: 1905, region: 'world', title: 'Algo pasa en el mundo' }]
+    const { all, url } = await render()
+    const rows = all('thread.person')
+    // Neither what happened then nor the separator leads anywhere.
+    for (const id of ['thread.event', 'thread.legend']) {
+      expect(all(id)).toHaveLength(1)
+      expect(all(id)[0].closest('a') ?? all(id)[0].querySelector('a, button')).toBeNull()
+    }
+
+    rows[2].querySelector('a')!.click()
+    await vi.waitFor(() => expect(url()).toBe('/t/glim/persona/grandpa'))
+  })
+
+  it('test_back_from_a_person_returns_to_the_same_line_and_place', async () => {
+    const tree = fictionalFamily()
+    tree.persons.push({
+      ...tree.persons.find(({ id }) => id === 'grandma')!,
+      ...{ id: 'foundress', displayName: 'Ombria Quandrel' },
+    })
+    tree.parentLinks.push({
+      ...{ childId: 'grandpa', parentId: 'foundress', role: 'mother' },
+      ...{ lineage: 'biological', preferred: true },
+    })
+    const address = '?grandparent=1&ranking=documented&line=2'
+    const { harness, all, find, text, url, persons, lines, settle } = await render(tree, address)
+    TestBed.inject(Router).setUpLocationChangeListener()
+    all('thread.person')[2].querySelector('a')!.click()
+    await vi.waitFor(() => expect(url()).toBe('/t/glim/persona/grandpa'))
+    await harness.fixture.whenStable()
+    expect(find('thread.line')).toBeNull()
+
+    TestBed.inject(Location).back()
+    await vi.waitFor(() => expect(url()).toBe(`/hilo${address}`))
+    await settle()
+
+    expect(persons()).toHaveLength(4)
+    expect(text(find('thread.heading'))).toBe('De ti a Ombria Quandrel')
+    expect(lines().map((line) => line.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
+    expect(find('thread.ranking.documented')?.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('test_the_header_is_absent_at_the_top_of_the_page', async () => {
+    const { harness, host, find } = await render(longFamily(68))
+    const view = movableView(host, { '[data-testid="thread.person"] > div': 500 })
+
+    for (const top of [0, 300, 580]) {
+      view.scrollTo(top)
+      await harness.fixture.whenStable()
+      expect(find('thread.toYou'), String(top)).toBeNull()
+      expect(find('thread.position')?.textContent?.trim()).toBe('')
+    }
+  })
+
+  it('test_the_thread_header_names_the_generation_at_the_top_of_the_view', async () => {
+    const { harness, host, find, text } = await render(longFamily(68))
+    const view = movableView(host, { '[data-testid="thread.person"] > div': 500 })
+    const reached = async (top: number) => {
+      view.scrollTo(top)
+      await harness.fixture.whenStable()
+      return text(find('thread.position')!.querySelector('p'))
+    }
+
+    expect(await reached(500 + 13 * 80)).toBe('Generación 13 de 68')
+    expect(await reached(500 + 13 * 80 + 1)).toBe('Generación 14 de 68')
+    expect(await reached(90_000)).toBe('Generación 68 de 68')
+    // It changes with every row: nothing may announce it.
+    expect(find('thread.position')!.closest('[aria-live]')).toBeNull()
+    expect(find('thread.position')!.querySelector('[aria-live], [role]')).toBeNull()
+  })
+
+  it('test_go_to_you_returns_to_the_first_row', async () => {
+    const { harness, host, all, find, text } = await render(longFamily(68))
+    document.body.append(host)
+    const view = movableView(host, { '[data-testid="thread.person"] > div': 500 })
+    // jsdom has none.
+    const shown: Element[] = []
+    Element.prototype.scrollIntoView = function (this: Element) {
+      shown.push(this)
+      view.scrollTo(400)
+    }
+    view.scrollTo(2000)
+    await harness.fixture.whenStable()
+    expect(text(find('thread.toYou'))).toBe('Ir a ti')
+
+    find('thread.toYou')!.click()
+    await harness.fixture.whenStable()
+
+    const [you] = all('thread.person')
+    expect(shown).toEqual([you])
+    expect(document.activeElement).toBe(you.querySelector('a'))
+    expect(find('thread.toYou')).toBeNull()
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+    host.remove()
   })
 
   it('test_each_grandparent_shows_its_generation_count', async () => {

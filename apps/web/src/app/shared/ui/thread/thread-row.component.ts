@@ -1,5 +1,13 @@
 import { NgTemplateOutlet } from '@angular/common'
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core'
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core'
 import { RouterLink } from '@angular/router'
 import type { BranchSlot } from '../branch/branch'
 import { BRANCH_FILLS } from '../branch/branch-fill'
@@ -26,7 +34,7 @@ const NODE = 'absolute top-[0.84375rem] size-[0.9375rem] rounded-full '
   template: `
     <ng-content select="rt-event-note" />
     <ng-content select="rt-legend-marker" />
-    <div class="relative min-h-(--row)">
+    <div #person class="relative min-h-(--row)">
       <rt-century-ruler
         [branch]="branch()"
         [century]="century()"
@@ -44,16 +52,16 @@ const NODE = 'absolute top-[0.84375rem] size-[0.9375rem] rounded-full '
           "
           [routerLink]="link"
         >
-          <ng-container [ngTemplateOutlet]="person" />
+          <ng-container [ngTemplateOutlet]="words" />
           <rt-icon class="absolute top-5 right-0 text-accent" name="chevron-right" />
         </a>
       } @else {
         <div [class]="'py-2 wrap-anywhere ' + indent()">
-          <ng-container [ngTemplateOutlet]="person" />
+          <ng-container [ngTemplateOutlet]="words" />
         </div>
       }
     </div>
-    <ng-template #person>
+    <ng-template #words>
       <span [class]="nameClasses()">{{ name() }}</span>
       <span class="type-year block text-ink-2">{{ detail() }}</span>
       @if (note()) {
@@ -80,6 +88,9 @@ export class RtThreadRowComponent {
   readonly legendary = input(false)
   readonly link = input<string>()
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement
+  private readonly person = viewChild<ElementRef<HTMLElement>>('person')
+
   protected readonly compact = inject(RtThreadComponent).compact
   protected readonly indent = computed(() => (this.compact() ? 'pl-[1.875rem]' : 'pl-[6.75rem]'))
   protected readonly nameClasses = computed(
@@ -97,4 +108,15 @@ export class RtThreadRowComponent {
         : `border-3 border-surface-0 ${fill}`)
     )
   })
+
+  /** Where the person is on the screen, without the event and the separator above. */
+  box(): DOMRect {
+    return (this.person()?.nativeElement ?? this.host).getBoundingClientRect()
+  }
+
+  /** Takes the reader here: the row at the top of the view, and the focus on its link. */
+  reveal(): void {
+    this.host.scrollIntoView({ block: 'start' })
+    this.host.querySelector('a')?.focus({ preventScroll: true })
+  }
 }

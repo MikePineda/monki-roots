@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core'
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChildren,
+} from '@angular/core'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { LanguageService } from '../../core/i18n/language.service'
 import { TreeStore } from '../../core/tree/tree.store'
@@ -7,27 +15,50 @@ import type { HistoryEvent } from '../../domain/history/history_event'
 import { threadRows } from '../../domain/thread/thread_rows'
 import type { GrandparentSlot } from '../../domain/tree/grandparent_slot'
 import { personPath } from '../../domain/address/tree_path'
+import { numberText } from '../../domain/number_text'
 import { yearText } from '../../domain/year_text'
+import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtLegendMarkerComponent } from '../../shared/ui/legend-marker/legend-marker.component'
+import { RtRunningHeadComponent } from '../../shared/ui/running-head/running-head.component'
 import { RtEventNoteComponent } from '../../shared/ui/thread/event-note.component'
 import { RtThreadComponent } from '../../shared/ui/thread/thread.component'
 import { RtThreadRowComponent } from '../../shared/ui/thread/thread-row.component'
 
 /**
  * One line, person by person, from the viewer at the top to the oldest
- * ancestor. Each row leads to the page of its person.
+ * ancestor. Each row leads to the page of its person. While they scroll, a line
+ * at the top says which generation the reader has reached.
  */
 @Component({
   selector: 'app-line-thread',
   imports: [
+    RtButtonComponent,
     RtEventNoteComponent,
     RtLegendMarkerComponent,
+    RtRunningHeadComponent,
     RtThreadComponent,
     RtThreadRowComponent,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <rt-running-head
+      data-testid="thread.position"
+      [text]="'thread.position' | transloco: reached()"
+      [after]="people().at(0)"
+      [passes]="people()"
+      [(position)]="position"
+    >
+      <button
+        rt-button
+        type="button"
+        variant="text"
+        data-testid="thread.toYou"
+        (click)="people().at(0)?.reveal()"
+      >
+        {{ 'thread.toYou' | transloco }}
+      </button>
+    </rt-running-head>
     <ol
       rt-thread
       data-testid="thread.line"
@@ -97,6 +128,13 @@ export class LineThread {
   readonly legendCutoffYear = input.required<number>()
 
   protected readonly rows = computed(() => threadRows(this.line(), this.history(), this.language()))
+  protected readonly people = viewChildren(RtThreadRowComponent)
+  /** The row at the top of the view, which is also its generation. */
+  protected readonly position = signal(0)
+  protected readonly reached = computed(() => ({
+    generation: numberText(this.position(), this.language()),
+    count: numberText(this.line().generations, this.language()),
+  }))
   protected readonly cutoff = computed(() =>
     yearText({ year: this.legendCutoffYear(), isEstimate: false }, this.language())
   )
