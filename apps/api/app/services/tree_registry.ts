@@ -5,6 +5,7 @@ import { normalizePassphrase, requireStrongPassphrase } from '#domain/passphrase
 import { requireTreeDetails } from '#domain/tree_details'
 import type { TreeDetails } from '#domain/tree_details'
 import { TreeOperationError } from '#domain/tree_operation_error'
+import { newPassphraseGeneration } from '#services/passphrase_generation'
 
 export interface TreeListEntry {
   slug: string
@@ -29,7 +30,11 @@ export class TreeRegistry {
   async create(details: TreeDetails, passphrase: string): Promise<Tree> {
     const checked = await this.assertAvailable(details)
     const passphraseHash = await hash.make(requireStrongPassphrase(passphrase))
-    const { id } = await Tree.create({ ...checked, passphraseHash })
+    const { id } = await Tree.create({
+      ...checked,
+      passphraseHash,
+      passphraseGeneration: newPassphraseGeneration(),
+    })
     // Again from the database, which fills in the defaults.
     return Tree.findOrFail(id)
   }
@@ -40,11 +45,12 @@ export class TreeRegistry {
     return tree
   }
 
-  /** The new version locks every device that used the old passphrase. */
+  /** The new generation locks every device that used the old passphrase. */
   async changePassphrase(slug: string, passphrase: string): Promise<Tree> {
     const tree = await this.require(slug)
     tree.passphraseHash = await hash.make(requireStrongPassphrase(passphrase))
     tree.passphraseVersion += 1
+    tree.passphraseGeneration = newPassphraseGeneration()
     return tree.save()
   }
 

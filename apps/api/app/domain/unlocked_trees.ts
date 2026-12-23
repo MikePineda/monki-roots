@@ -1,10 +1,19 @@
-export interface UnlockedTree {
+/** What opens a tree: its id and the token of its current passphrase. */
+export interface TreeKey {
   treeId: number
-  passphraseVersion: number
+  /** Random and new with every passphrase, so a revoked one never comes back. */
+  generation: string
 }
 
+export interface UnlockedTree extends TreeKey {
+  /** Epoch milliseconds. */
+  issuedAt: number
+}
+
+export const UNLOCK_LIFETIME_MS = 180 * 24 * 60 * 60 * 1000
+
 /** Far below what one cookie can hold. */
-const MAX_UNLOCKED_TREES = 40
+const MAX_UNLOCKED_TREES = 15
 
 /** Reads the decrypted cookie. Anything unexpected in it is nobody's key. */
 export function parseUnlockedTrees(value: unknown): UnlockedTree[] {
@@ -12,16 +21,19 @@ export function parseUnlockedTrees(value: unknown): UnlockedTree[] {
   return value
     .filter(
       (entry): entry is UnlockedTree =>
-        Number.isInteger(entry?.treeId) && Number.isInteger(entry?.passphraseVersion)
+        Number.isInteger(entry?.treeId) &&
+        typeof entry.generation === 'string' &&
+        entry.generation !== '' &&
+        Number.isFinite(entry.issuedAt)
     )
-    .map(({ treeId, passphraseVersion }) => ({ treeId, passphraseVersion }))
+    .map(({ treeId, generation, issuedAt }) => ({ treeId, generation, issuedAt }))
 }
 
-/** A changed passphrase has a new version, which no older cookie carries. */
-export function isUnlocked(unlocked: readonly UnlockedTree[], tree: UnlockedTree): boolean {
+/** The age is checked here too: a browser may keep a cookie for as long as it likes. */
+export function isUnlocked(unlocked: readonly UnlockedTree[], key: TreeKey, now: number): boolean {
   return unlocked.some(
-    ({ treeId, passphraseVersion }) =>
-      treeId === tree.treeId && passphraseVersion === tree.passphraseVersion
+    ({ treeId, generation, issuedAt }) =>
+      treeId === key.treeId && generation === key.generation && now - issuedAt < UNLOCK_LIFETIME_MS
   )
 }
 

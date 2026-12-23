@@ -1,8 +1,11 @@
+import { once } from 'node:events'
 import { request } from 'node:http'
 import type { IncomingHttpHeaders } from 'node:http'
+import { connect } from 'node:net'
 import encryption from '@adonisjs/core/services/encryption'
 import { CookieSerializer } from '@adonisjs/core/http'
 import type Tree from '#models/tree'
+import type { UnlockedTree } from '#domain/unlocked_trees'
 import { UNLOCK_COOKIE } from '#services/unlock_cookie'
 import env from '#start/env'
 
@@ -29,9 +32,32 @@ export function rawGet(path: string, headers: Record<string, string> = {}): Prom
   })
 }
 
+/** Sends bytes no HTTP client would and returns the whole answer as text. */
+export async function rawSocket(message: string): Promise<string> {
+  const socket = connect(env.get('PORT'), env.get('HOST'))
+  let answer = ''
+  socket.on('data', (chunk) => (answer += chunk.toString()))
+  // The server may close while the message is still being written.
+  socket.on('error', () => {})
+  socket.write(message)
+  await once(socket, 'close')
+  return answer
+}
+
+/** The value of the unlock cookie, as the server writes it. */
+export function encryptUnlocked(keys: UnlockedTree[]): string {
+  const value = new CookieSerializer(encryption.use()).encrypt(UNLOCK_COOKIE, keys)
+  if (value === null) throw new Error('nothing to encrypt')
+  return value
+}
+
 /** The `Cookie` header of a browser that unlocked these trees. */
 export function unlockCookieFor(...trees: Tree[]): string {
-  const keys = trees.map(({ id, passphraseVersion }) => ({ treeId: id, passphraseVersion }))
-  const cookie = new CookieSerializer(encryption.use()).encrypt(UNLOCK_COOKIE, keys)
+  const keys = trees.map(({ id, passphraseGeneration }) => ({
+    treeId: id,
+    generation: passphraseGeneration,
+    issuedAt: Date.now(),
+  }))
+  const cookie = encryptUnlocked(keys)
   return cookie!.split(';')[0]
 }

@@ -5,7 +5,12 @@ import { matchesEtag } from '#domain/etag_match'
 import { policiesUpTo } from '#domain/living_policies'
 import { normalizePassphrase, requireStrongPassphrase } from '#domain/passphrase'
 import { isTreeSlug, requireLegendCutoffYear } from '#domain/tree_details'
-import { isUnlocked, parseUnlockedTrees, withUnlocked } from '#domain/unlocked_trees'
+import {
+  isUnlocked,
+  parseUnlockedTrees,
+  UNLOCK_LIFETIME_MS,
+  withUnlocked,
+} from '#domain/unlocked_trees'
 
 test.group('Client address', () => {
   const from = (header: string | undefined, trustedProxy?: 'cloudflare') =>
@@ -49,25 +54,30 @@ test.group('Cross-site requests', () => {
 })
 
 test.group('Unlocked trees', () => {
-  test('test_only_the_same_tree_and_version_is_unlocked', ({ assert }) => {
-    const unlocked = [{ treeId: 1, passphraseVersion: 2 }]
+  const entry = { treeId: 1, generation: 'aa', issuedAt: 1000 }
 
-    assert.isTrue(isUnlocked(unlocked, { treeId: 1, passphraseVersion: 2 }))
-    assert.isFalse(isUnlocked(unlocked, { treeId: 1, passphraseVersion: 3 }))
-    assert.isFalse(isUnlocked(unlocked, { treeId: 2, passphraseVersion: 2 }))
+  test('test_only_the_same_tree_and_generation_is_unlocked', ({ assert }) => {
+    assert.isTrue(isUnlocked([entry], { treeId: 1, generation: 'aa' }, 1000))
+    assert.isFalse(isUnlocked([entry], { treeId: 1, generation: 'bb' }, 1000))
+    assert.isFalse(isUnlocked([entry], { treeId: 2, generation: 'aa' }, 1000))
+  })
+
+  test('test_an_entry_expires_after_180_days', ({ assert }) => {
+    const key = { treeId: 1, generation: 'aa' }
+
+    assert.equal(UNLOCK_LIFETIME_MS, 180 * 24 * 3600 * 1000)
+    assert.isTrue(isUnlocked([entry], key, 1000 + UNLOCK_LIFETIME_MS - 1))
+    assert.isFalse(isUnlocked([entry], key, 1000 + UNLOCK_LIFETIME_MS))
   })
 
   test('test_unlocking_again_replaces_the_old_entry', ({ assert }) => {
-    const unlocked = withUnlocked([{ treeId: 1, passphraseVersion: 1 }], {
-      treeId: 1,
-      passphraseVersion: 2,
-    })
+    const next = { treeId: 1, generation: 'bb', issuedAt: 2000 }
 
-    assert.deepEqual(unlocked, [{ treeId: 1, passphraseVersion: 2 }])
+    assert.deepEqual(withUnlocked([entry], next), [next])
   })
 
   test('test_an_unexpected_cookie_value_unlocks_nothing: {$i}')
-    .with([null, 'text', 7, { treeId: 1 }, [null, 'x', { treeId: '1', passphraseVersion: 1 }]])
+    .with([null, 'text', 7, { treeId: 1 }, [null, 'x', { treeId: 1, passphraseVersion: 1 }]])
     .run(({ assert }, value) => assert.deepEqual(parseUnlockedTrees(value), []))
 })
 

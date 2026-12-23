@@ -11,6 +11,8 @@ export interface TreeSummary {
   unlocked: boolean
   /** Version of the served snapshot; `null` while locked or before the first import. */
   snapshotVersion: number | null
+  /** Persons from before this year are legendary; `null` while locked. */
+  legendCutoffYear: number | null
 }
 
 /** Body of `POST /api/v1/trees/:slug/unlock`. */
