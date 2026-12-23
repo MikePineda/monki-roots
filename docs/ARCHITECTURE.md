@@ -35,13 +35,14 @@ Request order: container bindings → `X-Robots-Tag` → static files → routes
 - `commands`: `tree:create`, `tree:passphrase`, `tree:policy`, `tree:pack`,
   `tree:import`, `tree:rollback`, `tree:list`, `db:snapshot`,
   `db:verify-snapshot`. They print counts and kinds of
-  problems, never names; an unexpected error shows its kind and stack only.
+  problems, never names of persons or whole places (`tree:import` lists the
+  endings of places it does not know); an unexpected error shows its kind and stack only.
 - `static_cache_policy.ts` decides `Cache-Control` for every static file.
 
 ### Importing a tree
 
 `app/domain/tree_import`, pure: `parseTreeSource` picks a `TreeSourceParser`
-(export document or tree pack) → `buildImport` cuts cycles, counts and warns →
+(export document or tree pack) → `buildImport` cuts cycles, counts, warns and reports on the places →
 `buildServedSnapshot` redacts and encodes. `TreeImporter` adds the file, the
 compression and the transaction.
 
@@ -136,6 +137,10 @@ every algorithm with plain path enumeration on hundreds of small random trees;
 `facts/` has one generator per file. Each takes the graph and the viewer and
 returns values, never text, or `null` when the tree cannot tell. None names a
 living person.
+
+`domain/places` beside it tells the country of today from what somebody typed.
+It runs once, at import (`PlaceCatalog`), and the answer travels in the
+snapshot. The web app never imports it, so its tables stay out of the bundle.
 
 Import: parse → `buildTreeGraph` cuts cycles → store without the cut links. Read: `redactLiving` → `encodeSnapshot` →
 wire → `decodeSnapshot` → `buildTreeGraph` in the browser.

@@ -41,7 +41,7 @@ mount does not: `chown 1000:1000` the host folder first.
 ## Trees
 
 Everything runs in the container: `docker exec <container> node ace …`. The
-commands print counts and kinds of problems, never names. They may run while the
+commands print counts and kinds of problems, never names of persons. They may run while the
 app serves.
 
 ### Create a tree
