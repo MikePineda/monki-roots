@@ -85,7 +85,9 @@ function readPersons(
   for (const entry of entries) {
     const record = asRecord(entry)
     const id = asText(record?.id)
-    if (record === null || id === null || persons.has(id)) {
+    const known = id === null ? undefined : persons.get(id)
+    if (record === null || id === null || known !== undefined) {
+      if (known !== undefined && isLiving(record)) known.living = true
       countSkipped(skipped, 'person')
       continue
     }
@@ -94,14 +96,18 @@ function readPersons(
       id,
       ...readPersonName(record),
       gender: readGender(record.gender),
-      // Only an explicit "no" makes a person deceased: a doubt must not publish anybody.
-      living: record.living !== false,
+      living: isLiving(record),
       birth,
       death,
       sourceCount: Array.isArray(record.sources) ? record.sources.length : null,
     })
   }
   return [...persons.values()]
+}
+
+/** Only an explicit "no" makes a person deceased: a doubt must not publish anybody. */
+function isLiving(record: Record<string, unknown> | null): boolean {
+  return record?.living !== false
 }
 
 function readGender(value: unknown): Gender {

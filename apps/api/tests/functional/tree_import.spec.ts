@@ -7,6 +7,7 @@ import type { TreeData, TreeSnapshot } from '@monkiroots/shared'
 import { smallTree, syntheticImportDocument, syntheticTree } from '@monkiroots/shared/testing'
 import { join } from 'node:path'
 import { TreeFactory } from '#database/factories/tree_factory'
+import { PARSER_VERSION } from '#domain/tree_import/parser_version'
 import Snapshot from '#models/snapshot'
 import type Tree from '#models/tree'
 import TreeImport from '#models/tree_import'
@@ -80,6 +81,53 @@ test.group('Tree import', (group) => {
     assert.lengthOf(await Snapshot.query().where('tree_id', tree.id), 1)
   })
 
+  test('test_a_new_parser_version_reimports_the_same_file', async ({ assert }) => {
+    const tree = await TreeFactory.create()
+    const path = await files.export(syntheticTree())
+    await importFile(tree, path)
+    const { parserVersion } = await storedImport(tree)
+    assert.equal(parserVersion, PARSER_VERSION)
+
+    await TreeImport.query().update({ parser_version: PARSER_VERSION - 1 })
+    const again = await importFile(tree, path)
+
+    assert.containsSubset(again, { status: 'imported', version: 2 })
+    assert.deepEqual(await importFile(tree, path), { status: 'unchanged', version: 2 })
+  })
+
+  test('test_twenty_thousand_cycles_import_within_memory_and_time', async ({ assert }) => {
+    // A chain of fathers in which everybody's mother is the person it starts from.
+    const count = 20_000
+    const id = (n: number) => `n${String(n).padStart(5, '0')}`
+    const data = smallTree(
+      Object.fromEntries(
+        Array.from({ length: count }, (_, n) => [
+          id(n),
+          { mother: id(0), ...(n + 1 < count && { father: id(n + 1) }) },
+        ])
+      )
+    )
+    const tree = await TreeFactory.merge({ rootPersonId: id(0) }).create()
+    const path = await files.export(data)
+
+    const start = performance.now()
+    const report = await importFile(tree, path)
+    const elapsed = performance.now() - start
+
+    assert.containsSubset(report, {
+      status: 'imported',
+      personCount: count,
+      warningCounts: { 'cycle_cut.back_edge': count },
+    })
+    const { warningsJson } = await storedImport(tree)
+    assert.isBelow(warningsJson.length, 1_000_000)
+    const { counts, warnings } = JSON.parse(warningsJson)
+    assert.deepEqual(counts, { 'cycle_cut.back_edge': count })
+    assert.lengthOf(warnings, 1000)
+    assert.isBelow(elapsed, LARGE_IMPORT_BUDGET_MS)
+    if (process.env.REPORT_IMPORT) console.log('cycles', Math.round(elapsed), warningsJson.length)
+  }).timeout(60_000)
+
   test('test_a_plain_json_file_imports_like_a_compressed_one', async ({ assert }) => {
     const tree = await TreeFactory.create()
 
@@ -101,7 +149,8 @@ test.group('Tree import', (group) => {
     const cuts = Object.entries(report.warningCounts)
     assert.isTrue(cuts.every(([kind]) => /^cycle_cut\.(back_edge|impossible_dates)$/.test(kind)))
     const { warningsJson } = await storedImport(tree)
-    const warnings = JSON.parse(warningsJson)
+    const { counts, warnings } = JSON.parse(warningsJson)
+    assert.deepEqual(counts, report.warningCounts)
     assert.isAtLeast(warnings.length, 2)
     assert.containsSubset(warnings[0], { kind: 'cycle_cut' })
   })

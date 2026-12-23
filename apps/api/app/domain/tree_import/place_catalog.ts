@@ -4,11 +4,13 @@ import type { SkippedEntries } from '#domain/tree_import/skipped_entries'
 import { asList, asRecord, asText } from '#domain/tree_import/untrusted_value'
 
 /**
- * The places of an export document. A fact that only typed the name of its
- * place gets one without coordinates, shared by everybody who typed the same.
+ * The places of an export document. A listed place is named by its own names
+ * only, never by the text of a fact: that text may be a living person's, and the
+ * place is served for as long as anybody else's fact points at it.
  */
 export class PlaceCatalog {
   readonly #places = new Map<string, Place>()
+  #ownPlaces = 0
 
   constructor(entries: readonly unknown[], skipped: SkippedEntries) {
     for (const entry of entries) {
@@ -40,8 +42,7 @@ export class PlaceCatalog {
     const reference = asText(record.description)?.replace(/^#/, '') || null
     const listed = reference === null ? undefined : this.#places.get(reference)
     if (listed !== undefined) {
-      if (listed.name === '' && original !== null) listed.name = original
-      return listed.id
+      return listed.name === '' && original !== null ? this.#ownPlace(original, listed) : listed.id
     }
     return original === null ? reference : this.#typedPlace(original)
   }
@@ -50,6 +51,16 @@ export class PlaceCatalog {
     return [...this.#places.values()]
   }
 
+  /** Belongs to one fact, so redacting the fact removes the text too. */
+  #ownPlace(name: string, { lat, lng }: Place): string {
+    let id: string
+    do id = `fact:${++this.#ownPlaces}`
+    while (this.#places.has(id))
+    this.#places.set(id, { id, name, lat, lng, countryCode: null })
+    return id
+  }
+
+  /** Shared by everybody who typed the same text, so it tells nothing of one of them. */
   #typedPlace(name: string): string {
     const id = `typed:${name}`
     if (!this.#places.has(id)) {

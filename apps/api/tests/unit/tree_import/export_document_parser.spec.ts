@@ -1,8 +1,10 @@
 import { test } from '@japa/runner'
+import { buildTreeGraph } from '@monkiroots/shared'
 import type { TreeData, TreeImportDocument } from '@monkiroots/shared'
 import { smallTree, syntheticImportDocument, syntheticTree } from '@monkiroots/shared/testing'
 import { ExportDocumentParser } from '#domain/tree_import/export_document_parser'
 import { parseTreeSource } from '#domain/tree_import/parse_tree_source'
+import { importedLinks } from '#tests/support/imported_links'
 
 const GEDCOMX = 'http://gedcomx.org/'
 const parser = new ExportDocumentParser()
@@ -43,7 +45,7 @@ test.group('Export document parser', () => {
     const { parentLinks: parsedLinks, ...parsedRest } = parsed.tree
     assert.deepEqual(parsedRest, rest)
     // The document groups them by child.
-    assert.sameDeepMembers(parsedLinks, parentLinks)
+    assert.sameDeepMembers(parsedLinks, importedLinks(parentLinks))
     assert.deepEqual(parsed.skipped, {})
     assert.equal(parsed.format, 'gedcomx_json')
     assert.equal(parsed.exportedAt, '2001-01-01T00:00:00.000Z')
@@ -222,6 +224,98 @@ test.group('Export document parser', () => {
         'step father step false',
       ]
     )
+  })
+
+  test('test_lineages_are_read_from_{$self}')
+    .with([
+      ['parent1Facts', 'parent2Facts'],
+      ['fatherFacts', 'motherFacts'],
+    ])
+    .run(({ assert }, [father, mother]) => {
+      const { tree } = parse(
+        documentOf({
+          preferredParents: [{ child: ref('a'), parent1: ref('dad'), parent2: ref('mum') }],
+          childAndParentsRelationships: [
+            {
+              id: 'R1',
+              child: ref('a'),
+              parent1: ref('dad'),
+              parent2: ref('mum'),
+              [father]: [{ type: `${GEDCOMX}StepParent` }],
+              [mother]: [{ type: `${GEDCOMX}AdoptiveParent` }],
+            },
+          ],
+        })
+      )
+
+      assert.deepEqual(
+        tree.parentLinks.map(({ lineage }) => lineage),
+        ['step', 'adoptive']
+      )
+    })
+
+  test('test_a_sibling_known_only_from_a_family_record_hangs_from_its_parents', ({ assert }) => {
+    const { tree } = parse(
+      documentOf({
+        persons: ['a', 'sibling', 'dad', 'mum', 'other'].map((id) => ({ id, living: false })),
+        preferredParents: [{ child: ref('a'), parent1: ref('dad') }],
+        childAndParentsRelationships: [
+          { id: 'R3', child: ref('sibling'), parent1: ref('other') },
+          { id: 'R1', child: ref('sibling') },
+          { id: 'R2', child: ref('sibling'), parent1: ref('dad'), parent2: ref('mum') },
+          { id: 'R0', child: ref('a'), parent1: ref('other'), parent2: ref('mum') },
+        ],
+      })
+    )
+
+    const linksOf = (childId: string) =>
+      tree.parentLinks
+        .filter((link) => link.childId === childId)
+        .map(({ parentId, preferred }) => `${parentId} ${preferred}`)
+        .sort()
+    assert.deepEqual(linksOf('sibling'), ['dad true', 'mum true', 'other false'])
+    // The document chose for this child, so nothing is added to its choice.
+    assert.deepEqual(linksOf('a'), ['dad true', 'mum false', 'other false'])
+    assert.lengthOf(buildTreeGraph(tree).childrenOf.values, 3)
+  })
+
+  test('test_a_duplicate_id_with_any_living_record_stays_living')
+    .with([
+      [false, true],
+      [true, false],
+      [false, undefined],
+      [false, false, true],
+    ])
+    .run(({ assert }, records) => {
+      const { tree, skipped } = parse(
+        documentOf({ persons: records.map((living) => ({ id: 'a', living })) })
+      )
+
+      assert.lengthOf(tree.persons, 1)
+      assert.isTrue(tree.persons[0].living)
+      assert.equal(skipped.person, records.length - 1)
+    })
+
+  test('test_a_nameless_place_keeps_its_coordinates_and_no_name', ({ assert }) => {
+    const birth = (original?: string) => [
+      { type: `${GEDCOMX}Birth`, place: { original, description: '#p1' } },
+    ]
+    const { tree } = parse(
+      documentOf({
+        persons: [
+          { id: 'a', living: true, facts: birth('Vexmouth, the blue house') },
+          { id: 'b', living: false, facts: birth('Vexmouth') },
+          { id: 'c', living: false, facts: birth() },
+        ],
+        places: [{ id: 'p1', latitude: 1, longitude: 2 }],
+      })
+    )
+
+    const placeOf = (row: number) =>
+      tree.places.find(({ id }) => id === tree.persons[row].birth?.placeId)
+    assert.equal(placeOf(0)?.name, 'Vexmouth, the blue house')
+    assert.containsSubset(placeOf(1), { name: 'Vexmouth', lat: 1, lng: 2 })
+    assert.deepEqual(placeOf(2), { id: 'p1', name: '', lat: 1, lng: 2, countryCode: null })
   })
 
   test('test_too_many_persons_are_rejected', ({ assert }) => {

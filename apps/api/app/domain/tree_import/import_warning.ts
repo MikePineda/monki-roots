@@ -21,3 +21,24 @@ export function countWarnings(warnings: readonly ImportWarning[]): Record<string
   }
   return counts
 }
+
+/** Enough to look into a problem; a broken file can have one per person. */
+const MAX_KEPT_PER_KIND = 1000
+
+/** What is stored with an import: every problem counted, the first of each kind kept. */
+export interface StoredWarnings {
+  counts: Record<string, number>
+  warnings: ImportWarning[]
+}
+
+export function warningsToStore(warnings: readonly ImportWarning[]): StoredWarnings {
+  const kept = new Map<ImportWarning['kind'], number>()
+  return {
+    counts: countWarnings(warnings),
+    warnings: warnings.filter(({ kind }) => {
+      const count = (kept.get(kind) ?? 0) + 1
+      kept.set(kind, count)
+      return count <= MAX_KEPT_PER_KIND
+    }),
+  }
+}
