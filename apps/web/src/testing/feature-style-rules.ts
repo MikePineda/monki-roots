@@ -8,6 +8,7 @@ const BUTTON_COMPONENTS = [
   'rt-disclosure',
   'rt-list-row',
   'rt-person-chip',
+  'rt-ranked-bar',
   'rt-ranked-line',
 ]
 const RAW_ELEMENTS = ['input', 'select', 'textarea', 'svg', 'img']

@@ -3,7 +3,13 @@ import { RouterLink } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { TreeGate } from '../../core/tree/tree_gate'
 import { TreeStore } from '../../core/tree/tree.store'
-import { FACTS_PATH, LINE_ENDS_PATH, TIMELINE_PATH, treePath } from '../../domain/address/tree_path'
+import {
+  FACTS_PATH,
+  LINE_ENDS_PATH,
+  MAP_PATH,
+  TIMELINE_PATH,
+  treePath,
+} from '../../domain/address/tree_path'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtListComponent } from '../../shared/ui/list/list.component'
 import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
@@ -67,6 +73,17 @@ type Closing = 'idle' | 'closing' | 'offline' | 'failed'
           <li>
             <a
               rt-list-row
+              icon="map"
+              data-testid="more.map"
+              [routerLink]="links().map"
+              [heading]="'map.title' | transloco"
+              [detail]="'map.detail' | transloco"
+              (click)="open.set(false)"
+            ></a>
+          </li>
+          <li>
+            <a
+              rt-list-row
               icon="hourglass"
               data-testid="more.timeline"
               [routerLink]="links().timeline"
@@ -114,6 +131,7 @@ export class MoreSheet {
     return {
       facts: `${tree}/${FACTS_PATH}`,
       lineEnds: `${tree}/${LINE_ENDS_PATH}`,
+      map: `${tree}/${MAP_PATH}`,
       timeline: `${tree}/${TIMELINE_PATH}`,
     }
   })

@@ -128,7 +128,8 @@
       "other": "surnames"
     },
     "factTitle": "Fact of the day",
-    "anotherFact": "Another fact"
+    "anotherFact": "Another fact",
+    "seeMap": "See the map"
   },
   "fact": {
     "oldestAncestor": "The oldest year among your ancestors is {{year}}, and it belongs to {{name}}.",
@@ -479,7 +480,7 @@
       "thread": "Follow the thread on that side",
       "longestThread": "Follow the longest thread",
       "fan": "See your ancestors in the fan",
-      "countries": "See the countries in the fan",
+      "map": "See the countries on the map",
       "centuries": "See the centuries in the fan",
       "name": "Search for people called {{text}}",
       "surname": "Search for the surname {{text}}",
@@ -743,6 +744,116 @@
     "emptyTitle": "There are no dates yet",
     "emptyText": "Nobody has written down when your ancestors lived. If you know a year, tell whoever looks after the tree so they can add it."
   },
+  "map": {
+    "title": "Origins map",
+    "detail": "Where your ancestors were born",
+    "loading": "Finding where everyone was born…",
+    "loadingWorld": "Opening the map…",
+    "worldFailed": "We could not get the map. The list of countries and the table are complete.",
+    "born": {
+      "one": "We know the country where {{count}} of your ancestors was born: {{countries}} in all.",
+      "other": "We know the country where {{count}} of your ancestors were born: {{countries}} in all."
+    },
+    "bornThen": {
+      "one": "In the {{century}} century, {{count}} of your ancestors was born, in {{countries}}.",
+      "other": "In the {{century}} century, {{count}} of your ancestors were born, in {{countries}}."
+    },
+    "nobody": "We do not know the country of anyone born in the {{century}} century.",
+    "countries": {
+      "one": "{{count}} country",
+      "other": "{{count}} countries"
+    },
+    "layerLabel": "What the map shows",
+    "layer": {
+      "births": "Births",
+      "moves": "From where to where"
+    },
+    "drawing": "Map of the world with the countries where your ancestors were born. The list and the table on this page say the same.",
+    "keys": "Map. Arrows: move it. Plus and minus: zoom in and out. Zero: back to the countries of your ancestors. To choose a country, use the list below.",
+    "fit": "See the countries of your ancestors",
+    "whole": "See the whole world",
+    "legend": "What each colour means",
+    "class": "{{from}} to {{to}}",
+    "classOrMore": "{{from}} or more",
+    "guess": "Only approximate",
+    "movesClass": "{{from}} to {{to}} times",
+    "movesOrMore": "{{from}} times or more",
+    "century": "Century",
+    "all": "All centuries",
+    "allShort": "All",
+    "steps": "Move the century",
+    "earlier": "Earlier",
+    "later": "Later",
+    "earlierName": "One century earlier",
+    "laterName": "One century later",
+    "play": "Go through the centuries one by one",
+    "pause": "Stop",
+    "largestMove": {
+      "one": "Most common: born in {{to}} to a parent from {{from}}. It happened {{count}} time.",
+      "other": "Most common: born in {{to}} to a parent from {{from}}. It happened {{count}} times."
+    },
+    "noMoves": "We know of nobody born in a different country from their parents.",
+    "allMoves": "See the {{count}} moves in the table",
+    "movesHelp": "From the country where a parent was born to the country where their child was born. We count only those where both countries are certain.",
+    "selected": "Selected country",
+    "seePeople": "See who they are",
+    "births": {
+      "one": "{{count}} ancestor",
+      "other": "{{count}} ancestors"
+    },
+    "approximate": {
+      "one": "{{count}} is approximate",
+      "other": "{{count}} are approximate"
+    },
+    "onlyGuess": "Only approximate",
+    "years": "{{from}} – {{to}}",
+    "about": "approximate country",
+    "bornIn": "Born in {{country}}",
+    "nearestFirst": {
+      "one": "{{count}} ancestor.",
+      "other": "{{count}} ancestors, from the nearest generation to the farthest."
+    },
+    "nearestFirstThen": {
+      "one": "{{count}} ancestor from the {{century}} century.",
+      "other": "{{count}} ancestors from the {{century}} century, from the nearest generation to the farthest."
+    },
+    "nobodyThen": "Nobody we know of in the {{century}} century.",
+    "part": "People {{from}} to {{to}} born in {{country}}",
+    "ranking": "The countries",
+    "more": "See all {{count}} countries",
+    "fewer": "See only the first ones",
+    "column": {
+      "country": "Country and years",
+      "certain": "Certain",
+      "approximate": "Approx.",
+      "from": "From",
+      "to": "To",
+      "moves": "Times"
+    },
+    "unknown": {
+      "one": "We do not know the country where {{count}} ancestor was born, so they are not on the map.",
+      "other": "We do not know the country where {{count}} ancestors were born, so they are not on the map."
+    },
+    "tooBroad": {
+      "one": "{{count}} recorded place is too broad for a single country, such as an empire or a continent.",
+      "other": "{{count}} recorded places are too broad for a single country, such as an empire or a continent."
+    },
+    "doubtful": {
+      "one": "{{count}} birth is shown in its most likely country, because the recorded place is not certain.",
+      "other": "{{count}} births are shown in their most likely country, because the recorded place is not certain."
+    },
+    "guesses": {
+      "one": "{{count}} country is only approximate: no birth there is certain. It is hatched on the map.",
+      "other": "{{count}} countries are only approximate: no birth there is certain. They are hatched on the map."
+    },
+    "undated": {
+      "one": "{{count}} ancestor has a country but no year, so they appear only under “All centuries”.",
+      "other": "{{count}} ancestors have a country but no year, so they appear only under “All centuries”."
+    },
+    "today": "We use the countries of today, although they had other names or borders then.",
+    "emptyTitle": "There are no places yet",
+    "emptyText": "Nobody has recorded where your ancestors were born. If you know, tell whoever looks after the tree so they can add it."
+  },
   "kit": {
     "title": "Components",
     "type": "Typography",
@@ -841,6 +952,8 @@
     "rowsGoOn": "A list that goes on",
     "year": "Choosing a year",
     "periods": "Periods",
-    "lives": "Lives"
+    "lives": "Lives",
+    "map": "Map",
+    "ranking": "Countries in order"
   }
 }

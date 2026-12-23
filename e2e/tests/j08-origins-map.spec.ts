@@ -1,0 +1,170 @@
+import type { Page } from '@playwright/test'
+import {
+  expectLargeTargets,
+  expectNoOverflow,
+  expectNoSeriousViolations,
+} from '../accessibility.ts'
+import { FAMILY, UNLOCKED_STATE } from '../family.ts'
+import { expect, test } from '../fixtures.ts'
+import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
+
+const MAP = `${FAMILY.path}/mapa`
+
+/** The frame of the map, which cuts off what is outside it. */
+const STAGE = '[data-map-stage]'
+
+const count = (page: Page) => page.getByTestId('map.count')
+const slider = (page: Page) => page.getByRole('slider')
+/** A country with ancestors, as a shape on the map. */
+const shape = (page: Page, code: string) => page.locator(`[data-code="${code}"]`)
+/** The dot of a country too small for a finger. */
+const mark = (page: Page, code: string) => page.locator(`[data-mark="${code}"]`)
+const row = (page: Page, code: string) => page.locator(`button[data-country="${code}"]`)
+
+async function openMap(page: Page, query = '') {
+  await page.goto(`${MAP}${query}`)
+  await expect(count(page)).toBeVisible()
+  await expect(shape(page, 'MX')).toBeAttached()
+}
+
+const VIEWS: { name: string; open: (page: Page) => Promise<void> }[] = [
+  { name: 'map', open: (page) => openMap(page) },
+  {
+    name: 'a selected country',
+    open: async (page) => {
+      await openMap(page, '?country=ES')
+      await expect(page.getByTestId('map.person').first()).toBeVisible()
+      await expect(page.getByTestId('map.panel')).toBeVisible()
+    },
+  },
+  {
+    name: 'moves of one century',
+    open: async (page) => {
+      await openMap(page, '?layer=moves&century=17')
+      await expect(page.getByTestId('map.largestMove')).toBeVisible()
+    },
+  },
+  {
+    name: 'tables',
+    open: async (page) => {
+      await page.goto(`${MAP}?look=table`)
+      await expect(page.getByTestId('map.table')).toBeVisible()
+    },
+  },
+]
+
+test.describe('J08 the origins map', () => {
+  test.use({ storageState: UNLOCKED_STATE })
+
+  test('test_a_relative_sees_where_the_family_was_born', async ({ page }) => {
+    const geometry: string[] = []
+    page.on('request', (request) => {
+      if (request.url().includes('/geo/')) geometry.push(new URL(request.url()).pathname)
+    })
+    await page.goto(FAMILY.path)
+    await expect(page.getByTestId('cover.countries')).toBeVisible()
+    expect(geometry).toEqual([])
+    await page.getByTestId('nav.more').click()
+    await page.getByTestId('more.map').click()
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(page).toHaveURL(new RegExp(`${MAP}$`))
+    await expect(page).toHaveTitle(`Mapa de orígenes · ${FAMILY.name}`)
+
+    await expect(shape(page, 'MX')).toBeVisible()
+    await expect(shape(page, 'FR')).toHaveAttribute('data-tone', 'guess')
+    for (const code of ['VA', 'MT']) await expect(mark(page, code)).toBeAttached()
+    expect(new Set(geometry)).toEqual(new Set(['/geo/world.json']))
+
+    const everybody = await count(page).textContent()
+    await slider(page).fill(await slider(page).getAttribute('max').then(String))
+    await expect(slider(page)).toHaveAttribute('aria-valuetext', /^Siglo\sXX$/)
+    await expect(count(page)).not.toHaveText(everybody!)
+    await expect(page).toHaveURL(/century=20$/)
+    await slider(page).fill('0')
+    await expect(count(page)).toHaveText(everybody!)
+
+    await row(page, 'VA').click()
+    await expect(page.getByTestId('map.birthCount')).toBeFocused()
+    await expect(page.getByTestId('map.panel')).toContainText('Vaticano')
+    await expect(page).toHaveURL(new RegExp(`${MAP}\\?country=VA$`))
+    const someone = page.getByTestId('map.person').first()
+    await someone.click()
+    await expect(page.getByTestId('person.header')).toBeVisible()
+    await page.getByTestId('back').click()
+    await expect(someone).toBeVisible()
+
+    await page.getByTestId('map.look.table').click()
+    await expect(page.getByTestId('map.table').getByRole('row')).toHaveCount(7)
+    await expect(page.getByTestId('map.movesTable')).toBeVisible()
+
+    // Everything chosen was one step of the history.
+    await page.goBack()
+    await expect(page).toHaveURL(new RegExp(`${FAMILY.path}$`))
+    await page.getByTestId('cover.map').click()
+    await expect(page).toHaveURL(new RegExp(`${MAP}$`))
+  })
+
+  test('test_a_finger_on_the_map_chooses_a_country', async ({ page }) => {
+    await openMap(page)
+    const stage = page.locator(STAGE)
+    await stage.scrollIntoViewIfNeeded()
+    const point = async (code: string) => {
+      const box = (await mark(page, code).or(shape(page, code)).first().boundingBox())!
+      return [box.x + box.width / 2, box.y + box.height / 2] as const
+    }
+    await page.touchscreen.tap(...(await point('VA')))
+    await expect(page.getByTestId('map.panel')).toContainText('Vaticano')
+
+    // The sea is no country.
+    const sea = (await stage.boundingBox())!
+    await page.touchscreen.tap(sea.x + sea.width * 0.45, sea.y + sea.height * 0.12)
+    await expect(page.getByTestId('map.panel')).toBeHidden()
+  })
+
+  test('test_the_whole_world_and_back', async ({ page }) => {
+    await openMap(page)
+    const scale = async () => Number(await page.locator('[data-scale]').getAttribute('data-scale'))
+    const first = await scale()
+    await page.getByTestId('map.zoomIn').click()
+    await expect.poll(scale).toBeGreaterThan(first)
+    await page.getByTestId('map.whole').click()
+    await expect.poll(scale).toBeLessThan(first)
+    await page.getByTestId('map.fit').click()
+    await expect.poll(scale).toBe(first)
+  })
+
+  test('test_the_map_stands_still_with_reduced_motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await openMap(page)
+    await expect(page.getByTestId('map.play')).toHaveCount(0)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await expect(page.getByTestId('map.play')).toBeVisible()
+  })
+
+  // One test for each view: axe reads all of the page.
+  for (const language of LANGUAGES) {
+    for (const theme of THEMES) {
+      for (const { name, open } of VIEWS) {
+        const spec = `test_the_map_fits_and_is_accessible_${language}_${theme}: ${name}`
+        test(spec, async ({ page }) => {
+          await page.setViewportSize({ width: 360, height: 740 })
+          await prefer(page, language, theme)
+          await open(page)
+          await expect(page.locator('html')).toHaveAttribute('lang', language)
+          await expectNoOverflow(page, name, { movableIn: STAGE })
+          await expectLargeTargets(page)
+          await expectNoSeriousViolations(page)
+        })
+      }
+    }
+  }
+
+  test('test_the_map_at_200_percent_still_fits', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    for (const { name, open } of VIEWS) {
+      await open(page)
+      await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
+      await expectNoOverflow(page, name, { movableIn: STAGE })
+    }
+  })
+})

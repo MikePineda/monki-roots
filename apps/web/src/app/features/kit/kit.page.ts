@@ -33,6 +33,7 @@ import {
 import { RtSheetComponent } from '../../shared/ui/sheet/sheet.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtStatGroupComponent } from '../../shared/ui/stat-tile/stat-group.component'
+import { RtStatLinkComponent } from '../../shared/ui/stat-tile/stat-link.component'
 import { RtStatTileComponent } from '../../shared/ui/stat-tile/stat-tile.component'
 import { RtTableComponent } from '../../shared/ui/table/table.component'
 import { RtTableGroupComponent } from '../../shared/ui/table/table-group.component'
@@ -44,6 +45,17 @@ import { RtThreadRowComponent } from '../../shared/ui/thread/thread-row.componen
 import { RtThreadComponent } from '../../shared/ui/thread/thread.component'
 import { RtLifeBarsComponent, type LifeBar } from '../../shared/ui/life-bars/life-bars.component'
 import { RtPeriodBarsComponent } from '../../shared/ui/period-bars/period-bars.component'
+import type { MapWorld } from '../../shared/ui/world-map/map-marks'
+import {
+  RtWorldMapLegendComponent,
+  type MapLegendEntry,
+} from '../../shared/ui/world-map/world-map-legend.component'
+import {
+  RtWorldMapComponent,
+  type MapLine,
+  type MapShade,
+} from '../../shared/ui/world-map/world-map.component'
+import { RtRankedBarComponent } from '../../shared/ui/ranked-bar/ranked-bar.component'
 import { RtYearSliderComponent } from '../../shared/ui/year-slider/year-slider.component'
 import { RtDisclosureComponent } from '../../shared/ui/disclosure/disclosure.component'
 import { RtPersonHeaderComponent } from '../../shared/ui/person-header/person-header.component'
@@ -86,6 +98,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtSheetComponent,
     RtStackComponent,
     RtStatGroupComponent,
+    RtStatLinkComponent,
     RtStatTileComponent,
     RtTableComponent,
     RtTableGroupComponent,
@@ -98,6 +111,9 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtDisclosureComponent,
     RtLifeBarsComponent,
     RtPeriodBarsComponent,
+    RtWorldMapComponent,
+    RtWorldMapLegendComponent,
+    RtRankedBarComponent,
     RtYearSliderComponent,
     RtPersonHeaderComponent,
     RtSectionComponent,
@@ -289,7 +305,9 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                   [value]="'kit.stat.oldestValue' | transloco"
                   [label]="'kit.stat.oldest' | transloco"
                 ></div>
-                <div rt-stat-tile value="9" [label]="'kit.stat.countries' | transloco"></div>
+                <div rt-stat-tile value="9" [label]="'kit.stat.countries' | transloco">
+                  <a rt-stat-link routerLink="/__kit">{{ 'cover.seeMap' | transloco }}</a>
+                </div>
                 <div rt-stat-tile value="312" [label]="'kit.stat.surnames' | transloco"></div>
               </dl>
               <dl rt-stat-group [even]="true">
@@ -700,6 +718,41 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 ]"
                 (positionChange)="year.set($event)"
               />
+              <h4 rtText="caption">{{ 'kit.map' | transloco }}</h4>
+              <rt-world-map
+                [world]="world"
+                [shades]="shades"
+                [lines]="moves"
+                [frame]="['PT', 'ES', 'FR', 'IT']"
+                [selected]="mapCountry()"
+                [label]="'map.drawing' | transloco"
+                [keysLabel]="'map.keys' | transloco"
+                [zoomInLabel]="'fan.zoomIn' | transloco"
+                [zoomOutLabel]="'fan.zoomOut' | transloco"
+                [fitLabel]="'map.fit' | transloco"
+                [wholeLabel]="'map.whole' | transloco"
+                (choose)="mapCountry.set($event)"
+              />
+              <rt-world-map-legend [label]="'map.legend' | transloco" [entries]="mapLegend" />
+              <h4 rtText="caption">{{ 'kit.ranking' | transloco }}</h4>
+              <button
+                rt-ranked-bar
+                type="button"
+                name="ES"
+                value="1,204"
+                [share]="1"
+                [selected]="mapCountry() === 'ES'"
+                (click)="mapCountry.set('ES')"
+              ></button>
+              <button
+                rt-ranked-bar
+                type="button"
+                name="MT"
+                value="6"
+                [share]="0.005"
+                [note]="'map.onlyGuess' | transloco"
+                (click)="mapCountry.set('MT')"
+              ></button>
               <h4 rtText="caption">{{ 'kit.periods' | transloco }}</h4>
               <rt-period-bars
                 selected="1701"
@@ -841,6 +894,46 @@ export default class KitPage {
     { slot: 4, name: 'Clotilde' },
   ]
   protected readonly year = signal(1712)
+  /** Boxes in place of countries: the shapes belong to the page of the map. */
+  protected readonly world: MapWorld = {
+    ...{ width: 1000, height: 800, land: '', graticule: 'M0 400l1000 0M500 0l0 800' },
+    outline: 'M0 0l1000 0 0 800-1000 0z',
+    countries: [
+      ...(
+        [
+          ['ES', 60, 420, 260],
+          ['FR', 300, 80, 240],
+          ['IT', 770, 260, 220],
+          ['PT', 10, 460, 40],
+        ] as const
+      ).map(([code, x, y, side]) => ({
+        code,
+        point: [x + side / 2, y + side / 2] as const,
+        box: [x, y, x + side, y + side] as const,
+        path: `M${x} ${y}l${side} 0 0 ${side}-${side} 0z`,
+      })),
+      { code: 'MT', point: [860, 700] },
+    ],
+  }
+  protected readonly shades: MapShade[] = [
+    { code: 'ES', tone: 'class-4' },
+    { code: 'FR', tone: 'class-2' },
+    { code: 'IT', tone: 'guess' },
+    { code: 'MT', tone: 'class-1' },
+  ]
+  protected readonly moves: MapLine[] = [
+    { from: 'IT', to: 'ES', weight: 3 },
+    { from: 'FR', to: 'IT', weight: 1 },
+  ]
+  protected readonly mapCountry = signal<string | null>('FR')
+  protected readonly mapLegend: MapLegendEntry[] = [
+    { id: '1', tone: 'class-1', label: '1–9' },
+    { id: '2', tone: 'class-2', label: '10–99' },
+    { id: '3', tone: 'class-3', label: '100–999' },
+    { id: '4', tone: 'class-4', label: '1,000+' },
+    { id: '5', tone: 'guess', label: '≈' },
+    { id: '6', weight: 3, label: '100+' },
+  ]
   protected readonly periods = [
     { id: '1801', label: '1801–1850', text: '40', values: [24, 12, 4] },
     { id: '1701', label: '1701–1750', text: '96', values: [50, 30, 16] },

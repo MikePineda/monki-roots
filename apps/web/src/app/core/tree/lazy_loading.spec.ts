@@ -42,6 +42,20 @@ describe('lazy loading of the tree', () => {
     expect(downloadedWith('app.config.ts').files).toContain('app.routes.ts')
   })
 
+  it('test_the_geometry_is_not_in_the_initial_bundle', () => {
+    for (const entry of ['app.config.ts', 'app.ts']) {
+      const { files } = downloadedWith(entry)
+
+      expect(files.filter((path) => /world|features\/map|origins/.test(path))).toEqual([])
+    }
+    // It is a file of its own, asked for by the page. In a script the service worker would take it at once.
+    const page = downloadedWith('features/map/map.page.ts').files
+    expect(page).toContain('core/world/world_map.client.ts')
+    expect(sources.get('core/world/world_map.client.ts')).toContain("fetch('/geo/world.json')")
+    const importers = [...sources].filter(([, text]) => /import\b[^\n]*world\.json/.test(text))
+    expect(importers).toEqual([])
+  })
+
   it('test_the_store_leaves_the_genealogy_code_to_the_worker', () => {
     const page = downloadedWith('core/tree/tree.store.ts')
     const worker = downloadedWith('core/tree/tree.worker.ts')

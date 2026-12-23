@@ -10,7 +10,7 @@ import { calendarDay, factOfTheDay } from '../../domain/tree/fact_of_the_day'
 import { factPerson } from '../../domain/tree/fact_person'
 import { factPhrase } from '../../domain/tree/fact_phrase'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
-import { FACTS_PATH, personPath, treePath } from '../../domain/address/tree_path'
+import { FACTS_PATH, MAP_PATH, personPath, treePath } from '../../domain/address/tree_path'
 import { yearText } from '../../domain/year_text'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
@@ -22,6 +22,7 @@ import { RtPersonChipComponent } from '../../shared/ui/person-chip/person-chip.c
 import { RtRiverComponent } from '../../shared/ui/river/river.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtStatGroupComponent } from '../../shared/ui/stat-tile/stat-group.component'
+import { RtStatLinkComponent } from '../../shared/ui/stat-tile/stat-link.component'
 import { RtStatTileComponent } from '../../shared/ui/stat-tile/stat-tile.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 
@@ -47,6 +48,7 @@ interface Tile {
     RtRiverComponent,
     RtStackComponent,
     RtStatGroupComponent,
+    RtStatLinkComponent,
     RtStatTileComponent,
     RtTextDirective,
     TranslocoPipe,
@@ -86,7 +88,13 @@ interface Tile {
                 [attr.data-testid]="'cover.' + tile.id"
                 [value]="tile.value"
                 [label]="tile.label | transloco"
-              ></div>
+              >
+                @if (tile.id === 'countries') {
+                  <a rt-stat-link data-testid="cover.map" [routerLink]="mapLink()">{{
+                    'cover.seeMap' | transloco
+                  }}</a>
+                }
+              </div>
             }
           </dl>
         }
@@ -214,6 +222,7 @@ export default class CoverPage {
   protected readonly factsLink = computed(
     () => `${treePath(this.store.slug() ?? '')}/${FACTS_PATH}`
   )
+  protected readonly mapLink = computed(() => `${treePath(this.store.slug() ?? '')}/${MAP_PATH}`)
   protected readonly factCount = computed(() =>
     this.facts.hasValue() ? this.facts.value().length : 0
   )

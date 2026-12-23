@@ -1,5 +1,12 @@
 import type { FactPerson, GrandparentBranch } from '@monkiroots/shared'
-import { fanPath, LINE_ENDS_PATH, personPath, SEARCH_PATH, treePath } from '../address/tree_path'
+import {
+  fanPath,
+  LINE_ENDS_PATH,
+  MAP_PATH,
+  personPath,
+  SEARCH_PATH,
+  treePath,
+} from '../address/tree_path'
 import { fanQuery, type FanColour, type FanQuery } from '../fan/fan_address'
 import type { NestedPhrase } from '../phrase'
 import { threadQuery, type ThreadQuery } from '../thread/thread_address'
@@ -36,9 +43,9 @@ export function toThread(slug: string, grandparent: GrandparentBranch | null): F
 
 export function toFan(
   slug: string,
-  colour: Extract<FanColour, 'grandparent' | 'country' | 'century'>
+  colour: Extract<FanColour, 'grandparent' | 'century'>
 ): FactDestination {
-  const label = { grandparent: 'fan', country: 'countries', century: 'centuries' }[colour]
+  const label = { grandparent: 'fan', century: 'centuries' }[colour]
   return to(label, fanPath(slug), {
     query: fanQuery({ colour, look: 'chart', place: null, country: 0 }),
   })
@@ -46,6 +53,10 @@ export function toFan(
 
 export function toSearch(slug: string, what: 'name' | 'surname', text: string): FactDestination {
   return to(what, `${treePath(slug)}/${SEARCH_PATH}`, { params: { text }, searchText: text })
+}
+
+export function toMap(slug: string): FactDestination {
+  return to('map', `${treePath(slug)}/${MAP_PATH}`)
 }
 
 export function toLineEnds(slug: string): FactDestination {

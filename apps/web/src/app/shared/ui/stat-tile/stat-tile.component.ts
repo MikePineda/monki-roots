@@ -8,7 +8,8 @@ export type StatTileSize = 'hero' | 'normal'
 
 /**
  * A big number and its label, without a box: `<div rt-stat-tile>` inside a
- * `<dl rt-stat-group>`. The number never breaks, so "50 a. C." stays whole.
+ * `<dl rt-stat-group>`. The number never breaks, so "50 a. C." stays whole. An
+ * `<a rt-stat-link>` inside leads to what the number counts.
  */
 @Component({
   selector: 'div[rt-stat-tile]',
@@ -21,6 +22,7 @@ export type StatTileSize = 'hero' | 'normal'
         <rt-branch-marker [slot]="slot" />
       }
       {{ label() }}
+      <ng-content select="[rt-stat-link]" />
     </dt>
     <dd
       [class]="
@@ -52,6 +54,6 @@ export class RtStatTileComponent {
   protected readonly classes = computed(() =>
     this.hero()
       ? 'flex w-full flex-row-reverse flex-wrap-reverse items-baseline justify-end gap-x-3 border-b border-hairline pb-2'
-      : 'flex flex-col-reverse justify-end'
+      : 'relative flex flex-col-reverse justify-end has-[a]:min-w-24 has-[a]:pb-6'
   )
 }

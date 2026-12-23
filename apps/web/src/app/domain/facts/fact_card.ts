@@ -10,6 +10,7 @@ import { factPhrase } from '../tree/fact_phrase'
 import { yearText } from '../year_text'
 import {
   toFan,
+  toMap,
   toLineEnds,
   toPerson,
   toSearch,
@@ -175,7 +176,7 @@ function tell(fact: FeedFact, slug: string, language: Language): Told | null {
         sentence: counted('changedCountry', fact.count, {
           ...{ from: country(bornIn), to: country(diedIn), times: number(count) },
         }),
-        destination: toFan(slug, 'country'),
+        destination: toMap(slug),
       }
     }
     case 'century_with_most_ancestors':
@@ -268,7 +269,7 @@ function tell(fact: FeedFact, slug: string, language: Language): Told | null {
             rows: fact.top.map((row) => [country(row.countryCode), number(row.ancestors)]),
           },
         }),
-        destination: toFan(slug, 'country'),
+        destination: toMap(slug),
       }
     }
     case 'farthest_birthplace': {

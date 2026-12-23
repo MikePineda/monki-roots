@@ -1,0 +1,354 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { TestBed } from '@angular/core/testing'
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router'
+import { RouterTestingHarness } from '@angular/router/testing'
+import type { TreeData } from '@monkiroots/shared'
+import { smallTree, type SmallTreePerson } from '@monkiroots/shared/testing'
+import { FakeTreeServer } from '../../../testing/fake-tree-server'
+import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
+import { fictionalSnapshot } from '../../../testing/fictional-family'
+import { i18nTesting } from '../../../testing/i18n-testing'
+import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
+import { spokenText } from '../../../testing/spoken-text'
+import { travellingFamily } from '../../../testing/travelling-family'
+import { appRoutes } from '../../app.routes'
+import { LanguageService } from '../../core/i18n/language.service'
+import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
+import { TreeStore } from '../../core/tree/tree.store'
+import { WorldMapClient } from '../../core/world/world_map.client'
+import type { WorldMap } from '../../domain/origins/world_map'
+
+const WORLD = JSON.parse(
+  readFileSync(join(process.cwd(), 'public/geo/world.json'), 'utf8')
+) as WorldMap
+
+/** `count` generations through the fathers, all born in one country, the farthest in 1100. */
+function longLine(count: number): TreeData {
+  const persons: Record<string, SmallTreePerson> = {}
+  for (let at = 0; at < count; at++) {
+    persons[`p${at}`] = {
+      ...(at < count - 1 && { father: `p${at + 1}` }),
+      born: { year: 1990 - at * 10, formal: null, original: null, placeId: 'mx' },
+      givenName: `Zorvan${at}`,
+    }
+  }
+  const place = { id: 'mx', name: 'Quarzel, México', lat: null, lng: null, countryCode: 'MX' }
+  return smallTree(persons, { places: [place] })
+}
+
+describe('MapPage', () => {
+  let server: FakeTreeServer
+  let world: () => Promise<WorldMap>
+  let reducedMotion: boolean
+
+  async function render(address = '', tree: TreeData = travellingFamily()) {
+    server.snapshot = fictionalSnapshot(tree)
+    TestBed.configureTestingModule({
+      imports: [i18nTesting()],
+      providers: [
+        provideRouter(
+          appRoutes(false).map((route) =>
+            route.path === 't/:slug' ? { ...route, loadComponent: undefined } : route
+          ),
+          withComponentInputBinding()
+        ),
+        { provide: SNAPSHOT_CACHE, useValue: new MemorySnapshotCache() },
+        { provide: WorldMapClient, useValue: { load: () => world() } },
+      ],
+    })
+    await TestBed.inject(TreeStore).open('glim')
+    const harness = await RouterTestingHarness.create()
+    const host = harness.fixture.nativeElement as HTMLElement
+    document.body.append(host)
+    await harness.navigateByUrl(`/t/glim/mapa${address}`)
+    const all = (id: string) => [...host.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)]
+    const find = (id: string) => all(id).at(0) ?? null
+    const text = (id: string) => spokenText(find(id)).replaceAll('\u00a0', ' ')
+    const settle = () => harness.fixture.whenStable()
+    const press = async (element: HTMLElement | null) => {
+      element!.click()
+      await settle()
+    }
+    const slider = () => host.querySelector<HTMLInputElement>('input[type="range"]')!
+    const chosen = () => slider().getAttribute('aria-valuetext')!.replaceAll('\u00a0', ' ')
+    const slide = async (to: number) => {
+      slider().value = String(to)
+      slider().dispatchEvent(new Event('input'))
+      await settle()
+    }
+    /** What each country looks like on the map, as a shape or as a mark. */
+    const shades = () =>
+      Object.fromEntries(
+        [...host.querySelectorAll('[data-code], [data-mark]')].map((shape) => [
+          shape.getAttribute('data-code') ?? shape.getAttribute('data-mark'),
+          shape.getAttribute('data-tone'),
+        ])
+      )
+    const lines = () =>
+      [...host.querySelectorAll('[data-line]')].map((line) => line.getAttribute('data-line'))
+    const ranking = () => all('map.country').map((row) => spokenText(row).replaceAll('\u00a0', ' '))
+    const country = (code: string) =>
+      host.querySelector<HTMLElement>(`[data-testid="map.country"][data-country="${code}"]`)
+    const cells = (id: string) =>
+      [...find(id)!.querySelectorAll('tbody tr')].map((row) =>
+        [...row.children].map((cell) => spokenText(cell).trim())
+      )
+    const url = () => TestBed.inject(Router).url
+    await vi.waitFor(() => {
+      const isReady = ['map.empty', 'map.world', 'map.failed', 'map.table'].some(find)
+      if (!isReady) throw new Error('still loading')
+    })
+    await settle()
+    return {
+      ...{ harness, host, all, find, text, settle, press, slider, chosen, slide, shades, lines },
+      ...{ ranking, country, cells, url },
+    }
+  }
+
+  beforeEach(() => {
+    localStorage.clear()
+    server = new FakeTreeServer()
+    server.unlocked = true
+    world = async () => WORLD
+    reducedMotion = false
+    vi.stubGlobal('Worker', FakeTreeWorker)
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      ...{ media, matches: reducedMotion && media.includes('reduce') },
+      ...{ addEventListener: vi.fn(), removeEventListener: vi.fn() },
+    }))
+    vi.spyOn(globalThis, 'fetch').mockImplementation(server.fetch)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    document.body.replaceChildren()
+  })
+
+  it('test_the_first_view_shades_every_country_with_ancestors', async () => {
+    const { shades, text, host, all } = await render()
+
+    expect(shades()).toEqual({
+      ...{ MX: 'class-1', ES: 'class-1', MT: 'class-1', MA: 'class-1', VA: 'class-1' },
+      FR: 'guess',
+    })
+    expect(text('map.count')).toBe(
+      'Sabemos en qué país nacieron 11 de tus antepasados: 6 países en total.'
+    )
+    // Too small for a finger, or without a shape.
+    const marks = [...host.querySelectorAll('[data-mark]')].map((mark) =>
+      mark.getAttribute('data-mark')
+    )
+    expect(marks).toEqual(expect.arrayContaining(['MT', 'VA']))
+    expect(all('map.legend').map((entry) => spokenText(entry).trim())).toEqual([
+      ...['1 a 9', '10 a 99', '100 a 999', '1,000 o más', 'Solo aproximado'],
+    ])
+  })
+
+  it('test_choosing_a_century_changes_the_shading_and_the_list', async () => {
+    const { slider, chosen, slide, shades, ranking, text, url } = await render()
+    expect([slider().min, slider().max, slider().value]).toEqual(['0', '2', '0'])
+    expect(chosen()).toBe('Todos los siglos')
+    expect(ranking()[0]).toContain('México')
+
+    await slide(2)
+    expect(chosen()).toBe('Siglo XX')
+    expect(shades()).toEqual({ MX: 'class-1' })
+    expect(ranking()).toHaveLength(1)
+    expect(text('map.count')).toBe('En el siglo XX nacieron 3 de tus antepasados, en 1 país.')
+    await vi.waitFor(() => expect(url()).toBe('/t/glim/mapa?century=20'))
+
+    await slide(1)
+    expect(Object.keys(shades()).sort()).toEqual(['ES', 'FR', 'MA', 'MT', 'MX', 'VA'])
+    expect(ranking()[0]).toMatch(/España.*2/)
+  })
+
+  it('test_the_slider_asks_the_worker_for_nothing', async () => {
+    const { slide } = await render()
+    const requests = FakeTreeWorker.started.at(-1)!.requests
+    const before = requests.length
+    await slide(1)
+    await slide(2)
+
+    expect(requests.length).toBe(before)
+  })
+
+  it('test_the_play_control_stops_at_the_last_century_and_respects_reduced_motion', async () => {
+    const page = await render()
+    const icon = () => page.find('map.play')!.querySelector('use')!.getAttribute('href')!
+    vi.useFakeTimers()
+    const later = async () => {
+      await vi.advanceTimersByTimeAsync(1500)
+      page.harness.detectChanges()
+    }
+    page.find('map.play')!.focus()
+    page.find('map.play')!.click()
+    await vi.advanceTimersByTimeAsync(50)
+
+    expect(page.chosen()).toBe('Siglo XIX')
+    expect(icon()).toContain('pause')
+    await later()
+    expect(page.chosen()).toBe('Siglo XX')
+    expect(icon()).toContain('play')
+    await later()
+    expect(page.chosen()).toBe('Siglo XX')
+    // It is still where it was: the same button starts again.
+    expect(document.activeElement).toBe(page.find('map.play'))
+    vi.useRealTimers()
+
+    document.body.replaceChildren()
+    TestBed.resetTestingModule()
+    reducedMotion = true
+    const still = await render()
+    expect(still.find('map.play')).toBeNull()
+    await still.press(still.host.querySelectorAll<HTMLElement>('rt-year-slider button')[1])
+    expect(still.chosen()).toBe('Siglo XIX')
+  })
+
+  it('test_moves_between_countries_follow_the_chosen_century', async () => {
+    const { find, press, lines, slide, text } = await render()
+    expect(lines()).toEqual([])
+    await press(find('map.layer.moves'))
+
+    expect(lines()).toContain('ES-MX')
+    expect(text('map.largestMove')).toBe(
+      'Lo más repetido: nacer en México con papá o mamá de España. Pasó 2 veces.'
+    )
+    await slide(2)
+    expect(lines()).toEqual(['ES-MX'])
+    await slide(1)
+    expect(lines().sort()).toEqual(['MA-ES', 'MT-MX', 'VA-ES'])
+  })
+
+  it('test_the_table_says_everything_the_map_says', async () => {
+    const { find, press, cells, shades, lines, url } = await render('?layer=moves')
+    const [drawn, moves] = [Object.keys(shades()), lines()]
+    await press(find('map.look.table'))
+
+    const countries = cells('map.table')
+    expect(countries).toHaveLength(drawn.length)
+    expect(countries).toEqual(
+      expect.arrayContaining([
+        [expect.stringMatching(/^México\s*1899\s–\s1955$/), '4', '0'],
+        [expect.stringMatching(/^Francia\s*1835$/), '0', '1'],
+      ])
+    )
+    expect(cells('map.movesTable')).toHaveLength(moves.length)
+    expect(cells('map.movesTable')[0]).toEqual(['España', 'México', '2'])
+    expect(url()).toContain('look=table')
+  })
+
+  it('test_ancestors_without_a_country_are_counted_in_words', async () => {
+    const { all, slide } = await render()
+    const notes = () => all('map.note').map((note) => spokenText(note).trim())
+
+    expect(notes()).toEqual([
+      'De 2 antepasados no sabemos en qué país nacieron, así que no están en el mapa.',
+      '1 lugar anotado es demasiado amplio para un solo país, como un imperio o un continente.',
+      '1 nacimiento está en su país más probable, porque el lugar anotado no es seguro.',
+      '1 país es solo aproximado: ningún nacimiento ahí es seguro. En el mapa va rayado.',
+    ])
+    await slide(2)
+    expect(notes()).toEqual([
+      '1 antepasado tiene país pero no año, así que solo aparece en “Todos los siglos”.',
+    ])
+  })
+
+  it('test_a_country_chosen_on_the_map_opens_its_panel', async () => {
+    const { host, find, text, settle, press, all, url } = await render()
+    host
+      .querySelector('[data-code="MX"]')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: -500 }))
+    await vi.waitFor(() => expect(find('map.births')).not.toBeNull())
+    await settle()
+
+    expect(url()).toBe('/t/glim/mapa?country=MX')
+    expect(text('map.panel')).toContain('México')
+    expect(text('map.panel')).toContain('4 antepasados')
+    expect(text('map.panel')).toMatch(/1899\s–\s1955/)
+    expect(all('map.person').map((row) => row.getAttribute('href'))).toEqual([
+      ...['mum', 'dad', 'grandpa', 'grandma'].map((id) => `/t/glim/persona/${id}`),
+    ])
+    await press(find('map.seePeople'))
+    expect(document.activeElement).toBe(find('map.birthCount'))
+    await press(find('fan.close'))
+    await vi.waitFor(() => expect(find('map.births')).toBeNull())
+    expect(url()).toBe('/t/glim/mapa')
+    await vi.waitFor(() => expect(document.activeElement).toBe(find('map.fit')))
+  })
+
+  it('test_a_country_chosen_in_the_list_takes_the_reader_to_its_persons', async () => {
+    const { country, press, find, text } = await render('?century=19')
+    await press(country('ES'))
+    await vi.waitFor(() => expect(document.activeElement).toBe(find('map.birthCount')))
+
+    expect(country('ES')!.getAttribute('aria-pressed')).toBe('true')
+    expect(text('map.birthCount')).toBe(
+      '2 antepasados del siglo XIX, de la generación más cercana a la más lejana.'
+    )
+  })
+
+  it('test_a_selected_country_without_births_in_a_century_says_so', async () => {
+    const { text, find } = await render('?century=20&country=FR')
+
+    await vi.waitFor(() => expect(find('map.births')).not.toBeNull())
+    expect(text('map.panel')).toContain('Nadie que sepamos en el siglo XX.')
+    expect(find('map.seePeople')).toBeNull()
+  })
+
+  it('test_those_born_in_a_country_come_in_pages', async () => {
+    const { all, find, press, text, url } = await render('?country=MX', longLine(90))
+    await vi.waitFor(() => expect(all('map.person')).toHaveLength(50))
+    expect(text('map.shown')).toBe('Ves 50 de 89.')
+    await press(find('map.morePeople'))
+
+    await vi.waitFor(() => expect(all('map.person')).toHaveLength(89))
+    await vi.waitFor(() => expect(document.activeElement).toBe(all('map.person')[50]))
+    expect(url()).toContain('pages=2')
+    expect(find('map.morePeople')).toBeNull()
+  })
+
+  it('test_an_address_that_makes_no_sense_opens_the_whole_map', async () => {
+    const { slider, find } = await render('?century=5&country=ZZ&look=globe')
+
+    expect(slider().value).toBe('0')
+    expect(find('map.panel')).toBeNull()
+  })
+
+  it('test_without_the_shapes_the_list_still_works', async () => {
+    let isOnline = false
+    world = async () => {
+      if (!isOnline) throw new Error('offline')
+      return WORLD
+    }
+    const { find, press, ranking } = await render()
+    expect(ranking()).toHaveLength(6)
+    isOnline = true
+    await press(find('map.failed')!.closest('rt-stack')!.querySelector('button'))
+
+    await vi.waitFor(() => expect(find('map.world')).not.toBeNull())
+  })
+
+  it('test_a_tree_without_places_says_so', async () => {
+    const tree = travellingFamily()
+    tree.places = []
+    const { find } = await render('', tree)
+
+    expect(find('map.empty')).not.toBeNull()
+    expect(find('map.world')).toBeNull()
+  })
+
+  it('test_the_map_speaks_english', async () => {
+    const { settle, text, ranking, slide } = await render()
+    TestBed.inject(LanguageService).choose('en')
+    await settle()
+
+    await vi.waitFor(() => expect(ranking()[0]).toContain('Mexico'))
+    await slide(2)
+    expect(text('map.count')).toBe(
+      'In the 20th century, 3 of your ancestors were born, in 1 country.'
+    )
+  })
+})
