@@ -1,0 +1,26 @@
+meta {
+  name: Snapshot while locked
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/trees/{{treeSlug}}/snapshot
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq E_TREE_NOT_FOUND
+}
+
+tests {
+  test("asks search engines to stay away", function () {
+    expect(res.getHeader("x-robots-tag")).to.equal("noindex, nofollow");
+  });
+}

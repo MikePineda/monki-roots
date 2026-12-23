@@ -1,0 +1,27 @@
+meta {
+  name: Tree
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/trees/{{treeSlug}}
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+assert {
+  res.status: eq 200
+  res.body.unlocked: eq false
+  res.body.snapshotVersion: isNull
+}
+
+tests {
+  test("asks search engines to stay away", function () {
+    expect(res.getHeader("x-robots-tag")).to.equal("noindex, nofollow");
+  });
+}
