@@ -1,0 +1,297 @@
+import { cutCycles } from './cycle_detection.ts'
+import type { CycleWarning } from './cycle_detection.ts'
+
+export type Gender = 'male' | 'female' | 'unknown'
+
+/** Something that happened to a person or a couple. Years are signed: 1 BCE is -1, there is no year 0. */
+export interface LifeEvent {
+  year: number | null
+  /** GEDCOM X formal date, as imported. */
+  formal: string | null
+  /** The date as somebody wrote it. */
+  original: string | null
+  placeId: string | null
+}
+
+export interface Person {
+  id: string
+  givenName: string
+  surname: string
+  displayName: string
+  gender: Gender
+  living: boolean
+  birth: LifeEvent | null
+  death: LifeEvent | null
+  /** Number of attached sources; `null` when the export did not say. */
+  sourceCount: number | null
+}
+
+export type ParentRole = 'father' | 'mother' | 'unknown'
+export type ParentLineage = 'biological' | 'adoptive' | 'step' | 'unknown'
+
+export interface ParentLink {
+  childId: string
+  parentId: string
+  role: ParentRole
+  lineage: ParentLineage
+  /** Ancestry follows preferred links only; the others are alternates. */
+  preferred: boolean
+}
+
+export interface Couple {
+  person1Id: string
+  person2Id: string
+  marriage: LifeEvent | null
+}
+
+export interface Place {
+  id: string
+  name: string
+  lat: number | null
+  lng: number | null
+  countryCode: string | null
+}
+
+/** A whole tree as plain lists: what an import produces and a snapshot carries. */
+export interface TreeData {
+  name: string
+  rootPersonId: string
+  persons: Person[]
+  parentLinks: ParentLink[]
+  couples: Couple[]
+  places: Place[]
+}
+
+/** Marks "nobody" in the index arrays of a `TreeGraph`. */
+export const NO_PERSON = -1
+
+/** Rows grouped by owner: the values of `i` are `values[offsets[i]]` up to `offsets[i + 1]`. */
+export interface GroupedIndexes {
+  readonly offsets: Int32Array
+  readonly values: Int32Array
+}
+
+/**
+ * The indexed tree every calculation runs on. Persons are addressed by their
+ * position in `persons`. The preferred parent links in it never form a cycle.
+ */
+export interface TreeGraph {
+  readonly tree: TreeData
+  readonly persons: readonly Person[]
+  readonly indexById: ReadonlyMap<string, number>
+  readonly placesById: ReadonlyMap<string, Place>
+  /** Preferred father and mother of each person, or `NO_PERSON`. */
+  readonly fatherOf: Int32Array
+  readonly motherOf: Int32Array
+  /** Children through preferred links. */
+  readonly childrenOf: GroupedIndexes
+  /** Partners through couple records. */
+  readonly partnersOf: GroupedIndexes
+  /** Every person, children always before their parents. */
+  readonly topologicalOrder: Int32Array
+  /** Links that ancestry does not follow, by child id. */
+  readonly alternateParentLinks: ReadonlyMap<string, readonly ParentLink[]>
+  /** Links that name a person the tree does not have. */
+  readonly danglingParentLinks: readonly ParentLink[]
+  /** Preferred links left out because they closed a cycle. */
+  readonly cycleWarnings: readonly CycleWarning[]
+}
+
+export class UnknownPersonError extends Error {
+  readonly code = 'E_UNKNOWN_PERSON'
+  constructor() {
+    super('The tree has no person with that id')
+    this.name = 'UnknownPersonError'
+  }
+}
+
+export class DuplicatePersonError extends Error {
+  readonly code = 'E_DUPLICATE_PERSON'
+  constructor() {
+    super('The tree has two persons with the same id')
+    this.name = 'DuplicatePersonError'
+  }
+}
+
+/** Position of a person in the graph. Throws `UnknownPersonError`. */
+export function personIndex(graph: TreeGraph, personId: string): number {
+  const index = graph.indexById.get(personId)
+  if (index === undefined) throw new UnknownPersonError()
+  return index
+}
+
+export function buildTreeGraph(tree: TreeData): TreeGraph {
+  const { persons } = tree
+  const indexById = new Map<string, number>()
+  for (const [index, person] of persons.entries()) {
+    if (indexById.has(person.id)) throw new DuplicatePersonError()
+    indexById.set(person.id, index)
+  }
+
+  const chosen = chooseFollowedLinks(tree, indexById)
+  let parents = parentArrays(persons.length, chosen.followed, indexById)
+  let topologicalOrder = childrenFirst(parents.fatherOf, parents.motherOf)
+  let cycleWarnings: CycleWarning[] = []
+  // A short order means some persons wait forever for each other: a cycle.
+  if (topologicalOrder.length < persons.length) {
+    const { links, warnings } = cutCycles(chosen.followed.map(({ link }) => link))
+    const kept = new Set(links)
+    cycleWarnings = warnings
+    parents = parentArrays(
+      persons.length,
+      chosen.followed.filter(({ link }) => kept.has(link)),
+      indexById
+    )
+    topologicalOrder = childrenFirst(parents.fatherOf, parents.motherOf)
+  }
+
+  return {
+    tree,
+    persons,
+    indexById,
+    placesById: new Map(tree.places.map((place) => [place.id, place])),
+    ...parents,
+    childrenOf: groupChildren(parents.fatherOf, parents.motherOf),
+    partnersOf: groupPartners(tree.couples, indexById),
+    topologicalOrder,
+    alternateParentLinks: chosen.alternates,
+    danglingParentLinks: chosen.dangling,
+    cycleWarnings,
+  }
+}
+
+type ParentSlot = 'father' | 'mother'
+
+interface FollowedLink {
+  link: ParentLink
+  slot: ParentSlot
+}
+
+/** At most one father and one mother per child; the first preferred link wins a slot. */
+function chooseFollowedLinks(tree: TreeData, indexById: ReadonlyMap<string, number>) {
+  const slots = new Map<string, { father?: ParentLink; mother?: ParentLink }>()
+  const followedSlot = new Map<ParentLink, ParentSlot>()
+  const dangling: ParentLink[] = []
+  const known: ParentLink[] = []
+
+  const take = (link: ParentLink, wanted: readonly ParentSlot[]) => {
+    const taken = slots.get(link.childId) ?? {}
+    slots.set(link.childId, taken)
+    // One person cannot fill both slots: that would double every path above.
+    if (taken.father?.parentId === link.parentId || taken.mother?.parentId === link.parentId) return
+    const slot = wanted.find((candidate) => taken[candidate] === undefined)
+    if (slot === undefined) return
+    taken[slot] = link
+    followedSlot.set(link, slot)
+  }
+
+  for (const link of tree.parentLinks) {
+    if (!indexById.has(link.childId) || !indexById.has(link.parentId)) dangling.push(link)
+    else known.push(link)
+  }
+  for (const link of known) {
+    if (link.preferred && link.role !== 'unknown') take(link, [link.role])
+  }
+  // Links without a role come last, so they never displace an explicit one.
+  for (const link of known) {
+    if (!link.preferred || link.role !== 'unknown') continue
+    const { gender } = tree.persons[indexById.get(link.parentId)!]
+    if (gender === 'male') take(link, ['father'])
+    else if (gender === 'female') take(link, ['mother'])
+    else take(link, ['father', 'mother'])
+  }
+
+  const followed: FollowedLink[] = []
+  const alternates = new Map<string, ParentLink[]>()
+  for (const link of known) {
+    const slot = followedSlot.get(link)
+    if (slot !== undefined) {
+      followed.push({ link, slot })
+      continue
+    }
+    const others = alternates.get(link.childId)
+    if (others) others.push(link)
+    else alternates.set(link.childId, [link])
+  }
+  return { followed, alternates, dangling }
+}
+
+function parentArrays(
+  count: number,
+  followed: readonly FollowedLink[],
+  indexById: ReadonlyMap<string, number>
+) {
+  const fatherOf = new Int32Array(count).fill(NO_PERSON)
+  const motherOf = new Int32Array(count).fill(NO_PERSON)
+  for (const { link, slot } of followed) {
+    const slotOf = slot === 'father' ? fatherOf : motherOf
+    slotOf[indexById.get(link.childId)!] = indexById.get(link.parentId)!
+  }
+  return { fatherOf, motherOf }
+}
+
+/** Kahn's algorithm; persons on or above a cycle are missing from the result. */
+function childrenFirst(fatherOf: Int32Array, motherOf: Int32Array): Int32Array {
+  const count = fatherOf.length
+  const waitingFor = new Int32Array(count)
+  for (let child = 0; child < count; child++) {
+    if (fatherOf[child] !== NO_PERSON) waitingFor[fatherOf[child]]++
+    if (motherOf[child] !== NO_PERSON) waitingFor[motherOf[child]]++
+  }
+  const order = new Int32Array(count)
+  let length = 0
+  for (const [person, children] of waitingFor.entries()) {
+    if (children === 0) order[length++] = person
+  }
+  let next = 0
+  while (next < length) {
+    const person = order[next++]
+    for (const parent of [fatherOf[person], motherOf[person]]) {
+      if (parent !== NO_PERSON && --waitingFor[parent] === 0) order[length++] = parent
+    }
+  }
+  return order.subarray(0, length)
+}
+
+function groupChildren(fatherOf: Int32Array, motherOf: Int32Array): GroupedIndexes {
+  const owners: number[] = []
+  const values: number[] = []
+  for (const [child, father] of fatherOf.entries()) {
+    for (const parent of [father, motherOf[child]]) {
+      if (parent === NO_PERSON) continue
+      owners.push(parent)
+      values.push(child)
+    }
+  }
+  return groupByOwner(fatherOf.length, owners, values)
+}
+
+function groupPartners(
+  couples: readonly Couple[],
+  indexById: ReadonlyMap<string, number>
+): GroupedIndexes {
+  const owners: number[] = []
+  const values: number[] = []
+  for (const { person1Id, person2Id } of couples) {
+    const first = indexById.get(person1Id)
+    const second = indexById.get(person2Id)
+    if (first === undefined || second === undefined || first === second) continue
+    owners.push(first, second)
+    values.push(second, first)
+  }
+  return groupByOwner(indexById.size, owners, values)
+}
+
+function groupByOwner(
+  count: number,
+  owners: readonly number[],
+  values: readonly number[]
+): GroupedIndexes {
+  const offsets = new Int32Array(count + 1)
+  for (const owner of owners) offsets[owner + 1]++
+  for (let owner = 0; owner < count; owner++) offsets[owner + 1] += offsets[owner]
+  const next = offsets.slice()
+  const grouped = new Int32Array(values.length)
+  for (const [row, owner] of owners.entries()) grouped[next[owner]++] = values[row]
+  return { offsets, values: grouped }
+}
