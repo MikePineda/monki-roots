@@ -57,7 +57,7 @@ describe('share cards', () => {
   it('test_the_copied_text_and_the_alt_text_say_the_whole_card', () => {
     const said = inWords(factShareCard(FACTS.longest_lived_ancestor, cast, 'es')!)
     const sentence =
-      'Según las fechas del árbol, ninguno de tus antepasados vivió más que Quimbo Tarnablix: alrededor de 97 años.'
+      'Según las fechas del árbol, ninguno de mis antepasados vivió más que Quimbo Tarnablix: alrededor de 97 años.'
 
     expect(cardText(said)).toBe(
       `La vida más larga\n${sentence}\nDel árbol de la familia · Familia Glimworth`
@@ -86,13 +86,13 @@ describe('share cards', () => {
       headline: 'El hilo más largo',
       figure: '1100',
       lines: [
-        'Por Íñigo Glimworth, tu abuelo paterno, tu línea más larga llega hasta 1100: 5 generaciones.',
+        'Por Íñigo Glimworth, mi abuelo paterno, mi línea más larga llega hasta 1100: 5 generaciones.',
         'Termina en Zorvan Tarnablix, un nombre que ya es leyenda.',
       ],
     })
     const documented = { ...choice, ranking: 'documented' } as const
     expect(inWords(lineShareCard(line, documented, people, 'en')!, 'en').lines[0]).toBe(
-      'Through Íñigo Glimworth, your father’s father, your longest line, legend left out, goes back to 1100: 5 generations.'
+      'Through Íñigo Glimworth, my father’s father, my longest line, legend left out, goes back to 1100: 5 generations.'
     )
   })
 
@@ -103,7 +103,7 @@ describe('share cards', () => {
     const said = inWords(lineShareCard({ ...line, persons }, choice, people, 'es')!)
 
     expect(said.figure).toBe('5')
-    expect(said.lines[0]).toMatch(/tu línea más larga tiene 5 generaciones\.$/)
+    expect(said.lines[0]).toMatch(/mi línea más larga tiene 5 generaciones\.$/)
   })
 
   it('test_an_estimated_year_is_said_as_one', () => {
@@ -131,7 +131,7 @@ describe('share cards', () => {
 
     expect(inWords(card)).toMatchObject({
       figure: '2',
-      lines: ['Por tu abuela paterna, tu línea más larga tiene 2 generaciones.'],
+      lines: ['Por mi abuela paterna, mi línea más larga tiene 2 generaciones.'],
     })
     expect(JSON.stringify(card)).not.toMatch(/Brisella|Skrindle|1922/)
   })
@@ -140,7 +140,7 @@ describe('share cards', () => {
     const summary = engine.answer({ kind: 'summary', viewerId })
     const said = inWords(numbersShareCard(summary, cast, 'es')!)
 
-    expect(said.headline).toBe('Tu árbol en números')
+    expect(said.headline).toBe('Mi árbol en números')
     expect(said.lines[0]).toBe(`${said.figure} antepasados conocidos, en 5 generaciones.`)
     expect(said.lines[1]).toMatch(/ · \d+ apellidos · año más antiguo: 1100$/)
 

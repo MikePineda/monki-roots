@@ -114,7 +114,13 @@ describe('FactsPage', () => {
       await settle()
       const shown = JSON.stringify(sharing.card())
       if (button(one))
-        expect(shown).toContain(one.querySelector('[role="heading"]')!.textContent!.trim())
+        expect(shown).toContain(
+          one
+            .querySelector('[role="heading"]')!
+            .textContent!.trim()
+            .replace('tu familia', 'mi familia')
+            .replace('conocemos', 'conozco')
+        )
       expect(shown).not.toMatch(/Yortu|Zelpha/)
     }
     button(card('oldest_ancestor')!)!.click()

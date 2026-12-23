@@ -33,13 +33,13 @@ export function lineShareCard(
   const count = numberText(line.generations, language)
   const said = year && yearText({ ...year, isEstimate: false }, language)
   return {
-    headline: phrase(`share.line.${ranking}.title`),
+    headline: phrase(`card.line.${ranking}.title`),
     figure: year ? yearText(year, language) : count,
     lines: [
       [
-        phrase(`share.line.${ranking}.${said ? 'reaches' : 'undated'}`, {
+        phrase(`card.line.${ranking}.${said ? 'reaches' : 'undated'}`, {
           side: phrase(
-            `share.side.${through ? 'named' : 'unnamed'}.${branch}`,
+            `card.side.${through ? 'named' : 'unnamed'}.${branch}`,
             through ? { name: through } : {}
           ),
           count,
@@ -53,8 +53,8 @@ export function lineShareCard(
 }
 
 function endOf(name: string | null, isLegend: boolean): [NestedPhrase][] {
-  if (name !== null) return [[phrase(`share.line.${isLegend ? 'legendEnd' : 'end'}`, { name })]]
-  return isLegend ? [[phrase('share.line.legend')]] : []
+  if (name !== null) return [[phrase(`card.line.${isLegend ? 'legendEnd' : 'end'}`, { name })]]
+  return isLegend ? [[phrase('card.line.legend')]] : []
 }
 
 function phrase(key: string, params: NestedPhrase['params'] = {}): NestedPhrase {

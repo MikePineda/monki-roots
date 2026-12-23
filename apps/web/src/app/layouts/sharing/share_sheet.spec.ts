@@ -80,8 +80,9 @@ describe('sharing a card', () => {
     await press('open')
 
     expect(host.querySelector('dialog')!.open).toBe(true)
+    expect(find('voice')!.textContent!.trim()).toBe('La tarjeta habla por ti.')
     expect(find('card')!.querySelector('img')!.alt).toBe(
-      'La vida más larga. Según las fechas del árbol, ninguno de tus antepasados vivió más que Quimbo Tarnablix: alrededor de 97 años. Del árbol de la familia · Familia Glimworth.'
+      'La vida más larga. Según las fechas del árbol, ninguno de mis antepasados vivió más que Quimbo Tarnablix: alrededor de 97 años. Del árbol de la familia · Familia Glimworth.'
     )
   })
 

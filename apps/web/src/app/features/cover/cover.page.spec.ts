@@ -123,10 +123,10 @@ describe('CoverPage', () => {
     const sharing = TestBed.inject(CardSharing)
 
     press('shareNumbers')
-    expect(sharing.card()).toMatchObject({ headline: 'Tu árbol en números' })
+    expect(sharing.card()).toMatchObject({ headline: 'Mi árbol en números' })
     expect(sharing.card()!.figure).toBe(number(find('ancestors')))
     press('shareFact')
-    expect(sharing.card()!.headline).not.toBe('Tu árbol en números')
+    expect(sharing.card()!.headline).not.toBe('Mi árbol en números')
     const link = find('factPerson')?.textContent?.trim()
     if (link) expect(sharing.card()!.lines[0]).toContain(link)
     expect(text('fact')).toContain('Compartir')

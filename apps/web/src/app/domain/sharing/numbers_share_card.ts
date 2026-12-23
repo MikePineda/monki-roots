@@ -7,7 +7,7 @@ import { yearText } from '../year_text'
 import type { CardCast } from './card_cast'
 import type { ShareCard } from './share_card'
 
-/** "Your tree in numbers". It never says zero; without ancestors there is no card. */
+/** "My tree in numbers". It never says zero; without ancestors there is no card. */
 export function numbersShareCard(
   { stats, earliest, earliestYear }: Pick<TreeSummary, 'stats' | 'earliest' | 'earliestYear'>,
   cast: CardCast,
@@ -23,19 +23,19 @@ export function numbersShareCard(
       ? [counted('map.countries', stats.distinctBirthCountries)]
       : []),
     ...(stats.distinctSurnames > 0
-      ? [counted('share.numbers.surnames', stats.distinctSurnames)]
+      ? [counted('card.numbers.surnames', stats.distinctSurnames)]
       : []),
     ...(earliestYear && earliest && !earliest.living
-      ? [{ key: 'share.numbers.oldest', params: { year: yearText(earliestYear, language) } }]
+      ? [{ key: 'card.numbers.oldest', params: { year: yearText(earliestYear, language) } }]
       : []),
   ]
   return {
-    headline: { key: 'cover.title', params: {} },
+    headline: { key: 'card.title', params: {} },
     figure: numberText(stats.distinctAncestors, language),
     lines: [
       [
-        counted('share.numbers.ancestors', stats.distinctAncestors, {
-          generations: counted('share.numbers.generations', stats.deepestGeneration),
+        counted('card.numbers.ancestors', stats.distinctAncestors, {
+          generations: counted('card.numbers.generations', stats.deepestGeneration),
         }),
       ],
       ...(more.length > 0 ? [more] : []),

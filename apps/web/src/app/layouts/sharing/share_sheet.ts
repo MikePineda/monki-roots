@@ -50,6 +50,7 @@ type Notice = 'copied' | 'copyFailed' | 'shareFailed'
             [loadingLabel]="'share.drawing' | transloco"
             [failedLabel]="'share.drawFailed' | transloco"
           />
+          <p rtText="label" data-testid="share.voice">{{ 'share.voice' | transloco }}</p>
           @if (canShare()) {
             <button
               rt-button

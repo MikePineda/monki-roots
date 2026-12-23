@@ -333,17 +333,21 @@ export default class MapPage {
     { value: 'moves' as const, label: this.texts.key('map.layer.moves') },
   ])
 
-  protected readonly sentence = computed(() => {
+  protected readonly sentence = computed(() => this.headline('map'))
+
+  /** `card.map` has it in the voice of whoever sends it. */
+  private headline(texts: 'map' | 'card.map'): string {
     const period = this.period()
     if (!period) return ''
     const count = bornInAll(period.countries)
     const countries = this.countriesText(period.countries)
-    if (period.century === null) return this.countryTexts.counted('map.born', count, { countries })
+    if (period.century === null)
+      return this.countryTexts.counted(`${texts}.born`, count, { countries })
     const century = centuryText(period.century, this.texts.language())
     return count === 0
       ? this.texts.key('map.nobody', { century })
-      : this.countryTexts.counted('map.bornThen', count, { countries, century })
-  })
+      : this.countryTexts.counted(`${texts}.bornThen`, count, { countries, century })
+  }
 
   private readonly cast = this.store.cardCast(() => [])
   /** What the headline says. A century without births is nothing to send. */
@@ -351,7 +355,7 @@ export default class MapPage {
     const countries = this.period()?.countries ?? []
     if (bornInAll(countries) === 0 || !this.origins.hasValue() || !this.cast.hasValue()) return null
     return originsShareCard(
-      { countries: this.countryCount(countries), sentence: this.sentence() },
+      { countries: this.countryCount(countries), sentence: this.headline('card.map') },
       this.cast.value()
     )
   })

@@ -93,7 +93,7 @@ describe('living people on a card', () => {
         const words = everyWord(card, language)
         expect(words).not.toMatch(LIVING_NAMES)
         // Said by what they are, never by a blank or by a verb that does not agree.
-        expect(words).toMatch(/\btu\b|\byour\b/)
+        expect(words).toMatch(/\bmi\b|\bmy\b/)
         expect(words).not.toMatch(/undefined|null,"name"|\{\{/)
       }
       // The control: the same fact about the dead does name them.
@@ -114,13 +114,13 @@ describe('living people on a card', () => {
     const mum = { id: 'mum', name: 'Respira Latente' }
 
     const parents = { ...FACTS.largest_family, father: dad, mother: mum }
-    expect(said(parents)).toContain('hijos de tu padre y tu madre')
-    expect(said(parents, 'en')).toContain('your father and your mother')
+    expect(said(parents)).toContain('hijos de mi padre y mi madre')
+    expect(said(parents, 'en')).toContain('my father and my mother')
     expect(said({ ...FACTS.ancestors_reached_by_several_paths, person: dad })).toContain(
-      'A tu padre llegas por'
+      'A mi padre llego por'
     )
     expect(said({ ...FACTS.deepest_line_by_grandparent, grandparent: dad })).toBe(
-      'Por tu abuelo materno, tu árbol llega más lejos: 21 generaciones.'
+      'Por mi abuelo materno, mi árbol llega más lejos: 21 generaciones.'
     )
   })
 
@@ -198,10 +198,10 @@ describe('living people on a card', () => {
     ].filter((card) => card !== null)
   }
 
-  it('test_a_card_never_names_a_living_person: any tree, any near viewer', () => {
-    let checked = 0
-    let withDeadNames = 0
-    for (let seed = 1; seed <= 24; seed++) {
+  // One test for each tree, so that a slow machine has time for every one.
+  it.each(Array.from({ length: 24 }, (_, at) => at + 1))(
+    'test_a_card_never_names_a_living_person: any near viewer of tree %i',
+    (seed) => {
       const { tree, names } = withUnmistakableLiving(
         syntheticTree({
           ...{ seed, personCount: 160, depth: 8, spineLength: seed % 3 === 0 ? 20 : 0 },
@@ -209,10 +209,13 @@ describe('living people on a card', () => {
           collapseRate: 0.2,
         })
       )
+      expect(names.length).toBeGreaterThan(0)
       const viewers = firstGenerations(tree)
       expect(viewers.length).toBeGreaterThan(3)
       const engine = new TreeQueryEngine(fictionalSnapshot(tree))
       const dead = tree.persons.filter(({ living }) => !living).map((one) => one.displayName)
+      let checked = 0
+      let withDeadNames = 0
       for (const viewerId of viewers) {
         for (const language of LANGUAGES) {
           for (const card of cardsOf(engine, viewerId, language)) {
@@ -223,10 +226,11 @@ describe('living people on a card', () => {
           }
         }
       }
+      // The control: there were cards, and names on them.
+      expect(checked).toBeGreaterThan(40)
+      expect(withDeadNames).toBeGreaterThan(5)
     }
-    expect(checked).toBeGreaterThan(1000)
-    expect(withDeadNames).toBeGreaterThan(300)
-  })
+  )
 })
 
 /** The root, the parents and the grandparents. */

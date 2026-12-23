@@ -164,7 +164,9 @@ describe('MapPage', () => {
 
     const card = TestBed.inject(CardSharing).card()!
     const said = card.lines[0].replaceAll('\u00a0', ' ')
-    expect(said).toBe(text('map.count'))
+    // The page speaks to the viewer, the card for them.
+    expect(text('map.count')).toContain('de tus antepasados')
+    expect(said).toBe(text('map.count').replace('Sabemos', 'Sé').replace('tus', 'mis'))
     expect(card.lines[0]).toContain(card.figure)
   })
 
