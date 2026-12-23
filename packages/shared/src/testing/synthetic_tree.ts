@@ -7,6 +7,7 @@ import type {
   Place,
   TreeData,
 } from '../domain/genealogy/tree_graph.ts'
+import { REAL_SHAPE, withRealShape } from './real_shape.ts'
 import { SeededRandom } from './seeded_random.ts'
 
 export interface SyntheticTreeOptions {
@@ -42,6 +43,12 @@ export interface SyntheticTreeOptions {
   occupationRate?: number
   /** Share of the persons with one to three more names. Default 0. */
   otherNameRate?: number
+  /**
+   * Proportions and texts like those of a large real import: random ids, long
+   * derived place ids, names and dates written in many ways. Other options still
+   * win over its defaults (`REAL_SHAPE`). Default false.
+   */
+  realShape?: boolean
 }
 
 const DEFAULTS: Required<SyntheticTreeOptions> = {
@@ -61,6 +68,7 @@ const DEFAULTS: Required<SyntheticTreeOptions> = {
   titledRate: 0,
   occupationRate: 0,
   otherNameRate: 0,
+  realShape: false,
 }
 
 const YEARS_PER_GENERATION = 28
@@ -121,7 +129,11 @@ interface Parents {
 
 /** A made-up tree with every difficulty real ones have. Deterministic. */
 export function syntheticTree(options: SyntheticTreeOptions = {}): TreeData {
-  return new SyntheticTreeBuilder({ ...DEFAULTS, ...options }).build()
+  if (options.realShape !== true) {
+    return new SyntheticTreeBuilder({ ...DEFAULTS, ...options }).build()
+  }
+  const shaped = { ...DEFAULTS, ...REAL_SHAPE, ...options }
+  return withRealShape(new SyntheticTreeBuilder(shaped).build(), shaped.seed)
 }
 
 class SyntheticTreeBuilder {

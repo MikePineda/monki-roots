@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import { brotliDecompressSync, gzipSync } from 'node:zlib'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
-import { decodeSnapshot, encodeSnapshot } from '@monkiroots/shared'
+import { decodeSnapshot, encodeSnapshot, redactLiving } from '@monkiroots/shared'
 import type { TreeData, TreeSnapshot } from '@monkiroots/shared'
 import {
   CpuBudget,
@@ -17,6 +17,7 @@ import { PARSER_VERSION } from '#domain/tree_import/parser_version'
 import Snapshot from '#models/snapshot'
 import type Tree from '#models/tree'
 import TreeImport from '#models/tree_import'
+import { compressJson } from '#services/payload_compression'
 import { prepareSnapshot } from '#services/snapshot_publisher'
 import { SnapshotRollback } from '#services/snapshot_rollback'
 import { TreeImporter } from '#services/tree_importer'
@@ -427,13 +428,41 @@ test.group('Tree import', (group) => {
       return payloadBr.length
     }
 
+    // The budget was set on version 1, whose tree without the columns was larger.
+    const plain = redactLiving(syntheticTree(size), 'name_only')
+    const { bytes: firstVersion } = await compressJson(encodeSnapshot(plain, ''))
     const before = await bytesOf(syntheticTree(size))
     const after = await bytesOf(syntheticTree({ ...size, ...rates }))
 
     if (process.env.REPORT_IMPORT) console.log('served bytes', before, after, after / before)
     assert.isAbove(after, before)
-    assert.isAtMost(after / before, 1.3)
+    assert.isAtMost((after - before) / firstVersion.length, 0.3)
+    assert.isAtMost(after, firstVersion.length)
   }).timeout(60_000)
+
+  test('test_the_v2_snapshot_is_at_least_35_percent_smaller_on_a_real_shaped_tree', async ({
+    assert,
+  }) => {
+    const data = syntheticTree({ realShape: true })
+    const redacted = redactLiving(data, 'name_only')
+
+    const first = await compressJson(encodeSnapshot(redacted, new Date(0).toISOString()))
+    const served = await prepareSnapshot(data, 'name_only', new Date(0))
+
+    const saved = 1 - served.payloadBr.length / first.bytes.length
+    if (process.env.REPORT_IMPORT) {
+      console.log('v1', first.bytes.length, 'v2', served.payloadBr.length, 'saved', saved)
+    }
+    assert.isAbove(data.persons.length, 23_000)
+    assert.isAtLeast(saved, 0.35)
+  }).timeout(60_000)
+
+  test('test_the_same_import_always_serves_the_same_bytes', async ({ assert }) => {
+    const data = syntheticTree({ realShape: true, personCount: 2000, placeCount: 800 })
+    const once = await prepareSnapshot(data, 'name_only', new Date(0))
+    const again = await prepareSnapshot(structuredClone(data), 'name_only', new Date(0))
+    assert.equal(again.payloadSha256, once.payloadSha256)
+  })
 
   test('test_twenty_thousand_persons_import_within_the_budget', async ({ assert }) => {
     const tree = await TreeFactory.create()
