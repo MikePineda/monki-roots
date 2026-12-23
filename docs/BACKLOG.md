@@ -20,3 +20,5 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Make the `e2e` job a required check once the first journeys are stable.
 - 2026-12-23 Keep the ui-kit page chunk out of the production bundle (it is unreachable, about 1 kB).
 - 2026-12-23 Bump Node by hand (`.nvmrc` and both image tags in one commit) when a 24.x patch lands; Dependabot ignores the `node` image.
+- 2026-12-23 Tell the other open tabs when a tree is locked (`BroadcastChannel`); today each one finds out at its next request.
+- 2026-12-23 Refresh the tree when the network comes back or the app returns to the foreground (`TreeStore.refresh`).
