@@ -22,6 +22,138 @@
     "version": "Version {{version}}",
     "sha": "Commit {{sha}}"
   },
+  "home": {
+    "trees": "Your trees on this device",
+    "emptyTitle": "No trees here yet",
+    "emptyText": "To get in you need the link your family sent you. Open it on this device and the tree will appear here."
+  },
+  "tree": {
+    "loading": "Opening the tree…",
+    "retry": "Try again",
+    "notFoundTitle": "We could not find that tree",
+    "notFoundText": "Check that the link is complete, or ask whoever invited you to send it again.",
+    "goHome": "Go to the start",
+    "emptyTitle": "This tree is still empty",
+    "emptyText": "You are in, but whoever looks after the tree has not loaded the family yet. Come back later.",
+    "offlineTitle": "You are offline",
+    "offlineText": "This tree is not saved on this device. Connect to the internet and try again.",
+    "failedTitle": "We could not open the tree",
+    "failedText": "Something failed on our side. Wait a moment and try again.",
+    "staleOffline": "You are offline. This is the last saved copy.",
+    "staleFailed": "We could not look for changes. This is the last saved copy."
+  },
+  "unlock": {
+    "eyebrow": "Family tree",
+    "passphrase": "Family passphrase",
+    "reveal": "Show the passphrase",
+    "hide": "Hide the passphrase",
+    "submit": "Enter the tree",
+    "submitting": "Checking the passphrase…",
+    "wrongLead": "That is not the passphrase.",
+    "wrong": "Check the accents, or tap the eye to see what you typed.",
+    "limitedLead": "Too many attempts.",
+    "limitedSeconds": {
+      "one": "Wait {{count}} second and try again. Meanwhile, ask whoever invited you for the passphrase.",
+      "other": "Wait {{count}} seconds and try again. Meanwhile, ask whoever invited you for the passphrase."
+    },
+    "limitedMinutes": {
+      "one": "Wait {{count}} minute and try again. Meanwhile, ask whoever invited you for the passphrase.",
+      "other": "Wait {{count}} minutes and try again. Meanwhile, ask whoever invited you for the passphrase."
+    },
+    "waitSeconds": {
+      "one": "You can enter in {{count}} second",
+      "other": "You can enter in {{count}} seconds"
+    },
+    "waitMinutes": {
+      "one": "You can enter in {{count}} minute",
+      "other": "You can enter in {{count}} minutes"
+    },
+    "offlineLead": "You are offline.",
+    "offline": "Connect to the internet and tap the button again.",
+    "failedLead": "Something failed on our side.",
+    "failed": "Your passphrase may be right. Wait a moment and try again.",
+    "private": "This tree is private. Only the family can see it."
+  },
+  "nav": {
+    "label": "Main",
+    "home": "Home",
+    "more": "More"
+  },
+  "more": {
+    "title": "More",
+    "dismiss": "Close",
+    "close": "Close this tree",
+    "closeDetail": "It is erased from this device. To come back you need the passphrase.",
+    "closing": "Closing the tree…",
+    "closeOffline": "You are offline, so the tree is still open. Connect and try again.",
+    "closeFailed": "We could not close the tree. It is still open; try again."
+  },
+  "cover": {
+    "title": "Your tree in numbers",
+    "loading": "Counting your family…",
+    "viewer": "Seen as {{name}}",
+    "hiddenViewer": "Seen as a living relative",
+    "river": "Your tree drawn as a river: you are the mouth and your grandparents are the tributaries",
+    "you": "You",
+    "grandparent": {
+      "fathersFather": "Father’s father",
+      "fathersMother": "Father’s mother",
+      "mothersFather": "Mother’s father",
+      "mothersMother": "Mother’s mother"
+    },
+    "ancestors": {
+      "one": "known ancestor",
+      "other": "known ancestors"
+    },
+    "generations": {
+      "one": "generation",
+      "other": "generations"
+    },
+    "oldest": "oldest year",
+    "countries": {
+      "one": "country",
+      "other": "countries"
+    },
+    "surnames": {
+      "one": "surname",
+      "other": "surnames"
+    },
+    "factTitle": "Fact of the day",
+    "anotherFact": "Another fact"
+  },
+  "fact": {
+    "oldestAncestor": "The oldest year among your ancestors is {{year}}, and it belongs to {{name}}.",
+    "longestLived": {
+      "one": "None of your dated ancestors lived longer than {{name}}: about {{count}} year.",
+      "other": "None of your dated ancestors lived longer than {{name}}: about {{count}} years."
+    },
+    "repeatedName": {
+      "one": "{{count}} of your ancestors was called {{name}}. No name comes up more often.",
+      "other": "{{count}} of your ancestors were called {{name}}. No name comes up more often."
+    },
+    "severalPaths": {
+      "one": "You reach {{count}} ancestor by more than one path: {{name}}, by {{paths}} different paths.",
+      "other": "You reach {{count}} ancestors by more than one path. You reach {{name}} by {{paths}} different paths."
+    },
+    "countlessPaths": {
+      "one": "You reach {{count}} ancestor by more than one path: {{name}}, by more than a million different paths.",
+      "other": "You reach {{count}} ancestors by more than one path. You reach {{name}} by more than a million different paths."
+    },
+    "deepestLine": {
+      "named": {
+        "fathersFather": "Your tree goes farthest through {{name}}, your father’s father: {{count}} generations.",
+        "fathersMother": "Your tree goes farthest through {{name}}, your father’s mother: {{count}} generations.",
+        "mothersFather": "Your tree goes farthest through {{name}}, your mother’s father: {{count}} generations.",
+        "mothersMother": "Your tree goes farthest through {{name}}, your mother’s mother: {{count}} generations."
+      },
+      "unnamed": {
+        "fathersFather": "Your tree goes farthest through your father’s father: {{count}} generations.",
+        "fathersMother": "Your tree goes farthest through your father’s mother: {{count}} generations.",
+        "mothersFather": "Your tree goes farthest through your mother’s father: {{count}} generations.",
+        "mothersMother": "Your tree goes farthest through your mother’s mother: {{count}} generations."
+      }
+    }
+  },
   "kit": {
     "title": "Components",
     "type": "Typography",
@@ -71,8 +203,7 @@
       "label": "Main",
       "home": "Home",
       "thread": "The thread",
-      "map": "Map",
-      "search": "Search"
+      "map": "Map"
     },
     "navigation": "Navigation",
     "empty": "Empty state",
@@ -97,6 +228,19 @@
       "centuryMeasure": "People by century of birth",
       "century": "Century",
       "people": "People"
-    }
+    },
+    "errorLead": "That is not the passphrase.",
+    "disabledError": "Too many attempts.",
+    "sheet": "Bottom sheet",
+    "openSheet": "More",
+    "sheetText": "The page behind drops to 40% and cannot be tapped.",
+    "closeSheet": "Close",
+    "panel": "Panel",
+    "note": "Note",
+    "noteText": "You are offline. This is the last saved copy.",
+    "river": "River",
+    "riverLabel": "A tree drawn as a river",
+    "you": "You",
+    "fact": "Aldara Montefrío (1712–1780) had 11 children, more than anybody in your tree."
   }
 }

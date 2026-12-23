@@ -71,6 +71,34 @@ describe('RtTextFieldComponent', () => {
     expect(host.querySelector('button')!.type).toBe('button')
   })
 
+  it('test_the_passphrase_is_neither_corrected_nor_capitalised', async () => {
+    const { field } = await render(passphrase)
+
+    expect(field.autocomplete).toBe('current-password')
+    expect(field.getAttribute('autocapitalize')).toBe('none')
+    expect(field.getAttribute('autocorrect')).toBe('off')
+    expect(field.getAttribute('spellcheck')).toBe('false')
+  })
+
+  it('test_an_error_that_is_not_about_the_value_does_not_call_it_invalid', async () => {
+    const { host, field } = await render({
+      error: 'Conéctate a internet.',
+      errorLead: 'No hay conexión.',
+      errorKind: 'other',
+    })
+
+    expect(field.hasAttribute('aria-invalid')).toBe(false)
+    expect(host.querySelector('[aria-live] strong')?.textContent).toBe('No hay conexión.')
+    expect(field.getAttribute('aria-describedby')).not.toBeNull()
+  })
+
+  it('test_a_disabled_field_disables_its_button_too', async () => {
+    const { host, field } = await render({ ...passphrase, disabled: true })
+
+    expect(field.disabled).toBe(true)
+    expect(host.querySelector('button')!.disabled).toBe(true)
+  })
+
   it('test_plain_text_field_has_no_reveal_button', async () => {
     const { host, field } = await render()
 

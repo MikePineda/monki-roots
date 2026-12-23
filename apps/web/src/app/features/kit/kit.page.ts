@@ -14,8 +14,12 @@ import { RtLegendMarkerComponent } from '../../shared/ui/legend-marker/legend-ma
 import { RtListComponent } from '../../shared/ui/list/list.component'
 import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
+import { RtNoteComponent } from '../../shared/ui/note/note.component'
+import { RtPanelComponent } from '../../shared/ui/panel/panel.component'
 import { RtPersonChipComponent } from '../../shared/ui/person-chip/person-chip.component'
+import { type RiverBranch, RtRiverComponent } from '../../shared/ui/river/river.component'
 import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/segmented-control.component'
+import { RtSheetComponent } from '../../shared/ui/sheet/sheet.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtStatGroupComponent } from '../../shared/ui/stat-tile/stat-group.component'
 import { RtStatTileComponent } from '../../shared/ui/stat-tile/stat-tile.component'
@@ -40,8 +44,12 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtListComponent,
     RtListRowComponent,
     RtLoadingStateComponent,
+    RtNoteComponent,
+    RtPanelComponent,
     RtPersonChipComponent,
+    RtRiverComponent,
     RtSegmentedControlComponent,
+    RtSheetComponent,
     RtStackComponent,
     RtStatGroupComponent,
     RtStatTileComponent,
@@ -111,7 +119,19 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
               <rt-text-field
                 kind="passphrase"
                 [label]="'kit.field.passphrase' | transloco"
+                [errorLead]="'kit.errorLead' | transloco"
                 [error]="'kit.field.error' | transloco"
+                [revealLabel]="'kit.field.reveal' | transloco"
+                [hideLabel]="'kit.field.hide' | transloco"
+                [(value)]="passphrase"
+              />
+              <rt-text-field
+                kind="passphrase"
+                errorIcon="clock"
+                errorKind="other"
+                [disabled]="true"
+                [label]="'kit.field.passphrase' | transloco"
+                [error]="'kit.disabledError' | transloco"
                 [revealLabel]="'kit.field.reveal' | transloco"
                 [hideLabel]="'kit.field.hide' | transloco"
                 [(value)]="passphrase"
@@ -270,8 +290,63 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                     icon: 'git-commit-vertical',
                   },
                   { path: '/map', label: ('kit.nav.map' | transloco), icon: 'map' },
-                  { path: '/search', label: ('kit.nav.search' | transloco), icon: 'search' },
+                  {
+                    action: 'more',
+                    label: ('kit.openSheet' | transloco),
+                    icon: 'ellipsis',
+                    expanded: false,
+                  },
                 ]"
+              />
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.sheet' | transloco }}</h4>
+              <button
+                rt-button
+                type="button"
+                [attr.data-testid]="'kit.' + theme + '.openSheet'"
+                (click)="sheet.set(theme)"
+              >
+                {{ 'kit.openSheet' | transloco }}
+              </button>
+              <rt-sheet
+                [attr.data-testid]="'kit.' + theme + '.sheet'"
+                [heading]="'kit.sheet' | transloco"
+                [closeLabel]="'kit.closeSheet' | transloco"
+                [open]="sheet() === theme"
+                (openChange)="sheet.set($event ? theme : null)"
+              >
+                <rt-stack>
+                  <p rtText="body">{{ 'kit.sheetText' | transloco }}</p>
+                  <button rt-button type="button">{{ 'kit.quiet' | transloco }}</button>
+                </rt-stack>
+              </rt-sheet>
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.panel' | transloco }}</h4>
+              <rt-panel [level]="5" [heading]="'cover.factTitle' | transloco">
+                <button rt-button rtPanelAction type="button" variant="text">
+                  <rt-icon name="refresh-cw" />
+                  {{ 'cover.anotherFact' | transloco }}
+                </button>
+                <p rtText="lead">{{ 'kit.fact' | transloco }}</p>
+              </rt-panel>
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.note' | transloco }}</h4>
+              <rt-note icon="hourglass" [text]="'kit.noteText' | transloco" />
+            </rt-stack>
+
+            <rt-stack>
+              <h4 rtText="caption">{{ 'kit.river' | transloco }}</h4>
+              <rt-river />
+              <rt-river
+                [branches]="river"
+                [label]="'kit.riverLabel' | transloco"
+                [mouthLabel]="'kit.you' | transloco"
               />
             </rt-stack>
 
@@ -401,6 +476,15 @@ export default class KitPage {
     { label: 'XX–XXI', value: 203, century: 6 },
   ]
 
+  protected readonly river: RiverBranch[] = [
+    { slot: 1, name: 'Aurelio', reach: 1 },
+    { slot: 2, name: 'Ofelia', reach: 0.46 },
+    { slot: 3, name: 'Fermín', reach: 0.32 },
+    { slot: 4, name: 'Clotilde', reach: 0.2 },
+  ]
+
+  /** The theme whose sheet is open. */
+  protected readonly sheet = signal<'light' | 'dark' | null>(null)
   protected readonly passphrase = signal('río manso y pan caliente')
   protected readonly grandparent = signal('Aurelio')
   protected readonly chosen = signal(true)

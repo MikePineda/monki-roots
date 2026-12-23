@@ -7,7 +7,7 @@ import { RtBottomNavComponent } from './bottom-nav.component'
 class Blank {}
 
 describe('RtBottomNavComponent', () => {
-  async function render(url: string) {
+  async function render(url: string, more?: { expanded: boolean }) {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -21,11 +21,19 @@ describe('RtBottomNavComponent', () => {
     fixture.componentRef.setInput('items', [
       { path: '/', label: 'Inicio', icon: 'house' },
       { path: '/mapa', label: 'Mapa', icon: 'map' },
+      ...(more ? [{ action: 'more', label: 'Más', icon: 'ellipsis', ...more }] : []),
     ])
+    const acted: string[] = []
+    fixture.componentInstance.act.subscribe((action) => acted.push(action))
     await TestBed.inject(Router).navigateByUrl(url)
     await fixture.whenStable()
     const nav = (fixture.nativeElement as HTMLElement).querySelector('nav')!
-    return { nav, links: [...nav.querySelectorAll('a')] }
+    return {
+      nav,
+      links: [...nav.querySelectorAll('a')],
+      button: nav.querySelector('button')!,
+      acted,
+    }
   }
   const current = (links: Element[]) => links.map((link) => link.getAttribute('aria-current'))
 
@@ -42,5 +50,24 @@ describe('RtBottomNavComponent', () => {
 
   it('test_bottom_nav_keeps_a_destination_current_on_its_inner_pages', async () => {
     expect(current((await render('/mapa/pueblo')).links)).toEqual([null, 'page'])
+  })
+
+  it('test_an_action_is_a_button_that_says_whether_it_is_open', async () => {
+    const { button, acted } = await render('/', { expanded: false })
+    expect(button.textContent?.trim()).toBe('Más')
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+
+    button.click()
+
+    expect(acted).toEqual(['more'])
+  })
+
+  it('test_an_open_action_takes_the_mark_from_the_current_page', async () => {
+    const { button, links } = await render('/', { expanded: true })
+
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+    expect(button.classList).toContain('border-accent')
+    expect(links[0].classList).not.toContain('border-accent')
+    expect(current(links)).toEqual(['page', null])
   })
 })

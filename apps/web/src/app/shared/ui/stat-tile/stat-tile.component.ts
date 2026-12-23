@@ -15,7 +15,13 @@ export type StatTileSize = 'hero' | 'normal'
     <dt [class]="hero() ? 'type-body-strong text-ink-1' : 'type-caption text-ink-2'">
       {{ label() }}
     </dt>
-    <dd [class]="'whitespace-nowrap ' + (hero() ? 'type-number-hero' : 'type-number')">
+    <dd
+      [class]="
+        'whitespace-nowrap lining-nums ' +
+        (isPlainNumber() ? 'tabular-nums ' : '') +
+        (hero() ? 'type-number-hero' : 'type-number')
+      "
+    >
       {{ value() }}
     </dd>
   `,
@@ -25,6 +31,8 @@ export class RtStatTileComponent {
   readonly label = input.required<string>()
   readonly size = input<StatTileSize>('normal')
 
+  /** Figures of one width also space out the points of "50 a. C.", so only numbers get them. */
+  protected readonly isPlainNumber = computed(() => /^[\d.,\s]+$/.test(this.value()))
   protected readonly hero = computed(() => this.size() === 'hero')
   // Reversed: the label comes first for a screen reader, the number for the eye.
   protected readonly classes = computed(() =>

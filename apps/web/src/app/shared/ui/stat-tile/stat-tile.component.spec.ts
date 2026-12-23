@@ -40,6 +40,14 @@ describe('RtStatTileComponent', () => {
     }
   })
 
+  it('test_only_a_plain_number_has_figures_of_one_width', async () => {
+    const tabular = (await tiles()).map((tile) =>
+      tile.querySelector('dd')!.classList.contains('tabular-nums')
+    )
+
+    expect(tabular).toEqual([true, false])
+  })
+
   it('test_hero_stat_tile_is_the_largest_number', async () => {
     const [hero, normal] = (await tiles()).map((tile) => tile.querySelector('dd')!.classList)
 

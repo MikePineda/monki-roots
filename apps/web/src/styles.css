@@ -148,6 +148,11 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* A sheet is open: the page behind stays where it is. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
   button,
   a {
     touch-action: manipulation;

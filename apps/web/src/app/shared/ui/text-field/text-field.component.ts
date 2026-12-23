@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core'
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  input,
+  model,
+  signal,
+  viewChild,
+} from '@angular/core'
+import type { IconName } from '../icon/icon-names'
 import { RtIconComponent } from '../icon/icon.component'
 
 export type TextFieldKind = 'text' | 'passphrase'
@@ -26,8 +36,9 @@ let created = 0
         [attr.name]="name() ?? null"
         [attr.autocomplete]="autocomplete() ?? (secret() ? 'current-password' : null)"
         [attr.autocapitalize]="secret() ? 'none' : null"
+        [attr.autocorrect]="secret() ? 'off' : null"
         [attr.spellcheck]="secret() ? 'false' : null"
-        [attr.aria-invalid]="error() ? 'true' : null"
+        [attr.aria-invalid]="error() && errorKind() === 'value' ? 'true' : null"
         [attr.aria-describedby]="description()"
         [disabled]="disabled()"
         [value]="value()"
@@ -36,7 +47,8 @@ let created = 0
       @if (secret()) {
         <button
           type="button"
-          class="ring-inside inline-flex size-(--button) shrink-0 cursor-pointer items-center justify-center text-accent hover:text-accent-hover active:text-accent-pressed"
+          class="ring-inside inline-flex size-(--button) shrink-0 cursor-pointer items-center justify-center text-accent hover:text-accent-hover active:text-accent-pressed disabled:cursor-default disabled:text-ink-3"
+          [disabled]="disabled()"
           [attr.aria-label]="revealed() ? hideLabel() : revealLabel()"
           (mousedown)="$event.preventDefault()"
           (click)="revealed.set(!revealed())"
@@ -50,9 +62,14 @@ let created = 0
     }
     <div aria-live="polite">
       @if (error()) {
-        <p class="type-label flex gap-2 text-ink-1">
-          <rt-icon name="circle-alert" />
-          <span class="min-w-0 wrap-anywhere" [id]="errorId">{{ error() }}</span>
+        <p class="type-body flex gap-3 pt-1 text-ink-1">
+          <rt-icon [name]="errorIcon()" />
+          <span class="min-w-0 wrap-anywhere" [id]="errorId">
+            @if (errorLead()) {
+              <strong class="type-body-strong">{{ errorLead() }}</strong>
+            }
+            {{ error() }}
+          </span>
         </p>
       }
     </div>
@@ -65,6 +82,11 @@ export class RtTextFieldComponent {
   readonly hint = input<string>()
   /** What went wrong and what to do next. */
   readonly error = input<string>()
+  /** The error in a few words, in bold before the rest. */
+  readonly errorLead = input<string>()
+  readonly errorIcon = input<IconName>('circle-alert')
+  /** `other` when nothing is wrong with what was typed, such as no connection. */
+  readonly errorKind = input<'value' | 'other'>('value')
   readonly name = input<string>()
   readonly autocomplete = input<string>()
   readonly disabled = input(false)
@@ -81,9 +103,16 @@ export class RtTextFieldComponent {
     () =>
       [this.hint() && this.hintId, this.error() && this.errorId].filter(Boolean).join(' ') || null
   )
-  protected readonly boxClasses = computed(
-    () =>
-      'ring-field flex min-h-(--field) items-center rounded-sm bg-surface-1 ' +
-      (this.error() ? 'border-2 border-ink-1' : 'border border-hairline-strong')
-  )
+  protected readonly boxClasses = computed(() => {
+    const box = 'ring-field flex min-h-(--field) items-center rounded-sm'
+    if (this.disabled()) return `${box} border border-dashed border-hairline-strong bg-surface-2`
+    const isWrong = this.error() && this.errorKind() === 'value'
+    const edge = isWrong ? 'border-2 border-ink-1' : 'border border-hairline-strong'
+    return `${box} bg-surface-1 ${edge}`
+  })
+  private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field')
+
+  focus(): void {
+    this.field().nativeElement.focus()
+  }
 }
