@@ -13,6 +13,7 @@ import {
   type TreeData,
 } from '@monkiroots/shared'
 import { LineEndLists } from '../../domain/line_ends/line_end_lists'
+import { ViewerOrigins } from '../../domain/origins/viewer_origins'
 import { TimelineLives } from '../../domain/timeline/timeline_lives'
 import { ancestorFan } from '../../domain/tree/ancestor_fan'
 import { ancestorLineView } from '../../domain/tree/ancestor_line_view'
@@ -52,6 +53,7 @@ export class TreeQueryEngine {
   #viewer: ViewerPerspective | null = null
   #lineEnds: LineEndLists | null = null
   #timeline: TimelineLives | null = null
+  #origins: ViewerOrigins | null = null
 
   /** Throws the errors of `readSnapshot`, and `UnknownPersonError` for a tree without its root. */
   constructor(snapshot: TreeSnapshot) {
@@ -124,6 +126,10 @@ export class TreeQueryEngine {
         return this.#timelineOf(viewerId, query.untilYear).aliveIn(query.year, query.page)
       case 'lifeLine':
         return this.#timelineOf(viewerId, query.untilYear).line(query.branch)
+      case 'origins':
+        return this.#originsOf(viewerId).summary()
+      case 'bornInCountry':
+        return this.#originsOf(viewerId).bornIn(query.countryCode, query.century, query.page)
       default:
         // Does not compile when a kind has no case above.
         query satisfies never
@@ -180,6 +186,14 @@ export class TreeQueryEngine {
     }
     this.#timeline = new TimelineLives(this.#tree, viewerId, untilYear)
     return this.#timeline
+  }
+
+  /** Kept like the line ends: every century is counted once. */
+  #originsOf(viewerId: string): ViewerOrigins {
+    if (this.#origins?.viewerId !== viewerId || this.#origins.tree !== this.#tree) {
+      this.#origins = new ViewerOrigins(this.#tree, viewerId)
+    }
+    return this.#origins
   }
 
   /** The last viewer is kept: screens ask many things from the same one. */

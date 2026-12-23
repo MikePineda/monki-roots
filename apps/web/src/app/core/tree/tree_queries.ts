@@ -3,12 +3,14 @@ import type {
   AlivePage,
   AncestorFan,
   AncestorLineView,
+  BirthsPage,
   Completeness,
   GrandparentReach,
   LifeLine,
   LineEndList,
   LineEndsPage,
   LineEndsSummary,
+  OriginsSummary,
   PedigreeCollapse,
   PersonSheet,
   RelatedPerson,
@@ -66,6 +68,14 @@ export interface TreeQuestions {
   aliveInYear: { asks: TimelineAsks & { year: number; page: number }; answer: AlivePage }
   /** The lives of the longest line through a grandparent. */
   lifeLine: { asks: TimelineAsks & { branch: GrandparentBranch }; answer: LifeLine | null }
+  /** Where the ancestors were born, and the moves between countries, for every century at once. */
+  origins: { asks: object; answer: OriginsSummary }
+  /** Some of those born in a country, nearest first. `page` counts from 0. */
+  bornInCountry: {
+    /** `century` is `null` for all of them. */
+    asks: { countryCode: string; century: number | null; page: number }
+    answer: BirthsPage
+  }
 }
 
 export type TreeQueryKind = keyof TreeQuestions
@@ -91,6 +101,8 @@ const KINDS = {
   timeline: true,
   aliveInYear: true,
   lifeLine: true,
+  origins: true,
+  bornInCountry: true,
 } satisfies Record<TreeQueryKind, true>
 
 const KNOWN_KINDS: ReadonlySet<unknown> = new Set(Object.keys(KINDS))

@@ -24,11 +24,13 @@ import type {
 import type {
   AlivePage,
   AncestorFan,
+  BirthsPage,
   Completeness,
   GrandparentReach,
   LifeLine,
   LineEndsPage,
   LineEndsSummary,
+  OriginsSummary,
   PedigreeCollapse,
   PersonSheet,
   RelatedPerson,
@@ -314,6 +316,18 @@ export class TreeStore {
       const chosen = branch()
       return chosen && { branch: chosen, untilYear: this.thisYear() }
     })
+  }
+
+  /** Where the ancestors were born, century by century. */
+  origins(): Resource<OriginsSummary | undefined> {
+    return this.ask('origins', () => ({}))
+  }
+
+  /** Who was born in a country, some at a time. Idle while there is none. */
+  bornInCountry(
+    options: () => TreeQueryInput<'bornInCountry'> | undefined
+  ): Resource<BirthsPage | undefined> {
+    return this.ask('bornInCountry', options)
   }
 
   private thisYear(): number {
