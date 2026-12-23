@@ -371,6 +371,27 @@ test.group('Tree unlock', (group) => {
     assert.equal(cookieOf(none), `${UNLOCK_COOKIE}=`)
   })
 
+  test('test_locking_empties_the_cache_of_the_browser_and_nothing_else', async ({
+    client,
+    assert,
+  }) => {
+    const tree = await TreeFactory.create()
+
+    // The same for a tree that does not exist, or it would tell them apart.
+    for (const slug of [tree.slug, 'nobody']) {
+      const response = await client.post(url(slug, 'lock')).json({})
+      response.assertStatus(204)
+      // `"storage"` and `"*"` would take the installed app and every other tree away.
+      response.assertHeader('clear-site-data', '"cache"')
+    }
+    const refused = await client
+      .post(url(tree.slug, 'lock'))
+      .header('sec-fetch-site', 'cross-site')
+      .json({})
+    refused.assertStatus(403)
+    assert.isUndefined(refused.header('clear-site-data'))
+  })
+
   test('test_changing_the_passphrase_locks_every_device', async ({ client, assert }) => {
     const tree = await TreeFactory.create()
     await files.import(tree, syntheticTree())

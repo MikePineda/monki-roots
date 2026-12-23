@@ -46,9 +46,14 @@ export default class TreeLocksController {
     return summarizeTree(tree, true)
   }
 
-  /** Says the same for a tree that does not exist: there is nothing to lock. */
+  /**
+   * Says the same for a tree that does not exist: there is nothing to lock. The
+   * browser forgets the portraits it kept too. `"cache"` is the HTTP cache only:
+   * the app itself, which the service worker saved, stays.
+   */
   async lock(ctx: HttpContext): Promise<void> {
     ctx.response.header('Cache-Control', 'no-store')
+    ctx.response.header('Clear-Site-Data', '"cache"')
     const tree = await Tree.findBy('slug', ctx.params.slug)
     if (tree !== null) this.cookie.remove(ctx, tree)
     ctx.response.noContent()

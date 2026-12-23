@@ -34,4 +34,54 @@ test.describe('J10 closing a tree', () => {
     // Neither the browser's own copy of the entry has what was typed.
     expect(await there.evaluate(() => JSON.stringify(history.state))).not.toContain('glim')
   })
+
+  test('test_closing_empties_the_cache_of_the_browser_but_keeps_the_app', async ({
+    browser,
+    browserName,
+  }) => {
+    test.skip(browserName === 'webkit', 'No service worker there (playwright.config.ts)')
+    // Its own context: the routes of the fixtures turn the HTTP cache off.
+    const context = await browser.newContext({ storageState: UNLOCKED_STATE })
+    try {
+      const page = await context.newPage()
+      await page.goto(FAMILY.path)
+      await expect(page.getByTestId('cover.generations')).toBeVisible()
+      const script = await page.evaluate(
+        () => document.querySelector<HTMLScriptElement>('script[src]')!.src
+      )
+      const isAppSaved = () =>
+        page.evaluate(
+          async (url) =>
+            navigator.serviceWorker.controller !== null &&
+            (await caches.match('/index.html')) !== undefined &&
+            (await caches.match(url)) !== undefined,
+          script
+        )
+      await expect.poll(isAppSaved, { timeout: 15_000 }).toBe(true)
+      // Past the service worker, so what answers is the cache of the browser.
+      const cached = (cache: RequestCache) =>
+        page.evaluate(
+          ([url, mode]) =>
+            fetch(`${url}?ngsw-bypass`, { cache: mode as RequestCache, mode: 'same-origin' }).then(
+              ({ ok }) => ok,
+              () => false
+            ),
+          [script, cache]
+        )
+      expect(await cached('default')).toBe(true)
+      expect(await cached('only-if-cached')).toBe(true)
+
+      await page.getByTestId('nav.more').click()
+      await page.getByTestId('more.close').click()
+      await expect(page.getByTestId('unlock.name')).toHaveText(FAMILY.name)
+
+      await expect.poll(() => cached('only-if-cached')).toBe(false)
+      expect(await isAppSaved()).toBe(true)
+      await context.setOffline(true)
+      await page.goto('/')
+      await expect(page.getByTestId('home.empty')).toBeVisible()
+    } finally {
+      await context.close()
+    }
+  })
 })
