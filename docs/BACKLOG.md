@@ -24,6 +24,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 The page of a person and the thread, finished: siblings, a header that stays while they scroll, "Ir a ti", and links from a person to their year and their country.
 - 2026-12-24 Sharing from every section: cards with the fan, the map, a year, the generations, the surnames or an ancestor, for a chat or a story, with a text, an optional link, and five at once from the cover.
 - 2026-12-24 Portraits, the server side: `tree:portraits` loads a pack, and two routes serve the images under the redaction of the tree. No page yet.
+- 2026-12-24 Portraits of the living, a setting of each tree that is off by default: `tree:policy --living-portraits`.
 
 ## Next
 

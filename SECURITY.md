@@ -53,7 +53,12 @@ reproduce and the affected version (`GET /api/health` reports `version` and
 
 Portraits follow the same rules on every request: without the cookie, or of somebody
 who may not be shown, the answer is the 404 of an unknown tree. A living person's is
-shown only under the `full` policy. Of each image the server checks the container and
+shown only under the `full` policy, or when the owner turns on the portraits of the living
+for that tree (`tree:policy --living-portraits=shown`). It is off by default. Turned on, it
+puts **a face next to a name** for everybody who knows the passphrase, also under
+`name_only`, where dates and places stay out: ask those people first. It shows nobody
+living under `hidden`. Turned off, the server stops giving those images at once, but a
+browser can keep the ones it has seen ("Known gaps"). Of each image the server checks the container and
 the headers: that it is one still WebP of a limited size, without an EXIF, XMP, colour
 profile or animation chunk or any other it does not know, so the metadata that cameras
 and editors write, with the place of the photo, does not get in. It does **not** decode
@@ -74,7 +79,7 @@ owner only, but not encrypted: protect the server, the volume and the backups.
   disk until the browser evicts them, which has no date. The server and the index stop
   giving it at once, and the app asks only for what is in the index, but somebody with
   that device can still find the image:
-  - after a **stricter policy**, a rollback, a new image or `tree:portraits --clear`;
+  - after a **stricter policy**, `--living-portraits=hidden`, a rollback, a new image or `tree:portraits --clear`;
   - after a **new passphrase**: nothing reaches that browser to empty its cache. While the
     old cookie is there, the browser can still open the image from its cache. A new unlock
     changes the cookie, and `Vary: Cookie` then stops that reuse, but the old bytes can
@@ -88,7 +93,7 @@ owner only, but not encrypted: protect the server, the volume and the backups.
   browser that follows the header.
 
 - The files of the portraits are not encrypted either, and hold the images of the living
-  under any policy.
+  under any policy and setting.
 - Closing a tree does not revoke its cookie on the server: a copy of the cookie
   taken before works until the passphrase changes.
 - A page can rewrite only the history entry it is on. After a tree is closed, a
