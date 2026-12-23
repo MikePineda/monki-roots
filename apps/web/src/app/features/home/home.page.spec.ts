@@ -1,7 +1,9 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing'
+import { provideRouter } from '@angular/router'
 import type { HealthReport } from '@monkiroots/shared'
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { HealthClient } from '../../core/health/health.client'
+import { OpenedTrees } from '../../core/opened_trees/opened_trees'
 import HomePage from './home.page'
 
 const REPORT: HealthReport = { status: 'ok', version: '1.2.3', sha: 'abc1234' }
@@ -13,7 +15,7 @@ describe('HomePage', () => {
   function render() {
     TestBed.configureTestingModule({
       imports: [i18nTesting()],
-      providers: [{ provide: HealthClient, useValue: { read } }],
+      providers: [provideRouter([]), { provide: HealthClient, useValue: { read } }],
     })
     fixture = TestBed.createComponent(HomePage)
     fixture.detectChanges()
@@ -21,6 +23,29 @@ describe('HomePage', () => {
 
   const find = (id: string): HTMLElement | null =>
     (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="home.health.${id}"]`)
+
+  beforeEach(() => localStorage.clear())
+
+  it('test_the_home_lists_only_trees_opened_on_this_device', async () => {
+    const asked = vi.spyOn(globalThis, 'fetch')
+    read = vi.fn<HealthClient['read']>().mockResolvedValue(REPORT)
+    render()
+    const host = fixture.nativeElement as HTMLElement
+    expect(host.querySelector('[data-testid="home.empty"]')?.textContent).toContain(
+      'el enlace que te mandó tu familia'
+    )
+    expect(host.querySelector('a')).toBeNull()
+
+    TestBed.inject(OpenedTrees).remember({ slug: 'glim', name: 'Familia Glimworth' })
+    await fixture.whenStable()
+
+    const links = [...host.querySelectorAll('a')]
+    expect(links.map((link) => [link.getAttribute('href'), link.textContent?.trim()])).toEqual([
+      ['/t/glim', 'Familia Glimworth'],
+    ])
+    expect(host.querySelector('[data-testid="home.empty"]')).toBeNull()
+    expect(asked).not.toHaveBeenCalled()
+  })
 
   it('test_home_shows_a_loading_state_while_the_server_answers', () => {
     read = vi.fn<HealthClient['read']>(() => new Promise(() => undefined))

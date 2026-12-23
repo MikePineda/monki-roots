@@ -1,0 +1,274 @@
+import { TestBed } from '@angular/core/testing'
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router'
+import { RouterTestingHarness } from '@angular/router/testing'
+import { FakeTreeServer, PASSPHRASE } from '../../../testing/fake-tree-server'
+import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
+import { installFakeDialog } from '../../../testing/fake-dialog'
+import { i18nTesting } from '../../../testing/i18n-testing'
+import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
+import { appRoutes } from '../../app.routes'
+import { CLOCK } from '../../core/clock'
+import { OPENED_TREES_KEY } from '../../core/opened_trees/opened_trees'
+import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
+
+describe('TreeLayout', () => {
+  let server: FakeTreeServer
+  let cache: MemorySnapshotCache
+  let now: number
+
+  async function visit(url = '/t/glim') {
+    TestBed.resetTestingModule()
+    TestBed.configureTestingModule({
+      imports: [i18nTesting()],
+      providers: [
+        provideRouter(appRoutes(false), withComponentInputBinding()),
+        { provide: SNAPSHOT_CACHE, useValue: cache },
+        { provide: CLOCK, useValue: () => new Date(now) },
+      ],
+    })
+    const harness = await RouterTestingHarness.create()
+    const host = harness.fixture.nativeElement as HTMLElement
+    document.body.append(host)
+    await harness.navigateByUrl(url)
+    const find = <T extends HTMLElement>(selector: string) => host.querySelector<T>(selector)
+    const id = (name: string) => find(`[data-testid="${name}"]`)
+    const appears = (name: string) => vi.waitFor(() => expect(id(name), name).not.toBeNull())
+    const field = () => find<HTMLInputElement>('[data-testid="unlock.passphrase"] input')!
+    const submit = () => find<HTMLButtonElement>('[data-testid="unlock.submit"]')!
+    const error = () => find('[data-testid="unlock.passphrase"] [aria-live]')!
+    const enter = async (text: string) => {
+      field().value = text
+      field().dispatchEvent(new Event('input'))
+      submit().click()
+      await vi.waitFor(() => expect(submit()?.getAttribute('aria-busy') ?? null).toBeNull())
+      await harness.fixture.whenStable()
+    }
+    return { harness, host, find, id, appears, field, submit, error, enter }
+  }
+
+  beforeEach(() => {
+    localStorage.clear()
+    installFakeDialog()
+    server = new FakeTreeServer()
+    cache = new MemorySnapshotCache()
+    now = Date.UTC(2026, 11, 23)
+    vi.stubGlobal('Worker', FakeTreeWorker)
+    vi.spyOn(globalThis, 'fetch').mockImplementation(server.fetch)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    document.body.replaceChildren()
+  })
+
+  it('test_a_locked_tree_shows_the_unlock_screen', async () => {
+    const { appears, find, field, submit, id } = await visit()
+    await appears('unlock.name')
+
+    expect(find('h1')?.textContent).toBe('Familia Glimworth')
+    expect(field().type).toBe('password')
+    expect(field().autocomplete).toBe('current-password')
+    expect(field().labels?.[0].textContent?.trim()).toBe('Frase de la familia')
+    expect(submit().textContent?.trim()).toBe('Entrar al árbol')
+    expect(id('nav')).toBeNull()
+    expect(id('cover.tree')).toBeNull()
+  })
+
+  it('test_a_wrong_passphrase_says_so_and_keeps_the_field', async () => {
+    const { appears, enter, field, error } = await visit()
+    await appears('unlock.name')
+    await enter('pan duro')
+
+    expect(error().textContent).toContain('Esa no es la frase.')
+    expect(error().querySelector('svg')).not.toBeNull()
+    expect(field().value).toBe('pan duro')
+    expect(field().getAttribute('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(field())
+  })
+
+  it('test_too_many_attempts_shows_the_wait_and_disables_the_button', async () => {
+    const { harness, appears, enter, submit, field, error } = await visit()
+    await appears('unlock.name')
+    server.retryAfter = 48
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    await enter('pan duro')
+
+    expect(error().textContent).toContain('Espera 48 segundos')
+    expect(submit().disabled).toBe(true)
+    expect(submit().textContent?.trim()).toBe('Podrás entrar en 48 segundos')
+
+    now += 47_000
+    vi.advanceTimersByTime(1000)
+    await harness.fixture.whenStable()
+    expect(submit().textContent?.trim()).toBe('Podrás entrar en 1 segundo')
+    // Read aloud once, not every second.
+    expect(error().textContent).toContain('Espera 48 segundos')
+
+    now += 1000
+    vi.advanceTimersByTime(1000)
+    await harness.fixture.whenStable()
+    expect(submit().disabled).toBe(false)
+    expect(error().textContent?.trim()).toBe('')
+    expect(document.activeElement).toBe(field())
+  })
+
+  it('test_a_long_wait_is_told_in_minutes', async () => {
+    const { appears, enter, submit } = await visit()
+    await appears('unlock.name')
+    server.retryAfter = 601
+    await enter('pan duro')
+
+    expect(submit().textContent?.trim()).toBe('Podrás entrar en 11 minutos')
+  })
+
+  it('test_no_connection_does_not_blame_the_passphrase', async () => {
+    const { appears, enter, field, error, submit } = await visit()
+    await appears('unlock.name')
+    server.online = false
+    await enter(PASSPHRASE)
+
+    expect(error().textContent).toContain('No hay conexión.')
+    expect(field().hasAttribute('aria-invalid')).toBe(false)
+    expect(submit().disabled).toBe(false)
+  })
+
+  it('test_an_empty_passphrase_is_not_sent', async () => {
+    const { appears, enter, field } = await visit()
+    await appears('unlock.name')
+    await enter('')
+
+    expect(server.requests.filter((request) => request.startsWith('POST'))).toEqual([])
+    expect(document.activeElement).toBe(field())
+  })
+
+  it('test_the_passphrase_is_never_stored_or_logged', async () => {
+    const logs = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) =>
+      vi.spyOn(console, method).mockImplementation(() => undefined)
+    )
+    const stored = vi.spyOn(Storage.prototype, 'setItem')
+    const { appears, enter, find } = await visit()
+    await appears('unlock.name')
+    const form = find<HTMLFormElement>('form')!
+    expect(form.method).toBe('post')
+    expect(form.querySelector('[name]')).toBeNull()
+
+    await enter('pan duro')
+    await enter(PASSPHRASE)
+    await appears('cover.tree')
+
+    const traces = JSON.stringify([
+      ...logs.map((log) => log.mock.calls),
+      stored.mock.calls,
+      { ...localStorage },
+      { ...sessionStorage },
+      [...cache.entries],
+      document.cookie,
+      TestBed.inject(Router).url,
+      history.state,
+      server.requests,
+      document.body.innerHTML,
+    ])
+    for (const secret of ['pan duro', PASSPHRASE]) {
+      expect(traces).not.toContain(secret)
+      expect(traces).not.toContain(encodeURIComponent(secret))
+    }
+  })
+
+  it('test_unlocking_shows_the_cover_without_a_reload', async () => {
+    const { host, appears, enter, id } = await visit()
+    await appears('unlock.name')
+    const before = host.firstElementChild
+    await enter(PASSPHRASE)
+    await appears('cover.ancestors')
+
+    expect(id('unlock.name')).toBeNull()
+    expect(host.firstElementChild).toBe(before)
+    expect(TestBed.inject(Router).url).toBe('/t/glim')
+  })
+
+  it('test_an_unknown_tree_says_it_was_not_found', async () => {
+    server.exists = false
+    const { host, appears, field } = await visit()
+    await appears('tree.notFound')
+
+    expect(host.textContent).toContain('No encontramos ese árbol')
+    expect(host.textContent).not.toContain('glim')
+    expect(field()).toBeNull()
+    expect(host.querySelector('a')?.getAttribute('href')).toBe('/')
+  })
+
+  it.each([
+    ['offline', () => (server.online = false)],
+    ['empty', () => ((server.unlocked = true), (server.snapshotVersion = null))],
+  ])('test_a_tree_that_cannot_be_shown_offers_another_try: %s', async (state, arrange) => {
+    arrange()
+    const { appears, id } = await visit()
+    await appears(`tree.${state}`)
+
+    server.online = true
+    server.unlocked = true
+    server.snapshotVersion = 1
+    id(`tree.${state}`)!.querySelector('button')!.click()
+
+    await appears('cover.tree')
+  })
+
+  it('test_the_bottom_bar_shows_only_built_views', async () => {
+    server.unlocked = true
+    const { appears, id } = await visit()
+    await appears('nav')
+    const items = [...id('nav')!.querySelectorAll('a, button')]
+
+    expect(items.map((item) => item.textContent?.trim())).toEqual(['Inicio', 'Más'])
+    expect(items[0].getAttribute('href')).toBe('/t/glim')
+    expect(items[0].getAttribute('aria-current')).toBe('page')
+  })
+
+  describe('more', () => {
+    async function openMore() {
+      server.unlocked = true
+      const page = await visit()
+      await page.appears('cover.ancestors')
+      page.id('nav.more')!.click()
+      await page.appears('more.close')
+      return page
+    }
+
+    it('test_the_sheet_offers_the_language_and_the_theme', async () => {
+      const { harness, id, find } = await openMore()
+      expect(find<HTMLDialogElement>('dialog')!.open).toBe(true)
+      id('more.language.en')!.click()
+      id('more.theme.dark')!.click()
+      await harness.fixture.whenStable()
+
+      expect(id('more.close')?.textContent?.trim()).toBe('Close this tree')
+      expect(document.documentElement.dataset['theme']).toBe('dark')
+    })
+
+    it('test_closing_the_tree_returns_to_the_unlock_screen', async () => {
+      const { appears, id, find, field } = await openMore()
+      expect(localStorage.getItem(OPENED_TREES_KEY)).not.toBeNull()
+      id('more.close')!.click()
+      await appears('unlock.name')
+
+      expect(server.unlocked).toBe(false)
+      expect(find('dialog')).toBeNull()
+      expect(field().value).toBe('')
+      expect(cache.entries.size).toBe(0)
+      expect(localStorage.getItem(OPENED_TREES_KEY)).toBeNull()
+    })
+
+    it('test_a_tree_that_could_not_be_closed_says_so', async () => {
+      const { id, find } = await openMore()
+      server.online = false
+      id('more.close')!.click()
+
+      await vi.waitFor(() =>
+        expect(find('dialog [aria-live]')?.textContent).toContain('el árbol sigue abierto')
+      )
+      expect(id('cover.tree')).not.toBeNull()
+    })
+  })
+})
