@@ -62,10 +62,15 @@ encoding. Send it back in `If-None-Match`.
 
 ## Tree pack (`*.tree.json.gz`)
 
-What `node ace tree:pack` writes: gzip of `encodeSnapshot(tree, exportedAt)`,
-**not redacted** and with its cycles. It is the same wire format as the served
-snapshot, so `tree:import` reads it like the export document and gives the same
+What `node ace tree:pack` writes: gzip of `encodeSnapshot(tree, exportedAt)` plus
+`parserVersion`, the `PARSER_VERSION` that read the export, **not redacted** and
+with its cycles. The rest is the same wire format as the served snapshot, so `tree:import` reads it like the export document and gives the same
 result. The same export always gives the same bytes. Treat it like the export.
+
+A pack without `parserVersion`, or with an older one, is refused with
+`E_OUTDATED_PACK` by `tree:import` and `tree:pack`, and nothing is stored: pack
+the export again. The titles, occupations and other names of a pack go through
+the same limits as those of an export.
 
 ## Database snapshot (`monki-roots-<time>.sqlite.gz`)
 
@@ -102,7 +107,9 @@ The API and the web app import them and never write them again.
   mother. The rest are in `graph.alternateParentLinks`. Links that close a
   cycle are left out and listed in `graph.cycleWarnings`.
 - Years are signed: 50 BCE is `-50`. There is no year 0 and no `Date`.
-- Path counts and pedigree positions are `bigint`. JSON cannot carry them.
+- Path counts and pedigree positions are `bigint`. `JSON.stringify` throws on
+  them; `structuredClone` and `postMessage` carry them. In a `FeedFact` there is
+  one: `pathCount` of `ancestors_reached_by_several_paths`.
 - An unknown person id throws `UnknownPersonError`.
 
 | Function                                              | Answers                                                                                                       |
@@ -157,7 +164,8 @@ Every other masculine is `.º`, every feminine `.ª`.
 one of the two, the other is 60 years away and flagged; so is a death recorded
 before the birth. With neither, the life starts in the estimated year. A living
 ancestor needs a recorded birth, `to` is `null`, and nothing is estimated about
-them. `lineEnds` does not estimate a year for the living either.
+them. `untilYear` is required, usually the present year: an estimated death is
+never later, and whoever would begin after it is left out. `lineEnds` does not estimate a year for the living either.
 
 **Origins** look at the ancestors, the viewer not included, and count what the
 snapshot tells, so living ancestors count only under `full`. Approximate
@@ -165,16 +173,18 @@ countries have a count of their own. A migration needs two certain countries;
 a child whose parents come from one country counts once.
 
 **Facts.** `feedFacts` gives those of `treeFacts` first, then the others, always
-in the same order. Living persons are neither named nor counted, except in
-`known_ancestors_by_generation`, which has numbers only. The viewer's own
-birthday may be told to the viewer. Among equals the smallest id or the first in
+in the same order. Living persons are never named, and nothing recorded about them
+changes a fact. They are not counted either, except in three facts that count
+positions of the tree, whoever fills them: `known_ancestors_by_generation`,
+`ancestors_reached_by_several_paths` (`count`) and `deepest_line_by_grandparent`
+(`generations`). The viewer's own birthday may be told to the viewer. Among equals the smallest id or the first in
 alphabetical order wins; each generator says which.
 
-- Ages of parents come from formal dates without "about"; those outside 12 to 80
-  are errors. They can be one too many when a date has no month or day.
+- Ages of parents come from formal dates without "about"; those outside 14 to 80
+  are taken for errors, and so is a life of more than 110 years. They can be one too many when a date has no month or day.
 - A text shared by fewer than two ancestors is never "the most common".
 - "Known N of 2^g" counts positions of the pedigree: somebody reached by two
-  paths fills two.
+  paths fills two. It looks at 50 generations at most, so its numbers are exact.
 
 **Centuries** are signed and there is no century 0: 1801 to 1900 is 19, 100 to 1
 BCE is -1.
@@ -198,10 +208,11 @@ typed place. The tables are in the repository and the country names come from
   subdivisions of `GB`.
 - `precision`: `point` with coordinates. Otherwise `locality` when something
   comes before the part that decided, `country` or `region` when nothing does,
-  and `unknown` when nothing matched. Before a country, known subdivisions of it
-  make a `region`: `Jalisco, México`. The same one twice is a town and its state,
-  so `Puebla, Puebla, México` is a `locality`, and so is a name that may be a
-  town (`Durango, México`).
+  and `unknown` when nothing matched. One exception: a single part before the
+  country that is a known subdivision of it is a `region` (`Jalisco, México`),
+  unless the name is also a town's (`Puebla, México`, `Madrid, España`). Those
+  have a `*` in `subdivision_names.ts`, or are in the table below. Two parts or
+  more are always a `locality`: `Puebla, Pue., México`.
 - `approximate`: the text has a doubt anywhere (`of`, `near`, `cerca de`,
   `prob.`, `?`, brackets, `unknown`), the polity covered several countries of
   today, an unknown name follows the part that decided, or an ambiguous name
@@ -272,9 +283,11 @@ How the API reads it:
 - `titles` come from the facts of kind `TitleOfNobility`, `occupations` from
   `Occupation`, and `otherNames` are the full texts of the names that are not the
   preferred one and differ from the display name. The kind is the last segment of
-  the type, whatever vocabulary it is from. A text loses its extra spaces and is
-  cut at 120 characters; case and accents do not make two of them different
-  (`foldText`); each list has five at most, the first of the file.
+  the type, whatever vocabulary it is from. A text is composed (NFC), loses its
+  extra spaces, control characters and bidi overrides, and is cut at 120 code
+  points, never inside a character; case and accents do not make two of them
+  different (`foldText`). A person keeps the first five titles, five occupations
+  and three other names.
 - `LifeSketch`, `Burial`, `Christening`, `Residence`, `MilitaryService`, `Caste`,
   `Religion`, `Nationality`, custom types (`data:,…`) and every other kind are
   not stored.

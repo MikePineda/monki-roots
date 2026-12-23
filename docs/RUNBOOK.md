@@ -86,11 +86,12 @@ Not `docker cp`: it keeps the owner of the file, and a pack is readable by its
 owner only. The pack is **not redacted**; delete the copies you no longer need.
 Importing the same file again changes nothing (`unchanged`), unless an upgrade
 reads files differently. After such an upgrade pack the export again and import
-it: a pack keeps what the old version read.
+it: a pack keeps what the old version read, so `tree:import` refuses it with
+`E_OUTDATED_PACK` and stores nothing.
 
-Parser version 4 is such an upgrade: it reads titles, occupations and other
-names. **Pack the original export again and import that pack**; an old pack does
-not have them. Until then the tree is served as before, without them.
+Parser version 5 is such an upgrade: it reads titles, occupations and other
+names. **Pack the original export again and import that pack**; no pack made
+before it is accepted. Until then the tree is served as before, without them.
 
 Both commands print how many persons have each, how many facts of other kinds
 were left out, and a warning when the export says it is not complete. Read them

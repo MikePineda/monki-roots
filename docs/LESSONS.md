@@ -47,3 +47,6 @@ One dated line per thing that did not work as written.
 - 2026-12-23 A typed date ("abt 1650") has no formal value, so checking the formal one for "about" calls it exact. Facts that need an exact date ask `exactDate`, which refuses dates that were only typed.
 - 2026-12-23 The type of a custom fact (`data:,…`) is free text, as private as its value. The import report prints kinds from a fixed list and counts the rest as `custom` or `other`.
 - 2026-12-23 Counts of paths are 150-bit numbers in a collapsed tree: climbing every generation took 180 ms of the feed. `climbGenerations` lets a reader stop at the first one it needs.
+- 2026-12-23 `text.search(/[^/#]*$/)` tries again from every character: a type of 1 MB took minutes. Regular expressions that end in `$` do not read text from a file; `lastIndexOf` does.
+- 2026-12-23 `[...text].slice(0, 120)` on a value of 5 MB used 400 MB. Cut to a bound in code units before any other step, and join the result anew: a slice keeps the whole text alive.
+- 2026-12-23 A privacy test whose living persons have nothing worth telling passes with any code. `feed_facts_living.test.ts` also makes them deceased and checks that every fact changes.
