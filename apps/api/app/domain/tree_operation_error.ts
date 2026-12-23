@@ -22,6 +22,7 @@ export type TreeOperationErrorCode =
   | 'E_OUTDATED_PACK'
   | 'E_TOO_MANY_PERSONS'
   | 'E_TREE_TOO_DEEP'
+  | 'E_TOO_MANY_CYCLES'
   | 'E_DUPLICATE_PERSON'
   | 'E_ROOT_NOT_FOUND'
   | 'E_INVALID_OUTPUT_FILE'

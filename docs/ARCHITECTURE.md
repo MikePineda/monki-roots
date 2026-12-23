@@ -67,7 +67,9 @@ new version from the stored source. A rollback never serves a version that
 shows more about living persons than the current policy. Neither publishes an
 import that an older `PARSER_VERSION` read. Limits: 64 MB
 compressed, 768 MB of JSON, 1,000,000 persons, 1,000 generations in one line
-(`refuseTooManyGenerations`, after the cycles are cut).
+(`refuseTooManyGenerations`, after the cycles are cut), 20,000 cuts of cycles
+(`cycle_limit.ts`). `cutCyclesOnce` makes the cuts of the core's `cutCycles` without
+reading each cycle whole, so the time grows with the tree and not with its cycles.
 
 ### Backing up the database
 
