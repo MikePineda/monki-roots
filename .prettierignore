@@ -1,0 +1,19 @@
+# Generated or vendored output
+node_modules
+build
+dist
+coverage
+.turbo
+.angular
+tmp
+playwright-report*
+test-results*
+package-lock.json
+apps/web/public/sprite
+apps/web/src/app/shared/ui/icon/icon-names.ts
+# Owned by release-please
+CHANGELOG.md
+# Verbatim license text
+LICENSE
+# Local-only notes (gitignored)
+docs/internal

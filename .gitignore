@@ -1,0 +1,60 @@
+# Owner-only scratch: Q&A, plan copies with names, ids, the real tree exports
+# and the private session exporter. Nothing under here is ever committed.
+docs/internal/
+
+# Environment files. Test env files with fake values are committed on purpose.
+.env
+.env.*
+!.env.example
+!.env.selfhost.example
+!apps/api/.env.example
+!apps/api/.env.test
+!e2e/e2e.env
+
+# Real family data never enters the repo (synthetic fixtures live under
+# tests/fixtures and e2e/fixtures).
+*.ged
+*.gedcom
+*.gedx
+*.json.gz
+fs-export-*
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+data/
+portraits/
+!**/tests/fixtures/**
+!**/e2e/fixtures/**
+
+# Node and build output
+node_modules/
+dist/
+build/
+.turbo/
+.angular/
+coverage/
+*.tsbuildinfo
+
+# Test output
+test-results*/
+playwright-report*/
+blob-report/
+
+# Claude Code local state
+.claude/settings.local.json
+.claude/cloud-setup.log
+.claude/worktrees/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Local SQLite files and scratch output (development, tests)
+tmp/
+
+# Personal Bruno environments (production URL)
+bruno/environments/*.local.bru

@@ -1,0 +1,54 @@
+{
+  "name": "monki-roots",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "monki-roots: a private, password-gated family-tree explorer. AdonisJS 7 API on SQLite + Angular 22 PWA monorepo.",
+  "license": "AGPL-3.0-only",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "e2e"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "turbo run lint && prettier --check .",
+    "typecheck": "turbo run typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "e2e": "turbo run e2e",
+    "verify": "npm run verify:quick && npm run e2e",
+    "verify:quick": "npm run format:check && turbo run lint typecheck test build && npm run test:guards",
+    "test:offline": "bash scripts/test-offline.sh",
+    "test:guards": "bash scripts/ci/self-test.sh && node --test \"scripts/**/*.test.mjs\" \"docker/**/*.test.mjs\"",
+    "check:lockfile": "node scripts/ci/check-lockfile.mjs",
+    "check:contrast": "node scripts/check-contrast.mjs",
+    "privacy": "bash scripts/ci/privacy-pre-push.sh",
+    "prepare": "node scripts/install-git-hooks.mjs"
+  },
+  "devDependencies": {
+    "@adonisjs/prettier-config": "1.5.0",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "lefthook": "2.3.3",
+    "prettier": "3.10.3",
+    "turbo": "2.11.17"
+  },
+  "packageManager": "npm@11.19.0",
+  "allowScripts": {
+    "@parcel/watcher": true,
+    "@swc/core": true,
+    "better-sqlite3": false,
+    "esbuild": true,
+    "fsevents": true,
+    "lefthook": true,
+    "lmdb": true,
+    "msgpackr-extract": true
+  },
+  "prettier": "@adonisjs/prettier-config"
+}
