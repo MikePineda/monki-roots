@@ -23,6 +23,8 @@ const STATIC_FILES = [
   // The interface and the display fonts, which the page, the sheet and the card are written in.
   '/fonts/source-sans-3-latin-wght-normal.woff2',
   '/fonts/libre-caslon-condensed-latin-wght-normal.woff2',
+  // Italics: the "Tú" at the mouth of the river on the cover, and legendary names.
+  '/fonts/libre-caslon-condensed-latin-wght-italic.woff2',
   // The shapes of the countries, which the page of the map and its card draw.
   '/geo/world.json',
 ]
@@ -200,6 +202,7 @@ test.describe('J12 cards to share', () => {
   })
 
   test('test_my_tree_goes_in_five_cards', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
     await deviceSharing(page, true)
     await page.goto(FAMILY.path)
     await expect(page.getByTestId('cover.shareSet')).toHaveText('Mi árbol en 5 tarjetas')
@@ -212,6 +215,12 @@ test.describe('J12 cards to share', () => {
     const files = [1, 2, 3, 4, 5].map((at) => `dato-familiar-${at}.png`)
     expect(await seen(page, 'shared')).toEqual([...files, 'text'])
     expect(requests).toEqual([])
+
+    await page.getByTestId('share.next').click()
+    await expect(page.getByTestId('share.position')).toHaveText('Tarjeta 2 de 5')
+    await expectNoOverflow(page, 'five cards')
+    await expectLargeTargets(page)
+    await expectNoSeriousViolations(page)
   })
 
   test('test_a_request_that_tells_something_would_be_noticed', async ({ page }) => {
