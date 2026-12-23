@@ -11,6 +11,7 @@ import type {
   ImportFact,
   ImportParents,
   ImportPerson,
+  ImportSource,
   TreeImportDocument,
 } from '../tree_import_document.ts'
 
@@ -19,6 +20,8 @@ export interface SyntheticImportOptions {
   exportedAt?: string
   /** False for an export with only persons and preferred parents. Default true. */
   detailsPass?: boolean
+  /** Whether each person lists as many sources as `sourceCount` says. Default false. */
+  sources?: boolean
 }
 
 const GEDCOMX = 'http://gedcomx.org/'
@@ -26,12 +29,12 @@ const GEDCOMX = 'http://gedcomx.org/'
 const OTHER_VOCABULARY = 'http://example.com/v1/'
 const GENDER_TYPES = { male: 'Male', female: 'Female', unknown: 'Unknown' }
 
-/** The same tree as the export document the API imports. Source counts have no place in it. */
+/** The same tree as the export document the API imports. */
 export function syntheticImportDocument(
   tree: TreeData,
   options: SyntheticImportOptions = {}
 ): TreeImportDocument {
-  const { exportedAt = '2001-01-01T00:00:00.000Z', detailsPass = true } = options
+  const { exportedAt = '2001-01-01T00:00:00.000Z', detailsPass = true, sources = false } = options
   const placeNames = new Map(tree.places.map(({ id, name }) => [id, name]))
   const preferred = parentSets(tree.parentLinks.filter((link) => link.preferred))
   const alternates = parentSets(tree.parentLinks.filter((link) => !link.preferred))
@@ -45,7 +48,10 @@ export function syntheticImportDocument(
     exportedAt,
     rootPersonId: tree.rootPersonId,
     complete: true,
-    persons: tree.persons.map((person) => importPerson(person, placeNames, detailsPass)),
+    persons: tree.persons.map((person) => ({
+      ...importPerson(person, placeNames, detailsPass),
+      ...(sources && person.sourceCount !== null && { sources: importSources(person) }),
+    })),
     preferredParents: preferred,
     ...(detailsPass && {
       childAndParentsRelationships: [...preferred, ...alternates].map((parents, index) => ({
@@ -104,6 +110,12 @@ function importPerson(
     }),
     display: { name: person.displayName, lifespan: `${birth?.year ?? ''}-${lastYear}` },
   }
+}
+
+function importSources({ id, sourceCount }: Person): ImportSource[] {
+  return Array.from({ length: sourceCount ?? 0 }, (_, at) => ({
+    id: `${id}-source-${at + 1}`,
+  }))
 }
 
 function textFacts(type: string, values: readonly string[] = []): ImportFact[] {
