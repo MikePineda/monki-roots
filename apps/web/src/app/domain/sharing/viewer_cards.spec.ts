@@ -253,12 +253,12 @@ describe('cards with a drawing are computed as if the living were absent', () =>
     const listed = (level: 1 | 2 | 3) => engine.answer({ kind: 'cardSurnames', viewerId, level })
     const open = (key: string) => engine.answer({ kind: 'cardSurname', viewerId, key })
 
-    // Somebody dead farther up the line carries it: it is as known as any other.
-    expect(listed(2)).toEqual({ level: 2, surnames: ['Ocultez', null, 'Skrindle', null] })
-    expect(listed(1)).toEqual({ level: 1, surnames: ['Ocultez', null] })
+    // Whoever is in the place tells it, or nobody: also with somebody dead farther up the line.
+    expect(listed(2)).toEqual({ level: 2, surnames: [null, null, 'Skrindle', null] })
+    expect(listed(1)).toBeNull()
     expect(listed(3)?.surnames.filter((one) => one !== null)).toEqual(['Ocultez'])
     expect(open('latente')).toBeNull()
-    // The son and the grandson who are alive are steps of the line, as if they were dead.
+    // The son and the grandson who are alive are steps of the line.
     expect(open('ocultez')).toMatchObject({ generations: 3, earliestYear: null })
     expect(open('skrindle')).toMatchObject({ generations: 1, earliestYear: { year: 1937 } })
   })
@@ -306,52 +306,89 @@ describe('cards with a drawing are computed as if the living were absent', () =>
       for (const living of [['a'], ['b'], ['c'], ['a', 'b'], ['a', 'c'], ['a', 'b', 'c']]) {
         expect(card(living, policy), `${policy} ${living}`).toEqual(dead)
       }
-      // Their year is not told, as that of somebody whom nobody dated.
+      // The line ends with the farthest one who died.
       expect(card(['d'], policy)).toMatchObject({
-        ...{ generations: 4, earliestYear: { year: 1880 }, isLastDated: false },
+        ...{ generations: 3, earliestYear: { year: 1880 }, isLastDated: true },
       })
       expect(card(['a', 'b', 'c', 'd'], policy)).toBeNull()
     }
   })
 
-  it('test_a_card_splits_a_surname_field_where_the_page_does', () => {
-    const on = (year: number) => ({ year, formal: `+${year}`, original: null, placeId: null })
+  it('test_the_list_and_the_count_of_a_surname_together_do_not_tell_who_is_alive', () => {
+    const vexley = { surname: 'Vexley', born: 1950, died: 2010 }
+    /** Her father is at the end of the line, or in the middle of it. */
+    const beyond = (gf: SmallTreePerson) => ({
+      viewer: { father: 'dad', mother: 'mum', surname: 'Glim' },
+      dad: { father: 'grandpa', surname: 'Glim', born: 1948, died: 2001 },
+      grandpa: { surname: 'Glim', born: 1920, died: 1980 },
+      mum: { ...vexley, father: 'gf' },
+      gf,
+    })
+    const below = (mum: SmallTreePerson) => ({
+      viewer: { mother: 'mum', surname: 'Glim' },
+      mum: { ...mum, father: 'gf' },
+      gf: { ...vexley, born: 1920 },
+    })
+    const between = (gf: SmallTreePerson) => ({
+      ...beyond({ ...gf, father: 'far' }),
+      far: { ...vexley, born: 1890, died: 1950 },
+    })
+    const cards = (persons: Record<string, SmallTreePerson>, policy: LivingPolicy) => {
+      const engine = engineOf(redactLiving(smallTree(persons), policy))
+      return {
+        lists: ([1, 2, 3] as const).map((level) =>
+          engine.answer({ kind: 'cardSurnames', viewerId, level })
+        ),
+        one: engine.answer({ kind: 'cardSurname', viewerId, key: 'vexley' }),
+      }
+    }
+    for (const policy of ['full', 'name_only', 'hidden'] as const) {
+      for (const [family, generations] of [
+        [beyond, 1],
+        [below, 2],
+        [between, 3],
+      ] as const) {
+        const unsurnamed = cards(family({}), policy)
+        expect(unsurnamed.one, family.name).toMatchObject({ generations })
+        expect(cards(family({ surname: 'Vexley', living: true }), policy)).toEqual(unsurnamed)
+      }
+      // Another surname on record ends the line, as on the page.
+      expect(cards(between({ surname: 'Morp' }), policy).one).toMatchObject({ generations: 1 })
+    }
+  })
+
+  it('test_a_surname_card_never_uses_what_the_living_tell_of_a_field', () => {
     // Only her parents, who are alive, tell that her field holds two surnames.
     const tree = smallTree({
       viewer: { mother: 'mum', living: true },
-      mum: { father: 'pa', mother: 'ma', surname: 'Vexley Ocultez', born: on(1960), died: 2001 },
+      mum: { father: 'pa', mother: 'ma', surname: 'Vexley Ocultez', born: 1960, died: 2001 },
       pa: { surname: 'Vexley Skrindle', living: true },
       ma: { surname: 'Ocultez Morp', living: true },
     })
     for (const policy of ['full', 'name_only', 'hidden'] as const) {
       const engine = engineOf(redactLiving(tree, policy))
-      const page = engine.answer({ kind: 'surnameOrder', viewerId, level: 1 })
-      const [, own] = page.surnames
-      expect(own.surname).toBe(policy === 'hidden' ? 'Vexley Ocultez' : 'Vexley')
       expect(engine.answer({ kind: 'cardSurnames', viewerId, level: 1 })).toEqual({
-        ...{ level: 1, surnames: [null, own.surname] },
+        ...{ level: 1, surnames: [null, 'Vexley Ocultez'] },
       })
       const open = (key: string) => engine.answer({ kind: 'cardSurname', viewerId, key })
-      const [key, other] =
-        policy === 'hidden' ? ['vexley ocultez', 'vexley'] : ['vexley', 'vexley ocultez']
-      expect(open(key), policy).toMatchObject({ surname: own.surname, generations: 2 })
-      expect(open(other), policy).toBeNull()
-      // Her mother is alive, and that nobody dead carries it as theirs is all a card needs.
-      expect(open('ocultez'), policy).toBeNull()
+      expect(open('vexley ocultez'), policy).toMatchObject({ generations: 1 })
+      // The page may open this one. Its card would say that a relative with no surname has it.
+      expect(open('vexley'), policy).toBeNull()
     }
   })
 
-  it('test_a_surname_on_a_card_is_written_as_somebody_dead_wrote_it', () => {
+  it('test_a_surname_on_a_card_is_written_as_its_farthest_carrier_who_died', () => {
     const tree = smallTree({
       viewer: { mother: 'mum' },
       mum: { father: 'pa', surname: 'VÉXLEY', living: true },
-      pa: { surname: 'Vexley', born: 1920, died: 1990 },
+      pa: { father: 'far', surname: 'Véxley', born: 1920, died: 1990 },
+      far: { father: 'older', surname: 'Vexley', born: 1890, died: 1950 },
+      older: { surname: 'VEXLEY', living: true, born: 1860 },
     })
-    const engine = engineOf(tree)
-    expect(engine.answer({ kind: 'cardSurnames', viewerId, level: 1 })?.surnames).toEqual([
-      ...[null, 'Vexley'],
-    ])
-    expect(engine.answer({ kind: 'cardSurname', viewerId, key: 'vexley' })?.surname).toBe('Vexley')
+    // A living carrier gives neither the year, nor the spelling, nor a step beyond the last one.
+    expect(engineOf(tree).answer({ kind: 'cardSurname', viewerId, key: 'vexley' })).toMatchObject({
+      ...{ surname: 'Vexley', generations: 3, earliestYear: { year: 1890 }, isLastDated: true },
+    })
   })
 
   it('test_a_surname_that_reaches_the_legend_says_so', () => {

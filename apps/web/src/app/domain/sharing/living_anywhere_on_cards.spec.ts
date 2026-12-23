@@ -2,13 +2,10 @@ import {
   ancestorGenerations,
   paternalSurname,
   redactLiving,
-  surnameCarriers,
-  surnameThread,
   type LivingPolicy,
-  type Person,
   type TreeData,
-  type TreeGraph,
 } from '@monkiroots/shared'
+import { SeededRandom } from '@monkiroots/shared/testing'
 import { catalogText } from '../../../testing/catalog-text'
 import { CARD_YEARS, UNTIL_YEAR, cardsOf } from '../../../testing/every-card'
 import { fictionalSnapshot } from '../../../testing/fictional-family'
@@ -16,7 +13,6 @@ import { withUnmistakableLiving } from '../../../testing/living-people'
 import { firstGenerations, mixedFamily } from '../../../testing/mixed-family'
 import { TreeQueryEngine } from '../../core/tree/tree_query_engine'
 import { layoutDrawing } from '../../shared/ui/share-card/share-card-drawing'
-import { deceasedYear } from '../surnames/deceased_year'
 import { annotateTree } from '../tree/annotated_tree'
 import { CARD_SURNAME_LEVELS } from './card_surname_level'
 import { sayCard, type ShareCard } from './share_card'
@@ -93,19 +89,23 @@ function largestDeadFamily(tree: TreeData, viewerId: string): string | undefined
   return most < 2 ? undefined : String(most)
 }
 
-function personOf({ persons, indexById }: TreeGraph, id: string): Person {
-  return persons[indexById.get(id)!]
+/** The same tree where nobody wrote the surname of some of them. */
+function withoutSomeSurnames(tree: TreeData, seed: number): TreeData {
+  const random = new SeededRandom(seed)
+  return {
+    ...tree,
+    persons: tree.persons.map((one) => (random.next() < 0.35 ? { ...one, surname: '' } : one)),
+  }
 }
 
-/** This person, their father and so on, up to the first one who is no step. */
-function fathersWhile(graph: TreeGraph, id: string, isStep: (one: Person) => boolean): Person[] {
-  const line: Person[] = []
-  let person: Person | undefined = personOf(graph, id)
-  while (person !== undefined && isStep(person)) {
-    line.push(person)
-    person = graph.persons[graph.fatherOf[graph.indexById.get(person.id)!]]
+/** Of every surname that the page of this tree can open. */
+function keysOf(engine: TreeQueryEngine, viewerId: string): string[] {
+  const keys: string[] = []
+  for (let page = 0; ; page++) {
+    const { rows } = engine.answer({ kind: 'surnameRanking', viewerId, text: null, page })
+    if (rows.length === 0) return keys
+    keys.push(...rows.map(({ key }) => key))
   }
-  return line
 }
 
 describe('a living person anywhere in the family', () => {
@@ -195,48 +195,57 @@ describe('a living person anywhere in the family', () => {
     }
   })
 
-  it.each(SEEDS)('test_nobody_living_shortens_the_line_of_a_surname: tree %i', (seed) => {
-    const tree = mixedFamily(seed)
-    let withLiving = 0
-    for (const policy of POLICIES) {
-      const shown = redactLiving(tree, policy)
-      const { graph } = annotateTree(shown)
-      const engine = engineOf(shown)
-      for (const viewerId of firstGenerations(tree)) {
-        const { rows } = engine.answer({ kind: 'surnameRanking', viewerId, text: null, page: 0 })
-        for (const { key } of rows) {
-          const card = engine.answer({ kind: 'cardSurname', viewerId, key })
-          if (card === null) continue
-          const { carriers } = surnameCarriers(graph, viewerId, key, { limit: 1000 })!
-          const dead = new Set(
-            carriers.map(({ personId }) => personId).filter((id) => !personOf(graph, id).living)
-          )
-          const lines = [...ancestorGenerations(graph, viewerId).keys()]
-            .filter((id) => id !== viewerId)
-            .map((id) => fathersWhile(graph, id, (one) => one.living || dead.has(one.id)))
-            .filter((line) => line.some(({ id }) => dead.has(id)))
-          expect(card.generations, key).toBe(Math.max(...lines.map(({ length }) => length)))
-          const longest = lines.filter(({ length }) => length === card.generations)
-          if (longest.every((line) => line.some(({ living }) => living))) withLiving++
-          if (card.earliestYear === null) continue
-          // The year is that of somebody dead in one of them.
-          const years = longest
-            .flat()
-            .flatMap((one) => (one.living ? [] : (deceasedYear(one) ?? [])))
-          expect(years).toContainEqual(card.earliestYear)
-        }
+  it('test_these_lines_have_living_people_and_dead_ones_without_a_surname', () => {
+    const between = { living: 0, unsurnamed: 0 }
+    for (const seed of SEEDS) {
+      const { graph } = annotateTree(withoutSomeSurnames(mixedFamily(seed), seed))
+      for (const [row, person] of graph.persons.entries()) {
+        const father = graph.persons[graph.fatherOf[row]]
+        const grandfather = father && graph.persons[graph.fatherOf[graph.fatherOf[row]]]
+        if (!grandfather || person.living || grandfather.living) continue
+        const isSame = person.surname !== '' && person.surname === grandfather.surname
+        if (!isSame) continue
+        if (father.living) between.living++
+        else if (father.surname === '') between.unsurnamed++
       }
     }
-    expect(withLiving).toBeGreaterThan(0)
+    expect(between.living).toBeGreaterThan(5)
+    expect(between.unsurnamed).toBeGreaterThan(5)
   })
+
+  it.each(SEEDS)(
+    'test_the_cards_of_surnames_are_those_of_a_tree_with_nobody_alive: tree %i',
+    (seed) => {
+      const tree = withoutSomeSurnames(mixedFamily(seed), seed)
+      const reference = engineOf(allDead(redactLiving(tree, 'hidden')))
+      let checked = 0
+      for (const viewerId of firstGenerations(tree)) {
+        for (const policy of POLICIES) {
+          const engine = engineOf(tree, policy)
+          const lists = (one: TreeQueryEngine) =>
+            CARD_SURNAME_LEVELS.map((level) =>
+              one.answer({ kind: 'cardSurnames', viewerId, level })
+            )
+          const keys = [engine, reference].flatMap((one) => keysOf(one, viewerId))
+          const counts = (one: TreeQueryEngine) =>
+            new Map(keys.map((key) => [key, one.answer({ kind: 'cardSurname', viewerId, key })]))
+          // Together: a gap in one and a line through it in the other would say who is alive.
+          const expected = { lists: lists(reference), counts: counts(reference) }
+          expect({ lists: lists(engine), counts: counts(engine) }, policy).toEqual(expected)
+          checked += [...expected.counts.values()].filter((card) => card !== null).length
+        }
+      }
+      expect(checked).toBeGreaterThan(20)
+    }
+  )
 
   it.each(SEEDS)('test_what_is_recorded_of_the_living_changes_no_card: tree %i', (seed) => {
     const tree = mixedFamily(seed)
     // Other names, years and places for every one of them.
     const other = withUnmistakableLiving(tree).tree
     const [engine, changed] = [engineOf(tree), engineOf(other)]
-    // The living may tell where the field of a dead relative splits: the next test is about those.
-    const isOfSurnames = (what: string) => /^surnames?[ ,]/.test(what)
+    // The page of each tree opens other surnames, so these are not the same ones.
+    const isOfSurnames = (what: string) => what.startsWith('surname ')
     for (const viewerId of firstGenerations(tree)) {
       const expected = everythingSent(changed, other, viewerId)
       for (const [what, card] of everythingSent(engine, tree, viewerId)) {
@@ -246,52 +255,4 @@ describe('a living person anywhere in the family', () => {
       expect([...expected.keys()].filter((what) => !isOfSurnames(what))).toEqual([])
     }
   })
-
-  it.each(SEEDS)(
-    'test_a_card_calls_a_surname_what_the_page_does_and_only_when_the_dead_tell_it: tree %i',
-    (seed) => {
-      for (const policy of POLICIES) {
-        const tree = redactLiving(mixedFamily(seed), policy)
-        const { graph } = annotateTree(tree)
-        const engine = engineOf(tree)
-        const deadOf = (personId: string) =>
-          (surnameThread(graph, personId)?.steps ?? []).filter(
-            (step) => !graph.persons[graph.indexById.get(step.personId)!].living
-          )
-        for (const viewerId of firstGenerations(tree)) {
-          for (const level of CARD_SURNAME_LEVELS) {
-            const page = engine.answer({ kind: 'surnameOrder', viewerId, level }).surnames
-            const card = engine.answer({ kind: 'cardSurnames', viewerId, level })
-            for (const [at, { person }] of page.entries()) {
-              const told = person === null ? [] : deadOf(person.id)
-              const surname = card?.surnames[at] ?? null
-              expect(surname !== null, `${policy} ${level} ${at}`).toBe(told.length > 0)
-              if (surname === null) continue
-              expect(paternalSurname(graph, told[0].personId)?.surname).toBe(surname)
-              expect(told[0].recorded.startsWith(surname)).toBe(true)
-              expect(paternalSurname(graph, told[0].personId)?.key).toBe(
-                paternalSurname(graph, person!.id)?.key
-              )
-            }
-          }
-          for (const page of [0, 1, 2]) {
-            const { rows } = engine.answer({ kind: 'surnameRanking', viewerId, text: null, page })
-            for (const { key } of rows) {
-              const card = engine.answer({ kind: 'cardSurname', viewerId, key })
-              const list = engine.answer({ kind: 'surnameCarriers', viewerId, key, page: 0 })!
-              const dead = list.rows.filter(({ living }) => !living)
-              if (list.total === list.rows.length && dead.length === 0) expect(card).toBeNull()
-              if (card === null) {
-                expect(dead.every(({ year }) => year === null)).toBe(true)
-                continue
-              }
-              if (list.total === list.rows.length) {
-                expect(dead.map(({ surname }) => surname)).toContain(card.surname)
-              }
-            }
-          }
-        }
-      }
-    }
-  )
 })

@@ -427,24 +427,27 @@ reference tree in which no living person can be told apart:
   would the difference between two cards.
 - **By the dead**: whatever names, dates or places somebody equals the same tree with the
   living unrecorded.
-- Where a card mixes both, each part is compared against its own reference.
-  `living_anywhere_on_cards.spec.ts` does so for every card.
+- **Both cards of surnames, together**: they equal those of the same tree with each living
+  person replaced by a dead one with no surname, no dates and no places.
+- Where another card mixes both, each part is compared against its own reference.
 
-| Number, name or drawing                                              | Rule     |
-| -------------------------------------------------------------------- | -------- |
-| Numbers: known ancestors and generations                             | places   |
-| Numbers: countries, surnames, oldest year                            | the dead |
-| Fan: filled places, "N de mis M", rings                              | places   |
-| Generations: "N de M" of each one                                    | places   |
-| Longest line: how many generations                                   | places   |
-| Longest line: name and year of its end, legend                       | the dead |
-| Facts: known by generation, deepest line, ancestors of several paths | places   |
-| Every other fact, and every name in a fact                           | the dead |
-| Ancestor (always somebody dead): kinship degree and number of paths  | places   |
-| Ancestor: name, years, country                                       | the dead |
-| One surname: how many generations                                    | places   |
-| One surname: year, spelling, legend                                  | the dead |
-| Map, timeline, list of surnames                                      | the dead |
+`living_anywhere_on_cards.spec.ts` compares them. The timeline and the largest family count
+only those who died, which no reference tree does, so there the spec counts again by itself.
+
+| Number, name or drawing                                              | Rule                |
+| -------------------------------------------------------------------- | ------------------- |
+| Numbers: known ancestors and generations                             | places              |
+| Numbers: countries, surnames, oldest year                            | the dead            |
+| Fan: filled places, "N de mis M", rings                              | places              |
+| Generations: "N de M" of each one                                    | places              |
+| Longest line: how many generations                                   | places              |
+| Longest line: name and year of its end, legend                       | the dead            |
+| Facts: known by generation, deepest line, ancestors of several paths | places              |
+| Every other fact, and every name in a fact                           | the dead            |
+| Ancestor (always somebody dead): kinship degree and number of paths  | places              |
+| Ancestor: name, years, country                                       | the dead            |
+| One surname, and the list of surnames                                | both cards together |
+| Map, timeline                                                        | the dead            |
 
 - **No kinship word stands for a living person.** A name for the dead and "mi padre" for
   the living would tell them apart. The branch of a line or of the deepest line is always
@@ -461,29 +464,28 @@ reference tree in which no living person can be told apart:
 
 The worker answers from a copy of the tree in which the living keep only their place, their
 links and their gender (`ViewerCards`), so an answer is the same under the three policies.
-The two questions about surnames are the exception, below. Each field is checked in
-`tree_query_reader.ts`.
+Each field is checked in `tree_query_reader.ts`.
 
-| Question          | Input               | Answer                                                                  |
-| ----------------- | ------------------- | ----------------------------------------------------------------------- |
-| `cardFan`         |                     | 5 to 7 rings and the recorded positions in them, or `null`              |
-| `cardGenerations` |                     | Known and expected for each generation with somebody recorded           |
-| `cardTimeline`    | `year`, `untilYear` | How many were alive that year and in the periods around it, or `null`   |
-| `cardSurnames`    | `level`, 1 to 4     | 2, 4, 8 or 16 surnames in the traditional order, or `null`              |
-| `cardSurname`     | `key`               | The longest line from father to child and what the dead tell, or `null` |
-| `cardAncestor`    | `personId`          | Name, kinship, years, country and number of paths, or `null`            |
+| Question          | Input               | Answer                                                                |
+| ----------------- | ------------------- | --------------------------------------------------------------------- |
+| `cardFan`         |                     | 5 to 7 rings and the recorded positions in them, or `null`            |
+| `cardGenerations` |                     | Known and expected for each generation with somebody recorded         |
+| `cardTimeline`    | `year`, `untilYear` | How many were alive that year and in the periods around it, or `null` |
+| `cardSurnames`    | `level`, 1 to 4     | 2, 4, 8 or 16 surnames in the traditional order, or `null`            |
+| `cardSurname`     | `key`               | The longest line of one surname through fathers, or `null`            |
+| `cardAncestor`    | `personId`          | Name, kinship, years, country and number of paths, or `null`          |
 
-- **A surname is the one the page works out, and it is on a card only when the dead tell
-  it.** Both questions read the tree of the page, with the same keys: a relative who is
-  alive may show where a field with two surnames splits, and under `hidden` page and card
-  lack that hint alike. A place or a surname is told only if somebody dead in that line,
-  from father to father, has it in their recorded field, and it is written as they wrote
-  it. Any other place is `null`, and the card says "no aparece aquí" whether the surname is
-  unknown or only the living carry it.
-- `cardSurname` counts the steps of a line from father to child. Somebody alive in it is a
-  step, whatever surname they have: a policy may hide it. Only the dead give the year and
-  the spelling. It says "at least" for a year of death and marks the legend, as the page
-  does.
+- **A surname is on a card only when the dead tell it.** A place of `cardSurnames` has the
+  surname of the person in it, or is `null` and the card says "no aparece aquí": nobody is
+  recorded, they have no surname, or they are alive. Nothing the living have on record is
+  used, not even to split a field with two surnames, so there the card can say both where
+  the page says one, and a surname that only such a split tells has no card.
+- `cardSurname` goes from father to father. Whoever has no surname a card may show, alive or
+  dead, is a step and never ends the line; a dead person with a different one does, as on
+  the page. The line ends at its farthest carrier who died, and the spelling is theirs. The
+  year is the farthest one recorded for a carrier. The card says "a line of N generations"
+  and not "from father to child", because the line can begin with a mother and have steps
+  whose surname nobody knows. It says "at least" for a year of death and marks the legend.
 - `cardTimeline` counts the dead alone. `isRecent` says that somebody alive today could be
   in one of the periods drawn (125 years back from the present, by the calendar and not by
   the tree), and then the card says that it counts only those who have died.

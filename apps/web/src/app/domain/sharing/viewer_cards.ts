@@ -47,14 +47,9 @@ export class ViewerCards {
   /** The reader slides over the years, and only the year changes. */
   #timeline: { lives: TimelineLives; summary: TimelineSummary } | null = null
 
-  /**
-   * `tree` comes from `treeForCards`. `pageTree` is the one of the pages, for the surnames
-   * only: relatives who are alive tell where a field with two of them splits, and the card
-   * has to call a surname what the page does. Throws `UnknownPersonError`.
-   */
+  /** `tree` comes from `treeForCards`. Throws `UnknownPersonError`. */
   constructor(
     readonly tree: AnnotatedTree,
-    readonly pageTree: AnnotatedTree,
     readonly viewerId: string
   ) {
     this.#viewer = new ViewerPerspective(tree.graph, viewerId)
@@ -100,11 +95,11 @@ export class ViewerCards {
   }
 
   surnames(level: SurnameLevel): CardSurnames | null {
-    return cardSurnames(this.pageTree, this.viewerId, level)
+    return cardSurnames(this.tree, this.viewerId, level)
   }
 
   surname(key: string): CardSurname | null {
-    return cardSurname(this.pageTree, this.viewerId, key)
+    return cardSurname(this.tree, this.viewerId, key)
   }
 
   /** Throws `UnknownPersonError`. */
