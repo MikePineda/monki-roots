@@ -6,6 +6,7 @@ import type { LivingPolicy, TreeSnapshot } from '@monkiroots/shared'
 import Snapshot from '#models/snapshot'
 import type Tree from '#models/tree'
 import TreeImport from '#models/tree_import'
+import { policiesUpTo } from '#domain/living_policies'
 import { requireLegendCutoffYear } from '#domain/tree_details'
 import { requireCurrentImport } from '#domain/tree_import/outdated_import'
 import { TreeOperationError } from '#domain/tree_operation_error'
@@ -64,10 +65,12 @@ export class TreePolicyChanger {
       return null
     }
 
-    const { importId } = await Snapshot.query()
+    const served = await Snapshot.query()
       .where('id', tree.currentSnapshotId)
-      .select('import_id')
+      .select('import_id', 'living_policy')
       .firstOrFail()
+    if (changes.livingPolicy === undefined) refuseToShowMore(livingPolicy, served.livingPolicy)
+    const { importId } = served
     const { sourcePayload, parserVersion } = await TreeImport.findOrFail(importId)
     requireCurrentImport(parserVersion)
     const source = decodeSnapshot((await decompressJson(sourcePayload)) as TreeSnapshot)
@@ -84,6 +87,15 @@ export class TreePolicyChanger {
       return version
     })
   }
+}
+
+/** After a rollback to a stricter snapshot, only the owner's own word shows more again. */
+function refuseToShowMore(policy: LivingPolicy, served: LivingPolicy): void {
+  if (policiesUpTo(served).includes(policy)) return
+  throw new TreeOperationError(
+    'E_STRICTER_SNAPSHOT_SERVED',
+    `The policy of the tree is ${policy}, but what is served was made under ${served}, which shows less: say which one with --living`
+  )
 }
 
 /**

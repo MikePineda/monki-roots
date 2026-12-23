@@ -9,6 +9,7 @@ import { Secret } from '@adonisjs/core/helpers'
 import ace from '@adonisjs/core/services/ace'
 import app from '@adonisjs/core/services/app'
 import hash from '@adonisjs/core/services/hash'
+import db from '@adonisjs/lucid/services/db'
 import type { TreeData } from '@monkiroots/shared'
 import { syntheticImportDocument, syntheticTree } from '@monkiroots/shared/testing'
 import ImportTree from '#commands/tree_import'
@@ -25,6 +26,7 @@ import Tree from '#models/tree'
 import TreeImport from '#models/tree_import'
 import { LOG_REDACTION } from '#services/log_redaction'
 import { CONFIRMATION_QUESTION, PASSPHRASE_QUESTION } from '#services/passphrase_prompt'
+import { TreeRegistry } from '#services/tree_registry'
 import env from '#start/env'
 import { unsetEnv } from '#tests/support/unset_env'
 import { TreeFiles } from '#tests/support/tree_files'
@@ -300,6 +302,155 @@ test.group('Tree commands', (group) => {
     await tree.refresh()
     assert.isFalse(tree.livingPortraitsShown)
   })
+
+  test('test_policy_changes_the_portraits_of_the_living_in_one_tree_only: {$self}')
+    .with([[], ['--legend-cutoff=1600']])
+    .run(async ({ assert }, others) => {
+      const [tree, neighbour] = await TreeFactory.createMany(2)
+      for (const each of [tree, neighbour]) await files.import(each, syntheticTree())
+      const settings = async () => {
+        for (const each of [tree, neighbour]) await each.refresh()
+        return [tree.livingPortraitsShown, neighbour.livingPortraitsShown]
+      }
+      const choose = async ({ slug }: Tree, value: string) => {
+        const argv = [slug, `--living-portraits=${value}`, ...others]
+        const { exitCode } = await run(TreePolicy, argv)
+        assert.equal(exitCode, 0)
+      }
+
+      await choose(tree, 'shown')
+      assert.deepEqual(await settings(), [true, false])
+
+      await choose(neighbour, 'shown')
+      await choose(tree, 'hidden')
+      assert.deepEqual(await settings(), [false, true])
+    })
+
+  test('test_hiding_the_portraits_wins_over_a_command_that_showed_them_meanwhile: {$self}')
+    .with([[], ['--legend-cutoff=1600']])
+    .run(async ({ assert, cleanup }, others) => {
+      const tree = await TreeFactory.create()
+      await files.import(tree, syntheticTree())
+      // Read as hidden already, and shown by another command right after.
+      class Overtaken extends TreeRegistry {
+        override async require(slug: string) {
+          const read = await super.require(slug)
+          assert.isFalse(read.livingPortraitsShown)
+          await db.from('trees').where('id', read.id).update({ living_portraits_shown: true })
+          return read
+        }
+      }
+      app.container.swap(TreeRegistry, () => new Overtaken())
+      cleanup(() => app.container.restore(TreeRegistry))
+
+      const { exitCode } = await run(TreePolicy, [
+        tree.slug,
+        '--living-portraits=hidden',
+        ...others,
+      ])
+
+      assert.equal(exitCode, 0)
+      await tree.refresh()
+      assert.isFalse(tree.livingPortraitsShown)
+    })
+
+  test('test_a_change_of_the_living_policy_keeps_the_portrait_setting: {$self}')
+    .with([true, false])
+    .run(async ({ assert }, livingPortraitsShown) => {
+      const tree = await TreeFactory.merge({ livingPortraitsShown }).create()
+      await files.import(tree, syntheticTree())
+
+      for (const policy of ['full', 'hidden', 'name_only']) {
+        const { exitCode } = await run(TreePolicy, [tree.slug, `--living=${policy}`])
+        assert.equal(exitCode, 0)
+        await tree.refresh()
+        assert.equal(tree.livingPolicy, policy)
+        assert.strictEqual(tree.livingPortraitsShown, livingPortraitsShown)
+      }
+    })
+
+  /** Its policy is `full` and it serves version 1, made under `hidden`. */
+  async function rolledBackToHidden(): Promise<Tree> {
+    const tree = await TreeFactory.apply('hidden').create()
+    await files.import(tree, syntheticTree())
+    for (const [command, ...flags] of [[TreePolicy, '--living=full'], [TreeRollback]] as const) {
+      const { exitCode } = await run(command, [tree.slug, ...flags])
+      if (exitCode !== 0) throw new Error('the tree was not rolled back')
+    }
+    return tree.refresh()
+  }
+
+  test('test_after_a_rollback_the_portraits_are_reported_by_the_snapshot_that_is_served', async ({
+    assert,
+  }) => {
+    const tree = await rolledBackToHidden()
+
+    const { output } = await run(TreePolicy, [tree.slug, '--living-portraits=shown'])
+    const list = await run(TreeList, [])
+
+    assert.include(output, 'living persons: full, portraits hidden')
+    assert.include(output, 'has no effect while what is served is hidden')
+    assert.include(output, 'Serving version 1')
+    assert.include(list.output, 'full, portraits hidden')
+  })
+
+  test('test_a_cutoff_alone_never_undoes_a_stricter_rollback: {$self}')
+    .with([[], ['--living-portraits=shown']])
+    .run(async ({ assert }, others) => {
+      const tree = await rolledBackToHidden()
+      const rows = async () => [
+        await db.from('trees').where('id', tree.id),
+        await db.from('imports').where('tree_id', tree.id),
+        await db.from('snapshots').where('tree_id', tree.id),
+      ]
+      const before = await rows()
+
+      const { exitCode, output } = await run(TreePolicy, [
+        tree.slug,
+        '--legend-cutoff=1600',
+        ...others,
+      ])
+
+      assert.equal(exitCode, 1)
+      assert.include(output, 'E_STRICTER_SNAPSHOT_SERVED')
+      assert.include(output, '--living')
+      assert.deepEqual(await rows(), before)
+    })
+
+  test('test_a_cutoff_alone_keeps_a_policy_that_is_the_one_served: {$self}')
+    .with(['full', 'hidden'] as const)
+    .run(async ({ assert }, policy) => {
+      const tree = await TreeFactory.apply(policy).create()
+      await files.import(tree, syntheticTree())
+
+      const { exitCode, output } = await run(TreePolicy, [tree.slug, '--legend-cutoff=1600'])
+
+      assert.equal(exitCode, 0)
+      assert.include(output, 'Serving version 2')
+      await tree.refresh()
+      assert.equal(tree.legendCutoffYear, 1600)
+      const { livingPolicy } = await Snapshot.findOrFail(tree.currentSnapshotId)
+      assert.equal(livingPolicy, policy)
+    })
+
+  test('test_after_a_stricter_rollback_an_explicit_living_policy_is_published: {$self}')
+    .with(['full', 'name_only', 'hidden'] as const)
+    .run(async ({ assert }, policy) => {
+      const tree = await rolledBackToHidden()
+
+      const { exitCode, output } = await run(TreePolicy, [
+        tree.slug,
+        `--living=${policy}`,
+        '--legend-cutoff=1600',
+      ])
+
+      assert.equal(exitCode, 0)
+      assert.include(output, 'Serving version 3')
+      await tree.refresh()
+      assert.equal(tree.legendCutoffYear, 1600)
+      const { livingPolicy } = await Snapshot.findOrFail(tree.currentSnapshotId)
+      assert.equal(livingPolicy, policy)
+    })
 
   test('test_an_unknown_policy_or_tree_fails', async ({ assert }) => {
     const { slug } = await TreeFactory.create()
