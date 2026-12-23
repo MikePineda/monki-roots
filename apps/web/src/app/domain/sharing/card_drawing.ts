@@ -64,16 +64,12 @@ export function sayDrawing(
     case 'periods':
       return {
         ...drawing,
-        bars: drawing.bars.map((bar) => ({
-          ...{ ...bar, label: say(bar.label), count: say(bar.count) },
-        })),
+        bars: drawing.bars.map((bar) => ({ ...bar, label: say(bar.label), count: say(bar.count) })),
       }
     case 'generations':
       return {
         ...drawing,
-        rows: drawing.rows.map((row) => ({
-          ...{ ...row, label: say(row.label), count: say(row.count) },
-        })),
+        rows: drawing.rows.map((row) => ({ ...row, label: say(row.label), count: say(row.count) })),
       }
     case 'ledger':
       return {
