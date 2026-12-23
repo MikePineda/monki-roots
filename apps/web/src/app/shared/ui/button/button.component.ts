@@ -1,32 +1,90 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core'
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  inject,
+  input,
+} from '@angular/core'
+import { RtIconComponent } from '../icon/icon.component'
 
-export type ButtonVariant = 'primary' | 'secondary'
+/** `primary` is filled, one per screen; `icon` is a square for one labelled icon. */
+export type ButtonVariant = 'primary' | 'quiet' | 'text' | 'icon'
 
 const BASE =
-  'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 ' +
-  'font-medium disabled:cursor-not-allowed disabled:opacity-60'
-const FILLED = 'border-accent bg-accent text-accent-ink'
-const QUIET = 'border-line-strong bg-surface-1 text-ink-1'
+  'type-body-strong inline-flex min-h-(--button) cursor-pointer items-center justify-center gap-2 ' +
+  'rounded-sm border text-center transition-colors aria-busy:cursor-progress ' +
+  'disabled:cursor-default disabled:border-dashed disabled:border-hairline-strong ' +
+  'disabled:bg-surface-2 disabled:text-ink-3'
+const OUTLINED =
+  'border-hairline-strong text-accent enabled:hover:border-accent enabled:hover:bg-accent-soft ' +
+  'enabled:hover:text-accent-hover enabled:active:text-accent-pressed'
+const BARE =
+  'border-transparent text-accent enabled:hover:text-accent-hover enabled:active:text-accent-pressed'
+
+const VARIANTS: Record<ButtonVariant, string> = {
+  primary:
+    'border-transparent bg-accent-fill px-6 text-on-accent enabled:hover:bg-accent-fill-hover ' +
+    'enabled:active:bg-accent-fill-pressed',
+  quiet: `px-6 ${OUTLINED}`,
+  text: `px-2 ${BARE}`,
+  icon: `w-(--button) shrink-0 ${BARE}`,
+}
+const SELECTED = 'line-selected border-accent bg-accent-soft px-6 text-ink-1'
 
 /**
  * The app's button, on a native `<button>` so semantics, keyboard and
  * `disabled` keep working: `<button rt-button type="button">Save</button>`.
- * With `pressed` set it is a toggle: announced as such, filled when on.
+ * With `pressed` set it is a toggle: announced as such, washed and
+ * underlined when on.
+ *
+ * While `loading` it shows `loadingLabel`, says it is busy and ignores
+ * presses. It is not `disabled` then, because that would drop the focus.
  */
 @Component({
   selector: 'button[rt-button]',
+  imports: [RtIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class]': 'classes()',
     '[attr.aria-pressed]': 'pressed()',
+    '[attr.aria-busy]': 'loading() || null',
+    '[attr.aria-disabled]': 'loading() || null',
   },
-  template: `<ng-content />`,
+  template: `
+    @if (loading() && variant() === 'icon') {
+      <rt-icon name="hourglass" [label]="loadingLabel()" />
+    } @else if (loading() && loadingLabel()) {
+      <rt-icon name="hourglass" />
+      {{ loadingLabel() }}
+    } @else {
+      <ng-content />
+    }
+  `,
 })
 export class RtButtonComponent {
-  readonly variant = input<ButtonVariant>('secondary')
+  readonly variant = input<ButtonVariant>('quiet')
   readonly pressed = input<boolean>()
+  readonly loading = input(false)
+  /** What the button says while it works, such as "Saving…". */
+  readonly loadingLabel = input<string>()
 
   protected readonly classes = computed(
-    () => `${BASE} ${this.variant() === 'primary' || this.pressed() ? FILLED : QUIET}`
+    () => `${BASE} ${this.pressed() ? SELECTED : VARIANTS[this.variant()]}`
   )
+
+  constructor() {
+    const button = inject<ElementRef<HTMLButtonElement>>(ElementRef).nativeElement
+    // In the capture phase, so it runs before any (click) of the parent.
+    const swallow = (event: Event) => {
+      if (!this.loading()) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    }
+    button.addEventListener('click', swallow, { capture: true })
+    inject(DestroyRef).onDestroy(() =>
+      button.removeEventListener('click', swallow, { capture: true })
+    )
+  }
 }

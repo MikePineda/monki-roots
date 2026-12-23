@@ -1,0 +1,49 @@
+import { Component } from '@angular/core'
+import { TestBed } from '@angular/core/testing'
+import { RtStatGroupComponent } from './stat-group.component'
+import { RtStatTileComponent } from './stat-tile.component'
+
+@Component({
+  selector: 'app-probe',
+  imports: [RtStatGroupComponent, RtStatTileComponent],
+  template: `
+    <dl rt-stat-group>
+      <div rt-stat-tile size="hero" value="1,284" label="antepasados conocidos"></div>
+      <div rt-stat-tile value="50 a. C." label="año más antiguo"></div>
+    </dl>
+  `,
+})
+class Probe {}
+
+describe('RtStatTileComponent', () => {
+  async function tiles() {
+    const fixture = TestBed.createComponent(Probe)
+    await fixture.whenStable()
+    return [...(fixture.nativeElement as HTMLElement).querySelectorAll('dl > div')]
+  }
+
+  it('test_stat_tile_pairs_its_number_with_its_label', async () => {
+    const pairs = (await tiles()).map((tile) => [
+      tile.querySelector('dt')?.textContent?.trim(),
+      tile.querySelector('dd')?.textContent?.trim(),
+    ])
+
+    expect(pairs).toEqual([
+      ['antepasados conocidos', '1,284'],
+      ['año más antiguo', '50 a. C.'],
+    ])
+  })
+
+  it('test_stat_tile_never_breaks_a_number_or_a_bce_year', async () => {
+    for (const tile of await tiles()) {
+      expect(tile.querySelector('dd')?.classList.contains('whitespace-nowrap')).toBe(true)
+    }
+  })
+
+  it('test_hero_stat_tile_is_the_largest_number', async () => {
+    const [hero, normal] = (await tiles()).map((tile) => tile.querySelector('dd')!.classList)
+
+    expect(hero.contains('type-number-hero')).toBe(true)
+    expect(normal.contains('type-number')).toBe(true)
+  })
+})

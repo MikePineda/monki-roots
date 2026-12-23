@@ -54,4 +54,36 @@ describe('PWA', () => {
       expect.arrayContaining(['/index.html', '/*.js', '/*.css', '/i18n/*.json', '/sprite/*.svg'])
     )
   })
+
+  it('test_fonts_are_self_hosted_with_their_licences', () => {
+    const urls = [...read('src/tokens.css').matchAll(/url\('([^']+)'\)/g)].map((match) => match[1])
+
+    expect(urls.length).toBeGreaterThan(0)
+    for (const url of urls) {
+      expect(url).toMatch(/^\/fonts\/[\w-]+\.woff2$/)
+      expect(existsSync(join(webRoot, 'public', url)), url).toBe(true)
+    }
+    for (const font of ['libre-caslon-condensed', 'source-sans-3']) {
+      expect(read(`public/fonts/OFL-${font}.txt`)).toContain('SIL OPEN FONT LICENSE Version 1.1')
+    }
+  })
+
+  it('test_every_font_swaps_in_and_the_latin_ones_work_offline', () => {
+    const faces = read('src/tokens.css').match(/@font-face \{[^}]+\}/g) ?? []
+    const shell = worker.assetGroups.find((group) => group.name === 'app')
+
+    expect(faces.length).toBeGreaterThan(0)
+    expect(faces.filter((face) => !face.includes('font-display: swap'))).toEqual([])
+    expect(shell?.resources.files).toContain('/fonts/*-latin-wght-*.woff2')
+  })
+
+  it('test_reduced_motion_turns_every_motion_token_off', () => {
+    const css = read('src/tokens.css')
+    const [normal, reduced] = css.split('@media (prefers-reduced-motion: reduce)')
+    const tokens = (text: string) => [...text.matchAll(/--motion-[\w-]+/g)].map(([name]) => name)
+
+    expect(tokens(normal).length).toBeGreaterThan(0)
+    expect(tokens(reduced)).toEqual(tokens(normal))
+    expect(reduced.match(/--motion-[\w-]+: 0ms;/g)).toHaveLength(tokens(normal).length)
+  })
 })

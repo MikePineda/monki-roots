@@ -13,22 +13,22 @@ import { RtTextDirective } from '../../shared/ui/text/text.directive'
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <rt-stack gap="lg">
-      <p rtText="body">{{ 'app.tagline' | transloco }}</p>
+      <p rtText="lead">{{ 'app.tagline' | transloco }}</p>
       <rt-stack gap="sm" aria-live="polite">
-        <h2 rtText="heading">{{ 'health.title' | transloco }}</h2>
+        <h2 rtText="title">{{ 'health.title' | transloco }}</h2>
         @if (health.isLoading()) {
-          <p rtText="muted" data-testid="home.health.loading">
+          <p rtText="body" rtTextTone="secondary" data-testid="home.health.loading">
             {{ 'health.loading' | transloco }}
           </p>
         } @else if (health.hasValue()) {
           <p rtText="body" data-testid="home.health.version">
             {{ 'health.version' | transloco: { version: health.value().version } }}
           </p>
-          <p rtText="muted" data-testid="home.health.sha">
+          <p rtText="body" rtTextTone="secondary" data-testid="home.health.sha">
             {{ 'health.sha' | transloco: { sha: health.value().sha } }}
           </p>
         } @else {
-          <p rtText="critical" data-testid="home.health.error">
+          <p rtText="body" data-testid="home.health.error">
             {{ 'health.error' | transloco }}
           </p>
           <rt-stack direction="row">

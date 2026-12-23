@@ -1,33 +1,109 @@
 /*
- * PLACEHOLDER VALUES until the design round: neutral colours that only prove
- * the wiring. The names are the contract; the values will change.
+ * The design tokens of docs/design/DESIGN.md: the only file with raw colours,
+ * font names and font sizes (architecture.spec.ts).
  *
- * The only file that holds raw colours (architecture.spec.ts). Each token
- * carries both themes, `light-dark(paper, ink)`, and `color-scheme` picks
- * one: the device's by default, or the explicit choice in `data-theme`. The
- * block is declared again on every `[data-theme]` element, so a part of a
- * page can show the other theme. scripts/check-contrast.mjs checks the pairs.
+ * Each colour carries both themes, `light-dark(paper, ink)`, and
+ * `color-scheme` picks one: the device's by default, or the explicit choice
+ * in `data-theme`. The block is declared again on every `[data-theme]`
+ * element, so a part of a page can show the other theme.
+ * scripts/check-contrast.mjs checks the pairs.
  */
 :root,
 [data-theme] {
-  --surface-0: light-dark(#f7f6f2, #141517);
-  --surface-1: light-dark(#ffffff, #1e2023);
-  --surface-2: light-dark(#ebeae5, #2a2c30);
-  --ink-1: light-dark(#1b1c1e, #ecebe7);
-  --ink-2: light-dark(#4b4e53, #b4b6ba);
-  --line: light-dark(#d5d4ce, #35383d);
-  --line-strong: light-dark(#76797e, #85888e);
-  --accent: light-dark(#34475c, #b9c6d6);
-  --accent-ink: light-dark(#ffffff, #141517);
-  --focus: light-dark(#34475c, #b9c6d6);
-  --status-critical: light-dark(#9b1c1c, #f0a09a);
+  /* Surfaces: page, raised sheet, sunken. */
+  --surface-0: light-dark(#f3eddf, #12161c);
+  --surface-1: light-dark(#fbf7ec, #1b212a);
+  --surface-2: light-dark(#e8e0cd, #232a34);
 
-  --corner-sm: 4px;
-  --corner-md: 8px;
+  /* Ink: primary, secondary, captions. */
+  --ink-1: light-dark(#221c15, #f1e9d8);
+  --ink-2: light-dark(#51463a, #cabfab);
+  --ink-3: light-dark(#665949, #a89d8a);
+
+  /* Lines: decoration, and the edge of a control. */
+  --hairline: light-dark(#cfc3ab, #363e4a);
+  --hairline-strong: light-dark(#857660, #7d8490);
+
+  /* Sealing wax: interaction only. As text, icon or line…. */
+  --accent: light-dark(#9e2a22, #f0897a);
+  --accent-hover: light-dark(#84211a, #f6a598);
+  --accent-pressed: light-dark(#691813, #f9c0b6);
+  --accent-soft: light-dark(#f2dcd2, #3b2226);
+  --focus: light-dark(#9e2a22, #f0897a);
+
+  /* …and as the fill under a cream label. */
+  --accent-fill: light-dark(#9e2a22, #c23e32);
+  --accent-fill-hover: light-dark(#84211a, #ad352a);
+  --accent-fill-pressed: light-dark(#691813, #952b22);
+  --on-accent: light-dark(#fff8ec, #fff8ec);
+
+  /* Data: the four grandparent branches, always with their shape and name. */
+  --branch-1: light-dark(#1f5596, #5a91d7);
+  --branch-2: light-dark(#9d7b2a, #c88f34);
+  --branch-3: light-dark(#1e6534, #42b389);
+  --branch-4: light-dark(#bb5c84, #b16483);
+
+  /* Data: centuries, oldest first; ink fades with age. */
+  --century-1: light-dark(#b99b83, #675136);
+  --century-2: light-dark(#a0826b, #7c6449);
+  --century-3: light-dark(#886b54, #91785d);
+  --century-4: light-dark(#70543e, #aa9074);
+  --century-5: light-dark(#593f29, #c6ac8f);
+  --century-6: light-dark(#402712, #e7ccae);
 }
 
 :root {
   color-scheme: light dark;
+
+  /* Display serif: titles, names, big numbers. Interface sans: everything else. */
+  --family-serif: 'Libre Caslon Condensed', 'Libre Caslon Text', Georgia, serif;
+  --family-sans: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
+
+  /* Type scale, as `font` values. In rem, so a larger browser text size applies. */
+  --type-number-hero: 500 3.75rem / 3.75rem var(--family-serif); /* 60/60 */
+  --type-display: 500 2.125rem / 2.5rem var(--family-serif); /* 34/40 */
+  --type-number: 500 1.875rem / 2.125rem var(--family-serif); /* 30/34 */
+  --type-title: 500 1.5rem / 1.875rem var(--family-serif); /* 24/30 */
+  --type-name: 500 1.3125rem / 1.625rem var(--family-serif); /* 21/26 */
+  --type-name-legendary: italic 400 1.3125rem / 1.625rem var(--family-serif); /* 21/26 */
+  --type-lead: 400 1.3125rem / 1.75rem var(--family-serif); /* 21/28 */
+  --type-body: 400 1.0625rem / 1.625rem var(--family-sans); /* 17/26 */
+  --type-body-strong: 600 1.0625rem / 1.5rem var(--family-sans); /* 17/24 */
+  --type-year: 400 1rem / 1.375rem var(--family-sans); /* 16/22 */
+  --type-label: 500 0.9375rem / 1.25rem var(--family-sans); /* 15/20 */
+  --type-caption: 500 0.875rem / 1.125rem var(--family-sans); /* 14/18 */
+  --type-number-hero-tracking: -0.01em;
+
+  /* Spacing: multiples of 4px. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* Sizes: touch target, button, field, list row, bottom navigation, page column. */
+  --target: 48px;
+  --button: 52px;
+  --field: 56px;
+  --row: 64px;
+  --nav: 64px;
+  --container-max: 480px;
+
+  /* Corners are cut paper; only thread nodes are round. */
+  --corner-1: 2px;
+  --corner-2: 4px;
+  --corner-round: 999px;
+
+  /* Focus ring, and the line under a selected item. */
+  --focus-width: 3px;
+  --focus-gap: 3px;
+  --selected-line: 3px;
+
+  /* Press and selection; opening a line, or switching chart and table. */
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
 }
 
 [data-theme='light'] {
@@ -36,4 +112,81 @@
 
 [data-theme='dark'] {
   color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+  }
+}
+
+/* Self-hosted variable fonts, SIL OFL 1.1 (public/fonts holds the licences). */
+@font-face {
+  font-family: 'Libre Caslon Condensed';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/libre-caslon-condensed-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Libre Caslon Condensed';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/libre-caslon-condensed-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Libre Caslon Condensed';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/libre-caslon-condensed-latin-ext-wght-italic.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Libre Caslon Condensed';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/libre-caslon-condensed-latin-wght-italic.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Source Sans 3';
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('/fonts/source-sans-3-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Source Sans 3';
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url('/fonts/source-sans-3-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }

@@ -1,13 +1,21 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, posix, sep } from 'node:path'
 import { appSources, type AppSource } from '../testing/app-sources'
-import { hardcodedCopy, styleViolations, templatesOf } from '../testing/feature-style-rules'
+import {
+  hardcodedCopy,
+  styleViolations,
+  templatesOf,
+  tokenViolations,
+} from '../testing/feature-style-rules'
 
 const webRoot = process.cwd()
 const sources = appSources()
 
 /** The files that may hold raw colours: the tokens, and the manifest that copies one. */
 const COLOUR_FILES = ['src/tokens.css', 'public/manifest.webmanifest']
+
+/** Holds the patterns of the token rule, so it matches itself. */
+const RULE_FILE = 'src/testing/feature-style-rules.ts'
 
 const isFeature = ({ path }: AppSource) => /^(?:features|layouts)\/|^app\.ts$/.test(path)
 
@@ -52,6 +60,10 @@ describe('architecture', () => {
       '@Component({ template: `<rt-stack><button rt-button type="button">x</button></rt-stack>` })'
 
     expect(styleViolations(feature(text))).toEqual([])
+    for (const component of ['rt-list-row', 'rt-person-chip']) {
+      const row = `@Component({ template: \`<button ${component} type="button"></button>\` })`
+      expect(styleViolations(feature(row))).toEqual([])
+    }
   })
 
   it('test_templates_hold_no_hardcoded_copy', () => {
@@ -69,21 +81,45 @@ describe('architecture', () => {
     )
   })
 
-  it('test_no_raw_colour_outside_the_token_file', () => {
-    const colour = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgba?|hsla?|oklch)\(/i
+  it('test_no_raw_colour_font_or_pixel_font_size_outside_the_token_file', () => {
     const files = ['src', 'public'].flatMap((folder) =>
       readdirSync(join(webRoot, folder), { recursive: true, encoding: 'utf8' })
         .map((path) => join(folder, path).split(sep).join('/'))
         .filter((path) => /\.(ts|html|css|js|json|svg|webmanifest)$/.test(path))
-        .filter((path) => !path.endsWith('.spec.ts'))
+        .filter((path) => !path.endsWith('.spec.ts') && path !== RULE_FILE)
     )
     const offenders = files
       .filter((path) => !COLOUR_FILES.includes(path))
-      .filter((path) => colour.test(readFileSync(join(webRoot, path), 'utf8')))
+      .flatMap((path) =>
+        tokenViolations(readFileSync(join(webRoot, path), 'utf8')).map((v) => `${path}: ${v}`)
+      )
 
     expect(files).toContain('src/styles.css')
-    expect(colour.test(readFileSync(join(webRoot, 'src/tokens.css'), 'utf8'))).toBe(true)
+    expect(files).toContain('public/sprite/icons.svg')
+    expect(tokenViolations(readFileSync(join(webRoot, 'src/tokens.css'), 'utf8'))).toContain(
+      'raw colour'
+    )
     expect(offenders).toEqual([])
+  })
+
+  it.each([
+    ['raw colour', 'p { color: #9e2a22 }'],
+    ['raw colour', '<p class="bg-[rgb(0_0_0)]"></p>'],
+    ['raw colour', 'p { border: 1px solid red }'],
+    ['raw colour', '<path fill="white" />'],
+    ['font family', "p { font-family: 'Georgia' }"],
+    ['font family', '<p class="font-[Georgia]"></p>'],
+    ['pixel font size', 'p { font-size: 17px }'],
+    ['pixel font size', 'p { font: 400 17px/26px var(--family-sans) }'],
+    ['pixel font size', '<p class="text-[17px]"></p>'],
+  ])('test_token_rule_catches_%s: %s', (violation, text) => {
+    expect(tokenViolations(text)).toEqual([violation])
+  })
+
+  it('test_token_rule_accepts_tokens', () => {
+    const text = 'p { color: var(--ink-1); font: var(--type-body); border: 1px solid currentColor }'
+
+    expect(tokenViolations(text)).toEqual([])
   })
 
   it('test_features_never_import_other_features', () => {

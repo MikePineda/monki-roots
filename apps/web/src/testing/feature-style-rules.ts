@@ -1,5 +1,27 @@
 import type { AppSource } from './app-sources'
 
+/** The ui-kit components that sit on a native `<button>`. */
+const RAW_BUTTON = /<button\b(?![^>]*\srt-(?:button|list-row|person-chip)\b)/
+
+/** Generic families are allowed: only the token file knows which fonts the app uses. */
+const TYPE_RULES: [string, RegExp][] = [
+  ['font family', /font-family\s*:|fontFamily|\bfont-\[|libre caslon|source sans/i],
+  ['pixel font size', /font-size\s*:\s*[\d.]+px|\bfont\s*:[^;{}]*\d+px|\btext-\[[\d.]+px\]/i],
+]
+
+const RAW_COLOUR =
+  /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/i
+const NAMED_COLOUR =
+  /(?:\b(?:color|background|fill|stroke|outline|border)(?:-[a-z]+)*\s*(?::|=\s*["'])[^;"'}]*|-\[)\b(?:black|white|gr[ae]y|red|green|blue|yellow|orange|purple|pink|brown|gold|ivory|beige)\b/i
+
+/** What a file outside src/tokens.css says that only the tokens may say. */
+export function tokenViolations(text: string): string[] {
+  return [
+    ...(RAW_COLOUR.test(text) || NAMED_COLOUR.test(text) ? ['raw colour'] : []),
+    ...TYPE_RULES.filter(([, rule]) => rule.test(text)).map(([name]) => name),
+  ]
+}
+
 /** The templates of a source: a whole .html file, or its inline `template:`. */
 export function templatesOf({ path, text }: AppSource): string[] {
   return path.endsWith('.html')
@@ -30,7 +52,7 @@ export function styleViolations(source: AppSource): string[] {
       found.push('inline style')
     }
     if (/<style\b/.test(template)) found.push('style element')
-    if (/<button\b(?![^>]*\srt-button\b)/.test(template)) found.push('raw button')
+    if (RAW_BUTTON.test(template)) found.push('raw button')
     if (/<(?:input|select|textarea|svg|img)\b/.test(template)) found.push('raw control or image')
   }
   return found
