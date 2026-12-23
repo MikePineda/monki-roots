@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import { brotliDecompressSync, gzipSync } from 'node:zlib'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
-import { decodeSnapshot } from '@monkiroots/shared'
+import { decodeSnapshot, encodeSnapshot } from '@monkiroots/shared'
 import type { TreeData, TreeSnapshot } from '@monkiroots/shared'
 import {
   CpuBudget,
@@ -10,6 +10,7 @@ import {
   syntheticImportDocument,
   syntheticTree,
 } from '@monkiroots/shared/testing'
+import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { TreeFactory } from '#database/factories/tree_factory'
 import { PARSER_VERSION } from '#domain/tree_import/parser_version'
@@ -243,6 +244,22 @@ test.group('Tree import', (group) => {
     assert.deepEqual(await served(packed), await served(direct))
   })
 
+  test('test_an_outdated_pack_stores_nothing', async ({ assert }) => {
+    const tree = await TreeFactory.create()
+    const outdated = { ...encodeSnapshot(syntheticTree(), '2001-01-01T00:00:00.000Z') }
+    const path = join(files.folder, 'old.tree.json.gz')
+    await writeFile(path, gzipSync(JSON.stringify(outdated)))
+
+    await assert.rejects(() => importFile(tree, path), /Pack the export again/)
+    // Packing it anew would give it a version it does not deserve.
+    const again = join(files.folder, 'again.tree.json.gz')
+    await assert.rejects(() => writeTreePack(path, again), /Pack the export again/)
+
+    assert.lengthOf(await TreeImport.query().where('tree_id', tree.id), 0)
+    await tree.refresh()
+    assert.isNull(tree.currentSnapshotId)
+  })
+
   test('test_the_same_export_always_gives_the_same_pack', async ({ assert }) => {
     const path = await files.export(syntheticTree())
     const [one, two] = ['one', 'two'].map((name) => join(files.folder, `${name}.tree.json.gz`))
@@ -403,7 +420,8 @@ test.group('Tree import', (group) => {
 
   test('test_served_bytes_stay_within_budget_with_the_new_columns', async ({ assert }) => {
     const size = { personCount: 20_000, depth: 30, spineLength: 120, placeCount: 2000 }
-    const rates = { titledRate: 0.4, occupationRate: 0.15, otherNameRate: 0.3 }
+    // The shares of a real tree.
+    const rates = { titledRate: 0.3, occupationRate: 0.14, otherNameRate: 0.38 }
     const bytesOf = async (data: TreeData) => {
       const { payloadBr } = await prepareSnapshot(data, 'name_only', new Date(0))
       return payloadBr.length

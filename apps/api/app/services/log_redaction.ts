@@ -1,6 +1,6 @@
 /**
- * pino `redact` settings: cookies, credentials, passphrases and the names of
- * persons never reach the logs, whether they are logged alone, inside a
+ * pino `redact` settings: cookies, credentials, passphrases and the names,
+ * titles and occupations of persons never reach the logs, whether they are logged alone, inside a
  * request/response object or one level deeper.
  */
 const HEADERS = ['cookie', 'authorization', '["set-cookie"]', '["cf-connecting-ip"]']
@@ -15,6 +15,9 @@ const FIELDS = [
   'surname',
   'displayName',
   'fullText',
+  'otherNames',
+  'titles',
+  'occupations',
 ]
 const FIELD_PARENTS = ['', '*', '*.*', 'persons[*]', '*.persons[*]']
 

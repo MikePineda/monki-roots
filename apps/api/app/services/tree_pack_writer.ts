@@ -1,12 +1,12 @@
 import { writeFile } from 'node:fs/promises'
 import { promisify } from 'node:util'
 import { gzip } from 'node:zlib'
-import { encodeSnapshot } from '@monkiroots/shared'
 import type { TreeStats } from '@monkiroots/shared'
 import { buildImport } from '#domain/tree_import/build_import'
 import { countWarnings } from '#domain/tree_import/import_warning'
 import { parseTreeSource } from '#domain/tree_import/parse_tree_source'
 import type { PersonDetailReport } from '#domain/tree_import/person_detail_report'
+import { encodeTreePack } from '#domain/tree_import/tree_pack'
 import { TreeOperationError } from '#domain/tree_operation_error'
 import { TreeSourceFile } from '#services/tree_source_file'
 
@@ -40,7 +40,7 @@ export async function writeTreePack(input: string, output: string): Promise<Pack
     skipped: source.skipped,
     droppedFacts: source.droppedFacts,
   })
-  const bytes = await compress(JSON.stringify(encodeSnapshot(tree, source.exportedAt)), {
+  const bytes = await compress(JSON.stringify(encodeTreePack(tree, source.exportedAt)), {
     level: 9,
   })
   try {
