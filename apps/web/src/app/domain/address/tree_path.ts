@@ -9,6 +9,11 @@ export const SEARCH_PATH_IN_ENGLISH = 'search'
 /** The fan, around the viewer or, with an id behind it, around another person. */
 export const FAN_PATH = 'abanico'
 export const FAN_PATH_IN_ENGLISH = 'fan'
+export const FACTS_PATH = 'datos'
+export const FACTS_PATH_IN_ENGLISH = 'facts'
+/** Where each line of the tree ends. */
+export const LINE_ENDS_PATH = 'donde-se-corta'
+export const LINE_ENDS_PATH_IN_ENGLISH = 'line-ends'
 export const WHO_PATH = 'quien-soy'
 export const WHO_PATH_IN_ENGLISH = 'who-am-i'
 

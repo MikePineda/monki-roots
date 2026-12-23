@@ -106,6 +106,13 @@ describe('CoverPage', () => {
     expect(seen).toContain('/t/glim/persona/myth')
   })
 
+  it('test_the_fact_of_the_day_leads_to_all_of_them', async () => {
+    const { find } = await render()
+
+    expect(find('allFacts')?.textContent?.trim()).toBe('Ver todos los datos')
+    expect(find('allFacts')?.getAttribute('href')).toBe('/t/glim/datos')
+  })
+
   it('test_the_cover_changes_with_the_language', async () => {
     const { fixture, host, text } = await render()
     const spanish = text('fact')

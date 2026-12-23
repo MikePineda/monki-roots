@@ -5,6 +5,11 @@ import { Router } from '@angular/router'
 /** Its place in `history.state`, beside what the router keeps there. */
 const KEY = 'searchText'
 
+/** For a link that opens a search with its text already there: the `state` of a navigation. */
+export function entryTextState(text: string): Record<string, string> {
+  return { [KEY]: text }
+}
+
 /**
  * A text that belongs to one entry of the history. Going back finds it, and
  * no address, server log or shared link ever has it.

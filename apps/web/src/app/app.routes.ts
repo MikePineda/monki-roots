@@ -1,8 +1,12 @@
 import type { Routes, UrlSegment } from '@angular/router'
 import { THREAD_PATH, THREAD_PATH_IN_ENGLISH } from './domain/thread/thread_path'
 import {
+  FACTS_PATH,
+  FACTS_PATH_IN_ENGLISH,
   FAN_PATH,
   FAN_PATH_IN_ENGLISH,
+  LINE_ENDS_PATH,
+  LINE_ENDS_PATH_IN_ENGLISH,
   PERSON_PATH,
   PERSON_PATH_IN_ENGLISH,
   SEARCH_PATH,
@@ -80,6 +84,18 @@ export function appRoutes(devMode: boolean): Routes {
           loadComponent: () => import('./features/search/search.page'),
         },
         { path: SEARCH_PATH_IN_ENGLISH, redirectTo: SEARCH_PATH },
+        {
+          path: FACTS_PATH,
+          data: { view: 'facts.title' },
+          loadComponent: () => import('./features/facts/facts.page'),
+        },
+        { path: FACTS_PATH_IN_ENGLISH, redirectTo: FACTS_PATH },
+        {
+          path: LINE_ENDS_PATH,
+          data: { view: 'lineEnds.title' },
+          loadComponent: () => import('./features/line-ends/line_ends.page'),
+        },
+        { path: LINE_ENDS_PATH_IN_ENGLISH, redirectTo: LINE_ENDS_PATH },
         {
           path: WHO_PATH,
           data: { view: 'who.title' },

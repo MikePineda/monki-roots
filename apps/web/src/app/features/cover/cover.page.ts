@@ -10,7 +10,7 @@ import { calendarDay, factOfTheDay } from '../../domain/tree/fact_of_the_day'
 import { factPerson } from '../../domain/tree/fact_person'
 import { factPhrase } from '../../domain/tree/fact_phrase'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
-import { personPath } from '../../domain/address/tree_path'
+import { FACTS_PATH, personPath, treePath } from '../../domain/address/tree_path'
 import { yearText } from '../../domain/year_text'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
@@ -117,6 +117,11 @@ interface Tile {
                   ></a
                 ></rt-stack>
               }
+              <rt-stack direction="row">
+                <a rt-button variant="text" data-testid="cover.allFacts" [routerLink]="factsLink()">
+                  {{ 'facts.all' | transloco }}
+                </a>
+              </rt-stack>
             </rt-stack>
           </rt-panel>
         }
@@ -206,6 +211,9 @@ export default class CoverPage {
     }))
   )
 
+  protected readonly factsLink = computed(
+    () => `${treePath(this.store.slug() ?? '')}/${FACTS_PATH}`
+  )
   protected readonly factCount = computed(() =>
     this.facts.hasValue() ? this.facts.value().length : 0
   )

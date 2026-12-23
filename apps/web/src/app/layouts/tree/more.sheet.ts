@@ -1,7 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject, model, signal } from '@angular/core'
+import { ChangeDetectionStrategy, Component, computed, inject, model, signal } from '@angular/core'
+import { RouterLink } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { TreeGate } from '../../core/tree/tree_gate'
+import { TreeStore } from '../../core/tree/tree.store'
+import { FACTS_PATH, LINE_ENDS_PATH, treePath } from '../../domain/address/tree_path'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
+import { RtListComponent } from '../../shared/ui/list/list.component'
+import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtSheetComponent } from '../../shared/ui/sheet/sheet.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
@@ -11,12 +16,15 @@ import { PreferencesComponent } from '../preferences/preferences'
 
 type Closing = 'idle' | 'closing' | 'offline' | 'failed'
 
-/** What "Más" opens: who looks at the tree, theme, language and the way out of the tree. */
+/** What "Más" opens: the views without a place in the bar, who looks at the tree, theme, language and the way out of the tree. */
 @Component({
   selector: 'app-more-sheet',
   imports: [
     PreferencesComponent,
+    RouterLink,
     RtButtonComponent,
+    RtListComponent,
+    RtListRowComponent,
     RtNoteComponent,
     RtSheetComponent,
     RtStackComponent,
@@ -33,6 +41,30 @@ type Closing = 'idle' | 'closing' | 'offline' | 'failed'
       [(open)]="open"
     >
       <rt-stack gap="lg">
+        <ul rt-list [attr.aria-label]="'more.views' | transloco">
+          <li>
+            <a
+              rt-list-row
+              icon="book-open"
+              data-testid="more.facts"
+              [routerLink]="links().facts"
+              [heading]="'facts.title' | transloco"
+              [detail]="'facts.detail' | transloco"
+              (click)="open.set(false)"
+            ></a>
+          </li>
+          <li>
+            <a
+              rt-list-row
+              icon="route"
+              data-testid="more.lineEnds"
+              [routerLink]="links().lineEnds"
+              [heading]="'lineEnds.title' | transloco"
+              [detail]="'lineEnds.detail' | transloco"
+              (click)="open.set(false)"
+            ></a>
+          </li>
+        </ul>
         @if (open()) {
           <app-viewer-choice (leave)="open.set(false)" />
         }
@@ -63,8 +95,13 @@ type Closing = 'idle' | 'closing' | 'offline' | 'failed'
 })
 export class MoreSheet {
   private readonly gate = inject(TreeGate)
+  private readonly store = inject(TreeStore)
 
   readonly open = model(false)
+  protected readonly links = computed(() => {
+    const tree = treePath(this.store.slug() ?? '')
+    return { facts: `${tree}/${FACTS_PATH}`, lineEnds: `${tree}/${LINE_ENDS_PATH}` }
+  })
   protected readonly closing = signal<Closing>('idle')
 
   protected async close(): Promise<void> {
