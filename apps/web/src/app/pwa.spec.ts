@@ -1,0 +1,57 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+const webRoot = process.cwd()
+const read = (path: string) => readFileSync(join(webRoot, path), 'utf8')
+
+interface Manifest {
+  display: string
+  start_url: string
+  theme_color: string
+  background_color: string
+  icons: { src: string; sizes: string; purpose: string }[]
+}
+
+interface WorkerConfig {
+  navigationUrls: string[]
+  assetGroups: { name: string; installMode: string; resources: { files: string[] } }[]
+  dataGroups?: unknown[]
+}
+
+describe('PWA', () => {
+  const manifest = JSON.parse(read('public/manifest.webmanifest')) as Manifest
+  const worker = JSON.parse(read('ngsw-config.json')) as WorkerConfig
+
+  it('test_manifest_makes_the_app_installable', () => {
+    const icons = manifest.icons.map((icon) => `${icon.sizes} ${icon.purpose}`)
+
+    expect(manifest.display).toBe('standalone')
+    expect(manifest.start_url).toBe('/')
+    expect(icons).toEqual(['192x192 any', '512x512 any', '512x512 maskable'])
+    for (const { src } of manifest.icons) {
+      expect(existsSync(join(webRoot, 'public', src)), src).toBe(true)
+    }
+    expect(read('src/index.html')).toContain('rel="manifest"')
+  })
+
+  it('test_manifest_colours_match_the_light_page_surface', () => {
+    const surface = /--surface-0: light-dark\((#[0-9a-f]{6}),/.exec(read('src/tokens.css'))?.[1]
+
+    expect(manifest.theme_color).toBe(surface)
+    expect(manifest.background_color).toBe(surface)
+  })
+
+  it('test_service_worker_never_caches_the_api', () => {
+    expect(worker.dataGroups ?? []).toEqual([])
+    expect(worker.navigationUrls).toContain('!/api/**')
+  })
+
+  it('test_service_worker_prefetches_the_shell_and_the_catalogs', () => {
+    const shell = worker.assetGroups.find((group) => group.name === 'app')
+
+    expect(shell?.installMode).toBe('prefetch')
+    expect(shell?.resources.files).toEqual(
+      expect.arrayContaining(['/index.html', '/*.js', '/*.css', '/i18n/*.json', '/sprite/*.svg'])
+    )
+  })
+})

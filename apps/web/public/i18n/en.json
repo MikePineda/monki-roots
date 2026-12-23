@@ -1,0 +1,38 @@
+{
+  "app": {
+    "name": "monki-roots",
+    "tagline": "Your family tree, seen in many ways."
+  },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "language": {
+    "label": "Language",
+    "es": "Español",
+    "en": "English"
+  },
+  "health": {
+    "title": "Server status",
+    "loading": "Asking the server…",
+    "error": "The server status could not be read.",
+    "retry": "Try again",
+    "version": "Version {{version}}",
+    "sha": "Commit {{sha}}"
+  },
+  "kit": {
+    "title": "Components",
+    "buttons": "Buttons",
+    "primary": "Primary",
+    "secondary": "Secondary",
+    "pressed": "Selected",
+    "disabled": "Disabled",
+    "icons": "Icons",
+    "text": "Text",
+    "sample": "Sample text",
+    "muted": "Secondary text",
+    "critical": "Error text"
+  }
+}

@@ -1,0 +1,39 @@
+/*
+ * PLACEHOLDER VALUES until the design round: neutral colours that only prove
+ * the wiring. The names are the contract; the values will change.
+ *
+ * The only file that holds raw colours (architecture.spec.ts). Each token
+ * carries both themes, `light-dark(paper, ink)`, and `color-scheme` picks
+ * one: the device's by default, or the explicit choice in `data-theme`. The
+ * block is declared again on every `[data-theme]` element, so a part of a
+ * page can show the other theme. scripts/check-contrast.mjs checks the pairs.
+ */
+:root,
+[data-theme] {
+  --surface-0: light-dark(#f7f6f2, #141517);
+  --surface-1: light-dark(#ffffff, #1e2023);
+  --surface-2: light-dark(#ebeae5, #2a2c30);
+  --ink-1: light-dark(#1b1c1e, #ecebe7);
+  --ink-2: light-dark(#4b4e53, #b4b6ba);
+  --line: light-dark(#d5d4ce, #35383d);
+  --line-strong: light-dark(#76797e, #85888e);
+  --accent: light-dark(#34475c, #b9c6d6);
+  --accent-ink: light-dark(#ffffff, #141517);
+  --focus: light-dark(#34475c, #b9c6d6);
+  --status-critical: light-dark(#9b1c1c, #f0a09a);
+
+  --corner-sm: 4px;
+  --corner-md: 8px;
+}
+
+:root {
+  color-scheme: light dark;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+}
