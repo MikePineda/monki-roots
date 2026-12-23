@@ -1,10 +1,21 @@
 interface Limit {
+  name: string
   attempts: number
   windowMs: number
 }
 
-const PER_CLIENT: Limit = { attempts: 5, windowMs: 60_000 }
-const PER_TREE: Limit = { attempts: 30, windowMs: 3_600_000 }
+const MINUTE_MS = 60_000
+
+const PER_CLIENT: readonly Limit[] = [
+  { name: 'minute', attempts: 5, windowMs: MINUTE_MS },
+  { name: 'hour', attempts: 20, windowMs: 60 * MINUTE_MS },
+]
+
+/**
+ * Against many clients at once. Far above what one client may use, and short:
+ * whoever fills it must not keep the family out for long.
+ */
+const PER_TREE: readonly Limit[] = [{ name: 'minute', attempts: 100, windowMs: MINUTE_MS }]
 
 export type UnlockAttempt =
   | { allowed: false; retryAfterSeconds: number }
@@ -15,7 +26,8 @@ export type UnlockAttempt =
  * Counts failed unlocks in memory, per client and per tree. An attempt counts
  * from its start, not from its failure: checking a passphrase takes time, and
  * a burst sent at once would otherwise pass the limit together. Refused
- * attempts do not count, so memory is bounded by the limits per tree.
+ * attempts do not count, so memory is bounded: a tree takes 100 attempts a
+ * minute, and none is remembered for more than an hour.
  */
 export class UnlockLimiter {
   readonly #now: () => number
@@ -30,9 +42,9 @@ export class UnlockLimiter {
     const now = this.#now()
     this.#forgetExpired(now)
     const keys = [
-      [`client ${client}`, PER_CLIENT],
-      [`tree ${tree ?? 'unknown'}`, PER_TREE],
-    ] as const
+      ...PER_CLIENT.map((limit) => [`client ${limit.name} ${client}`, limit] as const),
+      ...PER_TREE.map((limit) => [`tree ${limit.name} ${tree ?? 'unknown'}`, limit] as const),
+    ]
 
     let waitMs = 0
     for (const [key, limit] of keys) {
