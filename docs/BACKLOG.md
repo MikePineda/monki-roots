@@ -46,3 +46,5 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Search by place, and mark in each result the letters that matched.
 - 2026-12-23 Siblings on the page of a person (`PersonSheet.siblings` has them).
 - 2026-12-23 A header with the name that stays while the page of a person scrolls.
+- 2026-12-23 Tap a person of the thread to open their page.
+- 2026-12-23 `pedigreeCollapse` climbs every generation and keeps every path count: on a collapsed chain of 100,000 persons its time and memory grow out of hand. `mostRepeatedAncestor` and `LAST_COUNTED_GENERATION` avoid it for the facts.
