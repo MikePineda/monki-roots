@@ -58,3 +58,10 @@ The suite needs none of them.
 Check that the hook printed no `WARN`, then run `npm run verify` and
 `bash scripts/test-offline.sh`. Make an empty commit on a scratch branch and
 run `bash scripts/ci/check-commits.sh HEAD~1 HEAD` to check the identity.
+
+The check wants no-reply addresses and no personal pattern in names or
+messages. One exemption: a rebase merge on the GitHub website makes the merging
+account the committer, under its public profile name, so the committer name is
+not matched when the committer address is the repository owner's GitHub no-reply
+address. The owner comes from `GITHUB_REPOSITORY` or the `origin` remote; the
+script prints how many names were exempt, never a name.

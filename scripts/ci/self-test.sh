@@ -222,6 +222,48 @@ expect 'commits: co-author-name kind is reported' 0 grep -q ' co-author-name$' "
 expect 'commits: invalid pattern fails with exit 2' 2 \
   bash -c "cd '$tmp/repo' && PRIVACY_PATTERNS='zebrafoo(' bash scripts/ci/check-commits.sh base HEAD"
 
+# The owner's web merges: GitHub rewrites each commit of a rebase merge with
+# the merging account as committer, under its public profile name.
+web_name='Zebrafoo Person'
+# web_merge <author-name> <committer-email> <message>: a base commit, then one
+# merged on the website by an account with that profile name.
+web_merge() {
+  new_repo
+  commit 'Maintainer' "$owner_email" 'Maintainer' "$owner_email" 'chore: initial commit'
+  git -C "$tmp/repo" tag base
+  commit "$1" "$owner_email" "$web_name" "$2" "$3"
+}
+commits_in_ci() { (cd "$tmp/repo" && GITHUB_REPOSITORY="$1" PRIVACY_PATTERNS='zebrafoo' bash scripts/ci/check-commits.sh base HEAD); }
+
+web_merge 'Maintainer' "$owner_email" 'fix: something'
+expect "identity: the owner's web-merge committer name is exempt" 0 commits_with_env base
+cp "$tmp/out" "$tmp/exempt-out"
+expect 'identity: the exemption is counted and no name is printed' 0 bash -c \
+  "[ \"\$(grep -c '^check-commits: 1 committer name(s) exempt' '$tmp/exempt-out')\" = 1 ] && ! grep -qi 'zebrafoo' '$tmp/exempt-out'"
+git -C "$tmp/repo" remote remove origin
+expect 'identity: no known owner means no exemption' 1 commits_with_env base
+expect 'identity: without an owner the committer-name kind is reported' 0 grep -q ' committer-name$' "$tmp/out"
+expect 'identity: the owner is read from GITHUB_REPOSITORY' 0 commits_in_ci "$owner/monki-roots"
+expect 'identity: GITHUB_REPOSITORY of another owner gives no exemption' 1 commits_in_ci 'someone-else/monki-roots'
+
+web_merge 'Maintainer' "${owner}${at}users.noreply.github.com" 'fix: something'
+expect "identity: the owner's no-reply address without an id is exempt too" 0 commits_with_env base
+
+web_merge "$web_name" "$owner_email" 'fix: something'
+expect 'identity: the same name as author still fails' 1 commits_with_env base
+expect 'identity: only the author-name kind is reported' 0 bash -c \
+  "grep -q ' author-name$' '$tmp/out' && ! grep -q ' committer-name$' '$tmp/out'"
+
+web_merge 'Maintainer' "$owner_email" \
+  "$(printf 'fix: pair\n\nCo-authored-by: %s <%s>\n' "$web_name" "$owner_email")"
+expect 'identity: the same name in a co-author trailer still fails' 1 commits_with_env base
+
+web_merge 'Maintainer' "$owner_email" "docs: thanks to $web_name"
+expect 'identity: the same name in the message still fails' 1 commits_with_env base
+
+web_merge 'Maintainer' "77+someone-else${at}users.noreply.github.com" 'fix: something'
+expect "identity: another account's committer name still fails" 1 commits_with_env base
+
 # --- check-lockfile.mjs ------------------------------------------------------
 # lockfile <allowScripts-json> <extra-packages-json> [lockfileVersion]
 lockfile() {

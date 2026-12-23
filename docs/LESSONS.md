@@ -37,3 +37,4 @@ One dated line per thing that did not work as written.
 - 2026-12-23 `Intl.DisplayNames` calls Grenada "Granada" in Spanish, and Guadeloupe, Saint Martin, Saint Helena and Saint Lucia by the names of countless towns. Those names are in `ambiguous_names.ts`, which goes before the country table.
 - 2026-12-23 `Intl.DisplayNames` answers in the default language for one it does not know. `country_names.ts` asks `supportedLocalesOf` first.
 - 2026-12-23 A `resource` empties its value when its params change, so a page that reads it directly blinks at every choice. `ThreadPage` keeps the last answer with a `linkedSignal`.
+- 2026-12-23 Pull-request checks never see the commits GitHub writes on a rebase merge (the merging account becomes the committer, under its profile name). Look at the run on `main` after the first merge.

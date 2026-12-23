@@ -16,6 +16,16 @@
 #     no-reply address is exempt: it is GitHub's default display name and
 #     already public in the address.
 #
+# One exemption, for the committer name only: this repository merges by
+# rebase on the GitHub website, and GitHub rewrites each commit with the
+# merging account as committer, under its public profile name. That name is
+# accepted when the committer address is the GitHub no-reply address of the
+# repository owner. The owner is read from GITHUB_REPOSITORY (CI) or from the
+# `origin` remote, never written here; with neither there is no exemption.
+# Author and co-author names, the message, every address and the committer
+# name of any other account are checked as always. The number of exempt names
+# is printed, never a name.
+#
 # Only short shas and the kind of field that failed are printed, never the
 # names, addresses, message text or patterns. Exit 1 on a finding, 2 on a
 # usage or grep error.
@@ -128,6 +138,23 @@ name_is_personal() {
   matches_personal <<<"$1"
 }
 
+# Login of the repository owner, lowercased, or empty when unknown (read the
+# same way as in privacy-check.sh).
+repository="${GITHUB_REPOSITORY:-}"
+if [[ -z "$repository" ]]; then
+  origin_url="$(git remote get-url origin 2>/dev/null || true)"
+  origin_url="${origin_url%.git}"
+  if [[ "$origin_url" =~ [/:]([A-Za-z0-9-]+)/([A-Za-z0-9._-]+)$ ]]; then
+    repository="${BASH_REMATCH[1]}/${BASH_REMATCH[2]}"
+  fi
+fi
+owner_login="$(printf '%s' "${repository%%/*}" | tr '[:upper:]' '[:lower:]')"
+
+# is_owner_noreply <email>: 0 for the GitHub no-reply address of the owner.
+is_owner_noreply() {
+  [[ -n "$owner_login" && "$(noreply_login "$1")" == "$owner_login" ]]
+}
+
 email_allowed() {
   local email
   email="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
@@ -141,6 +168,7 @@ email_allowed() {
 findings="$work_dir/findings"
 : >"$findings"
 count=0
+exempt_count=0
 while IFS= read -r sha; do
   count=$((count + 1))
   short="${sha:0:10}"
@@ -157,7 +185,13 @@ while IFS= read -r sha; do
   email_allowed "$author_email" || echo "${short} author-email" >>"$findings"
   email_allowed "$committer_email" || echo "${short} committer-email" >>"$findings"
   name_is_personal "$author_name" "$author_email" && echo "${short} author-name" >>"$findings"
-  name_is_personal "$committer_name" "$committer_email" && echo "${short} committer-name" >>"$findings"
+  if name_is_personal "$committer_name" "$committer_email"; then
+    if is_owner_noreply "$committer_email"; then
+      exempt_count=$((exempt_count + 1))
+    else
+      echo "${short} committer-name" >>"$findings"
+    fi
+  fi
   # Co-author trailers are checked field by field below, like author and
   # committer; every other line of the message is checked as text.
   { grep -v -i -E '^co-authored-by:' "$work_dir/message" || true; } >"$work_dir/body"
@@ -176,6 +210,8 @@ while IFS= read -r sha; do
     name_is_personal "$co_name" "$co_email" && echo "${short} co-author-name" >>"$findings"
   done < <(grep -i -E '^co-authored-by:' "$work_dir/message" || true)
 done <"$work_dir/commits"
+
+echo "check-commits: ${exempt_count} committer name(s) exempt (the repository owner's no-reply address)"
 
 if [[ -s "$findings" ]]; then
   echo 'check-commits: commits with disallowed identities or personal details (field kind only, text withheld):' >&2
