@@ -15,6 +15,7 @@ import { lastValue } from '../../core/last_value'
 import { TreeStore } from '../../core/tree/tree.store'
 import { numberText } from '../../domain/number_text'
 import { pluralKey } from '../../domain/plural_key'
+import { linePeople, lineShareCard } from '../../domain/sharing/line_share_card'
 import {
   readThreadAddress,
   threadQuery,
@@ -22,6 +23,7 @@ import {
 } from '../../domain/thread/thread_address'
 import { yearText } from '../../domain/year_text'
 import { grandparentChoice } from '../../layouts/people/grandparent_choice'
+import { ShareButton } from '../../layouts/sharing/share_button'
 import { RtBranchMarkerComponent } from '../../shared/ui/branch/branch-marker.component'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
@@ -56,6 +58,7 @@ const LINES_PER_GRANDPARENT = 5
     RtSegmentedControlComponent,
     RtStackComponent,
     RtTextDirective,
+    ShareButton,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -140,6 +143,11 @@ const LINES_PER_GRANDPARENT = 5
                 </p>
               </rt-stack>
             </rt-stack>
+            @if (shareable(); as card) {
+              <rt-stack direction="row"
+                ><app-share-button data-testid="thread.share" [card]="card"
+              /></rt-stack>
+            }
             <app-line-thread
               [line]="line"
               [slot]="chosen.slot"
@@ -228,6 +236,23 @@ export default class ThreadPage {
     return line < this.linesOfChosen().length ? line : 0
   })
   protected readonly shownLine = computed(() => this.linesOfChosen()[this.lineIndex()])
+
+  /** The card says "your longest line", so only the first one has it. */
+  private readonly longest = computed(() =>
+    this.lineIndex() === 0 && this.lines.hasValue() && this.reach.hasValue()
+      ? this.shownLine()
+      : undefined
+  )
+  private readonly cast = this.store.cardCast(() => {
+    const line = this.longest()
+    return line && linePeople(line)
+  })
+  protected readonly shareable = computed(() => {
+    const [line, chosen] = [this.longest(), this.chosen()]
+    if (!line || !chosen || !this.cast.hasValue()) return null
+    const choice = { branch: chosen.branch, ranking: this.chosenRanking() }
+    return lineShareCard(line, choice, this.cast.value(), this.language())
+  })
 
   protected readonly options = computed(() => {
     const language = this.language()

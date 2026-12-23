@@ -16,6 +16,7 @@ import { TranslocoPipe, translateSignal } from '@jsverse/transloco'
 import { AppUpdater } from '../../core/app_update/app_updater'
 import { ScrollReturn } from '../../core/navigation/scroll_return'
 import { WayBack } from '../../core/navigation/way_back'
+import { CardSharing } from '../../core/sharing/card_sharing'
 import { TreeGate } from '../../core/tree/tree_gate'
 import { TreeStore } from '../../core/tree/tree.store'
 import { THREAD_PATH } from '../../domain/thread/thread_path'
@@ -27,6 +28,7 @@ import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtPageComponent } from '../../shared/ui/page/page.component'
+import { ShareSheet } from '../sharing/share_sheet'
 import { MoreSheet } from './more.sheet'
 import { OldAppNotice } from './old_app_notice'
 import { UnlockScreen } from './unlock.screen'
@@ -51,13 +53,14 @@ import { ViewerNotice } from './viewer_notice'
     RtLoadingStateComponent,
     RtNoteComponent,
     RtPageComponent,
+    ShareSheet,
     TranslocoPipe,
     UnlockScreen,
     ViewerNotice,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <rt-page [dimmed]="moreIsOpen()">
+    <rt-page [dimmed]="moreIsOpen() || shareIsOpen()">
       @switch (gate.screen()) {
         @case ('loading') {
           <rt-loading-state data-testid="tree.loading" [label]="'tree.loading' | transloco" />
@@ -174,6 +177,7 @@ import { ViewerNotice } from './viewer_notice'
     </rt-page>
     @if (gate.screen() === 'tree') {
       <app-more-sheet [(open)]="more" />
+      <app-share-sheet />
     }
   `,
 })
@@ -182,6 +186,8 @@ export default class TreeLayout {
   protected readonly store = inject(TreeStore)
   protected readonly updater = inject(AppUpdater)
 
+  private readonly sharing = inject(CardSharing)
+
   /** From the address. */
   readonly slug = input.required<string>()
 
@@ -189,6 +195,7 @@ export default class TreeLayout {
   /** Closed again whenever the tree comes or goes: the sheet leaves with it and cannot say so. */
   protected readonly more = linkedSignal({ source: this.treeIsShown, computation: () => false })
   protected readonly moreIsOpen = computed(() => this.more() && this.treeIsShown())
+  protected readonly shareIsOpen = computed(() => this.sharing.card() !== null && this.treeIsShown())
   protected readonly home = computed(() => treePath(this.slug()))
   protected readonly thread = computed(() => `${this.home()}/${THREAD_PATH}`)
   protected readonly fan = computed(() => fanPath(this.slug()))
@@ -215,6 +222,7 @@ export default class TreeLayout {
       const slug = this.slug()
       untracked(() => {
         this.more.set(false)
+        this.sharing.close()
         void this.gate.open(slug)
       })
     })

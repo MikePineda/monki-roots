@@ -29,7 +29,9 @@ import {
   type OriginsLook,
 } from '../../domain/origins/origins_address'
 import { periodOf } from '../../domain/origins/origins_period'
+import { originsShareCard } from '../../domain/sharing/origins_share_card'
 import { BackButton } from '../../layouts/people/back_button'
+import { ShareButton } from '../../layouts/sharing/share_button'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { RtFanDockComponent } from '../../shared/ui/fan/fan-dock.component'
@@ -75,6 +77,7 @@ const ADDRESS_DELAY_MS = 300
     RtSegmentedControlComponent,
     RtStackComponent,
     RtTextDirective,
+    ShareButton,
     TranslocoPipe,
   ],
   providers: [PhraseTexts, CountryTexts],
@@ -106,6 +109,9 @@ const ADDRESS_DELAY_MS = 300
           >
             {{ sentence() }}
           </p>
+          <rt-stack direction="row">
+            <app-share-button data-testid="map.share" [card]="shareable()" />
+          </rt-stack>
           <rt-segmented-control
             testId="map.look"
             [label]="'fan.view' | transloco"
@@ -339,15 +345,33 @@ export default class MapPage {
       : this.countryTexts.counted('map.bornThen', count, { countries, century })
   })
 
+  private readonly cast = this.store.cardCast(() => [])
+  /** What the headline says. A century without births is nothing to send. */
+  protected readonly shareable = computed(() => {
+    const countries = this.period()?.countries ?? []
+    if (bornInAll(countries) === 0 || !this.origins.hasValue() || !this.cast.hasValue()) return null
+    return originsShareCard(
+      { countries: this.countryCount(countries), sentence: this.sentence() },
+      this.cast.value()
+    )
+  })
+
   /** Certain ones, as the cover counts them, and those that are only a guess apart. */
   private countriesText(countries: OriginsPeriod['countries']): string {
     const guesses = countries.filter(isGuess).length
-    const certain = countries.length - guesses
-    if (certain === 0) return this.countryTexts.counted('map.guessedCountries', guesses)
-    const text = this.countryTexts.counted('map.countries', certain)
-    return guesses === 0
+    const text = this.countryCount(countries)
+    return guesses === 0 || guesses === countries.length
       ? text
       : this.countryTexts.counted('map.andGuesses', guesses, { countries: text })
+  }
+
+  /** The certain ones; the guesses when there is nothing else. */
+  private countryCount(countries: OriginsPeriod['countries']): string {
+    const guesses = countries.filter(isGuess).length
+    const certain = countries.length - guesses
+    return certain === 0
+      ? this.countryTexts.counted('map.guessedCountries', guesses)
+      : this.countryTexts.counted('map.countries', certain)
   }
 
   protected readonly largestMove = computed(() => {

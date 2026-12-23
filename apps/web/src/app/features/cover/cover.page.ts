@@ -10,8 +10,12 @@ import { calendarDay, factOfTheDay } from '../../domain/tree/fact_of_the_day'
 import { factPerson } from '../../domain/tree/fact_person'
 import { factPhrase } from '../../domain/tree/fact_phrase'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
+import { factPeople } from '../../domain/sharing/fact_people'
+import { factShareCard } from '../../domain/sharing/fact_share_card'
+import { numbersShareCard } from '../../domain/sharing/numbers_share_card'
 import { FACTS_PATH, MAP_PATH, personPath, treePath } from '../../domain/address/tree_path'
 import { yearText } from '../../domain/year_text'
+import { ShareButton } from '../../layouts/sharing/share_button'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { RtIconComponent } from '../../shared/ui/icon/icon.component'
@@ -51,6 +55,7 @@ interface Tile {
     RtStatLinkComponent,
     RtStatTileComponent,
     RtTextDirective,
+    ShareButton,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -97,6 +102,9 @@ interface Tile {
               </div>
             }
           </dl>
+          <rt-stack direction="row">
+            <app-share-button data-testid="cover.shareNumbers" [card]="numbersCard()" />
+          </rt-stack>
         }
         @if (fact(); as fact) {
           <rt-panel data-testid="cover.fact" [heading]="'cover.factTitle' | transloco">
@@ -129,6 +137,7 @@ interface Tile {
                 <a rt-button variant="text" data-testid="cover.allFacts" [routerLink]="factsLink()">
                   {{ 'facts.all' | transloco }}
                 </a>
+                <app-share-button data-testid="cover.shareFact" [card]="fact.card" />
               </rt-stack>
             </rt-stack>
           </rt-panel>
@@ -205,6 +214,21 @@ export default class CoverPage {
     ]
   })
 
+  /** What a card may say of the persons in every fact, and of the tree. */
+  private readonly cast = this.store.cardCast(() =>
+    this.facts.hasValue()
+      ? this.facts
+          .value()
+          .flatMap(factPeople)
+          .map(({ id }) => id)
+      : undefined
+  )
+  protected readonly numbersCard = computed(() =>
+    this.summary.hasValue() && this.cast.hasValue()
+      ? numbersShareCard(this.summary.value(), this.cast.value(), this.language())
+      : null
+  )
+
   private readonly grandparents = computed(() => (this.reach.hasValue() ? this.reach.value() : []))
   private readonly longestReach = computed(() =>
     Math.max(1, ...this.grandparents().map(({ generations }) => generations))
@@ -239,6 +263,7 @@ export default class CoverPage {
     return {
       ...factPhrase(fact, this.language()),
       person: person && link && { name: person.name, link },
+      card: this.cast.hasValue() ? factShareCard(fact, this.cast.value(), this.language()) : null,
     }
   })
 }

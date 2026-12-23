@@ -1,12 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core'
 import { RouterLink } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
+import type { FeedFact } from '@monkiroots/shared'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { lastValue } from '../../core/last_value'
 import { entryTextState } from '../../core/navigation/entry_text'
 import { TreeStore } from '../../core/tree/tree.store'
 import { factCards } from '../../domain/facts/fact_card'
+import { factPeople } from '../../domain/sharing/fact_people'
+import { factShareCard } from '../../domain/sharing/fact_share_card'
+import type { ShareCard } from '../../domain/sharing/share_card'
 import { BackButton } from '../../layouts/people/back_button'
+import { ShareButton } from '../../layouts/sharing/share_button'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { RtFactCardComponent } from '../../shared/ui/fact-card/fact-card.component'
@@ -35,6 +40,7 @@ import { RtTextDirective } from '../../shared/ui/text/text.directive'
     RtStackComponent,
     RtTableComponent,
     RtTextDirective,
+    ShareButton,
     TranslocoPipe,
   ],
   providers: [PhraseTexts],
@@ -73,6 +79,7 @@ import { RtTextDirective } from '../../shared/ui/text/text.directive'
                 [figure]="card.figure"
                 [sentence]="card.sentence"
               >
+                <app-share-button rtFactAction [card]="shareable().get(card.kind) ?? null" />
                 @if (card.table; as table) {
                   <table rt-table [attr.aria-label]="table.label">
                     <thead>
@@ -128,6 +135,25 @@ export default class FactsPage {
 
   protected readonly facts = this.store.feedFacts()
   private readonly shown = lastValue(this.facts)
+
+  private readonly cast = this.store.cardCast(() =>
+    this.shown()
+      ?.flatMap(factPeople)
+      .map(({ id }) => id)
+  )
+  /** By kind. A fact that would tell of somebody living is missing: it has no button. */
+  protected readonly shareable = computed(() => {
+    // Only while both speak of the same viewer.
+    if (!this.facts.hasValue() || !this.cast.hasValue()) return new Map<string, ShareCard>()
+    const cast = this.cast.value()
+    const language = this.texts.language()
+    return new Map(
+      this.facts
+        .value()
+        .map((fact) => [fact.kind, factShareCard(fact, cast, language)] as const)
+        .filter((entry): entry is [FeedFact['kind'], ShareCard] => entry[1] !== null)
+    )
+  })
 
   protected readonly cards = computed(() => {
     const facts = this.shown()

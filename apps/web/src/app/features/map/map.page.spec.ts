@@ -15,6 +15,7 @@ import { travellingFamily } from '../../../testing/travelling-family'
 import { appRoutes } from '../../app.routes'
 import { LanguageService } from '../../core/i18n/language.service'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
+import { CardSharing } from '../../core/sharing/card_sharing'
 import { TreeStore } from '../../core/tree/tree.store'
 import { WorldMapClient } from '../../core/world/world_map.client'
 import type { WorldMap } from '../../domain/origins/world_map'
@@ -153,6 +154,18 @@ describe('MapPage', () => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
     document.body.replaceChildren()
+  })
+
+  it('test_the_headline_of_the_map_can_be_shared', async () => {
+    const { host, text } = await render()
+    const button = () => host.querySelector<HTMLElement>('[data-testid="share.open"]')
+    await vi.waitFor(() => expect(button()).not.toBeNull())
+    button()!.click()
+
+    const card = TestBed.inject(CardSharing).card()!
+    const said = card.lines[0].replaceAll('\u00a0', ' ')
+    expect(said).toBe(text('map.count'))
+    expect(card.lines[0]).toContain(card.figure)
   })
 
   it('test_the_first_view_shades_every_country_with_ancestors', async () => {

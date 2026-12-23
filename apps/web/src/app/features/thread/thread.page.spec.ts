@@ -8,6 +8,7 @@ import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
+import { CardSharing } from '../../core/sharing/card_sharing'
 import { HistoryClient } from '../../core/history/history.client'
 import { LanguageService } from '../../core/i18n/language.service'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
@@ -104,6 +105,19 @@ describe('ThreadPage', () => {
     expect(host.querySelector('h1')?.textContent).toBe('El hilo más largo')
     expect(find('thread.line')!.tagName).toBe('OL')
     expect(find('thread.line')!.getAttribute('aria-label')).toBe('Hilo de ti a Zorvan Tarnablix')
+  })
+
+  it('test_the_longest_line_can_be_shared', async () => {
+    const { find } = await render()
+    await vi.waitFor(() => expect(find('thread.share')).not.toBeNull())
+    find('thread.share')!.querySelector('button')!.click()
+
+    const card = TestBed.inject(CardSharing).card()!
+    expect(card.headline).toBe('El hilo más largo')
+    expect(JSON.stringify(card)).toContain('Íñigo Glimworth')
+    expect(JSON.stringify(card)).toContain('Zorvan Tarnablix')
+    // The viewer is alive.
+    expect(JSON.stringify(card)).not.toContain('Zelpha')
   })
 
   it('test_thread_rows_link_to_the_person_page', async () => {
