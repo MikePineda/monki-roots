@@ -4,8 +4,8 @@ import { defineConfig, devices } from '@playwright/test'
 /**
  * E2E suite against the real stack: the production build of the API
  * (apps/api/build) serving the production build of the web app, on a
- * throwaway SQLite file. scripts/e2e.sh (`npm run e2e`) prepares it and
- * exports PORT, KIT_PORT and DB_PATH. The kit page is in no production build:
+ * throwaway SQLite file with one invented family. scripts/e2e.sh (`npm run
+ * e2e`) prepares it and exports PORT, KIT_PORT and DB_PATH. The kit page is in no production build:
  * kit.spec.ts opens it on the web development server.
  */
 if (!process.env.PORT || !process.env.KIT_PORT || !process.env.DB_PATH) {
@@ -41,10 +41,22 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'mobile-chromium', use: { ...devices['Pixel 7'], ...chromiumLaunch } },
-    // WebKit needs Playwright's own build: CI opts in.
+    { name: 'unlock', testMatch: 'unlock.setup.ts' },
+    {
+      name: 'mobile-chromium',
+      dependencies: ['unlock'],
+      use: { ...devices['Pixel 7'], ...chromiumLaunch },
+    },
+    // WebKit needs Playwright's own build: CI opts in. Its service worker would
+    // hide the requests of the page from the fixtures.
     ...(process.env.E2E_WEBKIT === '1'
-      ? [{ name: 'mobile-webkit', use: { ...devices['iPhone 14'] } }]
+      ? [
+          {
+            name: 'mobile-webkit',
+            dependencies: ['unlock'],
+            use: { ...devices['iPhone 14'], serviceWorkers: 'block' as const },
+          },
+        ]
       : []),
   ],
   webServer: [
