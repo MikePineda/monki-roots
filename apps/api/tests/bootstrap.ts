@@ -5,6 +5,7 @@ import { pluginAdonisJS } from '@japa/plugin-adonisjs'
 import app from '@adonisjs/core/services/app'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { dbAssertions } from '@adonisjs/lucid/plugins/db'
+import { createNodeHttpServer } from '#services/node_http_server'
 
 export const plugins: Config['plugins'] = [
   assert(),
@@ -30,6 +31,6 @@ export const configureSuite: Config['configureSuite'] = (suite) => {
     suite.onGroup((group) => {
       group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
     })
-    suite.setup(() => testUtils.httpServer().start())
+    suite.setup(() => testUtils.httpServer().start(createNodeHttpServer))
   }
 }

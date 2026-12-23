@@ -1,5 +1,7 @@
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/core/http'
+import { refuseRequest } from '#services/http_refusal'
 
 export const http = defineConfig({
   /** A unique id per request, to correlate log lines. */
@@ -9,6 +11,9 @@ export const http = defineConfig({
   allowMethodSpoofing: false,
 
   useAsyncLocalStorage: false,
+
+  /** An address that does not decode is refused before any middleware runs. */
+  onBadUrl: (_request: IncomingMessage, response: ServerResponse) => refuseRequest(response, 400),
 
   /**
    * X-Forwarded-* is believed from loopback and private networks only (the
