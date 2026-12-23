@@ -415,6 +415,35 @@ the tree, is `unknown`: an adoption is personal data. They also remove the
 marriage event when a partner is living or not in
 the tree, and every place that no remaining event names.
 
+### Questions for the cards to share
+
+The worker of the web app answers them from a copy of the tree in which the living keep
+only their place, their links and their gender (`ViewerCards`), so an answer is the same
+under the three policies of a tree. Each field is checked in `tree_query_reader.ts`.
+
+| Question          | Input               | Answer                                                                |
+| ----------------- | ------------------- | --------------------------------------------------------------------- |
+| `cardFan`         |                     | 5 to 7 rings and the positions of dead ancestors in them, or `null`   |
+| `cardGenerations` |                     | Known and expected for each generation in which nobody is alive       |
+| `cardTimeline`    | `year`, `untilYear` | How many were alive that year and in the periods around it, or `null` |
+| `cardSurnames`    | `level`, 1 to 4     | 2, 4, 8 or 16 surnames in the traditional order, or `null`            |
+| `cardSurname`     | `key`               | The longest line from father to child among dead carriers, or `null`  |
+| `cardAncestor`    | `personId`          | Name, kinship, years, country and number of paths, or `null`          |
+
+- **A surname known only through the living is not on a card.** In `cardSurnames` the
+  place of somebody alive is `null`, also when their dead father would tell the
+  surname: "the second surname of my list" names one living person. The card writes the
+  same words there as for a surname nobody knows ("no aparece aquí"), so it does not tell
+  the two apart.
+- A fan does the same: the place of somebody alive looks like an empty one, and the card
+  says that it counts only those who have died.
+- `cardGenerations` leaves out a generation with somebody alive, because its count would
+  say who is missing.
+- `cardTimeline` counts the dead alone. For a recent year the card says so.
+- `cardAncestor` is `null` for the living, the viewer, other relatives, and whoever has
+  no name. A year worked out from relatives comes from the dead ones and is an estimate.
+- Names are cleaned as in the pages of the surnames (`shownText`).
+
 ### Import document
 
 `TreeImportDocument` types the export file the API reads. An export without

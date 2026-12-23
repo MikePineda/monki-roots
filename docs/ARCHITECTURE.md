@@ -209,16 +209,18 @@ FactsPage ─┬─ TreeStore.feedFacts   every fact the tree can tell, from the
 ### Cards to share
 
 ```
-page ── TreeStore.cardFacts, cardLine, cardNumbers, cardOrigins
+page ── TreeStore.cardFacts, cardLine, cardNumbers, cardOrigins, cardFan, cardGenerations,
+  │     cardTimeline, cardSurnames, cardSurname, cardAncestor
   │       └── worker: ViewerCards ── the tree without the living ── card_facts, card_line, card_numbers, card_cast
-  └── domain/sharing ── fact_share_card, line_…, numbers_…, origins_share_card
+  └── domain/sharing ── fact_share_card, line_…, numbers_…, origins_…, fan_…, surnames_share_card…
         └── app-share-button ── CardSharing (the open card, in words) ── app-share-sheet
               ├── rt-share-card ── share-card-layout (pure) → share-card-painter → PNG
+              ├── SharePreferences   format, link and text, on the device
               └── DeviceSharing   share sheet, download, clipboard
 ```
 
 - Whatever can describe itself as a `ShareCard` can be shared: a heading, a
-  figure and one or two lines. Image, alternative text and
+  figure or a drawing, and one or two lines. Image, alternative text and
   copied text are made from the same words.
 - **A card speaks for its sender**, in the first person: "your grandfather" would be
   false for whoever reads it in the chat. The model is the page's; only the key of
@@ -235,13 +237,29 @@ page ── TreeStore.cardFacts, cardLine, cardNumbers, cardOrigins
   else there is no card. "Born on my day" and "the farthest birthplace" need the
   birth of the viewer, so they have none while the viewer lives.
 - A year on a card is recorded for that very person (`recordedYearOf`), never
-  estimated from the family. Without one the line speaks of generations.
+  estimated from the family. Without one the line speaks of generations. The
+  exception is the card of an ancestor: it shows an estimate as the page does,
+  with "c.", worked out from relatives who died too.
+- **A drawing is data until the kit paints it** (`card_drawing.ts`): which places of the
+  fan are filled, which countries are inked, how long a bar is. Words inside a
+  drawing are in the alternative text and in the copied text as well.
+- The share button is in a row right under the sentence that its card says, on every
+  page. With nothing to say there is no button.
+- The map of a card is the file the page of the map uses, `/geo/world.json`. The cover
+  asks for it when somebody presses "Mi árbol en 5 tarjetas". Without it the card
+  says the same in words.
 - A card does not carry the name of the tree: it can name somebody alive or be an
   address, and no rule tells for sure. The footer is a text of the catalogs.
 - The open sheet closes when the version of the tree, the viewer or the screen
   changes, also when the tree is closed in another tab (`TreeLayout`).
-- Nothing is uploaded or asked for. Only the image is handed to the share sheet,
-  without a title or a text, and its file name is the same for every card.
+- Nothing is uploaded or asked for. The share sheet of the device gets the image and,
+  where it takes both, a short text. The sender can leave the text out. The file name
+  is the same for every card.
+- **The address is only ever in the text**, on its last line and when the sender turns
+  it on: the cover of the tree, `/t/<slug>`, without a person, a query or a
+  fragment. Never in the `url` field, which makes some apps drop the image.
+- `SharePreferences` keeps the format and both switches in `localStorage`, for every
+  tree: nothing in it says which trees this device has seen.
 - Colours come from the tokens, read on a light element of the page. The two
   families are loaded before the first stroke. After 3 seconds without them the
   sheet says that there is no image, and the text can still be copied.
