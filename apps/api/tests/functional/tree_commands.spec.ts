@@ -127,14 +127,16 @@ test.group('Tree commands', (group) => {
     assert.equal(imported.exitCode, 0)
     assert.include(imported.output, 'persons: 300 (3 living)')
     assert.match(imported.output, /warning cycle_cut\.\w+: 1/)
-    assert.include((await run(ImportTree, [tree.slug, path])).output, 'unchanged')
+    const again = await run(ImportTree, [tree.slug, path])
+    assert.include(again.output, 'unchanged')
 
     const policy = await run(TreePolicy, [tree.slug, '--living=hidden', '--legend-cutoff=1600'])
     assert.equal(policy.exitCode, 0)
     await tree.refresh()
     assert.equal(tree.livingPolicy, 'hidden')
     assert.equal(tree.legendCutoffYear, 1600)
-    assert.equal((await Snapshot.findOrFail(tree.currentSnapshotId)).version, 2)
+    const snapshot = await Snapshot.findOrFail(tree.currentSnapshotId)
+    assert.equal(snapshot.version, 2)
 
     await files.import(tree, syntheticTree({ seed: 2 }))
     const rollback = await run(TreeRollback, [tree.slug])
@@ -169,7 +171,8 @@ test.group('Tree commands', (group) => {
 
     assert.equal(exitCode, 0)
     assert.include(output, 'Packed 300 persons')
-    assert.equal((await stat(out)).mode & 0o777, 0o600)
+    const { mode } = await stat(out)
+    assert.equal(mode & 0o777, 0o600)
     assert.isUndefined(TreePack.options.startApp)
   })
 

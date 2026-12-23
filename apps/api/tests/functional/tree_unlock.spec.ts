@@ -14,6 +14,11 @@ const WRONG = 'not the passphrase'
 const NO_INDEX = 'noindex, nofollow'
 const url = (slug: string, action = '') => `/api/v1/trees/${slug}${action && `/${action}`}`
 
+async function snapshotStatus(slug: string, cookie: string): Promise<number> {
+  const { status } = await rawGet(url(slug, 'snapshot'), { cookie })
+  return status
+}
+
 test.group('Tree unlock', (group) => {
   const clock = { now: 0 }
   let files: TreeFiles
@@ -261,8 +266,8 @@ test.group('Tree unlock', (group) => {
         assert.isFalse(summary.unlocked)
         assert.isNull(summary.snapshotVersion)
       } else if (route === 'snapshot') {
-        assert.equal((await rawGet(url(mine.slug, 'snapshot'), { cookie })).status, 200)
-        assert.equal((await rawGet(url(other.slug, 'snapshot'), { cookie })).status, 404)
+        assert.equal(await snapshotStatus(mine.slug, cookie), 200)
+        assert.equal(await snapshotStatus(other.slug, cookie), 404)
       } else if (route === 'unlock') {
         const response = await client
           .post(url(other.slug, 'unlock'))
@@ -278,10 +283,8 @@ test.group('Tree unlock', (group) => {
           .json({})
         response.assertStatus(204)
         const [after] = (response.header('set-cookie') as unknown as string[])[0].split(';')
-        const status = async (slug: string) =>
-          (await rawGet(url(slug, 'snapshot'), { cookie: after })).status
-        assert.equal(await status(mine.slug), 200)
-        assert.equal(await status(other.slug), 404)
+        assert.equal(await snapshotStatus(mine.slug, after), 200)
+        assert.equal(await snapshotStatus(other.slug, after), 404)
       }
     })
 
@@ -290,8 +293,10 @@ test.group('Tree unlock', (group) => {
     assert,
   }) => {
     const [first, second] = await TreeFactory.createMany(2)
-    const isUnlocked = async (slug: string, cookie: string) =>
-      JSON.parse((await rawGet(url(slug), { cookie })).body.toString()).unlocked
+    const isUnlocked = async (slug: string, cookie: string) => {
+      const { body } = await rawGet(url(slug), { cookie })
+      return JSON.parse(body.toString()).unlocked
+    }
     const cookieOf = (response: { header(name: string): unknown }) =>
       (response.header('set-cookie') as string[])[0].split(';')[0]
 
@@ -320,11 +325,11 @@ test.group('Tree unlock', (group) => {
     const tree = await TreeFactory.create()
     await files.import(tree, syntheticTree())
     const cookie = unlockCookieFor(tree)
-    assert.equal((await rawGet(url(tree.slug, 'snapshot'), { cookie })).status, 200)
+    assert.equal(await snapshotStatus(tree.slug, cookie), 200)
 
     await new TreeRegistry().changePassphrase(tree.slug, 'brisella hums at noon')
 
-    assert.equal((await rawGet(url(tree.slug, 'snapshot'), { cookie })).status, 404)
+    assert.equal(await snapshotStatus(tree.slug, cookie), 404)
     const old = await client.post(url(tree.slug, 'unlock')).json({ passphrase: FACTORY_PASSPHRASE })
     old.assertStatus(401)
     const changed = await client
@@ -357,7 +362,7 @@ test.group('Tree unlock', (group) => {
       const summary = await rawGet(url(tree.slug), { cookie })
       assert.equal(summary.status, 200, cookie)
       assert.isFalse(JSON.parse(summary.body.toString()).unlocked, cookie)
-      assert.equal((await rawGet(url(tree.slug, 'snapshot'), { cookie })).status, 404)
+      assert.equal(await snapshotStatus(tree.slug, cookie), 404)
     }
     const unlock = await client
       .post(url(tree.slug, 'unlock'))
