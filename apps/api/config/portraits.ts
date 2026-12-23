@@ -1,11 +1,10 @@
-import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import env from '#start/env'
 import app from '@adonisjs/core/services/app'
+import { portraitsFolder } from '#services/portraits_folder'
 
-/** Next to the database, so the same volume and the same backup hold both. */
 const portraitsConfig = {
-  folder: join(dirname(resolve(fileURLToPath(app.appRoot), env.get('DB_PATH'))), 'portraits'),
+  folder: portraitsFolder(fileURLToPath(app.appRoot), env.get('DB_PATH')),
 }
 
 export default portraitsConfig
