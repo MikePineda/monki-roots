@@ -112,12 +112,15 @@ function distancesUp(graph: TreeGraph, person: number): Map<number, number> {
   return distances
 }
 
-/** Half siblings only when the tree proves it: one side is known for both and differs. */
+/**
+ * Half siblings only when the tree proves it: between two persons who share a
+ * parent there are three. Who is called the father does not matter, because parents
+ * without a role take the two places in the order of the source.
+ */
 function isHalfSibling({ fatherOf, motherOf }: TreeGraph, a: number, b: number): boolean {
-  return [fatherOf, motherOf].some(
-    (parentOf) =>
-      parentOf[a] !== NO_PERSON && parentOf[b] !== NO_PERSON && parentOf[a] !== parentOf[b]
-  )
+  const parents = new Set([fatherOf[a], motherOf[a], fatherOf[b], motherOf[b]])
+  parents.delete(NO_PERSON)
+  return parents.size > 2
 }
 
 /** Fewest steps in total; on a tie, the one nearer to the root. */

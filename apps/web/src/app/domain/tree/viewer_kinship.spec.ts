@@ -24,6 +24,29 @@ describe('ViewerKinship', () => {
     ])
   })
 
+  it('test_the_same_two_parents_in_another_order_are_not_half', () => {
+    const link = (childId: string, parentId: string) => ({
+      ...{ childId, parentId, role: 'unknown' as const },
+      ...{ lineage: 'biological' as const, preferred: true },
+    })
+    const graph = buildTreeGraph(
+      smallTree(
+        { one: {}, two: {}, other: {}, a: {}, b: {}, c: {} },
+        {
+          links: [
+            ...[link('one', 'a'), link('one', 'b'), link('two', 'b'), link('two', 'a')],
+            ...[link('other', 'b'), link('other', 'c')],
+          ],
+        }
+      )
+    )
+    const kinship = new ViewerKinship(graph, 'one')
+    const of = (id: string) => kinship.of(graph.indexById.get(id)!)
+
+    expect(of('two')).toEqual({ kind: 'sibling', half: false })
+    expect(of('other')).toEqual({ kind: 'sibling', half: true })
+  })
+
   it('test_a_relative_of_somebody_apart_is_still_found', () => {
     const graph = buildTreeGraph(
       smallTree({
