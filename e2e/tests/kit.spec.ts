@@ -73,18 +73,30 @@ test.describe('ui-kit', () => {
     expect(fits).toBe(true)
   })
 
-  test('test_a_short_and_a_long_share_card_are_drawn_whole', async ({ page }) => {
+  test('test_every_kind_of_share_card_is_drawn_whole', async ({ page }) => {
     await openKit(page, 360)
 
     for (const theme of THEMES) {
-      for (const card of ['shortCard', 'longCard']) {
+      for (const [card, height] of [
+        ...[['shortCard', 1350] as const, ['longCard', 1350] as const],
+        ...[
+          ['mapCard', 1350] as const,
+          ['periodsCard', 1350] as const,
+          ['ledgerCard', 1350] as const,
+        ],
+        ...[
+          ['fanCard', 1920] as const,
+          ['generationsCard', 1920] as const,
+          ['stepsCard', 1920] as const,
+        ],
+      ]) {
         const image = page.getByTestId(`kit.${theme}.${card}`).getByRole('img')
         await expect(image).toBeVisible()
         const size = await image.evaluate((element: HTMLImageElement) => [
           element.naturalWidth,
           element.naturalHeight,
         ])
-        expect(size, `${theme} ${card}`).toEqual([1080, 1350])
+        expect(size, `${theme} ${card}`).toEqual([1080, height])
       }
     }
   })
