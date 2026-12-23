@@ -31,6 +31,9 @@ export type TreeOperationErrorCode =
   | 'E_NO_DATABASE'
   | 'E_DAMAGED_DATABASE'
   | 'E_DAMAGED_SNAPSHOT'
+  | 'E_INVALID_PORTRAIT_PACK'
+  | 'E_INVALID_PORTRAIT_OPTIONS'
+  | 'E_NOTHING_IMPORTED'
 
 /**
  * Something the owner can fix. Its message is printed as it is, so it never
