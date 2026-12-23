@@ -24,3 +24,6 @@ One dated line per thing that did not work as written.
 - 2026-12-23 A `umask 077` for every ace command would also cover `node ace build`, and the image runs that build as another user. `bin/console.ts` skips it there.
 - 2026-12-23 Node answers a missing `Host`, an unknown `Expect` and bytes it cannot parse before any middleware. `createNodeHttpServer` answers them instead.
 - 2026-12-23 A time budget on the clock fails when the other workspaces' tests share the cores. `CpuBudget` measures CPU time, which waiting does not spend.
+- 2026-12-23 `VACUUM` copies only the schema entries whose text starts with `CREATE` in capitals. SQLite writes them so; a test that edits `sqlite_schema` by hand in lower case loses the table without an error.
+- 2026-12-23 `integrity_check` answered `ok` for a row that breaks a `CHECK` constraint, and reported one that breaks `NOT NULL`. Tests that need a broken row use the second.
+- 2026-12-23 `VACUUM INTO` refuses to run inside a transaction, and each functional test is one: the tests of `db:snapshot` use a database file of their own (`tests/support/database_folder.ts`).

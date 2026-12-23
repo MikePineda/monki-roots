@@ -14,6 +14,8 @@ required one except `APP_KEY`.
 | `DB_PATH`                | yes      | `/data/monki-roots.sqlite`  |
 | `MIGRATE_ON_START`       | yes      | `true`                      |
 | `TRUSTED_PROXY`          | no       | not set                     |
+| `BACKUP_DIR`             | no       | not set: `/data/backups`    |
+| `BACKUP_KEEP_DAYS`       | no       | not set: 14                 |
 | `TREE_PASSPHRASE`        | no       | never set it, see below     |
 | `APP_VERSION`, `GIT_SHA` | no       | files written at build time |
 
@@ -100,19 +102,66 @@ version of the app read the import they would publish: it may hold what a later
 one learned to leave out. Nothing changes. Import the export again (from a fresh
 pack), then run them. `tree:list` marks the trees that serve such an import.
 
-## Backup and restore (placeholder)
+## Back up
 
-There is no backup command yet (`docs/BACKLOG.md`). Until then:
+```bash
+docker exec <container> node ace db:snapshot
+```
 
-1. Stop the container.
-2. Copy the whole `/data` volume into a folder that only you can open:
-   `mkdir -p <backups> && chmod 700 <backups>` first.
-3. Start it again.
+It writes `/data/backups/monki-roots-<UTC time>.sqlite.gz`, a checked and
+consistent copy, and may run while the app serves or imports. Schedule it once a
+day, then let another tool copy `backups/*.sqlite.gz` off the machine. Only those
+files: never the live database, nor the `.partial-*` folder of a snapshot in
+progress.
 
-To restore, stop the container, put the copy back, start it, check
-`/api/health`. A backup brings its old passphrase back, with the devices that
-used it: if you have changed the passphrase since, run `tree:passphrase` again.
-Record the first real restore test here.
+- Copies older than `BACKUP_KEEP_DAYS` (14) are deleted, except the newest three.
+  Files with any other name are never touched.
+- It needs free space of twice the size of the database.
+- It prints one line without names, and exits with 1 when it kept no copy. Watch
+  for that: a schedule that fails silently is no backup.
+- **A copy holds the unredacted trees.** The folder has mode 700 and the files
+  600; encrypt them before they leave the machine.
+- `APP_KEY` is not in it. Keep it somewhere else. With another key the devices
+  only have to unlock their trees again.
+
+## Restore
+
+1. Check the copy. This changes nothing, and works in a checkout on another
+   machine too (`cd apps/api`). It prints the last migration and how many trees,
+   imports and snapshots there are:
+
+   ```bash
+   docker exec <container> node ace db:verify-snapshot /data/backups/<file>.sqlite.gz
+   ```
+
+   A copy that is not on the volume goes there first:
+
+   ```bash
+   docker exec -i <container> sh -c 'umask 077; cat > /data/backups/<file>.sqlite.gz' < <file>.sqlite.gz
+   ```
+
+2. Run `db:snapshot` once more if the current database still opens, to be able to
+   come back.
+3. **Stop the service.** Replacing the file under a running app damages it.
+4. Replace the database and remove `-wal` and `-shm`, which belong to the old one:
+
+   ```bash
+   docker run --rm -v <volume>:/data <image> sh -ec '
+     umask 077; cd /data
+     gunzip -c backups/<file>.sqlite.gz > restored.sqlite
+     rm -f monki-roots.sqlite-wal monki-roots.sqlite-shm
+     mv restored.sqlite monki-roots.sqlite'
+   ```
+
+5. Start the service. It migrates an older copy. Check `/api/health` and
+   `tree:list`.
+6. **Go back over what changed since the copy.** It brings its old passphrases
+   back, with the devices that used them ("The cookie" in
+   [CONTRACTS.md](CONTRACTS.md#trees-apiv1treesslug)): unless you are sure that no
+   passphrase changed since, run `tree:passphrase` on every tree. It brings back
+   the old `tree:policy` too.
+
+Repeat this drill on a spare volume now and then, and record it here.
 
 ## When something is wrong
 
@@ -121,6 +170,7 @@ Record the first real restore test here.
 | Container exits at once       | the log names each invalid variable, or says "migrations failed"         |
 | `/api/health` says `degraded` | the volume: mounted, writable by uid 1000, disk not full                 |
 | `SQLITE_BUSY` in the log      | another process writes: a second container (never), or a long `tree:*`   |
+| `E_DAMAGED_DATABASE`          | `db:snapshot` found broken pages: restore the newest copy that verifies  |
 | `E_TREE_CHANGED`              | two `tree:*` commands ran at once: run it again                          |
 | Everybody gets 429            | behind a proxy all visitors share one address; see `TRUSTED_PROXY`       |
 | Old web app after a deploy    | a CDN caching `ngsw.json` or `index.html`; both are sent with `no-cache` |
