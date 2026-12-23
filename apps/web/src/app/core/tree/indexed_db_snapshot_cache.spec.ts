@@ -76,4 +76,32 @@ describe('IndexedDbSnapshotCache', () => {
     await cache.save(entry('one'))
     expect(await cache.read('one')).not.toBeNull()
   })
+
+  it('test_an_update_starts_from_the_record_there_is_and_null_leaves_it', async () => {
+    const cache = new IndexedDbSnapshotCache()
+    const seen: (string | null | undefined)[] = []
+    await cache.update('one', (saved) => {
+      seen.push(saved && saved.etag)
+      return null
+    })
+    await cache.save(entry('one'))
+    await cache.update('one', (saved) => saved && { ...saved, etag: '"two"' })
+    await cache.update('one', () => null)
+
+    expect(seen).toEqual([null])
+    expect(await cache.read('one')).toEqual({ ...entry('one'), etag: '"two"' })
+  })
+
+  it('test_an_update_that_cannot_be_written_leaves_the_record_and_never_rejects', async () => {
+    const cache = new IndexedDbSnapshotCache()
+    await cache.save(entry('one'))
+    vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementationOnce(() => {
+      throw new DOMException('broken', 'UnknownError')
+    })
+    await cache.update('one', (saved) => saved && { ...saved, etag: '"two"' })
+    expect(await cache.read('one')).toEqual(entry('one'))
+
+    vi.stubGlobal('indexedDB', undefined)
+    await new IndexedDbSnapshotCache().update('one', (saved) => saved)
+  })
 })
