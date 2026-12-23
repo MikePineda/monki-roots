@@ -10,19 +10,31 @@ const FORBIDDEN: [string, RegExp][] = [
   ['the synthetic tree', /from '.*testing/],
 ]
 
-const sources = readdirSync(import.meta.dirname).filter(
-  (name) => name.endsWith('.ts') && !name.endsWith('.test.ts')
-)
+const sourcesIn = (folder: string) =>
+  readdirSync(folder)
+    .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
+    .map((name) => `${folder}/${name}`)
+const sources = sourcesIn(import.meta.dirname)
+const placeSources = sourcesIn(`${import.meta.dirname}/../places`)
 
 test('test_the_genealogy_domain_is_pure', () => {
   assert.ok(sources.length > 10)
-  for (const name of sources) {
-    const code = readFileSync(`${import.meta.dirname}/${name}`, 'utf8')
+  assertPure(sources)
+})
+
+test('test_the_places_domain_is_pure', () => {
+  assert.ok(placeSources.length > 5)
+  assertPure(placeSources)
+})
+
+function assertPure(paths: readonly string[]) {
+  for (const name of paths) {
+    const code = readFileSync(name, 'utf8')
     for (const [what, pattern] of FORBIDDEN) {
       assert.doesNotMatch(code, pattern, `${name} uses ${what}`)
     }
   }
-})
+}
 
 test('test_the_main_entry_point_does_not_export_the_synthetic_tree', () => {
   const index = readFileSync(`${import.meta.dirname}/../../index.ts`, 'utf8')
