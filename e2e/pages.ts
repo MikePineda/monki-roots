@@ -12,6 +12,8 @@ export const MAIN_PAGES = [
   { path: '/linea-del-tiempo', ready: 'timeline.count' },
   { path: '/mapa', ready: 'map.world' },
   { path: '/apellidos', ready: 'surnames.ranked' },
+  { path: '/carta-celeste', ready: 'sky.stars' },
+  { path: '/carta-celeste?look=table&open=1', ready: 'sky.row' },
   { path: '/buscar', ready: 'search.surname' },
   { path: '/quien-soy', ready: 'who.person' },
 ] as const

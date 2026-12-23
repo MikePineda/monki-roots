@@ -283,6 +283,7 @@ test.describe('J12 cards to share', () => {
       ['/linea-del-tiempo', 'timeline.share'],
       ['/donde-se-corta', 'lineEnds.share'],
       ['/apellidos', 'surnames.share'],
+      ['/carta-celeste', 'sky.share'],
     ]) {
       await page.goto(`${FAMILY.path}${path}`)
       await page.getByTestId(id).getByRole('button').click()
