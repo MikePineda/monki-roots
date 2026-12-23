@@ -30,6 +30,10 @@ const VIEWS: { name: string; open: (page: Page) => Promise<void> }[] = [
       await ranked(page).first().click()
       await expect(page.getByTestId('surnames.carrier').first()).toBeVisible()
       await page.getByTestId('surnames.allGenerations').click()
+      await expect(page.getByTestId('surnames.allGenerations')).toHaveAttribute(
+        'aria-expanded',
+        'true'
+      )
     },
   },
 ]

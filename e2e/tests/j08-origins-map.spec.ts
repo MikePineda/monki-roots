@@ -154,7 +154,10 @@ test.describe('J08 the origins map', () => {
     const first = await layout()
     const sentences = new Set<string>()
     for (let at = Number(await slider(page).getAttribute('max')); at >= 0; at--) {
+      const before = (await slider(page).getAttribute('aria-valuetext'))!
       await slider(page).fill(String(at))
+      // The value is there at once; its words are drawn together with the map.
+      await expect(slider(page)).not.toHaveAttribute('aria-valuetext', before)
       await expect(slider(page)).toHaveValue(String(at))
       expect(await layout()).toEqual(first)
       sentences.add(await caption.innerText())
