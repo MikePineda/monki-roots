@@ -15,6 +15,11 @@ export function yearsBefore(year: number, years: number): number {
   return scaleYear > 0 ? scaleYear : scaleYear - 1
 }
 
+/** The signed year that comes `years` after another. */
+export function yearsAfter(year: number, years: number): number {
+  return yearsBefore(year, -years)
+}
+
 /** `null` when a year is missing or the death comes before the birth. */
 export function ageAtDeath(person: Person): number | null {
   return ageInYear(person, person.death?.year ?? null)

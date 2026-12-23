@@ -81,6 +81,19 @@ export {
   parentAgesAtBirth,
   yearsBetween,
 } from './domain/genealogy/lifespan.ts'
+export { ASSUMED_LIFE_YEARS, aliveInYear, lifeSpans } from './domain/genealogy/life_spans.ts'
+export type { LifeSpan } from './domain/genealogy/life_spans.ts'
+export { lineEnds } from './domain/genealogy/line_ends.ts'
+export type { HalfOpenLine, LineEnd, LineEnds } from './domain/genealogy/line_ends.ts'
+export { migrations, originsByCentury, originsByCountry } from './domain/genealogy/origins.ts'
+export type {
+  CenturyOrigins,
+  CountryCount,
+  CountryOrigins,
+  Migration,
+  OriginYears,
+} from './domain/genealogy/origins.ts'
+export type { EventCountry } from './domain/genealogy/event_country.ts'
 export { bestKnownYear } from './domain/genealogy/known_year.ts'
 export { redactLiving } from './domain/genealogy/living_redaction.ts'
 export type { LivingPolicy } from './domain/genealogy/living_redaction.ts'
