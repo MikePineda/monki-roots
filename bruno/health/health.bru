@@ -1,0 +1,32 @@
+meta {
+  name: Health
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/health
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq ok
+  res.body.version: matches ^\d+\.\d+\.\d+
+  res.body.sha: isString
+}
+
+tests {
+  test("answers with status, version and sha only", function () {
+    expect(Object.keys(res.getBody()).sort()).to.eql(["sha", "status", "version"]);
+  });
+
+  test("asks search engines to stay away", function () {
+    expect(res.getHeader("x-robots-tag")).to.equal("noindex, nofollow");
+  });
+}

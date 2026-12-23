@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# End-to-end run against the real stack, from a clean slate every time:
+#   1. the web build copied into the API build (same layout as the image)
+#   2. migrations on a throwaway SQLite file
+#   3. Playwright, whose webServer starts the API on a free port
+# Prefer `npm run e2e` from the repo root: turbo builds everything first.
+# Extra arguments go to Playwright after turbo's own `--`:
+# `npm run e2e -- -- --project=mobile-chromium`.
+#
+# E2E_PORT fixes the port; otherwise the first free one from 3334 is used.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+API_BUILD="$ROOT/apps/api/build"
+WEB_DIST="$ROOT/apps/web/dist/web/browser"
+
+if [[ ! -f "$API_BUILD/bin/server.js" || ! -f "$WEB_DIST/index.html" ]]; then
+  echo "e2e: builds not found. Run 'npm run e2e' from the repo root (it builds first)." >&2
+  exit 1
+fi
+
+# First port from 3334 nobody listens on.
+free_port() {
+  node -e '
+    const { createServer } = require("node:net")
+    const attempt = (port) => {
+      const server = createServer()
+      server.once("error", () => (port < 3400 ? attempt(port + 1) : process.exit(1)))
+      server.listen(port, "127.0.0.1", () => server.close(() => console.log(port)))
+    }
+    attempt(3334)
+  '
+}
+
+RUN_DIR="$(mktemp -d "${TMPDIR:-/tmp}/monkiroots-e2e.XXXXXX")"
+trap 'rm -rf "$RUN_DIR"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+rm -rf "$API_BUILD/public"
+mkdir -p "$API_BUILD/public"
+cp -R "$WEB_DIST/." "$API_BUILD/public/"
+node -p "require('./package.json').version" >"$API_BUILD/.app-version"
+
+set -a
+# shellcheck source=e2e/e2e.env disable=SC1091
+source e2e/e2e.env
+set +a
+PORT="${E2E_PORT:-$(free_port)}"
+export PORT
+export DB_PATH="$RUN_DIR/monki-roots.sqlite"
+
+echo "e2e: migrating a throwaway database"
+(cd "$API_BUILD" && node ace migration:run --force)
+
+echo "e2e: running Playwright on port $PORT"
+(cd e2e && npx --no-install playwright test "$@")

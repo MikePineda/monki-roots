@@ -1,0 +1,23 @@
+{
+  "name": "@monkiroots/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "description": "Playwright end-to-end suite against the production build of the API serving the built web app.",
+  "scripts": {
+    "e2e": "bash ../scripts/e2e.sh",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report"
+  },
+  "dependencies": {
+    "@monkiroots/api": "*",
+    "@monkiroots/web": "*"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "~24.19.5",
+    "typescript": "~6.0.3"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "version": "1",
+  "name": "monki-roots",
+  "type": "collection",
+  "ignore": ["node_modules", ".git"]
+}
