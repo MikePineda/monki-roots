@@ -40,7 +40,12 @@
     "failedTitle": "No pudimos abrir el árbol",
     "failedText": "Algo falló de nuestro lado. Espera un momento y vuelve a intentar.",
     "staleOffline": "Sin conexión. Ves la última copia guardada.",
-    "staleFailed": "No pudimos buscar cambios. Ves la última copia guardada."
+    "staleFailed": "No pudimos buscar cambios. Ves la última copia guardada.",
+    "updating": "Actualizando la app…",
+    "reload": "Volver a cargar",
+    "oldAppTitle": "Esta app es más vieja que el árbol",
+    "oldAppText": "El árbol se guardó en un formato nuevo que esta copia de la app no sabe leer. Vuelve a cargarla para buscar la versión nueva. Si sigue igual, espera unos minutos.",
+    "oldAppSaved": "Hay una versión más nueva del árbol, pero esta copia de la app es más vieja y no sabe leerla. Ves la última copia guardada."
   },
   "unlock": {
     "eyebrow": "Árbol familiar",
@@ -723,12 +728,17 @@
       "recorded": "Fecha anotada",
       "estimated": "Fecha calculada o dudosa",
       "legendary": "Leyenda",
-      "rule": "El año elegido: {{year}}",
-      "outside": "{{year}} queda fuera de esta gráfica",
-      "measure": "Años de vida de {{count}} personas, de ti hacia atrás",
+      "rule": "La raya marca {{year}}.",
+      "measure": "Una vida en cada fila. Cada tramo tiene su propia escala de años.",
       "whole": "Ver toda la línea ({{count}})",
-      "nearest": "Ver solo las {{count}} más cercanas",
-      "cut": "Ves {{count}} de las {{total}} personas de esta línea."
+      "nearest": "Ver solo el primer tramo",
+      "cut": "Ves {{count}} de las {{total}} personas de esta línea.",
+      "before": "{{year}} queda antes de este tramo.",
+      "after": "{{year}} queda después de este tramo.",
+      "undated": "Nadie en este tramo tiene fechas que podamos usar.",
+      "fromYou": "De ti a la generación {{to}}",
+      "generations": "Generaciones {{from}} a {{to}}",
+      "generation": "Generación {{from}}"
     },
     "emptyTitle": "Todavía no hay fechas",
     "emptyText": "Nadie ha anotado cuándo vivieron tus antepasados. Si sabes algún año, cuéntaselo a quien cuida el árbol para que lo agregue."

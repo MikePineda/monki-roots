@@ -13,7 +13,12 @@ export function periodText(
   if (periodYears === 100) {
     return { key: 'timeline.century', params: { century: centuryText(centuryOf(from), language) } }
   }
-  const last = yearText({ year: to, isEstimate: false }, language)
-  // Both are of the same era, and it is said once.
-  return `${Math.abs(from)}–${last}`
+  return yearsText({ from, to }, language)
+}
+
+/** "1601–1650", "100–51 a. C.", "50 a. C.–70": an era that both share is said once. */
+export function yearsText({ from, to }: Period, language: Language): string {
+  const first = from < 0 && to < 0 ? -from : from
+  const text = (year: number) => yearText({ year, isEstimate: false }, language)
+  return `${text(first)}–${text(to)}`
 }

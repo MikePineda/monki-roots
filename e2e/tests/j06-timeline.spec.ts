@@ -114,6 +114,23 @@ test.describe('J06 the timeline', () => {
     await expect(page).toHaveURL(/year=-1$/)
   })
 
+  test('test_the_lives_of_a_long_line_are_readable_on_a_phone', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await openTimeline(page, '?year=1750&whole=1')
+    const rows = page.getByTestId('life.bar')
+    await expect(rows.nth(45)).toBeVisible()
+    const sizes = await rows.evaluateAll((all) =>
+      all.map((row) => {
+        const { width, height } = row.getBoundingClientRect()
+        return { width, height }
+      })
+    )
+
+    // `life_blocks.ts` counts on this width for a life of 40 years to have 24 px.
+    expect(Math.min(...sizes.map(({ width }) => width))).toBeGreaterThanOrEqual(294)
+    expect(Math.max(...sizes.map(({ height }) => height))).toBeLessThanOrEqual(56)
+  })
+
   // One test for each view: the page is long, and axe reads all of it.
   for (const language of LANGUAGES) {
     for (const theme of THEMES) {

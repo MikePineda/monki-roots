@@ -40,7 +40,12 @@
     "failedTitle": "We could not open the tree",
     "failedText": "Something failed on our side. Wait a moment and try again.",
     "staleOffline": "You are offline. This is the last saved copy.",
-    "staleFailed": "We could not look for changes. This is the last saved copy."
+    "staleFailed": "We could not look for changes. This is the last saved copy.",
+    "updating": "Updating the app…",
+    "reload": "Load again",
+    "oldAppTitle": "This app is older than the tree",
+    "oldAppText": "The tree was saved in a new format that this copy of the app cannot read. Load it again to look for the new version. If nothing changes, wait a few minutes.",
+    "oldAppSaved": "There is a newer version of the tree, but this copy of the app is older and cannot read it. You see the last saved copy."
   },
   "unlock": {
     "eyebrow": "Family tree",
@@ -723,12 +728,17 @@
       "recorded": "Recorded date",
       "estimated": "Worked out or doubtful date",
       "legendary": "Legend",
-      "rule": "The chosen year: {{year}}",
-      "outside": "{{year}} is outside this chart",
-      "measure": "Years of life of {{count}} people, from you back",
+      "rule": "The line marks {{year}}.",
+      "measure": "One life in each row. Each stretch has its own scale of years.",
       "whole": "See the whole line ({{count}})",
-      "nearest": "See only the nearest {{count}}",
-      "cut": "You see {{count}} of the {{total}} people of this line."
+      "nearest": "See only the first stretch",
+      "cut": "You see {{count}} of the {{total}} people of this line.",
+      "before": "{{year}} is before this stretch.",
+      "after": "{{year}} is after this stretch.",
+      "undated": "Nobody in this stretch has dates we can use.",
+      "fromYou": "From you to generation {{to}}",
+      "generations": "Generations {{from}} to {{to}}",
+      "generation": "Generation {{from}}"
     },
     "emptyTitle": "There are no dates yet",
     "emptyText": "Nobody has written down when your ancestors lived. If you know a year, tell whoever looks after the tree so they can add it."
@@ -758,7 +768,7 @@
     "rows": "Lists",
     "row": {
       "thread": "The longest thread",
-      "threadDetail": "From you to the year 50 BC",
+      "threadDetail": "From you to the year 50 BCE",
       "surnames": "The surnames",
       "countries": "Countries on the map",
       "aldara": "1712–1780 · Villa Serena",
@@ -769,7 +779,7 @@
       "ancestors": "known ancestors",
       "generations": "generations",
       "oldest": "oldest year",
-      "oldestValue": "50 BC",
+      "oldestValue": "50 BCE",
       "countries": "countries",
       "surnames": "surnames"
     },

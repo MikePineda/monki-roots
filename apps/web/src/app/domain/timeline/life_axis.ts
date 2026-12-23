@@ -8,6 +8,8 @@ const MARK_YEARS = [10, 25, 50, 100, 200, 250, 500, 1000, 2000]
 const EDGE = 0.1
 
 export interface LifeAxis {
+  from: number
+  to: number
   /** 0 to 1, the past first; `null` outside of the axis. */
   at: (year: number) => number | null
   marks: { at: number; year: number }[]
@@ -34,6 +36,8 @@ export function lifeAxis(lives: readonly (LifeYears | null)[], untilYear: number
   }
   const marks = MARK_YEARS.map(marksEvery).find(({ length }) => length <= MOST_MARKS) ?? []
   return {
+    from: fromScale(start),
+    to: fromScale(end),
     marks,
     at: (year) => {
       const position = toScale(year)
