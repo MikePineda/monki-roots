@@ -1,9 +1,11 @@
 import type { FeedFact, GrandparentBranch, LineRanking, TreeFact } from '@monkiroots/shared'
 import type {
+  AlivePage,
   AncestorFan,
   AncestorLineView,
   Completeness,
   GrandparentReach,
+  LifeLine,
   LineEndList,
   LineEndsPage,
   LineEndsSummary,
@@ -11,6 +13,7 @@ import type {
   PersonSheet,
   RelatedPerson,
   SurnameCount,
+  TimelineSummary,
   TreeSummary,
   TreeViewer,
 } from './tree_view_models'
@@ -22,6 +25,11 @@ export interface LongestLinesView {
   overall: AncestorLineView[]
   /** Empty when that grandparent is unknown or out of the ranking. */
   byGrandparent: Record<GrandparentBranch, AncestorLineView[]>
+}
+
+/** The present year: the worker has no clock of its own to answer with. */
+interface TimelineAsks {
+  untilYear: number
 }
 
 /** Every question the tree answers: what it needs besides the viewer, and what comes back. */
@@ -52,6 +60,12 @@ export interface TreeQuestions {
     asks: { list: LineEndList; branch: GrandparentBranch | null; page: number }
     answer: LineEndsPage
   }
+  /** How far the lives of the ancestors go and how many there were in each period. */
+  timeline: { asks: TimelineAsks; answer: TimelineSummary }
+  /** Some of those who were alive in a year, nearest first. `page` counts from 0. */
+  aliveInYear: { asks: TimelineAsks & { year: number; page: number }; answer: AlivePage }
+  /** The lives of the longest line through a grandparent. */
+  lifeLine: { asks: TimelineAsks & { branch: GrandparentBranch }; answer: LifeLine | null }
 }
 
 export type TreeQueryKind = keyof TreeQuestions
@@ -74,6 +88,9 @@ const KINDS = {
   ancestorFan: true,
   lineEnds: true,
   lineEndsPage: true,
+  timeline: true,
+  aliveInYear: true,
+  lifeLine: true,
 } satisfies Record<TreeQueryKind, true>
 
 const KNOWN_KINDS: ReadonlySet<unknown> = new Set(Object.keys(KINDS))

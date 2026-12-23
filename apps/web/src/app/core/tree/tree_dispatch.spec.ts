@@ -96,6 +96,29 @@ describe('dispatch of tree questions', () => {
       3,
       'E_INVALID_REQUEST',
     ]),
+    ...(
+      [
+        ['a timeline without a present year', { kind: 'timeline', untilYear: undefined }],
+        ['a present year that is no number', { kind: 'timeline', untilYear: '2026' }],
+        ['the year 0', { kind: 'aliveInYear', year: 0 }],
+        ['half a year', { kind: 'aliveInYear', year: 1650.5 }],
+        ['a page of nobody', { kind: 'aliveInYear', page: -1 }],
+        ['a line through nobody', { kind: 'lifeLine', branch: null }],
+        ['a line through a field', { kind: 'lifeLine', branch: 'constructor' }],
+      ] as const
+    ).map(([name, wrong]): [string, unknown, number, string] => [
+      name,
+      {
+        ...envelope,
+        type: 'query',
+        query: {
+          ...{ ...query, untilYear: 2026, year: 1650, page: 0, branch: 'fathersFather' },
+          ...wrong,
+        },
+      },
+      3,
+      'E_INVALID_REQUEST',
+    ]),
     ['no snapshot', { ...envelope, type: 'load' }, 3, 'E_INVALID_REQUEST'],
     [
       'another protocol',

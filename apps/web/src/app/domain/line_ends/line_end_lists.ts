@@ -3,7 +3,6 @@ import {
   datedYear,
   GRANDPARENT_BRANCH,
   GRANDPARENT_BRANCH_NAMES,
-  kinshipLabel,
   lineEnds,
   personIndex,
   type EstimatedYear,
@@ -14,6 +13,7 @@ import {
   type LineEnd,
   type LineEnds,
 } from '@monkiroots/shared'
+import { ancestorKinship } from '../tree/ancestor_kinship'
 import type { AnnotatedTree } from '../tree/annotated_tree'
 import { personRef, type PersonRef } from '../tree/person_ref'
 import { LINE_ENDS_PAGE } from './line_ends_address'
@@ -120,18 +120,10 @@ export class LineEndLists {
     const { graph } = this.tree
     const person = graph.persons[personIndex(graph, end.person)]
     const { generation, country, reliability } = end
-    // The label uses neither the side nor the branches.
-    const kinship = {
-      ...({ kind: 'ancestor', generations: generation } as const),
-      ...({ side: 'both', grandparentBranches: 0 } as const),
-    }
     return {
       ...personRef(person),
       generation,
-      kinship: {
-        es: kinshipLabel(kinship, person.gender, 'es'),
-        en: kinshipLabel(kinship, person.gender, 'en'),
-      },
+      kinship: ancestorKinship(generation, person.gender),
       // The core takes a recorded "about 1650" for exact.
       year: datedYear(person) ?? end.year,
       country,

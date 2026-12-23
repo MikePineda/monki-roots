@@ -1,5 +1,12 @@
 import { Injectable, computed, inject, resource, signal, type Resource } from '@angular/core'
-import type { FeedFact, LineRanking, TreeFact, TreeSnapshot } from '@monkiroots/shared'
+import type {
+  FeedFact,
+  GrandparentBranch,
+  LineRanking,
+  TreeFact,
+  TreeSnapshot,
+} from '@monkiroots/shared'
+import { CLOCK } from '../clock'
 import { viewerFrom } from '../../domain/tree/viewer_choice'
 import { SnapshotClient } from './snapshot.client'
 import { SNAPSHOT_CACHE } from './snapshot_cache'
@@ -13,15 +20,18 @@ import type {
   TreeQueryKind,
 } from './tree_queries'
 import type {
+  AlivePage,
   AncestorFan,
   Completeness,
   GrandparentReach,
+  LifeLine,
   LineEndsPage,
   LineEndsSummary,
   PedigreeCollapse,
   PersonSheet,
   RelatedPerson,
   SurnameCount,
+  TimelineSummary,
   TreeSummary,
   TreeViewer,
 } from './tree_view_models'
@@ -61,6 +71,7 @@ export class TreeStore {
   private readonly cache = inject(SNAPSHOT_CACHE)
   private readonly loader = inject(TreeEngineLoader)
   private readonly viewers = inject(ViewerStorage)
+  private readonly clock = inject(CLOCK)
 
   private readonly currentState = signal<TreeState>('idle')
   private readonly currentSlug = signal<string | null>(null)
@@ -262,6 +273,33 @@ export class TreeStore {
   /** The persons themselves, some at a time: a tree can have thousands. */
   lineEndsPage(options: () => TreeQueryInput<'lineEndsPage'>): Resource<LineEndsPage | undefined> {
     return this.ask('lineEndsPage', options)
+  }
+
+  /** How far the lives of the ancestors go, and how many there were in each period. */
+  timeline(): Resource<TimelineSummary | undefined> {
+    return this.ask('timeline', () => ({ untilYear: this.thisYear() }))
+  }
+
+  /** Who was alive in a year, some at a time. Idle while there is no year. */
+  aliveInYear(
+    options: () => { year: number; page: number } | undefined
+  ): Resource<AlivePage | undefined> {
+    return this.ask('aliveInYear', () => {
+      const asked = options()
+      return asked && { ...asked, untilYear: this.thisYear() }
+    })
+  }
+
+  /** The lives of the longest line through a grandparent. Idle while there is none. */
+  lifeLine(branch: () => GrandparentBranch | undefined): Resource<LifeLine | null | undefined> {
+    return this.ask('lifeLine', () => {
+      const chosen = branch()
+      return chosen && { branch: chosen, untilYear: this.thisYear() }
+    })
+  }
+
+  private thisYear(): number {
+    return this.clock().getFullYear()
   }
 
   private ask<K extends TreeQueryKind>(
