@@ -9,6 +9,7 @@ import type {
 } from '../domain/genealogy/tree_graph.ts'
 import { REAL_SHAPE, withRealShape } from './real_shape.ts'
 import { SeededRandom } from './seeded_random.ts'
+import { withTwoSurnames } from './two_surnames.ts'
 
 export interface SyntheticTreeOptions {
   /** Same seed and options, same tree. Default 1. */
@@ -49,6 +50,11 @@ export interface SyntheticTreeOptions {
    * win over its defaults (`REAL_SHAPE`). Default false.
    */
   realShape?: boolean
+  /**
+   * Surnames in the Hispanic tradition, with particles, spelling variants,
+   * toponyms and ancestors without any (`withTwoSurnames`). Default false.
+   */
+  twoSurnames?: boolean
 }
 
 const DEFAULTS: Required<SyntheticTreeOptions> = {
@@ -69,6 +75,7 @@ const DEFAULTS: Required<SyntheticTreeOptions> = {
   occupationRate: 0,
   otherNameRate: 0,
   realShape: false,
+  twoSurnames: false,
 }
 
 const YEARS_PER_GENERATION = 28
@@ -129,6 +136,11 @@ interface Parents {
 
 /** A made-up tree with every difficulty real ones have. Deterministic. */
 export function syntheticTree(options: SyntheticTreeOptions = {}): TreeData {
+  const tree = plainTree(options)
+  return options.twoSurnames === true ? withTwoSurnames(tree, options.seed ?? DEFAULTS.seed) : tree
+}
+
+function plainTree(options: SyntheticTreeOptions): TreeData {
   if (options.realShape !== true) {
     return new SyntheticTreeBuilder({ ...DEFAULTS, ...options }).build()
   }
