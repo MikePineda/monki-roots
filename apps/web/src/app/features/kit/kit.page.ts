@@ -36,6 +36,8 @@ import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtStatGroupComponent } from '../../shared/ui/stat-tile/stat-group.component'
 import { RtStatLinkComponent } from '../../shared/ui/stat-tile/stat-link.component'
 import { RtStatTileComponent } from '../../shared/ui/stat-tile/stat-tile.component'
+import type { ShareCardDrawing } from '../../shared/ui/share-card/share-card-drawing'
+import { RtSwitchComponent } from '../../shared/ui/switch/switch.component'
 import { RtTableComponent } from '../../shared/ui/table/table.component'
 import { RtTableGroupComponent } from '../../shared/ui/table/table-group.component'
 import { RtTablePersonComponent } from '../../shared/ui/table/table-person.component'
@@ -106,6 +108,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtStatGroupComponent,
     RtStatLinkComponent,
     RtStatTileComponent,
+    RtSwitchComponent,
     RtTableComponent,
     RtTableGroupComponent,
     RtTablePersonComponent,
@@ -491,6 +494,28 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 [loadingLabel]="'share.drawing' | transloco"
                 [failedLabel]="'share.drawFailed' | transloco"
               />
+              @for (drawn of drawings; track drawn.id) {
+                <rt-share-card
+                  [attr.data-testid]="'kit.' + theme + '.' + drawn.id"
+                  [content]="{
+                    headline: ('kit.stat.ancestors' | transloco),
+                    figure: null,
+                    drawing: drawn.drawing,
+                    lines: ['kit.fact' | transloco],
+                    origin: ('card.origin' | transloco),
+                  }"
+                  [format]="drawn.format"
+                  [alt]="'kit.fact' | transloco"
+                  [loadingLabel]="'share.drawing' | transloco"
+                  [failedLabel]="'share.drawFailed' | transloco"
+                />
+              }
+            </rt-stack>
+
+            <rt-stack gap="none">
+              <h4 rtText="caption">{{ 'kit.switch' | transloco }}</h4>
+              <rt-switch [label]="'share.addLink' | transloco" [checked]="false" />
+              <rt-switch [label]="'share.sendText' | transloco" [checked]="true" />
             </rt-stack>
 
             <rt-stack gap="sm">
@@ -1060,6 +1085,58 @@ export default class KitPage {
     { slot: 2, name: 'Ofelia', reach: 0.46 },
     { slot: 3, name: 'Fermín', reach: 0.32 },
     { slot: 4, name: 'Clotilde', reach: 0.2 },
+  ]
+
+  /** Every drawing of a card, and both of its formats. */
+  protected readonly drawings: {
+    id: string
+    format: 'post' | 'story'
+    drawing: ShareCardDrawing
+  }[] = [
+    {
+      ...{ id: 'fanCard', format: 'story' },
+      drawing: {
+        ...{ kind: 'fan', generations: 7 },
+        known: Array.from({ length: 254 }, (_, at) => at + 2).filter(
+          (position) => position < 8 || (position * 7) % 3 !== 0
+        ),
+      },
+    },
+    {
+      ...{ id: 'mapCard', format: 'post' },
+      drawing: { kind: 'map', world: this.world, shades: this.shades, frame: ['ES', 'FR', 'IT'] },
+    },
+    {
+      ...{ id: 'periodsCard', format: 'post' },
+      drawing: {
+        kind: 'periods',
+        bars: [
+          { label: '1701–1750', count: '96', share: 1, isChosen: false },
+          { label: '1801–1850', count: '40', share: 0.42, isChosen: true },
+        ],
+      },
+    },
+    {
+      ...{ id: 'generationsCard', format: 'story' },
+      drawing: {
+        kind: 'generations',
+        rows: [
+          { label: 'II', count: '4/4', share: 1, isChosen: false },
+          { label: 'III', count: '7/8', share: 7 / 8, isChosen: true },
+          { label: 'IV', count: '9/16', share: 9 / 16, isChosen: false },
+        ],
+      },
+    },
+    {
+      ...{ id: 'ledgerCard', format: 'post' },
+      drawing: {
+        kind: 'ledger',
+        entries: [this.surname, 'Montefrío', this.longName, '…'].map((text, at) => ({
+          ...{ number: String(at + 1), text, isMissing: at === 3 },
+        })),
+      },
+    },
+    { ...{ id: 'stepsCard', format: 'story' }, drawing: { kind: 'steps', steps: 9 } },
   ]
 
   /** Every third place above the grandparents is a gap. */
