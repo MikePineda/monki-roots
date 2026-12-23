@@ -27,3 +27,9 @@ One dated line per thing that did not work as written.
 - 2026-12-23 `VACUUM` copies only the schema entries whose text starts with `CREATE` in capitals. SQLite writes them so; a test that edits `sqlite_schema` by hand in lower case loses the table without an error.
 - 2026-12-23 `integrity_check` answered `ok` for a row that breaks a `CHECK` constraint, and reported one that breaks `NOT NULL`. Tests that need a broken row use the second.
 - 2026-12-23 `VACUUM INTO` refuses to run inside a transaction, and each functional test is one: the tests of `db:snapshot` use a database file of their own (`tests/support/database_folder.ts`).
+- 2026-12-23 jsdom has `<dialog>` without `showModal` and `close`. `src/testing/fake-dialog.ts` adds what a spec can see; the real focus trap is checked end to end.
+- 2026-12-23 Safari does not stop at buttons with Tab, nor focus one that was pressed. `rt-sheet` moves the focus itself, and the navigation focuses its button before it opens anything.
+- 2026-12-23 `page.route` does not see a request the service worker makes. After a second navigation an end to end test met the real server: block service workers where answers are made up.
+- 2026-12-23 `navigator.serviceWorker.controller` is set before Angular's worker has saved the app. Going offline at that moment answers 504; wait until `caches` has the files.
+- 2026-12-23 WebKit drops a `Secure` cookie over plain http, even from 127.0.0.1; Chrome keeps it. `e2e/fixtures.ts` takes the attribute off for WebKit.
+- 2026-12-23 `tabular-nums` also widens the points and spaces of "50 a. C." in the display face. Only plain numbers get it.

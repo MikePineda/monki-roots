@@ -67,15 +67,38 @@ Not to be confused with the `snapshots` table, which holds what is served.
 
 ## Web (`apps/web/src/app`)
 
-| Folder      | May import                              | Holds                                   |
-| ----------- | --------------------------------------- | --------------------------------------- |
-| `domain`    | itself, `@monkiroots/shared`            | pure rules                              |
-| `core`      | `domain`                                | theme, language, API clients, the tree  |
-| `shared/ui` | itself, Angular                         | `rt-*` components, the only styled code |
-| `layouts`   | all of the above                        | the shell                               |
-| `features`  | all of the above, never another feature | pages, lazy loaded                      |
+| Folder      | May import                              | Holds                                         |
+| ----------- | --------------------------------------- | --------------------------------------------- |
+| `domain`    | itself, `@monkiroots/shared`            | pure rules                                    |
+| `core`      | `domain`                                | theme, language, clock, API clients, the tree |
+| `shared/ui` | itself, Angular                         | `rt-*` components, the only styled code       |
+| `layouts`   | all of the above                        | the shell, the frame of a tree                |
+| `features`  | all of the above, never another feature | pages, lazy loaded                            |
 
 `/__kit` shows the ui-kit in both themes. It is routed in development only.
+
+### Entering a tree (`/t/:slug`)
+
+```
+TreeLayout ── TreeGate ─┬─ TreeAccessClient   summary, unlock, lock
+ unlock · pages · more  ├─ TreeStore          the tree on the device
+                        └─ OpenedTrees        what `/` lists
+```
+
+- One address for the passphrase and the pages. `TreeGate.screen` joins what
+  the summary says with what `TreeStore` could load; `TreeLayout` shows one
+  screen for each value.
+- The passphrase lives in the field and in one request body.
+- **Closing asks the server first.** The cookie is out of the page's reach, so
+  without an answer the tree stays open and the sheet says so. Then the saved
+  tree, its viewer and its place in the list are erased.
+- The list of `/` is this device's own: `localStorage`, `monkiroots:trees`,
+  slug and name only, written when a tree is unlocked.
+- The summary's `legendCutoffYear` travels with every question to the worker
+  and is saved with the snapshot, so offline says the same.
+- The fact of the day: `facts/` in the genealogy code answers what is true,
+  `fact_of_the_day.ts` picks one from the date and the version of the tree,
+  and `fact_phrase.ts` finds its sentence in the catalogs.
 
 ### The tree on the device (`core/tree`, `domain/tree`)
 
@@ -110,6 +133,10 @@ one pass over the ancestors in that order. `slow_reference.test.ts` compares
 every algorithm with plain path enumeration on hundreds of small random trees;
 `performance.test.ts` runs them on 100,000 persons.
 
+`facts/` has one generator per file. Each takes the graph and the viewer and
+returns values, never text, or `null` when the tree cannot tell. None names a
+living person.
+
 Import: parse → `buildTreeGraph` cuts cycles → store without the cut links. Read: `redactLiving` → `encodeSnapshot` →
 wire → `decodeSnapshot` → `buildTreeGraph` in the browser.
 
@@ -123,5 +150,9 @@ wire → `decodeSnapshot` → `buildTreeGraph` in the browser.
 | guards     | `node:test`, bash  | `scripts/`, `docker/`                        |
 | end to end | Playwright + axe   | `e2e/tests`                                  |
 | smoke      | Bruno              | `bruno/`                                     |
+
+The end to end run imports an invented family with the owner's own commands
+(`scripts/e2e.sh`). `unlock.setup.ts` enters it once for every test that starts
+inside, because a client gets few attempts per minute.
 
 Every test process blocks the internet (`scripts/test/no-network.mjs`).
