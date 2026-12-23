@@ -454,6 +454,24 @@ describe('TreeQueryEngine', () => {
     )
   })
 
+  it('test_the_journey_follows_the_viewer_and_the_legend_cutoff_and_is_worked_out_once', () => {
+    const filter = { branch: null, follow: null }
+    const known = (viewerId?: string) =>
+      ask('journey', filter, viewerId).rows.map((row) => row.known)
+    expect(known()).toEqual([2, 3, 1, 1, 1])
+    expect(known('dad')).toEqual([2, 1, 1, 1])
+
+    const table = ask('journey', filter)
+    expect(ask('journeyStep', { ...filter, generation: 2 }).places).toMatchObject([
+      { countryCode: 'XA', count: 1 },
+    ])
+    ask('journeyPersons', { ...filter, generation: 2, countryCode: 'XA', page: 0 })
+    expect(ask('journey', filter)).toBe(table)
+    const later = { ...filter, kind: 'journey', viewerId: 'root', legendCutoffYear: 1000 } as const
+    expect(engine.answer(later).news.flat()).toEqual([])
+    expect(table.news.flat()).toEqual([{ kind: 'legend' }])
+  })
+
   it('test_a_link_cut_for_closing_a_cycle_is_not_a_relative', () => {
     const tree = fictionalFamily()
     tree.parentLinks.push({

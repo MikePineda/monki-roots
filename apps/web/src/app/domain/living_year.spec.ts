@@ -229,6 +229,15 @@ function* everythingSaidAboutTheLiving(
       cardSurnames: CARD_SURNAME_LEVELS.map((level) => ask('cardSurnames', { level })),
       cardSurname: surnameKeys.map((key) => ask('cardSurname', { key })),
       cardAncestor: personIds.map((personId) => ask('cardAncestor', { personId })),
+      journey: [ask('journey', { branch: null, follow: null })],
+      journeyStep: [1, 2, 3].map((generation) =>
+        ask('journeyStep', { branch: null, follow: null, generation })
+      ),
+      journeyPersons: ['XA', 'XB', 'XC', 'XD'].flatMap((countryCode) =>
+        [1, 2, 3].map((generation) =>
+          ask('journeyPersons', { branch: null, follow: null, generation, countryCode, page: 0 })
+        )
+      ),
     }
     const shown = {
       ...answers,

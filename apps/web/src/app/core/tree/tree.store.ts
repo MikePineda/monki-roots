@@ -40,6 +40,10 @@ import type {
   CardTimeline,
   Completeness,
   GrandparentReach,
+  Journey,
+  JourneyFilter,
+  JourneyPersonsPage,
+  JourneyStep,
   KnownGeneration,
   LifeLine,
   LineEndsPage,
@@ -478,6 +482,24 @@ export class TreeStore {
       const id = personId()
       return id === undefined ? undefined : { personId: id }
     })
+  }
+
+  /** The whole journey back, or through a filter: every step at once. */
+  journey(filter: () => JourneyFilter): Resource<Journey | undefined> {
+    return this.ask('journey', filter)
+  }
+
+  journeyStep(
+    options: () => TreeQueryInput<'journeyStep'> | undefined
+  ): Resource<JourneyStep | undefined> {
+    return this.ask('journeyStep', options)
+  }
+
+  /** The persons of a step born in a country, some at a time. */
+  journeyPersons(
+    options: () => TreeQueryInput<'journeyPersons'>
+  ): Resource<JourneyPersonsPage | undefined> {
+    return this.ask('journeyPersons', options)
   }
 
   private thisYear(): number {

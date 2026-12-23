@@ -104,7 +104,9 @@ export class ViewerJourney {
     }
   }
 
-  #viewOf(filter: JourneyFilter): View {
+  /** What comes from a question has more in it than the filter. */
+  #viewOf({ branch, follow }: JourneyFilter): View {
+    const filter = { branch, follow }
     const key = filterKey(filter)
     if (key === this.#whole.key) return this.#whole
     if (key !== this.#last.key) {

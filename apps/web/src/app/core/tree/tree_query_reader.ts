@@ -32,6 +32,13 @@ const isCentury = butNotZero(wholeNumber(-100, 100))
 const isCountryCode: Check = (value) => typeof value === 'string' && /^[A-Z]{2}$/.test(value)
 const isGrandparent = oneOf(GRANDPARENTS)
 const isRanking = oneOf(['total', 'documented'])
+/** A country, and the generation from which only it counts. */
+const isFollow: Check = (value) => {
+  if (typeof value !== 'object' || value === null) return false
+  const { countryCode, from } = value as Record<string, unknown>
+  return isCountryCode(countryCode) && isCount(from)
+}
+const JOURNEY_FILTER = { branch: orNull(isGrandparent), follow: orNull(isFollow) }
 
 /** One check for every field of every question: a new one does not compile without its own. */
 const FIELDS: { [K in TreeQueryKind]: Record<keyof TreeQueryInput<K>, Check> } = {
@@ -79,6 +86,14 @@ const FIELDS: { [K in TreeQueryKind]: Record<keyof TreeQueryInput<K>, Check> } =
   cardSurnames: { level: oneOf(CARD_SURNAME_LEVELS) },
   cardSurname: { key: isId },
   cardAncestor: { personId: isId },
+  journey: JOURNEY_FILTER,
+  journeyStep: { ...JOURNEY_FILTER, generation: isCount },
+  journeyPersons: {
+    ...JOURNEY_FILTER,
+    generation: isCount,
+    countryCode: isCountryCode,
+    page: isPage,
+  },
 }
 
 /** Checks the type, the length and the range of every field. Throws a `TreeEngineError`. */
