@@ -438,12 +438,12 @@ The finding as a title, a chart/table switch, the marks, and the name of the mea
 
 A face is evidence, like a year: it is shown when the tree has one and never replaced by anything. `rt-portrait` is the only component that draws one.
 
-| Size     | Token               | Box       | Where                                      |
-| -------- | ------------------- | --------- | ------------------------------------------ |
-| `small`  | `--portrait-small`  | 40 × 50   | A row: the thread, the results of a search |
-| `medium` | `--portrait-medium` | 64 × 80   | `rt-fan-panel`                             |
-| `large`  | `--portrait-large`  | 96 × 120  | `rt-person-header`                         |
-| `full`   | `--portrait-full`   | 320 × 400 | Enlarged, in an `rt-sheet`                 |
+| Size     | Token               | Box       | Where                                                     |
+| -------- | ------------------- | --------- | --------------------------------------------------------- |
+| `small`  | `--portrait-small`  | 40 × 50   | A row: the thread, the results of a search, "¿Quién soy?" |
+| `medium` | `--portrait-medium` | 64 × 80   | `rt-fan-panel`                                            |
+| `large`  | `--portrait-large`  | 96 × 120  | `rt-person-header`                                        |
+| `full`   | `--portrait-full`   | 320 × 400 | Enlarged, in an `rt-sheet`                                |
 
 - **Frame:** 1px of `hairline`, 2px corners, always 4:5, and the image fills it (`cover`). Never round, no shadow, no filter, no caption inside.
 - **The box has its size before the image is there.** While it loads it is flat `surface-2`: no spinner, no shimmer, no fade.

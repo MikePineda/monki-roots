@@ -26,6 +26,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 Portraits, the server side: `tree:portraits` loads a pack, and two routes serve the images under the redaction of the tree. No page yet.
 - 2026-12-24 Portraits of the living, a setting of each tree that is off by default: `tree:policy --living-portraits`.
 - 2026-12-24 Portraits in the web app: on the page of a person, in the thread, in the results of a search and in the panel of the fan.
+- 2026-12-24 Portraits in the web app: on the page of a person, in the thread, in the results of a search, in "¿Quién soy?" (the closest family before any search too) and in the panel of the fan.
 
 ## Next
 
@@ -98,3 +99,4 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 Portraits on the page of the surnames.
 - 2026-12-24 A gallery of all the portraits of a tree.
 - 2026-12-24 Portraits of the family on the page of a person (parents, siblings, children, the steps of a path) and of the persons seen lately on the search page: `withPortrait` of `PersonList` and `portrait` of `rt-thread-row` are ready.
+- 2026-12-24 Portraits: a tab that stays open does not read the index again until the tree is opened, unlocked or restored, so somebody withdrawn stays on it. Ask again when the tab comes back to the front.
