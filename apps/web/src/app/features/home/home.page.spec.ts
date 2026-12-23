@@ -1,9 +1,11 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing'
 import { provideRouter } from '@angular/router'
 import type { HealthReport } from '@monkiroots/shared'
+import { FakeBrowserTabs } from '../../../testing/fake-tree-lock-channel'
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { HealthClient } from '../../core/health/health.client'
-import { OpenedTrees } from '../../core/opened_trees/opened_trees'
+import { OPENED_TREES_KEY, OpenedTrees } from '../../core/opened_trees/opened_trees'
+import { TREE_LOCK_CHANNEL } from '../../core/tree/tree_lock_channel'
 import HomePage from './home.page'
 
 const REPORT: HealthReport = { status: 'ok', version: '1.2.3', sha: 'abc1234' }
@@ -11,11 +13,16 @@ const REPORT: HealthReport = { status: 'ok', version: '1.2.3', sha: 'abc1234' }
 describe('HomePage', () => {
   let read: ReturnType<typeof vi.fn<HealthClient['read']>>
   let fixture: ComponentFixture<HomePage>
+  let tabs: FakeBrowserTabs
 
   function render() {
     TestBed.configureTestingModule({
       imports: [i18nTesting()],
-      providers: [provideRouter([]), { provide: HealthClient, useValue: { read } }],
+      providers: [
+        provideRouter([]),
+        { provide: HealthClient, useValue: { read } },
+        { provide: TREE_LOCK_CHANNEL, useValue: tabs.newTab() },
+      ],
     })
     fixture = TestBed.createComponent(HomePage)
     fixture.detectChanges()
@@ -24,7 +31,10 @@ describe('HomePage', () => {
   const find = (id: string): HTMLElement | null =>
     (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="home.health.${id}"]`)
 
-  beforeEach(() => localStorage.clear())
+  beforeEach(() => {
+    localStorage.clear()
+    tabs = new FakeBrowserTabs()
+  })
 
   it('test_the_home_lists_only_trees_opened_on_this_device', async () => {
     const asked = vi.spyOn(globalThis, 'fetch')
@@ -45,6 +55,29 @@ describe('HomePage', () => {
     ])
     expect(host.querySelector('[data-testid="home.empty"]')).toBeNull()
     expect(asked).not.toHaveBeenCalled()
+  })
+
+  it('test_the_home_page_forgets_a_tree_closed_in_another_tab', async () => {
+    read = vi.fn<HealthClient['read']>().mockResolvedValue(REPORT)
+    localStorage.setItem(
+      OPENED_TREES_KEY,
+      JSON.stringify([
+        { slug: 'glim', name: 'Familia Glimworth' },
+        { slug: 'fizz', name: 'Familia Fizzlemoor' },
+      ])
+    )
+    render()
+    const links = () =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('a')].map((link) =>
+        link.getAttribute('href')
+      )
+    expect(links()).toEqual(['/t/glim', '/t/fizz'])
+
+    tabs.newTab().announce('glim')
+    await fixture.whenStable()
+
+    expect(links()).toEqual(['/t/fizz'])
+    expect(localStorage.getItem(OPENED_TREES_KEY)).not.toContain('glim')
   })
 
   it('test_home_shows_a_loading_state_while_the_server_answers', () => {

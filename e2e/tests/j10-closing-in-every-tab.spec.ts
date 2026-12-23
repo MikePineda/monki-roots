@@ -16,6 +16,11 @@ test.describe('J10 closing a tree', () => {
     await expect(there.getByTestId('people.person').first()).toBeVisible()
     await expect.poll(async () => (await kept(there)).records).toHaveLength(1)
 
+    const home = await context.newPage()
+    await home.goto('/')
+    const listed = home.getByRole('link', { name: FAMILY.name })
+    await expect(listed).toBeVisible()
+
     await here.getByTestId('nav.more').click()
     await here.getByTestId('more.close').click()
 
@@ -24,6 +29,8 @@ test.describe('J10 closing a tree', () => {
       await expect(page.getByTestId('people.person')).toHaveCount(0)
       await expect.poll(() => kept(page)).toEqual({ records: [], trees: null, viewers: [] })
     }
+    await expect(home.getByTestId('home.empty')).toBeVisible()
+    await expect(listed).toHaveCount(0)
     // Neither the browser's own copy of the entry has what was typed.
     expect(await there.evaluate(() => JSON.stringify(history.state))).not.toContain('glim')
   })
