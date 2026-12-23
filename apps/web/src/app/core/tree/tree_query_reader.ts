@@ -1,5 +1,6 @@
 import { LAST_CALENDAR_YEAR } from '@monkiroots/shared'
 import { LINE_END_LISTS } from '../../domain/line_ends/line_end_lists'
+import { SURNAME_LEVELS } from '../../domain/surnames/surname_order'
 import { MAX_FAN_GENERATIONS } from '../../domain/tree/ancestor_fan'
 import { GRANDPARENTS } from '../../domain/tree/grandparent_slot'
 import { TreeEngineError } from './tree_engine_error'
@@ -52,6 +53,11 @@ const FIELDS: { [K in TreeQueryKind]: Record<keyof TreeQueryInput<K>, Check> } =
   lifeLine: { untilYear: isYear, branch: isGrandparent },
   origins: {},
   bornInCountry: { countryCode: isCountryCode, century: orNull(isCentury), page: isPage },
+  surnameOrder: { level: oneOf(SURNAME_LEVELS) },
+  surnameThreads: {},
+  surnameRanking: { text: orNull(isText), page: isPage },
+  surnameCarriers: { key: isId, page: isPage },
+  surnameGenerations: {},
   cardFacts: {},
   cardLine: { branch: isGrandparent, ranking: isRanking },
   cardNumbers: {},

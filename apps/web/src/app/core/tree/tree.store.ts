@@ -39,7 +39,13 @@ import type {
   PedigreeCollapse,
   PersonSheet,
   RelatedPerson,
+  SurnameCarriersPage,
   SurnameCount,
+  SurnameGeneration,
+  SurnameLevel,
+  SurnameOrder,
+  SurnameRanking,
+  SurnameThreadView,
   TimelineSummary,
   TreeSummary,
   TreeViewer,
@@ -343,6 +349,35 @@ export class TreeStore {
     options: () => TreeQueryInput<'bornInCountry'> | undefined
   ): Resource<BirthsPage | undefined> {
     return this.ask('bornInCountry', options)
+  }
+
+  /** The surnames of a generation, as families recite them. */
+  surnameOrder(level: () => SurnameLevel): Resource<SurnameOrder | undefined> {
+    return this.ask('surnameOrder', () => ({ level: level() }))
+  }
+
+  /** How far back the viewer's surname and those of the grandparents go. */
+  surnameThreads(): Resource<SurnameThreadView[] | undefined> {
+    return this.ask('surnameThreads', () => ({}))
+  }
+
+  /** The surnames of the ancestors, or those with a text, some at a time. */
+  surnameRanking(
+    options: () => TreeQueryInput<'surnameRanking'>
+  ): Resource<SurnameRanking | undefined> {
+    return this.ask('surnameRanking', options)
+  }
+
+  /** Who carries a surname, some at a time. */
+  surnameCarriers(
+    options: () => TreeQueryInput<'surnameCarriers'>
+  ): Resource<SurnameCarriersPage | null | undefined> {
+    return this.ask('surnameCarriers', options)
+  }
+
+  /** How many surnames there are in each generation. */
+  surnameGenerations(): Resource<SurnameGeneration[] | undefined> {
+    return this.ask('surnameGenerations', () => ({}))
   }
 
   /** What a card may tell as facts, and what it may call the persons in them. */
