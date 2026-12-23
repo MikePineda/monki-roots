@@ -22,6 +22,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Cards to share: a fact, the longest line, the tree in numbers or the map's headline as an image, without the names of the living. Records without sources say so.
 - 2026-12-23 Delivery: scripts, styles and data files travel with Brotli or gzip, and the smoke checks read the protective headers.
 - 2026-12-24 The page of a person and the thread, finished: siblings, a header that stays while they scroll, "Ir a ti", and links from a person to their year and their country.
+- 2026-12-24 Sharing from every section: cards with the fan, the map, a year, the generations, the surnames or an ancestor, for a chat or a story, with a text, an optional link, and five at once from the cover.
 
 ## Next
 
@@ -54,7 +55,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Move the facts of a fan person (`domain/tree/ancestor_fan.ts`: country, age, known ancestors), `uniqueGrandparent` and `countryName` (`domain/fan`) to `packages/shared`.
 - 2026-12-23 Move `knownGenerations` (`domain/line_ends`) to `packages/shared`, on top of `climbGenerations`, which is not exported today.
 - 2026-12-23 `lineEnds` in the core takes a recorded "about 1650" for an exact year; `LineEndLists` corrects it with `datedYear`.
-- 2026-12-23 The fan: remember the last colour on the device, and share it as an image without the names of the living (`rt-share-card` has the frame and the painter).
+- 2026-12-23 The fan: remember the last colour on the device.
 - 2026-12-23 `lifeSpans` in the core calls a recorded "about 1650" exact, and also a doubt that was only typed ("abt 1650"); `TimelineLives` corrects both with `recordedAbout`.
 - 2026-12-23 Move `TimelineLives` (lives by year, periods, the counts by grandparent, the viewer's own life) and the scale without a year 0 (`domain/timeline`) to `packages/shared`.
 - 2026-12-23 Open the timeline from other pages at a year: from a fact, from an event of the thread.
@@ -67,11 +68,10 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 `storedText` of the API and `shownText` of the surnames clean a text in the same way; keep one in `packages/shared`.
 - 2026-12-23 The import stores given names, surnames and display names as they come, without the cuts it applies to titles.
 - 2026-12-23 `cutCycles` in `packages/shared` still takes the square of the number of nested cycles. The import no longer uses it, and what is served has no cycles; move `cycle_cutter.ts` and `worst_link_on_path.ts` of the API there and keep one.
-- 2026-12-23 Share cards: move `cardCast` (who may be named outside the app) to `packages/shared` when something else needs it, such as the fan as an image.
+- 2026-12-23 Share cards: move `cardCast` (who may be named outside the app) to `packages/shared` when something outside the web app needs it. The fan as an image did not: it is a question to the same worker.
 - 2026-12-23 Share cards: a share name that the owner sets explicitly on the server, shown in the footer of the cards. The name of the tree is never used, because it can name somebody living or be an address.
-- 2026-12-23 Share cards: move `ViewerCards` (what may be told outside the app) to `packages/shared` when something else needs it, such as the fan as an image.
+- 2026-12-23 Share cards: move `ViewerCards` (what may be told outside the app) to `packages/shared` when something outside the web app needs it.
 - 2026-12-23 Share cards: a name in a script the two fonts do not have is drawn with the next family of the token.
-- 2026-12-23 A share card for "my eight surnames", made only of the surnames of dead ancestors (`ViewerCards`), with the gaps left out.
 - 2026-12-23 `person-year-rules.ts` should also refuse, in the web app, the years of the core's answers about surnames (`year`, `earliest`, `earliestDated`, `centuries`): they count the living. Today only `living_year.spec.ts` and the specs of `domain/surnames` notice.
 - 2026-12-23 Open the page of the surnames at one from the page of a person.
 - 2026-12-24 Strip direction and other invisible control characters from names at import and in `personRef`: only the page of the surnames does (`shownText`), and a right-to-left override in a name can turn a sentence of the others around.
@@ -81,3 +81,5 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 Surnames: a father and a child whose shared words end in a particle (`Glim de la Tarn`, `Glim de la Fizz`) stay two whole surnames (`surname_evidence.ts`).
 - 2026-12-24 Surnames: no test fails when an approximate country stops counting for a surname's origin (`origins_of_a_surname.ts`); a surname whose only place is approximate would catch it.
 - 2026-12-24 `shownText` strips variation selectors, so a surname written with one loses the exact form its family uses.
+- 2026-12-24 Share cards: a dead relative who is no ancestor (a great-uncle, a wife) has no card, because `CardAncestor` speaks of a line of descent. Give them one with their kinship and no line.
+- 2026-12-24 Share cards: the text of a message is one sentence for every card; let the sender edit it in the sheet.

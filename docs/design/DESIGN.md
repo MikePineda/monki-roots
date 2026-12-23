@@ -344,6 +344,10 @@ Marker, name, optional years. Selected: accent-soft, accent edge and a 3px accen
 
 Two to four options, or up to six when they are numbers (2 to 64 surnames). Used for the four grandparents and for chart and table. Selected has three cues: wash, line and weight.
 
+### rt-switch
+
+One setting that acts at once: the label on the left, the switch on the right, the whole row 52px high. On has three cues: the side of the thumb, its tick and the fill. For a choice between views use the segmented control.
+
 ### rt-bottom-nav
 
 Destinations with words, only for views that exist: Inicio, El hilo, Abanico, Buscar, Más.
@@ -420,15 +424,31 @@ The finding as a title, a chart/table switch, the marks, and the name of the mea
 
 ## Share cards
 
-A fact as an image for the family chat (`rt-share-card`): 1080 by 1350 pixels, drawn on the device.
+Something of the tree as an image for the family (`rt-share-card`), drawn on the device.
+
+- **Two formats.** 1080 by 1350 for a chat or a feed, 1080 by 1920 for a story. The sheet has one control for them and the device remembers it. A story keeps everything but the neatline between 250px from the top and 340px from the bottom, where the apps put their own buttons. It is laid out again, never stretched: text begins one step larger (360/92/52) and a drawing takes the room there is.
+- **The button.** "Compartir" (`app-share-button`, text variant) is in a row of its own right under the sentence that the card says. Same place on every page. Without a card there is no button, never a disabled one.
 
 - **The sender's voice.** Others read a card, so it says "mi abuelo paterno", never "tu" nor "we". The page and the sheet keep talking to the viewer, and a quiet line under the preview explains it: "La tarjeta habla por ti."
 - **Always on paper.** The card takes the light theme's tokens, also when the app is dark: what the family receives looks like one set.
 - **Frame.** 48px of bare paper on every side, then the neatline. The text starts 128px from the edge.
-- **From top to bottom.** An ink rule, what the card is about (Source Sans 600), the figure (Libre Caslon 500), the sentence (400), a second line (Source Sans, `ink-2`), a hairline and "Del árbol de mi familia" (Source Sans 500), level with the mark. Never the name of the tree nor an address.
+- **From top to bottom.** An ink rule, what the card is about (Source Sans 600), the figure (Libre Caslon 500) or a drawing, the sentence (400), a second line (Source Sans, `ink-2`), a hairline and "Del árbol de mi familia" (Source Sans 500), level with the mark. Never the name of the tree nor an address.
 - **Mark.** The mouth of the river from above, four rings in ink, bottom right. It is the only decoration, and it is not red: red means "you can tap this", and nobody can tap an image.
 - **Fitting.** Words wrap whole. Figure, sentence and second line step down together: 300/78/44, 260/70/42, 220/62/40, 190/56/38, 160/50/36, 130/44/34, 110/40/32, 90/36/30, 72/32/28. A figure also shrinks by itself to stay on one line, down to 130, then takes two. The heading goes from 46 to 34 and the footer from 40 to 34. Only at the last step may a word break. What does not fit even then has no image, never a cut one; its text can still be copied. This is the one place where a long name may make the text smaller: a card cannot scroll.
 - **Figures.** Years and numbers of four digits or more have digits of one width.
+- **Drawings.** Ink on paper, as large as the words leave them, and never a person's name except the ancestor the card is about. Under one, the sentence starts at 50px (62 in a story). Below its smallest size a drawing makes the words step down first.
+
+  | Drawing                  | What is ink                                                                | Size                                     |
+  | ------------------------ | -------------------------------------------------------------------------- | ---------------------------------------- |
+  | Fan, 5 to 7 rings        | A place somebody dead fills; the others are hairlines                      | a square, 420px or more                  |
+  | Map                      | Countries in ramp 1, 3, 4 and 6; a guess is hatched; small ones get a ring | 340 to 860px high, framed as on its page |
+  | Periods, up to 7         | The one of the year in `ink-1`, the others in `ramp-2`, the count on top   | 340 to 760px high                        |
+  | Generations, up to 10    | The best known one in `ink-1`, the others in `ramp-3`                      | rows of 48 to 92px                       |
+  | Ledger, 2 to 16 surnames | Libre Caslon 500, a hairline under each; two columns from 9                | 52px down to 24                          |
+  | Steps to an ancestor     | A line on its side with a node for each generation                         | 72px high                                |
+
+- **What is not known is said.** A surname nobody dead carries in its place reads "no aparece aquí" in `ink-2`: the card does not tell whether it is unknown or belongs to somebody alive.
+- **The accent is not on a card**, for the same reason as the mark is not red.
 - No emoji, gradient, photo or shadow. The card is not drawn until both fonts are there.
 
 ## Charts
