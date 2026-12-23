@@ -23,7 +23,7 @@ RUN if [ -n "$GIT_SHA" ]; then echo "$GIT_SHA"; \
 # deps: full install (dev dependencies included).
 # scripts/test-offline.sh runs the suite on this stage too.
 ########################################################################
-FROM node:24.20.0-slim AS deps
+FROM node:24.24.0-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY scripts/install-git-hooks.mjs scripts/
@@ -55,7 +55,7 @@ RUN node -p "require('./package.json').version" > apps/api/build/.app-version \
 # node_modules/@monkiroots/shared keeps resolving to packages/shared.
 # --omit=optional drops tools that are optional peers of runtime packages.
 ########################################################################
-FROM node:24.20.0-slim AS prod-deps
+FROM node:24.24.0-slim AS prod-deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY scripts/install-git-hooks.mjs scripts/
@@ -68,7 +68,7 @@ RUN npm ci --omit=dev --omit=optional -w @monkiroots/api -w @monkiroots/shared -
 ########################################################################
 # runtime
 ########################################################################
-FROM node:24.20.0-slim AS runtime
+FROM node:24.24.0-slim AS runtime
 ENV NODE_ENV=production \
     TZ=UTC \
     HOST=0.0.0.0 \
