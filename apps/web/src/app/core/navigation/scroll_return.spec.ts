@@ -67,7 +67,21 @@ describe('ScrollReturn', () => {
     loaded()
   })
 
-  it('test_a_page_that_stays_short_with_everything_in_it_is_left_where_it_is', async () => {
+  it('test_a_page_that_came_back_shorter_goes_as_near_as_it_can_once_all_of_it_is_there', async () => {
+    const loaded = TestBed.inject(PendingTasks).add()
+    arriveAt(3000)
+    growTo(2500 + SCREEN)
+    await wait(10_000)
+    expect(scrollTo).not.toHaveBeenCalled()
+
+    loaded()
+    await wait(100)
+
+    // The browser stops at the foot of the page.
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 3000)
+  })
+
+  it('test_the_wait_ends_some_time_after_everything_is_there', async () => {
     const loaded = TestBed.inject(PendingTasks).add()
     arriveAt(3000)
     await wait(10_000)
@@ -77,29 +91,30 @@ describe('ScrollReturn', () => {
     await wait(200)
 
     expect(watching).toBe(false)
-    expect(scrollTo).not.toHaveBeenCalled()
   })
 
   it.each(['wheel', 'touchstart', 'pointerdown', 'keydown'])(
     'test_whoever_moves_while_the_page_loads_decides: %s',
-    (touch) => {
+    async (touch) => {
       const loaded = TestBed.inject(PendingTasks).add()
       arriveAt(3000)
       expect(watching).toBe(true)
       window.dispatchEvent(new Event(touch))
       growTo(3000 + SCREEN)
       loaded()
+      await wait(3000)
 
       expect(scrollTo).not.toHaveBeenCalled()
     }
   )
 
-  it('test_the_wait_of_one_page_does_not_reach_the_next_one', () => {
+  it('test_the_wait_of_one_page_does_not_reach_the_next_one', async () => {
     const loaded = TestBed.inject(PendingTasks).add()
     arriveAt(3000)
     arriveAt(null)
     growTo(3000 + SCREEN)
     loaded()
+    await wait(3000)
 
     expect(scrollTo).not.toHaveBeenCalled()
   })
