@@ -1028,13 +1028,13 @@
       "closest": "En ninguna generación los apellidos llegan a ser casi todos distintos. La que más se acerca es la {{generation}}: {{unshared}} de {{count}} antepasados llevan uno que nadie más comparte.",
       "few": "Todavía conocemos muy pocos apellidos en cada generación para ver dónde se vuelven una multitud.",
       "finding": "La generación con más apellidos distintos es la {{generation}}: {{count}}",
-      "bar": "Gen. {{generation}} · {{known}} conocidos, {{named}} con apellido, {{distinct}} distintos, {{unshared}} sin compartir",
-      "measure": "La barra es la parte de quienes tienen apellido que no lo comparte con nadie de su generación. Hablamos de multitud cuando son 8 de cada 10, entre 20 o más. Cada antepasado cuenta una vez, en su generación más cercana.",
+      "bar": "Gen. {{generation}} · {{known}} conocidos, {{named}} con apellido, {{distinct}} distintos, {{unshared}} únicos",
+      "measure": "La barra es la parte de los apellidos anotados que son únicos: nadie más de esa generación lo lleva. Hablamos de multitud cuando son 8 de cada 10, entre 20 o más. Cada antepasado cuenta una vez, en su generación más cercana.",
       "generation": "Gen.",
-      "known": "Conocidos",
-      "named": "Con apellido",
+      "known": "Total",
+      "named": "Apellido",
       "distinct": "Distintos",
-      "unshared": "Sin compartir",
+      "unshared": "Únicos",
       "all": "Ver las {{count}} generaciones",
       "less": "Ver menos generaciones"
     }
