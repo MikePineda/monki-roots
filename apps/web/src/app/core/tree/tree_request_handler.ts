@@ -1,6 +1,7 @@
 import { TreeEngineError, treeEngineErrorCode } from './tree_engine_error'
 import type { TreeAnswer, TreeQueryKind } from './tree_queries'
 import { TreeQueryEngine } from './tree_query_engine'
+import { readTreeRequest, requestId } from './tree_request_reader'
 import {
   TREE_WORKER_PROTOCOL,
   type TreeWorkerRequest,
@@ -11,19 +12,17 @@ import {
 export class TreeRequestHandler {
   #engine: TreeQueryEngine | null = null
 
-  handle(request: TreeWorkerRequest): TreeWorkerResponse {
-    const envelope = { protocol: TREE_WORKER_PROTOCOL, id: request.id }
+  /** Takes anything: `readTreeRequest` decides whether it is a request. */
+  handle(message: unknown): TreeWorkerResponse {
+    const envelope = { protocol: TREE_WORKER_PROTOCOL, id: requestId(message) }
     try {
-      return { ...envelope, ok: true, answer: this.#answer(request) }
+      return { ...envelope, ok: true, answer: this.#answer(readTreeRequest(message)) }
     } catch (error) {
       return { ...envelope, ok: false, code: treeEngineErrorCode(error) }
     }
   }
 
   #answer(request: TreeWorkerRequest): TreeAnswer<TreeQueryKind> | null {
-    if (request.protocol !== TREE_WORKER_PROTOCOL) {
-      throw new TreeEngineError('E_UNSUPPORTED_PROTOCOL_VERSION')
-    }
     if (request.type === 'load') {
       this.#engine = new TreeQueryEngine(request.snapshot)
       return null

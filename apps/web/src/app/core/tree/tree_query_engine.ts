@@ -12,13 +12,12 @@ import { ancestorLineView } from '../../domain/tree/ancestor_line_view'
 import { annotateTree, type AnnotatedTree } from '../../domain/tree/annotated_tree'
 import { FamilyRecords } from '../../domain/tree/family_records'
 import { buildNameIndex, searchNames, type NameIndex } from '../../domain/tree/name_search'
-import { personBrief } from '../../domain/tree/person_brief'
+import { personBrief, type PersonBrief } from '../../domain/tree/person_brief'
 import { personSheet } from '../../domain/tree/person_sheet'
 import { treeSummary, type SnapshotFacts } from '../../domain/tree/tree_summary'
 import { ViewerPerspective } from '../../domain/tree/viewer_perspective'
+import { TreeEngineError } from './tree_engine_error'
 import type { LongestLinesView, TreeAnswer, TreeQuery, TreeQueryKind } from './tree_queries'
-
-type Answers = { [K in TreeQueryKind]: (query: TreeQuery<K>) => TreeAnswer<K> }
 
 /**
  * Answers every question about one snapshot. It knows nothing of threads: the
@@ -40,27 +39,43 @@ export class TreeQueryEngine {
     this.#names = buildNameIndex(this.#tree.graph.persons)
   }
 
-  /** Throws `UnknownPersonError`. */
+  /** Throws `UnknownPersonError`, and `TreeEngineError` for a kind it does not know. */
   answer<K extends TreeQueryKind>(query: TreeQuery<K>): TreeAnswer<K> {
-    const answer = this.#answers[query.kind] as (query: TreeQuery<K>) => TreeAnswer<K>
-    return answer(query)
+    return this.#answer(query as TreeQuery) as TreeAnswer<K>
   }
 
-  readonly #answers: Answers = {
-    summary: ({ viewerId }) => treeSummary(this.#tree, this.#facts, viewerId),
-    longestLines: ({ viewerId, ranking, limit }) => this.#longestLines(viewerId, ranking, limit),
-    person: ({ viewerId, personId }) => {
-      this.#family ??= new FamilyRecords(this.#tree.graph)
-      return personSheet(this.#tree, this.#family, this.#from(viewerId), personId)
-    },
-    search: ({ viewerId, text, limit }) =>
-      searchNames(this.#names, this.#from(viewerId).distances, text, limit).map((row) =>
-        personBrief(this.#tree, row)
-      ),
-    completeness: ({ viewerId }) => completeness(this.#tree.graph, viewerId),
-    pedigreeCollapse: ({ viewerId }) => pedigreeCollapse(this.#tree.graph, viewerId),
-    ancestorFan: ({ viewerId, generations }) =>
-      ancestorFan(this.#tree.graph, viewerId, generations),
+  /** A `switch`, never a lookup by name: `kind` comes from a message. */
+  #answer(query: TreeQuery): TreeAnswer<TreeQueryKind> {
+    const { graph } = this.#tree
+    const { viewerId } = query
+    switch (query.kind) {
+      case 'summary':
+        return treeSummary(this.#tree, this.#facts, viewerId)
+      case 'longestLines':
+        return this.#longestLines(viewerId, query.ranking, query.limit)
+      case 'person':
+        this.#family ??= new FamilyRecords(graph)
+        return personSheet(this.#tree, this.#family, this.#from(viewerId), query.personId)
+      case 'search':
+        return this.#search(viewerId, query.text, query.limit)
+      case 'completeness':
+        return completeness(graph, viewerId)
+      case 'pedigreeCollapse':
+        return pedigreeCollapse(graph, viewerId)
+      case 'ancestorFan':
+        return ancestorFan(graph, viewerId, query.generations)
+      default:
+        // Does not compile when a kind has no case above.
+        query satisfies never
+        throw new TreeEngineError('E_UNKNOWN_QUERY')
+    }
+  }
+
+  #search(viewerId: string, text: string, limit: number): PersonBrief[] {
+    const { distances } = this.#from(viewerId)
+    return searchNames(this.#names, distances, text, limit).map((row) =>
+      personBrief(this.#tree, row)
+    )
   }
 
   #longestLines(

@@ -29,6 +29,23 @@ export interface TreeQuestions {
 
 export type TreeQueryKind = keyof TreeQuestions
 
+/** Written as a record so that a missing or an extra kind does not compile. */
+const KINDS = {
+  summary: true,
+  longestLines: true,
+  person: true,
+  search: true,
+  completeness: true,
+  pedigreeCollapse: true,
+  ancestorFan: true,
+} satisfies Record<TreeQueryKind, true>
+
+const KNOWN_KINDS: ReadonlySet<unknown> = new Set(Object.keys(KINDS))
+
+export function isTreeQueryKind(value: unknown): value is TreeQueryKind {
+  return KNOWN_KINDS.has(value)
+}
+
 export type TreeQueryInput<K extends TreeQueryKind> = TreeQuestions[K]['asks']
 
 export type TreeAnswer<K extends TreeQueryKind> = TreeQuestions[K]['answer']

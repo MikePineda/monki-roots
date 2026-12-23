@@ -1,0 +1,84 @@
+import { fictionalSnapshot } from '../../../testing/fictional-family'
+import { MainThreadTreeEngine } from './main_thread_tree_engine'
+import type { TreeQuery } from './tree_queries'
+import { TreeQueryEngine } from './tree_query_engine'
+import { TreeRequestHandler } from './tree_request_handler'
+import { TREE_WORKER_PROTOCOL } from './tree_worker_protocol'
+
+const UNKNOWN_KINDS = ['constructor', '__proto__', 'toString', 'answer', 'Summary', '', 7, null]
+
+const loaded = () => {
+  const handler = new TreeRequestHandler()
+  const load = {
+    protocol: TREE_WORKER_PROTOCOL,
+    id: 1,
+    type: 'load',
+    snapshot: fictionalSnapshot(),
+  }
+  expect(handler.handle(load)).toMatchObject({ id: 1, ok: true })
+  return handler
+}
+
+describe('dispatch of tree questions', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it.each(UNKNOWN_KINDS)(
+    'test_an_unknown_query_kind_is_a_typed_error_not_a_call: %s',
+    async (kind) => {
+      const query = { kind, viewerId: 'root' } as unknown as TreeQuery
+      const engine = new TreeQueryEngine(fictionalSnapshot())
+      expect(() => engine.answer(query)).toThrow(
+        expect.objectContaining({ code: 'E_UNKNOWN_QUERY' })
+      )
+
+      const local = await MainThreadTreeEngine.load(fictionalSnapshot())
+      await expect(local.ask(query)).rejects.toMatchObject({ code: 'E_UNKNOWN_QUERY' })
+
+      const handler = loaded()
+      const answered = vi.spyOn(TreeQueryEngine.prototype, 'answer')
+      expect(
+        handler.handle({ protocol: TREE_WORKER_PROTOCOL, id: 2, type: 'query', query })
+      ).toEqual({ protocol: TREE_WORKER_PROTOCOL, id: 2, ok: false, code: 'E_UNKNOWN_QUERY' })
+      expect(answered).not.toHaveBeenCalled()
+    }
+  )
+
+  const query = { kind: 'summary', viewerId: 'root' }
+  const envelope = { protocol: TREE_WORKER_PROTOCOL, id: 3 }
+  class Request {
+    readonly protocol = TREE_WORKER_PROTOCOL
+    readonly id = 3
+    readonly type = 'query'
+    readonly query = query
+  }
+
+  it.each<[string, unknown, number, string]>([
+    ['nothing', undefined, 0, 'E_INVALID_REQUEST'],
+    ['a text', 'load', 0, 'E_INVALID_REQUEST'],
+    ['a list', [envelope], 0, 'E_INVALID_REQUEST'],
+    ['a class instance', new Request(), 0, 'E_INVALID_REQUEST'],
+    ['no id', { protocol: TREE_WORKER_PROTOCOL, type: 'query', query }, 0, 'E_INVALID_REQUEST'],
+    ['an unknown type', { ...envelope, type: 'constructor' }, 3, 'E_INVALID_REQUEST'],
+    ['no query', { ...envelope, type: 'query' }, 3, 'E_INVALID_REQUEST'],
+    [
+      'no viewer',
+      { ...envelope, type: 'query', query: { kind: 'summary' } },
+      3,
+      'E_INVALID_REQUEST',
+    ],
+    ['no snapshot', { ...envelope, type: 'load' }, 3, 'E_INVALID_REQUEST'],
+    [
+      'another protocol',
+      { ...envelope, protocol: 99, type: 'query', query },
+      3,
+      'E_UNSUPPORTED_PROTOCOL_VERSION',
+    ],
+  ])('test_a_malformed_message_is_refused_at_the_boundary: %s', (_, message, id, code) => {
+    expect(loaded().handle(message)).toEqual({
+      protocol: TREE_WORKER_PROTOCOL,
+      id,
+      ok: false,
+      code,
+    })
+  })
+})
