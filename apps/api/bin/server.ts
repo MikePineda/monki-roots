@@ -11,6 +11,7 @@
 
 await import('reflect-metadata')
 const { Ignitor, prettyPrintError } = await import('@adonisjs/core/ignitor')
+const { createNodeHttpServer } = await import('#services/node_http_server')
 
 /**
  * URL to the application root. AdonisJS need it to resolve
@@ -38,7 +39,7 @@ new Ignitor(APP_ROOT, { importer: IMPORTER })
     app.listenIf(app.managedByPm2, 'SIGINT', () => app.terminate())
   })
   .httpServer()
-  .start()
+  .start(createNodeHttpServer)
   .catch((error) => {
     process.exitCode = 1
     prettyPrintError(error)
