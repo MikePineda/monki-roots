@@ -170,3 +170,18 @@ test('test_every_exported_date_reads_back_as_the_year_of_the_event', () => {
     assert.equal(resolveYear(null, birth.original), birth.year)
   }
 })
+
+test('test_a_standardised_place_is_written_next_to_the_typed_one', () => {
+  const standardName = 'Port Glimmer, Quarzel, Brazil'
+  const { persons, places } = syntheticImportDocument(
+    smallTree(
+      { me: { born: { year: 1712, formal: '+1712', original: null, placeId: 'p1' } } },
+      { places: [{ ...place, standardName }] }
+    )
+  )
+
+  assert.deepEqual(persons[0].facts?.[0].place, {
+    ...{ original: 'Port Glimmer', normalized: [{ value: standardName }], description: '#p1' },
+  })
+  assert.deepEqual(places, [{ id: 'p1', latitude: 19.4, longitude: -99.1, names: [] }])
+})

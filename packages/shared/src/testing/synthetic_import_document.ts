@@ -35,7 +35,7 @@ export function syntheticImportDocument(
   options: SyntheticImportOptions = {}
 ): TreeImportDocument {
   const { exportedAt = '2001-01-01T00:00:00.000Z', detailsPass = true, sources = false } = options
-  const placeNames = new Map(tree.places.map(({ id, name }) => [id, name]))
+  const placesById = new Map(tree.places.map((place) => [place.id, place]))
   const preferred = parentSets(tree.parentLinks.filter((link) => link.preferred))
   const alternates = parentSets(tree.parentLinks.filter((link) => !link.preferred))
   const generations = ancestorGenerations(buildTreeGraph(tree), tree.rootPersonId)
@@ -49,7 +49,7 @@ export function syntheticImportDocument(
     rootPersonId: tree.rootPersonId,
     complete: true,
     persons: tree.persons.map((person) => ({
-      ...importPerson(person, placeNames, detailsPass),
+      ...importPerson(person, placesById, detailsPass),
       ...(sources && person.sourceCount !== null && { sources: importSources(person) }),
     })),
     preferredParents: preferred,
@@ -63,7 +63,7 @@ export function syntheticImportDocument(
         type: `${GEDCOMX}Couple`,
         person1: { resourceId: person1Id },
         person2: { resourceId: person2Id },
-        facts: importFacts('Marriage', marriage, placeNames),
+        facts: importFacts('Marriage', marriage, placesById),
       })),
       places: tree.places.map(importPlace),
     }),
@@ -80,7 +80,7 @@ export function syntheticImportDocument(
 
 function importPerson(
   person: Person,
-  placeNames: ReadonlyMap<string, string>,
+  placesById: ReadonlyMap<string, Place>,
   detailsPass: boolean
 ): ImportPerson {
   const { birth, death } = person
@@ -102,8 +102,8 @@ function importPerson(
     ],
     ...(detailsPass && {
       facts: [
-        ...importFacts('Birth', birth, placeNames),
-        ...importFacts('Death', death, placeNames),
+        ...importFacts('Birth', birth, placesById),
+        ...importFacts('Death', death, placesById),
         ...textFacts(`${OTHER_VOCABULARY}TitleOfNobility`, person.titles),
         ...textFacts(`${GEDCOMX}Occupation`, person.occupations),
       ],
@@ -125,7 +125,7 @@ function textFacts(type: string, values: readonly string[] = []): ImportFact[] {
 function importFacts(
   type: string,
   event: LifeEvent | null,
-  placeNames: ReadonlyMap<string, string>
+  placesById: ReadonlyMap<string, Place>
 ): ImportFact[] {
   if (event === null) return []
   const { formal, original, placeId } = event
@@ -134,18 +134,23 @@ function importFacts(
     fact.date = { ...(original !== null && { original }), ...(formal !== null && { formal }) }
   }
   if (placeId !== null) {
-    const name = placeNames.get(placeId)
-    fact.place = { ...(name !== undefined && { original: name }), description: `#${placeId}` }
+    const { name, standardName = null } = placesById.get(placeId) ?? {}
+    fact.place = {
+      ...(name !== undefined && { original: name }),
+      ...(standardName !== null && { normalized: [{ value: standardName }] }),
+      description: `#${placeId}`,
+    }
   }
   return [fact]
 }
 
-function importPlace({ id, name, lat, lng }: Place) {
+/** The import ignores a standardised text next to a listed name, so such a place is listed without one. */
+function importPlace({ id, name, standardName, lat, lng }: Place) {
   return {
     id,
     ...(lat !== null && { latitude: lat }),
     ...(lng !== null && { longitude: lng }),
-    names: [{ value: name }],
+    names: standardName === null ? [{ value: name }] : [],
   }
 }
 

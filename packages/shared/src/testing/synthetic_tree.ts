@@ -7,6 +7,7 @@ import type {
   Place,
   TreeData,
 } from '../domain/genealogy/tree_graph.ts'
+import { withPlaceOutOfItsTime } from './place_out_of_its_time.ts'
 import { REAL_SHAPE, withRealShape } from './real_shape.ts'
 import { SeededRandom } from './seeded_random.ts'
 import { withTwoSurnames } from './two_surnames.ts'
@@ -55,6 +56,11 @@ export interface SyntheticTreeOptions {
    * toponyms and ancestors without any (`withTwoSurnames`). Default false.
    */
   twoSurnames?: boolean
+  /**
+   * One ancestor born around the year 500 in a kingdom that the standardised text and
+   * the coordinates take for a town of Brazil (`withPlaceOutOfItsTime`). Default false.
+   */
+  placeOutOfItsTime?: boolean
 }
 
 const DEFAULTS: Required<SyntheticTreeOptions> = {
@@ -76,6 +82,7 @@ const DEFAULTS: Required<SyntheticTreeOptions> = {
   otherNameRate: 0,
   realShape: false,
   twoSurnames: false,
+  placeOutOfItsTime: false,
 }
 
 const YEARS_PER_GENERATION = 28
@@ -136,8 +143,10 @@ interface Parents {
 
 /** A made-up tree with every difficulty real ones have. Deterministic. */
 export function syntheticTree(options: SyntheticTreeOptions = {}): TreeData {
-  const tree = plainTree(options)
-  return options.twoSurnames === true ? withTwoSurnames(tree, options.seed ?? DEFAULTS.seed) : tree
+  const plain = plainTree(options)
+  const tree =
+    options.twoSurnames === true ? withTwoSurnames(plain, options.seed ?? DEFAULTS.seed) : plain
+  return options.placeOutOfItsTime === true ? withPlaceOutOfItsTime(tree) : tree
 }
 
 function plainTree(options: SyntheticTreeOptions): TreeData {

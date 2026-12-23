@@ -113,3 +113,31 @@ test('test_a_tree_without_countries_has_no_origins', () => {
   assert.deepEqual(originsByCentury(graph, 'me'), [])
   assert.deepEqual(migrations(graph, 'me'), [])
 })
+
+test('test_a_birth_out_of_its_time_is_in_no_country_and_in_no_migration', () => {
+  const graph = buildTreeGraph(
+    smallTree(
+      {
+        me: { father: 'dad', ...born('XB', 1900) },
+        dad: { father: 'old', mother: 'guessed', ...born('BR', 1492) },
+        old: { father: 'older', ...born('IT', 1470) },
+        guessed: born('BR?', 1491),
+        older: born('BR', 500),
+      },
+      { places: smallPlaces('XB', 'BR', 'BR?', 'IT') }
+    )
+  )
+
+  assert.deepEqual(originsByCountry(graph, 'me'), [
+    { countryCode: 'BR', certain: 1, approximate: 0, earliestYear: 1492, latestYear: 1492 },
+    { countryCode: 'IT', certain: 1, approximate: 0, earliestYear: 1470, latestYear: 1470 },
+  ])
+  assert.deepEqual(
+    originsByCentury(graph, 'me').map(({ century }) => century),
+    [15]
+  )
+  assert.deepEqual(migrations(graph, 'me'), [
+    { from: 'BR', to: 'XB', count: 1 },
+    { from: 'IT', to: 'BR', count: 1 },
+  ])
+})
