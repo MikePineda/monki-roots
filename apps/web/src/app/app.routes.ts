@@ -1,4 +1,5 @@
 import type { Routes } from '@angular/router'
+import { THREAD_PATH, THREAD_PATH_IN_ENGLISH } from './domain/thread/thread_path'
 
 /** The ui-kit page, for development only. */
 export const KIT_PATH = '__kit'
@@ -32,6 +33,11 @@ export function appRoutes(devMode: boolean): Routes {
           pathMatch: 'full',
           loadComponent: () => import('./features/cover/cover.page'),
         },
+        {
+          path: THREAD_PATH,
+          loadComponent: () => import('./features/thread/thread.page'),
+        },
+        { path: THREAD_PATH_IN_ENGLISH, redirectTo: THREAD_PATH },
       ],
     },
     { path: '**', redirectTo: '' },

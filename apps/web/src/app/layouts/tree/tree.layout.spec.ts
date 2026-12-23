@@ -221,9 +221,34 @@ describe('TreeLayout', () => {
     await appears('nav')
     const items = [...id('nav')!.querySelectorAll('a, button')]
 
-    expect(items.map((item) => item.textContent?.trim())).toEqual(['Inicio', 'Más'])
+    expect(items.map((item) => item.textContent?.trim())).toEqual(['Inicio', 'El hilo', 'Más'])
     expect(items[0].getAttribute('href')).toBe('/t/glim')
     expect(items[0].getAttribute('aria-current')).toBe('page')
+  })
+
+  it('test_the_bottom_bar_now_shows_the_thread', async () => {
+    server.unlocked = true
+    const { harness, appears, id } = await visit()
+    await appears('nav')
+    const [home, thread] = id('nav')!.querySelectorAll('a')
+    expect(thread.getAttribute('href')).toBe('/t/glim/hilo')
+
+    await harness.navigateByUrl('/t/glim/hilo?grandparent=1')
+    await appears('thread.line')
+
+    expect(thread.getAttribute('aria-current')).toBe('page')
+    expect(home.getAttribute('aria-current')).toBeNull()
+  })
+
+  it('test_a_link_to_a_line_waits_for_the_passphrase_and_then_shows_it', async () => {
+    const { appears, enter, find } = await visit('/t/glim/thread?grandparent=3&ranking=documented')
+    await appears('unlock.name')
+    await enter(PASSPHRASE)
+    await appears('thread.line')
+
+    expect(TestBed.inject(Router).url).toBe('/t/glim/hilo?grandparent=3&ranking=documented')
+    const grandparent = find('[data-testid="thread.grandparent.mothersFather"]')
+    expect(grandparent?.getAttribute('aria-pressed')).toBe('true')
   })
 
   describe('more', () => {
