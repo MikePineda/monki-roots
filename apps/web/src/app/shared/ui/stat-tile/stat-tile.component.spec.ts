@@ -11,6 +11,9 @@ import { RtStatTileComponent } from './stat-tile.component'
       <div rt-stat-tile size="hero" value="1,284" label="antepasados conocidos"></div>
       <div rt-stat-tile value="50 a. C." label="año más antiguo"></div>
     </dl>
+    <dl rt-stat-group [even]="true" id="compared">
+      <div rt-stat-tile value="12" label="Aurelio" detail="la más cercana" [branch]="1"></div>
+    </dl>
   `,
 })
 class Probe {}
@@ -19,8 +22,21 @@ describe('RtStatTileComponent', () => {
   async function tiles() {
     const fixture = TestBed.createComponent(Probe)
     await fixture.whenStable()
-    return [...(fixture.nativeElement as HTMLElement).querySelectorAll('dl > div')]
+    return [...(fixture.nativeElement as HTMLElement).querySelectorAll('dl:first-of-type > div')]
   }
+
+  it('test_a_tile_of_a_grandparent_has_its_marker_and_a_second_line', async () => {
+    const fixture = TestBed.createComponent(Probe)
+    await fixture.whenStable()
+    const group = (fixture.nativeElement as HTMLElement).querySelector('#compared')!
+
+    expect(group.classList.contains('grid')).toBe(true)
+    expect(group.querySelector('dt rt-branch-marker')).not.toBeNull()
+    // In the order they are heard: the label, the number, the second line.
+    expect([...group.querySelectorAll('dt, dd')].map((one) => one.textContent?.trim())).toEqual([
+      ...['Aurelio', '12', 'la más cercana'],
+    ])
+  })
 
   it('test_stat_tile_pairs_its_number_with_its_label', async () => {
     const pairs = (await tiles()).map((tile) => [

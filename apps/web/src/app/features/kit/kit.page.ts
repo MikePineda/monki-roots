@@ -10,6 +10,7 @@ import { RtChartTableDirective } from '../../shared/ui/chart-frame/chart-table.d
 import { RtChartViewDirective } from '../../shared/ui/chart-frame/chart-view.directive'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { ICON_NAMES } from '../../shared/ui/icon/icon-names'
+import { RtFactCardComponent } from '../../shared/ui/fact-card/fact-card.component'
 import { RtFanComponent, type FanSector } from '../../shared/ui/fan/fan.component'
 import { RtFanDockComponent } from '../../shared/ui/fan/fan-dock.component'
 import { RtFanLegendComponent } from '../../shared/ui/fan/fan-legend.component'
@@ -25,6 +26,10 @@ import { RtPersonChipComponent } from '../../shared/ui/person-chip/person-chip.c
 import { type RiverBranch, RtRiverComponent } from '../../shared/ui/river/river.component'
 import { RtRankedLineComponent } from '../../shared/ui/ranked-line/ranked-line.component'
 import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/segmented-control.component'
+import {
+  RtShareBarsComponent,
+  type ShareBar,
+} from '../../shared/ui/share-bars/share-bars.component'
 import { RtSheetComponent } from '../../shared/ui/sheet/sheet.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtStatGroupComponent } from '../../shared/ui/stat-tile/stat-group.component'
@@ -58,6 +63,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtChartViewDirective,
     RtEmptyStateComponent,
     RtEventNoteComponent,
+    RtFactCardComponent,
     RtFanComponent,
     RtFanDockComponent,
     RtFanLegendComponent,
@@ -73,6 +79,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtRankedLineComponent,
     RtRiverComponent,
     RtSegmentedControlComponent,
+    RtShareBarsComponent,
     RtSheetComponent,
     RtStackComponent,
     RtStatGroupComponent,
@@ -279,6 +286,17 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 <div rt-stat-tile value="9" [label]="'kit.stat.countries' | transloco"></div>
                 <div rt-stat-tile value="312" [label]="'kit.stat.surnames' | transloco"></div>
               </dl>
+              <dl rt-stat-group [even]="true">
+                @for (branch of branches; track branch.slot) {
+                  <div
+                    rt-stat-tile
+                    value="12"
+                    [label]="branch.name"
+                    [branch]="branch.slot"
+                    [detail]="'kit.generationsShort' | transloco: { count: 4 }"
+                  ></div>
+                }
+              </dl>
             </rt-stack>
 
             <rt-stack gap="sm">
@@ -398,6 +416,33 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 </button>
                 <p rtText="lead">{{ 'kit.fact' | transloco }}</p>
               </rt-panel>
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.facts' | transloco }}</h4>
+              <rt-fact-card
+                figure="1,284"
+                [level]="5"
+                [heading]="'kit.stat.ancestors' | transloco"
+                [sentence]="'kit.fact' | transloco"
+              >
+                <a rt-list-row routerLink="/__kit" [heading]="'kit.row.thread' | transloco"></a>
+              </rt-fact-card>
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.shares' | transloco }}</h4>
+              <rt-share-bars [bars]="shares" />
+            </rt-stack>
+
+            <rt-stack gap="none">
+              <h4 rtText="caption">{{ 'kit.rowsGoOn' | transloco }}</h4>
+              <ul rt-list>
+                <li><div rt-list-row kind="person" [heading]="person"></div></li>
+              </ul>
+              <ul rt-list [continues]="true">
+                <li><div rt-list-row kind="person" [heading]="longName"></div></li>
+              </ul>
             </rt-stack>
 
             <rt-stack gap="sm">
@@ -739,6 +784,12 @@ export default class KitPage {
     { label: 'Ofelia', value: 31, branch: 2 },
     { label: 'Fermín', value: 22, branch: 3 },
     { label: 'Clotilde', value: 14, branch: 4 },
+  ]
+  protected readonly shares: ShareBar[] = [
+    { id: 1, label: '8/8', share: 1 },
+    { id: 2, label: '11/16', share: 11 / 16 },
+    { id: 3, label: '1/4,096', share: 1 / 4096 },
+    { id: 4, label: '0/32', share: 0 },
   ]
   protected readonly centuries: Bar[] = [
     { label: '≤ XV', value: 41, century: 1 },

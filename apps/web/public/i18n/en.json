@@ -89,7 +89,8 @@
     "closeDetail": "It is erased from this device. To come back you need the passphrase.",
     "closing": "Closing the tree…",
     "closeOffline": "You are offline, so the tree is still open. Connect and try again.",
-    "closeFailed": "We could not close the tree. It is still open; try again."
+    "closeFailed": "We could not close the tree. It is still open; try again.",
+    "views": "More views"
   },
   "cover": {
     "title": "Your tree in numbers",
@@ -424,6 +425,235 @@
     "emptyText": "This is as far as we know. If you have a clue, tell whoever looks after the tree.",
     "unknownText": "The link may be incomplete, or somebody removed them."
   },
+  "number": {
+    "moreThan": {
+      "e6": {
+        "one": "more than a million",
+        "other": "more than {{count}} million"
+      },
+      "e9": {
+        "one": "more than a billion",
+        "other": "more than {{count}} billion"
+      },
+      "e12": {
+        "one": "more than a trillion",
+        "other": "more than {{count}} trillion"
+      },
+      "e15": {
+        "one": "more than a quadrillion",
+        "other": "more than {{count}} quadrillion"
+      },
+      "e18": {
+        "one": "more than a quintillion",
+        "other": "more than {{count}} quintillion"
+      },
+      "e21": {
+        "one": "more than a sextillion",
+        "other": "more than {{count}} sextillion"
+      },
+      "e24": {
+        "one": "more than a septillion",
+        "other": "more than {{count}} septillion"
+      },
+      "e27": {
+        "one": "more than an octillion"
+      }
+    }
+  },
+  "facts": {
+    "title": "Curious facts",
+    "detail": "The most striking things about your family",
+    "intro": "All of it comes from what is written in the tree, seen from you.",
+    "loading": "Looking for facts about your family…",
+    "emptyTitle": "The tree has no facts to tell yet",
+    "emptyText": "The facts come from your ancestors: their names, dates and places. They will appear here once somebody adds them.",
+    "all": "See all the facts",
+    "about": "about {{year}}",
+    "see": {
+      "person": "See the page of {{name}}",
+      "thread": "Follow the thread on that side",
+      "longestThread": "Follow the longest thread",
+      "fan": "See your ancestors in the fan",
+      "countries": "See the countries in the fan",
+      "centuries": "See the centuries in the fan",
+      "name": "Search for people called {{text}}",
+      "surname": "Search for the surname {{text}}",
+      "lineEnds": "See where each line ends"
+    },
+    "oldestAncestor": {
+      "title": "The oldest year",
+      "text": "By the dates in the tree, the oldest year among your ancestors is {{year}}, and it belongs to {{name}}."
+    },
+    "longestLived": {
+      "title": "The longest life",
+      "one": "By the dates in the tree, none of your ancestors lived longer than {{name}}: about {{count}} year.",
+      "other": "By the dates in the tree, none of your ancestors lived longer than {{name}}: about {{count}} years."
+    },
+    "repeatedName": {
+      "title": "The name that comes up most"
+    },
+    "severalPaths": {
+      "title": "Repeated ancestors",
+      "one": "You reach {{count}} ancestor by more than one path: {{name}}, by {{paths}} different paths.",
+      "other": "You reach {{count}} ancestors by more than one path. You reach {{name}} by {{paths}} different paths."
+    },
+    "deepestLine": {
+      "title": "The side that goes farthest"
+    },
+    "youngestParent": {
+      "title": "A child at the youngest age",
+      "text": "By the dates in the tree, none of your ancestors had a child at a younger age than {{name}}: about {{age}} years old when {{child}} was born, in {{year}}."
+    },
+    "oldestParent": {
+      "title": "A child at the oldest age",
+      "text": "By the dates in the tree, none of your ancestors had a child at an older age than {{name}}: about {{age}} years old when {{child}} was born, in {{year}}."
+    },
+    "largestFamily": {
+      "title": "The largest family",
+      "both": "The tree has {{children}} children written down for {{father}} and {{mother}}, not counting the living. No other family of your ancestors has more.",
+      "one": "The tree has {{children}} children written down for {{name}}, not counting the living. No other family of your ancestors has more."
+    },
+    "handedDown": {
+      "title": "A name handed down",
+      "text": "{{generations}} generations in a row carried the name {{name}}: from {{first}} to {{last}}."
+    },
+    "sameDay": {
+      "title": "The same day as you",
+      "one": "{{name}} was born on {{day}}, like you, in {{year}}.",
+      "other": "{{count}} of your ancestors were born on {{day}}, like you. The earliest was {{name}}, in {{year}}."
+    },
+    "changedCountry": {
+      "title": "From one country to another",
+      "one": "We know of {{count}} ancestor who was born in one country and died in another, by today’s borders: from {{from}} to {{to}}.",
+      "other": "We know of {{count}} ancestors who were born in one country and died in another, by today’s borders. No change comes up more often than from {{from}} to {{to}}: {{times}}."
+    },
+    "busiestCentury": {
+      "title": "The century with most ancestors",
+      "text": "{{count}} of your {{dated}} ancestors with a year of birth were born in the {{century}} century. No other century has more."
+    },
+    "parentAge": {
+      "title": "How old they were when they had children",
+      "single": "In the {{century}} century, your ancestors were on average about {{age}} years old when their children were born.",
+      "several": "In the {{first}} century, your ancestors were on average about {{firstAge}} years old when their children were born. In the {{last}}, about {{lastAge}}.",
+      "table": "Average age when their children were born, by century",
+      "century": "Century",
+      "age": "Average age",
+      "births": "Cases counted"
+    },
+    "knownGenerations": {
+      "title": "How far we know them all",
+      "figure": "Generation {{generation}}",
+      "both": "We know all your ancestors up to generation {{complete}}, counting your parents as 1. In generation {{sparse}} we only know {{known}} of the {{expected}} there is room for.",
+      "complete": "We know all your ancestors up to generation {{complete}}, counting your parents as 1.",
+      "sparse": "In generation {{sparse}}, counting your parents as 1, we only know {{known}} of the {{expected}} there is room for."
+    },
+    "titled": {
+      "title": "Titles of nobility",
+      "one": "{{count}} of your ancestors has a title of nobility written down.",
+      "other": "{{count}} of your ancestors have a title of nobility written down.",
+      "shared": "{{count}} of your ancestors have a title of nobility written down. None comes up more often than “{{title}}”: {{times}} have it."
+    },
+    "occupation": {
+      "title": "The most common occupation",
+      "text": "{{count}} of your ancestors have the same occupation written down: “{{occupation}}”. No other comes up more often."
+    },
+    "countries": {
+      "title": "The countries of your family",
+      "one": "All the ancestors whose birthplace we are sure of come from {{count}} country of today: {{country}}.",
+      "other": "We know that your ancestors were born in {{count}} countries of today. None comes up more often than {{country}}.",
+      "table": "The countries with most ancestors",
+      "country": "Country",
+      "ancestors": "Ancestors"
+    },
+    "farthest": {
+      "title": "The farthest birthplace",
+      "figure": "{{distance}} km",
+      "text": "Between your birthplace and that of {{name}} there are about {{distance}} kilometres in a straight line. We know of nobody born farther away."
+    },
+    "surname": {
+      "title": "The most common surname",
+      "text": "{{count}} of your ancestors carry the surname {{surname}}. No other comes up more often."
+    }
+  },
+  "lineEnds": {
+    "title": "Where it ends",
+    "detail": "How far each line goes",
+    "loading": "Following each line to its end…",
+    "summary": {
+      "one": "Your tree ends at {{count}} person: nobody has written down yet who their parents were.",
+      "other": "Your tree ends at {{count}} people: nobody has written down yet who their parents were."
+    },
+    "start": {
+      "one": "If you want to look into it, start with the side of {{name}}: its nearest end is in generation {{generation}} and there is {{count}} person to look for. The nearer the end and the fewer the people, the easier it is to get further.",
+      "other": "If you want to look into it, start with the side of {{name}}: its nearest end is in generation {{generation}} and there are {{count}} people to look for. The nearer the end and the fewer the people, the easier it is to get further."
+    },
+    "tile": {
+      "ends": {
+        "one": "line that ends, in generation {{generation}}",
+        "other": "lines that end; the nearest, in generation {{generation}}"
+      },
+      "none": "no line ends here",
+      "unknown": "no data",
+      "unknownDetail": "we do not know yet who they were"
+    },
+    "note": "A line ends where nobody has written down the parents yet, not where the family ends.",
+    "generations": {
+      "title": "What we know, by generation",
+      "complete": "We know them all up to generation {{generation}}",
+      "incomplete": "We know {{known}} of your {{expected}} parents",
+      "knownOf": "{{known}} of {{expected}} {{name}}",
+      "measure": "Known ancestors of those there is room for in each generation. Somebody reached by two paths counts twice.",
+      "generation": "Generation",
+      "known": "Known",
+      "expected": "Room for",
+      "name": {
+        "1": "parents",
+        "2": "grandparents",
+        "3": "great-grandparents",
+        "4": "2nd great-grandparents",
+        "5": "3rd great-grandparents",
+        "6": "4th great-grandparents",
+        "7": "5th great-grandparents",
+        "8": "6th great-grandparents",
+        "9": "7th great-grandparents",
+        "10": "8th great-grandparents",
+        "11": "9th great-grandparents",
+        "12": "10th great-grandparents"
+      }
+    },
+    "filter": "See only one side of the family",
+    "failed": "We could not bring these people.",
+    "all": "All sides",
+    "ends": {
+      "title": "The people where it ends",
+      "one": "{{count}} person without recorded parents.",
+      "other": "{{count}} people without recorded parents, from the nearest to the farthest."
+    },
+    "halfOpen": {
+      "title": "We know only one of their parents",
+      "one": "{{count}} person. The line goes on only through the side we know.",
+      "other": "{{count}} people, from the nearest to the farthest. The line goes on only through the side we know."
+    },
+    "through": "Through {{name}}: {{text}}",
+    "nobody": "Nobody on this side.",
+    "shown": "You see {{shown}} of {{total}}.",
+    "more": "Show more",
+    "part": "People {{from}} to {{to}}",
+    "missing": {
+      "father": "We do not know their father",
+      "mother": "We do not know their mother"
+    },
+    "noCountry": "no country",
+    "alive": "living",
+    "trust": {
+      "documented": "documented",
+      "unsourced": "no documents",
+      "uncounted": "documents: unknown",
+      "legendary": "legend"
+    },
+    "emptyTitle": "Your tree ends with you",
+    "emptyText": "Nobody has written down yet who your parents are. If you know, tell whoever looks after the tree so they can add them."
+  },
   "kit": {
     "title": "Components",
     "type": "Typography",
@@ -516,6 +746,9 @@
     "thread": "The thread",
     "eventText": "Columbus reaches the Americas",
     "personPage": "The page of a person",
-    "fan": "Fan"
+    "fan": "Fan",
+    "facts": "Curious fact",
+    "shares": "Parts of a whole",
+    "rowsGoOn": "A list that goes on"
   }
 }
