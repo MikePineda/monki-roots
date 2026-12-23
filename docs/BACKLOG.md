@@ -85,5 +85,5 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 Share cards: a dead relative who is no ancestor (a great-uncle, a wife) has no card, because `CardAncestor` speaks of a line of descent. Give them one with their kinship and no line.
 - 2026-12-24 Share cards: the text of a message is one sentence for every card; let the sender edit it in the sheet.
 - 2026-12-24 The index of 20,000 portraits is 1.4 MB of JSON, sent as it is: compress it, or write it in columns like the snapshot.
-- 2026-12-24 No command removes a tree. The one that does must delete `portraits/<tree id>` too; the rows go by themselves.
+- 2026-12-24 No command removes a tree. The one that does must delete `portraits/<database file>/<tree id>` too; the rows go by themselves.
 - 2026-12-24 A command that makes a portrait pack from a folder of images, and says which file breaks a rule. It runs on the owner's machine, so it may name files.

@@ -89,8 +89,11 @@ accepts them all in the transaction that changes the rows. What no row names any
 is deleted after the commit. A file that is there already counts only when its content
 has the hash of its name.
 
-- The images are in `portraits/<tree id>/<sha256>.webp` next to the database
-  (`config/portraits.ts`): one file for each content, however many people share it.
+- The images are in `portraits/<database file>/<tree id>/<sha256>.webp` next to the
+  database (`config/portraits.ts`): one file for each content, however many people share
+  it. Trees are numbered from 1 in every database, hence its name in the path.
+- `PortraitFiles` follows no link, neither as the folder of a tree nor as an image, and
+  deletes only regular files with the names it gives.
 - **They belong to the tree, not to an import.** A new import and a rollback keep them;
   who is shown depends on the snapshot being served.
 - `mayShowPortrait` is the only rule about who may be shown, and `ShownPortraits` asks
