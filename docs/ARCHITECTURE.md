@@ -306,6 +306,13 @@ returns values, never text, or `null` when the tree cannot tell. None names a
 living person. There are two registries: `tree_facts.ts` is what the fact of the
 day picks from, and `feed_facts.ts` adds the facts for a feed.
 
+What several generators ask about a viewer is read once and remembered with the
+graph (`last_viewer_memo.ts`): `viewer_ancestry.ts` has the ancestors with their
+years and places, `given_name_groups.ts`, `exact_births.ts` and
+`parent_age_pairs.ts` the rest. A new generator starts from these instead of
+walking the tree. `feed_facts_reference.test.ts` keeps the first, slow version of
+every generator and compares the answers.
+
 `life_spans.ts` (timeline), `origins.ts` (map) and `line_ends.ts` (where lines
 end) answer one view each, for the viewer it is given.
 

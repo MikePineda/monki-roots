@@ -1,6 +1,6 @@
 import type { TreeGraph } from '../tree_graph.ts'
-import { deceasedAncestors } from './deceased_ancestors.ts'
 import { FoldedTally } from './folded_tally.ts'
+import { viewerAncestry } from './viewer_ancestry.ts'
 
 export interface TitledAncestorsFact {
   kind: 'titled_ancestors'
@@ -14,7 +14,8 @@ export interface TitledAncestorsFact {
 export function titledAncestors(graph: TreeGraph, viewerId: string): TitledAncestorsFact | null {
   const tally = new FoldedTally()
   let count = 0
-  for (const row of deceasedAncestors(graph, viewerId)) {
+  const { deceased } = viewerAncestry(graph, viewerId)
+  for (const row of deceased) {
     const titles = graph.persons[row].titles ?? []
     if (titles.length === 0) continue
     count++

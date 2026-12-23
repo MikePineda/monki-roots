@@ -3,6 +3,7 @@ import type { TreeGraph } from '../tree_graph.ts'
 import { mostRepeatedAncestor } from '../pedigree_collapse.ts'
 import { factPerson } from './fact_person.ts'
 import type { FactPerson } from './fact_person.ts'
+import { viewerAncestry } from './viewer_ancestry.ts'
 
 export interface AncestorsReachedBySeveralPathsFact {
   kind: 'ancestors_reached_by_several_paths'
@@ -19,7 +20,7 @@ export function ancestorsReachedBySeveralPaths(
   graph: TreeGraph,
   viewerId: string
 ): AncestorsReachedBySeveralPathsFact | null {
-  const most = mostRepeatedAncestor(graph, viewerId)
+  const most = mostRepeatedAncestor(graph, viewerId, viewerAncestry(graph, viewerId).everybody)
   if (most === null) return null
   const { personId, pathCount, repeatedAncestors } = most
   const person = factPerson(graph.persons[personIndex(graph, personId)])

@@ -1,12 +1,10 @@
 import { greatCircleDistance } from '../../places/great_circle_distance.ts'
 import type { Coordinates } from '../../places/place_country.ts'
-import { compareText } from '../ranked_counts.ts'
-import { personIndex } from '../tree_graph.ts'
-import type { Person, TreeGraph } from '../tree_graph.ts'
-import { deceasedAncestors } from './deceased_ancestors.ts'
+import { NO_PERSON, personIndex } from '../tree_graph.ts'
+import type { Place, TreeGraph } from '../tree_graph.ts'
 import { factPerson } from './fact_person.ts'
 import type { FactPerson } from './fact_person.ts'
-import { firstInOrder } from './first_in_order.ts'
+import { viewerAncestry } from './viewer_ancestry.ts'
 
 export interface FarthestBirthplaceFact {
   kind: 'farthest_birthplace'
@@ -24,26 +22,35 @@ export function farthestBirthplace(
   graph: TreeGraph,
   viewerId: string
 ): FarthestBirthplaceFact | null {
-  const { persons } = graph
-  const own = birthCoordinates(graph, persons[personIndex(graph, viewerId)])
+  const { persons, placesById } = graph
+  const ownPlaceId = persons[personIndex(graph, viewerId)].birth?.placeId
+  const own = coordinatesOf(ownPlaceId ? (placesById.get(ownPlaceId) ?? null) : null)
   if (own === null) return null
-  const born: { person: FactPerson; kilometres: number }[] = []
-  for (const row of deceasedAncestors(graph, viewerId)) {
-    const person = factPerson(persons[row])
-    const there = birthCoordinates(graph, persons[row])
-    if (person === null || there === null) continue
-    born.push({ person, kilometres: greatCircleDistance(own, there) })
+  const distances = new Map<Place, number | null>()
+  let farthest = NO_PERSON
+  let kilometres = 0
+  const { nameable, birthPlaces } = viewerAncestry(graph, viewerId)
+  for (const row of nameable) {
+    const place = birthPlaces[row]
+    if (place === null) continue
+    let distance = distances.get(place)
+    if (distance === undefined) {
+      const there = coordinatesOf(place)
+      distance = there === null ? null : greatCircleDistance(own, there)
+      distances.set(place, distance)
+    }
+    // Somebody born where the viewer was is never the answer.
+    if (distance === null || distance === 0 || distance < kilometres) continue
+    if (distance > kilometres || persons[row].id < persons[farthest].id) {
+      farthest = row
+      kilometres = distance
+    }
   }
-  const farthest = firstInOrder(
-    born,
-    (a, b) => b.kilometres - a.kilometres || compareText(a.person.id, b.person.id)
-  )
-  if (farthest === null || farthest.kilometres === 0) return null
-  return { kind: 'farthest_birthplace', ...farthest }
+  if (farthest === NO_PERSON) return null
+  return { kind: 'farthest_birthplace', person: factPerson(persons[farthest])!, kilometres }
 }
 
-function birthCoordinates(graph: TreeGraph, { birth }: Person): Coordinates | null {
-  const place = birth?.placeId ? graph.placesById.get(birth.placeId) : undefined
-  if (place === undefined || place.lat === null || place.lng === null) return null
+function coordinatesOf(place: Place | null): Coordinates | null {
+  if (place === null || place.lat === null || place.lng === null) return null
   return { lat: place.lat, lng: place.lng }
 }

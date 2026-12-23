@@ -13,25 +13,20 @@ export function ancestorsInOrder(
   allowed?: Uint8Array
 ): Int32Array {
   const { fatherOf, motherOf, topologicalOrder } = graph
-  const isOpen = (person: number) => person !== NO_PERSON && (!allowed || allowed[person] === 1)
-  if (!isOpen(start)) return new Int32Array(0)
+  if (start === NO_PERSON || allowed?.[start] === 0) return new Int32Array(0)
 
   const reached = new Uint8Array(fatherOf.length)
   reached[start] = 1
-  const stack = [start]
+  const ordered = new Int32Array(fatherOf.length)
   let count = 0
-  while (stack.length > 0) {
-    const person = stack.pop()!
-    count++
-    for (const parent of [fatherOf[person], motherOf[person]]) {
-      if (!isOpen(parent) || reached[parent] === 1) continue
-      reached[parent] = 1
-      stack.push(parent)
-    }
+  // Whoever leads to a person comes before them, so one pass finds everybody.
+  for (const person of topologicalOrder) {
+    if (reached[person] === 0) continue
+    ordered[count++] = person
+    const father = fatherOf[person]
+    const mother = motherOf[person]
+    if (father !== NO_PERSON && allowed?.[father] !== 0) reached[father] = 1
+    if (mother !== NO_PERSON && allowed?.[mother] !== 0) reached[mother] = 1
   }
-
-  const ordered = new Int32Array(count)
-  let length = 0
-  for (const person of topologicalOrder) if (reached[person] === 1) ordered[length++] = person
-  return ordered
+  return ordered.slice(0, count)
 }

@@ -1,7 +1,7 @@
-import { certainCountry } from '../event_country.ts'
+import { certainCountryOfPlace } from '../event_country.ts'
 import { countOne, rankedCounts } from '../ranked_counts.ts'
 import type { TreeGraph } from '../tree_graph.ts'
-import { deceasedAncestors } from './deceased_ancestors.ts'
+import { viewerAncestry } from './viewer_ancestry.ts'
 
 const TOP = 3
 
@@ -18,8 +18,9 @@ export function countriesOfOrigin(
   viewerId: string
 ): CountriesOfOriginFact | null {
   const counts = new Map<string, number>()
-  for (const row of deceasedAncestors(graph, viewerId)) {
-    const country = certainCountry(graph, graph.persons[row].birth)
+  const { deceased, birthPlaces } = viewerAncestry(graph, viewerId)
+  for (const row of deceased) {
+    const country = certainCountryOfPlace(birthPlaces[row])
     if (country !== null) countOne(counts, country)
   }
   if (counts.size === 0) return null
