@@ -23,10 +23,17 @@ export interface CachedSnapshot {
   portraits?: SavedPortraits
 }
 
+export type SnapshotChange = (saved: CachedSnapshot | null) => CachedSnapshot | null
+
 /** Trees kept on this device. No method ever rejects: without storage there is just no cache. */
 export interface SnapshotCache {
   read(slug: string): Promise<CachedSnapshot | null>
   save(entry: CachedSnapshot): Promise<void>
+  /**
+   * Reads the record and writes what `change` makes of it as one step, so nothing that
+   * another tab writes comes in between. `change` gives `null` to leave it as it is.
+   */
+  update(slug: string, change: SnapshotChange): Promise<void>
   delete(slug: string): Promise<void>
 }
 

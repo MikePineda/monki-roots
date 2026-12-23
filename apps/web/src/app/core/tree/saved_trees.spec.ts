@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing'
+import { IDBFactory } from 'fake-indexeddb'
 import { fictionalSnapshot } from '../../../testing/fictional-family'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
+import { IndexedDbSnapshotCache } from './indexed_db_snapshot_cache'
 import { SavedTrees } from './saved_trees'
 import { SNAPSHOT_CACHE, type CachedSnapshot } from './snapshot_cache'
 
@@ -40,11 +42,48 @@ describe('SavedTrees', () => {
 
   it('test_an_index_that_a_lock_overtakes_is_not_written_even_for_a_moment', async () => {
     await saved.save(copy('"1"'))
-    const write = vi.spyOn(cache, 'save')
+    const write = vi.spyOn(cache.entries, 'set')
     const late = saved.savePortraits('glim', '"1"', INDEX)
     await Promise.all([saved.locked('glim'), late])
 
     expect(write).not.toHaveBeenCalled()
     expect(cache.entries.size).toBe(0)
   })
+
+  it.each(['the cutoff first', 'the index first'])(
+    'test_two_tabs_that_save_at_once_lose_nothing_of_each_other: %s',
+    async (order) => {
+      vi.stubGlobal('indexedDB', new IDBFactory())
+      try {
+        const tab = () => {
+          TestBed.resetTestingModule()
+          const providers = [{ provide: SNAPSHOT_CACHE, useValue: new IndexedDbSnapshotCache() }]
+          TestBed.configureTestingModule({ providers })
+          return TestBed.inject(SavedTrees)
+        }
+        const [one, other] = [tab(), tab()]
+        await one.save(copy('"1"'))
+        await one.savePortraits('glim', '"1"', INDEX)
+        // Both have their database open.
+        await other.read('glim')
+
+        // The server has withdrawn the only portrait.
+        const withdrawn = { etag: '"b"', entries: [] }
+        const saves = [
+          () => one.saveLegendCutoff('glim', 1500),
+          () => other.savePortraits('glim', '"1"', withdrawn),
+        ]
+        if (order === 'the index first') saves.reverse()
+        await Promise.all(saves.map((save) => save()))
+
+        expect(await one.read('glim')).toEqual({
+          ...copy('"1"'),
+          legendCutoffYear: 1500,
+          portraits: withdrawn,
+        })
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    }
+  )
 })

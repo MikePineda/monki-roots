@@ -529,12 +529,11 @@ describe('TreeStore', () => {
 
   it('test_saving_the_cutoff_never_brings_an_older_snapshot_back', async () => {
     const store = await visitAndOpen()
-    const read = cache.read.bind(cache)
+    const update = cache.update.bind(cache)
     let answer!: () => void
-    vi.spyOn(cache, 'read').mockImplementationOnce(async (slug) => {
-      const saved = await read(slug)
+    vi.spyOn(cache, 'update').mockImplementationOnce(async (slug, change) => {
       await new Promise<void>((resolve) => (answer = resolve))
-      return saved
+      await update(slug, change)
     })
     const cutoff = store.useLegendCutoff('family', 1900)
     await vi.waitFor(() => expect(answer).toBeDefined())

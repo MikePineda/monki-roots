@@ -1,4 +1,4 @@
-import type { CachedSnapshot, SnapshotCache } from '../app/core/tree/snapshot_cache'
+import type { CachedSnapshot, SnapshotCache, SnapshotChange } from '../app/core/tree/snapshot_cache'
 
 /** A device's saved trees in memory; share one between two stores to play a second visit. */
 export class MemorySnapshotCache implements SnapshotCache {
@@ -10,6 +10,11 @@ export class MemorySnapshotCache implements SnapshotCache {
 
   async save(entry: CachedSnapshot): Promise<void> {
     this.entries.set(entry.slug, entry)
+  }
+
+  async update(slug: string, change: SnapshotChange): Promise<void> {
+    const next = change(this.entries.get(slug) ?? null)
+    if (next !== null) this.entries.set(slug, next)
   }
 
   async delete(slug: string): Promise<void> {

@@ -1,5 +1,10 @@
 import { Injectable, inject } from '@angular/core'
-import { SNAPSHOT_CACHE, type CachedSnapshot, type SavedPortraits } from './snapshot_cache'
+import {
+  SNAPSHOT_CACHE,
+  type CachedSnapshot,
+  type SavedPortraits,
+  type SnapshotChange,
+} from './snapshot_cache'
 
 /**
  * The copies of the trees on this device, written one at a time per tree, so
@@ -19,13 +24,18 @@ export class SavedTrees {
   }
 
   save(entry: CachedSnapshot): Promise<void> {
-    return this.writeUnlessLocked(entry.slug, () => Promise.resolve(entry))
+    const { slug, savedAt } = entry
+    const locks = this.locks.get(slug)
+    return this.enqueue(slug, async () => {
+      if (locks !== this.locks.get(slug)) return
+      this.written.set(slug, savedAt)
+      await this.cache.save(entry)
+    })
   }
 
   /** Changes the cutoff of the copy there is by then; without a copy it does nothing. */
   saveLegendCutoff(slug: string, legendCutoffYear: number): Promise<void> {
-    return this.writeUnlessLocked(slug, async () => {
-      const saved = await this.cache.read(slug)
+    return this.change(slug, (saved) => {
       if (saved === null || saved.legendCutoffYear === legendCutoffYear) return null
       return { ...saved, legendCutoffYear }
     })
@@ -36,8 +46,7 @@ export class SavedTrees {
    * copy of another version stays as it is: the index is not about its people.
    */
   savePortraits(slug: string, version: string, portraits: SavedPortraits | null): Promise<void> {
-    return this.writeUnlessLocked(slug, async () => {
-      const saved = await this.cache.read(slug)
+    return this.change(slug, (saved) => {
       if (saved === null || versionOf(saved) !== version) return null
       const { portraits: before, ...tree } = saved
       if (isSame(before, portraits)) return null
@@ -67,17 +76,16 @@ export class SavedTrees {
     })
   }
 
-  private writeUnlessLocked(
-    slug: string,
-    next: () => Promise<CachedSnapshot | null>
-  ): Promise<void> {
+  /** Part of a record, on top of whatever any tab has written by then. */
+  private change(slug: string, change: SnapshotChange): Promise<void> {
     const locks = this.locks.get(slug)
-    return this.enqueue(slug, async () => {
-      const entry = await next()
-      if (entry === null || locks !== this.locks.get(slug)) return
-      this.written.set(slug, entry.savedAt)
-      await this.cache.save(entry)
-    })
+    return this.enqueue(slug, () =>
+      this.cache.update(slug, (saved) => {
+        const next = locks === this.locks.get(slug) ? change(saved) : null
+        if (next !== null) this.written.set(slug, next.savedAt)
+        return next
+      })
+    )
   }
 
   private countLock(slug: string): void {

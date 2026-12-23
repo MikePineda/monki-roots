@@ -1,4 +1,4 @@
-import type { CachedSnapshot, SnapshotCache } from './snapshot_cache'
+import type { CachedSnapshot, SnapshotCache, SnapshotChange } from './snapshot_cache'
 
 export const SNAPSHOT_DATABASE = 'monkiroots'
 const STORE = 'snapshots'
@@ -23,6 +23,23 @@ export class IndexedDbSnapshotCache implements SnapshotCache {
       await committed(store.transaction)
     } catch {
       // Private mode or no room left: the tree is downloaded again next time.
+    }
+  }
+
+  async update(slug: string, change: SnapshotChange): Promise<void> {
+    try {
+      // One transaction: another tab waits for its end, and it ends by itself if this one
+      // waited for anything else than the record.
+      const store = await this.#store('readwrite')
+      const done = committed(store.transaction)
+      const reading = store.get(slug)
+      reading.onsuccess = () => {
+        const next = change((reading.result as CachedSnapshot | undefined) ?? null)
+        if (next !== null) store.put(next)
+      }
+      await done
+    } catch {
+      // As with `save`.
     }
   }
 
