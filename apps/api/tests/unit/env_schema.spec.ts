@@ -50,18 +50,18 @@ test.group('Environment schema', () => {
   })
 
   test('test_optional_variables_may_be_present_and_empty', ({ assert }) => {
-    const env = validateEnv({ ...REQUIRED, ADMIN_TOKEN: '', APP_VERSION: '', GIT_SHA: '' })
+    const env = validateEnv({ ...REQUIRED, TREE_PASSPHRASE: '', APP_VERSION: '', GIT_SHA: '' })
 
-    assert.isUndefined(env.ADMIN_TOKEN)
+    assert.isUndefined(env.TREE_PASSPHRASE)
     assert.isUndefined(env.APP_VERSION)
     assert.isUndefined(env.GIT_SHA)
   })
 
   test('test_secrets_never_print_their_value', ({ assert }) => {
-    const env = validateEnv({ ...REQUIRED, ADMIN_TOKEN: 'fake-admin-token' })
+    const env = validateEnv({ ...REQUIRED, TREE_PASSPHRASE: 'fake-tree-passphrase' })
 
     assert.notInclude(String(env.APP_KEY), REQUIRED.APP_KEY)
-    assert.notInclude(JSON.stringify({ token: env.ADMIN_TOKEN }), 'fake-admin-token')
+    assert.notInclude(JSON.stringify({ passphrase: env.TREE_PASSPHRASE }), 'fake-tree-passphrase')
   })
 
   test('test_env_example_documents_exactly_the_variables_the_app_reads', async ({ assert }) => {

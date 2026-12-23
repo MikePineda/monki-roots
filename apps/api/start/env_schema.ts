@@ -22,7 +22,7 @@ export const envSchema = {
   DB_PATH: Env.schema.string(),
   MIGRATE_ON_START: Env.schema.boolean(),
   TRUSTED_PROXY: Env.schema.enum.optional(['cloudflare'] as const),
-  ADMIN_TOKEN: Env.schema.secret.optional(),
+  TREE_PASSPHRASE: Env.schema.secret.optional(),
   APP_VERSION: Env.schema.string.optional(),
   GIT_SHA: Env.schema.string.optional(),
 }
