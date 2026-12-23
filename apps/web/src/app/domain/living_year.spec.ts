@@ -74,6 +74,28 @@ describe('the years of the living', () => {
     expect(children.map(({ id }) => id)).toEqual(['gone', 'me', 'first', 'second', 'third'])
   })
 
+  it('test_living_siblings_come_last_in_source_order_also_when_the_server_dates_them', () => {
+    // By their recorded years they would come first, and youngest before eldest.
+    const tree = smallTree({
+      me: { father: 'dad', born: 1955, died: 2001 },
+      late: { father: 'dad', living: true, born: 1949 },
+      gone: { father: 'dad', born: 1970, died: 1990 },
+      early: { father: 'dad', living: true, born: 1940 },
+      first: { father: 'dad', born: 1960, died: 1991 },
+      dad: { born: 1915, died: 1980 },
+    })
+    const engine = new TreeQueryEngine(fictionalSnapshot(redactLiving(tree, 'full')))
+    const sheet = (personId: string) => engine.answer({ kind: 'person', viewerId: 'me', personId })
+
+    const { siblings } = sheet('me')
+    expect(siblings.map(({ id }) => id)).toEqual(['first', 'gone', 'late', 'early'])
+    // The years are there, so only the order was at stake.
+    expect(siblings.at(-1)?.birth?.year).toBe(1940)
+    expect(sheet('dad').children.map(({ id }) => id)).toEqual([
+      ...['me', 'first', 'gone', 'late', 'early'],
+    ])
+  })
+
   it('test_no_page_dates_or_places_a_living_person', { timeout: 30_000 }, () => {
     const seen = new Set<string>()
     for (let seed = 1; seed <= 30; seed++) {
