@@ -285,7 +285,8 @@ SurnamesPage ─┬─ SurnameOrderSection ─────── TreeStore.surna
   text that `EntryText` keeps in `history.state`, which closing the tree voids.
 - Surnames become a blur in the first generation with at least 20 ancestors with
   a surname where 8 in 10 of them carry one that nobody else of that generation
-  has (`surname_blur.ts`). Without one, the page names the closest.
+  has (`surname_blur.ts`). Without one, the page names the closest. The chart and
+  its table stop a little after it, at 12 to 30 generations, until all are asked for.
 
 ### The timeline (`/t/:slug/linea-del-tiempo`)
 
