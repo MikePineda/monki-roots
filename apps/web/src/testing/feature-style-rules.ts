@@ -1,7 +1,13 @@
 import type { AppSource } from './app-sources'
+import { markupOf } from './template-markup'
+import { readTypeScript } from './typescript-source'
 
 /** The ui-kit components that sit on a native `<button>`. */
-const RAW_BUTTON = /<button\b(?![^>]*\srt-(?:button|list-row|person-chip)\b)/
+const BUTTON_COMPONENTS = ['rt-button', 'rt-list-row', 'rt-person-chip']
+const RAW_ELEMENTS = ['input', 'select', 'textarea', 'svg', 'img']
+const STYLE_PROPERTIES = ['styles', 'styleUrl', 'styleUrls']
+/** Attributes a person reads or hears. */
+const COPY_ATTRIBUTES = ['aria-label', 'title', 'alt', 'placeholder', 'heading', 'label']
 
 /** Generic families are allowed: only the token file knows which fonts the app uses. */
 const TYPE_RULES: [string, RegExp][] = [
@@ -24,27 +30,26 @@ export function tokenViolations(text: string): string[] {
 
 /** The templates of a source: a whole .html file, or its inline `template:`. */
 export function templatesOf({ path, text }: AppSource): string[] {
-  return path.endsWith('.html')
-    ? [text]
-    : [...text.matchAll(/template:\s*(?:`([\s\S]*?)`|'([^']*)'|"([^"]*)")/g)].map(
-        (match) => match[1] ?? match[2] ?? match[3]
-      )
+  if (path.endsWith('.html')) return [text]
+  return readTypeScript(text)
+    .properties.filter(({ name }) => name === 'template')
+    .flatMap((property) => property.text ?? [])
 }
 
-/**
- * Replaces until nothing is left to replace: taking a piece out can join what
- * was around it into a new one, as in `<!<!-- -->-- … -->`.
- */
-function replaceUntilStable(text: string, pattern: RegExp, replacement: string): string {
-  let before: string
-  do {
-    before = text
-    text = text.replace(pattern, replacement)
-  } while (text !== before)
-  return text
+/** `class`, `[class]`, `[class.active]`, `[attr.class]` or `[ngClass]`; the same for `style`. */
+function sets(attribute: string, what: 'class' | 'style'): boolean {
+  return (
+    [what, `[attr.${what}]`, `[ng${what}]`].includes(attribute) || attribute.startsWith(`[${what}`)
+  )
 }
 
-const withoutComments = (template: string) => replaceUntilStable(template, /<!--[\s\S]*?-->/g, '')
+/** A `class` or `style` entry of an object, as in `host: { class: 'p-4' }`. */
+function isStyleProperty({ name }: { name: string }): boolean {
+  const property = name.toLowerCase()
+  return (['class', 'style'] as const).some(
+    (what) => sets(property, what) || property.startsWith(`${what}.`)
+  )
+}
 
 /**
  * "Features never style": what a feature or layout does that only the ui-kit
@@ -52,39 +57,42 @@ const withoutComments = (template: string) => replaceUntilStable(template, /<!--
  * semantic elements, so a redesign touches tokens and shared/ui only.
  */
 export function styleViolations(source: AppSource): string[] {
-  const found: string[] = []
+  const found = new Set<string>()
   if (source.path.endsWith('.ts')) {
-    if (/\b(?:styles|styleUrls?)\s*:/.test(source.text)) found.push('component styles')
-    if (/['"]?\[?(?:class|style)(?:\.[\w-]+)?\]?['"]?\s*:\s*['"`]/.test(source.text)) {
-      found.push('host class or style')
-    }
+    const { properties } = readTypeScript(source.text)
+    if (properties.some(({ name }) => STYLE_PROPERTIES.includes(name)))
+      found.add('component styles')
+    if (properties.some(isStyleProperty)) found.add('host class or style')
   }
-  // With and without comments, so that a comment can neither hide nor split a style.
-  for (const template of templatesOf(source).flatMap((text) => [text, withoutComments(text)])) {
-    if (/\s(?:class|\[class[^\]]*\]|\[ngClass\]|\[attr\.class\])\s*=/.test(template)) {
-      found.push('class attribute')
+  for (const { name, attributes } of templatesOf(source).flatMap(
+    (text) => markupOf(text).elements
+  )) {
+    for (const [attribute, value] of attributes) {
+      // An object in a binding: `[inputs]="{ class: 'p-4' }"`.
+      if (readTypeScript(`(${value})`).properties.some(isStyleProperty)) {
+        found.add('host class or style')
+      }
+      if (sets(attribute, 'class')) found.add('class attribute')
+      if (sets(attribute, 'style')) found.add('inline style')
     }
-    if (/\s(?:style|\[style[^\]]*\]|\[ngStyle\]|\[attr\.style\])\s*=/.test(template)) {
-      found.push('inline style')
+    if (name === 'style') found.add('style element')
+    if (name === 'button' && !BUTTON_COMPONENTS.some((component) => attributes.has(component))) {
+      found.add('raw button')
     }
-    if (/<style\b/.test(template)) found.push('style element')
-    if (RAW_BUTTON.test(template)) found.push('raw button')
-    if (/<(?:input|select|textarea|svg|img)\b/.test(template)) found.push('raw control or image')
+    if (RAW_ELEMENTS.includes(name)) found.add('raw control or image')
   }
-  return [...new Set(found)]
+  return [...found]
 }
 
 /** Text a person would read that is written in the template instead of a catalog. */
 export function hardcodedCopy(template: string): string[] {
-  const attributes = [
-    ...template.matchAll(/\s(?:aria-label|title|alt|placeholder|heading|label)="([^"]+)"/g),
-  ].map((match) => match[1])
-  const withoutBindings = replaceUntilStable(withoutComments(template), /\{\{[\s\S]*?\}\}/g, '')
-  const texts = replaceUntilStable(withoutBindings, /<(?:"[^"]*"|'[^']*'|[^'">])*>/g, '\n')
-    // Control flow: `@if (…) {`, `} @else {`, `@for (…; track …) {`.
-    .replace(/@(?:else\s+if|if|for|switch|case|let)\b[^\n{]*\{?/g, '')
-    .replace(/@(?:else|empty|default|defer|placeholder|loading|error)\b/g, '')
-    .split('\n')
-    .map((line) => line.replace(/[{}]/g, '').trim())
-  return [...attributes, ...texts].filter((text) => /\p{L}/u.test(text))
+  const { elements, texts } = markupOf(template)
+  const attributes = elements.flatMap(({ attributes: all }) =>
+    COPY_ATTRIBUTES.flatMap((name) => all.get(name) ?? [])
+  )
+  const copy = [...attributes, ...texts]
+    .filter((text) => /\p{L}/u.test(text))
+    // Only what is read: no spaces or loose marks around it.
+    .map((text) => text.replace(/^[^\p{L}\p{N}]+/u, '').replace(/[^\p{L}\p{N}]+$/u, ''))
+  return [...new Set(copy)]
 }

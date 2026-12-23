@@ -7,6 +7,7 @@ import {
   templatesOf,
   tokenViolations,
 } from '../testing/feature-style-rules'
+import { readTypeScript } from '../testing/typescript-source'
 
 const webRoot = process.cwd()
 const sources = appSources()
@@ -19,8 +20,7 @@ const RULE_FILE = 'src/testing/feature-style-rules.ts'
 
 const isFeature = ({ path }: AppSource) => /^(?:features|layouts)\/|^app\.ts$/.test(path)
 
-const importsOf = ({ text }: AppSource) =>
-  [...text.matchAll(/(?:from\s+|import\(\s*|import\s+)['"]([^'"]+)['"]/g)].map((match) => match[1])
+const importsOf = ({ text }: AppSource) => readTypeScript(text).imports
 
 /** Import target relative to src/app; a package keeps its name. */
 const target = (source: AppSource, specifier: string) =>
@@ -30,6 +30,38 @@ const feature = (inline: string): AppSource => ({
   path: 'features/probe/probe.page.ts',
   text: inline,
 })
+
+/** `file -> import` for every import of the files that `isForbidden` refuses. */
+const forbiddenImports = (
+  files: AppSource[],
+  isForbidden: (path: string, source: AppSource) => boolean
+) =>
+  files.flatMap((source) =>
+    importsOf(source)
+      .map((specifier) => target(source, specifier))
+      .filter((path) => isForbidden(path, source))
+      .map((path) => `${source.path} -> ${path}`)
+  )
+
+const featureOf = (path: string) => /^features\/([^/]+)/.exec(path)?.[1]
+
+const crossFeatureImports = (files: AppSource[]) =>
+  forbiddenImports(files, (path, source) => {
+    const own = featureOf(source.path)
+    return own !== undefined && featureOf(path) !== undefined && featureOf(path) !== own
+  })
+
+const impureDomainImports = (files: AppSource[]) =>
+  forbiddenImports(
+    files.filter(({ path }) => path.startsWith('domain/')),
+    (path) => !path.startsWith('domain/') && path !== '@monkiroots/shared'
+  )
+
+const appImportsOfTheKit = (files: AppSource[]) =>
+  forbiddenImports(
+    files.filter(({ path }) => path.startsWith('shared/ui/')),
+    (path) => !path.startsWith('shared/ui/') && !path.startsWith('@angular/')
+  )
 
 describe('architecture', () => {
   it('test_features_do_not_declare_styles', () => {
@@ -51,6 +83,23 @@ describe('architecture', () => {
     ['inline style', '@Component({ template: `<p [style.color]="c()"></p>` })'],
     ['raw button', '@Component({ template: `<button type="button"></button>` })'],
     ['raw control or image', '@Component({ template: `<input />` })'],
+    // The same rules, written in ways a pattern reads wrong.
+    ['component styles', "@Component({ 'styles' : [CSS], template: `` })"],
+    ['host class or style', "@Component({ host: { '[class.on]' : 'on()' }, template: `` })"],
+    ['host class or style', "@Component({ host: { '[style.color]': 'c()' }, template: `` })"],
+    ['host class or style', `@Component({ template: "<rt-x [inputs]=\\"{ class: 'p-4' }\\" />" })`],
+    ['class attribute', "@Component({ template: '<p>it\\'s</p><p CLASS=x></p>' })"],
+    ['class attribute', '@Component({ template: `<tr [ngClass]="c()"></tr>` })'],
+    ['class attribute', '@Component({ template: `@if (a()<b) {<p [attr.class]="c()"></p>}` })'],
+    ['inline style', '@Component({ template: `<p title="a > b"\nSTYLE = "color: red"></p>` })'],
+    [
+      'inline style',
+      '@Component({ template: `<ng-template><p [ngStyle]="s()"></p></ng-template>` })',
+    ],
+    ['style element', "@Component({ template: '<sty' + 'le>p{}</style>' })"],
+    ['raw button', '@Component({ template: `<BUTTON title="> rt-button "></BUTTON>` })'],
+    ['raw control or image', '@Component({ template: `<p title=">"></p><SVG></SVG>` })'],
+    ['raw control or image', '@Component({ template: `<template><img alt=""></template>` })'],
   ])('test_style_rule_catches_%s: %s', (violation, text) => {
     expect(styleViolations(feature(text))).toEqual([violation])
   })
@@ -81,6 +130,15 @@ describe('architecture', () => {
     )
   })
 
+  it('test_copy_rule_reads_text_and_attributes_of_any_spelling', () => {
+    expect(hardcodedCopy('<P\nTITLE = Main >Hello</P >')).toEqual(['Main', 'Hello'])
+    expect(hardcodedCopy('@for (a of b; track a) { <li>Hello</li> } @empty { None }')).toEqual([
+      'Hello',
+      'None',
+    ])
+    expect(hardcodedCopy('<!-- Hello --><p title="{{ a }}">{{ b }}, {{ c }}</p>')).toEqual(['a'])
+  })
+
   it('test_nested_markup_cannot_hide_a_style_from_the_rules', () => {
     // Removing the inner comment once leaves the outer one, or a new tag, behind.
     expect(hardcodedCopy('<!<!-- -->-- <p>x</p> -->Hidden')).toContain('Hidden')
@@ -89,7 +147,9 @@ describe('architecture', () => {
       '<!--<!-- a -->--><p>Shown</p>',
       '<<p>p>Shown</<p>p>',
     ]) {
-      expect(hardcodedCopy(text).join(' '), text).not.toMatch(/<|-->|<!--/)
+      for (const mark of ['<', '-->', '<!--']) {
+        expect(hardcodedCopy(text).join(' '), text).not.toContain(mark)
+      }
       expect(hardcodedCopy(text).join(' '), text).toContain('Shown')
     }
     // Interpolation that holds markup, and markup that holds interpolation.
@@ -100,6 +160,31 @@ describe('architecture', () => {
     expect(
       styleViolations(feature('@Component({ template: `<p <!-- -->class="p-4"></p>` })'))
     ).toEqual(['class attribute'])
+  })
+
+  it('test_a_style_tag_in_any_spelling_is_still_found', () => {
+    const judge = (template: string) =>
+      styleViolations({ path: 'features/probe/probe.page.html', text: template })
+
+    for (const template of [
+      '<STYLE>p{}</STYLE>',
+      '<style\n>p{}</style>',
+      '<style>p{}</style >',
+      '<Style media="print">p{}</sTYLE\t\n bar>',
+      '<style foo="</style>">p{}</style>',
+      '<p title="a > b"></p><style>p{}</style>',
+      '<!-- note --!><style>p{}</style>',
+      '@if (a()<b) { <style>p{}</style> }',
+    ]) {
+      expect(judge(template), template).toEqual(['style element'])
+    }
+    for (const template of [
+      '<!-- <style>p{}</style> -->',
+      '<!--\n<STYLE>p{}</STYLE >\n--><p></p>',
+      '<p title="<style>"></p>',
+    ]) {
+      expect(judge(template), template).toEqual([])
+    }
   })
 
   it('test_no_raw_colour_font_or_pixel_font_size_outside_the_token_file', () => {
@@ -144,43 +229,40 @@ describe('architecture', () => {
   })
 
   it('test_features_never_import_other_features', () => {
-    const featureOf = (path: string) => /^features\/([^/]+)/.exec(path)?.[1]
-    const offenders = sources.flatMap((source) =>
-      importsOf(source)
-        .map((specifier) => target(source, specifier))
-        .filter((path) => {
-          const own = featureOf(source.path)
-          return own !== undefined && featureOf(path) !== undefined && featureOf(path) !== own
-        })
-        .map((path) => `${source.path} -> ${path}`)
-    )
-
-    expect(offenders).toEqual([])
+    expect(crossFeatureImports(sources)).toEqual([])
+    for (const text of [
+      "import { x } from '../other/x'",
+      "import '../other/x'",
+      "export * from '../other/x'",
+      "const x = () => import('../other/x')",
+      "import {\n  x,\n} from /* why */ '../other/x'",
+    ]) {
+      expect(crossFeatureImports([feature(text)]), text).toEqual([
+        'features/probe/probe.page.ts -> features/other/x',
+      ])
+    }
+    expect(crossFeatureImports([feature("import './part'\nimport '../../core/x'")])).toEqual([])
   })
 
   it('test_domain_is_pure', () => {
-    const domain = sources.filter(({ path }) => path.startsWith('domain/'))
-    const offenders = domain.flatMap((source) =>
-      importsOf(source)
-        .map((specifier) => target(source, specifier))
-        .filter((path) => !path.startsWith('domain/') && path !== '@monkiroots/shared')
-        .map((path) => `${source.path} -> ${path}`)
-    )
-
-    expect(domain.length).toBeGreaterThan(0)
-    expect(offenders).toEqual([])
+    expect(sources.filter(({ path }) => path.startsWith('domain/')).length).toBeGreaterThan(0)
+    expect(impureDomainImports(sources)).toEqual([])
+    expect(
+      impureDomainImports([
+        { path: 'domain/x.ts', text: "import '@angular/core'\nimport './y'\nimport '../core/z'" },
+      ])
+    ).toEqual(['domain/x.ts -> @angular/core', 'domain/x.ts -> core/z'])
   })
 
   it('test_ui_kit_knows_nothing_of_the_app', () => {
-    const offenders = sources
-      .filter(({ path }) => path.startsWith('shared/ui/'))
-      .flatMap((source) =>
-        importsOf(source)
-          .map((specifier) => target(source, specifier))
-          .filter((path) => !path.startsWith('shared/ui/') && !path.startsWith('@angular/'))
-          .map((path) => `${source.path} -> ${path}`)
-      )
-
-    expect(offenders).toEqual([])
+    expect(appImportsOfTheKit(sources)).toEqual([])
+    expect(
+      appImportsOfTheKit([
+        {
+          path: 'shared/ui/x/x.ts',
+          text: "import '@angular/core'\nimport '../y'\nimport '../../../core/z'",
+        },
+      ])
+    ).toEqual(['shared/ui/x/x.ts -> core/z'])
   })
 })
