@@ -14,6 +14,11 @@ browser (PWA) ── HTTPS ── reverse proxy ── node: API + web app ─�
 | SQLite on a `/data` volume               | One family, few writes, a backup is a file. Cost: a single container, stop-first updates, no preview deployments, additive migrations. |
 | WAL, foreign keys, 5 s busy timeout      | Set on every new connection by the pool hook (`sqlite_pragmas.ts`), because SQLite keeps two of the three per connection.              |
 | Migrations in the entrypoint             | `MIGRATE_ON_START`. If they fail the server does not start, so the deployment rolls back.                                              |
+| Trees are managed with `node ace`        | No administration surface on the network, no admin secret. Cost: the owner needs a shell on the server.                                |
+| No table of persons                      | Every calculation runs in the browser on one snapshot. The database holds whole payloads.                                              |
+| One wire format                          | Tree pack, stored source and served snapshot are all `TreeSnapshot`. Only `buildServedSnapshot` makes the served one, redacted first.  |
+| Unlock state in an encrypted cookie      | No session table. A version per passphrase revokes every cookie at once.                                                               |
+| Rate limit in memory                     | One process. Cost: a restart forgets the counts.                                                                                       |
 | Pure domain modules in `packages/shared` | The same rules can run on the server and in a browser worker.                                                                          |
 | Tokens and an `rt-*` ui-kit              | Features never style, so the design round changes `tokens.css` and `shared/ui` only.                                                   |
 | Placeholder colours                      | Neutral until the design round. `scripts/check-contrast.mjs` already guards the pairs.                                                 |
@@ -26,7 +31,28 @@ Request order: container bindings → `X-Robots-Tag` → static files → routes
 - `app/domain`: pure rules. `app/services`: I/O. `app/controllers`: HTTP only.
 - `/api/*` answers JSON, errors included (`{ code, message }`). Any other GET
   that matches no file gets `index.html`.
+- `commands`: `tree:create`, `tree:passphrase`, `tree:policy`, `tree:pack`,
+  `tree:import`, `tree:rollback`, `tree:list`. They print counts and kinds of
+  problems, never names; an unexpected error shows its kind and stack only.
 - `static_cache_policy.ts` decides `Cache-Control` for every static file.
+
+### Importing a tree
+
+`app/domain/tree_import`, pure: `parseTreeSource` picks a `TreeSourceParser`
+(export document or tree pack) → `buildImport` cuts cycles, counts and warns →
+`buildServedSnapshot` redacts and encodes. `TreeImporter` adds the file, the
+compression and the transaction.
+
+| Table       | Holds                                                                                          |
+| ----------- | ---------------------------------------------------------------------------------------------- |
+| `trees`     | slug, name, root person, passphrase hash and version, policies, the snapshot served now        |
+| `imports`   | one file each: hash, counts, warnings and the **unredacted** tree (private, no route reads it) |
+| `snapshots` | what is served: redacted, brotli, one version number per tree                                  |
+
+The last 5 imports of a tree stay, with their snapshots. A policy change makes a
+new version from the stored source. A rollback never serves a version that
+shows more about living persons than the current policy. Limits: 64 MB
+compressed, 768 MB of JSON, 1,000,000 persons.
 
 ## Web (`apps/web/src/app`)
 
@@ -73,7 +99,7 @@ one pass over the ancestors in that order. `slow_reference.test.ts` compares
 every algorithm with plain path enumeration on hundreds of small random trees;
 `performance.test.ts` runs them on 100,000 persons.
 
-Import: parse → `cutCycles` → store. Read: `redactLiving` → `encodeSnapshot` →
+Import: parse → `buildTreeGraph` cuts cycles → store without the cut links. Read: `redactLiving` → `encodeSnapshot` →
 wire → `decodeSnapshot` → `buildTreeGraph` in the browser.
 
 ## Tests

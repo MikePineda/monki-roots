@@ -11,3 +11,10 @@ One dated line per thing that did not work as written.
 - 2026-12-23 Removing a living person's events is not enough: the list of places still named their home town. `redactLiving` drops every place that no remaining event uses.
 - 2026-12-23 Offline, a page controlled by Angular's service worker does not see `fetch` fail: the worker answers 504 to every request it does not cache, `/api` included. `SnapshotClient` reads 504 as offline.
 - 2026-12-23 The Angular builder bundles a web worker without checking its types. `tsconfig.worker.json` is part of `npm run typecheck` for that reason.
+- 2026-12-23 `docker cp` keeps the owner of a file: a pack with mode 600 arrives unreadable for the image's `node` user. Pipe it through `docker exec -i … cat` instead.
+- 2026-12-23 The error of `JSON.parse` quotes the text it failed on, the body parser attaches the whole body to it, and knex writes the bound values into the message of a failed query. All three could print a name or a passphrase: the import has its own error, the handler answers `E_INVALID_JSON`, and `compileSqlOnError` is off.
+- 2026-12-23 ace imports every file of `commands/` to list them, even to run another one. A command module must not import `#start/env` at the top, or no command runs without a full environment.
+- 2026-12-23 `env.set(name, undefined)` writes the text "undefined" into `process.env`; tests also `delete` it (`tests/support/unset_env.ts`).
+- 2026-12-23 Checking a limit before a slow password hash and counting after it lets a burst through: `UnlockLimiter` counts first and gives the attempt back on success.
+- 2026-12-23 Lucid turns `fileSha256` into `file_sha_256`; columns with digits need `columnName`.
+- 2026-12-23 V8 strings end at about 512 MB, below the import limit, so `parseJsonBytes` parses longer files in parts.

@@ -3,9 +3,6 @@
 You need a machine with Docker and Compose v2. There is no published image:
 Compose builds it from the source.
 
-> This version has no access control yet. Keep it on your own machine or
-> network.
-
 ## Start
 
 ```bash
@@ -18,10 +15,42 @@ curl -s http://localhost:3333/api/health
 
 The answer shows `status`, `version` and `sha`. Open `http://localhost:3333`.
 
+## Create a tree
+
+```bash
+docker compose exec app node ace tree:create <slug> --name="<name>" --root=<person id>
+```
+
+`<slug>` is its address (lowercase letters, digits, hyphens) and `<person id>`
+the id, in your export, of the person the tree starts from. The command asks for
+the passphrase you will share with your family.
+
+## Import a tree
+
+The app reads a GEDCOM X JSON export document (`docs/CONTRACTS.md`), or a tree
+pack made from one with `node ace tree:pack`.
+
+```bash
+docker compose exec -T app sh -c 'umask 077; cat > /tmp/family.json.gz' < <export>.json.gz
+docker compose exec app node ace tree:import <slug> /tmp/family.json.gz
+docker compose exec app rm /tmp/family.json.gz
+```
+
+Living persons are served with their name only. Change that with
+`node ace tree:policy <slug> --living=hidden` (or `full`). The database keeps the
+whole export, so protect the volume and its backups.
+`docs/RUNBOOK.md` lists the other commands.
+
 ## Reach it from your phone
 
 The app listens on `127.0.0.1:3333` only. Put a reverse proxy with TLS in front
-of it, for example at `https://roots.example.com`. A PWA needs HTTPS to install.
+of it, for example at `https://roots.example.com`. The unlock cookie and the
+installed app need HTTPS. The proxy must pass the `Host` header on.
+
+Failed unlocks are counted per address. Behind a proxy that is the proxy's own
+address, so five wrong passphrases in a minute make the whole family wait. Set
+`TRUSTED_PROXY=cloudflare` if, and only if, the app is reachable through
+Cloudflare alone.
 
 ## Upgrade
 
