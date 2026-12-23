@@ -16,6 +16,7 @@ import { join } from 'node:path'
 import { TreeFactory } from '#database/factories/tree_factory'
 import { PARSER_VERSION } from '#domain/tree_import/parser_version'
 import { encodeTreePack } from '#domain/tree_import/tree_pack'
+import { TreeOperationError } from '#domain/tree_operation_error'
 import Snapshot from '#models/snapshot'
 import type Tree from '#models/tree'
 import TreeImport from '#models/tree_import'
@@ -141,6 +142,36 @@ test.group('Tree import', (group) => {
     assert.lengthOf(warnings, 1000)
     budget.assertKept()
     if (process.env.REPORT_IMPORT) console.log('cycles', budget.report(), warningsJson.length)
+  }).timeout(60_000)
+
+  test('test_a_very_deep_tree_full_of_cycles_is_refused_quickly', async ({ assert }) => {
+    // One line of fathers in which everybody's mother is the person it starts from.
+    const count = 20_000
+    const id = (n: number) => `n${String(n).padStart(5, '0')}`
+    const data = smallTree(
+      Object.fromEntries(
+        Array.from({ length: count }, (_, n) => [
+          id(n),
+          { mother: id(0), ...(n + 1 < count && { father: id(n + 1) }) },
+        ])
+      )
+    )
+    const tree = await TreeFactory.merge({ rootPersonId: id(0) }).create()
+    const path = await files.export(data)
+
+    const budget = new CpuBudget(LARGE_IMPORT_CPU_BUDGET_MS)
+    const refusal = await budget.measureAsync('refusal', () =>
+      importFile(tree, path).then(
+        () => null,
+        (error: unknown) => error
+      )
+    )
+
+    assert.instanceOf(refusal, TreeOperationError)
+    assert.equal((refusal as TreeOperationError).code, 'E_TREE_TOO_DEEP')
+    assert.lengthOf(await TreeImport.query().where('tree_id', tree.id), 0)
+    budget.assertKept()
+    if (process.env.REPORT_IMPORT) console.log('deep and cyclic', budget.report())
   }).timeout(60_000)
 
   /** A line of fathers this many generations above the root. */
