@@ -4,9 +4,24 @@ import type { NameTable } from './name_table.ts'
 /** They lay within one country of today. */
 export const POLITIES_WITHIN_ONE_COUNTRY: NameTable = {
   CA: ['Upper Canada|Alto Canadá|Canada West', 'Lower Canada|Bajo Canadá|Canada East', 'Acadia'],
-  DE: ['Swabia|Suabia|Schwaben', 'Franconia|Franken', 'Hannover|Hanover'],
+  DE: [
+    'Swabia|Suabia|Schwaben',
+    'Franconia|Franken',
+    'Hannover|Hanover',
+    'Lippe|Lippe-Detmold',
+    'Anhalt',
+    'Oldenburg',
+    'Duchy of Nassau|Ducado de Nassau|Herzogtum Nassau|Hesse-Nassau|Hessen-Nassau',
+    'Hesse-Darmstadt|Hessen-Darmstadt',
+    'Hesse-Kassel|Hesse-Cassel|Hessen-Kassel',
+    'Saxe-Weimar|Saxe-Weimar-Eisenach|Sachsen-Weimar-Eisenach',
+    'Saxe-Coburg|Saxe-Coburg and Gotha|Sachsen-Coburg und Gotha|Saxe-Gotha',
+    'Saxe-Meiningen|Sachsen-Meiningen',
+    'Saxe-Altenburg|Sachsen-Altenburg',
+  ],
   ES: [
     'Castilla|Castile|Castilla la Vieja|Old Castile|Castilla la Nueva|New Castile',
+    'Crown of Castile|Corona de Castilla',
     'Kingdom of León|Reino de León',
     'Crown of Aragon|Corona de Aragón|Kingdom of Aragon|Reino de Aragón',
     'Kingdom of Granada|Reino de Granada',
@@ -43,9 +58,11 @@ export const POLITIES_WITHIN_ONE_COUNTRY: NameTable = {
   IT: [
     'Kingdom of Naples|Reino de Nápoles|Regno di Napoli',
     'Kingdom of the Two Sicilies|Reino de las Dos Sicilias|Regno delle Due Sicilie',
-    'Papal States|Estados Pontificios',
+    'Papal States|Estados Pontificios|States of the Church|Estados de la Iglesia',
     'Republic of Venice|República de Venecia',
     'Republic of Genoa|República de Génova',
+    'Republic of Florence|República de Florencia',
+    'Duchy of Milan|Ducado de Milán',
   ],
   MX: ['Nueva Galicia|New Galicia', 'Nueva Vizcaya|New Biscay', 'Nuevo Santander'],
 }
@@ -56,11 +73,27 @@ export const POLITIES_WITHIN_ONE_COUNTRY: NameTable = {
  */
 export const POLITIES_ACROSS_COUNTRIES: NameTable = {
   AR: ['Virreinato del Río de la Plata|Viceroyalty of the Río de la Plata|Río de la Plata'],
-  BE: ['Flanders|Flandes|Vlaanderen|Flandre|Flandern'],
+  AT: ['Tyrol|Tirol'],
+  BE: [
+    'Flanders|Flandes|Vlaanderen|Flandre|Flandern',
+    'Spanish Netherlands|Países Bajos Españoles',
+    'Austrian Netherlands|Países Bajos Austriacos',
+  ],
   CA: ['New France|Nueva Francia|Nouvelle-France'],
-  CO: ['Nueva Granada|New Granada', 'Gran Colombia'],
+  CO: [
+    'Nueva Granada|New Granada|Virreinato de Nueva Granada|Virreinato de la Nueva Granada',
+    'Viceroyalty of New Granada',
+    'Gran Colombia',
+  ],
+  CZ: [
+    'Czechoslovakia|Checoslovaquia|Checoeslovaquia|Czecho-Slovakia|Československo',
+    'Tschechoslowakei|Tchécoslovaquie',
+    'Bohemia|Böhmen|Bohême|Čechy',
+    'Moravia|Mähren|Moravie',
+    'Bohemia and Moravia|Bohemia y Moravia|Bohemia-Moravia|Böhmen und Mähren',
+  ],
   DE: [
-    'Holy Roman Empire|Sacro Imperio Romano Germánico|Sacro Imperio Romano|Sacro Imperio',
+    'Holy Roman Empire|Holy Roman Empire of the German Nation|Sacro Imperio Romano Germánico|Sacro Imperio Romano|Sacro Imperio',
     'Heiliges Römisches Reich',
     'Prussia|Prusia|Preußen',
     'German Empire|Imperio Alemán',
@@ -72,22 +105,29 @@ export const POLITIES_ACROSS_COUNTRIES: NameTable = {
     'Gallia Lugdunensis|Lugdunensis|Galia Lugdunense',
     'Gallia Aquitania|Galia Aquitania',
     'Neustria',
+    'Savoy|Savoie|Saboya',
   ],
   GB: ['Britannia|Roman Britain|Britania'],
   GT: ['Capitanía General de Guatemala|Captaincy General of Guatemala'],
   HU: ['Kingdom of Hungary|Reino de Hungría', 'Pannonia|Panonia'],
-  MX: ['Nueva España|New Spain|Virreinato de Nueva España|Virreinato de la Nueva España'],
+  MX: [
+    'Nueva España|New Spain|Virreinato de Nueva España|Virreinato de la Nueva España',
+    'Viceroyalty of New Spain',
+  ],
   PE: ['Virreinato del Perú|Viceroyalty of Peru'],
   PL: [
     'Kingdom of Poland|Reino de Polonia',
     'Polish-Lithuanian Commonwealth|Mancomunidad Polaco-Lituana',
+    'Posen|Posnania',
+    'West Prussia|Westpreußen|Prusia Occidental',
   ],
   PT: ['Lusitania|Hispania Lusitania'],
-  RO: ['Dacia'],
-  RU: ['Russian Empire|Imperio Ruso', 'Muscovy|Moscovia'],
+  RO: ['Dacia', 'Transylvania|Transilvania|Siebenbürgen', 'Wallachia|Valaquia'],
+  RU: ['Russian Empire|Imperio Ruso|Tsardom of Russia|Zarato Ruso', 'Muscovy|Moscovia'],
+  SI: ['Carniola|Krain|Kranjska'],
   TR: [
     'Byzantine Empire|Imperio Bizantino|Byzantium|Bizancio',
-    'Ottoman Empire|Imperio Otomano',
+    'Ottoman Empire|Imperio Otomano|Turkish Empire|Imperio Turco',
     'Anatolia|Asia Minor|Asia Menor',
   ],
   UA: ['Kievan Rus|Kyivan Rus|Rus de Kiev|Kiev Rus|Rus de Kyiv'],
@@ -100,7 +140,7 @@ export const POLITIES_ACROSS_COUNTRIES: NameTable = {
 
 /**
  * No single country can stand for these, so they match nothing and a province
- * to their left decides: `Lusitania, Roman Empire`. Only the tests read this.
+ * to their left decides: `Lusitania, Roman Empire`. `isTooBroadPlace` reads them.
  */
 export const POLITIES_WITHOUT_A_COUNTRY: readonly string[] = [
   'Roman Empire|Imperio Romano|Western Roman Empire|Eastern Roman Empire',
@@ -112,8 +152,10 @@ export const POLITIES_WITHOUT_A_COUNTRY: readonly string[] = [
   'British Empire|Imperio Británico',
   'Spanish Empire|Imperio Español',
   'Soviet Union|USSR|Unión Soviética|URSS',
-  'Yugoslavia',
-  'Czechoslovakia|Checoslovaquia',
+  'Yugoslavia|Jugoslavia',
+  'East Prussia|Ostpreußen|Prusia Oriental',
+  'Silesia|Schlesien|Śląsk',
+  'Pomerania|Pommern|Pomorze',
   'Kingdom of Jerusalem|Reino de Jerusalén',
   'Al-Andalus',
 ]

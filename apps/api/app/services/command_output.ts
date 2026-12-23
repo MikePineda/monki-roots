@@ -38,6 +38,7 @@ export function printPlaceReport(command: BaseCommand, report: PlaceReport): voi
   command.logger.info(`places: ${report.total} (${report.withCountry} with a country)`)
   command.logger.info(`places by precision: ${countsLine(report.byPrecision)}`)
   command.logger.info(`places by match: ${countsLine(report.byMatch)}`)
+  command.logger.info(`places too broad for one country: ${report.tooBroad}`)
   for (const { ending, places } of report.unmatchedEndings) {
     command.logger.info(`unmatched ending: ${ending} (${places} places)`)
   }
