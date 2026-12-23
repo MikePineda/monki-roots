@@ -8,11 +8,13 @@ export interface AmbiguousName {
    * when the name comes last. `null` where a choice would be a coin toss.
    */
   otherwise: string | null
+  /** The candidates where it is a first-level subdivision and no town worth the name. */
+  regionOf?: readonly string[]
 }
 
 const BY_NAME: Readonly<Record<string, AmbiguousName>> = {
   // A country and a state. `pointsToGeorgiaUsa` knows more signs.
-  'Georgia': { candidates: ['US', 'GE'], otherwise: 'GE' },
+  'Georgia': { candidates: ['US', 'GE'], otherwise: 'GE', regionOf: ['US'] },
   // Towns and regions of Spain whose name went to the Americas.
   'León': { candidates: ['ES', 'MX', 'NI'], otherwise: null },
   'Córdoba': { candidates: ['ES', 'AR', 'MX', 'CO'], otherwise: null },
@@ -26,9 +28,9 @@ const BY_NAME: Readonly<Record<string, AmbiguousName>> = {
   // Also how Spanish calls the island country (`GD`).
   'Granada': { candidates: ['ES', 'NI', 'CO', 'GD'], otherwise: null },
   'Santander': { candidates: ['ES', 'CO'], otherwise: null },
-  'La Rioja': { candidates: ['ES', 'AR'], otherwise: 'ES' },
+  'La Rioja': { candidates: ['ES', 'AR'], otherwise: 'ES', regionOf: ['ES', 'AR'] },
   // The other Galicia lies in Poland and Ukraine.
-  'Galicia': { candidates: ['ES', 'PL', 'UA'], otherwise: 'ES' },
+  'Galicia': { candidates: ['ES', 'PL', 'UA'], otherwise: 'ES', regionOf: ['ES'] },
   // Regions that a border cuts.
   'Limburg': { candidates: ['NL', 'BE', 'DE'], otherwise: null },
   'Limburgo': { candidates: ['NL', 'BE', 'DE'], otherwise: null },

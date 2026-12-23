@@ -152,6 +152,34 @@ test('test_precision_follows_the_number_of_parts', () => {
   assert.equal(precisionOf(''), 'unknown')
 })
 
+test('test_a_subdivision_before_its_country_is_a_region', () => {
+  const expected = {
+    'Jalisco, México': 'region',
+    'Estado de Jalisco, México': 'region',
+    'of Jalisco, México': 'region',
+    ', Jalisco, , México': 'region',
+    'Inglaterra, Reino Unido': 'region',
+    // One subdivision inside another.
+    'Vizcaya, País Vasco, España': 'region',
+    // Only ever a region of these countries, whatever else shares the name.
+    'Galicia, España': 'region',
+    'Georgia, Estados Unidos': 'region',
+    // A town and its state share the name.
+    'Puebla, Puebla, México': 'locality',
+    // It may be the town.
+    'Durango, México': 'locality',
+    'Villa Serena, Jalisco, México': 'locality',
+    // Not a subdivision of that country.
+    'Jalisco, España': 'locality',
+    // No country is named.
+    'Villa Serena, Jalisco': 'locality',
+  }
+  for (const [text, precision] of Object.entries(expected)) {
+    assert.equal(placeCountry(text).precision, precision, text)
+  }
+  assert.equal(placeCountry('Jalisco, México', { lat: 1, lng: 2 }).precision, 'point')
+})
+
 test('test_coordinates_make_a_point', () => {
   const at = { lat: 1, lng: 2 }
   assert.deepEqual(placeCountry('Villa Serena, España', at), {
