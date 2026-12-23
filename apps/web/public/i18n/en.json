@@ -1025,7 +1025,7 @@
     "generations": {
       "title": "Surnames by generation",
       "blur": "In generation {{generation}} surnames are already a crowd: {{unshared}} of {{count}} ancestors carry one that nobody else in that generation shares.",
-      "closest": "In no generation are nearly all surnames different. Generation {{generation}} comes closest: {{unshared}} of {{count}} ancestors carry one that nobody else shares.",
+      "closest": "In no generation are nearly all surnames different. Generation {{generation}} comes closest, where {{unshared}} of {{count}} ancestors carry one that nobody else shares.",
       "few": "We still know too few surnames in each generation to see where they become a crowd.",
       "finding": "The generation with the most different surnames is number {{generation}}: {{count}}",
       "bar": "Gen. {{generation}} · {{known}} known, {{named}} with a surname, {{distinct}} different, {{unshared}} unique",
