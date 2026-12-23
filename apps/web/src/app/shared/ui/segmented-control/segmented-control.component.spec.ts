@@ -44,6 +44,21 @@ describe('RtSegmentedControlComponent', () => {
     }
   })
 
+  it('test_a_disabled_segment_is_shown_and_cannot_be_chosen', async () => {
+    const { fixture, host } = await render()
+    fixture.componentRef.setInput('options', [
+      { value: 'aurelio', label: 'Aurelio', branch: 1 },
+      { value: 'unknown', label: 'Abuela paterna', detail: 'sin datos', disabled: true },
+    ])
+    await fixture.whenStable()
+    const missing = host.querySelectorAll('button')[1]
+    missing.click()
+
+    expect(missing.disabled).toBe(true)
+    expect(missing.textContent).toContain('sin datos')
+    expect(fixture.componentInstance.value()).toBe('aurelio')
+  })
+
   it('test_segment_shows_its_detail_and_branch_shape', async () => {
     const [selected] = (await render()).options
 

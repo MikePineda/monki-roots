@@ -1,0 +1,104 @@
+import { Component, signal } from '@angular/core'
+import { TestBed } from '@angular/core/testing'
+import { provideRouter } from '@angular/router'
+import { RtLegendMarkerComponent } from '../legend-marker/legend-marker.component'
+import { RtEventNoteComponent } from './event-note.component'
+import { RtThreadComponent } from './thread.component'
+import { RtThreadRowComponent } from './thread-row.component'
+
+@Component({
+  selector: 'app-probe',
+  imports: [RtEventNoteComponent, RtLegendMarkerComponent, RtThreadComponent, RtThreadRowComponent],
+  template: `
+    <ol rt-thread label="Hilo de ti a Orsavio">
+      <li
+        rt-thread-row
+        name="Tú"
+        detail="Aquí empieza el hilo"
+        stretch="begins"
+        mark="XVI"
+        [origin]="true"
+        [branch]="1"
+        [century]="2"
+        [link]="link()"
+      ></li>
+      <li
+        rt-thread-row
+        name="Orsavio"
+        detail="c. 1452"
+        note="Gen. 1"
+        stretch="ends"
+        [branch]="1"
+        [century]="1"
+        [legendary]="true"
+      >
+        <rt-legend-marker heading="Aquí empieza la leyenda" text="Antes de 1500." />
+        <rt-event-note year="1521" text="Cae Tenochtitlan" [branch]="1" [century]="2" />
+      </li>
+    </ol>
+  `,
+})
+class Probe {
+  readonly link = signal<string | undefined>(undefined)
+}
+
+describe('RtThreadComponent', () => {
+  async function render() {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] })
+    const fixture = TestBed.createComponent(Probe)
+    await fixture.whenStable()
+    const host = fixture.nativeElement as HTMLElement
+    return { fixture, host, rows: [...host.querySelectorAll('li')] }
+  }
+
+  it('test_a_thread_is_a_named_list_with_one_item_per_person', async () => {
+    const { host, rows } = await render()
+    const list = host.querySelector('ol')!
+
+    expect(list.getAttribute('role')).toBe('list')
+    expect(list.getAttribute('aria-label')).toBe('Hilo de ti a Orsavio')
+    expect(rows).toHaveLength(2)
+    expect(rows[1].textContent).toContain('Gen. 1')
+  })
+
+  it('test_the_event_and_the_separator_come_before_the_person_in_that_order', async () => {
+    const text = (await render()).rows[1].textContent ?? ''
+    const order = ['1521', 'Aquí empieza la leyenda', 'Orsavio'].map((part) => text.indexOf(part))
+
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+    expect(order).not.toContain(-1)
+  })
+
+  it('test_a_legendary_row_is_dashed_hollow_and_italic', async () => {
+    const { rows } = await render()
+    const ruler = (row: Element) =>
+      row.querySelector('rt-century-ruler:not(rt-event-note *)')!.firstElementChild!.classList
+
+    expect(ruler(rows[0]).contains('bg-century-2')).toBe(true)
+    expect(ruler(rows[1]).contains('border-dashed')).toBe(true)
+    expect([...ruler(rows[1])].filter((name) => name.startsWith('bg-'))).toEqual([])
+    expect(rows[1].querySelector('.type-name-legendary')?.textContent).toBe('Orsavio')
+    expect(rows[0].querySelector('.type-name')?.textContent).toBe('Tú')
+  })
+
+  it('test_the_ruler_is_a_drawing_for_the_eyes_only', async () => {
+    const { host } = await render()
+
+    for (const ruler of host.querySelectorAll('rt-century-ruler')) {
+      expect(ruler.getAttribute('aria-hidden')).toBe('true')
+    }
+    expect(host.querySelector('[data-century]')?.textContent).toBe('XVI')
+  })
+
+  it('test_a_row_is_a_target_only_when_it_leads_somewhere', async () => {
+    const { fixture, host } = await render()
+    expect(host.querySelectorAll('a, button, [tabindex]')).toHaveLength(0)
+
+    fixture.componentInstance.link.set('/t/glim/p/7')
+    await fixture.whenStable()
+
+    const link = host.querySelector('a')!
+    expect(link.getAttribute('href')).toBe('/t/glim/p/7')
+    expect(link.textContent).toContain('Tú')
+  })
+})

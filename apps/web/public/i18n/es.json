@@ -77,6 +77,7 @@
   "nav": {
     "label": "Principal",
     "home": "Inicio",
+    "thread": "El hilo",
     "more": "Más"
   },
   "more": {
@@ -153,6 +154,43 @@
         "mothersMother": "Por tu abuela materna, tu árbol llega más lejos: {{count}} generaciones."
       }
     }
+  },
+  "thread": {
+    "title": "El hilo más largo",
+    "loading": "Siguiendo los hilos de tu familia…",
+    "question": "¿Por cuál de tus abuelos subimos?",
+    "generationsShort": "{{count}} gen.",
+    "unknown": "sin datos",
+    "ranking": "Cómo se mide el hilo",
+    "total": "Total",
+    "documented": "Documentado",
+    "rankingHelp": "“Total” llega hasta donde alcanza el árbol; “Documentado” se detiene antes de la primera persona de leyenda.",
+    "lines": "Las líneas más largas",
+    "until": "hasta {{year}}",
+    "endsInLegend": "Termina en leyenda",
+    "noLines": "Por este lado todo lo que sabemos ya es leyenda. Elige “Total” para verlo.",
+    "heading": "De ti a {{name}}",
+    "headingHidden": "De ti a un familiar sin nombre",
+    "branch": {
+      "one": "Por {{name}}: {{count}} generación",
+      "other": "Por {{name}}: {{count}} generaciones"
+    },
+    "list": "Hilo de ti a {{name}}",
+    "listHidden": "Hilo de ti a un familiar sin nombre",
+    "you": "Tú",
+    "start": "Aquí empieza el hilo",
+    "step": "Gen. {{generation}} · tu {{kinship}}",
+    "living": "Familiar vivo",
+    "unnamed": "Sin nombre",
+    "lifespan": "{{birth}}–{{death}}",
+    "born": "n. {{year}}",
+    "died": "m. {{year}}",
+    "around": "{{year}}",
+    "undated": "sin fechas",
+    "legendTitle": "Aquí empieza la leyenda",
+    "legendText": "De aquí hacia atrás todo es de antes de {{year}}: los nombres pueden venir de crónicas y no podemos asegurarlos.",
+    "emptyTitle": "Todavía no conocemos a tus abuelos",
+    "emptyText": "El hilo sube por ellos. Si sabes quiénes son, cuéntaselo a quien cuida el árbol para que los agregue."
   },
   "kit": {
     "title": "Componentes",
@@ -241,6 +279,9 @@
     "river": "Río",
     "riverLabel": "Un árbol dibujado como un río",
     "you": "Tú",
-    "fact": "Aldara Montefrío (1712–1780) tuvo 11 hijos, más que nadie en tu árbol."
+    "fact": "Aldara Montefrío (1712–1780) tuvo 11 hijos, más que nadie en tu árbol.",
+    "lines": "Líneas en orden",
+    "thread": "El hilo",
+    "eventText": "Colón llega a América"
   }
 }

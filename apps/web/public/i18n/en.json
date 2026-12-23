@@ -77,6 +77,7 @@
   "nav": {
     "label": "Main",
     "home": "Home",
+    "thread": "The thread",
     "more": "More"
   },
   "more": {
@@ -153,6 +154,43 @@
         "mothersMother": "Your tree goes farthest through your mother’s mother: {{count}} generations."
       }
     }
+  },
+  "thread": {
+    "title": "The longest thread",
+    "loading": "Following your family’s threads…",
+    "question": "Which of your grandparents shall we climb through?",
+    "generationsShort": "{{count}} gen.",
+    "unknown": "not known",
+    "ranking": "How the thread is measured",
+    "total": "Total",
+    "documented": "Documented",
+    "rankingHelp": "“Total” goes as far as the tree reaches; “Documented” stops before the first legendary person.",
+    "lines": "The longest lines",
+    "until": "to {{year}}",
+    "endsInLegend": "Ends in legend",
+    "noLines": "On this side all we know is already legend. Choose “Total” to see it.",
+    "heading": "From you to {{name}}",
+    "headingHidden": "From you to a relative without a name",
+    "branch": {
+      "one": "Through {{name}}: {{count}} generation",
+      "other": "Through {{name}}: {{count}} generations"
+    },
+    "list": "Thread from you to {{name}}",
+    "listHidden": "Thread from you to a relative without a name",
+    "you": "You",
+    "start": "The thread begins here",
+    "step": "Gen. {{generation}} · your {{kinship}}",
+    "living": "Living relative",
+    "unnamed": "No name",
+    "lifespan": "{{birth}}–{{death}}",
+    "born": "b. {{year}}",
+    "died": "d. {{year}}",
+    "around": "{{year}}",
+    "undated": "no dates",
+    "legendTitle": "Here the legend begins",
+    "legendText": "From here back everything is from before {{year}}: the names may come from chronicles and we cannot vouch for them.",
+    "emptyTitle": "We do not know your grandparents yet",
+    "emptyText": "The thread climbs through them. If you know who they are, tell whoever looks after the tree so they can add them."
   },
   "kit": {
     "title": "Components",
@@ -241,6 +279,9 @@
     "river": "River",
     "riverLabel": "A tree drawn as a river",
     "you": "You",
-    "fact": "Aldara Montefrío (1712–1780) had 11 children, more than anybody in your tree."
+    "fact": "Aldara Montefrío (1712–1780) had 11 children, more than anybody in your tree.",
+    "lines": "Lines in order",
+    "thread": "The thread",
+    "eventText": "Columbus reaches the Americas"
   }
 }
