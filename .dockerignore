@@ -1,0 +1,24 @@
+# Keep the build context small. Do NOT add `.git`: the `gitsha` stage reads it.
+**/node_modules
+**/dist
+**/build
+**/.angular
+**/.turbo
+**/coverage
+**/tmp
+**/.env
+**/.env.*
+**/*.log
+**/.DS_Store
+**/playwright-report*
+**/test-results*
+docs/internal
+# Real family data never enters an image.
+**/data
+**/portraits
+**/*.sqlite*
+**/*.db
+**/*.ged
+**/*.gedcom
+**/*.gedx
+**/*.json.gz

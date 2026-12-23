@@ -1,0 +1,25 @@
+# Self-hosting monki-roots on one machine: one container, one volume.
+#   cp .env.selfhost.example .env   # then set APP_KEY
+#   docker compose up -d --build --wait
+#   open http://localhost:3333
+# See docs/SELF_HOSTING.md. The app listens on 127.0.0.1 only: put your own
+# reverse proxy (TLS) in front of it to reach it from other devices.
+name: monki-roots
+
+services:
+  app:
+    build:
+      context: .
+      target: runtime
+    image: monki-roots:local
+    env_file: .env
+    ports:
+      - '127.0.0.1:3333:3333'
+    volumes:
+      - data:/data
+    restart: unless-stopped
+
+# The SQLite file lives here. Never scale the service: two containers must
+# not share the file.
+volumes:
+  data:
