@@ -22,13 +22,17 @@ export interface SmallTreePerson {
   surname?: string
 }
 
+/** How well the place is known may be left out: a point with coordinates, else unknown. */
+export type SmallTreePlace = Omit<Place, 'precision' | 'approximate'> &
+  Partial<Pick<Place, 'precision' | 'approximate'>>
+
 /**
  * Builds a tree by hand for a test. The first person is the root. A parent who
  * is not described is added without data, with the gender of their role.
  */
 export function smallTree(
   described: Record<string, SmallTreePerson>,
-  extra: { links?: ParentLink[]; couples?: Couple[]; places?: Place[] } = {}
+  extra: { links?: ParentLink[]; couples?: Couple[]; places?: SmallTreePlace[] } = {}
 ): TreeData {
   const parentLinks: ParentLink[] = []
   const genders = new Map<string, Gender>()
@@ -66,7 +70,11 @@ export function smallTree(
     persons,
     parentLinks: [...parentLinks, ...(extra.links ?? [])],
     couples: extra.couples ?? [],
-    places: extra.places ?? [],
+    places: (extra.places ?? []).map((place) => ({
+      precision: place.lat === null ? 'unknown' : 'point',
+      approximate: false,
+      ...place,
+    })),
   }
 }
 

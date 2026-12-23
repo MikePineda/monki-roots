@@ -9,7 +9,7 @@ import {
   UnsupportedSnapshotVersionError,
 } from './snapshot_codec.ts'
 import type { TreeSnapshot } from './snapshot_codec.ts'
-import type { TreeData } from './tree_graph.ts'
+import type { Place, TreeData } from './tree_graph.ts'
 
 const overTheWire = (tree: TreeData): TreeData =>
   decodeSnapshot(JSON.parse(JSON.stringify(encodeSnapshot(tree, '2001-01-01'))) as TreeSnapshot)
@@ -47,6 +47,43 @@ test('test_links_to_persons_outside_the_tree_survive', () => {
   )
   tree.parentLinks.push({ ...tree.parentLinks[0], parentId: 'ghost', preferred: false })
   assert.deepEqual(overTheWire(tree), tree)
+})
+
+test('test_the_snapshot_round_trips_the_new_place_fields', () => {
+  const precisions = ['point', 'locality', 'region', 'country', 'unknown'] as const
+  const places = precisions.flatMap((precision) =>
+    [true, false].map((approximate): Place => ({
+      id: `${precision} ${approximate}`,
+      name: 'Port Glimmer',
+      lat: null,
+      lng: null,
+      countryCode: 'XA',
+      precision,
+      approximate,
+    }))
+  )
+  assert.deepEqual(overTheWire(smallTree({ me: {} }, { places })).places, places)
+})
+
+test('test_an_older_snapshot_still_decodes', () => {
+  const tree = syntheticTree({ personCount: 50 })
+  const older = encodeSnapshot(tree, 'then')
+  delete older.places.precision
+  delete older.places.approximate
+
+  const places = tree.places.map((place) => ({
+    ...place,
+    precision: 'unknown',
+    approximate: false,
+  }))
+  assert.equal(older.v, 1)
+  assert.deepEqual(decodeSnapshot(older), { ...tree, places })
+})
+
+test('test_a_precision_from_a_later_version_reads_as_unknown', () => {
+  const later = encodeSnapshot(syntheticTree({ personCount: 5 }), 'later')
+  later.places.precision![0] = 99
+  assert.equal(decodeSnapshot(later).places[0].precision, 'unknown')
 })
 
 test('test_repeated_texts_are_sent_once', () => {

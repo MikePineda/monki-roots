@@ -1,5 +1,6 @@
 import { cutCycles } from './cycle_detection.ts'
 import type { CycleWarning } from './cycle_detection.ts'
+import type { PlacePrecision } from '../places/place_precision.ts'
 
 export type Gender = 'male' | 'female' | 'unknown'
 
@@ -49,7 +50,11 @@ export interface Place {
   name: string
   lat: number | null
   lng: number | null
+  /** ISO 3166-1 alpha-2 of the country it lies in today. */
   countryCode: string | null
+  precision: PlacePrecision
+  /** Whoever wrote it had doubts, or `countryCode` is the best answer and not the only one. */
+  approximate: boolean
 }
 
 /** A whole tree as plain lists: what an import produces and a snapshot carries. */

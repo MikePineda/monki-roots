@@ -396,6 +396,8 @@ class SyntheticTreeBuilder {
         lat: isLocated ? this.#random.between(-600, 600) / 10 : null,
         lng: isLocated ? this.#random.between(-1700, 1700) / 10 : null,
         countryCode: isLocated ? COUNTRY_CODES[index % COUNTRY_CODES.length] : null,
+        precision: isLocated ? 'point' : 'unknown',
+        approximate: false,
       }
     })
   }
