@@ -1,0 +1,354 @@
+---
+name: monki-roots
+colors:
+  background: '#f3eddf'
+  on-background: '#221c15'
+  surface: '#f3eddf'
+  surface-dim: '#e8e0cd'
+  surface-bright: '#fbf7ec'
+  surface-container-lowest: '#fbf7ec'
+  surface-container-low: '#fbf7ec'
+  surface-container: '#f3eddf'
+  surface-container-high: '#e8e0cd'
+  surface-container-highest: '#e8e0cd'
+  surface-variant: '#e8e0cd'
+  on-surface: '#221c15'
+  on-surface-variant: '#51463a'
+  inverse-surface: '#12161c'
+  inverse-on-surface: '#f1e9d8'
+  outline: '#857660'
+  outline-variant: '#cfc3ab'
+  surface-tint: '#f3eddf'
+  primary: '#9e2a22'
+  on-primary: '#fff8ec'
+  primary-container: '#f2dcd2'
+  on-primary-container: '#221c15'
+  inverse-primary: '#f0897a'
+  secondary: '#51463a'
+  on-secondary: '#fbf7ec'
+  secondary-container: '#e8e0cd'
+  on-secondary-container: '#221c15'
+  tertiary: '#221c15'
+  on-tertiary: '#fbf7ec'
+  tertiary-container: '#e8e0cd'
+  on-tertiary-container: '#221c15'
+  error: '#221c15'
+  on-error: '#fbf7ec'
+  error-container: '#fbf7ec'
+  on-error-container: '#221c15'
+  surface-0: '#f3eddf'
+  surface-1: '#fbf7ec'
+  surface-2: '#e8e0cd'
+  ink-1: '#221c15'
+  ink-2: '#51463a'
+  ink-3: '#665949'
+  hairline: '#cfc3ab'
+  hairline-strong: '#857660'
+  accent: '#9e2a22'
+  accent-hover: '#84211a'
+  accent-pressed: '#691813'
+  accent-soft: '#f2dcd2'
+  accent-fill: '#9e2a22'
+  accent-fill-hover: '#84211a'
+  accent-fill-pressed: '#691813'
+  on-accent: '#fff8ec'
+  branch-1: '#1f5596'
+  branch-2: '#9d7b2a'
+  branch-3: '#1e6534'
+  branch-4: '#bb5c84'
+  century-1: '#b99b83'
+  century-2: '#a0826b'
+  century-3: '#886b54'
+  century-4: '#70543e'
+  century-5: '#593f29'
+  century-6: '#402712'
+  focus: '#9e2a22'
+typography:
+  number-hero:
+    fontFamily: Libre Caslon Condensed
+    fontSize: 60px
+    fontWeight: '500'
+    lineHeight: 60px
+    letterSpacing: -0.6px
+  display:
+    fontFamily: Libre Caslon Condensed
+    fontSize: 34px
+    fontWeight: '500'
+    lineHeight: 40px
+    letterSpacing: 0px
+  number:
+    fontFamily: Libre Caslon Condensed
+    fontSize: 30px
+    fontWeight: '500'
+    lineHeight: 34px
+    letterSpacing: 0px
+  title:
+    fontFamily: Libre Caslon Condensed
+    fontSize: 24px
+    fontWeight: '500'
+    lineHeight: 30px
+    letterSpacing: 0px
+  name:
+    fontFamily: Libre Caslon Condensed
+    fontSize: 21px
+    fontWeight: '500'
+    lineHeight: 26px
+    letterSpacing: 0px
+  name-legendary:
+    fontFamily: Libre Caslon Condensed
+    fontSize: 21px
+    fontWeight: '400'
+    lineHeight: 26px
+    letterSpacing: 0px
+  lead:
+    fontFamily: Libre Caslon Condensed
+    fontSize: 21px
+    fontWeight: '400'
+    lineHeight: 28px
+    letterSpacing: 0px
+  body:
+    fontFamily: Source Sans 3
+    fontSize: 17px
+    fontWeight: '400'
+    lineHeight: 26px
+    letterSpacing: 0px
+  body-strong:
+    fontFamily: Source Sans 3
+    fontSize: 17px
+    fontWeight: '600'
+    lineHeight: 24px
+    letterSpacing: 0px
+  year:
+    fontFamily: Source Sans 3
+    fontSize: 16px
+    fontWeight: '400'
+    lineHeight: 22px
+    letterSpacing: 0px
+  label:
+    fontFamily: Source Sans 3
+    fontSize: 15px
+    fontWeight: '500'
+    lineHeight: 20px
+    letterSpacing: 0px
+  caption:
+    fontFamily: Source Sans 3
+    fontSize: 14px
+    fontWeight: '500'
+    lineHeight: 18px
+    letterSpacing: 0px
+rounded:
+  none: 0px
+  sm: 2px
+  DEFAULT: 2px
+  md: 4px
+  lg: 4px
+  xl: 4px
+  full: 9999px
+spacing:
+  space-1: 4px
+  space-2: 8px
+  space-3: 12px
+  space-4: 16px
+  space-6: 24px
+  space-8: 32px
+  space-12: 48px
+  target: 48px
+  row: 64px
+  nav: 64px
+  safe-bottom: 34px
+  container-max: 480px
+---
+
+## Brand & Style
+
+monki-roots is a private family-tree explorer for one extended family, used mostly on phones by people aged 12 to 80. It is an antique atlas and a family ledger: warm paper, ink, engraved lines. It should feel like opening a family heirloom, and the oldest person in the family must be able to read it without help.
+
+Principles, in priority order:
+
+1. **Ink carries the hierarchy.** Size and typeface say what matters; colour does not.
+2. **Red means "you can tap this".** Sealing-wax red marks links, buttons, selection and focus. It is never a data mark, a status or decoration.
+3. **Hairlines, not boxes.** At most one raised sheet per screen area, and no cards inside cards.
+4. **Say how sure we are.** Records are solid, legends are dashed and italic, and gaps are named ("sin fechas").
+5. **Legible at 80.** Nothing under 14px, running text at 17px, targets of at least 48px, AA contrast in both themes.
+
+Two devices carry the atlas idea. The **neatline** is the black-and-white scale border of an old map, used only around the river drawing. The **river** draws the tree as a basin: you are the mouth and your four grandparents are the tributaries.
+
+**Voice.** Spanish (Mexico) by default, English second. Sentence case, "tú", short sentences, no exclamation marks. Years before the common era are "50 a. C." / "50 BC", with non-breaking spaces. Uncertain years take "hacia" / "about". Large numbers use a comma for thousands ("1,284").
+
+## Colors
+
+Components use tokens only. Light values are the default on `:root`; dark values apply under `[data-theme="dark"]`, and under `prefers-color-scheme: dark` when no theme is chosen. The front matter holds the light theme in Material role names for Stitch, plus the semantic tokens. `error` maps to ink on purpose: errors are an icon, a 2px ink border and a sentence.
+
+| Token                   | Light     | Dark      | Use                                                                                           |
+| ----------------------- | --------- | --------- | --------------------------------------------------------------------------------------------- |
+| `--surface-0`           | `#f3eddf` | `#12161c` | Page and bottom navigation. Paper by day, iron-gall ink by night.                             |
+| `--surface-1`           | `#fbf7ec` | `#1b212a` | The one raised sheet on a screen: fact card, text field, chart frame.                         |
+| `--surface-2`           | `#e8e0cd` | `#232a34` | Sunken: loading bars, pressed rows, disabled fills.                                           |
+| `--ink-1`               | `#221c15` | `#f1e9d8` | Primary text, big numbers, engraved linework, selected thread.                                |
+| `--ink-2`               | `#51463a` | `#cabfab` | Secondary text and tentative (legendary) names.                                               |
+| `--ink-3`               | `#665949` | `#a89d8a` | Captions, ruler labels, inactive navigation. Smallest allowed ink; still AA on every surface. |
+| `--hairline`            | `#cfc3ab` | `#363e4a` | 1px dividers. Decorative only: never the sole edge of a control.                              |
+| `--hairline-strong`     | `#857660` | `#7d8490` | Control borders, ruler outline, ticks. At least 3:1 on every surface.                         |
+| `--accent`              | `#9e2a22` | `#f0897a` | Sealing wax, as text, icon or line: links, selected tab, focus ring. Interaction only.        |
+| `--accent-hover`        | `#84211a` | `#f6a598` | Accent text or icon under a pointer.                                                          |
+| `--accent-pressed`      | `#691813` | `#f9c0b6` | Accent text or icon while pressed.                                                            |
+| `--accent-soft`         | `#f2dcd2` | `#3b2226` | Wash behind a selected row or segment. Always with a second cue (check, line or weight).      |
+| `--accent-fill`         | `#9e2a22` | `#c23e32` | Primary button fill.                                                                          |
+| `--accent-fill-hover`   | `#84211a` | `#ad352a` | Primary button fill under a pointer.                                                          |
+| `--accent-fill-pressed` | `#691813` | `#952b22` | Primary button fill while pressed.                                                            |
+| `--on-accent`           | `#fff8ec` | `#fff8ec` | Label on accent-fill.                                                                         |
+| `--branch-1`            | `#1f5596` | `#5a91d7` | Data: first grandparent branch. Marker: circle. Never text, never a control.                  |
+| `--branch-2`            | `#9d7b2a` | `#c88f34` | Data: second grandparent branch. Marker: square.                                              |
+| `--branch-3`            | `#1e6534` | `#42b389` | Data: third grandparent branch. Marker: diamond.                                              |
+| `--branch-4`            | `#bb5c84` | `#b16483` | Data: fourth grandparent branch. Marker: triangle.                                            |
+| `--century-1`           | `#b99b83` | `#675136` | Data ramp, oldest: 15th century and before. Ink fades with age.                               |
+| `--century-2`           | `#a0826b` | `#7c6449` | Data ramp: 16th century.                                                                      |
+| `--century-3`           | `#886b54` | `#91785d` | Data ramp: 17th century.                                                                      |
+| `--century-4`           | `#70543e` | `#aa9074` | Data ramp: 18th century.                                                                      |
+| `--century-5`           | `#593f29` | `#c6ac8f` | Data ramp: 19th century.                                                                      |
+| `--century-6`           | `#402712` | `#e7ccae` | Data ramp, newest: 20th and 21st centuries.                                                   |
+
+Dark is iron-gall ink at night, a blue-black page with paper-coloured text, and its data colours are chosen for that page. `accent` (text, icons, lines) and `accent-fill` (button fill) are separate tokens because in the dark theme no single red works both as text on ink and as a fill under a cream label.
+
+### Validation
+
+The full output is in `palette-validation.txt`. Every run exits 0.
+
+- **Branches** pass with all pairs compared, on `surface-0` and `surface-1` in both themes. The worst colour-blind separation is ΔE 10.6 in light and 9.0 in dark (target 8). Under tritanopia, which the validator reports but does not gate, the light gold and rose come close (ΔE 3.4), so the marker shape and the name are mandatory.
+- **Centuries** pass as an ordinal ramp on the same surfaces.
+
+| Pair                             | Light | Dark  | Minimum |
+| -------------------------------- | ----- | ----- | ------- |
+| `ink-1` on `surface-0`           | 14.45 | 15.02 | 4.5     |
+| `ink-2` on `surface-0`           | 7.87  | 9.98  | 4.5     |
+| `ink-3` on `surface-0`           | 5.82  | 6.79  | 4.5     |
+| `ink-3` on `surface-1`           | 6.35  | 6.05  | 4.5     |
+| `ink-3` on `surface-2`           | 5.17  | 5.41  | 4.5     |
+| `ink-1` on `accent-soft`         | 12.81 | 12.05 | 4.5     |
+| `ink-2` on `accent-soft`         | 6.97  | 8.01  | 4.5     |
+| `accent` on `surface-0`          | 6.41  | 7.40  | 4.5     |
+| `accent` on `surface-1`          | 6.99  | 6.60  | 4.5     |
+| `accent` on `accent-soft`        | 5.68  | 5.94  | 4.5     |
+| `on-accent` on `accent-fill`     | 7.08  | 4.94  | 4.5     |
+| `hairline-strong` on `surface-0` | 3.78  | 4.82  | 3       |
+| `accent-fill` on `surface-1`     | 6.99  | 3.10  | 3       |
+| `branch-2` on `surface-0`        | 3.39  | 6.42  | 3       |
+| `branch-4` on `surface-0`        | 3.61  | 4.34  | 3       |
+
+## Typography
+
+- **Display: Libre Caslon Condensed** (variable, 400 to 700, with italics; SIL OFL 1.1). Titles, people's names, big numbers and the fact of the day. Never below 18px. Fallback: Libre Caslon Text, Georgia.
+- **Interface: Source Sans 3** (variable; SIL OFL 1.1). Everything else. Years and table columns use `font-variant-numeric: tabular-nums`. Fallback: Segoe UI, system-ui.
+
+Self-host both in the product. The mocks load them from Google Fonts.
+
+| Style            | Font                   | Size / line | Weight | Use                                                             |
+| ---------------- | ---------------------- | ----------- | ------ | --------------------------------------------------------------- |
+| `number-hero`    | Libre Caslon Condensed | 60 / 60     | 500    | The single largest number on a screen. Lining figures.          |
+| `display`        | Libre Caslon Condensed | 34 / 40     | 500    | Screen title.                                                   |
+| `number`         | Libre Caslon Condensed | 30 / 34     | 500    | Stat tiles.                                                     |
+| `title`          | Libre Caslon Condensed | 24 / 30     | 500    | Section and opened-thread titles.                               |
+| `name`           | Libre Caslon Condensed | 21 / 26     | 500    | A person’s name in a row.                                       |
+| `name-legendary` | Libre Caslon Condensed | 21 / 26     | 400    | A name past the legendary line. Italic, ink-2.                  |
+| `lead`           | Libre Caslon Condensed | 21 / 28     | 400    | The fact of the day.                                            |
+| `body`           | Source Sans 3          | 17 / 26     | 400    | Running text.                                                   |
+| `body-strong`    | Source Sans 3          | 17 / 24     | 600    | Buttons, row titles, selected segments.                         |
+| `year`           | Source Sans 3          | 16 / 22     | 400    | Years and places. Tabular figures.                              |
+| `label`          | Source Sans 3          | 15 / 20     | 500    | Field labels, stat labels.                                      |
+| `caption`        | Source Sans 3          | 14 / 18     | 500    | Bottom navigation, ruler centuries. The floor: nothing smaller. |
+
+Italic is reserved for legendary names and for "Tú" on the river drawing. Text must survive 200% zoom: rows grow, names wrap to two lines, and nothing is cut with an ellipsis.
+
+## Layout & Spacing
+
+A 4px base with a 16px gutter. One column on phones, 480px at most; wider screens add margin, not columns. Rows are at least 64px and targets at least 48px, with 52px for buttons. The bottom navigation is 64px plus the safe area.
+
+The thread uses fixed columns: century label 0 to 42px, ruler 48 to 58px, thread axis at 84px, text from 108px.
+
+## Elevation & Depth
+
+There are no shadows, blur or gradients. Depth has three tones: `surface-2` (sunken), `surface-0` (page), `surface-1` (raised sheet, with a `hairline` edge). Sheets that cover the page add a `hairline-strong` top edge.
+
+## Shapes
+
+Corners are cut paper: 0 for rules, ruler and tiles, 2px for buttons, fields and sheets, 4px for the segmented control. Only thread nodes are round.
+
+## Iconography
+
+Lucide (ISC licence), 24px, 1.6 stroke, round caps. Ink by default; accent when the icon is the control. Icons sit beside a word, except back, show/hide and row chevrons, which have an accessible name. No emoji.
+
+## Motion
+
+- 120ms ease-out for press and selection; 180ms ease-out for opening a line or switching chart and table.
+- The thread does not animate while scrolling. Nothing loops, pulses or counts up.
+- `prefers-reduced-motion: reduce` removes every transition.
+
+## Components
+
+The code prefix is `rt-`.
+
+### rt-button
+
+Filled (one per screen), quiet (outlined) and text. 52px tall. Focus is a 3px accent ring with a 3px gap. Disabled has a dashed edge.
+
+### rt-text-field
+
+The passphrase. Visible label, 56px box, show/hide button, paste allowed. An error is a 2px ink border, an icon and what to do next.
+
+### rt-list-row
+
+At least 64px, hairline between rows, the whole row is the target, chevron in accent. People in serif, destinations in sans.
+
+### rt-stat-tile
+
+A number over its label, without a box. One hero number per screen. The column widths fit "50 a. C.".
+
+### rt-person-chip
+
+Marker, name, optional years. Selected: accent-soft, accent edge and a 3px accent line. Legendary: dashed edge and italic name.
+
+### rt-segmented-control
+
+Two to four options. Used for the four grandparents and for chart and table. Selected has three cues: wash, line and weight.
+
+### rt-bottom-nav
+
+Four destinations with words: Inicio, El hilo, Mapa, Buscar.
+
+### rt-empty-state
+
+Says what is missing and offers one way on: "Aquí se acaba lo que sabemos".
+
+### rt-loading-state
+
+A sentence, a line of real progress and still blocks. No shimmer.
+
+### rt-thread
+
+One person per row, from you upwards. The century ruler counts rows, not years. It takes the century ramp, the thread takes the branch colour, and historical events are open diamonds on the ruler with a year and a short name.
+
+### rt-legendary-line
+
+A double rule where the line passes 1500 or loses its dates: "Aquí empieza la leyenda", plus the reason. After it: no ruler fill, dashed ruler and thread, hollow nodes, italic names in `ink-2`, and "hacia" before years. The text stays at full size and above 7:1.
+
+### rt-chart-frame
+
+The finding as a title, a chart/table switch, the marks, and the name of the measure.
+
+## Charts
+
+- A table view exists for every chart.
+- Bars are 18px, square at the baseline, 2px at the data end, labelled with their value. One axis, no donut or pie.
+- A branch keeps its colour and shape on every screen. A single series uses `ink-2`.
+- Text never takes a data colour. The accent is never a mark.
+- Centuries use the ramp; older is closer to the page.
+
+## Do's and Don'ts
+
+- Do keep red for things that can be tapped. Don't use it for errors, data or decoration.
+- Do name what is unknown. Don't leave a blank, a dash or "?".
+- Do pair every branch colour with its shape and name.
+- Do let long names wrap. Don't shrink or cut them.
+- Don't add paper textures, torn edges, wax-seal pictures or parchment stains. The atlas is in the type and the line.
+- Don't use the neatline as a general border.
+- Don't put a sheet inside a sheet.

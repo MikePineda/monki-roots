@@ -1,0 +1,146 @@
+$ validate_palette.js #1f5596,#9d7b2a,#1e6534,#bb5c84 --mode light --surface #f3eddf --pairs all
+
+Palette (light, surface #f3eddf, categorical): 4 slots
+  [PASS] Lightness band         all 4 inside L 0.43–0.78
+  [PASS] Chroma floor           all 4 >= 0.1
+  [PASS] CVD separation         worst all-pairs #bb5c84↔#9d7b2a ΔE 10.6 (deutan) · tritan 3.4
+  [PASS] Normal-vision floor    worst all-pairs #bb5c84↔#9d7b2a ΔE 16.7 (normal)
+  [PASS] Contrast vs surface    all 4 >= 3:1
+
+  → ALL CHECKS PASS  (CVD in the 6–8 floor band is legal ONLY with secondary encoding: direct labels, gaps, or texture)
+  scope: categorical palettes only. For a lone status/text color check text contrast with this script's apca() or contrast(); for a sequential ramp, lightness monotonicity.
+
+exit 0
+
+$ validate_palette.js #b99b83,#a0826b,#886b54,#70543e,#593f29,#402712 --mode light --surface #f3eddf --ordinal
+
+Palette (light, surface #f3eddf, ordinal ramp): 6 slots
+  [PASS] Lightness monotone     steps read light→dark
+  [PASS] Adjacent ΔL            all gaps >= 0.06
+  [PASS] Light-end contrast     #b99b83 at 2.23:1 vs surface
+  [PASS] Single hue             hue spread 2°
+
+  → ALL CHECKS PASS  (ordinal: one hue, monotone L, visible step gaps, light end clears surface)
+exit 0
+
+$ validate_palette.js #1f5596,#9d7b2a,#1e6534,#bb5c84 --mode light --surface #fbf7ec --pairs all
+
+Palette (light, surface #fbf7ec, categorical): 4 slots
+  [PASS] Lightness band         all 4 inside L 0.43–0.78
+  [PASS] Chroma floor           all 4 >= 0.1
+  [PASS] CVD separation         worst all-pairs #bb5c84↔#9d7b2a ΔE 10.6 (deutan) · tritan 3.4
+  [PASS] Normal-vision floor    worst all-pairs #bb5c84↔#9d7b2a ΔE 16.7 (normal)
+  [PASS] Contrast vs surface    all 4 >= 3:1
+
+  → ALL CHECKS PASS  (CVD in the 6–8 floor band is legal ONLY with secondary encoding: direct labels, gaps, or texture)
+  scope: categorical palettes only. For a lone status/text color check text contrast with this script's apca() or contrast(); for a sequential ramp, lightness monotonicity.
+
+exit 0
+
+$ validate_palette.js #b99b83,#a0826b,#886b54,#70543e,#593f29,#402712 --mode light --surface #fbf7ec --ordinal
+
+Palette (light, surface #fbf7ec, ordinal ramp): 6 slots
+  [PASS] Lightness monotone     steps read light→dark
+  [PASS] Adjacent ΔL            all gaps >= 0.06
+  [PASS] Light-end contrast     #b99b83 at 2.43:1 vs surface
+  [PASS] Single hue             hue spread 2°
+
+  → ALL CHECKS PASS  (ordinal: one hue, monotone L, visible step gaps, light end clears surface)
+exit 0
+
+$ validate_palette.js #5a91d7,#c88f34,#42b389,#b16483 --mode dark --surface #12161c --pairs all
+
+Palette (dark, surface #12161c, categorical): 4 slots
+  [PASS] Lightness band         all 4 inside L 0.48–0.7
+  [PASS] Chroma floor           all 4 >= 0.1
+  [PASS] CVD separation         worst all-pairs #b16483↔#42b389 ΔE 9.0 (deutan) · tritan 5.7
+  [PASS] Normal-vision floor    worst all-pairs #42b389↔#c88f34 ΔE 17.3 (normal)
+  [PASS] Contrast vs surface    all 4 >= 3:1
+
+  → ALL CHECKS PASS  (CVD in the 6–8 floor band is legal ONLY with secondary encoding: direct labels, gaps, or texture)
+  scope: categorical palettes only. For a lone status/text color check text contrast with this script's apca() or contrast(); for a sequential ramp, lightness monotonicity.
+
+exit 0
+
+$ validate_palette.js #675136,#7c6449,#91785d,#aa9074,#c6ac8f,#e7ccae --mode dark --surface #12161c --ordinal
+
+Palette (dark, surface #12161c, ordinal ramp): 6 slots
+  [PASS] Lightness monotone     steps read dark→light
+  [PASS] Adjacent ΔL            all gaps >= 0.06
+  [PASS] Light-end contrast     #675136 at 2.43:1 vs surface
+  [PASS] Single hue             hue spread 3°
+
+  → ALL CHECKS PASS  (ordinal: one hue, monotone L, visible step gaps, light end clears surface)
+exit 0
+
+$ validate_palette.js #5a91d7,#c88f34,#42b389,#b16483 --mode dark --surface #1b212a --pairs all
+
+Palette (dark, surface #1b212a, categorical): 4 slots
+  [PASS] Lightness band         all 4 inside L 0.48–0.7
+  [PASS] Chroma floor           all 4 >= 0.1
+  [PASS] CVD separation         worst all-pairs #b16483↔#42b389 ΔE 9.0 (deutan) · tritan 5.7
+  [PASS] Normal-vision floor    worst all-pairs #42b389↔#c88f34 ΔE 17.3 (normal)
+  [PASS] Contrast vs surface    all 4 >= 3:1
+
+  → ALL CHECKS PASS  (CVD in the 6–8 floor band is legal ONLY with secondary encoding: direct labels, gaps, or texture)
+  scope: categorical palettes only. For a lone status/text color check text contrast with this script's apca() or contrast(); for a sequential ramp, lightness monotonicity.
+
+exit 0
+
+$ validate_palette.js #675136,#7c6449,#91785d,#aa9074,#c6ac8f,#e7ccae --mode dark --surface #1b212a --ordinal
+
+Palette (dark, surface #1b212a, ordinal ramp): 6 slots
+  [PASS] Lightness monotone     steps read dark→light
+  [PASS] Adjacent ΔL            all gaps >= 0.06
+  [PASS] Light-end contrast     #675136 at 2.16:1 vs surface
+  [PASS] Single hue             hue spread 3°
+
+  → ALL CHECKS PASS  (ordinal: one hue, monotone L, visible step gaps, light end clears surface)
+exit 0
+
+# WCAG 2 contrast (text >= 4.5, controls and marks >= 3)
+PASS  ink-1 on surface-0: light 14.45, dark 15.02 (min 4.5)
+PASS  ink-1 on surface-1: light 15.76, dark 13.40 (min 4.5)
+PASS  ink-1 on surface-2: light 12.83, dark 11.97 (min 4.5)
+PASS  ink-1 on accent-soft: light 12.81, dark 12.05 (min 4.5)
+PASS  ink-2 on surface-0: light 7.87, dark 9.98 (min 4.5)
+PASS  ink-2 on surface-1: light 8.58, dark 8.90 (min 4.5)
+PASS  ink-2 on surface-2: light 6.99, dark 7.95 (min 4.5)
+PASS  ink-2 on accent-soft: light 6.97, dark 8.01 (min 4.5)
+PASS  ink-3 on surface-0: light 5.82, dark 6.79 (min 4.5)
+PASS  ink-3 on surface-1: light 6.35, dark 6.05 (min 4.5)
+PASS  ink-3 on surface-2: light 5.17, dark 5.41 (min 4.5)
+PASS  ink-3 on accent-soft: light 5.16, dark 5.44 (min 4.5)
+PASS  accent on surface-0: light 6.41, dark 7.40 (min 4.5)
+PASS  accent on surface-1: light 6.99, dark 6.60 (min 4.5)
+PASS  accent on surface-2: light 5.69, dark 5.90 (min 4.5)
+PASS  accent on accent-soft: light 5.68, dark 5.94 (min 4.5)
+PASS  accent-hover on surface-0: light 8.13, dark 9.29 (min 4.5)
+PASS  accent-hover on surface-1: light 8.86, dark 8.29 (min 4.5)
+PASS  accent-hover on surface-2: light 7.22, dark 7.41 (min 4.5)
+PASS  accent-hover on accent-soft: light 7.20, dark 7.45 (min 4.5)
+PASS  accent-pressed on surface-0: light 10.33, dark 11.44 (min 4.5)
+PASS  accent-pressed on surface-1: light 11.27, dark 10.21 (min 4.5)
+PASS  accent-pressed on surface-2: light 9.18, dark 9.12 (min 4.5)
+PASS  accent-pressed on accent-soft: light 9.16, dark 9.18 (min 4.5)
+PASS  on-accent on accent-fill: light 7.08, dark 4.94 (min 4.5)
+PASS  on-accent on accent-fill-hover: light 8.99, dark 5.99 (min 4.5)
+PASS  on-accent on accent-fill-pressed: light 11.43, dark 7.52 (min 4.5)
+PASS  hairline-strong on surface-0: light 3.78, dark 4.82 (min 3)
+PASS  hairline-strong on surface-1: light 4.12, dark 4.30 (min 3)
+PASS  hairline-strong on surface-2: light 3.36, dark 3.84 (min 3)
+PASS  accent-fill on surface-0: light 6.41, dark 3.48 (min 3)
+PASS  accent-fill on surface-1: light 6.99, dark 3.10 (min 3)
+PASS  branch-1 on surface-0: light 6.43, dark 5.59 (min 3)
+PASS  branch-1 on surface-1: light 7.01, dark 4.98 (min 3)
+PASS  branch-1 on surface-2: light 5.71, dark 4.45 (min 3)
+PASS  branch-2 on surface-0: light 3.39, dark 6.42 (min 3)
+PASS  branch-2 on surface-1: light 3.70, dark 5.73 (min 3)
+PASS  branch-2 on surface-2: light 3.01, dark 5.12 (min 3)
+PASS  branch-3 on surface-0: light 6.06, dark 6.95 (min 3)
+PASS  branch-3 on surface-1: light 6.61, dark 6.20 (min 3)
+PASS  branch-3 on surface-2: light 5.39, dark 5.54 (min 3)
+PASS  branch-4 on surface-0: light 3.61, dark 4.34 (min 3)
+PASS  branch-4 on surface-1: light 3.94, dark 3.87 (min 3)
+PASS  branch-4 on surface-2: light 3.21, dark 3.46 (min 3)
+exit 0
