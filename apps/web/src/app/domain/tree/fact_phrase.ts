@@ -19,7 +19,11 @@ export function factPhrase(fact: TreeFact, language: Language): Phrase {
       }
     case 'longest_lived_ancestor':
       return {
-        key: pluralKey('fact.longestLived', fact.age, language),
+        key: pluralKey(
+          fact.documented === false ? 'fact.longestLivedUnsourced' : 'fact.longestLived',
+          fact.age,
+          language
+        ),
         params: { name: fact.person.name, count: number(fact.age) },
       }
     case 'most_repeated_given_name':
