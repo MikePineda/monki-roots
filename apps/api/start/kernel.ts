@@ -15,8 +15,9 @@ server.errorHandler(() => import('#exceptions/handler'))
 
 server.use([
   () => import('#middleware/container_bindings_middleware'),
-  // Before the static files, so index.html carries the header too.
+  // Before the static files, so index.html carries the headers too.
   () => import('#middleware/no_index_middleware'),
+  () => import('#middleware/protective_headers_middleware'),
   // Serves build/public (the Angular build) with the PWA cache policy.
   () => import('@adonisjs/static/static_middleware'),
 ])

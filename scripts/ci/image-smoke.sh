@@ -44,7 +44,10 @@ shell="$(curl -fsS -D - "$base/")" || fail 'GET / failed'
 grep -q '<app-root' <<<"$shell" || fail 'GET / is not the web app'
 grep -qi '^cache-control: no-cache' <<<"$shell" || fail 'the shell may be cached'
 grep -qi '^x-robots-tag: noindex, nofollow' <<<"$shell" || fail 'the shell may be indexed'
-echo 'GET / -> web app shell, no-cache, noindex'
+grep -qi "^content-security-policy: default-src 'self'; script-src 'self';" <<<"$shell" ||
+  fail 'the shell has no content security policy'
+grep -oiE '<script[^>]*>' <<<"$shell" | grep -qv ' src=' && fail 'the shell has an inline script'
+echo 'GET / -> web app shell, no-cache, noindex, policy without inline scripts'
 
 docker exec "$name" test -f /data/monki-roots.sqlite || fail 'no database on the volume'
 [[ "$(docker exec "$name" id -un)" == 'node' ]] || fail 'not running as node'
