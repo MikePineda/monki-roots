@@ -256,10 +256,8 @@ describe('architecture', () => {
   })
 
   it('test_the_year_of_a_person_comes_from_one_place', () => {
-    const models = sources.filter(({ path }) => /^(?:domain|core)\//.test(path))
-
-    expect(models.length).toBeGreaterThan(50)
-    expect(models.flatMap((source) => yearViolations(source).map((v) => `${source.path}: ${v}`)))
+    expect(sources.length).toBeGreaterThan(50)
+    expect(sources.flatMap((source) => yearViolations(source).map((v) => `${source.path}: ${v}`)))
       // Whoever is here dates the living: take the year from `domain/tree/person_year.ts`.
       .toEqual([])
   })
