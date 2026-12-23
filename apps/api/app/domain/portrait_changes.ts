@@ -8,7 +8,7 @@ export interface PortraitChanges<T extends PortraitContent> {
   stored: T[]
   /** Of people who had another one. */
   replaced: T[]
-  unchanged: number
+  unchanged: T[]
   /** People whose portrait goes. */
   removed: string[]
 }
@@ -28,7 +28,7 @@ export function portraitChanges<T extends PortraitContent>(
       const before = current.get(personId)
       return before !== undefined && before !== sha256
     }),
-    unchanged: packed.filter(({ personId, sha256 }) => current.get(personId) === sha256).length,
+    unchanged: packed.filter(({ personId, sha256 }) => current.get(personId) === sha256),
     removed: prune ? [...current.keys()].filter((personId) => !named.has(personId)) : [],
   }
 }

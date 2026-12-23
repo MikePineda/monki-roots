@@ -1,8 +1,9 @@
 import { test } from '@japa/runner'
-import { stat, unlink } from 'node:fs/promises'
+import { readFile, stat, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import ace from '@adonisjs/core/services/ace'
 import app from '@adonisjs/core/services/app'
+import db from '@adonisjs/lucid/services/db'
 import { smallTree } from '@monkiroots/shared/testing'
 import TreeList from '#commands/tree_list'
 import TreePortraits from '#commands/tree_portraits'
@@ -247,7 +248,8 @@ test.group('Portrait command', (group) => {
 
     const { output } = await load(portraitPack({ zelpha: RED }))
 
-    assert.include(output, 'unchanged: 1')
+    assert.include(output, 'unchanged: 0')
+    assert.include(output, 'repaired: 1')
     assert.deepEqual(await folder.namesOf(tree), [fileOf(RED)])
   })
 
@@ -272,6 +274,154 @@ test.group('Portrait command', (group) => {
     assert.include(output, 'E_TREE_CHANGED')
     assert.deepEqual(await stored(), hashes({ zelpha: RED }))
     assert.deepEqual(await folder.namesOf(tree), [fileOf(RED)])
+  })
+
+  test('test_loading_again_repairs_a_damaged_file_of_the_right_size', async ({ assert }) => {
+    await load(portraitPack({ zelpha: RED, quimbo: GREEN }))
+    const path = join(folder.path, String(tree.id), fileOf(RED))
+    await writeFile(path, Buffer.alloc(RED.length))
+
+    const { output } = await load(portraitPack({ zelpha: RED, quimbo: GREEN }))
+
+    assert.include(output, 'unchanged: 1')
+    assert.include(output, 'repaired: 1')
+    assert.isTrue(RED.equals(await readFile(path)))
+  })
+
+  /** What a load that was killed a moment ago leaves behind. */
+  const abandon = () =>
+    new PortraitFiles().stage(
+      tree.id,
+      { sha256: sha256Of(BLUE), bytes: BLUE },
+      { startedAt: new Date(), id: 'ab12' }
+    )
+
+  test('test_clearing_leaves_no_file_of_the_tree_behind', async ({ assert }) => {
+    await load(portraitPack({ zelpha: RED }))
+    await abandon()
+    await writeFile(join(folder.path, String(tree.id), 'notes.txt'), '')
+
+    const { output } = await run(TreePortraits, [tree.slug, '--clear'])
+
+    assert.include(output, 'removed: 1')
+    assert.include(output, 'files deleted: 3')
+    assert.deepEqual(await folder.namesOf(tree), [])
+  })
+
+  test('test_only_pruning_removes_what_a_recent_load_left_behind', async ({ assert }) => {
+    const partial = await abandon()
+
+    await load(portraitPack({ zelpha: RED }))
+    assert.deepEqual(await folder.namesOf(tree), [partial, fileOf(RED)])
+
+    await load(portraitPack({ zelpha: RED }), '--prune')
+    assert.deepEqual(await folder.namesOf(tree), [fileOf(RED)])
+  })
+
+  /** Runs `load` with files that behave as a test wants. */
+  async function loadWith(changed: PortraitFiles, pack: Buffer, ...options: string[]) {
+    app.container.swap(PortraitFiles, () => changed)
+    try {
+      return await load(pack, ...options)
+    } finally {
+      app.container.restore(PortraitFiles)
+    }
+  }
+
+  test('test_a_load_whose_files_are_cleared_meanwhile_fails_cleanly', async ({ assert }) => {
+    const { id } = tree
+    class Cleared extends PortraitFiles {
+      override async stage(...args: Parameters<PortraitFiles['stage']>) {
+        const name = await super.stage(...args)
+        await this.clear(id)
+        return name
+      }
+    }
+
+    const { exitCode, output } = await loadWith(new Cleared(), portraitPack({ zelpha: RED }))
+
+    assert.equal(exitCode, 1)
+    assert.include(output, 'E_TREE_CHANGED')
+    assert.deepEqual(await stored(), {})
+    assert.deepEqual(await folder.namesOf(tree), [])
+  })
+
+  test('test_a_load_that_runs_inside_another_leaves_whole_portraits', async ({ assert }) => {
+    let isFirst = true
+    let inner: Awaited<ReturnType<typeof load>> | undefined
+    class Interrupted extends PortraitFiles {
+      override async stage(...args: Parameters<PortraitFiles['stage']>) {
+        const name = await super.stage(...args)
+        if (isFirst) {
+          isFirst = false
+          inner = await load(portraitPack({ zelpha: GREEN, quimbo: GREEN }))
+        }
+        return name
+      }
+    }
+
+    const outer = await loadWith(new Interrupted(), portraitPack({ zelpha: RED }))
+
+    assert.equal(inner?.exitCode, 0)
+    assert.equal(outer.exitCode, 0)
+    // The one that ends last wins, and each row has its file.
+    assert.deepEqual(await stored(), hashes({ zelpha: RED, quimbo: GREEN }))
+    assert.sameMembers(await folder.namesOf(tree), [fileOf(RED), fileOf(GREEN)])
+  })
+
+  test('test_a_file_found_at_first_and_deleted_meanwhile_stops_the_load', async ({ assert }) => {
+    await load(portraitPack({ zelpha: RED }))
+    const { id } = tree
+    class Swept extends PortraitFiles {
+      override async stage(...args: Parameters<PortraitFiles['stage']>) {
+        await this.discard(id, [fileOf(RED)])
+        return super.stage(...args)
+      }
+    }
+
+    const pack = portraitPack({ zelpha: RED, quimbo: GREEN })
+    const { exitCode, output } = await loadWith(new Swept(), pack)
+
+    assert.equal(exitCode, 1)
+    assert.include(output, 'E_TREE_CHANGED')
+    assert.deepEqual(await stored(), hashes({ zelpha: RED }))
+  })
+
+  test('test_a_load_that_fails_after_placing_its_files_removes_them', async ({ assert }) => {
+    await load(portraitPack({ zelpha: RED }))
+    class Failing extends PortraitFiles {
+      override async accept(...args: Parameters<PortraitFiles['accept']>): Promise<boolean> {
+        await super.accept(...args)
+        throw new Error('The volume went away')
+      }
+    }
+
+    const { exitCode } = await loadWith(new Failing(), portraitPack({ zelpha: GREEN }))
+
+    assert.equal(exitCode, 1)
+    assert.deepEqual(await stored(), hashes({ zelpha: RED }))
+    assert.deepEqual(await folder.namesOf(tree), [fileOf(RED)])
+  })
+
+  test('test_the_files_are_swept_under_the_write_lock', async ({ assert }) => {
+    // SQLite gives that lock to the first write of a transaction, so it goes
+    // before the hashes are read.
+    const statements: string[] = []
+    const client = db.connection().getWriteClient()
+    const listen = ({ sql }: { sql: string }) => statements.push(sql)
+    client.on('query', listen)
+    try {
+      await load(portraitPack({ zelpha: RED }))
+    } finally {
+      client.off('query', listen)
+    }
+
+    const inserted = statements.findIndex((sql) => sql.startsWith('insert into `portraits`'))
+    const swept = statements.slice(inserted + 1).filter((sql) => /`(trees|portraits)`/.test(sql))
+    assert.isAbove(inserted, 0)
+    assert.lengthOf(swept, 2)
+    assert.match(swept[0], /^update `trees`/)
+    assert.match(swept[1], /^select .* from `portraits`/)
   })
 
   test('test_a_new_import_keeps_the_portraits', async ({ assert }) => {

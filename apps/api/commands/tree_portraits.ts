@@ -27,8 +27,9 @@ export default class TreePortraits extends BaseCommand {
       const loader = await this.app.container.make(PortraitLoader)
       if (clear) {
         if (file !== undefined || prune) throw wrongOptions('--clear takes no file and no --prune')
-        const removed = await loader.clear(slug)
+        const { removed, files } = await loader.clear(slug)
         this.logger.info(`removed: ${removed}`)
+        this.logger.info(`files deleted: ${files}`)
         this.logger.success(`${slug} has no portraits.`)
         return
       }
@@ -38,6 +39,7 @@ export default class TreePortraits extends BaseCommand {
       this.logger.info(`stored: ${report.stored}`)
       this.logger.info(`replaced: ${report.replaced}`)
       this.logger.info(`unchanged: ${report.unchanged}`)
+      this.logger.info(`repaired: ${report.repaired}`)
       this.logger.info(`skipped, not in the import: ${report.skippedUnknown}`)
       this.logger.info(`removed: ${report.removed}`)
       this.logger.info(`bytes stored: ${report.bytes}`)

@@ -8,6 +8,7 @@ import Portrait from '#models/portrait'
 import Snapshot from '#models/snapshot'
 import type Tree from '#models/tree'
 import { portraitChanges } from '#domain/portrait_changes'
+import { abandonedBefore } from '#domain/portrait_file_name'
 import { PortraitPackReader } from '#domain/portrait_pack/portrait_pack_reader'
 import type { PackedPortrait } from '#domain/portrait_pack/portrait_pack_reader'
 import { isPortraitPersonId } from '#domain/portrait_pack/portrait_person_id'
@@ -24,6 +25,8 @@ export interface PortraitReport {
   stored: number
   replaced: number
   unchanged: number
+  /** The same images, whose file was missing or damaged and is written again. */
+  repaired: number
   /** Entries for people the served import does not have. */
   skippedUnknown: number
   removed: number
@@ -73,7 +76,7 @@ export class PortraitLoader {
       const changes = await db.transaction(async (trx) => {
         await lockTree(trx, tree)
         // The files first: a row never names one that is not there.
-        await staging.accept(packed)
+        const accepted = await staging.accept(packed)
         const current = await this.#hashesOf(trx, tree)
         const changed = portraitChanges(current, packed, { named, prune })
         const written = [...changed.stored, ...changed.replaced]
@@ -82,12 +85,14 @@ export class PortraitLoader {
           ...changed.removed,
         ])
         await this.#insert(trx, tree, written)
-        return { ...changed, written }
+        const repaired = changed.unchanged.filter(({ sha256 }) => accepted.has(sha256))
+        return { ...changed, written, repaired }
       })
       report = {
         stored: changes.stored.length,
         replaced: changes.replaced.length,
-        unchanged: changes.unchanged,
+        unchanged: changes.unchanged.length - changes.repaired.length,
+        repaired: changes.repaired.length,
         skippedUnknown: named.size - packed.length,
         removed: changes.removed.length,
         bytes: changes.written.reduce((total, { bytes }) => total + bytes, 0),
@@ -97,24 +102,29 @@ export class PortraitLoader {
       await staging.discard()
       // Files that were accepted before the transaction failed. The next load
       // looks for them too, so a second failure must not hide the first.
-      await this.#sweep(tree).catch(() => {})
+      await this.#sweep(tree, abandonedBefore(this.clock.now())).catch(() => {})
       throw error
     }
-    await this.#sweep(tree)
+    // Pruning leaves only what the pack names, so an unfinished load goes too, of any age.
+    const now = this.clock.now()
+    await this.#sweep(tree, prune ? now : abandonedBefore(now))
     return report
   }
 
-  /** Removes every portrait of the tree, and returns how many there were. */
-  async clear(slug: string): Promise<number> {
+  /**
+   * Removes every portrait of the tree and every file in its folder. The files go
+   * before the commit: if it fails, a new load writes them again, while the other
+   * way round images would stay behind. A load that is still reading its pack
+   * loses its files as well, and fails.
+   */
+  async clear(slug: string): Promise<{ removed: number; files: number }> {
     const tree = await this.registry.require(slug)
-    const removed = await db.transaction(async (trx) => {
+    return db.transaction(async (trx) => {
       await lockTree(trx, tree)
       const { size } = await this.#hashesOf(trx, tree)
       await Portrait.query({ client: trx }).where('tree_id', tree.id).delete()
-      return size
+      return { removed: size, files: await this.files.clear(tree.id) }
     })
-    await this.#sweep(tree)
-    return removed
   }
 
   /** The people of the served import. Without one, every portrait would be of a stranger. */
@@ -167,11 +177,11 @@ export class PortraitLoader {
    * After the commit, so a failure never leaves a row without its file. The
    * write lock keeps another load from accepting a file that this one deletes.
    */
-  async #sweep(tree: Tree): Promise<void> {
+  async #sweep(tree: Tree, staleBefore: Date): Promise<void> {
     await db.transaction(async (trx) => {
       await trx.from('trees').where('id', tree.id).update({ id: tree.id })
       const hashes = await this.#hashesOf(trx, tree)
-      await this.files.sweep(tree.id, new Set(hashes.values()), this.clock.now())
+      await this.files.sweep(tree.id, new Set(hashes.values()), staleBefore)
     })
   }
 }
@@ -189,11 +199,11 @@ class Staging {
     private readonly startedAt: Date
   ) {}
 
-  /** Writes an image unless it is there already, and returns its hash. */
+  /** Writes an image unless it is there and intact, and returns its hash. */
   async add(bytes: Uint8Array): Promise<string> {
     const sha256 = sha256Of(bytes)
     if (this.#names.has(sha256) || this.#present.has(sha256)) return sha256
-    if (await this.files.has(this.treeId, sha256, bytes.length)) {
+    if (await this.files.isIntact(this.treeId, sha256, bytes.length)) {
       this.#present.add(sha256)
       return sha256
     }
@@ -202,22 +212,32 @@ class Staging {
     return sha256
   }
 
-  /** With the tree locked: another load may have deleted what was there before. */
-  async accept(portraits: readonly ReadPortrait[]): Promise<void> {
+  /**
+   * With the tree locked: another command may have deleted what was there before,
+   * or what this load wrote. Returns the hashes of the files it put in place.
+   */
+  async accept(portraits: readonly ReadPortrait[]): Promise<ReadonlySet<string>> {
     for (const { sha256, bytes } of portraits) {
-      if (!this.#present.has(sha256) || (await this.files.has(this.treeId, sha256, bytes))) continue
-      throw new TreeOperationError('E_TREE_CHANGED', 'The tree changed meanwhile: run it again')
+      if (!this.#present.has(sha256)) continue
+      if (!(await this.files.isThere(this.treeId, sha256, bytes))) throw changedMeanwhile()
     }
+    const accepted = new Set<string>()
     for (const [sha256, name] of this.#names) {
-      await this.files.accept(this.treeId, name, sha256)
+      if (!(await this.files.accept(this.treeId, name, sha256))) throw changedMeanwhile()
       this.#names.delete(sha256)
+      accepted.add(sha256)
     }
+    return accepted
   }
 
   /** Whatever was not accepted. */
   discard(): Promise<void> {
     return this.files.discard(this.treeId, this.#names.values())
   }
+}
+
+function changedMeanwhile(): TreeOperationError {
+  return new TreeOperationError('E_TREE_CHANGED', 'The tree changed meanwhile: run it again')
 }
 
 async function* portraitsIn(path: string): AsyncGenerator<PackedPortrait> {
