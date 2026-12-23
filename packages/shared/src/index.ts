@@ -118,6 +118,13 @@ export {
   SNAPSHOT_VERSION,
   UnsupportedSnapshotVersionError,
 } from './domain/genealogy/snapshot_codec.ts'
+export { COMPACT_SNAPSHOT_VERSION } from './domain/genealogy/compact_snapshot.ts'
+export type {
+  CompactEvents,
+  CompactSnapshot,
+  CompactTexts,
+} from './domain/genealogy/compact_snapshot.ts'
+export { encodeCompactSnapshot } from './domain/genealogy/compact_snapshot_writer.ts'
 export type {
   SnapshotEvents,
   SnapshotTexts,

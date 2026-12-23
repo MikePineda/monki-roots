@@ -8,21 +8,21 @@ browser (PWA) ── HTTPS ── reverse proxy ── node: API + web app ─�
 
 ## Decisions
 
-| Decision                                 | Why, and what it costs                                                                                                                 |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| The API serves the web app               | Same origin: no CORS, one deployment, one version.                                                                                     |
-| SQLite on a `/data` volume               | One family, few writes, a backup is a file. Cost: a single container, stop-first updates, no preview deployments, additive migrations. |
-| WAL, foreign keys, 5 s busy timeout      | Set on every new connection by the pool hook (`sqlite_pragmas.ts`), because SQLite keeps two of the three per connection.              |
-| Migrations in the entrypoint             | `MIGRATE_ON_START`. If they fail the server does not start, so the deployment rolls back.                                              |
-| Backups are snapshots                    | `db:snapshot` runs `VACUUM INTO` in its own process, so the server and imports go on. Cost: free space of twice the database.          |
-| Trees are managed with `node ace`        | No administration surface on the network, no admin secret. Cost: the owner needs a shell on the server.                                |
-| No table of persons                      | Every calculation runs in the browser on one snapshot. The database holds whole payloads.                                              |
-| One wire format                          | Tree pack, stored source and served snapshot are all `TreeSnapshot`. Only `buildServedSnapshot` makes the served one, redacted first.  |
-| Unlock state in an encrypted cookie      | No session table. A random token per passphrase revokes every cookie at once, and stays revoked after a restore.                       |
-| Rate limit in memory                     | One process. Cost: a restart forgets the counts.                                                                                       |
-| Pure domain modules in `packages/shared` | The same rules can run on the server and in a browser worker.                                                                          |
-| Tokens and an `rt-*` ui-kit              | Features never style, so the design round changes `tokens.css` and `shared/ui` only.                                                   |
-| Placeholder colours                      | Neutral until the design round. `scripts/check-contrast.mjs` already guards the pairs.                                                 |
+| Decision                                 | Why, and what it costs                                                                                                                                                                                                       |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The API serves the web app               | Same origin: no CORS, one deployment, one version.                                                                                                                                                                           |
+| SQLite on a `/data` volume               | One family, few writes, a backup is a file. Cost: a single container, stop-first updates, no preview deployments, additive migrations.                                                                                       |
+| WAL, foreign keys, 5 s busy timeout      | Set on every new connection by the pool hook (`sqlite_pragmas.ts`), because SQLite keeps two of the three per connection.                                                                                                    |
+| Migrations in the entrypoint             | `MIGRATE_ON_START`. If they fail the server does not start, so the deployment rolls back.                                                                                                                                    |
+| Backups are snapshots                    | `db:snapshot` runs `VACUUM INTO` in its own process, so the server and imports go on. Cost: free space of twice the database.                                                                                                |
+| Trees are managed with `node ace`        | No administration surface on the network, no admin secret. Cost: the owner needs a shell on the server.                                                                                                                      |
+| No table of persons                      | Every calculation runs in the browser on one snapshot. The database holds whole payloads.                                                                                                                                    |
+| Two versions of one wire format          | Tree pack and stored source are `TreeSnapshot` (version 1, with every id). What is served is `CompactSnapshot` (version 2), half the size. Only `buildServedSnapshot` makes it, redacted first. `decodeSnapshot` reads both. |
+| Unlock state in an encrypted cookie      | No session table. A random token per passphrase revokes every cookie at once, and stays revoked after a restore.                                                                                                             |
+| Rate limit in memory                     | One process. Cost: a restart forgets the counts.                                                                                                                                                                             |
+| Pure domain modules in `packages/shared` | The same rules can run on the server and in a browser worker.                                                                                                                                                                |
+| Tokens and an `rt-*` ui-kit              | Features never style, so the design round changes `tokens.css` and `shared/ui` only.                                                                                                                                         |
+| Placeholder colours                      | Neutral until the design round. `scripts/check-contrast.mjs` already guards the pairs.                                                                                                                                       |
 
 ## API (`apps/api`)
 
@@ -274,8 +274,10 @@ end) answer one view each, for the viewer it is given.
 It runs once, at import (`PlaceCatalog`), and the answer travels in the
 snapshot. The web app never imports it, so its tables stay out of the bundle.
 
-Import: parse → `buildTreeGraph` cuts cycles → store without the cut links. Read: `redactLiving` → `encodeSnapshot` →
-wire → `decodeSnapshot` → `buildTreeGraph` in the browser.
+Import: parse → `buildTreeGraph` cuts cycles → store without the cut links. Read: `redactLiving` → `encodeCompactSnapshot` →
+wire → `decodeSnapshot` → `buildTreeGraph` in the browser. `compact_snapshot.ts` has the
+columns, `_writer` and `_reader` the two directions, and `written_date.ts` the ways
+to write a date that need no text.
 
 ## Tests
 

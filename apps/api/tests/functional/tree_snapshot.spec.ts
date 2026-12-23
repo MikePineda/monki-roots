@@ -1,12 +1,18 @@
 import { test } from '@japa/runner'
 import { brotliDecompressSync } from 'node:zlib'
 import app from '@adonisjs/core/services/app'
-import { decodeSnapshot, redactLiving } from '@monkiroots/shared'
+import { decodeSnapshot, encodeSnapshot, redactLiving } from '@monkiroots/shared'
 import type { TreeData } from '@monkiroots/shared'
-import { smallTree, syntheticImportDocument, syntheticTree } from '@monkiroots/shared/testing'
+import {
+  placesByPosition,
+  smallTree,
+  syntheticImportDocument,
+  syntheticTree,
+} from '@monkiroots/shared/testing'
 import { TreeFactory } from '#database/factories/tree_factory'
 import Snapshot from '#models/snapshot'
 import type Tree from '#models/tree'
+import { compressJson } from '#services/payload_compression'
 import { TreeImporter } from '#services/tree_importer'
 import { rawGet, unlockCookieFor } from '#tests/support/raw_http'
 import { importedLinks } from '#tests/support/imported_links'
@@ -85,7 +91,7 @@ test.group('Tree snapshot', (group) => {
     assert.isTrue(response.body.equals(stored.payloadBr))
 
     const decoded = decodeSnapshot(JSON.parse(brotliDecompressSync(response.body).toString()))
-    const expected = redactLiving(data, 'name_only')
+    const expected = placesByPosition(redactLiving(data, 'name_only'))
     assert.equal(decoded.name, tree.name)
     assert.deepEqual(
       decoded.persons,
@@ -100,6 +106,29 @@ test.group('Tree snapshot', (group) => {
       decoded.places,
       expected.places.map((place) => ({ ...place, countryCode: null }))
     )
+  })
+
+  test('test_a_stored_v1_snapshot_is_still_served', async ({ assert }) => {
+    const data = redactLiving(syntheticTree({ personCount: 400 }), 'name_only')
+    const tree = await importedTree(data)
+    const imported = await served(tree)
+    // As an import before version 2 left it.
+    const { bytes, sha256, rawBytes } = await compressJson(encodeSnapshot(data, 'then'))
+    const stored = await Snapshot.findOrFail(tree.currentSnapshotId)
+    await stored.merge({ payloadBr: bytes, payloadSha256: sha256, rawBytes }).save()
+
+    const response = await rawGet(url(tree.slug), {
+      'cookie': unlockCookieFor(tree),
+      'accept-encoding': 'br',
+    })
+
+    assert.equal(imported.v, 2)
+    assert.equal(response.status, 200)
+    assert.isTrue(response.body.equals(bytes))
+    assert.include(response.headers.etag!, sha256)
+    const snapshot = await served(tree)
+    assert.equal(snapshot.v, 1)
+    assert.deepEqual(decodeSnapshot(snapshot), data)
   })
 
   test('test_a_client_without_brotli_gets_plain_json ({$self})')
@@ -160,7 +189,8 @@ test.group('Tree snapshot', (group) => {
       const snapshot = await served(tree)
 
       const decoded = decodeSnapshot(snapshot)
-      const text = JSON.stringify(snapshot)
+      // A date may be there as numbers, so what they decode to counts as well.
+      const text = JSON.stringify(snapshot) + JSON.stringify(decoded)
       const living = data.persons.filter((person) => person.living)
       const servedById = new Map(decoded.persons.map((person) => [person.id, person]))
       assert.isAbove(living.length, 5)
@@ -236,8 +266,12 @@ test.group('Tree snapshot', (group) => {
 
       assert.notInclude(JSON.stringify(snapshot), 'Vexmouth')
       assert.notInclude(JSON.stringify(snapshot), 'blue house')
-      assert.deepEqual(snapshot.places.id, ['p1'])
-      assert.deepEqual(snapshot.places.name, [''])
+      const { places, persons } = decodeSnapshot(snapshot)
+      assert.deepEqual(
+        places.map(({ name }) => name),
+        ['']
+      )
+      assert.equal(persons.find(({ id }) => id === 'elder')?.birth?.placeId, places[0].id)
     })
 
   test('test_the_unredacted_source_is_served_only_under_the_full_policy', async ({ assert }) => {

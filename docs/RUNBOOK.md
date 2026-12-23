@@ -93,6 +93,11 @@ Parser version 5 is such an upgrade: it reads titles, occupations and other
 names. **Pack the original export again and import that pack**; no pack made
 before it is accepted. Until then the tree is served as before, without them.
 
+Parser version 6 is another one: the snapshot it serves is about half the size, so
+the tree opens sooner on a slow connection, and more historic places have a
+country. Pack the original export again and import it to get both. Until then the
+old snapshot is served as it is. The import prints the `served bytes`.
+
 Both commands print how many persons have each, how many facts of other kinds
 were left out, and a warning when the export says it is not complete. Read them
 when you pack: a pack does not carry the last two.

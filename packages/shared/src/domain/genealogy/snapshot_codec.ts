@@ -1,16 +1,13 @@
-import type {
-  Couple,
-  Gender,
-  LifeEvent,
-  ParentLineage,
-  ParentLink,
-  ParentRole,
-  Person,
-  Place,
-  TreeData,
-} from './tree_graph.ts'
-import type { PlacePrecision } from '../places/place_precision.ts'
+import { COMPACT_SNAPSHOT_VERSION } from './compact_snapshot.ts'
+import type { CompactSnapshot } from './compact_snapshot.ts'
+import { decodeCompactSnapshot } from './compact_snapshot_reader.ts'
+import { GENDERS, LINEAGES, PRECISIONS, ROLES } from './snapshot_codes.ts'
+import type { Couple, LifeEvent, ParentLink, Person, Place, TreeData } from './tree_graph.ts'
+import { UnsupportedSnapshotVersionError } from './unsupported_snapshot_version_error.ts'
 
+export { UnsupportedSnapshotVersionError }
+
+/** Of the tree pack and the stored source. What is served is a `CompactSnapshot`. */
 export const SNAPSHOT_VERSION = 1
 
 /** Position in `strings`, or -1 for `null`. */
@@ -18,12 +15,6 @@ type StringRef = number
 
 /** Row in `persons`; `-1 - n` names an id that has no row and is string `n`. */
 type PersonRef = number
-
-/** Codes are positions in these lists: only ever append to them. */
-const GENDERS: readonly Gender[] = ['male', 'female', 'unknown']
-const ROLES: readonly ParentRole[] = ['father', 'mother', 'unknown']
-const LINEAGES: readonly ParentLineage[] = ['biological', 'adoptive', 'step', 'unknown']
-const PRECISIONS: readonly PlacePrecision[] = ['point', 'locality', 'region', 'country', 'unknown']
 
 /** The events that exist, one entry each; `row` says whose they are. */
 export interface SnapshotEvents {
@@ -41,8 +32,9 @@ export interface SnapshotTexts {
 }
 
 /**
- * The wire format between the API and the web app: one array per field, the
- * same position in each array being the same person, link, couple or place.
+ * The first wire format, still that of the tree pack, of the stored source and of
+ * what was imported before version 2: one array per field, the same position in
+ * each array being the same person, link, couple or place.
  */
 export interface TreeSnapshot {
   v: typeof SNAPSHOT_VERSION
@@ -88,19 +80,7 @@ export interface TreeSnapshot {
   }
 }
 
-export class UnsupportedSnapshotVersionError extends Error {
-  readonly code = 'E_UNSUPPORTED_SNAPSHOT_VERSION'
-  /** The version found, or `undefined` when the value is no snapshot at all. */
-  readonly version: unknown
-
-  constructor(version: unknown) {
-    super(`This build reads snapshot version ${SNAPSHOT_VERSION} only`)
-    this.name = 'UnsupportedSnapshotVersionError'
-    this.version = version
-  }
-}
-
-/** Encodes the tree as it is: apply `redactLiving` first. */
+/** Encodes the tree as it is, in version 1: apply `redactLiving` first. */
 export function encodeSnapshot(tree: TreeData, generatedAt: string): TreeSnapshot {
   const strings = new StringTable()
   const rowOf = new Map<string, number>()
@@ -175,12 +155,20 @@ export function encodeSnapshot(tree: TreeData, generatedAt: string): TreeSnapsho
   }
 }
 
-/** Gives back the tree that was encoded. Throws `UnsupportedSnapshotVersionError`. */
-export function decodeSnapshot(snapshot: TreeSnapshot): TreeData {
+/**
+ * Gives back the tree that was encoded, from any version. In version 2 the id of
+ * a place is its position. Throws `UnsupportedSnapshotVersionError`, also for a
+ * damaged snapshot of version 2.
+ */
+export function decodeSnapshot(snapshot: TreeSnapshot | CompactSnapshot): TreeData {
   // The value comes from the network or from a cache, whatever its type says.
   const version = (snapshot as { v?: unknown } | null | undefined)?.v
+  if (version === COMPACT_SNAPSHOT_VERSION) return decodeCompactSnapshot(snapshot)
   if (version !== SNAPSHOT_VERSION) throw new UnsupportedSnapshotVersionError(version)
+  return decodeFirstVersion(snapshot as TreeSnapshot)
+}
 
+function decodeFirstVersion(snapshot: TreeSnapshot): TreeData {
   const { strings, persons, links, couples, places } = snapshot
   const text = (ref: StringRef) => (ref === -1 ? null : strings[ref])
   const personId = (ref: PersonRef) => (ref < 0 ? strings[-1 - ref] : persons.id[ref])

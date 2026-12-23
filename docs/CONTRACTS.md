@@ -54,7 +54,8 @@ client gets 429 even with the right passphrase. The client is the address of
 the connection, or `CF-Connecting-IP` when `TRUSTED_PROXY=cloudflare`; an IPv6
 /64 is one client. `X-Forwarded-For` is never read.
 
-**The snapshot** is `TreeSnapshot` JSON (below) with living persons redacted by
+**The snapshot** is `CompactSnapshot` JSON (version 2, below), or `TreeSnapshot`
+(version 1) when an import before it is still served, with living persons redacted by
 the tree's policy. `Content-Encoding: br` for clients that accept it, plain JSON
 for the rest. `Cache-Control: private, no-cache`, `Vary: Cookie,
 Accept-Encoding`, and a strong `ETag` made of tree, version and hash, one per
@@ -64,7 +65,7 @@ encoding. Send it back in `If-None-Match`.
 
 What `node ace tree:pack` writes: gzip of `encodeSnapshot(tree, exportedAt)` plus
 `parserVersion`, the `PARSER_VERSION` that read the export, **not redacted** and
-with its cycles. The rest is the same wire format as the served snapshot, so `tree:import` reads it like the export document and gives the same
+with its cycles. The rest is the wire format of version 1, with the ids of the places, so `tree:import` reads it like the export document and gives the same
 result. The same export always gives the same bytes. Treat it like the export.
 
 A pack without `parserVersion`, or with an older one, is refused with
@@ -182,6 +183,11 @@ alphabetical order wins; each generator says which.
 
 - Ages of parents come from formal dates without "about"; those outside 14 to 80
   are taken for errors, and so is a life of more than 110 years. They can be one too many when a date has no month or day.
+- `longest_lived_ancestor`, `youngest_parent` and `oldest_parent` have
+  `documented`. The record is taken among persons with a source (for the ages of
+  parents, parent and child both), and only without any among everybody: then
+  `documented` is `false`, and the sentence should hedge. A `sourceCount` of `null` is
+  no source.
 - A text shared by fewer than two ancestors is never "the most common".
 - "Known N of 2^g" counts positions of the pedigree: somebody reached by two
   paths fills two. It looks at 50 generations at most, so its numbers are exact.
@@ -218,7 +224,10 @@ typed place. The tables are in the repository and the country names come from
   today, an unknown name follows the part that decided, or an ambiguous name
   took its default. A capital `De` belongs to the name (`De Soto`).
 - A polity that no single country can stand for (Roman Empire, Gaul, Hispania,
-  Austria-Hungary, Soviet Union…) matches nothing. A province before it decides.
+  Austria-Hungary, Soviet Union…) matches nothing, and neither does land that
+  today's borders divide (Silesia, Pomerania, East Prussia). A province before it
+  decides. `isTooBroadPlace(text)` says whether a text ends in one of them, or in
+  a continent or another part of the world.
 - Coordinates never give a country: without a known name `countryCode` is
   `null` and `matched` is `coordinates`.
 
@@ -234,8 +243,9 @@ when it is one of their candidates. Without one:
 
 ### Snapshot, version 1
 
-`encodeSnapshot(tree, generatedAt)` gives a `TreeSnapshot`, plain JSON;
-`decodeSnapshot` gives the same tree back and throws
+The format of tree packs, of the stored source of an import, and of what was
+served before version 2. `encodeSnapshot(tree, generatedAt)` gives a
+`TreeSnapshot`, plain JSON; `decodeSnapshot` reads both versions and throws
 `UnsupportedSnapshotVersionError` for any other `v`.
 
 - One array per field; the same position is the same person, link, couple or place.
@@ -250,7 +260,56 @@ when it is one of their candidates. Without one:
   has one entry per text, and `row` says whose it is. Without them everybody's
   lists are empty.
 
-**`encodeSnapshot` never redacts.** Callers must run `redactLiving(tree, policy)` first:
+### Snapshot, version 2
+
+What an import serves: `encodeCompactSnapshot(tree, generatedAt)` gives a
+`CompactSnapshot`, plain JSON, about half of version 1 once compressed. The tree
+that `decodeSnapshot` gives back is the same one, except that the id of a place
+is its position, as text (the ids of an import are made of what somebody typed,
+and stay on the server), and that an event naming a place the tree does not have
+names none.
+
+- **Compatibility.** A stored snapshot of version 1 is served as it is until the
+  next import or change of policy. Nothing is rewritten in place. A web app older
+  than version 2 answers `E_UNSUPPORTED_SNAPSHOT_VERSION` until it updates.
+- **Deterministic.** The same tree and `generatedAt` give the same bytes: no
+  column depends on anything but the order of the lists.
+- **Checked.** The columns of a table have one length, every number is in range,
+  every text and event is used, and no table has a key named like a prototype
+  one. Otherwise it is `UnsupportedSnapshotVersionError` with `version: 2`. Keys
+  it does not know are ignored; a new code or style is a new `v`.
+- **Text reference.** 0 is the next text of `strings` that nobody named yet, `n`
+  is `strings[n - 1]`, named before. "Next" follows this order: given names,
+  surnames, display names, titles, occupations, other names, texts of dates, name
+  and standard name of each place, country codes.
+
+| Column                                             | Holds                                                                                                                                                                                                                                        |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `v`, `treeName`, `rootPersonId`, `generatedAt`     | as in version 1                                                                                                                                                                                                                              |
+| `strings`                                          | every text once                                                                                                                                                                                                                              |
+| `persons.id`                                       | the ids                                                                                                                                                                                                                                      |
+| `persons.givenName`, `.surname`                    | text references                                                                                                                                                                                                                              |
+| `persons.displayName`                              | only names that are not the usual one: given name, space, surname, or the one of them that is not empty. `gap`: persons skipped since the last one. `around` 1: `before` and `after` go around the usual name; 0: `before` is the whole name |
+| `persons.gender`, `.living`, `.sourceCount`        | as in version 1                                                                                                                                                                                                                              |
+| `persons.titles`, `.occupations`, `.otherNames`    | one entry per text. `gap`: rows since the owner of the entry before, 0 for the same person. `text`: text reference                                                                                                                           |
+| `persons.events`                                   | 1 with a birth, plus 2 with a death                                                                                                                                                                                                          |
+| `outsiders`                                        | ids that links or couples name and `persons` lacks. They count as the rows after the last person                                                                                                                                             |
+| `links.child`, `.parent`                           | row, as the difference from the link before                                                                                                                                                                                                  |
+| `links.kind`                                       | `(lineage × 3 + role) × 2`, plus 1 when it is not preferred                                                                                                                                                                                  |
+| `couples.person1`, `.person2`, `.married`          | rows, and 1 with a marriage event                                                                                                                                                                                                            |
+| `events`                                           | birth and death of each person in turn, then the marriages                                                                                                                                                                                   |
+| `events.year`                                      | signed year or `null`. A death: difference from the birth of that person. Anything else, or without that birth: from the last birth or marriage with a year (0 at the start)                                                                 |
+| `events.month`, `.day`                             | 0 for none                                                                                                                                                                                                                                   |
+| `events.formal`                                    | 0 none, 1 the formal date of these numbers, 2 the same with "about", 3 a text                                                                                                                                                                |
+| `events.original`                                  | 0 none, 1 a text, from 2 on a style of `written_date.ts` that gives exactly what was written                                                                                                                                                 |
+| `events.text`                                      | text references of those dates, in order, the formal one first                                                                                                                                                                               |
+| `events.place`                                     | 0 none. Else counted from the row after the last place named so far: 1 that one, `n + 1` the one `n` rows before, `-n` the one `n` rows after                                                                                                |
+| `places.name`, `.standardName`, `.countryCode`     | text references; -1 is `null`, and -2 a standard name equal to the name                                                                                                                                                                      |
+| `places.lat`, `.lng`, `.precision`, `.approximate` | as in version 1                                                                                                                                                                                                                              |
+
+### Redaction
+
+**No encoder redacts.** Callers must run `redactLiving(tree, policy)` first:
 
 | Policy      | A living person keeps                                                                             |
 | ----------- | ------------------------------------------------------------------------------------------------- |
@@ -310,8 +369,9 @@ How the API reads it:
   from `name`, and from its coordinates (`placeCountry`). A pack brings them; one made before they
   existed gets them at import.
 - The report of an import counts its places: total, with a country, by precision
-  and by match. It also lists up to 20 endings (the last of several parts) that
-  no table knows. An ending is listed when at least 2 places have it, it has
+  and by match, and those without a country that are too broad for one
+  (`isTooBroadPlace`). It also lists up to 20 endings (the last of several parts) that
+  no table knows, without the too broad ones. An ending is listed when at least 2 places have it, it has
   letters only, and those places belong to events of the deceased and to none of
   somebody who is or may be living. It is printed, never stored.
 - The report also counts the persons with a title, with an occupation and with
@@ -330,5 +390,8 @@ How the API reads it:
 ### Test data
 
 `@monkiroots/shared/testing` is for tests only: `smallTree` (a tree by hand),
-`syntheticTree` (seeded, any size, with every difficulty) and
-`syntheticImportDocument` (the same tree as an import document).
+`syntheticTree` (seeded, any size, with every difficulty; `realShape: true` for
+the counts, the ids and the variety of texts of a large import),
+`syntheticImportDocument` (the same tree as an import document; `sources: true` to
+list the sources each person has) and `placesByPosition` (a tree as version 2
+gives it back).

@@ -56,3 +56,8 @@ One dated line per thing that did not work as written.
 - 2026-12-23 Two dashed lines on top of each other look solid. Each gap of the fan draws only the sides that no neighbour draws.
 - 2026-12-23 axe multiplies the opacity of the ancestors of an open `<dialog>`, although the browser paints it in the top layer. Dim what is next to a sheet, not what contains it.
 - 2026-12-23 `Intl` compact notation stops at 10^12 (2^63 is "9,223,372 billones") and writes "1 mil millones". `number_in_words.ts` has one text for each power of a thousand, up to 10^27.
+- 2026-12-23 The id of a typed place is made of its texts, and events named it through the string table: a snapshot carried those texts up to three times. Brotli hides much of that, not all.
+- 2026-12-23 References to a text that is new are the unpredictable part of a column of positions. Writing 0 for "the next one" took about 40% off the name columns; sorting the string table made the texts smaller and the references larger by more.
+- 2026-12-23 A budget written as a ratio (`after / before`) fails when `before` gets smaller. The one of the detail columns is now measured against version 1.
+- 2026-12-23 The purity test looks for `new Date`, so a class whose name starts with `Date` fails it.
+- 2026-12-23 A privacy test that looks for a text in the payload sees nothing when the format writes dates as numbers. It must look at the decoded tree as well.
