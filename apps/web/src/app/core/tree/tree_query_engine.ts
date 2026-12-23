@@ -11,6 +11,7 @@ import {
   type TreeSnapshot,
 } from '@monkiroots/shared'
 import { LineEndLists } from '../../domain/line_ends/line_end_lists'
+import { TimelineLives } from '../../domain/timeline/timeline_lives'
 import { ancestorFan } from '../../domain/tree/ancestor_fan'
 import { ancestorLineView } from '../../domain/tree/ancestor_line_view'
 import {
@@ -48,6 +49,7 @@ export class TreeQueryEngine {
   #surnames: SurnameIndex | null = null
   #viewer: ViewerPerspective | null = null
   #lineEnds: LineEndLists | null = null
+  #timeline: TimelineLives | null = null
 
   /** Throws `UnsupportedSnapshotVersionError`, and `UnknownPersonError` for a tree without its root. */
   constructor(snapshot: TreeSnapshot) {
@@ -114,6 +116,12 @@ export class TreeQueryEngine {
         return this.#lineEndsOf(viewerId).summary()
       case 'lineEndsPage':
         return this.#lineEndsOf(viewerId).page(query.list, query.branch, query.page)
+      case 'timeline':
+        return this.#timelineOf(viewerId, query.untilYear).summary()
+      case 'aliveInYear':
+        return this.#timelineOf(viewerId, query.untilYear).aliveIn(query.year, query.page)
+      case 'lifeLine':
+        return this.#timelineOf(viewerId, query.untilYear).line(query.branch)
       default:
         // Does not compile when a kind has no case above.
         query satisfies never
@@ -160,6 +168,16 @@ export class TreeQueryEngine {
       this.#lineEnds = new LineEndLists(this.#tree, viewerId)
     }
     return this.#lineEnds
+  }
+
+  /** Kept like the line ends: the reader slides over the years. */
+  #timelineOf(viewerId: string, untilYear: number): TimelineLives {
+    const kept = this.#timeline
+    if (kept?.viewerId === viewerId && kept.untilYear === untilYear && kept.tree === this.#tree) {
+      return kept
+    }
+    this.#timeline = new TimelineLives(this.#tree, viewerId, untilYear)
+    return this.#timeline
   }
 
   /** The last viewer is kept: screens ask many things from the same one. */

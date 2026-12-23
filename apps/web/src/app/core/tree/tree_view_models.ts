@@ -13,6 +13,16 @@ export type {
   LineEndsSummary,
   LineEndView,
 } from '../../domain/line_ends/line_end_lists'
+export type {
+  AlivePage,
+  AliveView,
+  BranchCounts,
+  LifeLine,
+  LifeLinePerson,
+  LifeYears,
+  TimelinePeriod,
+  TimelineSummary,
+} from '../../domain/timeline/timeline_lives'
 export type { KnownGeneration } from '../../domain/line_ends/known_generations'
 export type { AncestorLineView } from '../../domain/tree/ancestor_line_view'
 export type { LinePersonView } from '../../domain/tree/line_person_view'

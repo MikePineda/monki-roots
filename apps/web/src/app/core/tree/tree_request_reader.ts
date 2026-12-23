@@ -36,23 +36,46 @@ export function readTreeRequest(message: unknown): TreeWorkerRequest {
     const isCutoff = cutoff === undefined || Number.isSafeInteger(cutoff)
     const centre = query['centreId']
     const isCentre = centre === undefined || typeof centre === 'string'
-    const isPage = query['kind'] !== 'lineEndsPage' || asksForAPage(query)
-    if (typeof query['viewerId'] === 'string' && isCutoff && isCentre && isPage) {
+    const isAsked = asksForWhatItNeeds(query)
+    if (typeof query['viewerId'] === 'string' && isCutoff && isCentre && isAsked) {
       return { protocol, id, type, query: query as unknown as TreeQuery }
     }
   }
   throw new TreeEngineError('E_INVALID_REQUEST')
 }
 
-/** `list` picks a field by its name and `page` a place in it: neither may be anything else. */
-function asksForAPage({ list, branch, page }: Fields): boolean {
-  return (
-    (LINE_END_LISTS as readonly unknown[]).includes(list) &&
-    (branch === null || (GRANDPARENTS as readonly unknown[]).includes(branch)) &&
-    typeof page === 'number' &&
-    Number.isSafeInteger(page) &&
-    page >= 0
-  )
+/** What picks a field by its name, a page or a year may not be anything else. */
+function asksForWhatItNeeds(query: Fields): boolean {
+  const { list, branch, page, year, untilYear } = query
+  switch (query['kind'] as TreeQuery['kind']) {
+    case 'lineEndsPage':
+      return (
+        (LINE_END_LISTS as readonly unknown[]).includes(list) &&
+        (branch === null || isGrandparent(branch)) &&
+        isPage(page)
+      )
+    case 'timeline':
+      return isYear(untilYear)
+    case 'aliveInYear':
+      return isYear(untilYear) && isYear(year) && isPage(page)
+    case 'lifeLine':
+      return isYear(untilYear) && isGrandparent(branch)
+    default:
+      return true
+  }
+}
+
+function isGrandparent(value: unknown): boolean {
+  return (GRANDPARENTS as readonly unknown[]).includes(value)
+}
+
+function isPage(value: unknown): boolean {
+  return Number.isSafeInteger(value) && (value as number) >= 0
+}
+
+/** There is no year 0. */
+function isYear(value: unknown): boolean {
+  return Number.isSafeInteger(value) && value !== 0
 }
 
 /** By shape, not by `Object.prototype`: a message may come from another realm. */

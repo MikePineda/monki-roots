@@ -1,4 +1,5 @@
-import { kinshipLabel, type Kinship, type KinshipLocale } from '@monkiroots/shared'
+import type { KinshipLocale } from '@monkiroots/shared'
+import { ancestorKinship } from './ancestor_kinship'
 import type { AnnotatedTree } from './annotated_tree'
 import { personBrief, type PersonBrief } from './person_brief'
 
@@ -21,17 +22,9 @@ export function linePersonView(
   const person = tree.graph.persons[row]
   const placeId = person.birth?.placeId ?? null
   const place = placeId === null ? undefined : tree.graph.placesById.get(placeId)
-  const kinship: Kinship =
-    generation === 0
-      ? { kind: 'self' }
-      : // The label uses neither the side nor the branches.
-        { kind: 'ancestor', generations: generation, side: 'both', grandparentBranches: 0 }
   return {
     ...personBrief(tree, row),
     birthCountry: place?.countryCode ?? null,
-    kinship: {
-      es: kinshipLabel(kinship, person.gender, 'es'),
-      en: kinshipLabel(kinship, person.gender, 'en'),
-    },
+    kinship: ancestorKinship(generation, person.gender),
   }
 }
