@@ -58,7 +58,7 @@ test.describe('J01 unlock and cover', () => {
     await page.getByTestId('nav.more').click()
     await page.getByTestId('more.close').click()
     await expect(page.getByTestId('unlock.name')).toHaveText(FAMILY.name)
-    expect(await kept(page)).toEqual({ records: [], trees: null, viewers: [] })
+    await expect.poll(() => kept(page)).toEqual({ records: [], trees: null, viewers: [] })
 
     await page.reload()
     await expect(page.getByTestId('unlock.name')).toBeVisible()

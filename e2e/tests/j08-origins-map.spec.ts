@@ -20,6 +20,8 @@ const shape = (page: Page, code: string) => page.locator(`[data-code="${code}"]`
 /** The dot of a country too small for a finger. */
 const mark = (page: Page, code: string) => page.locator(`[data-mark="${code}"]`)
 const row = (page: Page, code: string) => page.locator(`button[data-country="${code}"]`)
+const scale = async (page: Page) =>
+  Number(await page.locator('[data-scale]').getAttribute('data-scale'))
 
 async function openMap(page: Page, query = '') {
   await page.goto(`${MAP}${query}`)
@@ -123,19 +125,22 @@ test.describe('J08 the origins map', () => {
 
   test('test_the_whole_world_and_back', async ({ page }) => {
     await openMap(page)
-    const scale = async () => Number(await page.locator('[data-scale]').getAttribute('data-scale'))
-    const first = await scale()
+    const first = await scale(page)
     await page.getByTestId('map.zoomIn').click()
-    await expect.poll(scale).toBeGreaterThan(first)
+    await expect.poll(() => scale(page)).toBeGreaterThan(first)
     await page.getByTestId('map.whole').click()
-    await expect.poll(scale).toBeLessThan(first)
+    await expect.poll(() => scale(page)).toBeLessThan(first)
     await page.getByTestId('map.fit').click()
-    await expect.poll(scale).toBe(first)
+    await expect.poll(() => scale(page)).toBe(first)
   })
 
   test('test_the_slider_stays_under_the_finger_and_the_map_where_it_was', async ({ page }) => {
     await openMap(page)
-    for (let time = 0; time < 3; time++) await page.getByTestId('map.zoomIn').click()
+    for (let time = 0; time < 3; time++) {
+      const before = await scale(page)
+      await page.getByTestId('map.zoomIn').click()
+      await expect.poll(() => scale(page)).toBeGreaterThan(before)
+    }
     const caption = page.getByTestId('map.outside').locator('p')
     // From the map to the slider: the sentence between them must not change it.
     const layout = async () => {

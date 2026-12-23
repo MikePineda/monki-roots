@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures.ts'
+import { tabKey } from '../keyboard.ts'
 
 const THEMES = ['light', 'dark'] as const
 const WIDTHS = [360, 390]
@@ -128,10 +129,12 @@ test.describe('ui-kit', () => {
     expect(loaded).toContain('Source Sans 3 normal')
   })
 
-  test('test_keyboard_focus_shows_a_ring', async ({ page }) => {
+  test('test_keyboard_focus_shows_a_ring', async ({ page, browserName }) => {
     await openKit(page)
     await page.getByTestId('shell.language.en').focus()
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(tabKey(browserName))
+    await expect(page.locator('button:focus')).toHaveCount(1)
+    await expect(page.getByTestId('shell.language.en')).not.toBeFocused()
 
     const outline = await page.evaluate(() => {
       const { outlineStyle, outlineWidth } = getComputedStyle(document.activeElement!)

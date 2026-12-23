@@ -6,19 +6,15 @@ import {
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
+import { tabKey } from '../keyboard.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
+import { openThread } from '../thread.ts'
 
 const THREAD = `${FAMILY.path}/hilo`
 const BRANCHES = ['fathersFather', 'fathersMother', 'mothersFather', 'mothersMother']
 
 const segment = (page: Page, branch: string) => page.getByTestId(`thread.grandparent.${branch}`)
 const persons = (page: Page) => page.getByTestId('thread.person')
-
-async function openThread(page: Page, query = '') {
-  await page.goto(`${THREAD}${query}`)
-  await expect(page.getByTestId('thread.line')).toBeVisible()
-  await expect(page.getByTestId('thread.event').first()).toBeAttached()
-}
 
 /** Scrolls until the person of that generation is the first one below the header. */
 async function toTop(page: Page, generation: number) {
@@ -77,8 +73,11 @@ test.describe('J02 the longest thread', () => {
 
     test('test_a_shared_line_opens_as_it_was_seen', async ({ page }) => {
       await openThread(page, '?grandparent=1')
-      await page.getByTestId('thread.lines').getByRole('button').nth(1).click()
+      const second = page.getByTestId('thread.lines').getByRole('button').nth(1)
+      await second.click()
       await expect(page).toHaveURL(/\?grandparent=1&line=2$/)
+      // The address changes first. The mark and the heading are drawn together.
+      await expect(second).toHaveAttribute('aria-pressed', 'true')
       const heading = await page.getByTestId('thread.heading').textContent()
 
       // Also through the English word.
@@ -134,7 +133,10 @@ test.describe('J02 the longest thread', () => {
     })
 
     for (const size of ['100%', '200%']) {
-      test(`test_tabbing_back_a_row_is_never_under_the_header_at_${size}`, async ({ page }) => {
+      test(`test_tabbing_back_a_row_is_never_under_the_header_at_${size}`, async ({
+        page,
+        browserName,
+      }) => {
         await page.setViewportSize({ width: 390, height: 844 })
         await openThread(page)
         await page.evaluate((text) => (document.documentElement.style.fontSize = text), size)
@@ -148,7 +150,7 @@ test.describe('J02 the longest thread', () => {
         })
 
         for (const row of [40, 39, 38]) {
-          await page.keyboard.press('Shift+Tab')
+          await page.keyboard.press(`Shift+${tabKey(browserName)}`)
           await expect(link(row)).toBeFocused()
           await expect
             .poll(async () => {
