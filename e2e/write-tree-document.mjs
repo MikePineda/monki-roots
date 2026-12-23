@@ -16,6 +16,8 @@ const tree = syntheticTree({
   spineLength: 76,
   collapseRate: 0,
   rootBirthYear: 1990,
+  // Surnames change down the lines, are written in several ways and are missing here and there.
+  twoSurnames: true,
 })
 // The import reads the country from the text of a place; some say none, and some are a guess.
 const COUNTRIES = ['México', 'México', 'España', null]

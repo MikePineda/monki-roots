@@ -1,0 +1,113 @@
+import type { Page } from '@playwright/test'
+import {
+  expectLargeTargets,
+  expectNoOverflow,
+  expectNoSeriousViolations,
+} from '../accessibility.ts'
+import { FAMILY, UNLOCKED_STATE } from '../family.ts'
+import { expect, test } from '../fixtures.ts'
+import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
+
+const SURNAMES = `${FAMILY.path}/apellidos`
+
+const ranked = (page: Page) => page.getByTestId('surnames.ranked')
+const field = (page: Page) => page.getByTestId('surnames.field').locator('input')
+
+async function openSurnames(page: Page, query = '') {
+  await page.goto(`${SURNAMES}${query}`)
+  await expect(ranked(page).first()).toBeVisible()
+}
+
+/** What has to be on each view before it is looked at. */
+const VIEWS: { name: string; open: (page: Page) => Promise<void> }[] = [
+  { name: 'surnames', open: (page) => openSurnames(page) },
+  {
+    name: 'everything open',
+    open: async (page) => {
+      await openSurnames(page, '?count=64&look=table')
+      await page.getByTestId('surnames.chain').first().click()
+      await expect(page.getByTestId('surnames.chainPerson').first()).toBeVisible()
+      await ranked(page).first().click()
+      await expect(page.getByTestId('surnames.carrier').first()).toBeVisible()
+      await page.getByTestId('surnames.allGenerations').click()
+    },
+  },
+]
+
+test.describe('J13 the surnames', () => {
+  test.use({ storageState: UNLOCKED_STATE })
+
+  test('test_a_relative_recites_follows_and_searches_the_surnames', async ({ page }) => {
+    await page.goto(FAMILY.path)
+    await page.getByTestId('nav.more').click()
+    await page.getByTestId('more.surnames').click()
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(page).toHaveURL(new RegExp(`${SURNAMES}$`))
+    await expect(page).toHaveTitle(`Apellidos · ${FAMILY.name}`)
+    await expect(page.getByTestId('surnames.inOrder')).toHaveCount(8)
+
+    await page.getByTestId('surnames.level.16').click()
+    await expect(page.getByTestId('surnames.inOrder')).toHaveCount(16)
+    await expect(page).toHaveURL(new RegExp(`${SURNAMES}\\?count=16$`))
+
+    // The longest thread is the first one.
+    const longest = page.getByTestId('surnames.thread').first()
+    const surname = await longest.getByRole('heading').textContent()
+    await expect(page.getByTestId('surnames.longest')).toContainText(surname!.trim())
+    await expect(longest.getByTestId('surnames.threadStop')).toContainText('Se detiene en')
+    await longest.getByTestId('surnames.chain').click()
+    await longest.getByTestId('surnames.chainPerson').last().click()
+    await expect(page.getByTestId('person.header')).toBeVisible()
+    await page.getByTestId('back').click()
+    await expect(page.getByTestId('surnames.inOrder')).toHaveCount(16)
+
+    const wanted = (await ranked(page).nth(3).locator('.type-body-strong').textContent())!.trim()
+    await field(page).fill(wanted)
+    await expect(page.getByTestId('surnames.found')).toContainText(`«${wanted}»`)
+    await ranked(page).first().click()
+    const carrier = page.getByTestId('surnames.carrier').first()
+    await expect(carrier).toBeVisible()
+    expect(decodeURIComponent(page.url())).not.toContain(wanted)
+    await carrier.click()
+    await expect(page.getByTestId('person.header')).toBeVisible()
+    await page.getByTestId('back').click()
+
+    // The search and the open surname come back, and the address never knew them.
+    await expect(field(page)).toHaveValue(wanted)
+    await expect(carrier).toBeInViewport()
+    await expect(page).toHaveURL(new RegExp(`${SURNAMES}\\?count=16$`))
+
+    const generations = page.getByTestId('surnames.generations')
+    await generations.getByRole('button').last().click()
+    await expect(generations.getByRole('table')).toBeVisible()
+    await expect(page).toHaveURL(new RegExp(`${SURNAMES}\\?count=16&look=table$`))
+    await expect(field(page)).toHaveValue(wanted)
+  })
+
+  for (const language of LANGUAGES) {
+    for (const theme of THEMES) {
+      test(`test_the_surnames_fit_and_are_accessible_${language}_${theme}`, async ({ page }) => {
+        await page.setViewportSize({ width: 360, height: 740 })
+        await prefer(page, language, theme)
+        for (const { name, open } of VIEWS) {
+          await test.step(name, async () => {
+            await open(page)
+            await expect(page.locator('html')).toHaveAttribute('lang', language)
+            await expectNoOverflow(page, name)
+            await expectLargeTargets(page)
+            await expectNoSeriousViolations(page)
+          })
+        }
+      })
+    }
+  }
+
+  test('test_the_surnames_at_200_percent_still_fit', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    for (const { name, open } of VIEWS) {
+      await open(page)
+      await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
+      await expectNoOverflow(page, name)
+    }
+  })
+})

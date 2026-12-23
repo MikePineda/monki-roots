@@ -11,6 +11,7 @@ export const MAIN_PAGES = [
   { path: '/donde-se-corta', ready: 'lineEnds.ends' },
   { path: '/linea-del-tiempo', ready: 'timeline.count' },
   { path: '/mapa', ready: 'map.world' },
+  { path: '/apellidos', ready: 'surnames.ranked' },
   { path: '/buscar', ready: 'search.surname' },
   { path: '/quien-soy', ready: 'who.person' },
 ] as const
