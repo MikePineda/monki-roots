@@ -1,6 +1,5 @@
 import type { Couple, Gender, Person, TreeData } from '@monkiroots/shared'
 import { TreeOperationError } from '#domain/tree_operation_error'
-import { countDroppedFacts } from '#domain/tree_import/dropped_facts'
 import type { DroppedFacts } from '#domain/tree_import/dropped_facts'
 import { LifeEventReader } from '#domain/tree_import/life_event_reader'
 import { readParentLinks } from '#domain/tree_import/parent_link_reader'
@@ -99,7 +98,6 @@ function readPersons(
       continue
     }
     const { Birth: birth, Death: death } = events.read(record.facts, ['Birth', 'Death'])
-    countDroppedFacts(asList(record.facts), droppedFacts)
     const name = readPersonName(record)
     persons.set(id, {
       id,
@@ -109,7 +107,7 @@ function readPersons(
       birth,
       death,
       sourceCount: Array.isArray(record.sources) ? record.sources.length : null,
-      ...readPersonDetails(record, name.displayName),
+      ...readPersonDetails(record, name.displayName, droppedFacts),
     })
   }
   return [...persons.values()]

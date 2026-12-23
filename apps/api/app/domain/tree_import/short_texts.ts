@@ -1,29 +1,27 @@
 import { foldText } from '@monkiroots/shared'
+import { storedText } from '#domain/tree_import/stored_text'
 
-const MAX_LENGTH = 120
-const MAX_TEXTS = 5
+export interface ShortTextOptions {
+  /** How many are kept, the first ones. */
+  max: number
+  /** Left out, like whatever differs from it only in case and accents. */
+  except?: string
+}
 
-/**
- * The texts as they are stored: single spaces, at most 120 characters each, no
- * two alike but for case and accents, five at most. What equals `except` is
- * left out too.
- */
-export function shortTexts(values: readonly unknown[], except = ''): string[] {
-  const seen = new Set([foldText(shorten(except))])
+/** The texts as they are stored, no two alike but for case and accents. */
+export function shortTexts(
+  values: readonly unknown[],
+  { max, except = '' }: ShortTextOptions
+): string[] {
+  const seen = new Set([foldText(storedText(except))])
   const texts: string[] = []
   for (const value of values) {
-    if (texts.length === MAX_TEXTS) break
-    const text = typeof value === 'string' ? shorten(value) : ''
+    if (texts.length === max) break
+    const text = typeof value === 'string' ? storedText(value) : ''
     const folded = foldText(text)
     if (folded === '' || seen.has(folded)) continue
     seen.add(folded)
     texts.push(text)
   }
   return texts
-}
-
-/** Counts whole characters, so none is cut in half. */
-function shorten(text: string): string {
-  const clean = text.trim().replace(/\s+/g, ' ')
-  return clean.length <= MAX_LENGTH ? clean : [...clean].slice(0, MAX_LENGTH).join('').trimEnd()
 }

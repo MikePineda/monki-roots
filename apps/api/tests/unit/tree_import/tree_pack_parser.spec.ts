@@ -1,21 +1,26 @@
 import { test } from '@japa/runner'
 import { encodeSnapshot } from '@monkiroots/shared'
-import type { TreeSnapshot } from '@monkiroots/shared'
+import type { TreeData, TreeSnapshot } from '@monkiroots/shared'
 import { smallTree, syntheticTree } from '@monkiroots/shared/testing'
 import { parseTreeSource } from '#domain/tree_import/parse_tree_source'
+import { PARSER_VERSION } from '#domain/tree_import/parser_version'
 import { TreePackParser } from '#domain/tree_import/tree_pack_parser'
 
 const NOW = '2001-01-01T00:00:00.000Z'
 const tree = syntheticTree({ personCount: 60, cycles: 1, titledRate: 1 })
+const packOf = (packed: TreeData) => ({
+  ...encodeSnapshot(packed, NOW),
+  parserVersion: PARSER_VERSION as unknown,
+})
 const damaged = (change: (pack: any) => void): TreeSnapshot => {
-  const pack = structuredClone(encodeSnapshot(tree, NOW))
+  const pack = structuredClone(packOf(tree))
   change(pack)
   return pack
 }
 
 test.group('Tree pack parser', () => {
   test('test_a_pack_reads_back_as_the_tree_that_was_packed', ({ assert }) => {
-    const parsed = parseTreeSource(encodeSnapshot(tree, NOW))
+    const parsed = parseTreeSource(packOf(tree))
 
     assert.equal(parsed.format, 'tree_pack')
     assert.equal(parsed.exportedAt, NOW)
@@ -23,7 +28,7 @@ test.group('Tree pack parser', () => {
   })
 
   test('test_an_older_pack_gets_the_countries_it_lacks', ({ assert }) => {
-    const pack = encodeSnapshot(
+    const pack = packOf(
       smallTree(
         { a: {} },
         {
@@ -31,8 +36,7 @@ test.group('Tree pack parser', () => {
             { id: 'p', name: 'Villa Serena, España', lat: null, lng: null, countryCode: null },
           ],
         }
-      ),
-      NOW
+      )
     )
     delete pack.places.precision
     delete pack.places.approximate
@@ -44,7 +48,7 @@ test.group('Tree pack parser', () => {
   })
 
   test('test_an_older_pack_has_no_titles_occupations_or_other_names', ({ assert }) => {
-    const pack = encodeSnapshot(smallTree({ a: { titles: ['Duke of Fizz'] } }), NOW)
+    const pack = packOf(smallTree({ a: { titles: ['Duke of Fizz'] } }))
     delete pack.persons.titles
     delete pack.persons.occupations
     delete pack.persons.otherNames
@@ -55,8 +59,51 @@ test.group('Tree pack parser', () => {
 
   test('test_a_pack_of_another_version_is_rejected', ({ assert }) => {
     assert.throws(
-      () => parseTreeSource({ ...encodeSnapshot(tree, NOW), v: 2 }),
+      () => parseTreeSource({ ...packOf(tree), v: 2 }),
       /version 1 of the tree pack only/
+    )
+  })
+
+  test('test_a_pack_from_an_older_parser_is_refused', ({ assert }) => {
+    for (const parserVersion of [PARSER_VERSION - 1, 1]) {
+      assert.throws(
+        () => parseTreeSource({ ...packOf(tree), parserVersion }),
+        /older version of the app made this pack.*Pack the export again/
+      )
+    }
+  })
+
+  test('test_a_pack_without_a_parser_version_is_refused', ({ assert }) => {
+    for (const parserVersion of [undefined, null, String(PARSER_VERSION), PARSER_VERSION + 0.5]) {
+      assert.throws(
+        () => parseTreeSource({ ...packOf(tree), parserVersion }),
+        /older version of the app made this pack.*Pack the export again/
+      )
+    }
+  })
+
+  test('test_a_pack_cannot_carry_more_than_the_caps', ({ assert }) => {
+    const many = [...'abcdefg']
+    const long = 'x'.repeat(500)
+    const { persons } = parseTreeSource(
+      packOf(
+        smallTree({
+          a: { titles: many, occupations: many, otherNames: many },
+          b: { titles: [long], occupations: [long], otherNames: [long] },
+          c: { titles: ['Duke', ' DÚKE '], occupations: ['', ' '], otherNames: ['C', 'Zorvan'] },
+        })
+      )
+    ).tree
+    const short = 'x'.repeat(120)
+
+    assert.deepEqual(
+      persons.map(({ titles, occupations, otherNames }) => [titles, occupations, otherNames]),
+      [
+        [many.slice(0, 5), many.slice(0, 5), ['b', 'c', 'd']],
+        [[short], [short], [short]],
+        // The name the person goes by is not another one.
+        [['Duke'], [], ['Zorvan']],
+      ]
     )
   })
 
@@ -86,7 +133,7 @@ test.group('Tree pack parser', () => {
     })
 
   test('test_a_pack_with_too_many_persons_is_rejected', ({ assert }) => {
-    const parse = () => new TreePackParser().parse(encodeSnapshot(tree, NOW), { maxPersons: 59 })
+    const parse = () => new TreePackParser().parse(packOf(tree), { maxPersons: 59 })
 
     assert.throws(parse, /60 persons and the limit is 59/)
   })
