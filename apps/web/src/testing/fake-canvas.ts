@@ -21,12 +21,13 @@ export function installFakeCanvas(): { strokes: Stroke[]; fontsAsked: string[] }
     fillText: (text: string) => strokes.push({ text, font: pen.font, colour: pen.fillStyle }),
     beginPath: () => undefined,
     ellipse: () => undefined,
+    strokeText: () => undefined,
     fill: (shape?: object) => shape && strokes.push({ font: '', colour: pen.fillStyle }),
     ...Object.fromEntries(
-      ['rect', 'moveTo', 'lineTo', 'clip', 'save', 'restore', 'translate', 'scale'].map((name) => [
-        name,
-        () => undefined,
-      ])
+      [
+        ...['rect', 'moveTo', 'lineTo', 'clip', 'save', 'restore', 'translate', 'scale'],
+        ...['arc', 'clearRect', 'drawImage', 'setLineDash', 'setTransform'],
+      ].map((name) => [name, () => undefined])
     ),
     stroke: () => strokes.push({ font: '', colour: pen.strokeStyle }),
   }
@@ -49,6 +50,7 @@ export function installFakeCanvas(): { strokes: Stroke[]; fontsAsked: string[] }
   vi.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
     const theme = element.closest<HTMLElement>('[data-theme]')?.dataset['theme']
     return {
+      ...{ fontWeight: '500', fontSize: '20px', lineHeight: '26px' },
       get color() {
         return element.isConnected ? `${theme} ${(element as HTMLElement).style.color}` : ''
       },
