@@ -365,6 +365,17 @@ describe('TreeLayout', () => {
       id('fan.view.table')!.click()
       await appears('fan.table')
       look()
+      await harness.navigateByUrl('/t/glim/datos')
+      await appears('facts.card')
+      look()
+      await harness.navigateByUrl('/t/glim/donde-se-corta')
+      await appears('lineEnds.halfOpen')
+      look()
+      id('lineEnds.filter.3')!.click()
+      await vi.waitFor(() =>
+        expect(TestBed.inject(Router).url).toBe('/t/glim/donde-se-corta?grandparent=3')
+      )
+      look()
       addresses.push(
         ...writes.flatMap(({ mock }) => mock.calls.map(([path, query]) => `${path}?${query ?? ''}`))
       )
@@ -380,6 +391,7 @@ describe('TreeLayout', () => {
       const seen = foldName(decodeURIComponent([...new Set(addresses)].join(' ')))
       expect(seen).toContain('persona founder path 2')
       expect(seen).toContain('abanico grandpa colour country')
+      expect(seen).toContain('donde se corta grandparent 3')
       expect(words.filter((word) => seen.includes(word))).toEqual([])
     })
 
@@ -395,6 +407,8 @@ describe('TreeLayout', () => {
         ['/abanico/dad?place=2', 'fan.panel'],
         ['/buscar', 'search.field'],
         ['/quien-soy', 'who.person'],
+        ['/datos', 'facts.card'],
+        ['/donde-se-corta?grandparent=1', 'lineEnds.ends'],
       ]) {
         await harness.navigateByUrl(`/t/glim${address}`)
         await appears(seen)
@@ -414,6 +428,8 @@ describe('TreeLayout', () => {
           'Abanico',
           'Buscar',
           '¿Quién soy?',
+          'Datos curiosos',
+          'Dónde se corta',
         ].map((view) => `${view} · Familia Glimworth`)
       )
       await harness.navigateByUrl('/')
@@ -427,6 +443,8 @@ describe('TreeLayout', () => {
     ['/t/glim/fan/dad', '/t/glim/abanico/dad'],
     ['/t/glim/search', '/t/glim/buscar'],
     ['/t/glim/who-am-i', '/t/glim/quien-soy'],
+    ['/t/glim/facts', '/t/glim/datos'],
+    ['/t/glim/line-ends?grandparent=2', '/t/glim/donde-se-corta?grandparent=2'],
   ])('test_the_english_address_leads_to_the_same_page: %s', async (english, spanish) => {
     await visit(english)
 
@@ -463,6 +481,19 @@ describe('TreeLayout', () => {
       await appears('who.person')
       await harness.fixture.whenStable()
 
+      expect(find('dialog')?.hasAttribute('open') ?? false).toBe(false)
+    })
+
+    it.each([
+      ['facts', 'facts.card', '/t/glim/datos'],
+      ['lineEnds', 'lineEnds.summary', '/t/glim/donde-se-corta'],
+    ])('test_the_sheet_leads_to_the_views_outside_the_bar: %s', async (view, seen, address) => {
+      const { harness, appears, id, find } = await openMore()
+      id(`more.${view}`)!.click()
+      await appears(seen)
+      await harness.fixture.whenStable()
+
+      expect(TestBed.inject(Router).url).toBe(address)
       expect(find('dialog')?.hasAttribute('open') ?? false).toBe(false)
     })
 
