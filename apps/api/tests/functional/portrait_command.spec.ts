@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import { readFile, stat, unlink, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import ace from '@adonisjs/core/services/ace'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
@@ -91,7 +91,8 @@ test.group('Portrait command', (group) => {
 
     const configured = app.config.get('portraits.folder')
 
-    assert.equal(configured, join(dirname(env.get('DB_PATH')), 'portraits'))
+    const database = env.get('DB_PATH')
+    assert.equal(configured, join(dirname(database), 'portraits', basename(database)))
   })
 
   const EXIF = extendedWebp({ after: [webpChunk('EXIF', Buffer.from('Vexmouth'))] })
