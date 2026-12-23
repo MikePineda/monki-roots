@@ -120,5 +120,8 @@ export type {
   TreeData,
   TreeGraph,
 } from './domain/genealogy/tree_graph.ts'
+export { placeCountry } from './domain/places/place_country.ts'
+export type { Coordinates, PlaceCountry, PlaceMatch } from './domain/places/place_country.ts'
+export type { PlacePrecision } from './domain/places/place_precision.ts'
 export { treeStats } from './domain/genealogy/tree_stats.ts'
 export type { TreeStats } from './domain/genealogy/tree_stats.ts'

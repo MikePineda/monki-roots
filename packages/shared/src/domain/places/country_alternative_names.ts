@@ -1,0 +1,48 @@
+import type { NameTable } from './name_table.ts'
+
+/** What people type for a country besides the names `Intl` knows. */
+export const COUNTRY_ALTERNATIVE_NAMES: NameTable = {
+  BO: ['Estado Plurinacional de Bolivia'],
+  BY: ['Belarús|Belorusia'],
+  CD: ['Democratic Republic of the Congo|DR Congo|DRC|Zaire'],
+  CI: ['Ivory Coast|Costa de Marfil'],
+  CV: ['Cabo Verde|Cape Verde Islands'],
+  CZ: ['Czech Republic|República Checa'],
+  DE: [
+    'Bundesrepublik Deutschland|Federal Republic of Germany|República Federal de Alemania',
+    'West Germany|Alemania Occidental',
+    'East Germany|Alemania Oriental|German Democratic Republic|República Democrática Alemana',
+  ],
+  DO: ['Rep. Dominicana|Dominican Rep.'],
+  FK: ['Falklands|Malvinas'],
+  GB: [
+    'UK|U.K.|Great Britain|Gran Bretaña|Britain',
+    'United Kingdom of Great Britain and Northern Ireland',
+    'Reino Unido de Gran Bretaña e Irlanda del Norte',
+  ],
+  GD: ['Isla de Granada'],
+  GW: ['Guinea Bissau'],
+  HK: ['Hong Kong'],
+  IE: ['Eire|Irish Republic|Irish Free State'],
+  IR: ['Persia'],
+  KN: ['Saint Kitts|San Cristóbal y Nevis'],
+  LK: ['Ceylon|Ceilán'],
+  MK: ['Macedonia'],
+  MM: ['Burma|Birmania|Myanmar'],
+  MO: ['Macau|Macao'],
+  MX: ['Estados Unidos Mexicanos|Méjico|República Mexicana|Mex.|Méx.'],
+  NL: ['Holland|Holanda|Hollande|Olanda|The Netherlands'],
+  PS: ['Palestine|Palestina'],
+  RU: ['Russian Federation|Federación Rusa|Federación de Rusia'],
+  SZ: ['Swaziland|Suazilandia'],
+  TH: ['Siam'],
+  TL: ['East Timor|Timor Oriental'],
+  TR: ['Turkey'],
+  US: [
+    'USA|U.S.A.|US|U.S.|EE. UU.|EE.UU.|EEUU|EUA|E.U.A.|E.U. de América',
+    'United States of America|Estados Unidos de América|Estados Unidos de Norteamérica',
+    'Estados Unidos de Norte América|The United States|Vereinigte Staaten von Amerika',
+  ],
+  VA: ['Holy See|Santa Sede|Vatican|Vaticano'],
+  VN: ['Viet Nam'],
+}
