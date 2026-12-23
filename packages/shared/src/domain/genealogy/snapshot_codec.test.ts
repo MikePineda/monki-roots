@@ -146,3 +146,33 @@ test('test_something_that_is_no_snapshot_is_the_same_typed_error', () => {
     UnsupportedSnapshotVersionError
   )
 })
+
+for (const value of [1, 2, -1, '0', '', false, true, null, undefined]) {
+  test(`test_only_an_exact_zero_is_a_deceased_person (${JSON.stringify(value)})`, () => {
+    const damaged = encodeSnapshot(smallTree({ me: {}, dad: {} }), 'now')
+    damaged.persons.living = [value, 0] as unknown as (0 | 1)[]
+    assert.deepEqual(
+      decodeSnapshot(damaged).persons.map(({ living }) => living),
+      [true, false]
+    )
+  })
+}
+
+const PERSON_COLUMNS = [
+  'givenName',
+  'surname',
+  'displayName',
+  'gender',
+  'living',
+  'sourceCount',
+] as const
+for (const column of PERSON_COLUMNS) {
+  test(`test_a_column_shorter_than_the_persons_is_a_typed_error (${column})`, () => {
+    const damaged = encodeSnapshot(smallTree({ me: {}, dad: {} }), 'now')
+    damaged.persons[column].pop()
+    assert.throws(
+      () => decodeSnapshot(damaged),
+      (error) => error instanceof UnsupportedSnapshotVersionError && error.version === 1
+    )
+  })
+}

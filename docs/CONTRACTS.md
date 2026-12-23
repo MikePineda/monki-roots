@@ -307,6 +307,9 @@ served before version 2. `encodeSnapshot(tree, generatedAt)` gives a
 `UnsupportedSnapshotVersionError` for any other `v`, and for a version 1 that it
 cannot read. It does not check version 1 value by value: `tree:import` does that
 for packs.
+Two things it does check: a column of `persons` with fewer values than there are
+persons is refused, and only an exact `0` in `persons.living` is a dead person.
+Any other value is read as living.
 
 - One array per field; the same position is the same person, link, couple or place.
 - `strings` holds repeated texts once. A reference of `-1` is `null`.
