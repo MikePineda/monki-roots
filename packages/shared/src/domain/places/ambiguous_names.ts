@@ -37,6 +37,12 @@ const BY_NAME: Readonly<Record<string, AmbiguousName>> = {
   'Brabant': { candidates: ['NL', 'BE'], otherwise: null },
   'Brabante': { candidates: ['NL', 'BE'], otherwise: null },
   'Ulster': { candidates: ['IE', 'GB'], otherwise: null },
+  // Swiss cantons in other languages, also towns, a valley and an island elsewhere.
+  'Friburgo': { candidates: ['CH', 'DE'], otherwise: null },
+  'Neuenburg': { candidates: ['CH', 'DE'], otherwise: null },
+  'Tessin': { candidates: ['CH', 'DE'], otherwise: null, regionOf: ['CH'] },
+  'Tesino': { candidates: ['CH', 'IT'], otherwise: null, regionOf: ['CH'] },
+  'Wallis': { candidates: ['CH', 'WF'], otherwise: null, regionOf: ['CH'] },
   // Spanish names of islands that are also those of countless towns.
   'Guadalupe': { candidates: ['GP', 'MX', 'ES', 'US'], otherwise: 'GP' },
   'San Bartolomé': { candidates: ['BL', 'MX', 'ES', 'GT'], otherwise: 'BL' },
