@@ -14,6 +14,7 @@ import type { KinshipView } from '../../core/tree/tree_view_models'
 import type { PersonBrief } from '../../domain/tree/person_brief'
 import { personLine } from '../../domain/tree/person_line'
 import { personPath } from '../../domain/address/tree_path'
+import type { Phrase } from '../../domain/phrase'
 import { numberText } from '../../domain/number_text'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtListComponent } from '../../shared/ui/list/list.component'
@@ -25,6 +26,8 @@ export type ListedPerson = PersonBrief & {
   kinship?: KinshipView
   /** Key of a sentence that has to be noticed. */
   note?: string
+  /** Said quietly, after the years. */
+  remarks?: readonly Phrase[]
 }
 
 /** Longer lists begin folded. */
@@ -95,10 +98,15 @@ export class PersonList {
   protected readonly shown = computed(() => {
     const all = this.persons()
     const slug = this.store.slug() ?? ''
-    return (this.isLong() && !this.open() ? all.slice(0, PERSONS_SHOWN) : all).map((person) => ({
-      ...personLine(person, this.language(), person.kinship),
-      note: person.note,
-      link: personPath(slug, person.id),
-    }))
+    const shown = this.isLong() && !this.open() ? all.slice(0, PERSONS_SHOWN) : all
+    return shown.map((person) => {
+      const line = personLine(person, this.language(), person.kinship)
+      return {
+        ...line,
+        details: [...line.details, ...(person.remarks ?? [])],
+        note: person.note,
+        link: personPath(slug, person.id),
+      }
+    })
   })
 }

@@ -454,6 +454,17 @@ describe('MapPage', () => {
     expect(find('map.panel')).toBeNull()
   })
 
+  it.each(['mx', 'MEX', '52', 'ZZ', '%3Cb%3E'])(
+    'test_a_malformed_year_or_country_in_the_address_opens_the_default_view: country=%s',
+    async (country) => {
+      const { slider, find } = await render(`?country=${country}`)
+
+      expect(slider().value).toBe('0')
+      expect(find('map.world')).not.toBeNull()
+      expect(find('map.panel')).toBeNull()
+    }
+  )
+
   it('test_without_the_shapes_the_list_still_works', async () => {
     let isOnline = false
     world = async () => {

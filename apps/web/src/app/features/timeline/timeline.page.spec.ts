@@ -505,6 +505,15 @@ describe('TimelinePage', () => {
     expect(url()).toContain('year=9999')
   })
 
+  it.each(['abc', '0', '19x0', '99999', '%3Cb%3E'])(
+    'test_a_malformed_year_or_country_in_the_address_opens_the_default_view: year=%s',
+    async (year) => {
+      const { slider } = await render(fictionalFamily(), `?year=${year}`)
+
+      expect(slider().value).toBe('1926')
+    }
+  )
+
   it('test_the_page_follows_the_viewer', async () => {
     const { store, text } = await render()
     store.chooseViewer('mum')
