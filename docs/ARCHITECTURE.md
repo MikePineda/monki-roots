@@ -270,9 +270,10 @@ SurnamesPage ─┬─ SurnameOrderSection ─────── TreeStore.surna
 ```
 
 - The core counts; `domain/surnames` turns its answers into what the page says.
-  **Core answers about surnames carry years of the living** when the snapshot
-  has them: the web layer takes every year, century included, from
-  `recordedYearOfTheDeceased`.
+  **Core answers about surnames carry years and countries of the living** when the
+  snapshot has them: the web layer takes every year from `deceasedYear`, which
+  also says whether it is a guess or a death, and the centuries and the country of
+  a surname from its dead carriers (`originsOfASurname`).
 - A gap says which one it is: nobody recorded the person, nobody recorded the
   surname, or they are living and the server hides it (`MissingSurname`).
 - A thread says the year of its farthest _dated_ person, and says so when others
@@ -283,6 +284,7 @@ SurnamesPage ─┬─ SurnameOrderSection ─────── TreeStore.surna
 - Numbers are in the query: `?count=16&pages=2&people=2&look=table`. **What is
   typed and which surname is open are not**: `SurnamesEntry` puts both in the one
   text that `EntryText` keeps in `history.state`, which closing the tree voids.
+  The page reads it again on every navigation but its own.
 - Surnames become a blur in the first generation with at least 20 ancestors with
   a surname where 8 in 10 of them carry one that nobody else of that generation
   has (`surname_blur.ts`). Without one, the page names the closest. The chart and

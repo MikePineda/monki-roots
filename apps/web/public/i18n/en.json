@@ -952,6 +952,10 @@
         "one": "Goes back to {{year}}: we only know {{count}} generation.",
         "other": "Goes back to {{year}}: {{count}} generations from father to child."
       },
+      "datedByDeath": {
+        "one": "Goes back to at least {{year}}: we only know {{count}} generation.",
+        "other": "Goes back to at least {{year}}: {{count}} generations from father to child."
+      },
       "partlyDated": {
         "one": "We only know {{count}} generation; the earliest date is {{year}}.",
         "other": "{{count}} generations from father to child. The earliest date we have is {{year}}; further up there are no dates."

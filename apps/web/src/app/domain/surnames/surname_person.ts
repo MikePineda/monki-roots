@@ -1,8 +1,9 @@
-import { personIndex, type EstimatedYear, type KinshipLocale } from '@monkiroots/shared'
+import { personIndex, type KinshipLocale } from '@monkiroots/shared'
 import { ancestorKinship } from '../tree/ancestor_kinship'
 import type { AnnotatedTree } from '../tree/annotated_tree'
-import { personRef, type PersonRef } from '../tree/person_ref'
-import { recordedYearOfTheDeceased } from '../tree/person_year'
+import type { PersonRef } from '../tree/person_ref'
+import { deceasedYear, type DeceasedYear } from './deceased_year'
+import { shownPersonRef } from './shown_person_ref'
 
 /** Somebody who carries a surname, ready to be listed. */
 export interface SurnamePerson extends PersonRef {
@@ -11,7 +12,7 @@ export interface SurnamePerson extends PersonRef {
   /** By that generation: "bisabuelo". */
   kinship: Record<KinshipLocale, string>
   /** One that somebody recorded, an estimate when it says "about". Always `null` for the living. */
-  year: EstimatedYear | null
+  year: DeceasedYear | null
   /** Never for the living. */
   legendary: boolean
 }
@@ -23,10 +24,10 @@ export function surnamePerson(
 ): SurnamePerson {
   const person = tree.graph.persons[personIndex(tree.graph, personId)]
   return {
-    ...personRef(person),
+    ...shownPersonRef(person),
     generation,
     kinship: ancestorKinship(generation, person.gender),
-    year: recordedYearOfTheDeceased(person),
+    year: deceasedYear(person),
     legendary: !person.living && tree.reliability.get(person.id) === 'legendary',
   }
 }

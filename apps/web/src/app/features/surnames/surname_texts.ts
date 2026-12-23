@@ -67,7 +67,9 @@ export class SurnameTexts {
         ? this.key('lineEnds.alive')
         : year === null
           ? this.key('thread.undated')
-          : yearText(year, language),
+          : year.event === 'death'
+            ? this.key('thread.died', { year: yearText(year, language) })
+            : yearText(year, language),
       ...(legendary ? [this.key('person.legendary')] : []),
     ]
   }

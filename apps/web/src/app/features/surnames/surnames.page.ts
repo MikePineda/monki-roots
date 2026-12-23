@@ -11,7 +11,8 @@ import {
   untracked,
   viewChild,
 } from '@angular/core'
-import { Router } from '@angular/router'
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
+import { NavigationEnd, Router } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { lastValue } from '../../core/last_value'
@@ -22,7 +23,11 @@ import {
   surnamesQuery,
   type SurnamesChoice,
 } from '../../domain/surnames/surnames_address'
-import { readSurnamesEntry, surnamesEntryText } from '../../domain/surnames/surnames_entry'
+import {
+  readSurnamesEntry,
+  surnamesEntryText,
+  type SurnamesEntry,
+} from '../../domain/surnames/surnames_entry'
 import { BackButton } from '../../layouts/people/back_button'
 import { settledText } from '../../layouts/search/settled_text'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
@@ -36,6 +41,9 @@ import { SurnameOrderSection } from './surname_order_section'
 import { SurnameRankingSection } from './surname_ranking_section'
 import { SurnameTexts } from './surname_texts'
 import { SurnameThreadsSection } from './surname_threads_section'
+
+/** Marks the navigations of the page itself. */
+const CHOICE = 'surnames.choice'
 
 /**
  * "Surnames": the eight that families recite, how far back each one goes, every
@@ -139,13 +147,14 @@ export default class SurnamesPage {
   )
 
   /** What was here when this entry of the history was left, or what a link looks for. */
-  private readonly restored = readSurnamesEntry(this.entry.read())
-  protected readonly typed = signal(this.restored.text)
-  private readonly asked = settledText(this.typed, this.restored.text)
+  private readonly restored = signal(readSurnamesEntry(this.entry.read()))
+  protected readonly typed = signal(this.restored().text)
+  private readonly asked = settledText(this.typed, () => this.restored().text)
   /** The key of the open surname, closed by another search. */
-  protected readonly selected = linkedSignal<string, string>({
-    source: this.asked,
-    computation: (_, previous) => (previous === undefined ? this.restored.selected : ''),
+  protected readonly selected = linkedSignal<{ asked: string; restored: SurnamesEntry }, string>({
+    source: () => ({ asked: this.asked(), restored: this.restored() }),
+    computation: ({ restored }, previous) =>
+      previous?.source.restored === restored ? '' : restored.selected,
   })
   private readonly entryText = computed(() =>
     surnamesEntryText({ text: this.asked(), selected: this.selected() })
@@ -180,23 +189,40 @@ export default class SurnamesPage {
   constructor() {
     effect(() => this.entry.write(this.entryText()))
 
-    let lastAsked = this.restored.text
+    // Going to another entry, back to this page or from "Más", keeps the component.
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      if (event instanceof NavigationEnd && !this.isOwnNavigation()) this.restore()
+    })
+
+    let last = { asked: this.restored().text, restored: this.restored() }
     effect(() => {
-      const asked = this.asked()
-      if (asked === lastAsked) return
-      lastAsked = asked
-      untracked(() => this.choose({ pages: 1, people: 1 }))
+      const now = { asked: this.asked(), restored: this.restored() }
+      const isSearch = now.asked !== last.asked && now.restored === last.restored
+      last = now
+      if (isSearch) untracked(() => this.choose({ pages: 1, people: 1 }))
     })
 
     // A link that looks for a surname leads to the list, which is far down the page.
     let isLookingFor =
-      this.restored.text !== '' && this.router.currentNavigation()?.trigger === 'imperative'
+      this.restored().text !== '' && this.router.currentNavigation()?.trigger === 'imperative'
     afterRenderEffect(() => {
       const section = this.section()
       if (!isLookingFor || section === undefined) return
       isLookingFor = false
       section.focus()
     })
+  }
+
+  private restore(): void {
+    const entry = readSurnamesEntry(this.entry.read())
+    this.restored.set(entry)
+    this.typed.set(entry.text)
+  }
+
+  /** A choice, which stays in the entry: what was typed meanwhile is newer than its state. */
+  private isOwnNavigation(): boolean {
+    const navigation = this.router.currentNavigation() ?? this.router.lastSuccessfulNavigation()
+    return navigation?.extras.info === CHOICE
   }
 
   /** Opens a surname, or closes the open one. */
@@ -217,6 +243,7 @@ export default class SurnamesPage {
       scroll: 'manual',
       // A navigation starts with an empty state, and this one stays in the same entry.
       state: entryTextState(this.entryText()),
+      info: CHOICE,
     })
   }
 }

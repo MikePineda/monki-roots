@@ -31,8 +31,3 @@ export function recordedYear(event: LifeEvent | null): number | null {
 export function recordedYearOf(person: Person): EstimatedYear | null {
   return datedYear(person)
 }
-
-/** The same, and nothing about the living, also when the snapshot dates them. */
-export function recordedYearOfTheDeceased(person: Person): EstimatedYear | null {
-  return person.living ? null : recordedYearOf(person)
-}

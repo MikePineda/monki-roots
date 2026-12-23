@@ -38,10 +38,11 @@ describe('names that look like placeholders', () => {
     document.body.replaceChildren()
   })
 
-  async function visit(givenName: string, address: string) {
+  async function visit(givenName: string, address: string, surname?: string) {
     const family = fictionalFamily()
     for (const person of family.persons) {
       person.givenName = givenName
+      person.surname = surname ?? person.surname
       person.displayName = `${givenName} ${person.surname}`
     }
     const server = new FakeTreeServer()
@@ -67,7 +68,7 @@ describe('names that look like placeholders', () => {
       field.value = text
       field.dispatchEvent(new Event('input'))
     }
-    return { all, appears, type }
+    return { host, all, appears, type }
   }
 
   const NAMES = ['Zed {{ more.close }}', 'Zed{{ foo }}y', 'Zed{{name}}', '{{count}}Zed{{', 'Zed$&']
@@ -93,6 +94,26 @@ describe('names that look like placeholders', () => {
       await appears('search.none')
 
       expect(spokenText(all('search.none')[0])).toContain(typed)
+    }
+  )
+
+  it.each(['{{surname}}', '{{name}} {{father}}x', '<img src=x>'])(
+    'test_a_surname_like_a_placeholder_is_shown_as_it_is: %s',
+    async (surname) => {
+      const { host, all, appears } = await visit('Zorvan', '/apellidos', surname)
+      await appears('surnames.ranked')
+      all('surnames.ranked')[0].click()
+      await appears('surnames.carrier')
+      all('surnames.chain')[0].click()
+      await appears('surnames.chainPerson')
+
+      expect(spokenText(all('surnames.line')[0])).toContain(surname)
+      expect(spokenText(all('surnames.longest')[0])).toContain(surname)
+      expect(spokenText(all('surnames.threadStop')[0])).toContain(`Zorvan ${surname}`)
+      expect(spokenText(all('surnames.ranked')[0])).toContain(surname)
+      expect(spokenText(all('surnames.panel')[0])).toContain(`Quiénes llevan ${surname}`)
+      expect(spokenText(all('surnames.chainPerson')[0])).toContain(`Zorvan ${surname}`)
+      expect(host.querySelector('img')).toBeNull()
     }
   )
 })

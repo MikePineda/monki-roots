@@ -100,7 +100,7 @@ export class SurnameThreadBlock {
     if (missing !== null) return this.texts.key(`surnames.threads.missing.${missing}`)
     if (earliestYear === null) return this.texts.counted('surnames.threads.undated', steps.length)
     return this.texts.counted(
-      `surnames.threads.${isLastDated ? 'dated' : 'partlyDated'}`,
+      `surnames.threads.${!isLastDated ? 'partlyDated' : earliestYear.event === 'death' ? 'datedByDeath' : 'dated'}`,
       steps.length,
       { year: yearText(earliestYear, this.texts.phrases.language()) }
     )

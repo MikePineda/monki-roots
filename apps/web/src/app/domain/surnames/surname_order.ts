@@ -6,8 +6,9 @@ import {
 } from '@monkiroots/shared'
 import { ancestorKinship } from '../tree/ancestor_kinship'
 import type { AnnotatedTree } from '../tree/annotated_tree'
-import { personRef, type PersonRef } from '../tree/person_ref'
+import type { PersonRef } from '../tree/person_ref'
 import { missingSurname, type MissingSurname } from './missing_surname'
+import { shownPersonRef } from './shown_person_ref'
 
 /** The levels somebody can choose: from the 2 surnames of the parents to 64. */
 export const SURNAME_LEVELS = [1, 2, 3, 4, 5, 6] as const
@@ -55,7 +56,7 @@ export function surnameOrder(
     surnames:
       surnames?.map(({ path, branch, ancestor, surname, recorded, repeats }) => {
         const person =
-          ancestor && personRef(tree.graph.persons[personIndex(tree.graph, ancestor.personId)])
+          ancestor && shownPersonRef(tree.graph.persons[personIndex(tree.graph, ancestor.personId)])
         const gender = path[path.length - 1] === 'father' ? 'male' : 'female'
         return {
           surname,
