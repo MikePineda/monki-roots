@@ -20,9 +20,27 @@ export interface UnlockTreeRequest {
   passphrase: string
 }
 
+/** `GET /api/v1/trees/:slug/portraits`: who has a portrait that may be shown, by id. */
+export interface PortraitIndex {
+  portraits: PortraitEntry[]
+}
+
+export interface PortraitEntry {
+  /** As the snapshot spells it. Percent-encode it in an address. */
+  personId: string
+  /** Changes with the image. With `?v=<version>` the image is cached for good. */
+  version: string
+  /** In pixels. */
+  width: number
+  height: number
+}
+
 /** Codes the tree routes answer with, next to a message for developers. */
 export type TreeApiErrorCode =
-  /** Unknown tree. For a snapshot also: locked, or nothing imported yet. */
+  /**
+   * Unknown tree. For a snapshot and for portraits also: locked, or nothing
+   * imported yet. For one portrait also: there is none that may be shown.
+   */
   | 'E_TREE_NOT_FOUND'
   | 'E_INVALID_PASSPHRASE'
   /** `Retry-After` says how many seconds to wait. */
