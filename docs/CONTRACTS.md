@@ -80,6 +80,12 @@ dates have four digits.
 above them, counted after the cycles are cut, is refused as a whole with
 `E_TREE_TOO_DEEP` by `tree:import` and `tree:pack`, and nothing is stored.
 
+**Cycles.** A link that makes somebody their own ancestor is cut and counted as
+`cycle_cut`. A tree that needs more than 20,000 cuts, or more than 10 rounds of
+them (a cut can promote another preferred parent, who closes the next cycle), is
+refused as a whole with `E_TOO_MANY_CYCLES` by both commands, and nothing is
+stored. The cycles are counted first: a tree with both problems gets this error.
+
 ## Database snapshot (`monki-roots-<time>.sqlite.gz`)
 
 What `node ace db:snapshot` writes: gzip of a whole SQLite database, **not

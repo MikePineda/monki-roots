@@ -72,3 +72,4 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 An audit of the dependencies for known vulnerabilities in CI, and the headers of the deployed site in the smoke test.
 - 2026-12-23 `storedText` of the API and `shownText` of the surnames clean a text in the same way; keep one in `packages/shared`.
 - 2026-12-23 The import stores given names, surnames and display names as they come, without the cuts it applies to titles.
+- 2026-12-23 `cutCycles` in `packages/shared` still takes the square of the number of nested cycles. The import no longer uses it, and what is served has no cycles; move `cycle_cutter.ts` and `worst_link_on_path.ts` of the API there and keep one.

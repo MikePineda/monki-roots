@@ -1,7 +1,10 @@
-import { buildTreeGraph, DuplicatePersonError, treeStats } from '@monkiroots/shared'
+import { buildTreeGraph, treeStats } from '@monkiroots/shared'
 import type { CycleWarning, TreeData, TreeGraph, TreeStats } from '@monkiroots/shared'
 import { TreeOperationError } from '#domain/tree_operation_error'
+import { cutCyclesOnce } from '#domain/tree_import/cycle_cutter'
+import { MAX_CUT_ROUNDS, MAX_CYCLE_CUTS } from '#domain/tree_import/cycle_limit'
 import type { DroppedFacts } from '#domain/tree_import/dropped_facts'
+import { followedParentLinks } from '#domain/tree_import/followed_parent_links'
 import { refuseTooManyGenerations } from '#domain/tree_import/generation_limit'
 import type { ImportWarning } from '#domain/tree_import/import_warning'
 import { personDetailReport } from '#domain/tree_import/person_detail_report'
@@ -36,7 +39,9 @@ export function buildImport(source: TreeData, options: BuildImportOptions): Buil
   if (!source.persons.some(({ id }) => id === rootPersonId)) {
     throw new TreeOperationError('E_ROOT_NOT_FOUND', 'The file does not have the root person')
   }
-  const { graph, cycleWarnings } = cutUntilAcyclic({ ...source, name: treeName, rootPersonId })
+  refuseSharedIds(source)
+  const { tree, cycleWarnings } = cutUntilAcyclic({ ...source, name: treeName, rootPersonId })
+  const graph = buildTreeGraph(tree)
   refuseTooManyGenerations(graph)
   return {
     tree: graph.tree,
@@ -50,27 +55,27 @@ export function buildImport(source: TreeData, options: BuildImportOptions): Buil
 /**
  * The cut links leave the tree, so readers of the redacted copy, which has
  * fewer dates, cannot choose other ones. A cut can promote a second preferred
- * parent that closes another cycle: hence the loop. Every turn removes a link.
+ * parent that closes another cycle: hence the rounds.
  */
-function cutUntilAcyclic(source: TreeData): { graph: TreeGraph; cycleWarnings: CycleWarning[] } {
+function cutUntilAcyclic(source: TreeData): { tree: TreeData; cycleWarnings: CycleWarning[] } {
   let tree = source
   const cycleWarnings: CycleWarning[] = []
-  for (;;) {
-    const graph = graphOf(tree)
-    if (graph.cycleWarnings.length === 0) return { graph, cycleWarnings }
-    const cut = new Set(graph.cycleWarnings.map(({ cutLink }) => cutLink))
-    for (const warning of graph.cycleWarnings) cycleWarnings.push(warning)
+  for (let round = 0; ; round++) {
+    const cuts = cutCyclesOnce(
+      followedParentLinks(tree),
+      tree,
+      round < MAX_CUT_ROUNDS ? MAX_CYCLE_CUTS - cycleWarnings.length : 0
+    )
+    if (cuts.length === 0) return { tree, cycleWarnings }
+    const cut = new Set(cuts.map(({ cutLink }) => cutLink))
+    for (const warning of cuts) cycleWarnings.push(warning)
     tree = { ...tree, parentLinks: tree.parentLinks.filter((link) => !cut.has(link)) }
   }
 }
 
-function graphOf(tree: TreeData): TreeGraph {
-  try {
-    return buildTreeGraph(tree)
-  } catch (error) {
-    if (!(error instanceof DuplicatePersonError)) throw error
-    throw new TreeOperationError('E_DUPLICATE_PERSON', 'Two persons of the file share one id')
-  }
+function refuseSharedIds({ persons }: TreeData): void {
+  if (new Set(persons.map(({ id }) => id)).size === persons.length) return
+  throw new TreeOperationError('E_DUPLICATE_PERSON', 'Two persons of the file share one id')
 }
 
 function skippedWarnings(skipped: SkippedEntries): ImportWarning[] {
