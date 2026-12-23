@@ -36,6 +36,7 @@ test.group('Tree pack parser', () => {
     )
     delete pack.places.precision
     delete pack.places.approximate
+    delete pack.places.standardName
 
     assert.containsSubset(parseTreeSource(pack).tree.places, [
       { id: 'p', countryCode: 'ES', precision: 'locality', approximate: false },
@@ -64,6 +65,7 @@ test.group('Tree pack parser', () => {
       damaged((pack) => (pack.places.precision[0] = 5)),
       damaged((pack) => pack.places.approximate.pop()),
       damaged((pack) => delete pack.places.precision),
+      damaged((pack) => (pack.places.standardName[0] = pack.strings.length)),
     ])
     .run(({ assert }, pack) => {
       assert.throws(() => parseTreeSource(pack), 'The tree pack is damaged')
