@@ -1,0 +1,26 @@
+meta {
+  name: Snapshot
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/trees/{{treeSlug}}/snapshot
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+assert {
+  res.status: eq 200
+  res.body.v: eq 1
+}
+
+tests {
+  test("is never stored by a shared cache", function () {
+    expect(res.getHeader("cache-control")).to.equal("private, no-cache");
+  });
+}
