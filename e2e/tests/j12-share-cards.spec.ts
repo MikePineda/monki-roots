@@ -13,6 +13,50 @@ import { violationsOf } from '../violations.ts'
 
 const FACTS = `${FAMILY.path}/datos`
 
+/**
+ * What the page around a card may fetch at any moment, whatever the card says: files that
+ * are the same for everybody. On a slow machine they can come after the sheet is open.
+ */
+const STATIC_FILES = [
+  // The icons of the page, of its navigation and of the sheet are parts of this one file.
+  '/sprite/icons.svg',
+  // The interface and the display fonts, which the page, the sheet and the card are written in.
+  '/fonts/source-sans-3-latin-wght-normal.woff2',
+  '/fonts/libre-caslon-condensed-latin-wght-normal.woff2',
+]
+
+/**
+ * From now on, every request that could tell something: another origin, `/api`, a query, a
+ * body or a method that is not GET. Only a plain GET of one of `STATIC_FILES` tells nothing.
+ */
+function tellingRequests(page: Page): string[] {
+  const { origin } = new URL(page.url())
+  const harmless = STATIC_FILES.map((path) => `GET ${origin}${path}`)
+  const telling: string[] = []
+  page.on('request', (request) => {
+    // `blob:` and `data:` stay on the device.
+    if (!request.url().startsWith('http')) return
+    const body = request.postData() === null ? '' : ' with a body'
+    const asked = `${request.method()} ${request.url()}${body}`
+    if (!harmless.includes(asked)) telling.push(asked)
+  })
+  return telling
+}
+
+/**
+ * WebKit on Apple systems adds this to the PNG of every canvas, and it is all it may add:
+ * three fields, the same in every card. Colour space sRGB, 1080 wide (438), 1350 high (546).
+ */
+const APPLE_EXIF = [
+  '4d4d002a00000008',
+  '000187690004000000010000001a00000000',
+  '0003',
+  'a00100030000000100010000',
+  'a00200040000000100000438',
+  'a00300040000000100000546',
+  '00000000',
+].join('')
+
 const sheet = (page: Page) => page.getByRole('dialog')
 const preview = (page: Page) => page.getByTestId('share.card').getByRole('img')
 /** The button of the first fact that has one. */
@@ -59,17 +103,9 @@ test.describe('J12 cards to share', () => {
   test('test_a_relative_sends_a_fact_to_the_family', async ({ page }) => {
     const violations = await violationsOf(page)
     await deviceSharing(page, true)
-    // The page asks once for its icons, late on a first visit: the service worker holds the request.
-    const icons = page.waitForResponse(/\/sprite\/icons\.svg$/)
     await page.goto(FACTS)
     await expect(share(page)).toBeVisible()
-    await icons
-    // From here on every request is the card's.
-    await page.waitForLoadState('networkidle')
-    const requests: string[] = []
-    page.on('request', (request) => {
-      if (request.url().startsWith('http')) requests.push(request.url())
-    })
+    const requests = tellingRequests(page)
 
     await share(page).click()
     await expect(preview(page)).toBeVisible()
@@ -83,11 +119,12 @@ test.describe('J12 cards to share', () => {
 
     const { name, file } = await savedImage(page)
     expect(name).toBe('dato-familiar.png')
-    const { width, height, chunks } = readPng(file)
+    const { width, height, chunks, exif } = readPng(file)
     expect([width, height]).toEqual([1080, 1350])
     // No text, no time, no camera data: only what an image needs.
     const plain = ['IHDR', 'sRGB', 'gAMA', 'cHRM', 'iCCP', 'sBIT', 'pHYs', 'IDAT', 'IEND']
-    expect(chunks.filter((chunk) => !plain.includes(chunk))).toEqual([])
+    expect(chunks.filter((chunk) => !plain.includes(chunk) && chunk !== 'eXIf')).toEqual([])
+    expect([null, APPLE_EXIF]).toContain(exif)
 
     await page.getByTestId('share.copy').click()
     await expect(page.getByTestId('share.notice')).toHaveText('Texto copiado.')
@@ -102,6 +139,26 @@ test.describe('J12 cards to share', () => {
     await page.keyboard.press('Escape')
     await expect(sheet(page)).toBeHidden()
     await expect(share(page)).toBeFocused()
+  })
+
+  test('test_a_request_that_tells_something_would_be_noticed', async ({ page }) => {
+    await page.goto(FACTS)
+    await expect(share(page)).toBeVisible()
+    const requests = tellingRequests(page)
+    const { origin } = new URL(page.url())
+    const [icons] = STATIC_FILES
+    await page.evaluate(async (path) => {
+      await fetch(path)
+      await fetch(`${path}?card=1`)
+      await fetch(path, { method: 'POST', body: 'card' })
+      await fetch('/api/health')
+    }, icons)
+
+    expect(requests).toEqual([
+      `GET ${origin}${icons}?card=1`,
+      `POST ${origin}${icons} with a body`,
+      `GET ${origin}/api/health`,
+    ])
   })
 
   test('test_the_image_is_the_same_in_both_themes', async ({ page, context }) => {
