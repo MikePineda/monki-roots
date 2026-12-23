@@ -76,7 +76,7 @@ export class RtThreadRowComponent {
   readonly link = input<string>()
 
   protected readonly nameClasses = computed(
-    () => `block ${this.legendary() ? 'type-name-legendary text-ink-2' : 'type-name text-ink-1'}`
+    () => `block hyphens-auto ${this.legendary() ? 'type-name-legendary text-ink-2' : 'type-name text-ink-1'}`
   )
   protected readonly nodeClasses = computed(
     () =>

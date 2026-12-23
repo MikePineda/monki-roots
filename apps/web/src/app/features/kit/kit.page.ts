@@ -279,7 +279,8 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                     value: 'Clotilde',
                     label: 'Clotilde',
                     branch: 4,
-                    detail: ('kit.generationsShort' | transloco: { count: 14 }),
+                    disabled: true,
+                    detail: ('thread.unknown' | transloco),
                   },
                 ]"
                 [(value)]="grandparent"
