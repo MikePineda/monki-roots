@@ -195,6 +195,34 @@ FactsPage ─┬─ TreeStore.feedFacts   every fact the tree can tell, from the
   navigation (`entryTextState`), never in the address.
 - The cover keeps its five facts (`treeFacts`) and its own words.
 
+### Cards to share
+
+```
+page ── TreeStore.cardCast(ids)        who may be named, decided in the worker
+  └── domain/sharing ── card_cast, fact_people, fact_share_card, line_…, numbers_…, origins_share_card
+        └── app-share-button ── CardSharing (the open card, in words) ── app-share-sheet
+              ├── rt-share-card ── share-card-layout (pure) → share-card-painter → PNG
+              └── DeviceSharing   share sheet, download, clipboard
+```
+
+- Whatever can describe itself as a `ShareCard` can be shared: a heading, a
+  figure, one or two lines and the name of the tree. Image, alternative text and
+  copied text are made from the same words.
+- **A card never names a living person.** `cardCast` is the only source of names
+  for a card. For somebody alive it has a relationship ("tu abuela") and no name.
+  `factShareCard` uses it where the sentence stays true and tells nothing private
+  (parents of the largest family, somebody reached by several paths, the
+  grandparent of a line). Any other fact about somebody alive, or whom the cast
+  does not know, has no card, and its button is absent. So has "born on your
+  day" while the viewer lives, because it tells their birthday.
+- The name of the tree is left out when it holds the given name of somebody
+  alive, looks like an address, or cannot be checked because the living are
+  hidden. A surname alone stays: it names a family.
+- Nothing is uploaded or asked for. Only the image is handed to the share sheet,
+  without a title or a text, and its file name is the same for every card.
+- Colours come from the tokens, read on a light element of the page. The two
+  families are loaded before the first stroke.
+
 ### Where it ends (`/t/:slug/donde-se-corta`)
 
 ```

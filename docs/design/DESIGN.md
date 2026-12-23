@@ -171,7 +171,7 @@ Principles, in priority order:
 4. **Say how sure we are.** Records are solid, legends are dashed and italic, and gaps are named ("sin fechas").
 5. **Legible at 80.** Nothing under 14px, running text at 17px, targets of at least 48px, AA contrast in both themes.
 
-Two devices carry the atlas idea. The **neatline** is the black-and-white scale border of an old map, used only around the river drawing. The **river** draws the tree as a basin: you are the mouth and your four grandparents are the tributaries.
+Two devices carry the atlas idea. The **neatline** is the black-and-white scale border of an old map, used only around the river drawing and on the image of a card to share. The **river** draws the tree as a basin: you are the mouth and your four grandparents are the tributaries.
 
 **Voice.** Spanish (Mexico) by default, English second. Sentence case, "tú", short sentences, no exclamation marks. Years before the common era are "50 a. C." / "50 BCE", with non-breaking spaces. Uncertain years take "c.". Large numbers use a comma for thousands ("1,284").
 
@@ -314,7 +314,7 @@ A number over its label, without a box. One hero number per screen. The column w
 
 ### rt-fact-card
 
-An ink rule, what the fact is about, its number, and a sentence that says it whole. The number is for the eye only. A small table when one sentence cannot hold the numbers, then one row that leads to the page behind the fact.
+An ink rule, what the fact is about, its number, and a sentence that says it whole. The number is for the eye only. A small table when one sentence cannot hold the numbers, then one row that leads to the page behind the fact. Beside the heading goes one text button at most, such as "Compartir".
 
 ### rt-share-bars
 
@@ -410,6 +410,18 @@ A double rule where the line passes 1500 or loses its dates: "Aquí empieza la l
 
 The finding as a title, a chart/table switch, the marks, and the name of the measure.
 
+## Share cards
+
+A fact as an image for the family chat (`rt-share-card`): 1080 by 1350 pixels, drawn on the device.
+
+- **Always on paper.** The card takes the light theme's tokens, also when the app is dark: what the family receives looks like one set.
+- **Frame.** 48px of bare paper on every side, then the neatline. The text starts 128px from the edge.
+- **From top to bottom.** An ink rule, what the card is about (Source Sans 600), the figure (Libre Caslon 500), the sentence (400), a second line (Source Sans, `ink-2`), a hairline, "Del árbol de la familia" and the name of the tree. Never an address.
+- **Mark.** The mouth of the river from above, four rings in ink, bottom right. It is the only decoration, and it is not red: red means "you can tap this", and nobody can tap an image.
+- **Fitting.** Words wrap whole. Figure, sentence and second line step down together: 300/78/44, 260/70/42, 220/62/40, 190/56/38, 160/50/36, 130/44/34, 110/40/32, 90/36/30, 72/32/28. A figure also shrinks by itself to stay on one line, down to 130, then takes two. The heading goes from 46 to 34 and the name of the tree from 46 to 34. Only at the last step may a word break. What does not fit even then has no image, never a cut one; its text can still be copied. This is the one place where a long name may make the text smaller: a card cannot scroll.
+- **Figures.** Years and numbers of four digits or more have digits of one width.
+- No emoji, gradient, photo or shadow. The card is not drawn until both fonts are there.
+
 ## Charts
 
 - A table view exists for every chart.
@@ -425,5 +437,5 @@ The finding as a title, a chart/table switch, the marks, and the name of the mea
 - Do pair every branch colour with its shape and name.
 - Do let long names wrap. Don't shrink or cut them.
 - Don't add paper textures, torn edges, wax-seal pictures or parchment stains. The atlas is in the type and the line.
-- Don't use the neatline as a general border.
+- Don't use the neatline as a general border: the river and the share cards have it, nothing else.
 - Don't put a sheet inside a sheet.

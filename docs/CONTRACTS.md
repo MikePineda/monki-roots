@@ -208,7 +208,7 @@ alphabetical order wins; each generator says which.
 - `longest_lived_ancestor`, `youngest_parent` and `oldest_parent` have
   `documented`. The record is taken among persons with a source (for the ages of
   parents, parent and child both), and only without any among everybody: then
-  `documented` is `false`, and the sentence should hedge. A `sourceCount` of `null` is
+  `documented` is `false`, and the sentence hedges ("según un registro sin fuentes"). A `sourceCount` of `null` is
   no source. The field is always there; the type of the first one has it optional,
   for readers written before it.
 - A text shared by fewer than two ancestors is never "the most common".
