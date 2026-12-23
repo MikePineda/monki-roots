@@ -70,14 +70,17 @@ owner only, but not encrypted: protect the server, the volume and the backups.
 - A passphrase that leaves the family opens the tree until the owner changes it.
 - A device keeps a copy of the tree to work offline. Changing the passphrase does
   not reach a device that stays offline.
-- A browser keeps a portrait it has shown for up to a year, or until it needs the room.
-  The server and the index stop giving it at once, and the app asks only for what is in
-  the index, but somebody with that device can still find the image in the cache of the
-  browser:
+- A browser may reuse a portrait it has shown for up to a year, and its bytes stay on the
+  disk until the browser evicts them, which has no date. The server and the index stop
+  giving it at once, and the app asks only for what is in the index, but somebody with
+  that device can still find the image:
   - after a **stricter policy**, a rollback, a new image or `tree:portraits --clear`;
-  - after a **new passphrase**, while the old cookie is still in the browser: nothing
-    reaches that browser to empty its cache;
-  - after **closing the tree**, only in a browser that ignores `Clear-Site-Data: "cache"`.
+  - after a **new passphrase**: nothing reaches that browser to empty its cache. While the
+    old cookie is there, the browser can still open the image from its cache. A new unlock
+    changes the cookie, and `Vary: Cookie` then stops that reuse, but the old bytes can
+    stay on the disk until the browser evicts them;
+  - after **closing the tree**, only in a browser that ignores `Clear-Site-Data: "cache"`:
+    the cookie changes, so there is no reuse, but the bytes can stay in the same way.
     Chromium follows it since version 61 and Safari since 17; Firefox stopped in 94 and
     is bringing it back. It also needs HTTPS or `localhost`.
 

@@ -45,7 +45,7 @@ docker compose exec app rm /tmp/family.json.gz
 
 Living persons are served with their name only. Change that with
 `node ace tree:policy <slug> --living=hidden` (or `full`). The database keeps the
-whole export, so protect the volume and its backups.
+whole export, so protect the volume and its backups. Keep one database in each data folder.
 `docs/RUNBOOK.md` lists the other commands.
 
 ## Add portraits

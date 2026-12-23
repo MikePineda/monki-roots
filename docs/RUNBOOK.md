@@ -32,7 +32,9 @@ required one except `APP_KEY`.
 
 `/data` holds `monki-roots.sqlite` plus `-wal` and `-shm` while the app runs.
 Those three belong together: never copy the first one alone from a running app.
-`portraits/` holds the images, and `backups/` the copies.
+`portraits/monki-roots.sqlite/` holds the images, in a folder named after the database
+file, and `backups/` the copies. Keep one database in each data folder: images never mix,
+but the copies in `backups/` do. After renaming the database, load the packs again.
 They hold unredacted trees, so the app and its commands create every file
 readable by its owner only (`umask 077`).
 
@@ -138,7 +140,11 @@ refuses the whole pack: the error says its number and the rule, never whose it i
 - **Remove those who are not in the pack.** Add `--prune`. It also deletes what a load that
   was killed left behind, of any age; without it, only what is over a day old.
 - **Remove all of them.** `node ace tree:portraits <slug> --clear`, without a file. It
-  deletes every file in the folder of the tree and says how many there were.
+  deletes every image in the folder of the tree, unfinished ones too, and says how many
+  files there were.
+
+The commands delete only the files they wrote. Anything else in that folder (a folder, a
+link, a file with another name) stays, and they say how many: `not ours, left alone`.
 
 One load at a time: a `--prune` or `--clear` during another load can make that one fail with
 `E_TREE_CHANGED`, with nothing half done.
@@ -191,7 +197,7 @@ progress.
 - `APP_KEY` is not in it. Keep it somewhere else. With another key the devices
   only have to unlock their trees again.
 
-- **The portraits are not in it.** The images are files in `/data/portraits`, outside the
+- **The portraits are not in it.** The images are files under `/data/portraits`, outside the
   database. A backup of the volume carries them; without one, load the pack again.
 
 ## Restore
@@ -255,6 +261,7 @@ Repeat this drill on a spare volume now and then, and record it here.
 | `E_TOO_MANY_CYCLES`                 | over 20,000 links make somebody their own ancestor: fix the source       |
 | `E_TREE_CHANGED`                    | two `tree:*` commands ran at once: run it again                          |
 | `E_INVALID_PORTRAIT_PACK`           | the entry with that number: the message has the rule it breaks           |
+| `E_INVALID_PORTRAIT_FOLDER`         | `portraits/<database file>/<tree id>` must be a real folder, not a link  |
 | "The file of a portrait is missing" | the database was restored without `portraits/`: load the pack again      |
 | Everybody gets 429                  | behind a proxy all visitors share one address; see `TRUSTED_PROXY`       |
 | Scripts arrive uncompressed         | the proxy: it must pass on `Accept-Encoding`; the image has the copies   |
