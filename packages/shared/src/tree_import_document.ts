@@ -31,9 +31,13 @@ export interface ImportPerson {
   names?: ImportName[]
   facts?: ImportFact[]
   display?: { name?: string; lifespan?: string }
+  /** Only their number is read. Missing when nobody collected them. */
+  sources?: unknown[]
 }
 
 export interface ImportName {
+  /** The name to show when there are several. */
+  preferred?: boolean
   nameForms: ImportNameForm[]
 }
 
@@ -46,6 +50,8 @@ export interface ImportNameForm {
 export interface ImportFact {
   /** `http://gedcomx.org/Birth`, `…/Death`, `…/Marriage` and others. */
   type: string
+  /** The fact to use when there are several of its type. */
+  primary?: boolean
   date?: { original?: string; formal?: string }
   /** `description` is `#` and the id of an entry of `places`. */
   place?: { original?: string; description?: string }
@@ -58,8 +64,18 @@ export interface ImportParents {
   parent2?: ImportReference
 }
 
+/** The lineage facts have two spellings, by position and by role; both are read. */
 export interface ImportChildAndParents extends ImportParents {
   id: string
+  parent1Facts?: ImportLineageFact[]
+  parent2Facts?: ImportLineageFact[]
+  fatherFacts?: ImportLineageFact[]
+  motherFacts?: ImportLineageFact[]
+}
+
+export interface ImportLineageFact {
+  /** `http://gedcomx.org/BiologicalParent`, `…/AdoptiveParent`, `…/StepParent` and others. */
+  type: string
 }
 
 export interface ImportRelationship {

@@ -8,7 +8,8 @@ import Snapshot from '#models/snapshot'
 import TreeImport from '#models/tree_import'
 import type Tree from '#models/tree'
 import { buildImport } from '#domain/tree_import/build_import'
-import { countWarnings } from '#domain/tree_import/import_warning'
+import { warningsToStore } from '#domain/tree_import/import_warning'
+import { PARSER_VERSION } from '#domain/tree_import/parser_version'
 import { parseTreeSource } from '#domain/tree_import/parse_tree_source'
 import type { SourceFormat } from '#domain/tree_import/tree_source_parser'
 import { Clock } from '#services/clock'
@@ -54,6 +55,7 @@ export class TreeImporter {
       legendCutoffYear: tree.legendCutoffYear,
       skipped: source.skipped,
     })
+    const warnings = warningsToStore(built.warnings)
     const now = this.clock.now()
     const stored = await compressJson(encodeSnapshot(built.tree, source.exportedAt))
     const prepared = await prepareSnapshot(built.tree, tree.livingPolicy, now)
@@ -65,9 +67,10 @@ export class TreeImporter {
           treeId: tree.id,
           sourceFormat: source.format,
           fileSha256: file.sha256,
+          parserVersion: PARSER_VERSION,
           personCount: built.tree.persons.length,
           statsJson: JSON.stringify(built.stats),
-          warningsJson: JSON.stringify(built.warnings),
+          warningsJson: JSON.stringify(warnings),
           sourcePayload: stored.bytes,
           createdAt: DateTime.fromJSDate(now),
         },
@@ -84,24 +87,24 @@ export class TreeImporter {
       format: source.format,
       personCount: built.tree.persons.length,
       stats: built.stats,
-      warningCounts: countWarnings(built.warnings),
+      warningCounts: warnings.counts,
       sourceBytes: stored.bytes.length,
       servedBytes: prepared.payloadBr.length,
     }
   }
 
-  /** The served version, when it was made from the file with this hash. */
+  /** The served version, when this parser made it from the file with this hash. */
   async #versionMadeFrom(tree: Tree, sha256: string): Promise<number | null> {
     if (tree.currentSnapshotId === null) return null
     const current = await Snapshot.query()
       .where('id', tree.currentSnapshotId)
       .select('version', 'import_id')
       .firstOrFail()
-    const { fileSha256 } = await TreeImport.query()
+    const { fileSha256, parserVersion } = await TreeImport.query()
       .where('id', current.importId)
-      .select('file_sha256')
+      .select('file_sha256', 'parser_version')
       .firstOrFail()
-    return fileSha256 === sha256 ? current.version : null
+    return fileSha256 === sha256 && parserVersion === PARSER_VERSION ? current.version : null
   }
 
   /** Keeps the newest imports; the foreign key deletes the snapshots of the others. */

@@ -1,11 +1,17 @@
 import type { ParentLineage, ParentLink } from '@monkiroots/shared'
 import { countSkipped } from '#domain/tree_import/skipped_entries'
 import type { SkippedEntries } from '#domain/tree_import/skipped_entries'
-import { asList, asRecord, asReference, isGedcomxType } from '#domain/tree_import/untrusted_value'
+import {
+  asList,
+  asRecord,
+  asReference,
+  asText,
+  isGedcomxType,
+} from '#domain/tree_import/untrusted_value'
 
 const PARENTS = [
-  { key: 'parent1', facts: 'parent1Facts', role: 'father' },
-  { key: 'parent2', facts: 'parent2Facts', role: 'mother' },
+  { key: 'parent1', facts: ['parent1Facts', 'fatherFacts'], role: 'father' },
+  { key: 'parent2', facts: ['parent2Facts', 'motherFacts'], role: 'mother' },
 ] as const
 
 const LINEAGES: readonly [string, ParentLineage][] = [
@@ -16,7 +22,9 @@ const LINEAGES: readonly [string, ParentLineage][] = [
 
 /**
  * Joins the preferred parents with every known set of parents. The second list
- * repeats the first one: there it only adds the lineage, the rest are alternates.
+ * repeats the first one: there it adds the lineage, and the rest are alternates.
+ * A child without preferred parents, such as a sibling, takes the set with the
+ * lowest id of the second list: nobody chose, but the child must hang from them.
  */
 export function readParentLinks(
   preferredParents: readonly unknown[],
@@ -27,15 +35,17 @@ export function readParentLinks(
   const withFather = new Set<string>()
   const withMother = new Set<string>()
 
-  const read = (entry: unknown, isPreferred: boolean) => {
+  const read = (entry: unknown, isPreferredList: boolean) => {
     const record = asRecord(entry)
     const childId = asReference(record?.child)
+    const isPreferred =
+      isPreferredList || (childId !== null && !withFather.has(childId) && !withMother.has(childId))
     let found = 0
     for (const { key, facts, role } of PARENTS) {
       const parentId = asReference(record?.[key])
       if (record === null || childId === null || parentId === null) continue
       found++
-      const lineage = readLineage(record[facts])
+      const lineage = readLineage(facts.flatMap((name) => asList(record[name])))
       const linkKey = JSON.stringify([childId, parentId, role])
       const known = links.get(linkKey)
       if (known !== undefined) {
@@ -52,12 +62,23 @@ export function readParentLinks(
   }
 
   for (const entry of preferredParents) read(entry, true)
-  for (const entry of everyParents) read(entry, false)
+  for (const entry of inIdOrder(everyParents)) read(entry, false)
   return [...links.values()]
 }
 
-function readLineage(facts: unknown): ParentLineage {
-  for (const fact of asList(facts)) {
+/** Those without an id go last, in the order of the file. */
+function inIdOrder(entries: readonly unknown[]): unknown[] {
+  return entries
+    .map((entry) => ({ entry, id: asText(asRecord(entry)?.id) }))
+    .sort((a, b) => {
+      if (a.id === null || b.id === null) return Number(a.id === null) - Number(b.id === null)
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+    })
+    .map(({ entry }) => entry)
+}
+
+function readLineage(facts: readonly unknown[]): ParentLineage {
+  for (const fact of facts) {
     const type = asRecord(fact)?.type
     const lineage = LINEAGES.find(([name]) => isGedcomxType(type, name))
     if (lineage !== undefined) return lineage[1]

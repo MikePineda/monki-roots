@@ -1,12 +1,15 @@
 import { test } from '@japa/runner'
 import { brotliDecompressSync } from 'node:zlib'
+import app from '@adonisjs/core/services/app'
 import { decodeSnapshot, redactLiving } from '@monkiroots/shared'
 import type { TreeData } from '@monkiroots/shared'
-import { syntheticTree } from '@monkiroots/shared/testing'
+import { smallTree, syntheticImportDocument, syntheticTree } from '@monkiroots/shared/testing'
 import { TreeFactory } from '#database/factories/tree_factory'
 import Snapshot from '#models/snapshot'
 import type Tree from '#models/tree'
+import { TreeImporter } from '#services/tree_importer'
 import { rawGet, unlockCookieFor } from '#tests/support/raw_http'
+import { importedLinks } from '#tests/support/imported_links'
 import { TreeFiles } from '#tests/support/tree_files'
 
 const url = (slug: string) => `/api/v1/trees/${slug}/snapshot`
@@ -90,7 +93,7 @@ test.group('Tree snapshot', (group) => {
     )
     assert.sameDeepMembers(
       decoded.parentLinks,
-      expected.parentLinks.map((link) => ({ ...link, lineage: 'unknown' }))
+      importedLinks(expected.parentLinks).map((link) => ({ ...link, lineage: 'unknown' }))
     )
     assert.deepEqual(decoded.couples, expected.couples)
     assert.deepEqual(
@@ -194,6 +197,40 @@ test.group('Tree snapshot', (group) => {
         assert.notInclude(text, JSON.stringify(place.name))
       }
       assert.isAbove(checkedPlaces, 0)
+    })
+
+  test('test_a_living_persons_typed_place_never_names_a_shared_place ({$self})')
+    .with(['name_only', 'hidden'] as const)
+    .run(async ({ assert }, policy) => {
+      const birth = (place: Record<string, string>) => [
+        { type: 'http://gedcomx.org/Birth', date: { original: '1701' }, place },
+      ]
+      const factory = policy === 'hidden' ? TreeFactory.apply('hidden') : TreeFactory
+      const tree = await factory.merge({ rootPersonId: 'child' }).create()
+      const importer = await app.container.make(TreeImporter)
+      await importer.import(
+        tree.slug,
+        await files.write({
+          ...syntheticImportDocument(smallTree({ child: {}, elder: {} })),
+          persons: [
+            {
+              id: 'child',
+              living: true,
+              facts: birth({ original: 'Vexmouth, the blue house', description: '#p1' }),
+            },
+            { id: 'elder', living: false, facts: birth({ description: '#p1' }) },
+          ],
+          places: [{ id: 'p1', latitude: 1, longitude: 2 }],
+        })
+      )
+      await tree.refresh()
+
+      const snapshot = await served(tree)
+
+      assert.notInclude(JSON.stringify(snapshot), 'Vexmouth')
+      assert.notInclude(JSON.stringify(snapshot), 'blue house')
+      assert.deepEqual(snapshot.places.id, ['p1'])
+      assert.deepEqual(snapshot.places.name, [''])
     })
 
   test('test_the_unredacted_source_is_served_only_under_the_full_policy', async ({ assert }) => {

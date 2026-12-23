@@ -19,12 +19,17 @@ export default class TreeImport extends BaseModel {
   @column({ columnName: 'file_sha256' })
   declare fileSha256: string
 
+  /** The `PARSER_VERSION` that read the file. */
+  @column()
+  declare parserVersion: number
+
   @column()
   declare personCount: number
 
   @column()
   declare statsJson: string
 
+  /** `StoredWarnings`. */
   @column()
   declare warningsJson: string
 
