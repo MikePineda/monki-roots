@@ -1,11 +1,10 @@
 import { namesIn } from './name_table.ts'
 import type { NameTable } from './name_table.ts'
 
-/** They lay within one country of today. */
+/** They lay within one country of today. One that reached further goes below. */
 export const POLITIES_WITHIN_ONE_COUNTRY: NameTable = {
-  CA: ['Upper Canada|Alto Canadá|Canada West', 'Lower Canada|Bajo Canadá|Canada East', 'Acadia'],
+  CA: ['Upper Canada|Alto Canadá|Canada West', 'Lower Canada|Bajo Canadá|Canada East'],
   DE: [
-    'Swabia|Suabia|Schwaben',
     'Franconia|Franken',
     'Hannover|Hanover',
     'Lippe|Lippe-Detmold',
@@ -21,9 +20,8 @@ export const POLITIES_WITHIN_ONE_COUNTRY: NameTable = {
   ],
   ES: [
     'Castilla|Castile|Castilla la Vieja|Old Castile|Castilla la Nueva|New Castile',
-    'Crown of Castile|Corona de Castilla',
     'Kingdom of León|Reino de León',
-    'Crown of Aragon|Corona de Aragón|Kingdom of Aragon|Reino de Aragón',
+    'Kingdom of Aragon|Reino de Aragón',
     'Kingdom of Granada|Reino de Granada',
     'Kingdom of Toledo|Reino de Toledo',
     'Kingdom of Valencia|Reino de Valencia',
@@ -58,13 +56,9 @@ export const POLITIES_WITHIN_ONE_COUNTRY: NameTable = {
   IT: [
     'Kingdom of Naples|Reino de Nápoles|Regno di Napoli',
     'Kingdom of the Two Sicilies|Reino de las Dos Sicilias|Regno delle Due Sicilie',
-    'Papal States|Estados Pontificios|States of the Church|Estados de la Iglesia',
-    'Republic of Venice|República de Venecia',
-    'Republic of Genoa|República de Génova',
     'Republic of Florence|República de Florencia',
-    'Duchy of Milan|Ducado de Milán',
   ],
-  MX: ['Nueva Galicia|New Galicia', 'Nueva Vizcaya|New Biscay', 'Nuevo Santander'],
+  MX: ['Nueva Galicia|New Galicia', 'Nueva Vizcaya|New Biscay'],
 }
 
 /**
@@ -79,7 +73,7 @@ export const POLITIES_ACROSS_COUNTRIES: NameTable = {
     'Spanish Netherlands|Países Bajos Españoles',
     'Austrian Netherlands|Países Bajos Austriacos',
   ],
-  CA: ['New France|Nueva Francia|Nouvelle-France'],
+  CA: ['New France|Nueva Francia|Nouvelle-France', 'Acadia'],
   CO: [
     'Nueva Granada|New Granada|Virreinato de Nueva Granada|Virreinato de la Nueva Granada',
     'Viceroyalty of New Granada',
@@ -97,8 +91,14 @@ export const POLITIES_ACROSS_COUNTRIES: NameTable = {
     'Heiliges Römisches Reich',
     'Prussia|Prusia|Preußen',
     'German Empire|Imperio Alemán',
+    'Swabia|Suabia|Schwaben',
   ],
-  ES: ['Tarraconensis|Tarraconense|Hispania Tarraconensis', 'Baetica|Bética|Hispania Baetica'],
+  ES: [
+    'Tarraconensis|Tarraconense|Hispania Tarraconensis',
+    'Baetica|Bética|Hispania Baetica',
+    'Crown of Castile|Corona de Castilla',
+    'Crown of Aragon|Corona de Aragón',
+  ],
   ET: ['Abyssinia|Abisinia'],
   FR: [
     'Gallia Narbonensis|Narbonensis|Galia Narbonense',
@@ -110,9 +110,16 @@ export const POLITIES_ACROSS_COUNTRIES: NameTable = {
   GB: ['Britannia|Roman Britain|Britania'],
   GT: ['Capitanía General de Guatemala|Captaincy General of Guatemala'],
   HU: ['Kingdom of Hungary|Reino de Hungría', 'Pannonia|Panonia'],
+  IT: [
+    'Papal States|Estados Pontificios|States of the Church|Estados de la Iglesia',
+    'Republic of Venice|República de Venecia',
+    'Republic of Genoa|República de Génova',
+    'Duchy of Milan|Ducado de Milán',
+  ],
   MX: [
     'Nueva España|New Spain|Virreinato de Nueva España|Virreinato de la Nueva España',
     'Viceroyalty of New Spain',
+    'Nuevo Santander',
   ],
   PE: ['Virreinato del Perú|Viceroyalty of Peru'],
   PL: [

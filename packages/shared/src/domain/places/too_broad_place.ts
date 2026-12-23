@@ -1,6 +1,7 @@
 import { POLITIES_WITHOUT_A_COUNTRY } from './historic_polities.ts'
 import { foldPlaceName } from './place_name_folding.ts'
 import { readPlaceParts } from './place_part.ts'
+import type { PlacePart } from './place_part.ts'
 
 /** Continents and other parts of the world. */
 const PARTS_OF_THE_WORLD: readonly string[] = [
@@ -34,5 +35,9 @@ const TOO_BROAD: ReadonlySet<string> = new Set(
  */
 export function isTooBroadPlace(text: string): boolean {
   const last = readPlaceParts(text).parts.at(-1)
-  return last !== undefined && last.spellings.some(({ name }) => TOO_BROAD.has(name))
+  return last !== undefined && isTooBroadPart(last)
+}
+
+export function isTooBroadPart({ spellings }: PlacePart): boolean {
+  return spellings.some(({ name }) => TOO_BROAD.has(name))
 }

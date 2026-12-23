@@ -7,6 +7,7 @@ import { readPlaceParts } from './place_part.ts'
 import type { PlacePart } from './place_part.ts'
 import type { PlacePrecision } from './place_precision.ts'
 import { SUBDIVISION_NAMES, SUBDIVISIONS_ALSO_TOWNS } from './subdivision_names.ts'
+import { isTooBroadPart } from './too_broad_place.ts'
 
 export type PlaceMatch = 'country' | 'subdivision' | 'historic' | 'coordinates' | 'none'
 
@@ -38,7 +39,8 @@ interface Decision extends NamedCountry {
 
 /**
  * The country of today for a place somebody typed. The first name from the
- * right that a table knows decides. Coordinates make the place a point but, for
+ * right that a table knows decides, but a historic polity gives way to a country
+ * of today beside it: `Košice, Slovakia, Czechoslovakia`. Coordinates make the place a point but, for
  * now, never tell its country.
  */
 export function placeCountry(text: string, coordinates?: Coordinates | null): PlaceCountry {
@@ -91,10 +93,39 @@ function decide(text: string, parts: readonly PlacePart[]): Decision | null {
     const isLast = at === parts.length - 1
     const named = 'candidates' in found ? disambiguate(found, parts, at, isLast) : found
     if (named === null) continue
+    const country = named.matched === 'subdivision' ? null : countryBeside(parts, at)
+    if (country !== null) return country
     // An unknown name to the right may belong to somewhere else.
     return { ...named, approximate: named.approximate || !isLast, preceding: parts.slice(0, at) }
   }
   return null
+}
+
+/**
+ * The country of today at `from`, or to its left with nothing but historic
+ * polities and unknown names between: before a state, `Lebanon` is a town. Around
+ * it only a name that no table knows casts a doubt.
+ */
+function countryBeside(parts: readonly PlacePart[], from: number): Decision | null {
+  for (let at = from; at >= 0; at--) {
+    const found = lookUp(parts[at])
+    if (found === null) continue
+    if ('candidates' in found || found.matched === 'subdivision') return null
+    if (found.matched === 'historic') continue
+    const isDoubtful = parts.slice(at + 1).some((part) => !isPolityOrTooBroad(part))
+    return {
+      ...found,
+      approximate: found.approximate || isDoubtful,
+      preceding: parts.slice(0, at),
+    }
+  }
+  return null
+}
+
+function isPolityOrTooBroad(part: PlacePart): boolean {
+  const found = lookUp(part)
+  const isPolity = found !== null && 'matched' in found && found.matched === 'historic'
+  return isPolity || isTooBroadPart(part)
 }
 
 type Ambiguity = AmbiguousName & { name: string }

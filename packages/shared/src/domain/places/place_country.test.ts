@@ -17,6 +17,7 @@ import {
 import { namesIn } from './name_table.ts'
 import { placeCountry } from './place_country.ts'
 import type { PlaceCountry } from './place_country.ts'
+import { foldPlaceName } from './place_name_folding.ts'
 import { SUBDIVISIONS } from './subdivision_names.ts'
 import { isTooBroadPlace } from './too_broad_place.ts'
 
@@ -122,12 +123,58 @@ test('test_historic_lands_typed_in_english_or_spanish_are_known', () => {
     'Viceroyalty of New Spain': ['MX', 'historic', true],
     'Viceroyalty of New Granada': ['CO', 'historic', true],
     'Kingdom of Castile': ['ES', 'historic', false],
-    'Crown of Castile': ['ES', 'historic', false],
-    'Crown of Aragon': ['ES', 'historic', false],
+    'Crown of Castile': ['ES', 'historic', true],
+    'Crown of Aragon': ['ES', 'historic', true],
+    'Kingdom of Aragon': ['ES', 'historic', false],
     'Kingdom of Naples': ['IT', 'historic', false],
-    'Papal States': ['IT', 'historic', false],
-    'Duchy of Milan': ['IT', 'historic', false],
+    'Papal States': ['IT', 'historic', true],
+    'Duchy of Milan': ['IT', 'historic', true],
   })
+})
+
+test('test_a_present_day_country_beside_a_historic_polity_wins', () => {
+  assertPlaces({
+    'Košice, Slovakia, Czechoslovakia': ['SK', 'country', false],
+    'Luxembourg, Spanish Netherlands': ['LU', 'country', false],
+    'Athens, Greece, Turkish Empire': ['GR', 'country', false],
+    'Vilnius, Lithuania, Tsardom of Russia': ['LT', 'country', false],
+    'Caracas, Venezuela, Viceroyalty of New Granada': ['VE', 'country', false],
+    'Guatemala, Viceroyalty of New Spain': ['GT', 'country', false],
+    'Vienna, Austria, Holy Roman Empire of the German Nation': ['AT', 'country', false],
+    'Mexico, Crown of Castile': ['MX', 'country', false],
+    // What is too broad to have a country of its own does not cast doubt either.
+    'Port Glimmer, Croatia, Yugoslavia': ['HR', 'country', false],
+    'Port Glimmer, Slovakia, Czechoslovakia, Europe': ['SK', 'country', false],
+    // Two polities in a row.
+    'Port Glimmer, Slovakia, Kingdom of Hungary, Holy Roman Empire': ['SK', 'country', false],
+    // The doubts of the text stay.
+    'Port Glimmer, near Slovakia, Czechoslovakia': ['SK', 'country', true],
+    'Guatemala, Comarca Alta, New Spain': ['GT', 'country', true],
+    'Port Glimmer, Slovakia, Czechoslovakia, Comarca Alta': ['SK', 'country', true],
+  })
+})
+
+test('test_a_town_named_like_a_country_does_not_win_over_its_state', () => {
+  assertPlaces({
+    'Lebanon, Pennsylvania, British Colonial America': ['US', 'historic', true],
+    'Peru, Indiana, British Empire': ['US', 'subdivision', true],
+  })
+})
+
+test('test_a_polity_across_several_countries_is_always_approximate', () => {
+  for (const { name, countryCode } of namesIn(POLITIES_ACROSS_COUNTRIES)) {
+    assertPlaces({ [name]: [countryCode, 'historic', true] })
+  }
+  const across = new Set(namesIn(POLITIES_ACROSS_COUNTRIES).map(({ name }) => name))
+  for (const name of [
+    ...['Crown of Castile', 'Crown of Aragon', 'Ottoman Empire', 'Holy Roman Empire'],
+    ...['Viceroyalty of New Spain', 'Viceroyalty of New Granada', 'Viceroyalty of Peru'],
+    ...['Spanish Netherlands', 'Austrian Netherlands', 'Tsardom of Russia', 'Czechoslovakia'],
+    ...['Papal States', 'Republic of Venice', 'Republic of Genoa', 'Duchy of Milan'],
+    ...['Acadia', 'Swabia', 'Nuevo Santander', 'Prussia', 'New France'],
+  ]) {
+    assert.ok(across.has(foldPlaceName(name)), name)
+  }
 })
 
 test('test_every_spelling_of_bosnia_and_herzegovina_is_the_country', () => {
@@ -149,8 +196,24 @@ test('test_a_swiss_canton_without_its_country_is_known', () => {
     'Geneva, New York': ['US', 'subdivision', false],
     'Port Glimmer, Jura': [null, 'none', false],
   })
-  assertPrecision('locality', ['Geneva, Switzerland', 'Bern, Suiza'])
-  assertPrecision('region', ['Ticino, Switzerland', 'Vaud, Suisse'])
+  assertPrecision('locality', ['Geneva, Switzerland', 'Bern, Suiza', 'Friburgo, Suiza'])
+  assertPrecision('region', ['Ticino, Switzerland', 'Vaud, Suisse', 'Wallis, Schweiz'])
+})
+
+test('test_a_canton_whose_name_is_also_elsewhere_needs_another_part', () => {
+  for (const name of ['Friburgo', 'Neuenburg', 'Tessin', 'Tesino', 'Wallis']) {
+    assert.deepEqual(placeCountry(name), UNKNOWN, name)
+    assert.deepEqual(placeCountry(`Villa Serena, ${name}`), UNKNOWN, name)
+    assertPlaces({ [`${name}, Suiza`]: ['CH', 'country', false] })
+  }
+  assertPlaces({
+    'Friburgo, Alemania': ['DE', 'country', false],
+    'Friburgo, Baden-Württemberg': ['DE', 'subdivision', false],
+    'Fribourg': ['CH', 'subdivision', false],
+    'Neuchâtel': ['CH', 'subdivision', false],
+    'Ticino': ['CH', 'subdivision', false],
+    'Valais': ['CH', 'subdivision', false],
+  })
 })
 
 test('test_a_german_state_is_known_only_when_its_land_is_in_one_country_today', () => {
