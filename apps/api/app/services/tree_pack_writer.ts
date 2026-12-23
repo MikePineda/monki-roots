@@ -6,6 +6,7 @@ import { buildImport } from '#domain/tree_import/build_import'
 import { countWarnings } from '#domain/tree_import/import_warning'
 import { parseTreeSource } from '#domain/tree_import/parse_tree_source'
 import type { PersonDetailReport } from '#domain/tree_import/person_detail_report'
+import type { PlaceReport } from '#domain/tree_import/place_report'
 import { encodeTreePack } from '#domain/tree_import/tree_pack'
 import { TreeOperationError } from '#domain/tree_operation_error'
 import { TreeSourceFile } from '#services/tree_source_file'
@@ -14,6 +15,7 @@ export interface PackReport {
   personCount: number
   stats: TreeStats
   details: PersonDetailReport
+  places: PlaceReport
   isComplete: boolean
   warningCounts: Record<string, number>
   bytes: number
@@ -34,7 +36,7 @@ export async function writeTreePack(input: string, output: string): Promise<Pack
   const file = await TreeSourceFile.read(input)
   const source = parseTreeSource(await file.json())
   const { tree } = source
-  const { stats, warnings, details } = buildImport(tree, {
+  const { stats, warnings, details, places } = buildImport(tree, {
     treeName: tree.name,
     rootPersonId: tree.rootPersonId,
     skipped: source.skipped,
@@ -56,6 +58,7 @@ export async function writeTreePack(input: string, output: string): Promise<Pack
     personCount: tree.persons.length,
     stats,
     details,
+    places,
     isComplete: source.isComplete,
     warningCounts: countWarnings(warnings),
     bytes: bytes.length,

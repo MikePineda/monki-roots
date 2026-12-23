@@ -39,9 +39,18 @@ export function printPlaceReport(command: BaseCommand, report: PlaceReport): voi
   command.logger.info(`places by precision: ${countsLine(report.byPrecision)}`)
   command.logger.info(`places by match: ${countsLine(report.byMatch)}`)
   command.logger.info(`places too broad for one country: ${report.tooBroad}`)
+  printEventsOutOfTheirTime(command, report)
   for (const { ending, places } of report.unmatchedEndings) {
     command.logger.info(`unmatched ending: ${ending} (${places} places)`)
   }
+}
+
+/** The app shows them as doubtful, without a country. */
+export function printEventsOutOfTheirTime(
+  command: BaseCommand,
+  { eventsOutOfTheirTime }: Pick<PlaceReport, 'eventsOutOfTheirTime'>
+): void {
+  command.logger.info(`events out of the time of their country: ${eventsOutOfTheirTime}`)
 }
 
 /** Counts only, e.g. `dropped facts: LifeSketch 2, custom 1`. */

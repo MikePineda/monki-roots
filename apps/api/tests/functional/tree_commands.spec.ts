@@ -157,6 +157,21 @@ test.group('Tree commands', (group) => {
     assert.include(list.output, '300')
   })
 
+  test('test_import_and_pack_print_how_many_events_are_out_of_their_time', async ({ assert }) => {
+    const data = syntheticTree({ depth: 6, spineLength: 60, placeOutOfItsTime: true })
+    const path = await files.write(syntheticImportDocument(data))
+    const tree = await TreeFactory.create()
+
+    const packed = await run(TreePack, [path, `--out=${join(files.folder, 'b.tree.json.gz')}`])
+    const imported = await run(ImportTree, [tree.slug, path])
+
+    for (const { exitCode, output } of [packed, imported]) {
+      assert.equal(exitCode, 0)
+      assert.include(output, 'events out of the time of their country: 1')
+      assert.notInclude(output, 'Zandrobar')
+    }
+  })
+
   test('test_import_and_pack_print_the_person_details_as_counts', async ({ assert }) => {
     const data = syntheticTree({ titledRate: 1, occupationRate: 1, otherNameRate: 1 })
     const document = syntheticImportDocument(data)
