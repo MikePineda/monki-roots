@@ -11,7 +11,8 @@ SMOKE_BASE_URL=https://roots.example.com npx -y @usebruno/cli run --env env
 ```
 
 `trees` needs a tree with a snapshot. Its slug comes from `SMOKE_TREE_SLUG` and
-its passphrase from `SMOKE_TREE_PASSPHRASE`, in both environments. Without them,
+its passphrase from `SMOKE_TREE_PASSPHRASE`, in both environments. It passes with and
+without portraits. Without them,
 run `health` alone (`… run health --env local`). Never write a passphrase into a
 file. The cookie is `Secure` in production, so unlocking needs HTTPS there.
 

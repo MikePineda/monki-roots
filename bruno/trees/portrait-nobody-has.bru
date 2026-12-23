@@ -1,0 +1,26 @@
+meta {
+  name: Portrait nobody has
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/v1/trees/{{treeSlug}}/portraits/nobody-has-this-id
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: image/webp
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq E_TREE_NOT_FOUND
+}
+
+tests {
+  test("is stored by nobody", function () {
+    expect(res.getHeader("cache-control")).to.equal("no-store");
+  });
+}
