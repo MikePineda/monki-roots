@@ -455,15 +455,17 @@ test('test_cycles_are_cut_like_a_search_that_starts_over_after_every_cut', () =>
       expected,
       `seed ${seed}`
     )
-    for (const { cycle, cutLink } of result.warnings) {
-      assert.equal(cycle[0], cutLink.childId)
-      assert.equal(cycle[1 % cycle.length], cutLink.parentId)
+    for (const { cycleLength, sampleIds, cutLink } of result.warnings) {
+      assert.equal(sampleIds.length, Math.min(cycleLength, 8))
+      assert.equal(sampleIds[0], cutLink.childId)
+      assert.equal(sampleIds[1 % cycleLength], cutLink.parentId)
       assert.ok(
-        cycle.every((childId, at) =>
-          links.some(
-            (link) => link.childId === childId && link.parentId === cycle[(at + 1) % cycle.length]
-          )
-        )
+        sampleIds.every((childId, at) => {
+          const parentId = sampleIds[(at + 1) % cycleLength]
+          // Only the ninth person of a longer cycle is not in the sample.
+          if (parentId === undefined) return at === 7
+          return links.some((link) => link.childId === childId && link.parentId === parentId)
+        })
       )
     }
   }
