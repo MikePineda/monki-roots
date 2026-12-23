@@ -1,0 +1,319 @@
+import { test } from '@japa/runner'
+import { brotliDecompressSync, gzipSync } from 'node:zlib'
+import app from '@adonisjs/core/services/app'
+import db from '@adonisjs/lucid/services/db'
+import { decodeSnapshot } from '@monkiroots/shared'
+import type { TreeData, TreeSnapshot } from '@monkiroots/shared'
+import { smallTree, syntheticImportDocument, syntheticTree } from '@monkiroots/shared/testing'
+import { join } from 'node:path'
+import { TreeFactory } from '#database/factories/tree_factory'
+import Snapshot from '#models/snapshot'
+import type Tree from '#models/tree'
+import TreeImport from '#models/tree_import'
+import { SnapshotRollback } from '#services/snapshot_rollback'
+import { TreeImporter } from '#services/tree_importer'
+import { writeTreePack } from '#services/tree_pack_writer'
+import { TreePolicyChanger } from '#services/tree_policy_changer'
+import { TreeSourceFile } from '#services/tree_source_file'
+import { TreeFiles } from '#tests/support/tree_files'
+
+const treeIn = (bytes: Buffer): TreeData =>
+  decodeSnapshot(JSON.parse(brotliDecompressSync(bytes).toString()) as TreeSnapshot)
+
+/** 20,000 persons take well under two seconds on a laptop; CI is slower. */
+const LARGE_IMPORT_BUDGET_MS = 15_000
+
+test.group('Tree import', (group) => {
+  let files: TreeFiles
+
+  group.each.setup(async () => {
+    files = await TreeFiles.create()
+    return () => files.remove()
+  })
+
+  const importFile = async (tree: Tree, path: string) => {
+    const importer = await app.container.make(TreeImporter)
+    const report = await importer.import(tree.slug, path)
+    await tree.refresh()
+    return report
+  }
+  const servedVersion = async (tree: Tree) =>
+    (await Snapshot.findOrFail(tree.currentSnapshotId)).version
+  const storedImport = (tree: Tree) =>
+    TreeImport.query().where('tree_id', tree.id).orderBy('id', 'desc').firstOrFail()
+
+  test('test_an_import_stores_the_source_and_a_redacted_snapshot', async ({ assert }) => {
+    const tree = await TreeFactory.create()
+
+    const report = await files.import(tree, syntheticTree({ personCount: 300 }))
+
+    assert.equal(report.status, 'imported')
+    const stored = await storedImport(tree)
+    assert.equal(stored.sourceFormat, 'gedcomx_json')
+    assert.equal(stored.personCount, 300)
+    assert.equal(JSON.parse(stored.statsJson).livingPersons, 3)
+    assert.isNotNull(treeIn(stored.sourcePayload).persons[0].birth)
+    const snapshot = await Snapshot.findOrFail(tree.currentSnapshotId)
+    assert.equal(snapshot.importId, stored.id)
+    assert.equal(snapshot.livingPolicy, 'name_only')
+    assert.equal(snapshot.rawBytes, brotliDecompressSync(snapshot.payloadBr).length)
+    assert.isNull(treeIn(snapshot.payloadBr).persons[0].birth)
+  })
+
+  test('test_importing_the_same_file_twice_changes_nothing', async ({ assert }) => {
+    const tree = await TreeFactory.create()
+    const path = await files.export(syntheticTree())
+    await importFile(tree, path)
+    const before = await db.from('trees').where('id', tree.id).first()
+
+    const again = await importFile(tree, path)
+
+    assert.deepEqual(again, { status: 'unchanged', version: 1 })
+    assert.deepEqual(await db.from('trees').where('id', tree.id).first(), before)
+    assert.lengthOf(await TreeImport.query().where('tree_id', tree.id), 1)
+    assert.lengthOf(await Snapshot.query().where('tree_id', tree.id), 1)
+  })
+
+  test('test_a_plain_json_file_imports_like_a_compressed_one', async ({ assert }) => {
+    const tree = await TreeFactory.create()
+
+    const report = await importFile(
+      tree,
+      await files.write(syntheticImportDocument(syntheticTree()), '.json')
+    )
+
+    assert.equal(report.status, 'imported')
+  })
+
+  test('test_import_reports_cycle_cuts_as_warnings_and_still_succeeds', async ({ assert }) => {
+    const tree = await TreeFactory.create()
+
+    const report = await files.import(tree, syntheticTree({ cycles: 2 }))
+
+    assert.equal(report.status, 'imported')
+    if (report.status !== 'imported') return
+    const cuts = Object.entries(report.warningCounts)
+    assert.isTrue(cuts.every(([kind]) => /^cycle_cut\.(back_edge|impossible_dates)$/.test(kind)))
+    const warnings = JSON.parse((await storedImport(tree)).warningsJson)
+    assert.isAtLeast(warnings.length, 2)
+    assert.containsSubset(warnings[0], { kind: 'cycle_cut' })
+  })
+
+  test('test_a_failed_import_changes_nothing', async ({ assert }) => {
+    const tree = await TreeFactory.merge({ rootPersonId: 'missing' }).create()
+
+    await assert.rejects(
+      () => files.import(tree, syntheticTree()),
+      'The file does not have the root person'
+    )
+
+    assert.lengthOf(await TreeImport.query().where('tree_id', tree.id), 0)
+  })
+
+  test('test_import_stops_a_decompression_bomb', async ({ assert }) => {
+    const bomb = await files.write(gzipSync(Buffer.alloc(8 * 1024 * 1024, ' ')))
+    const limits = { maxCompressedBytes: 1024 * 1024, maxBytes: 1024 * 1024 }
+    const file = await TreeSourceFile.read(bomb, limits)
+
+    await assert.rejects(() => file.json(), 'The file is larger than the import limit')
+  })
+
+  test('test_a_file_past_the_limits_is_not_opened', async ({ assert }) => {
+    const path = await files.export(syntheticTree())
+    const read = (maxCompressedBytes: number, maxBytes: number) => () =>
+      TreeSourceFile.read(path, { maxCompressedBytes, maxBytes })
+
+    await assert.rejects(read(100, 1e9), /larger than the import limit/)
+    await assert.rejects(read(1e9, 100), /larger than the import limit/)
+  })
+
+  test('test_a_damaged_or_missing_file_is_rejected', async ({ assert }) => {
+    const whole = gzipSync(JSON.stringify(syntheticImportDocument(syntheticTree())))
+    const file = await TreeSourceFile.read(await files.write(whole.subarray(0, 500)))
+
+    await assert.rejects(() => file.json(), 'The compressed file is damaged')
+    await assert.rejects(
+      () => TreeSourceFile.read(join(files.folder, 'missing')),
+      'The file cannot be read'
+    )
+  })
+
+  test('test_a_year_before_the_common_era_survives_the_round_trip', async ({ assert }) => {
+    const tree = await TreeFactory.merge({ rootPersonId: 'me' }).create()
+    const event = (year: number, formal: string | null, original: string) => ({
+      year,
+      formal,
+      original,
+      placeId: null,
+    })
+
+    await files.import(
+      tree,
+      smallTree({
+        me: { father: 'old', living: true },
+        old: { born: event(-50, '-0050', '50 BC'), died: event(-1, null, '1 BC') },
+      })
+    )
+
+    const { payloadBr } = await Snapshot.findOrFail(tree.currentSnapshotId)
+    const old = treeIn(payloadBr).persons.find(({ id }) => id === 'old')
+    assert.deepEqual(old?.birth, event(-50, '-0050', '50 BC'))
+    assert.deepEqual(old?.death, event(-1, null, '1 BC'))
+  })
+
+  test('test_pack_then_import_equals_direct_import', async ({ assert }) => {
+    const [direct, packed] = await TreeFactory.merge({ name: 'The same name' }).createMany(2)
+    const path = await files.export(syntheticTree({ personCount: 500, cycles: 2, spineLength: 90 }))
+    const pack = join(files.folder, 'family.tree.json.gz')
+
+    await writeTreePack(path, pack)
+    await importFile(direct, path)
+    await importFile(packed, pack)
+
+    const [first, second] = [await storedImport(direct), await storedImport(packed)]
+    assert.equal(second.sourceFormat, 'tree_pack')
+    assert.isTrue(second.sourcePayload.equals(first.sourcePayload))
+    assert.equal(second.statsJson, first.statsJson)
+    assert.equal(second.warningsJson, first.warningsJson)
+    const served = async (tree: Tree) =>
+      treeIn((await Snapshot.findOrFail(tree.currentSnapshotId)).payloadBr)
+    assert.deepEqual(await served(packed), await served(direct))
+  })
+
+  test('test_the_same_export_always_gives_the_same_pack', async ({ assert }) => {
+    const path = await files.export(syntheticTree())
+    const [one, two] = ['one', 'two'].map((name) => join(files.folder, `${name}.tree.json.gz`))
+
+    await writeTreePack(path, one)
+    await writeTreePack(path, two)
+
+    const hashOf = async (file: string) => (await TreeSourceFile.read(file)).sha256
+    assert.equal(await hashOf(one), await hashOf(two))
+    await assert.rejects(() => writeTreePack(path, one), /exists already/)
+    await assert.rejects(() => writeTreePack(path, `${one}.json`), /ends in .tree.json.gz/)
+  })
+
+  test('test_rollback_points_at_the_previous_snapshot', async ({ assert }) => {
+    const tree = await TreeFactory.create()
+    const rollback = await app.container.make(SnapshotRollback)
+    for (const seed of [1, 2, 3]) await files.import(tree, syntheticTree({ seed }))
+
+    assert.equal(await rollback.run(tree.slug), 2)
+    assert.equal(await servedVersion(await tree.refresh()), 2)
+    assert.equal(await rollback.run(tree.slug), 1)
+    await assert.rejects(() => rollback.run(tree.slug), /no earlier snapshot/)
+    assert.equal(await servedVersion(await tree.refresh()), 1)
+
+    await files.import(tree, syntheticTree({ seed: 4 }))
+    assert.equal(await servedVersion(tree), 4)
+  })
+
+  test('test_rollback_never_shows_more_than_the_policy_allows', async ({ assert }) => {
+    const tree = await TreeFactory.apply('full').create()
+    await files.import(tree, syntheticTree())
+    const changer = await app.container.make(TreePolicyChanger)
+    await changer.change(tree.slug, { livingPolicy: 'hidden' })
+
+    const rollback = await app.container.make(SnapshotRollback)
+
+    await assert.rejects(() => rollback.run(tree.slug), /the living policy of the tree allows/)
+    assert.equal(await servedVersion(await tree.refresh()), 2)
+  })
+
+  test('test_only_the_last_five_imports_are_kept', async ({ assert }) => {
+    const [tree, other] = await TreeFactory.createMany(2)
+    await files.import(other, syntheticTree())
+    for (let seed = 1; seed <= 7; seed++) await files.import(tree, syntheticTree({ seed }))
+
+    const imports = await TreeImport.query().where('tree_id', tree.id).orderBy('id')
+    const snapshots = await Snapshot.query().where('tree_id', tree.id).orderBy('version')
+    assert.lengthOf(imports, 5)
+    assert.deepEqual(
+      snapshots.map(({ version }) => version),
+      [3, 4, 5, 6, 7]
+    )
+    assert.deepEqual(
+      snapshots.map(({ importId }) => importId),
+      imports.map(({ id }) => id)
+    )
+    assert.equal(tree.currentSnapshotId, snapshots[4].id)
+    assert.lengthOf(await Snapshot.query().where('tree_id', other.id), 1)
+  })
+
+  test('test_policy_change_rebuilds_the_snapshot_without_a_new_file', async ({ assert }) => {
+    const tree = await TreeFactory.create()
+    await files.import(tree, syntheticTree({ spineLength: 80 }))
+    const before = JSON.parse((await storedImport(tree)).statsJson)
+    const changer = await app.container.make(TreePolicyChanger)
+
+    assert.equal(
+      await changer.change(tree.slug, { livingPolicy: 'hidden', legendCutoffYear: 1900 }),
+      2
+    )
+
+    await tree.refresh()
+    assert.equal(tree.livingPolicy, 'hidden')
+    assert.equal(tree.legendCutoffYear, 1900)
+    const snapshot = await Snapshot.findOrFail(tree.currentSnapshotId)
+    assert.equal(snapshot.livingPolicy, 'hidden')
+    assert.equal(treeIn(snapshot.payloadBr).persons[0].displayName, '')
+    assert.lengthOf(await TreeImport.query().where('tree_id', tree.id), 1)
+    const after = JSON.parse((await storedImport(tree)).statsJson)
+    assert.isAbove(after.byReliability.legendary, before.byReliability.legendary)
+
+    assert.equal(await changer.change(tree.slug, { livingPolicy: 'full' }), 3)
+    const full = await Snapshot.findOrFail((await tree.refresh()).currentSnapshotId)
+    assert.isNotNull(treeIn(full.payloadBr).persons[0].birth)
+  })
+
+  test('test_a_policy_can_be_set_before_the_first_import', async ({ assert }) => {
+    const tree = await TreeFactory.create()
+    const changer = await app.container.make(TreePolicyChanger)
+
+    assert.isNull(await changer.change(tree.slug, { livingPolicy: 'hidden' }))
+    assert.equal((await tree.refresh()).livingPolicy, 'hidden')
+  })
+
+  test('test_an_import_built_on_an_older_policy_is_refused', async ({ assert }) => {
+    const tree = await TreeFactory.apply('full').create()
+    const path = await files.export(syntheticTree())
+    // Another command tightens the policy while this one reads the file.
+    const { read } = TreeSourceFile
+    TreeSourceFile.read = async (...args) => {
+      await db.from('trees').where('id', tree.id).update({ living_policy: 'hidden' })
+      return read.apply(TreeSourceFile, args)
+    }
+    try {
+      await assert.rejects(() => importFile(tree, path), /The tree changed meanwhile/)
+    } finally {
+      TreeSourceFile.read = read
+    }
+    assert.isNull((await tree.refresh()).currentSnapshotId)
+  })
+
+  test('test_failed_queries_never_quote_their_values', async ({ assert }) => {
+    const { slug } = await TreeFactory.create()
+
+    const error: any = await TreeFactory.merge({ slug })
+      .create()
+      .catch((reason) => reason)
+
+    assert.include(error.message, 'UNIQUE')
+    assert.notInclude(error.message, slug)
+  })
+
+  test('test_twenty_thousand_persons_import_within_the_budget', async ({ assert }) => {
+    const tree = await TreeFactory.create()
+    const path = await files.export(
+      syntheticTree({ personCount: 20_000, depth: 30, spineLength: 120, placeCount: 2000 })
+    )
+
+    const start = performance.now()
+    const report = await importFile(tree, path)
+    const elapsed = performance.now() - start
+
+    assert.containsSubset(report, { status: 'imported', personCount: 20_000 })
+    assert.isBelow(elapsed, LARGE_IMPORT_BUDGET_MS)
+    if (process.env.REPORT_IMPORT) console.log(Math.round(elapsed), report)
+  }).timeout(60_000)
+})

@@ -5,6 +5,9 @@ import { defineConfig } from '@adonisjs/lucid'
 import { applySqlitePragmas } from '#services/sqlite_pragmas'
 import { sqliteFile } from '#services/sqlite_file'
 
+/** knex: a failed query names its SQL, never the values, which hold hashes and trees. */
+const ERRORS_WITHOUT_VALUES = { compileSqlOnError: false }
+
 const dbConfig = defineConfig({
   connection: 'sqlite',
 
@@ -15,6 +18,7 @@ const dbConfig = defineConfig({
         filename: sqliteFile(fileURLToPath(app.appRoot), env.get('DB_PATH')),
       },
       useNullAsDefault: true,
+      ...ERRORS_WITHOUT_VALUES,
       pool: {
         afterCreate: applySqlitePragmas,
       },
@@ -22,8 +26,8 @@ const dbConfig = defineConfig({
         naturalSort: true,
         paths: ['database/migrations'],
       },
-      // Off until the first model exists: with no tables Lucid writes a
-      // database/schema.ts whose only import is unused, and typecheck fails.
+      // Off: the models declare their columns, so running migrations never
+      // rewrites a source file.
       schemaGeneration: {
         enabled: false,
       },

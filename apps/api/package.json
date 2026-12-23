@@ -13,14 +13,19 @@
     "typecheck": "tsc --noEmit"
   },
   "imports": {
+    "#commands/*": "./commands/*.js",
     "#controllers/*": "./app/controllers/*.js",
+    "#database/*": "./database/*.js",
     "#domain/*": "./app/domain/*.js",
     "#exceptions/*": "./app/exceptions/*.js",
     "#middleware/*": "./app/middleware/*.js",
+    "#models/*": "./app/models/*.js",
+    "#providers/*": "./providers/*.js",
     "#services/*": "./app/services/*.js",
     "#config/*": "./config/*.js",
     "#start/*": "./start/*.js",
-    "#tests/*": "./tests/*.js"
+    "#tests/*": "./tests/*.js",
+    "#validators/*": "./app/validators/*.js"
   },
   "devDependencies": {
     "@adonisjs/assembler": "8.6.2",

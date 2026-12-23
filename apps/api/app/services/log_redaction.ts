@@ -1,16 +1,35 @@
 /**
- * pino `redact` settings: cookies and credentials never reach the logs,
- * whether headers are logged alone, inside a request/response object or one
- * level deeper.
+ * pino `redact` settings: cookies, credentials, passphrases and the names of
+ * persons never reach the logs, whether they are logged alone, inside a
+ * request/response object or one level deeper.
  */
-const HEADERS = ['cookie', 'authorization', '["set-cookie"]']
-const PARENTS = ['', 'headers', 'req.headers', 'res.headers', 'request.headers', '*.headers']
+const HEADERS = ['cookie', 'authorization', '["set-cookie"]', '["cf-connecting-ip"]']
+const HEADER_PARENTS = ['', 'headers', 'req.headers', 'res.headers', 'request.headers', '*.headers']
 
-function join(parent: string, header: string): string {
-  return parent === '' || header.startsWith('[') ? `${parent}${header}` : `${parent}.${header}`
+const FIELDS = [
+  'passphrase',
+  'passphraseHash',
+  'passphrase_hash',
+  'TREE_PASSPHRASE',
+  'givenName',
+  'surname',
+  'displayName',
+  'fullText',
+]
+const FIELD_PARENTS = ['', '*', '*.*', 'persons[*]', '*.persons[*]']
+
+/** What failed queries and body parsers attach to their errors. */
+const ERROR_DETAILS = ['err.body', 'err.bindings', 'error.body', 'error.bindings']
+
+function join(parent: string, field: string): string {
+  return parent === '' || field.startsWith('[') ? `${parent}${field}` : `${parent}.${field}`
+}
+
+function pathsOf(parents: readonly string[], fields: readonly string[]): string[] {
+  return parents.flatMap((parent) => fields.map((field) => join(parent, field)))
 }
 
 export const LOG_REDACTION = {
-  paths: PARENTS.flatMap((parent) => HEADERS.map((header) => join(parent, header))),
+  paths: [...pathsOf(HEADER_PARENTS, HEADERS), ...pathsOf(FIELD_PARENTS, FIELDS), ...ERROR_DETAILS],
   censor: '[redacted]',
 }
