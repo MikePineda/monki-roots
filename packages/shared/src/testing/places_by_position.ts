@@ -6,8 +6,11 @@ import type { LifeEvent, TreeData } from '../domain/genealogy/tree_graph.ts'
  */
 export function placesByPosition(tree: TreeData): TreeData {
   const positions = new Map(tree.places.map(({ id }, row) => [id, String(row)]))
+  // A place may have the id '', so no place is not the same as that one.
+  const positionOf = (placeId: string | null) =>
+    placeId === null ? null : (positions.get(placeId) ?? null)
   const eventOf = (event: LifeEvent | null): LifeEvent | null =>
-    event && { ...event, placeId: positions.get(event.placeId ?? '') ?? null }
+    event && { ...event, placeId: positionOf(event.placeId) }
   return {
     ...tree,
     persons: tree.persons.map((person) => ({

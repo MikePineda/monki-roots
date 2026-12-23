@@ -1,3 +1,4 @@
+import { isCalendarYear } from './calendar_year.ts'
 import {
   COMPACT_SNAPSHOT_VERSION,
   FORMAL,
@@ -6,10 +7,11 @@ import {
   ORIGINAL,
   usualName,
 } from './compact_snapshot.ts'
-import type { TextRef } from './compact_snapshot.ts'
 import { GENDERS, LINEAGES, PRECISIONS, ROLES } from './snapshot_codes.ts'
+import { isSourceCount } from './source_count.ts'
 import type { Couple, LifeEvent, ParentLink, Person, Place, TreeData } from './tree_graph.ts'
 import { UnsupportedSnapshotVersionError } from './unsupported_snapshot_version_error.ts'
+import { isUtcTimestamp } from './utc_timestamp.ts'
 import { WrittenDates } from './written_date.ts'
 
 /** Shared by everybody who has none: a tree may have a hundred thousand of them. */
@@ -19,11 +21,13 @@ const PROTOTYPE_KEYS = ['__proto__', 'constructor', 'prototype']
 
 /**
  * Reads a `CompactSnapshot`. The value may come from anywhere, so every column,
- * length and reference is checked before it is used, and a value that is not
- * exactly right is an `UnsupportedSnapshotVersionError`.
+ * length, reference, number and text is checked before it is used, and one that
+ * is not exactly right is an `UnsupportedSnapshotVersionError`. What a tree means
+ * is not checked: that ids are unique, the root exists or a place is on the map.
  */
 export function decodeCompactSnapshot(snapshot: unknown): TreeData {
   const root = tableIn(snapshot)
+  if (!isUtcTimestamp(own(root, 'generatedAt'))) throw damaged()
   const texts = new TextReader(stringsIn(root, 'strings'))
   const personTable = tableIn(own(root, 'persons'))
   const ids = stringsIn(personTable, 'id')
@@ -204,7 +208,7 @@ class TextReader {
   }
 
   column(table: Table, name: string, length: number): string[] {
-    return listIn(table, name, length).map((ref) => this.read(ref as TextRef))
+    return listIn(table, name, length).map((ref) => this.read(ref))
   }
 
   assertAllRead(): void {
@@ -248,7 +252,8 @@ class EventReader {
     if (at >= this.#years.length) throw damaged()
     const difference = this.#years[at]
     const year = difference === null ? null : difference + (birth?.year ?? this.#lastYear)
-    if (year === 0) throw damaged()
+    // The sum, not only what is added: differences that are right may leave the calendar.
+    if (year !== null && !isCalendarYear(year)) throw damaged()
     if (birth === null && year !== null) this.#lastYear = year
     const month = this.#months[at] || null
     const day = this.#days[at] || null
@@ -331,6 +336,8 @@ function textIn(table: Table, name: string): string {
 function listIn(table: Table, name: string, length?: number): readonly unknown[] {
   const list = own(table, name)
   if (!Array.isArray(list) || (length !== undefined && list.length !== length)) throw damaged()
+  // `map` skips a hole, and an index may give what only the prototype has.
+  for (let at = 0; at < list.length; at++) if (!Object.hasOwn(list, at)) throw damaged()
   return list
 }
 
@@ -375,8 +382,4 @@ function isInteger(value: unknown): value is number {
 
 function isFiniteNumber(value: unknown): boolean {
   return Number.isFinite(value)
-}
-
-function isSourceCount(value: unknown): boolean {
-  return isInteger(value) && value >= 0
 }
