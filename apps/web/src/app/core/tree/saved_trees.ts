@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core'
-import { SNAPSHOT_CACHE, type CachedSnapshot } from './snapshot_cache'
+import { SNAPSHOT_CACHE, type CachedSnapshot, type SavedPortraits } from './snapshot_cache'
 
 /**
  * The copies of the trees on this device, written one at a time per tree, so
@@ -28,6 +28,20 @@ export class SavedTrees {
       const saved = await this.cache.read(slug)
       if (saved === null || saved.legendCutoffYear === legendCutoffYear) return null
       return { ...saved, legendCutoffYear }
+    })
+  }
+
+  /**
+   * Keeps the index of the portraits with the tree it was read for, or takes it away. A
+   * copy of another version stays as it is: the index is not about its people.
+   */
+  savePortraits(slug: string, version: string, portraits: SavedPortraits | null): Promise<void> {
+    return this.writeUnlessLocked(slug, async () => {
+      const saved = await this.cache.read(slug)
+      if (saved === null || versionOf(saved) !== version) return null
+      const { portraits: before, ...tree } = saved
+      if (isSame(before, portraits)) return null
+      return portraits === null ? tree : { ...tree, portraits }
     })
   }
 
@@ -79,4 +93,15 @@ export class SavedTrees {
     )
     return done
   }
+}
+
+/** As `TreeStore.version` says it. */
+function versionOf({ etag, snapshot }: CachedSnapshot): string {
+  return etag ?? snapshot.generatedAt
+}
+
+/** Without a change there is nothing to write: the record holds the whole tree. */
+function isSame(before: SavedPortraits | undefined, now: SavedPortraits | null): boolean {
+  if (before === undefined) return now === null || now.entries.length === 0
+  return now !== null && now.etag !== null && now.etag === before.etag
 }
