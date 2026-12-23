@@ -1,0 +1,113 @@
+import { test } from '@japa/runner'
+import { buildTreeGraph, decodeSnapshot, treeStats } from '@monkiroots/shared'
+import type { LivingPolicy, ParentLink } from '@monkiroots/shared'
+import { smallTree, syntheticTree } from '@monkiroots/shared/testing'
+import { buildImport } from '#domain/tree_import/build_import'
+import { buildServedSnapshot } from '#domain/tree_import/build_served_snapshot'
+import { countWarnings } from '#domain/tree_import/import_warning'
+
+const preferredFather = (childId: string, parentId: string): ParentLink => ({
+  childId,
+  parentId,
+  role: 'father',
+  lineage: 'unknown',
+  preferred: true,
+})
+
+test.group('Build import', () => {
+  test('test_the_tree_takes_the_name_and_the_root_it_is_given', ({ assert }) => {
+    const source = smallTree({ a: { father: 'b' }, b: {} })
+
+    const { tree, stats, warnings } = buildImport(source, { treeName: 'Fizz', rootPersonId: 'b' })
+
+    assert.equal(tree.name, 'Fizz')
+    assert.equal(tree.rootPersonId, 'b')
+    assert.equal(stats.distinctAncestors, 0)
+    assert.deepEqual(warnings, [])
+  })
+
+  test('test_a_root_that_is_not_in_the_file_is_an_error', ({ assert }) => {
+    const build = () => buildImport(smallTree({ a: {} }), { treeName: '', rootPersonId: 'z' })
+
+    assert.throws(build, 'The file does not have the root person')
+  })
+
+  test('test_two_persons_with_one_id_are_an_error', ({ assert }) => {
+    const source = smallTree({ a: {} })
+    source.persons.push(source.persons[0])
+
+    assert.throws(
+      () => buildImport(source, { treeName: '', rootPersonId: 'a' }),
+      'Two persons of the file share one id'
+    )
+  })
+
+  test('test_the_built_tree_has_no_cycle_left_to_cut', ({ assert }) => {
+    const source = syntheticTree({ personCount: 500, cycles: 3 })
+
+    const { tree, stats, warnings } = buildImport(source, {
+      treeName: 'Fizz',
+      rootPersonId: source.rootPersonId,
+    })
+
+    const cuts = warnings.filter(({ kind }) => kind === 'cycle_cut')
+    assert.isAtLeast(cuts.length, 3)
+    assert.lengthOf(tree.parentLinks, source.parentLinks.length - cuts.length)
+    const graph = buildTreeGraph(tree)
+    assert.deepEqual(graph.cycleWarnings, [])
+    assert.deepEqual(stats, treeStats(graph, tree.rootPersonId))
+  })
+
+  test('test_a_parent_promoted_by_a_cut_cannot_bring_a_cycle_back', ({ assert }) => {
+    // Both fathers of `b` descend from `b`; the second one waits behind the first.
+    const source = smallTree(
+      { a: { father: 'b' }, c: { father: 'b' } },
+      { links: [preferredFather('b', 'a'), preferredFather('b', 'c')] }
+    )
+
+    const { tree, warnings } = buildImport(source, { treeName: '', rootPersonId: 'a' })
+
+    assert.deepEqual(countWarnings(warnings), { 'cycle_cut.back_edge': 2 })
+    assert.deepEqual(buildTreeGraph(tree).cycleWarnings, [])
+  })
+
+  test('test_skipped_entries_and_dangling_references_become_warnings', ({ assert }) => {
+    const event = { year: 1700, formal: null, original: '1700', placeId: 'gone' }
+    const source = smallTree(
+      { a: { born: event } },
+      {
+        links: [preferredFather('a', 'gone')],
+        couples: [{ person1Id: 'a', person2Id: 'gone', marriage: event }],
+      }
+    )
+
+    const { warnings } = buildImport(source, {
+      treeName: '',
+      rootPersonId: 'a',
+      skipped: { person: 2 },
+    })
+
+    assert.deepEqual(countWarnings(warnings), {
+      'skipped_entries.person': 2,
+      'dangling_references.parent': 1,
+      'dangling_references.couple': 1,
+      'dangling_references.place': 2,
+    })
+  })
+
+  test('test_a_served_snapshot_is_always_redacted ({$self})')
+    .with(['name_only', 'hidden'] satisfies LivingPolicy[])
+    .run(({ assert }, policy) => {
+      const source = syntheticTree({ personCount: 300, livingGenerations: 3 })
+
+      const served = decodeSnapshot(buildServedSnapshot(source, policy, '2001-01-01T00:00:00Z'))
+
+      const living = served.persons.filter((person) => person.living)
+      assert.isAbove(living.length, 3)
+      for (const person of living) {
+        assert.isNull(person.birth)
+        assert.isNull(person.death)
+        assert.equal(person.displayName === '', policy === 'hidden')
+      }
+    })
+})
