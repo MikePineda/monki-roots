@@ -15,6 +15,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 "Abanico": seven generations around anybody, in five colours, with a table of the same people.
 - 2026-12-23 "Datos curiosos": every fact the tree can tell, each with a link to the page behind it.
 - 2026-12-23 "Dónde se corta": the persons whose parents nobody recorded, and what is known of each generation.
+- 2026-12-23 Snapshot version 2, half the size on a real-shaped tree; records prefer documented persons; more historic places.
 
 ## Next
 
@@ -44,7 +45,9 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 The thread: a quiet header that stays while scrolling, "Generación 13 de 68" with "Ir a ti".
 - 2026-12-23 Move `ViewerKinship` (the fast `kinshipFrom`), the tie of a partner and the grandparent of a path (`domain/tree`) to `packages/shared`.
 - 2026-12-23 Name more relatives than the core can: in-laws, step-relatives and partners of cousins get "no encontramos un parentesco directo".
-- 2026-12-23 `syntheticImportDocument` writes no `sources`, so no end to end test sees a documented person.
+- 2026-12-23 Turn on `sources` of `syntheticImportDocument` in `e2e/write-tree-document.mjs`, so an end to end test sees a documented person.
+- 2026-12-23 Hedge the sentence of a record whose `documented` is `false`.
+- 2026-12-23 `Prussia` is Germany, approximate, although it also covered land of Poland and Russia; decide whether it should be unknown like Silesia.
 - 2026-12-23 Search by place, and mark in each result the letters that matched.
 - 2026-12-23 Siblings on the page of a person (`PersonSheet.siblings` has them).
 - 2026-12-23 A header with the name that stays while the page of a person scrolls.

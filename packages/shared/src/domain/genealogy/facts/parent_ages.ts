@@ -5,6 +5,7 @@ import { deceasedAncestors } from './deceased_ancestors.ts'
 import { exactDate, yearsOfAge } from './exact_date.ts'
 import { factPerson } from './fact_person.ts'
 import type { FactPerson } from './fact_person.ts'
+import { hasSources } from './has_sources.ts'
 
 /** Outside of these a date is most likely wrong. */
 const YOUNGEST_AGE = 14
@@ -18,6 +19,8 @@ export interface ParentAge {
   age: number
   /** Of the child's birth. */
   year: number
+  /** Whether both of them have a source. */
+  documented: boolean
 }
 
 /** The last answer for each graph, which never changes: three facts ask the same. */
@@ -50,17 +53,27 @@ function readParentAges(graph: TreeGraph, viewerId: string): ParentAge[] {
     const parent = factPerson(persons[row])
     const parentBirth = birthOf(row)
     if (parent === null || parentBirth === null) continue
+    const isParentDocumented = hasSources(persons[row])
     for (let at = childrenOf.offsets[row]; at < childrenOf.offsets[row + 1]; at++) {
       const child = factPerson(persons[childrenOf.values[at]])
       const birth = birthOf(childrenOf.values[at])
       if (child === null || birth === null) continue
       const age = yearsOfAge(parentBirth, birth)
       if (age >= YOUNGEST_AGE && age <= OLDEST_AGE) {
-        ages.push({ parent, child, age, year: birth.year })
+        const documented = isParentDocumented && hasSources(persons[childrenOf.values[at]])
+        ages.push({ parent, child, age, year: birth.year, documented })
       }
     }
   }
   return ages
+}
+
+/**
+ * Puts documented pairs first: a record is a wrong date more often than not, so
+ * the others only count when there is no documented one.
+ */
+export function compareDocumented(a: ParentAge, b: ParentAge): number {
+  return Number(b.documented) - Number(a.documented)
 }
 
 /** Settles a tie: the smallest id of the parent, then of the child. */
