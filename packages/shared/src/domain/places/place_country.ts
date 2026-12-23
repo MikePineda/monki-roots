@@ -6,7 +6,7 @@ import { foldPlaceName } from './place_name_folding.ts'
 import { readPlaceParts } from './place_part.ts'
 import type { PlacePart } from './place_part.ts'
 import type { PlacePrecision } from './place_precision.ts'
-import { SUBDIVISION_NAMES } from './subdivision_names.ts'
+import { SUBDIVISION_NAMES, SUBDIVISIONS_ALSO_TOWNS } from './subdivision_names.ts'
 
 export type PlaceMatch = 'country' | 'subdivision' | 'historic' | 'coordinates' | 'none'
 
@@ -64,18 +64,19 @@ export function placeCountry(text: string, coordinates?: Coordinates | null): Pl
 
 function precisionOf({ matched, countryCode, preceding }: Decision): PlacePrecision {
   if (preceding.length === 0) return matched === 'country' ? 'country' : 'region'
-  if (matched !== 'country') return 'locality'
-  // The same name twice is a town and its state: `Puebla, Puebla, México`.
-  const names = new Set(preceding.map((part) => part.spellings.at(-1)!.name))
-  const areRegions = preceding.every((part) => isSubdivisionOf(part, countryCode))
-  return areRegions && names.size === preceding.length ? 'region' : 'locality'
+  // Two parts are a town and its subdivision, even when they share the name.
+  const isRegion =
+    matched === 'country' && preceding.length === 1 && isRegionOf(preceding[0], countryCode)
+  return isRegion ? 'region' : 'locality'
 }
 
-function isSubdivisionOf(part: PlacePart, countryCode: string): boolean {
+/** Whether the name is a subdivision of that country and cannot be a town as well. */
+function isRegionOf(part: PlacePart, countryCode: string): boolean {
   const found = lookUp(part)
   if (found === null) return false
   if ('candidates' in found) return found.regionOf?.includes(countryCode) ?? false
-  return found.matched === 'subdivision' && found.countryCode === countryCode
+  if (found.matched !== 'subdivision' || found.countryCode !== countryCode) return false
+  return !part.spellings.some(({ name }) => SUBDIVISIONS_ALSO_TOWNS.has(name))
 }
 
 function decide(text: string, parts: readonly PlacePart[]): Decision | null {
