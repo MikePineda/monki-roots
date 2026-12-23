@@ -9,6 +9,7 @@ import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
+import { misplacedFamily } from '../../../testing/misplaced-family'
 import { spokenText } from '../../../testing/spoken-text'
 import { appRoutes } from '../../app.routes'
 import { LanguageService } from '../../core/i18n/language.service'
@@ -220,6 +221,18 @@ describe('FanPage', () => {
     await tap(6)
 
     expect(text('fan.panel')).toContain('País: México (aproximado)')
+  })
+
+  it('test_a_place_out_of_its_time_has_no_country_and_says_it_is_doubtful', async () => {
+    const { text, tap, tone } = await render(misplacedFamily(), '?colour=country')
+    expect(tone(8)).toBe('blank')
+    await tap(8)
+
+    expect(text('fan.panel')).toContain('500–550 · Zandrobar, Quarzel, Brasil · lugar dudoso')
+    expect(text('fan.panel')).toContain('País: Sin país')
+    await tap(4)
+    expect(text('fan.panel')).toContain('País: Brasil')
+    expect(text('fan.panel')).not.toContain('dudoso')
   })
 
   it('test_an_estimated_or_ancient_century_is_told_as_it_is', async () => {

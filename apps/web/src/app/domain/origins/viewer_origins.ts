@@ -2,6 +2,7 @@ import {
   ancestorGenerations,
   centuryOf,
   eventCountry,
+  eventPlace,
   isTooBroadPlace,
   migrations,
   originsByCountry,
@@ -9,6 +10,7 @@ import {
   type EstimatedYear,
   type KinshipLocale,
   type OriginYears,
+  type Place,
 } from '@monkiroots/shared'
 import { ancestorKinship } from '../tree/ancestor_kinship'
 import type { AnnotatedTree } from '../tree/annotated_tree'
@@ -49,7 +51,8 @@ interface Birth {
   /** `null` when the tree does not tell. */
   countryCode: string | null
   approximate: boolean
-  placeId: string | null
+  /** As far as it can be believed: see `eventPlace`. */
+  birthPlace: Place | null
 }
 
 /** Where the ancestors of one viewer were born: worked out once, for every century. */
@@ -76,7 +79,7 @@ export class ViewerOrigins {
         year: recordedYear(birth),
         countryCode: country?.countryCode ?? null,
         approximate: country?.approximate ?? false,
-        placeId: birth?.placeId ?? null,
+        birthPlace: eventPlace(graph, birth),
       })
     }
     this.#births.sort(
@@ -134,23 +137,19 @@ export class ViewerOrigins {
     const unknown = this.#births.filter(
       (birth) => birth.countryCode === null && isFrom(birth, century)
     )
-    const places = new Set(unknown.flatMap(({ placeId }) => placeId ?? []))
+    const places = new Map(
+      unknown.flatMap(({ birthPlace }) => (birthPlace ? [[birthPlace.id, birthPlace]] : []))
+    )
     return {
       century,
       countries: originsByCountry(graph, this.viewerId, years),
       moves: migrations(graph, this.viewerId, years),
       unknown: unknown.length,
-      tooBroadPlaces: [...places].filter((id) => this.#isTooBroad(id)).length,
+      tooBroadPlaces: [...places.values()].filter(isTooBroad).length,
     }
   }
 
-  /** The text the import read the country from. */
-  #isTooBroad(placeId: string): boolean {
-    const place = this.tree.graph.placesById.get(placeId)
-    return place !== undefined && isTooBroadPlace(place.standardName ?? place.name)
-  }
-
-  #view({ row, generation, approximate, placeId }: Birth): BirthView {
+  #view({ row, generation, approximate, birthPlace }: Birth): BirthView {
     const { graph, reliability } = this.tree
     const person = graph.persons[row]
     const year = recordedYear(person.birth)
@@ -159,11 +158,16 @@ export class ViewerOrigins {
       generation,
       kinship: ancestorKinship(generation, person.gender),
       year: year === null ? null : { year, isEstimate: recordedAbout(person.birth) },
-      place: placeId === null ? null : (graph.placesById.get(placeId)?.name ?? null),
+      place: birthPlace?.name ?? null,
       approximate,
       legendary: reliability.get(person.id) === 'legendary',
     }
   }
+}
+
+/** By the text the import read the country from. */
+function isTooBroad({ standardName, name }: Place): boolean {
+  return isTooBroadPlace(standardName ?? name)
 }
 
 function isFrom({ year }: Birth, century: number | null): boolean {

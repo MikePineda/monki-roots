@@ -5,6 +5,7 @@ import { regionOfPlace } from '../history/region_of_place'
 import type { Language } from '../language'
 import type { Phrase } from '../phrase'
 import type { AncestorLineView } from '../tree/ancestor_line_view'
+import type { WrittenPlace } from '../tree/written_place'
 import { yearText } from '../year_text'
 import { centuryRuler } from './century_ruler'
 import { lifespanPhrase } from './lifespan_phrase'
@@ -25,7 +26,7 @@ export interface ThreadRow {
   name: string
   living: boolean
   years: Phrase
-  birthPlace: string | null
+  birthPlace: WrittenPlace | null
   /** 0 is the viewer. */
   generation: number
   kinship: string
@@ -50,7 +51,8 @@ export function threadRows(
   const events = lineEvents(
     persons.map(({ year, birthCountry, birthPlace }) => ({
       year: year?.year ?? null,
-      region: regionOfPlace(birthCountry, birthPlace),
+      // The name of a doubtful place may end in the land that nobody had reached.
+      region: regionOfPlace(birthCountry, birthPlace?.doubtful ? null : (birthPlace?.name ?? null)),
     })),
     history
   )

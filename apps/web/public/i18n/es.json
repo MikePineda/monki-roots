@@ -253,12 +253,16 @@
       "none": "sin parentesco directo"
     }
   },
+  "place": {
+    "doubtful": "{{place}} · lugar dudoso"
+  },
   "person": {
     "title": "Persona",
     "loading": "Buscando a esta persona…",
     "goBack": "Volver",
     "bornIn": "Nació en {{place}}",
     "diedIn": "Murió en {{place}}",
+    "doubtfulPlace": "Lugar dudoso: el nombre coincide con el de un pueblo que todavía no existía para estos registros.",
     "documented": {
       "one": "Con documentos: el árbol tiene {{count}} fuente de esta persona.",
       "other": "Con documentos: el árbol tiene {{count}} fuentes de esta persona."

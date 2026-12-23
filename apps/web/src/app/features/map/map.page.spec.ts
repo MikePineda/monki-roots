@@ -11,6 +11,7 @@ import { fictionalSnapshot } from '../../../testing/fictional-family'
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { spokenText } from '../../../testing/spoken-text'
+import { misplacedFamily } from '../../../testing/misplaced-family'
 import { travellingFamily } from '../../../testing/travelling-family'
 import { appRoutes } from '../../app.routes'
 import { LanguageService } from '../../core/i18n/language.service'
@@ -24,13 +25,13 @@ const WORLD = JSON.parse(
   readFileSync(join(process.cwd(), 'public/geo/world.json'), 'utf8')
 ) as WorldMap
 
-/** `count` generations through the fathers, all born in one country, the farthest in 1100. */
-function longLine(count: number): TreeData {
+/** `count` generations through the fathers, all born in one country and `yearsApart`. */
+function longLine(count: number, yearsApart = 10): TreeData {
   const persons: Record<string, SmallTreePerson> = {}
   for (let at = 0; at < count; at++) {
     persons[`p${at}`] = {
       ...(at < count - 1 && { father: `p${at + 1}` }),
-      born: { year: 1990 - at * 10, formal: null, original: null, placeId: 'mx' },
+      born: { year: 1990 - at * yearsApart, formal: null, original: null, placeId: 'mx' },
       givenName: `Zorvan${at}`,
     }
   }
@@ -393,6 +394,18 @@ describe('MapPage', () => {
     ])
   })
 
+  it('test_a_birth_out_of_its_time_is_in_no_list_and_counts_as_not_on_the_map', async () => {
+    const { all, find } = await render('?country=BR', misplacedFamily())
+    await vi.waitFor(() => expect(find('map.births')).not.toBeNull())
+
+    expect(all('map.person').map((row) => row.getAttribute('href'))).toEqual([
+      '/t/glim/persona/recent',
+    ])
+    expect(all('map.note').map((note) => spokenText(note).trim())).toEqual([
+      'De 1 antepasado no sabemos en qué país nació, así que no está en el mapa.',
+    ])
+  })
+
   it('test_a_country_chosen_on_the_map_opens_its_panel', async () => {
     const { host, find, text, settle, press, all, url } = await render()
     host
@@ -436,7 +449,7 @@ describe('MapPage', () => {
   })
 
   it('test_those_born_in_a_country_come_in_pages', async () => {
-    const { all, find, press, text, url } = await render('?country=MX', longLine(90))
+    const { all, find, press, text, url } = await render('?country=MX', longLine(90, 5))
     await vi.waitFor(() => expect(all('map.person')).toHaveLength(50))
     expect(text('map.shown')).toBe('Ves 50 de 89.')
     await press(find('map.morePeople'))

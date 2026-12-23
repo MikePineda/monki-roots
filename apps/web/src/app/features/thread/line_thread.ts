@@ -7,14 +7,15 @@ import {
   signal,
   viewChildren,
 } from '@angular/core'
-import { TranslocoPipe } from '@jsverse/transloco'
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco'
 import { LanguageService } from '../../core/i18n/language.service'
 import { PortraitStore } from '../../core/portrait/portrait.store'
 import { TreeStore } from '../../core/tree/tree.store'
 import type { AncestorLineView } from '../../core/tree/tree_view_models'
 import type { HistoryEvent } from '../../domain/history/history_event'
-import { threadRows } from '../../domain/thread/thread_rows'
+import { threadRows, type ThreadRow } from '../../domain/thread/thread_rows'
 import type { GrandparentSlot } from '../../domain/tree/grandparent_slot'
+import { writtenPlacePhrase } from '../../domain/tree/written_place'
 import { personPath } from '../../domain/address/tree_path'
 import { numberText } from '../../domain/number_text'
 import { yearText } from '../../domain/year_text'
@@ -81,7 +82,7 @@ import { RtThreadRowComponent } from '../../shared/ui/thread/thread-row.componen
           [detail]="
             ($first && row.name ? row.name + ' · ' : '') +
             (row.years.key | transloco: row.years.params) +
-            (row.birthPlace ? ' · ' + row.birthPlace : '')
+            placeOf(row)
           "
           [note]="
             $first
@@ -122,6 +123,7 @@ import { RtThreadRowComponent } from '../../shared/ui/thread/thread-row.componen
 export class LineThread {
   private readonly store = inject(TreeStore)
   protected readonly portraits = inject(PortraitStore)
+  private readonly transloco = inject(TranslocoService)
   private readonly language = inject(LanguageService).language
 
   readonly line = input.required<AncestorLineView>()
@@ -141,6 +143,13 @@ export class LineThread {
   protected readonly cutoff = computed(() =>
     yearText({ year: this.legendCutoffYear(), isEstimate: false }, this.language())
   )
+
+  /** " · Port Glimmer", in the language of the pipes around it. */
+  protected placeOf({ birthPlace }: ThreadRow): string {
+    const place = writtenPlacePhrase(birthPlace)
+    if (place === null) return ''
+    return ` · ${typeof place === 'string' ? place : this.transloco.translate(place.key, place.params)}`
+  }
 
   protected linkTo(personId: string): string {
     return personPath(this.store.slug() ?? '', personId)

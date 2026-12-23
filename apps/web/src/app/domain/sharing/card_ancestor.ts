@@ -1,4 +1,9 @@
-import { personIndex, type EstimatedYear, type KinshipLocale } from '@monkiroots/shared'
+import {
+  certainCountry,
+  personIndex,
+  type EstimatedYear,
+  type KinshipLocale,
+} from '@monkiroots/shared'
 import { ancestorKinship } from '../tree/ancestor_kinship'
 import type { AnnotatedTree } from '../tree/annotated_tree'
 import { personBrief } from '../tree/person_brief'
@@ -35,13 +40,12 @@ export function cardAncestor(
   if (kinship.kind !== 'ancestor' || name === null) return null
   const { birth, death, year, reliability } = personBrief(tree, row)
   const { gender, birth: born } = graph.persons[row]
-  const place = graph.placesById.get(born?.placeId ?? '')
   return {
     name,
     generations: kinship.generations,
     kinship: ancestorKinship(kinship.generations, gender),
     ...{ birth, death, year },
-    countryCode: place && !place.approximate ? place.countryCode : null,
+    countryCode: certainCountry(graph, born),
     paths: viewer.pathsTo(personId),
     isLegendary: reliability === 'legendary',
   }

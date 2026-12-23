@@ -271,6 +271,13 @@ describe('architecture', () => {
     expect(found.filter(([, violations]) => violations.length > 0)).toEqual([])
   })
 
+  it('test_the_place_of_an_event_comes_from_the_core', () => {
+    const readers = sources.filter(({ text }) => /\bplacesById\b|\btree\.places\b/.test(text))
+
+    // Whoever is here skips the rule of the places out of their time: ask `eventPlace`.
+    expect(readers.map(({ path }) => path)).toEqual([])
+  })
+
   it.each([
     ["import { estimatedYears as years } from '@monkiroots/shared'", 'estimatedYears'],
     ["export { bestKnownYear } from '@monkiroots/shared'", 'bestKnownYear'],
