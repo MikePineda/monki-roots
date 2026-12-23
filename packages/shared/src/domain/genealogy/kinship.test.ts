@@ -78,6 +78,26 @@ test('test_a_sibling_with_an_unknown_parent_is_not_called_half', () => {
   assert.deepEqual(kinshipTo('maybeHalf'), { kind: 'sibling', half: false })
 })
 
+test('test_the_same_two_parents_in_another_order_are_not_half', () => {
+  const link = (childId: string, parentId: string) => ({
+    ...{ childId, parentId, role: 'unknown' as const },
+    ...{ lineage: 'biological' as const, preferred: true },
+  })
+  const tree = smallTree(
+    { one: {}, two: {}, alone: {}, other: {}, a: {}, b: {}, c: {} },
+    {
+      links: [
+        ...[link('one', 'a'), link('one', 'b'), link('two', 'b'), link('two', 'a')],
+        ...[link('alone', 'b'), link('other', 'b'), link('other', 'c')],
+      ],
+    }
+  )
+  const to = kinshipFrom(buildTreeGraph(tree), 'one')
+  assert.deepEqual(to('two'), { kind: 'sibling', half: false })
+  assert.deepEqual(to('alone'), { kind: 'sibling', half: false })
+  assert.deepEqual(to('other'), { kind: 'sibling', half: true })
+})
+
 test('test_the_sibling_of_an_ancestor_carries_the_generation_of_that_ancestor', () => {
   assert.deepEqual(kinshipTo('aunt'), { kind: 'ancestorSibling', generations: 1 })
   assert.deepEqual(kinshipTo('greatUncle'), { kind: 'ancestorSibling', generations: 2 })

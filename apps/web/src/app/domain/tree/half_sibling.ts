@@ -1,9 +1,11 @@
 import { NO_PERSON, type TreeGraph } from '@monkiroots/shared'
 
-/** Two siblings are half siblings when one side is known for both and differs: the rule of `kinshipFrom`. */
+/**
+ * Two persons who share a parent are half siblings when there are three parents
+ * between them, whoever is called the father: the rule of `kinshipFrom`.
+ */
 export function isHalfSibling({ fatherOf, motherOf }: TreeGraph, a: number, b: number): boolean {
-  return [fatherOf, motherOf].some(
-    (parentOf) =>
-      parentOf[a] !== NO_PERSON && parentOf[b] !== NO_PERSON && parentOf[a] !== parentOf[b]
-  )
+  const parents = new Set([fatherOf[a], motherOf[a], fatherOf[b], motherOf[b]])
+  parents.delete(NO_PERSON)
+  return parents.size > 2
 }
