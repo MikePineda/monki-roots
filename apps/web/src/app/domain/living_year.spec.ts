@@ -155,6 +155,12 @@ function* everythingSaidAboutTheLiving(
       bornInCountry: ['XA', 'XB', 'XC', 'XD'].map((countryCode) =>
         ask('bornInCountry', { countryCode, century: null, page: 0 })
       ),
+      cardFacts: [ask('cardFacts', {})],
+      cardLine: GRANDPARENT_BRANCH_NAMES.flatMap((branch) =>
+        (['total', 'documented'] as const).map((ranking) => ask('cardLine', { branch, ranking }))
+      ),
+      cardNumbers: [ask('cardNumbers', {})],
+      cardOrigins: [ask('cardOrigins', {})],
     }
     const shown = {
       ...answers,
