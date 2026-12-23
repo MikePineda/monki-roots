@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, resource, signal, type Resource } from '@angular/core'
-import type { LineRanking, TreeFact, TreeSnapshot } from '@monkiroots/shared'
+import type { FeedFact, LineRanking, TreeFact, TreeSnapshot } from '@monkiroots/shared'
 import { viewerFrom } from '../../domain/tree/viewer_choice'
 import { SnapshotClient } from './snapshot.client'
 import { SNAPSHOT_CACHE } from './snapshot_cache'
@@ -16,6 +16,8 @@ import type {
   AncestorFan,
   Completeness,
   GrandparentReach,
+  LineEndsPage,
+  LineEndsSummary,
   PedigreeCollapse,
   PersonSheet,
   RelatedPerson,
@@ -184,6 +186,11 @@ export class TreeStore {
     return this.ask('facts', () => ({}))
   }
 
+  /** Everything the tree can tell, for the feed. */
+  feedFacts(): Resource<FeedFact[] | undefined> {
+    return this.ask('feedFacts', () => ({}))
+  }
+
   grandparentReach(): Resource<GrandparentReach[] | undefined> {
     return this.ask('grandparentReach', () => ({}))
   }
@@ -245,6 +252,16 @@ export class TreeStore {
     centreId: () => string | undefined = () => undefined
   ): Resource<AncestorFan | undefined> {
     return this.ask('ancestorFan', () => ({ generations: generations(), centreId: centreId() }))
+  }
+
+  /** Where the lines of the viewer stop, in numbers. */
+  lineEnds(): Resource<LineEndsSummary | undefined> {
+    return this.ask('lineEnds', () => ({}))
+  }
+
+  /** The persons themselves, some at a time: a tree can have thousands. */
+  lineEndsPage(options: () => TreeQueryInput<'lineEndsPage'>): Resource<LineEndsPage | undefined> {
+    return this.ask('lineEndsPage', options)
   }
 
   private ask<K extends TreeQueryKind>(

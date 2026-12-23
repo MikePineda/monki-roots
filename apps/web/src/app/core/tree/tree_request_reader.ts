@@ -1,4 +1,6 @@
 import type { TreeSnapshot } from '@monkiroots/shared'
+import { LINE_END_LISTS } from '../../domain/line_ends/line_end_lists'
+import { GRANDPARENTS } from '../../domain/tree/grandparent_slot'
 import { TreeEngineError } from './tree_engine_error'
 import { isTreeQueryKind, type TreeQuery } from './tree_queries'
 import { TREE_WORKER_PROTOCOL, type TreeWorkerRequest } from './tree_worker_protocol'
@@ -34,11 +36,23 @@ export function readTreeRequest(message: unknown): TreeWorkerRequest {
     const isCutoff = cutoff === undefined || Number.isSafeInteger(cutoff)
     const centre = query['centreId']
     const isCentre = centre === undefined || typeof centre === 'string'
-    if (typeof query['viewerId'] === 'string' && isCutoff && isCentre) {
+    const isPage = query['kind'] !== 'lineEndsPage' || asksForAPage(query)
+    if (typeof query['viewerId'] === 'string' && isCutoff && isCentre && isPage) {
       return { protocol, id, type, query: query as unknown as TreeQuery }
     }
   }
   throw new TreeEngineError('E_INVALID_REQUEST')
+}
+
+/** `list` picks a field by its name and `page` a place in it: neither may be anything else. */
+function asksForAPage({ list, branch, page }: Fields): boolean {
+  return (
+    (LINE_END_LISTS as readonly unknown[]).includes(list) &&
+    (branch === null || (GRANDPARENTS as readonly unknown[]).includes(branch)) &&
+    typeof page === 'number' &&
+    Number.isSafeInteger(page) &&
+    page >= 0
+  )
 }
 
 /** By shape, not by `Object.prototype`: a message may come from another realm. */

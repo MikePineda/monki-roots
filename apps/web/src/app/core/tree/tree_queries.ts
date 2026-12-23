@@ -1,9 +1,12 @@
-import type { GrandparentBranch, LineRanking, TreeFact } from '@monkiroots/shared'
+import type { FeedFact, GrandparentBranch, LineRanking, TreeFact } from '@monkiroots/shared'
 import type {
   AncestorFan,
   AncestorLineView,
   Completeness,
   GrandparentReach,
+  LineEndList,
+  LineEndsPage,
+  LineEndsSummary,
   PedigreeCollapse,
   PersonSheet,
   RelatedPerson,
@@ -24,7 +27,10 @@ export interface LongestLinesView {
 /** Every question the tree answers: what it needs besides the viewer, and what comes back. */
 export interface TreeQuestions {
   summary: { asks: object; answer: TreeSummary }
+  /** What the fact of the day picks from. */
   facts: { asks: object; answer: TreeFact[] }
+  /** Those and the ones only a feed has room for. */
+  feedFacts: { asks: object; answer: FeedFact[] }
   grandparentReach: { asks: object; answer: GrandparentReach[] }
   longestLines: { asks: { ranking: LineRanking; limit: number }; answer: LongestLinesView }
   person: { asks: { personId: string }; answer: PersonSheet }
@@ -40,6 +46,12 @@ export interface TreeQuestions {
   pedigreeCollapse: { asks: object; answer: PedigreeCollapse }
   /** Around the viewer, or around `centreId`; what each person is to the viewer in both cases. */
   ancestorFan: { asks: { generations: number; centreId?: string }; answer: AncestorFan }
+  lineEnds: { asks: object; answer: LineEndsSummary }
+  /** Some of the persons where a line stops, nearest first. `page` counts from 0. */
+  lineEndsPage: {
+    asks: { list: LineEndList; branch: GrandparentBranch | null; page: number }
+    answer: LineEndsPage
+  }
 }
 
 export type TreeQueryKind = keyof TreeQuestions
@@ -48,6 +60,7 @@ export type TreeQueryKind = keyof TreeQuestions
 const KINDS = {
   summary: true,
   facts: true,
+  feedFacts: true,
   grandparentReach: true,
   longestLines: true,
   person: true,
@@ -59,6 +72,8 @@ const KINDS = {
   completeness: true,
   pedigreeCollapse: true,
   ancestorFan: true,
+  lineEnds: true,
+  lineEndsPage: true,
 } satisfies Record<TreeQueryKind, true>
 
 const KNOWN_KINDS: ReadonlySet<unknown> = new Set(Object.keys(KINDS))

@@ -399,6 +399,28 @@ describe('TreeQueryEngine', () => {
     expect(ask('pedigreeCollapse', {}, 'dad').repeatedAncestors).toEqual([])
   })
 
+  it('test_the_feed_starts_with_the_facts_of_the_cover', () => {
+    const facts = ask('facts', {})
+
+    expect(ask('feedFacts', {}).slice(0, facts.length)).toEqual(facts)
+    expect(ask('feedFacts', {}).length).toBeGreaterThan(facts.length)
+    expect(ask('feedFacts', {}, 'dad')).not.toEqual(ask('feedFacts', {}))
+  })
+
+  it('test_where_the_lines_end_follows_the_viewer_and_the_legend_cutoff', () => {
+    const row = (viewerId: string, legendCutoffYear?: number) =>
+      engine.answer<'lineEndsPage'>({
+        ...{ kind: 'lineEndsPage', viewerId, legendCutoffYear },
+        ...{ list: 'ends', branch: null, page: 0 },
+      }).rows[1]
+
+    expect(ask('lineEnds', {}).ends).toBe(2)
+    expect(ask('lineEnds', {}, 'mum').ends).toBe(1)
+    expect(row('root')).toMatchObject({ id: 'myth', generation: 5, trust: 'legendary' })
+    expect(row('dad')).toMatchObject({ id: 'myth', generation: 4 })
+    expect(row('dad', 1000).trust).toBe('uncounted')
+  })
+
   it('test_a_link_cut_for_closing_a_cycle_is_not_a_relative', () => {
     const tree = fictionalFamily()
     tree.parentLinks.push({

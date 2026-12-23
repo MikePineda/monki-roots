@@ -2,6 +2,7 @@ import {
   completeness,
   DEFAULT_LEGEND_CUTOFF_YEAR,
   decodeSnapshot,
+  feedFacts,
   longestLines,
   pedigreeCollapse,
   personIndex,
@@ -9,6 +10,7 @@ import {
   type AncestorLine,
   type TreeSnapshot,
 } from '@monkiroots/shared'
+import { LineEndLists } from '../../domain/line_ends/line_end_lists'
 import { ancestorFan } from '../../domain/tree/ancestor_fan'
 import { ancestorLineView } from '../../domain/tree/ancestor_line_view'
 import {
@@ -45,6 +47,7 @@ export class TreeQueryEngine {
   #family: FamilyRecords | null = null
   #surnames: SurnameIndex | null = null
   #viewer: ViewerPerspective | null = null
+  #lineEnds: LineEndLists | null = null
 
   /** Throws `UnsupportedSnapshotVersionError`, and `UnknownPersonError` for a tree without its root. */
   constructor(snapshot: TreeSnapshot) {
@@ -71,6 +74,8 @@ export class TreeQueryEngine {
         return treeSummary(this.#tree, this.#facts, viewerId)
       case 'facts':
         return treeFacts(graph, viewerId)
+      case 'feedFacts':
+        return feedFacts(graph, viewerId)
       case 'grandparentReach':
         return grandparentReach(graph, viewerId)
       case 'longestLines':
@@ -105,6 +110,10 @@ export class TreeQueryEngine {
           query.centreId ?? viewerId,
           query.generations
         )
+      case 'lineEnds':
+        return this.#lineEndsOf(viewerId).summary()
+      case 'lineEndsPage':
+        return this.#lineEndsOf(viewerId).page(query.list, query.branch, query.page)
       default:
         // Does not compile when a kind has no case above.
         query satisfies never
@@ -143,6 +152,14 @@ export class TreeQueryEngine {
         mothersMother: views(mothersMother),
       },
     }
+  }
+
+  /** Kept like the viewer: a list is read page by page. Another cutoff is another tree. */
+  #lineEndsOf(viewerId: string): LineEndLists {
+    if (this.#lineEnds?.viewerId !== viewerId || this.#lineEnds.tree !== this.#tree) {
+      this.#lineEnds = new LineEndLists(this.#tree, viewerId)
+    }
+    return this.#lineEnds
   }
 
   /** The last viewer is kept: screens ask many things from the same one. */
