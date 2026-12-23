@@ -293,11 +293,11 @@ Filled (one per screen), quiet (outlined) and text. 52px tall. Focus is a 3px ac
 
 ### rt-text-field
 
-The passphrase. Visible label, 56px box, show/hide button, paste allowed. An error is a 2px ink border, an icon and what to do next.
+The passphrase and the search. Visible label, 56px box, show/hide button, paste allowed. The search has its icon first and a button to empty it. An error is a 2px ink border, an icon and what to do next.
 
 ### rt-list-row
 
-At least 64px, hairline between rows, the whole row is the target, chevron in accent. People in serif, destinations in sans.
+At least 64px, hairline between rows, the whole row is the target, chevron in accent. People in serif, destinations in sans. As a choice it has a word in accent ("Soy yo") instead of the chevron, and the chosen one is washed, underlined and checked.
 
 ### rt-stat-tile
 
@@ -313,7 +313,7 @@ Two to four options. Used for the four grandparents and for chart and table. Sel
 
 ### rt-bottom-nav
 
-Four destinations with words: Inicio, El hilo, Mapa, Buscar.
+Destinations with words, only for views that exist: Inicio, El hilo, Buscar, Más.
 
 ### rt-empty-state
 
@@ -326,6 +326,24 @@ A sentence, a line of real progress and still blocks. No shimmer.
 ### rt-thread
 
 One person per row, from you upwards. The century ruler counts rows, not years. It takes the century ramp, the thread takes the branch colour, and historical events are open diamonds on the ruler with a year and a short name.
+
+The compact one, inside another page, has no ruler. Its middle folds into dots and "Ver 6 generaciones más" (`rt-thread-gap`).
+
+### rt-person-header
+
+Name in display (italic past the legendary line), years and places, how far to trust it with an icon and a sentence, and the relationship as a lead sentence with the marker of its branch. No box for a portrait: the tree has none.
+
+### rt-viewer-row
+
+"Ves el árbol como", the name in serif, and one action in accent. Hairline above and below.
+
+### rt-disclosure
+
+A row that opens what comes right after it: marker, sentence, quiet detail, chevron down or up.
+
+### rt-section, rt-sticky
+
+A part of a page under an ink rule with its title. A strip that stays at the top while the page scrolls under it, for the search field.
 
 ### rt-legendary-line
 

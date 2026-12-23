@@ -108,9 +108,13 @@ TreeLayout ── TreeGate ─┬─ TreeAccessClient   summary, unlock, lock
   (`/t/:slug/thread`). A new page follows the same rule, with its words in
   `domain`, next to its rules.
 - What is chosen on a page lives in the query, so it can be shared. Keys and
-  values are English in both languages, a default is left out, and a person is
-  a position, never a name or an id: `?grandparent=2&ranking=documented&line=3`.
-  A value that makes no sense any more falls back to the default.
+  values are English in both languages, a default is left out, and a choice is
+  a position: `?grandparent=2&ranking=documented&line=3`, `?path=2`. A value
+  that makes no sense any more falls back to the default.
+- Only two addresses say something about a person: `/persona/:personId` has an
+  id, and `/buscar?q=` what somebody typed.
+- The tab says the view and the tree ("Persona · …"), never a person:
+  `data.view` of the route, written by `TreeLayout`.
 - A choice replaces the entry of the history: going back leaves the page.
 - A locked tree shows the unlock screen on the same address, then the page.
 
@@ -133,8 +137,36 @@ ThreadPage ─┬─ TreeStore.grandparentReach, longestLines   from the worker
   `history_catalogs.spec.ts`.
 - Every row is in the page, also with 150 generations (about 2,000 elements):
   no windowing, so find in page and screen readers see the whole line.
-- Rows lead nowhere yet. `rt-thread-row` takes a `link` and `ThreadRow` has
-  the `personId` for the day there is a page for a person.
+- Every row leads to the page of its person.
+
+### A person, the search and "Who am I?"
+
+```
+PersonPage ── TreeStore.person ── PersonView ─┬─ PersonPaths ── PathThread (compact rt-thread)
+                                              └─ PersonFamily ── PersonList
+SearchPage, WhoPage ── PersonFinder ── TreeStore.search ── PersonList or PersonChooser
+TreeLayout ── ViewerNotice      "Más", SearchPage ── ViewerChoice
+```
+
+- `kinship_view.ts` says what a person is to the viewer; `kinship_phrase.ts`
+  finds the sentence and its short form. Nobody is called a wife or a husband:
+  the tree has no marriage records, so a partner "had children with" somebody,
+  and one without children "appears as the partner of".
+- `ViewerKinship` gives the answers of the core's `kinshipFrom`, fast enough
+  for thirty rows at every letter. A spec compares both for whole trees.
+- A person has at most `EXAMPLE_PATHS` paths written out, the shortest first;
+  `pathCount` is the exact number, and above a million the page says so.
+- About a living person the page shows what the snapshot carries, never a year
+  estimated from their family.
+- "No sources" and "the export did not count them" are two sentences.
+- The search field keeps the text; the address follows it after a pause and
+  replaces the entry of the history. Results stay until the next ones arrive.
+- The persons looked at lately are in the memory of `TreeStore` only.
+- `chooseViewer` changes every question at once. While the viewer is not the
+  root, `ViewerNotice` says so above every page and offers the way back.
+- `WayBack` goes back inside the app, or to the cover for somebody who opened
+  a link. `ScrollReturn` waits for the content of a page before it restores
+  the scroll.
 
 ### The tree on the device (`core/tree`, `domain/tree`)
 
