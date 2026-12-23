@@ -5,9 +5,11 @@ import type {
   Completeness,
   GrandparentReach,
   PedigreeCollapse,
-  PersonBrief,
   PersonSheet,
+  RelatedPerson,
+  SurnameCount,
   TreeSummary,
+  TreeViewer,
 } from './tree_view_models'
 
 export interface LongestLinesView {
@@ -26,7 +28,14 @@ export interface TreeQuestions {
   grandparentReach: { asks: object; answer: GrandparentReach[] }
   longestLines: { asks: { ranking: LineRanking; limit: number }; answer: LongestLinesView }
   person: { asks: { personId: string }; answer: PersonSheet }
-  search: { asks: { text: string; limit: number }; answer: PersonBrief[] }
+  search: { asks: { text: string; limit: number }; answer: RelatedPerson[] }
+  /** The closest family of the viewer, who comes first. */
+  nearest: { asks: { limit: number }; answer: RelatedPerson[] }
+  /** These persons, in this order, without the ones the tree does not have. */
+  persons: { asks: { personIds: readonly string[] }; answer: RelatedPerson[] }
+  /** The most common ones, or the ones spelled almost like a text. */
+  surnames: { asks: { like: string | null; limit: number }; answer: SurnameCount[] }
+  viewer: { asks: object; answer: TreeViewer }
   completeness: { asks: object; answer: Completeness }
   pedigreeCollapse: { asks: object; answer: PedigreeCollapse }
   ancestorFan: { asks: { generations: number }; answer: AncestorFan }
@@ -42,6 +51,10 @@ const KINDS = {
   longestLines: true,
   person: true,
   search: true,
+  nearest: true,
+  persons: true,
+  surnames: true,
+  viewer: true,
   completeness: true,
   pedigreeCollapse: true,
   ancestorFan: true,

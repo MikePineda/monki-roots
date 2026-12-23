@@ -1,18 +1,9 @@
-import {
-  datedYear,
-  kinshipLabel,
-  type EstimatedYear,
-  type Kinship,
-  type KinshipLocale,
-} from '@monkiroots/shared'
+import { kinshipLabel, type Kinship, type KinshipLocale } from '@monkiroots/shared'
 import type { AnnotatedTree } from './annotated_tree'
 import { personBrief, type PersonBrief } from './person_brief'
 
 /** A person as one step of a line. */
 export interface LinePersonView extends PersonBrief {
-  /** Only years of their own; an estimate when somebody wrote "about". */
-  birth: EstimatedYear | null
-  death: EstimatedYear | null
   /** Country code of the place of birth. */
   birthCountry: string | null
   /**
@@ -37,8 +28,6 @@ export function linePersonView(
         { kind: 'ancestor', generations: generation, side: 'both', grandparentBranches: 0 }
   return {
     ...personBrief(tree, row),
-    birth: datedYear({ ...person, death: null }),
-    death: datedYear({ ...person, birth: null }),
     birthCountry: place?.countryCode ?? null,
     kinship: {
       es: kinshipLabel(kinship, person.gender, 'es'),

@@ -46,6 +46,37 @@ describe('RtTextFieldComponent', () => {
     expect(fixture.componentInstance.value()).toBe('río manso')
   })
 
+  it('test_a_search_field_can_be_emptied_and_keeps_the_focus', async () => {
+    const { fixture, host, field } = await render({ kind: 'search', clearLabel: 'Borrar' })
+    expect(field.type).toBe('search')
+    expect(host.querySelector('button')).toBeNull()
+
+    fixture.componentRef.setInput('value', 'montef')
+    await fixture.whenStable()
+    const clear = host.querySelector('button')!
+    expect(clear.getAttribute('aria-label')).toBe('Borrar')
+    clear.click()
+    await fixture.whenStable()
+
+    expect(fixture.componentInstance.value()).toBe('')
+    expect(document.activeElement).toBe(field)
+  })
+
+  it('test_enter_still_submits_a_form_and_closes_the_keyboard_of_a_search', async () => {
+    const enter = () => new KeyboardEvent('keydown', { key: 'Enter', cancelable: true })
+    const secret = await render(passphrase)
+    const pressed = enter()
+    secret.field.focus()
+    secret.field.dispatchEvent(pressed)
+    expect(pressed.defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(secret.field)
+
+    const search = await render({ kind: 'search' })
+    search.field.focus()
+    search.field.dispatchEvent(enter())
+    expect(document.activeElement).not.toBe(search.field)
+  })
+
   it('test_passphrase_field_toggles_visibility_and_keeps_focus', async () => {
     const { fixture, host, field } = await render(passphrase)
     const toggle = host.querySelector('button')!

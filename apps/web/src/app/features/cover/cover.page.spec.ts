@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing'
+import { provideRouter } from '@angular/router'
 import type { TreeData } from '@monkiroots/shared'
 import { FakeTreeServer } from '../../../testing/fake-tree-server'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
@@ -22,6 +23,7 @@ describe('CoverPage', () => {
     TestBed.configureTestingModule({
       imports: [i18nTesting()],
       providers: [
+        provideRouter([]),
         { provide: SNAPSHOT_CACHE, useValue: cache },
         { provide: CLOCK, useValue: () => now },
       ],
@@ -86,6 +88,22 @@ describe('CoverPage', () => {
     )
     await fixture.whenStable()
     expect(text('viewer')).not.toBe(`Visto como ${viewer.name}`)
+  })
+
+  it('test_a_fact_leads_to_the_person_it_names', async () => {
+    const { fixture, find, text } = await render()
+    const seen = new Set<string>()
+    for (let turn = 0; turn < 6; turn++) {
+      const link = find('factPerson')
+      if (link !== null) {
+        expect(text('fact')).toContain(link.textContent!.trim())
+        seen.add(link.getAttribute('href')!)
+      }
+      find('anotherFact')?.click()
+      await fixture.whenStable()
+    }
+
+    expect(seen).toContain('/t/glim/persona/myth')
   })
 
   it('test_the_cover_changes_with_the_language', async () => {

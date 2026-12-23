@@ -26,9 +26,11 @@ const STRETCHES: Record<ThreadStretch, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { 'class': 'pointer-events-none absolute inset-0', 'aria-hidden': 'true' },
   template: `
-    <span [class]="rulerClasses()"></span>
+    @if (!compact()) {
+      <span [class]="rulerClasses()"></span>
+    }
     <span [class]="threadClasses()"></span>
-    @if (mark()) {
+    @if (mark() && !compact()) {
       <span class="absolute top-0 left-[2.75rem] w-[1.125rem] border-t-2 border-ink-1"></span>
       <span
         data-century
@@ -39,13 +41,16 @@ const STRETCHES: Record<ThreadStretch, string> = {
   `,
 })
 export class RtCenturyRulerComponent {
-  readonly branch = input.required<BranchSlot>()
+  /** `null` for a line that ends before any grandparent: it takes the ink. */
+  readonly branch = input.required<BranchSlot | null>()
   /** Without a step nobody on the line has a year, and the ruler is empty. */
   readonly century = input<CenturyStep | null>(null)
   /** Name of the century that begins here. */
   readonly mark = input<string | null>(null)
   readonly legendary = input(false)
   readonly stretch = input<ThreadStretch>('through')
+  /** Only the thread, at the left edge. */
+  readonly compact = input(false)
 
   protected readonly rulerClasses = computed(() => {
     const step = this.century()
@@ -55,11 +60,13 @@ export class RtCenturyRulerComponent {
       (this.legendary() ? 'border-dashed' : fill)
     )
   })
-  protected readonly threadClasses = computed(
-    () =>
-      `absolute left-[5.1875rem] ${STRETCHES[this.stretch()]} ` +
+  protected readonly threadClasses = computed(() => {
+    const branch = this.branch()
+    return (
+      `absolute ${this.compact() ? 'left-[0.375rem]' : 'left-[5.1875rem]'} ${STRETCHES[this.stretch()]} ` +
       (this.legendary()
         ? 'border-l-2 border-dashed border-hairline-strong'
-        : `w-[3px] ${BRANCH_FILLS[this.branch()]}`)
-  )
+        : `w-[3px] ${branch === null ? 'bg-ink-2' : BRANCH_FILLS[branch]}`)
+    )
+  })
 }

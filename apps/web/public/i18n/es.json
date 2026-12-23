@@ -78,6 +78,7 @@
     "label": "Principal",
     "home": "Inicio",
     "thread": "El hilo",
+    "search": "Buscar",
     "more": "Más"
   },
   "more": {
@@ -192,6 +193,141 @@
     "emptyTitle": "Todavía no conocemos a tus abuelos",
     "emptyText": "El hilo sube por ellos. Si sabes quiénes son, cuéntaselo a quien cuida el árbol para que los agregue."
   },
+  "viewer": {
+    "seenAs": "Ves el árbol como",
+    "hidden": "un familiar vivo",
+    "change": "Cambiar",
+    "back": "Volver a {{name}}",
+    "backHidden": "Volver a verlo como antes"
+  },
+  "relation": {
+    "self": "Eres tú. El árbol se dibuja desde aquí.",
+    "is": "Es tu {{kinship}}.",
+    "wouldBe": "Sería tu {{kinship}}.",
+    "grandparent": {
+      "fathersFather": "Es tu abuelo paterno.",
+      "fathersMother": "Es tu abuela paterna.",
+      "mothersFather": "Es tu abuelo materno.",
+      "mothersMother": "Es tu abuela materna."
+    },
+    "isThrough": {
+      "fathersFather": "Es tu {{kinship}} por tu abuelo paterno.",
+      "fathersMother": "Es tu {{kinship}} por tu abuela paterna.",
+      "mothersFather": "Es tu {{kinship}} por tu abuelo materno.",
+      "mothersMother": "Es tu {{kinship}} por tu abuela materna."
+    },
+    "wouldBeThrough": {
+      "fathersFather": "Sería tu {{kinship}} por tu abuelo paterno.",
+      "fathersMother": "Sería tu {{kinship}} por tu abuela paterna.",
+      "mothersFather": "Sería tu {{kinship}} por tu abuelo materno.",
+      "mothersMother": "Sería tu {{kinship}} por tu abuela materna."
+    },
+    "hadChildrenWith": "Tuvo hijos con tu {{kinship}}.",
+    "hadChildrenWithYou": "Tuvo hijos contigo.",
+    "partnerOf": "Aparece como pareja de tu {{kinship}}.",
+    "partnerOfYou": "Aparece como tu pareja.",
+    "none": "No encontramos un parentesco directo contigo.",
+    "short": {
+      "self": "tú",
+      "is": "tu {{kinship}}",
+      "hadChildrenWith": "tuvo hijos con tu {{kinship}}",
+      "hadChildrenWithYou": "tuvo hijos contigo",
+      "partnerOf": "pareja de tu {{kinship}}",
+      "partnerOfYou": "tu pareja",
+      "none": "sin parentesco directo"
+    }
+  },
+  "person": {
+    "title": "Persona",
+    "loading": "Buscando a esta persona…",
+    "goBack": "Volver",
+    "bornIn": "Nació en {{place}}",
+    "diedIn": "Murió en {{place}}",
+    "documented": {
+      "one": "Con documentos: el árbol tiene {{count}} fuente de esta persona.",
+      "other": "Con documentos: el árbol tiene {{count}} fuentes de esta persona."
+    },
+    "unsourced": "Sin documentos: nadie ha agregado una fuente todavía.",
+    "uncounted": "No sabemos si tiene documentos: el archivo del que salió este árbol no lo dice.",
+    "legendary": "leyenda",
+    "legendTitle": "Es parte de la leyenda",
+    "legendText": "Lo que sabemos viene de crónicas, no de actas. El nombre, los años y el parentesco pueden estar mal.",
+    "livingHidden": "Los datos de las personas vivas no se muestran.",
+    "path": "De ti a {{name}}",
+    "pathHidden": "De ti a esta persona",
+    "you": "Tú",
+    "step": "tu {{kinship}}",
+    "showSteps": {
+      "one": "Ver {{count}} generación más",
+      "other": "Ver {{count}} generaciones más"
+    },
+    "hideSteps": "Ver menos",
+    "paths": "Llegas a {{name}} por {{count}} caminos",
+    "pathsHidden": "Llegas a esta persona por {{count}} caminos",
+    "countlessPaths": "Llegas a {{name}} por más de un millón de caminos",
+    "countlessPathsHidden": "Llegas a esta persona por más de un millón de caminos",
+    "pathsWhy": "Aparece varias veces porque algunos de sus descendientes tuvieron hijos entre sí.",
+    "pathsShown": "Aquí están los {{count}} más cortos.",
+    "through": {
+      "fathersFather": "Por {{name}}, tu abuelo paterno",
+      "fathersMother": "Por {{name}}, tu abuela paterna",
+      "mothersFather": "Por {{name}}, tu abuelo materno",
+      "mothersMother": "Por {{name}}, tu abuela materna"
+    },
+    "throughHidden": {
+      "fathersFather": "Por tu abuelo paterno",
+      "fathersMother": "Por tu abuela paterna",
+      "mothersFather": "Por tu abuelo materno",
+      "mothersMother": "Por tu abuela materna"
+    },
+    "throughAgain": "Por {{name}}, otra línea",
+    "throughAgainHidden": "Por otra línea del mismo lado",
+    "directly": "Por el camino más corto",
+    "pathLength": {
+      "one": "{{kinship}} · {{count}} paso",
+      "other": "{{kinship}} · {{count}} pasos"
+    },
+    "family": "Su familia",
+    "parents": "Sus papás",
+    "children": "Sus hijos",
+    "coParents": "Tuvo hijos con",
+    "partners": "Aparece como pareja de",
+    "noParents": "No conocemos a sus papás. Aquí se acaba lo que sabemos.",
+    "adoptive": "por adopción",
+    "otherRecord": "según otro registro",
+    "leadsHere": "Por aquí llegas a esta persona",
+    "showAll": "Ver todos ({{count}})",
+    "showLess": "Ver menos",
+    "seeAs": "Ver el árbol como esta persona",
+    "unknownTitle": "Esta persona no está en el árbol",
+    "unknownText": "Puede que el enlace esté incompleto o que alguien la haya quitado. Búscala por su nombre.",
+    "stepParent": "por crianza"
+  },
+  "search": {
+    "title": "Buscar",
+    "label": "Nombre o apellido",
+    "clear": "Borrar lo escrito",
+    "loading": "Buscando en el árbol…",
+    "found": {
+      "one": "{{count}} persona",
+      "other": "{{count}} personas, de la más cercana a la más lejana"
+    },
+    "foundMore": "Las {{count}} personas más cercanas a ti. Escribe más letras para encontrar a las demás.",
+    "results": "Personas encontradas",
+    "recent": "Los que viste hace poco",
+    "surnames": "Apellidos con más gente",
+    "noneTitle": "Nadie se llama «{{text}}»",
+    "noneText": "Antes los nombres se escribían de muchas formas. Prueba con menos letras o solo con el apellido.",
+    "similar": "Lo más parecido"
+  },
+  "who": {
+    "title": "¿Quién soy?",
+    "text": "Elige tu nombre y el árbol se dibuja desde ti.",
+    "label": "Busca tu nombre",
+    "nearest": "Tu familia más cercana",
+    "choose": "Soy yo",
+    "chosen": "Ves el árbol como esta persona"
+  },
   "kit": {
     "title": "Componentes",
     "type": "Tipografía",
@@ -282,6 +418,7 @@
     "fact": "Aldara Montefrío (1712–1780) tuvo 11 hijos, más que nadie en tu árbol.",
     "lines": "Líneas en orden",
     "thread": "El hilo",
-    "eventText": "Colón llega a América"
+    "eventText": "Colón llega a América",
+    "personPage": "Página de una persona"
   }
 }

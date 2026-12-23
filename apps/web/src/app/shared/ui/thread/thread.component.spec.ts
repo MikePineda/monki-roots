@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router'
 import { RtLegendMarkerComponent } from '../legend-marker/legend-marker.component'
 import { RtEventNoteComponent } from './event-note.component'
 import { RtThreadComponent } from './thread.component'
+import { RtThreadGapComponent } from './thread-gap.component'
 import { RtThreadRowComponent } from './thread-row.component'
 
 @Component({
@@ -100,5 +101,39 @@ describe('RtThreadComponent', () => {
     const link = host.querySelector('a')!
     expect(link.getAttribute('href')).toBe('/t/glim/p/7')
     expect(link.textContent).toContain('Tú')
+  })
+})
+
+@Component({
+  selector: 'app-compact-probe',
+  imports: [RtThreadComponent, RtThreadGapComponent, RtThreadRowComponent],
+  template: `
+    <ol rt-thread label="De ti a Aldara" [compact]="true">
+      <li rt-thread-row name="Tú" detail="" stretch="begins" mark="XX" [branch]="null"></li>
+      <li
+        rt-thread-gap
+        label="Ver 6 generaciones más"
+        [expanded]="open()"
+        (press)="open.set(!open())"
+      ></li>
+    </ol>
+  `,
+})
+class CompactProbe {
+  readonly open = signal(false)
+}
+
+describe('RtThreadComponent, compact', () => {
+  it('test_a_compact_thread_has_no_centuries_and_folds_its_middle', async () => {
+    const fixture = TestBed.createComponent(CompactProbe)
+    await fixture.whenStable()
+    const host = fixture.nativeElement as HTMLElement
+    const button = host.querySelector('button')!
+
+    expect(host.textContent).not.toContain('XX')
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+    button.click()
+    await fixture.whenStable()
+    expect(button.getAttribute('aria-expanded')).toBe('true')
   })
 })

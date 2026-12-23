@@ -1,13 +1,14 @@
 import { NgTemplateOutlet } from '@angular/common'
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core'
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core'
 import { RouterLink } from '@angular/router'
 import type { BranchSlot } from '../branch/branch'
 import { BRANCH_FILLS } from '../branch/branch-fill'
 import type { CenturyStep } from '../century/century-fill'
 import { RtIconComponent } from '../icon/icon.component'
 import { RtCenturyRulerComponent, type ThreadStretch } from './century-ruler.component'
+import { RtThreadComponent } from './thread.component'
 
-const NODE = 'absolute top-[0.84375rem] left-[4.8125rem] size-[0.9375rem] rounded-full '
+const NODE = 'absolute top-[0.84375rem] size-[0.9375rem] rounded-full '
 
 /**
  * One person of an `rt-thread`. What comes before the person goes inside, in
@@ -21,10 +22,10 @@ const NODE = 'absolute top-[0.84375rem] left-[4.8125rem] size-[0.9375rem] rounde
   selector: 'li[rt-thread-row]',
   imports: [NgTemplateOutlet, RouterLink, RtCenturyRulerComponent, RtIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block' },
+  host: { class: 'block [&>rt-legend-marker]:mb-2' },
   template: `
     <ng-content select="rt-event-note" />
-    <div class="pb-2 empty:hidden"><ng-content select="rt-legend-marker" /></div>
+    <ng-content select="rt-legend-marker" />
     <div class="relative min-h-(--row)">
       <rt-century-ruler
         [branch]="branch()"
@@ -32,28 +33,32 @@ const NODE = 'absolute top-[0.84375rem] left-[4.8125rem] size-[0.9375rem] rounde
         [mark]="mark()"
         [legendary]="legendary()"
         [stretch]="stretch()"
+        [compact]="compact()"
       />
       <span aria-hidden="true" [class]="nodeClasses()"></span>
       @if (link(); as link) {
         <a
-          class="ring-inside flex items-center gap-2 pl-[6.75rem] transition-colors hover:bg-surface-2"
+          [class]="
+            'ring-inside relative block py-2 pr-8 wrap-anywhere transition-colors hover:bg-surface-2 ' +
+            indent()
+          "
           [routerLink]="link"
         >
           <ng-container [ngTemplateOutlet]="person" />
-          <rt-icon class="text-accent" name="chevron-right" />
+          <rt-icon class="absolute top-5 right-0 text-accent" name="chevron-right" />
         </a>
       } @else {
-        <div class="flex pl-[6.75rem]"><ng-container [ngTemplateOutlet]="person" /></div>
+        <div [class]="'py-2 wrap-anywhere ' + indent()">
+          <ng-container [ngTemplateOutlet]="person" />
+        </div>
       }
     </div>
     <ng-template #person>
-      <span class="min-w-0 flex-1 py-[0.5rem] wrap-anywhere">
-        <span [class]="nameClasses()">{{ name() }}</span>
-        <span class="type-year block text-ink-2">{{ detail() }}</span>
-        @if (note()) {
-          <span class="type-caption block text-ink-3">{{ note() }}</span>
-        }
-      </span>
+      <span [class]="nameClasses()">{{ name() }}</span>
+      <span class="type-year block text-ink-2">{{ detail() }}</span>
+      @if (note()) {
+        <span class="type-caption block text-ink-3">{{ note() }}</span>
+      }
     </ng-template>
   `,
 })
@@ -64,7 +69,7 @@ export class RtThreadRowComponent {
   /** A quiet third line, such as the generation. */
   readonly note = input<string>()
   /** The branch the thread climbs. Its name is told once, above the thread. */
-  readonly branch = input.required<BranchSlot>()
+  readonly branch = input.required<BranchSlot | null>()
   readonly century = input<CenturyStep | null>(null)
   /** Name of the century, in the row where the line enters it. */
   readonly mark = input<string | null>(null)
@@ -75,15 +80,21 @@ export class RtThreadRowComponent {
   readonly legendary = input(false)
   readonly link = input<string>()
 
+  protected readonly compact = inject(RtThreadComponent).compact
+  protected readonly indent = computed(() => (this.compact() ? 'pl-[1.875rem]' : 'pl-[6.75rem]'))
   protected readonly nameClasses = computed(
     () =>
       `block hyphens-auto ${this.legendary() ? 'type-name-legendary text-ink-2' : 'type-name text-ink-1'}`
   )
-  protected readonly nodeClasses = computed(
-    () =>
+  protected readonly nodeClasses = computed(() => {
+    const branch = this.branch()
+    const fill = this.origin() ? 'bg-ink-1' : branch === null ? 'bg-ink-2' : BRANCH_FILLS[branch]
+    return (
       NODE +
+      (this.compact() ? 'left-0 ' : 'left-[4.8125rem] ') +
       (this.legendary()
         ? 'border-2 border-dashed border-ink-3 bg-surface-0'
-        : `border-3 border-surface-0 ${this.origin() ? 'bg-ink-1' : BRANCH_FILLS[this.branch()]}`)
-  )
+        : `border-3 border-surface-0 ${fill}`)
+    )
+  })
 }

@@ -1,0 +1,51 @@
+import { DOCUMENT, DestroyRef, Injectable, inject } from '@angular/core'
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
+import { Router, Scroll } from '@angular/router'
+
+/** A page that takes longer to grow back stays where it is. */
+const PATIENCE_MS = 2000
+/** Whoever scrolls or types meanwhile decides. */
+const TOUCHES = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+
+/**
+ * The router restores the scroll of "back" as soon as the page is there, but
+ * the pages of a tree get their content a moment later and are still too
+ * short. This finishes the job when they have grown.
+ */
+@Injectable({ providedIn: 'root' })
+export class ScrollReturn {
+  private readonly window = inject(DOCUMENT).defaultView!
+  private stop: () => void = () => undefined
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.stop())
+    inject(Router)
+      .events.pipe(takeUntilDestroyed())
+      .subscribe((event) => {
+        if (!(event instanceof Scroll)) return
+        this.stop()
+        const top = event.position?.[1] ?? 0
+        if (top > 0) this.returnTo(top)
+      })
+  }
+
+  private returnTo(top: number): void {
+    const { window } = this
+    const root = window.document.documentElement
+    const attempt = () => {
+      if (root.scrollHeight - window.innerHeight < top) return
+      window.scrollTo(0, top)
+      this.stop()
+    }
+    const observer = new ResizeObserver(attempt)
+    const timer = window.setTimeout(() => this.stop(), PATIENCE_MS)
+    const stop = () => {
+      observer.disconnect()
+      window.clearTimeout(timer)
+      for (const touch of TOUCHES) window.removeEventListener(touch, stop)
+    }
+    this.stop = stop
+    for (const touch of TOUCHES) window.addEventListener(touch, stop, { passive: true })
+    observer.observe(window.document.body)
+  }
+}

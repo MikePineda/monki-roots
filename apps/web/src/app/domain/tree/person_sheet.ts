@@ -1,22 +1,22 @@
 import {
   exampleAncestorPaths,
-  kinshipLabel,
   NO_PERSON,
   personIndex,
-  type Kinship,
-  type KinshipLocale,
   type ParentLineage,
   type TreeGraph,
 } from '@monkiroots/shared'
 import type { AnnotatedTree } from './annotated_tree'
 import type { FamilyRecords, FamilyTie } from './family_records'
+import { isHalfSibling } from './half_sibling'
+import { coParentRows, kinshipView, type KinshipView } from './kinship_view'
 import { lifeEventView, type LifeEventView } from './life_event_view'
+import { linePersonView, type LinePersonView } from './line_person_view'
+import { pathGrandparent, type PathGrandparent } from './path_grandparent'
 import { personBrief, type PersonBrief } from './person_brief'
-import { personRef, type PersonRef } from './person_ref'
 import type { ViewerPerspective } from './viewer_perspective'
 
 /** Paths written out in full; `pathCount` says how many there are. */
-export const EXAMPLE_PATHS = 3
+export const EXAMPLE_PATHS = 5
 
 export interface RelativeView extends PersonBrief {
   lineage: ParentLineage
@@ -34,7 +34,7 @@ export interface SiblingView extends PersonBrief {
 }
 
 /** Everything the app says about one person, seen by the viewer. */
-export interface PersonSheet extends PersonBrief {
+export interface PersonSheet extends Omit<PersonBrief, 'birth' | 'death'> {
   givenName: string
   surname: string
   /** Attached sources; `null` when the export did not say. */
@@ -42,15 +42,20 @@ export interface PersonSheet extends PersonBrief {
   birth: LifeEventView | null
   death: LifeEventView | null
   parents: RelativeView[]
+  /** Whoever has a child with them, whether or not the tree calls them a couple. */
+  coParents: PersonBrief[]
+  /** From couple records, also without children. */
   partners: PartnerView[]
   /** Eldest first, like `siblings`. */
   children: RelativeView[]
   siblings: SiblingView[]
-  kinship: { value: Kinship; label: Record<KinshipLocale, string> }
+  kinship: KinshipView
   /** Lines of descent from this ancestor to the viewer; 0 for anybody else, 1 for the viewer. */
   pathCount: bigint
   /** Some of them, shortest first, from the viewer up. */
-  examplePaths: PersonRef[][]
+  examplePaths: LinePersonView[][]
+  /** The grandparent each example path climbs through; `null` for one that ends at a parent. */
+  pathGrandparents: (PathGrandparent | null)[]
 }
 
 export function personSheet(
@@ -62,8 +67,13 @@ export function personSheet(
   const { graph } = tree
   const row = personIndex(graph, personId)
   const person = graph.persons[row]
-  const kinship = viewer.kinshipOf(personId)
   const pathCount = viewer.pathsTo(personId)
+  const paths =
+    pathCount === 0n
+      ? []
+      : exampleAncestorPaths(graph, viewer.viewerId, personId, EXAMPLE_PATHS).map((path) =>
+          path.map((id) => personIndex(graph, id))
+        )
   const relative = ({ row: at, lineage, preferred }: FamilyTie): RelativeView => ({
     ...personBrief(tree, at),
     lineage,
@@ -78,6 +88,7 @@ export function personSheet(
     birth: lifeEventView(graph, person.birth),
     death: lifeEventView(graph, person.death),
     parents: family.parentsOf(personId).map(relative),
+    coParents: coParentRows(graph, row).map((at) => personBrief(tree, at)),
     partners: family.partnersOf(personId).map(({ row: at, couple }) => ({
       ...personBrief(tree, at),
       marriage: lifeEventView(graph, couple.marriage),
@@ -86,20 +97,12 @@ export function personSheet(
     siblings: siblingRows(graph, row)
       .map((at) => ({ ...personBrief(tree, at), half: isHalfSibling(graph, row, at) }))
       .sort(eldestFirst),
-    kinship: {
-      value: kinship,
-      label: {
-        es: kinshipLabel(kinship, person.gender, 'es'),
-        en: kinshipLabel(kinship, person.gender, 'en'),
-      },
-    },
+    kinship: kinshipView(graph, viewer, row),
     pathCount,
-    examplePaths:
-      pathCount === 0n
-        ? []
-        : exampleAncestorPaths(graph, viewer.viewerId, personId, EXAMPLE_PATHS).map((path) =>
-            path.map((id) => personRef(graph.persons[personIndex(graph, id)]))
-          ),
+    examplePaths: paths.map((path) =>
+      path.map((at, generation) => linePersonView(tree, at, generation))
+    ),
+    pathGrandparents: paths.map((path) => pathGrandparent(graph, path)),
   }
 }
 
@@ -113,14 +116,6 @@ function siblingRows(graph: TreeGraph, row: number): number[] {
   }
   rows.delete(row)
   return [...rows]
-}
-
-/** One side is known for both and differs: the same rule as `kinshipFrom`. */
-function isHalfSibling({ fatherOf, motherOf }: TreeGraph, a: number, b: number): boolean {
-  return [fatherOf, motherOf].some(
-    (parentOf) =>
-      parentOf[a] !== NO_PERSON && parentOf[b] !== NO_PERSON && parentOf[a] !== parentOf[b]
-  )
 }
 
 /** Unknown years last, then by id. */

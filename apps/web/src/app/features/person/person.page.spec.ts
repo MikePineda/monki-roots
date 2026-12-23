@@ -1,0 +1,259 @@
+import { TestBed } from '@angular/core/testing'
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router'
+import { RouterTestingHarness } from '@angular/router/testing'
+import type { TreeData } from '@monkiroots/shared'
+import { smallTree, type SmallTreePerson } from '@monkiroots/shared/testing'
+import { FakeTreeServer } from '../../../testing/fake-tree-server'
+import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
+import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
+import { i18nTesting } from '../../../testing/i18n-testing'
+import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
+import { spokenText } from '../../../testing/spoken-text'
+import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
+import { TreeStore } from '../../core/tree/tree.store'
+
+describe('PersonPage', () => {
+  let server: FakeTreeServer
+
+  async function visit(address: string, tree: TreeData = fictionalFamily()) {
+    server.snapshot = fictionalSnapshot(tree)
+    TestBed.resetTestingModule()
+    TestBed.configureTestingModule({
+      imports: [i18nTesting()],
+      providers: [
+        provideRouter(
+          [
+            { path: 't/glim', pathMatch: 'full', children: [] },
+            { path: 't/glim/persona/:personId', loadComponent: () => import('./person.page') },
+          ],
+          withComponentInputBinding()
+        ),
+        { provide: SNAPSHOT_CACHE, useValue: new MemorySnapshotCache() },
+      ],
+    })
+    const store = TestBed.inject(TreeStore)
+    await store.open('glim')
+    await store.useLegendCutoff('glim', 1400)
+    const harness = await RouterTestingHarness.create()
+    const host = harness.fixture.nativeElement as HTMLElement
+    const all = (id: string) => [...host.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)]
+    const find = (id: string) => all(id).at(0) ?? null
+    const text = spokenText
+    const go = async (to: string) => {
+      await harness.navigateByUrl(`/t/glim/persona/${to}`)
+      await vi.waitFor(() => expect(find('person.header') ?? find('person.unknown')).not.toBeNull())
+      await harness.fixture.whenStable()
+    }
+    const press = async (element: HTMLElement | null | undefined) => {
+      element!.click()
+      await harness.fixture.whenStable()
+    }
+    const hrefs = (id: string) =>
+      [...(find(id)?.querySelectorAll('a') ?? [])].map((link) => link.getAttribute('href'))
+    await go(address)
+    const url = () => TestBed.inject(Router).url
+    return { harness, store, host, all, find, text, go, press, hrefs, url }
+  }
+
+  beforeEach(() => {
+    localStorage.clear()
+    server = new FakeTreeServer()
+    server.unlocked = true
+    vi.stubGlobal('Worker', FakeTreeWorker)
+    vi.spyOn(globalThis, 'fetch').mockImplementation(server.fetch)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('test_the_person_page_says_the_relationship_to_the_viewer', async () => {
+    const { store, host, find, text, go } = await visit('grandpa')
+
+    expect(text(host.querySelector('[role="heading"][aria-level="1"]'))).toBe('Íñigo Glimworth')
+    expect(text(find('person.header'))).toContain('1920–1990')
+    expect(text(find('person.header'))).toContain('Nació en Port Glimmer')
+    expect(text(find('person.header'))).toContain('Es tu abuelo paterno.')
+    await go('founder')
+    expect(text(find('person.header'))).toContain('Es tu bisabuelo por tu abuelo paterno.')
+
+    store.chooseViewer('dad')
+    await vi.waitFor(() => expect(text(find('person.header'))).toContain('Es tu abuelo paterno.'))
+  })
+
+  it('test_reliability_is_told_with_a_sentence', async () => {
+    const tree = fictionalFamily()
+    tree.persons.find(({ id }) => id === 'grandma')!.sourceCount = 0
+    const { find, text, go } = await visit('dad', tree)
+    expect(text(find('person.reliability'))).toBe(
+      'Con documentos: el árbol tiene 2 fuentes de esta persona.'
+    )
+    await go('founder')
+    // The export did not count its sources: that is not the same as none.
+    expect(text(find('person.reliability'))).toContain('No sabemos si tiene documentos')
+    await go('grandma')
+    expect(text(find('person.reliability'))).toContain('Sin documentos')
+    await go('myth')
+    expect(text(find('person.reliability'))).toContain('Es parte de la leyenda')
+    expect(text(find('person.header'))).toContain('Sería tu chozno por tu abuelo paterno.')
+  })
+
+  it('test_the_path_folds_its_middle_and_links_every_step', async () => {
+    const persons: Record<string, SmallTreePerson> = {}
+    for (let at = 0; at <= 8; at++) {
+      persons[`g${at}`] = { gender: 'male', givenName: `Zorvan${at}`, surname: 'Tarnablix' }
+      if (at < 8) persons[`g${at}`].father = `g${at + 1}`
+    }
+    const { all, find, text, press } = await visit('g8', smallTree(persons))
+
+    expect(text(find('person.paths')?.querySelector('[role="heading"]'))).toBe('De ti a Zorvan8')
+    expect(all('person.step')).toHaveLength(5)
+    const button = find('person.steps')!.querySelector('button')
+    expect(text(button)).toBe('Ver 4 generaciones más')
+    await press(button)
+
+    expect(all('person.step')).toHaveLength(9)
+    expect(text(button)).toBe('Ver menos')
+    const links = all('person.step').map((step) => step.querySelector('a')?.getAttribute('href'))
+    expect(links[4]).toBe('/t/glim/persona/g4')
+    // The last one is the person of this page.
+    expect(links[8]).toBeUndefined()
+    await press(button)
+    expect(all('person.step')).toHaveLength(5)
+  })
+
+  it('test_a_person_reached_by_several_paths_lists_them', async () => {
+    const { all, find, text, press, url } = await visit('founder')
+    const steps = () => all('person.step').map(text)
+
+    expect(text(find('person.paths')?.querySelector('[role="heading"]'))).toBe(
+      'Llegas a Quimbo por 2 caminos'
+    )
+    const [first, second] = all('person.through')
+    expect(text(first)).toBe('Por Íñigo, tu abuelo paterno bisabuelo · 3 pasos')
+    expect(text(second)).toBe('Por Yortu, tu abuelo materno bisabuelo · 3 pasos')
+    expect(first.getAttribute('aria-expanded')).toBe('true')
+    expect(steps()[1]).toContain('Krellan')
+
+    await press(second)
+    expect(second.getAttribute('aria-expanded')).toBe('true')
+    expect(first.getAttribute('aria-expanded')).toBe('false')
+    expect(steps()[1]).toContain('Quorina')
+    expect(url()).toBe('/t/glim/persona/founder?path=2')
+    expect(text(find('person.paths'))).not.toContain('más cortos')
+    await press(second)
+    expect(steps()).toEqual([])
+  })
+
+  it('test_countless_paths_are_capped_and_said', async () => {
+    const persons: Record<string, SmallTreePerson> = {}
+    for (let at = 0; at < 40; at++) {
+      const parents = { father: `m${at + 1}`, mother: `f${at + 1}` }
+      persons[`m${at}`] = { ...parents, gender: 'male', givenName: `Zorvan${at}` }
+      persons[`f${at}`] = { ...parents, gender: 'female', givenName: `Ombria${at}` }
+    }
+    persons['m40'] = { gender: 'male', givenName: 'Feldrin' }
+    const { all, find, text } = await visit('m40', smallTree(persons))
+
+    expect(all('person.through')).toHaveLength(5)
+    expect(text(all('person.through')[0])).toContain('Por Zorvan2, tu abuelo paterno')
+    expect(text(all('person.through')[1])).toContain('Por Zorvan2, otra línea')
+    expect(text(find('person.paths'))).toContain('Llegas a Feldrin por más de un millón de caminos')
+    expect(text(find('person.paths'))).toContain('Aquí están los 5 más cortos.')
+  })
+
+  it('test_a_living_person_shows_only_what_the_snapshot_carries', async () => {
+    const { store, find, text, go } = await visit('root')
+    store.chooseViewer('dad')
+    await go('root')
+
+    const header = text(find('person.header'))
+    expect(header).toBe(
+      'Zelpha Glimworth Los datos de las personas vivas no se muestran. Es tu hija.'
+    )
+    expect(find('person.reliability')).toBeNull()
+  })
+
+  it('test_a_living_person_without_a_name_is_not_a_blank', async () => {
+    const tree = fictionalFamily()
+    Object.assign(tree.persons[0], { displayName: '', givenName: '', surname: '' })
+    const { find, text } = await visit('root', tree)
+
+    expect(text(find('person.header'))).toContain('Familiar vivo')
+  })
+
+  it('test_partners_are_worded_as_co_parents', async () => {
+    const { host, find, text, hrefs, go } = await visit('dad')
+
+    expect(text(find('person.coParents')?.querySelector('h3'))).toBe('Tuvo hijos con')
+    expect(hrefs('person.coParents')).toEqual(['/t/glim/persona/mum', '/t/glim/persona/other'])
+    expect(hrefs('person.parents')).toEqual(['/t/glim/persona/grandpa', '/t/glim/persona/grandma'])
+    expect(hrefs('person.children')).toHaveLength(3)
+    // Their couple record has a marriage: nobody is told of it.
+    expect(host.textContent).not.toMatch(/espos|casad|casó|1978/i)
+
+    await go('other')
+    expect(text(find('person.header'))).toContain('Tuvo hijos con tu padre.')
+  })
+
+  it('test_somebody_without_a_known_relationship_is_told_so', async () => {
+    const tree = fictionalFamily()
+    tree.persons.push({ ...tree.persons[1], id: 'stranger', displayName: 'Vrenna Oxtal' })
+    const { find, text } = await visit('stranger', tree)
+
+    expect(text(find('person.header'))).toContain('No encontramos un parentesco directo')
+    expect(find('person.paths')).toBeNull()
+    expect(text(find('person.noParents'))).toContain('No conocemos a sus papás')
+  })
+
+  it('test_the_child_on_the_way_is_marked_and_a_long_list_folds', async () => {
+    const persons: Record<string, SmallTreePerson> = {
+      root: { father: 'kid0' },
+      elder: { gender: 'male' },
+    }
+    for (let at = 0; at < 15; at++) persons[`kid${at}`] = { father: 'elder', born: 1900 + at }
+    const { find, text, hrefs, press } = await visit('elder', smallTree(persons))
+
+    expect(hrefs('person.children')).toHaveLength(12)
+    expect(text(find('person.children')?.querySelector('a'))).toContain(
+      'Por aquí llegas a esta persona'
+    )
+    const button = find('people.all')
+    expect(text(button)).toBe('Ver todos (15)')
+    await press(button)
+    expect(hrefs('person.children')).toHaveLength(15)
+  })
+
+  it('test_an_unknown_person_gets_an_honest_state', async () => {
+    const { host, find, text, go, press, url } = await visit('nobody')
+
+    expect(text(find('person.unknown'))).toContain('Esta persona no está en el árbol')
+    expect(host.querySelector('[aria-level="1"]')).not.toBeNull()
+    expect(host.textContent).not.toContain('nobody')
+    expect(find('person.unknown')!.querySelector('a')?.getAttribute('href')).toBe('/t/glim/buscar')
+    await go('dad')
+    expect(find('person.unknown')).toBeNull()
+    await go('nobody')
+    expect(find('person.header')).toBeNull()
+    expect(find('back')).not.toBeNull()
+    expect(url()).toBe('/t/glim/persona/nobody')
+    await press(find('back'))
+  })
+
+  it('test_seeing_the_tree_as_somebody_goes_to_the_cover', async () => {
+    const { store, find, press, url } = await visit('dad')
+    await press(find('person.seeAs'))
+
+    expect(store.viewer()).toBe('dad')
+    await vi.waitFor(() => expect(url()).toBe('/t/glim'))
+  })
+
+  it('test_the_viewer_cannot_be_chosen_again', async () => {
+    const { find, text } = await visit('root')
+
+    expect(find('person.seeAs')).toBeNull()
+    expect(find('person.paths')).toBeNull()
+    expect(text(find('person.header'))).toContain('Eres tú.')
+  })
+})

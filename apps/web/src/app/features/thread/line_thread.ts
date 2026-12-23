@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { LanguageService } from '../../core/i18n/language.service'
+import { TreeStore } from '../../core/tree/tree.store'
 import type { AncestorLineView } from '../../core/tree/tree_view_models'
 import type { HistoryEvent } from '../../domain/history/history_event'
 import { threadRows } from '../../domain/thread/thread_rows'
 import type { GrandparentSlot } from '../../domain/tree/grandparent_slot'
+import { personPath } from '../../domain/address/tree_path'
 import { yearText } from '../../domain/year_text'
 import { RtLegendMarkerComponent } from '../../shared/ui/legend-marker/legend-marker.component'
 import { RtEventNoteComponent } from '../../shared/ui/thread/event-note.component'
@@ -13,8 +15,7 @@ import { RtThreadRowComponent } from '../../shared/ui/thread/thread-row.componen
 
 /**
  * One line, person by person, from the viewer at the top to the oldest
- * ancestor. The rows lead nowhere until there is a page for a person: then
- * `personId` gives each `rt-thread-row` its `link`.
+ * ancestor. Each row leads to the page of its person.
  */
 @Component({
   selector: 'app-line-thread',
@@ -61,6 +62,7 @@ import { RtThreadRowComponent } from '../../shared/ui/thread/thread-row.componen
           [stretch]="row.stretch"
           [origin]="$first"
           [legendary]="row.legendary"
+          [link]="linkTo(row.personId)"
         >
           @if (row.event; as event) {
             <rt-event-note
@@ -85,6 +87,7 @@ import { RtThreadRowComponent } from '../../shared/ui/thread/thread-row.componen
   `,
 })
 export class LineThread {
+  private readonly store = inject(TreeStore)
   private readonly language = inject(LanguageService).language
 
   readonly line = input.required<AncestorLineView>()
@@ -97,4 +100,8 @@ export class LineThread {
   protected readonly cutoff = computed(() =>
     yearText({ year: this.legendCutoffYear(), isEstimate: false }, this.language())
   )
+
+  protected linkTo(personId: string): string {
+    return personPath(this.store.slug() ?? '', personId)
+  }
 }

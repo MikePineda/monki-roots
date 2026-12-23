@@ -6,10 +6,12 @@ import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { installFakeDialog } from '../../../testing/fake-dialog'
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
+import { spokenText } from '../../../testing/spoken-text'
 import { appRoutes } from '../../app.routes'
 import { CLOCK } from '../../core/clock'
 import { OPENED_TREES_KEY } from '../../core/opened_trees/opened_trees'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
+import { TreeStore } from '../../core/tree/tree.store'
 
 describe('TreeLayout', () => {
   let server: FakeTreeServer
@@ -221,7 +223,9 @@ describe('TreeLayout', () => {
     await appears('nav')
     const items = [...id('nav')!.querySelectorAll('a, button')]
 
-    expect(items.map((item) => item.textContent?.trim())).toEqual(['Inicio', 'El hilo', 'Más'])
+    expect(items.map((item) => item.textContent?.trim())).toEqual([
+      ...['Inicio', 'El hilo', 'Buscar', 'Más'],
+    ])
     expect(items[0].getAttribute('href')).toBe('/t/glim')
     expect(items[0].getAttribute('aria-current')).toBe('page')
   })
@@ -251,6 +255,98 @@ describe('TreeLayout', () => {
     expect(grandparent?.getAttribute('aria-pressed')).toBe('true')
   })
 
+  describe('the viewer', () => {
+    const number = (tile: HTMLElement | null) => tile?.querySelector('dd')?.textContent?.trim()
+    const shows = spokenText
+
+    it('test_choosing_a_viewer_recalculates_every_view', async () => {
+      server.unlocked = true
+      const { harness, appears, id, host } = await visit('/t/glim')
+      await appears('cover.ancestors')
+      const ancestors = number(id('cover.ancestors'))
+      const river = host.querySelectorAll('[data-testid="cover.river"] li').length
+      await harness.navigateByUrl('/t/glim/persona/dad')
+      await appears('person.seeAs')
+      id('person.seeAs')!.click()
+
+      await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/t/glim'))
+      await appears('cover.ancestors')
+      expect(number(id('cover.ancestors'))).not.toBe(ancestors)
+      expect(host.querySelectorAll('[data-testid="cover.river"] li')).not.toHaveLength(river)
+      await harness.navigateByUrl('/t/glim/hilo')
+      await appears('thread.person')
+      expect(shows(id('thread.person'))).toContain('Krellan')
+      await harness.navigateByUrl('/t/glim/persona/grandpa')
+      await appears('person.header')
+      expect(shows(id('person.header'))).toContain('Es tu padre.')
+      await harness.navigateByUrl('/t/glim/buscar?q=zelpha')
+      await appears('people.person')
+      expect(shows(id('people.person'))).toContain('tu hija')
+
+      // Kept on this device, for this tree.
+      const later = await visit('/t/glim')
+      await later.appears('cover.ancestors')
+      expect(number(later.id('cover.ancestors'))).not.toBe(ancestors)
+    })
+
+    it('test_the_viewer_row_offers_the_way_back_to_the_root', async () => {
+      server.unlocked = true
+      const { harness, appears, id } = await visit('/t/glim')
+      await appears('cover.ancestors')
+      const ancestors = number(id('cover.ancestors'))
+      expect(id('viewer.notice')).toBeNull()
+      expect(id('cover.viewer')).not.toBeNull()
+
+      TestBed.inject(TreeStore).chooseViewer('dad')
+      await appears('viewer.notice')
+      expect(shows(id('viewer.notice'))).toBe('Ves el árbol como Krellan Glimworth Volver a Zelpha')
+      await vi.waitFor(() => expect(number(id('cover.ancestors'))).not.toBe(ancestors))
+      expect(id('cover.viewer')).toBeNull()
+
+      id('viewer.notice')!.querySelector('button')!.click()
+      await harness.fixture.whenStable()
+      await vi.waitFor(() => expect(number(id('cover.ancestors'))).toBe(ancestors))
+      expect(id('viewer.notice')).toBeNull()
+    })
+
+    it('test_the_tab_title_never_names_a_person', async () => {
+      server.unlocked = true
+      document.title = 'monki-roots'
+      const { harness, appears } = await visit('/t/glim/persona/dad')
+      await appears('person.header')
+      const titles = [document.title]
+      for (const [address, seen] of [
+        ['', 'cover.tree'],
+        ['/hilo', 'thread.line'],
+        ['/buscar?q=krellan', 'people.person'],
+        ['/quien-soy', 'who.person'],
+      ]) {
+        await harness.navigateByUrl(`/t/glim${address}`)
+        await appears(seen)
+        await harness.fixture.whenStable()
+        titles.push(document.title)
+      }
+
+      expect(titles).toEqual(
+        ['Persona', 'Tu árbol en números', 'El hilo más largo', 'Buscar', '¿Quién soy?'].map(
+          (view) => `${view} · Familia Glimworth`
+        )
+      )
+      await harness.navigateByUrl('/')
+      expect(document.title).toBe('monki-roots')
+    })
+  })
+
+  it.each([
+    ['/t/glim/person/dad', '/t/glim/persona/dad'],
+    ['/t/glim/search?q=dad', '/t/glim/buscar?q=dad'],
+    ['/t/glim/who-am-i', '/t/glim/quien-soy'],
+  ])('test_the_english_address_leads_to_the_same_page: %s', async (english, spanish) => {
+    await visit(english)
+
+    expect(TestBed.inject(Router).url).toBe(spanish)
+  })
+
   describe('more', () => {
     async function openMore() {
       server.unlocked = true
@@ -270,6 +366,18 @@ describe('TreeLayout', () => {
 
       expect(id('more.close')?.textContent?.trim()).toBe('Close this tree')
       expect(document.documentElement.dataset['theme']).toBe('dark')
+    })
+
+    it('test_the_sheet_leads_to_who_am_i_and_closes', async () => {
+      const { harness, appears, id, find } = await openMore()
+      await appears('viewer.choice')
+      const change = id('viewer.choice')!.querySelector('a')!
+      expect(change.textContent?.trim()).toBe('Cambiar')
+      change.click()
+      await appears('who.person')
+      await harness.fixture.whenStable()
+
+      expect(find('dialog')?.hasAttribute('open') ?? false).toBe(false)
     })
 
     it('test_closing_the_tree_returns_to_the_unlock_screen', async () => {

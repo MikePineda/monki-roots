@@ -18,4 +18,8 @@ export type {
   RelativeView,
   SiblingView,
 } from '../../domain/tree/person_sheet'
+export type { KinshipView } from '../../domain/tree/kinship_view'
+export type { RelatedPerson } from '../../domain/tree/related_person'
+export type { SurnameCount } from '../../domain/tree/surname_index'
+export type { TreeViewer } from '../../domain/tree/tree_viewer'
 export type { TreeSummary } from '../../domain/tree/tree_summary'
