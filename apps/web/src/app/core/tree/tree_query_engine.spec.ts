@@ -1,0 +1,254 @@
+import { syntheticTree } from '@monkiroots/shared/testing'
+import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
+import type { TreeQuery, TreeQueryInput, TreeQueryKind } from './tree_queries'
+import { TreeQueryEngine } from './tree_query_engine'
+
+const engine = new TreeQueryEngine(fictionalSnapshot())
+
+const ask = <K extends TreeQueryKind>(kind: K, input: TreeQueryInput<K>, viewerId = 'root') =>
+  engine.answer<K>({ ...input, kind, viewerId } as unknown as TreeQuery<K>)
+
+const search = (text: string, viewerId = 'root') =>
+  ask('search', { text, limit: 20 }, viewerId).map(({ id }) => id)
+
+describe('TreeQueryEngine', () => {
+  it('test_the_summary_joins_the_stats_with_the_facts_of_the_tree', () => {
+    const summary = ask('summary', {})
+
+    expect(summary).toMatchObject({
+      treeName: 'Small tree',
+      personCount: 12,
+      rootPersonId: 'root',
+      generatedAt: '2026-01-01T00:00:00Z',
+      snapshotVersion: 1,
+      viewer: { id: 'root', name: 'Zelpha Glimworth' },
+      earliest: { id: 'myth', name: 'Zorvan Tarnablix' },
+    })
+    expect(summary.stats.distinctAncestors).toBe(8)
+    expect(summary.stats.deepestGeneration).toBe(5)
+    expect(ask('summary', {}, 'dad').stats.deepestGeneration).toBe(4)
+  })
+
+  it('test_longest_lines_mark_where_the_legend_begins', () => {
+    const { overall, byGrandparent } = ask('longestLines', { ranking: 'total', limit: 1 })
+    const [line] = overall
+
+    expect(line.persons.map(({ id }) => id)).toEqual([
+      'root',
+      'dad',
+      'grandpa',
+      'founder',
+      'undated',
+      'myth',
+    ])
+    expect(line).toMatchObject({ generations: 5, lastYear: 1100, legendStartsAt: 5 })
+    expect(line.persons[1]).toMatchObject({ birthPlace: 'Port Glimmer', reliability: 'documented' })
+    expect(byGrandparent.mothersFather[0].persons[2].id).toBe('mumsDad')
+    expect(byGrandparent.mothersMother).toEqual([])
+
+    const [documented] = ask('longestLines', { ranking: 'documented', limit: 1 }).overall
+    expect(documented).toMatchObject({ generations: 4, legendStartsAt: null })
+  })
+
+  it('test_estimated_years_are_flagged_in_view_models', () => {
+    const [{ persons }] = ask('longestLines', { ranking: 'total', limit: 1 }).overall
+    const estimate = { year: 1860, isEstimate: true }
+
+    expect(persons[3].year).toEqual({ year: 1890, isEstimate: false })
+    expect(persons[4].year).toEqual(estimate)
+    expect(persons[0].year).toBeNull()
+    expect(ask('person', { personId: 'undated' }).year).toEqual(estimate)
+    expect(ask('search', { text: 'feldrin', limit: 1 })[0].year).toEqual(estimate)
+  })
+
+  it('test_the_person_sheet_describes_the_family', () => {
+    const sheet = ask('person', { personId: 'dad' })
+
+    expect(sheet).toMatchObject({
+      name: 'Krellan Glimworth',
+      givenName: 'Krellan',
+      surname: 'Glimworth',
+      gender: 'male',
+      sourceCount: 2,
+      reliability: 'documented',
+      birth: { year: 1950, place: { name: 'Port Glimmer', countryCode: 'XA' } },
+      death: null,
+      kinship: {
+        value: { kind: 'ancestor', generations: 1, side: 'paternal' },
+        label: { es: 'padre', en: 'father' },
+      },
+      pathCount: 1n,
+    })
+    expect(sheet.parents.map(({ id }) => id)).toEqual(['grandpa', 'grandma'])
+    expect(sheet.children.map(({ id }) => id)).toEqual(['halfSister', 'brother', 'root'])
+    expect(sheet.partners).toHaveLength(1)
+    expect(sheet.partners[0]).toMatchObject({ id: 'mum', marriage: { year: 1978 } })
+  })
+
+  it('test_the_person_sheet_tells_half_siblings_and_alternate_parents', () => {
+    const { siblings, parents, examplePaths } = ask('person', { personId: 'root' })
+
+    expect(siblings.map(({ id, half }) => [id, half])).toEqual([
+      ['halfSister', true],
+      ['brother', false],
+    ])
+    expect(parents.map(({ id, preferred, lineage }) => [id, preferred, lineage])).toEqual([
+      ['dad', true, 'biological'],
+      ['mum', true, 'biological'],
+      ['grandma', false, 'adoptive'],
+    ])
+    expect(examplePaths).toHaveLength(1)
+    const { children } = ask('person', { personId: 'grandma' })
+    expect(children.map(({ id, preferred }) => [id, preferred])).toEqual([
+      ['dad', true],
+      ['root', false],
+    ])
+  })
+
+  it('test_the_person_sheet_names_every_path_when_an_ancestor_repeats', () => {
+    const { pathCount, examplePaths } = ask('person', { personId: 'founder' })
+
+    expect(pathCount).toBe(2n)
+    expect(examplePaths.map((path) => path.map(({ id }) => id))).toEqual([
+      ['root', 'dad', 'grandpa', 'founder'],
+      ['root', 'mum', 'mumsDad', 'founder'],
+    ])
+  })
+
+  it('test_a_person_who_is_no_ancestor_has_no_paths', () => {
+    const { pathCount, examplePaths, kinship } = ask('person', { personId: 'brother' })
+
+    expect(pathCount).toBe(0n)
+    expect(examplePaths).toEqual([])
+    expect(kinship.label).toEqual({ es: 'hermano', en: 'brother' })
+  })
+
+  it('test_search_ignores_accents_and_case', () => {
+    expect(search('INIGO')).toEqual(['grandpa'])
+    expect(search('íñigo glim')).toEqual(['grandpa'])
+    expect(search('nandrel')).toEqual(['mum', 'mumsDad'])
+    expect(search('  ')).toEqual([])
+  })
+
+  it('test_search_ranks_by_closeness_to_the_viewer', () => {
+    expect(search('vexlantis')).toEqual(['founder', 'undated'])
+    expect(search('vexlantis', 'myth')).toEqual(['undated', 'founder'])
+  })
+
+  it('test_the_fan_puts_each_ancestor_in_its_ahnentafel_position', () => {
+    const fan = ask('ancestorFan', { generations: 3 })
+    const idAt = (position: number) => {
+      const row = fan.person[position - 1]
+      return row === -1 ? null : fan.persons[row].id
+    }
+
+    expect(Array.from(fan.position)).toEqual(Array.from({ length: 15 }, (_, at) => at + 1))
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 12].map(idAt)).toEqual([
+      'root',
+      'dad',
+      'mum',
+      'grandpa',
+      'grandma',
+      'mumsDad',
+      null,
+      'founder',
+      'founder',
+    ])
+    expect(fan.persons.filter(({ id }) => id === 'founder')).toHaveLength(1)
+    // Father's father and mother's father.
+    expect([fan.branches[7], fan.branches[11], fan.branches[0]]).toEqual([1 | 4, 1 | 4, 0])
+    expect([fan.birthYear[1], fan.country[1], fan.country[2]]).toEqual([1950, 'XA', null])
+  })
+
+  it('test_the_fan_is_capped_at_twelve_generations', () => {
+    const fan = ask('ancestorFan', { generations: 40 })
+
+    expect(fan.generations).toBe(12)
+    expect(fan.person).toHaveLength(8191)
+    expect(ask('ancestorFan', { generations: 0 }).person).toHaveLength(1)
+  })
+
+  it('test_completeness_and_collapse_look_from_the_viewer', () => {
+    expect(ask('completeness', {}).generations[1]).toEqual({
+      generation: 1,
+      knownAncestors: 2,
+      expectedAncestors: 2n,
+    })
+    expect(ask('pedigreeCollapse', {}).repeatedAncestors.map(({ personId }) => personId)).toEqual([
+      'founder',
+      'myth',
+      'undated',
+    ])
+    expect(ask('pedigreeCollapse', {}, 'dad').repeatedAncestors).toEqual([])
+  })
+
+  it('test_a_link_cut_for_closing_a_cycle_is_not_a_relative', () => {
+    const tree = fictionalFamily()
+    tree.parentLinks.push({
+      childId: 'myth',
+      parentId: 'root',
+      role: 'mother',
+      lineage: 'unknown',
+      preferred: true,
+    })
+    const cyclic = new TreeQueryEngine(fictionalSnapshot(tree))
+    const sheet = (personId: string) =>
+      cyclic.answer<'person'>({ kind: 'person', viewerId: 'root', personId })
+
+    expect(sheet('myth').parents).toEqual([])
+    expect(sheet('root').children).toEqual([])
+  })
+
+  it('test_unknown_persons_and_snapshot_versions_are_refused', () => {
+    const code = (work: () => unknown) => {
+      try {
+        work()
+      } catch (error) {
+        return (error as { code: string }).code
+      }
+      return null
+    }
+    const other = { ...fictionalSnapshot(), v: 99 } as unknown as ReturnType<
+      typeof fictionalSnapshot
+    >
+
+    expect(code(() => ask('summary', {}, 'nobody'))).toBe('E_UNKNOWN_PERSON')
+    expect(code(() => ask('person', { personId: 'nobody' }))).toBe('E_UNKNOWN_PERSON')
+    expect(code(() => ask('search', { text: 'a', limit: 1 }, 'nobody'))).toBe('E_UNKNOWN_PERSON')
+    expect(code(() => new TreeQueryEngine(other))).toBe('E_UNSUPPORTED_SNAPSHOT_VERSION')
+    expect(
+      code(() => new TreeQueryEngine({ ...fictionalSnapshot(), rootPersonId: 'nobody' }))
+    ).toBe('E_UNKNOWN_PERSON')
+  })
+
+  it('test_search_answers_100000_persons_within_budget', () => {
+    const tree = syntheticTree({
+      personCount: 100_000,
+      depth: 150,
+      spineLength: 600,
+      collapseRate: 0.3,
+    })
+    const snapshot = fictionalSnapshot(tree)
+    const timed = (work: () => unknown) => {
+      const start = performance.now()
+      work()
+      return performance.now() - start
+    }
+    let large!: TreeQueryEngine
+    const build = timed(() => (large = new TreeQueryEngine(snapshot)))
+    const find = (text: string) =>
+      large.answer<'search'>({ kind: 'search', viewerId: tree.rootPersonId, text, limit: 20 })
+    const warmUp = timed(() => find('z'))
+    // The best of several runs: the budget is about the code, not a busy machine.
+    const times = ['glim', 'zorvan t', 'rell', 'o', 'nobody here'].map((text) =>
+      Math.min(...Array.from({ length: 5 }, () => timed(() => find(text))))
+    )
+
+    console.info(
+      `100,000 persons: index ${build.toFixed(0)} ms, first search ${warmUp.toFixed(0)} ms, ` +
+        `searches ${times.map((time) => time.toFixed(1)).join(', ')} ms`
+    )
+    expect(find('glim')).toHaveLength(20)
+    expect(Math.max(...times)).toBeLessThan(30)
+  }, 60_000)
+})

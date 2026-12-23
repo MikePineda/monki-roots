@@ -1,0 +1,9 @@
+/* Web workers: the browser API without the DOM. The builder does not check their types, `npm run typecheck` does. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "WebWorker"],
+    "types": []
+  },
+  "include": ["src/**/*.worker.ts"]
+}
