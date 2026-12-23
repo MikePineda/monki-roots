@@ -18,6 +18,11 @@ export function partialPortraitName(sha256: string, startedAt: Date, run: string
   return `.partial-${String(startedAt.getTime()).padStart(13, '0')}-${run}-${sha256}`
 }
 
+/** Whether the store gives such names. Files with any other are not ours. */
+export function isPortraitFileName(name: string): boolean {
+  return STORED.test(name) || PARTIAL.test(name)
+}
+
 /**
  * The files of a folder that nothing needs: images without a portrait, and what
  * the loads that started before `staleBefore` left behind. Files with any other

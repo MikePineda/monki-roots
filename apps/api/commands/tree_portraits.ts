@@ -27,9 +27,10 @@ export default class TreePortraits extends BaseCommand {
       const loader = await this.app.container.make(PortraitLoader)
       if (clear) {
         if (file !== undefined || prune) throw wrongOptions('--clear takes no file and no --prune')
-        const { removed, files } = await loader.clear(slug)
+        const { removed, deleted, foreign } = await loader.clear(slug)
         this.logger.info(`removed: ${removed}`)
-        this.logger.info(`files deleted: ${files}`)
+        this.logger.info(`files deleted: ${deleted}`)
+        this.#tellForeign(foreign)
         this.logger.success(`${slug} has no portraits.`)
         return
       }
@@ -46,8 +47,14 @@ export default class TreePortraits extends BaseCommand {
       if (report.unnameable > 0) {
         this.logger.info(`persons whose id cannot name a portrait: ${report.unnameable}`)
       }
+      this.#tellForeign(report.foreign)
       this.logger.success(`Portraits of ${slug} loaded.`)
     })
+  }
+
+  /** A count only: a name may be somebody's. */
+  #tellForeign(foreign: number): void {
+    if (foreign > 0) this.logger.info(`not ours, left alone: ${foreign}`)
   }
 }
 

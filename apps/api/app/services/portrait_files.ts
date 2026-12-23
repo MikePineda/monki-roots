@@ -1,33 +1,56 @@
 import { createHash } from 'node:crypto'
-import { createReadStream } from 'node:fs'
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { constants, createReadStream } from 'node:fs'
+import { lstat, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import app from '@adonisjs/core/services/app'
 import {
+  isPortraitFileName,
   partialPortraitName,
   portraitFileName,
   uselessPortraitFiles,
 } from '#domain/portrait_file_name'
+import { TreeOperationError } from '#domain/tree_operation_error'
 
-/** The images on the volume: one folder for each tree, one file for each content. */
+/** What is in the folder of a tree: files the store wrote, and how much else. */
+interface FolderContent {
+  names: string[]
+  foreign: number
+}
+
+/**
+ * The images on the volume: one folder for each tree, one file for each content.
+ * It never follows a link, and deletes only files that it wrote: whatever else is
+ * in a folder belongs to somebody else.
+ */
 export class PortraitFiles {
   readonly #folder = app.config.get<string>('portraits.folder')
 
-  /** `null` when the file is not there. */
+  /** `null` when the file is not there, or is a link or behind one. */
   async read(treeId: number, sha256: string): Promise<Buffer | null> {
+    if ((await this.#stateOf(treeId)) !== 'folder') return null
     try {
-      return await readFile(this.#pathOf(treeId, sha256))
+      const flag = constants.O_RDONLY | constants.O_NOFOLLOW
+      return await readFile(this.#pathOf(treeId, sha256), { flag })
     } catch (error) {
-      if (isMissing(error)) return null
+      if (isMissing(error) || codeOf(error) === 'ELOOP') return null
       throw error
     }
   }
 
+  /** Refuses a folder that is a link, which may lead to the files of somebody else, or no folder. */
+  async requireOwnFolder(treeId: number): Promise<void> {
+    if ((await this.#stateOf(treeId)) !== 'other') return
+    throw new TreeOperationError(
+      'E_INVALID_PORTRAIT_FOLDER',
+      'The folder for the portraits of this tree is a link or not a folder, so it was left alone'
+    )
+  }
+
   /** Without reading it: for a file that was found intact a moment ago. */
   async isThere(treeId: number, sha256: string, bytes: number): Promise<boolean> {
-    const stats = await stat(this.#pathOf(treeId, sha256)).catch(() => undefined)
-    return stats?.size === bytes
+    const stats = await lstat(this.#pathOf(treeId, sha256)).catch(() => undefined)
+    return stats !== undefined && stats.isFile() && stats.size === bytes
   }
 
   /** Whether the file has the content its name promises: a disk can damage it, a power cut empty it. */
@@ -48,6 +71,7 @@ export class PortraitFiles {
     { sha256, bytes }: { sha256: string; bytes: Uint8Array },
     { startedAt, id }: { startedAt: Date; id: string }
   ): Promise<string> {
+    await this.requireOwnFolder(treeId)
     const folder = this.#folderOf(treeId)
     await mkdir(folder, { recursive: true, mode: 0o700 })
     const name = partialPortraitName(sha256, startedAt, id)
@@ -70,26 +94,38 @@ export class PortraitFiles {
     for (const name of names) await rm(join(this.#folderOf(treeId), name), { force: true })
   }
 
-  /** Deletes what no portrait of the tree names. */
-  async sweep(treeId: number, referenced: ReadonlySet<string>, staleBefore: Date): Promise<void> {
-    const names = await this.#namesIn(treeId)
+  /** Deletes what no portrait of the tree names, and returns how much there is that is not ours. */
+  async sweep(treeId: number, referenced: ReadonlySet<string>, staleBefore: Date): Promise<number> {
+    const { names, foreign } = await this.#contentOf(treeId)
     await this.discard(treeId, uselessPortraitFiles(names, referenced, staleBefore))
+    return foreign
   }
 
-  /** Deletes everything in the folder of a tree, and returns how much there was. */
-  async clear(treeId: number): Promise<number> {
-    const names = await this.#namesIn(treeId)
-    for (const name of names) {
-      await rm(join(this.#folderOf(treeId), name), { force: true, recursive: true })
-    }
-    return names.length
+  /** Deletes every file of ours of a tree. */
+  async clear(treeId: number): Promise<{ deleted: number; foreign: number }> {
+    const { names, foreign } = await this.#contentOf(treeId)
+    await this.discard(treeId, names)
+    return { deleted: names.length, foreign }
   }
 
-  async #namesIn(treeId: number): Promise<string[]> {
+  async #contentOf(treeId: number): Promise<FolderContent> {
+    await this.requireOwnFolder(treeId)
     try {
-      return await readdir(this.#folderOf(treeId))
+      const entries = await readdir(this.#folderOf(treeId), { withFileTypes: true })
+      const ours = entries.filter((entry) => entry.isFile() && isPortraitFileName(entry.name))
+      return { names: ours.map(({ name }) => name), foreign: entries.length - ours.length }
     } catch (error) {
-      if (isMissing(error)) return []
+      if (isMissing(error)) return { names: [], foreign: 0 }
+      throw error
+    }
+  }
+
+  async #stateOf(treeId: number): Promise<'missing' | 'folder' | 'other'> {
+    try {
+      const stats = await lstat(this.#folderOf(treeId))
+      return stats.isDirectory() ? 'folder' : 'other'
+    } catch (error) {
+      if (isMissing(error)) return 'missing'
       throw error
     }
   }
@@ -104,5 +140,9 @@ export class PortraitFiles {
 }
 
 function isMissing(error: unknown): boolean {
-  return (error as NodeJS.ErrnoException).code === 'ENOENT'
+  return codeOf(error) === 'ENOENT'
+}
+
+function codeOf(error: unknown): string | undefined {
+  return (error as NodeJS.ErrnoException).code
 }

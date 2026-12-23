@@ -25,6 +25,8 @@ export interface PortraitReport {
   stored: number
   replaced: number
   unchanged: number
+  /** What is in the folder of the tree that no load wrote. It stays. */
+  foreign: number
   /** The same images, whose file was missing or damaged and is written again. */
   repaired: number
   /** Entries for people the served import does not have. */
@@ -61,8 +63,9 @@ export class PortraitLoader {
   async load(slug: string, path: string, { prune = false } = {}): Promise<PortraitReport> {
     const tree = await this.registry.require(slug)
     const persons = await this.#personsOf(tree)
+    await this.files.requireOwnFolder(tree.id)
     const staging = new Staging(this.files, tree.id, this.clock.now())
-    let report: PortraitReport
+    let report: Omit<PortraitReport, 'foreign'>
     try {
       const named = new Set<string>()
       const packed: ReadPortrait[] = []
@@ -107,23 +110,23 @@ export class PortraitLoader {
     }
     // Pruning leaves only what the pack names, so an unfinished load goes too, of any age.
     const now = this.clock.now()
-    await this.#sweep(tree, prune ? now : abandonedBefore(now))
-    return report
+    const foreign = await this.#sweep(tree, prune ? now : abandonedBefore(now))
+    return { ...report, foreign }
   }
 
   /**
-   * Removes every portrait of the tree and every file in its folder. The files go
+   * Removes every portrait of the tree and every file of ours in its folder. The files go
    * before the commit: if it fails, a new load writes them again, while the other
    * way round images would stay behind. A load that is still reading its pack
    * loses its files as well, and fails.
    */
-  async clear(slug: string): Promise<{ removed: number; files: number }> {
+  async clear(slug: string): Promise<{ removed: number; deleted: number; foreign: number }> {
     const tree = await this.registry.require(slug)
     return db.transaction(async (trx) => {
       await lockTree(trx, tree)
       const { size } = await this.#hashesOf(trx, tree)
       await Portrait.query({ client: trx }).where('tree_id', tree.id).delete()
-      return { removed: size, files: await this.files.clear(tree.id) }
+      return { removed: size, ...(await this.files.clear(tree.id)) }
     })
   }
 
@@ -177,11 +180,11 @@ export class PortraitLoader {
    * After the commit, so a failure never leaves a row without its file. The
    * write lock keeps another load from accepting a file that this one deletes.
    */
-  async #sweep(tree: Tree, staleBefore: Date): Promise<void> {
-    await db.transaction(async (trx) => {
+  async #sweep(tree: Tree, staleBefore: Date): Promise<number> {
+    return db.transaction(async (trx) => {
       await trx.from('trees').where('id', tree.id).update({ id: tree.id })
       const hashes = await this.#hashesOf(trx, tree)
-      await this.files.sweep(tree.id, new Set(hashes.values()), staleBefore)
+      return this.files.sweep(tree.id, new Set(hashes.values()), staleBefore)
     })
   }
 }
