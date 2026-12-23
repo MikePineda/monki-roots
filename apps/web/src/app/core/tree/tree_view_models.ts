@@ -1,0 +1,19 @@
+/**
+ * What the tree layer hands to a screen: plain values, safe to post between
+ * threads. They are declared next to the pure rules that build them, because
+ * `domain` may not import `core`. `pathCount` and the counts of
+ * `Completeness` and `PedigreeCollapse` are `bigint`: never stringify them.
+ */
+export type { Completeness, PedigreeCollapse } from '@monkiroots/shared'
+export type { AncestorFan } from '../../domain/tree/ancestor_fan'
+export type { AncestorLineView } from '../../domain/tree/ancestor_line_view'
+export type { LifeEventView } from '../../domain/tree/life_event_view'
+export type { PersonBrief } from '../../domain/tree/person_brief'
+export type { PersonRef } from '../../domain/tree/person_ref'
+export type {
+  PartnerView,
+  PersonSheet,
+  RelativeView,
+  SiblingView,
+} from '../../domain/tree/person_sheet'
+export type { TreeSummary } from '../../domain/tree/tree_summary'
