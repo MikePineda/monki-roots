@@ -49,6 +49,18 @@ test.group('Environment schema', () => {
     assert.throws(() => trusted('everyone'), /TRUSTED_PROXY/)
   })
 
+  test('test_backups_are_kept_for_whole_days', ({ assert }) => {
+    const days = (value?: string) =>
+      validateEnv({ ...REQUIRED, BACKUP_KEEP_DAYS: value }).BACKUP_KEEP_DAYS
+
+    assert.equal(days('30'), 30)
+    assert.isUndefined(days(''))
+    assert.isUndefined(days(undefined))
+    for (const value of ['0', '-1', '1.5', 'soon']) {
+      assert.throws(() => days(value), /BACKUP_KEEP_DAYS/)
+    }
+  })
+
   test('test_optional_variables_may_be_present_and_empty', ({ assert }) => {
     const env = validateEnv({ ...REQUIRED, TREE_PASSPHRASE: '', APP_VERSION: '', GIT_SHA: '' })
 

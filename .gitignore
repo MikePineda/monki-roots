@@ -21,6 +21,7 @@ fs-export-*
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+*.sqlite.gz
 *.db
 data/
 portraits/
