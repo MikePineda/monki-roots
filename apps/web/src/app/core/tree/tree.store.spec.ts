@@ -4,6 +4,7 @@ import type { TreeData, TreeSnapshot } from '@monkiroots/shared'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
+import { AppUpdater } from '../app_update/app_updater'
 import { SNAPSHOT_CACHE } from './snapshot_cache'
 import type { TreeEngine } from './tree_engine'
 import { TreeEngineLoader } from './tree_engine.loader'
@@ -230,6 +231,41 @@ describe('TreeStore', () => {
     expect(requests.at(-1)?.has('If-None-Match')).toBe(false)
     expect(store.state()).toBe('ready')
     expect(cache.entries.get('family')?.version).toBe(1)
+  })
+
+  it.each([
+    ['another version', 3, 'app_too_old', 1],
+    ['a damaged one', 2, 'failed', 0],
+  ] as const)(
+    'test_a_newer_snapshot_format_asks_for_an_app_update: %s',
+    async (_, v, state, updates) => {
+      serve({ ...fictionalSnapshot(), v } as unknown as TreeSnapshot, '"three"')
+      const store = visit()
+      const update = vi.spyOn(TestBed.inject(AppUpdater), 'update').mockResolvedValue()
+      await store.open('family')
+
+      expect(store.state()).toBe(state)
+      expect(store.appIsTooOld()).toBe(updates === 1)
+      expect(update).toHaveBeenCalledTimes(updates)
+      expect(cache.entries.size).toBe(0)
+    }
+  )
+
+  it('test_the_cached_tree_stays_while_the_app_updates', async () => {
+    await visitAndOpen()
+    serve({ ...fictionalSnapshot(), v: 3 } as unknown as TreeSnapshot, '"three"')
+    const store = visit()
+    const update = vi.spyOn(TestBed.inject(AppUpdater), 'update').mockResolvedValue()
+    await store.open('family')
+
+    expect([store.state(), store.version(), store.appIsTooOld()]).toEqual(['ready', '"one"', true])
+    expect(store.staleReason()).toBeNull()
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(cache.entries.get('family')?.etag).toBe('"one"')
+
+    serve(fictionalSnapshot(newerFamily()), '"two"')
+    await store.refresh()
+    expect([store.version(), store.appIsTooOld()]).toEqual(['"two"', false])
   })
 
   it('test_opening_another_tree_leaves_the_first_one', async () => {

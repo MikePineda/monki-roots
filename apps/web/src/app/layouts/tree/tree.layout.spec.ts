@@ -10,6 +10,7 @@ import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { spokenText } from '../../../testing/spoken-text'
 import { appRoutes } from '../../app.routes'
+import { PAGE_RELOAD } from '../../core/app_update/page_reload'
 import { CLOCK } from '../../core/clock'
 import { OPENED_TREES_KEY } from '../../core/opened_trees/opened_trees'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
@@ -21,13 +22,14 @@ describe('TreeLayout', () => {
   let cache: MemorySnapshotCache
   let now: number
 
-  async function visit(url = '/t/glim') {
+  async function visit(url = '/t/glim', reload: () => void = vi.fn()) {
     TestBed.resetTestingModule()
     TestBed.configureTestingModule({
       imports: [i18nTesting()],
       providers: [
         provideRouter(appRoutes(false), withComponentInputBinding()),
         { provide: SNAPSHOT_CACHE, useValue: cache },
+        { provide: PAGE_RELOAD, useValue: reload },
         { provide: CLOCK, useValue: () => new Date(now) },
       ],
     })
@@ -79,6 +81,35 @@ describe('TreeLayout', () => {
     expect(submit().textContent?.trim()).toBe('Entrar al árbol')
     expect(id('nav')).toBeNull()
     expect(id('cover.tree')).toBeNull()
+  })
+
+  it('test_without_an_update_the_page_says_this_copy_is_old', async () => {
+    const reload = vi.fn()
+    server.unlocked = true
+    const served = server.snapshot
+    const newer = { ...served, v: 3 } as unknown as typeof served
+    server.snapshot = newer
+    const first = await visit('/t/glim', reload)
+    await first.appears('tree.oldApp')
+
+    expect(first.id('tree.oldApp')!.textContent).toContain('Esta app es más vieja que el árbol')
+    expect(first.id('tree.failed')).toBeNull()
+    const buttons = first.id('tree.oldApp')!.querySelectorAll('button')
+    expect([...buttons].map((button) => button.textContent.trim())).toEqual(['Volver a cargar'])
+    expect(reload).not.toHaveBeenCalled()
+    buttons[0].click()
+    expect(reload).toHaveBeenCalledTimes(1)
+
+    // With a saved copy the tree stays, and the same is said over it.
+    server.snapshot = served
+    await (await visit()).appears('cover.tree')
+    server.snapshot = newer
+    const second = await visit('/t/glim', reload)
+    await second.appears('tree.oldAppNotice')
+    expect(second.id('cover.tree')).not.toBeNull()
+    expect(second.id('cover.stale')).toBeNull()
+    second.id('tree.oldAppNotice')!.querySelector('button')!.click()
+    expect(reload).toHaveBeenCalledTimes(2)
   })
 
   it('test_a_wrong_passphrase_says_so_and_keeps_the_field', async () => {
