@@ -308,6 +308,10 @@ The passphrase and the search. Visible label, 56px box, show/hide button, paste 
 
 At least 64px, hairline between rows, the whole row is the target, chevron in accent. People in serif, destinations in sans. As a choice it has a word in accent ("Soy yo") instead of the chevron, and the chosen one is washed, underlined and checked.
 
+### rt-numbered-row
+
+A line of a list whose order means something, such as "my eight surnames". At least 64px: number, branch marker, the word in serif, who it comes from, and up to two quiet remarks. A gap is said in sans and secondary ink, so it never looks like a name. With a page to open, the whole row is the target and has the chevron in accent.
+
 ### rt-stat-tile
 
 A number over its label, without a box. One hero number per screen. The column widths fit "50 a. C.". For the four grandparents: marker and name as the label, a second line, and columns of one width. An `rt-stat-link` under the label leads to the page behind the number, and the whole tile can be pressed.
@@ -338,7 +342,7 @@ Marker, name, optional years. Selected: accent-soft, accent edge and a 3px accen
 
 ### rt-segmented-control
 
-Two to four options. Used for the four grandparents and for chart and table. Selected has three cues: wash, line and weight.
+Two to four options, or up to six when they are numbers (2 to 64 surnames). Used for the four grandparents and for chart and table. Selected has three cues: wash, line and weight.
 
 ### rt-bottom-nav
 
