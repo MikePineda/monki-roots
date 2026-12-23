@@ -265,6 +265,18 @@ describe('PortraitStore', () => {
     expect(cache.entries.get('glim')).not.toHaveProperty('portraits')
   })
 
+  it('test_a_tree_entered_again_does_not_remember_the_index_from_before_it_was_closed', async () => {
+    const { trees, src } = await visit()
+    await trees.treeLocked('glim')
+    await settle()
+    instead = () => Promise.resolve(new Response(null, { status: 503 }))
+    await trees.open('glim')
+    await settle()
+
+    expect(trees.state()).toBe('ready')
+    expect(src('dad')).toBeUndefined()
+  })
+
   it('test_another_tree_has_its_own_portraits', async () => {
     const { trees, src } = await visit()
     server.requests.length = 0
