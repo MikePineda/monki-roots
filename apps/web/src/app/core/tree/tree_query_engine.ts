@@ -15,6 +15,11 @@ import {
 import { LineEndLists } from '../../domain/line_ends/line_end_lists'
 import { ViewerOrigins } from '../../domain/origins/viewer_origins'
 import { treeForCards, ViewerCards } from '../../domain/sharing/viewer_cards'
+import { surnameCarriersPage } from '../../domain/surnames/surname_carriers_page'
+import { surnameGenerations } from '../../domain/surnames/surname_generations'
+import { surnameOrder } from '../../domain/surnames/surname_order'
+import { surnameRanking } from '../../domain/surnames/surname_ranking'
+import { surnameThreads } from '../../domain/surnames/surname_threads'
 import { TimelineLives } from '../../domain/timeline/timeline_lives'
 import { ancestorFan } from '../../domain/tree/ancestor_fan'
 import { ancestorLineView } from '../../domain/tree/ancestor_line_view'
@@ -136,6 +141,16 @@ export class TreeQueryEngine {
         return this.#originsOf(viewerId).summary()
       case 'bornInCountry':
         return this.#originsOf(viewerId).bornIn(query.countryCode, query.century, query.page)
+      case 'surnameOrder':
+        return surnameOrder(this.#tree, viewerId, query.level)
+      case 'surnameThreads':
+        return surnameThreads(this.#tree, viewerId)
+      case 'surnameRanking':
+        return surnameRanking(this.#tree, viewerId, query.text, query.page)
+      case 'surnameCarriers':
+        return surnameCarriersPage(this.#tree, viewerId, query.key, query.page)
+      case 'surnameGenerations':
+        return surnameGenerations(graph, viewerId)
       case 'cardFacts':
         return this.#cardsOf(viewerId).facts()
       case 'cardLine':

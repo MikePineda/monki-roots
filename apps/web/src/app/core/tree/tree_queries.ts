@@ -18,7 +18,13 @@ import type {
   PedigreeCollapse,
   PersonSheet,
   RelatedPerson,
+  SurnameCarriersPage,
   SurnameCount,
+  SurnameGeneration,
+  SurnameLevel,
+  SurnameOrder,
+  SurnameRanking,
+  SurnameThreadView,
   TimelineSummary,
   TreeSummary,
   TreeViewer,
@@ -80,6 +86,15 @@ export interface TreeQuestions {
     asks: { countryCode: string; century: number | null; page: number }
     answer: BirthsPage
   }
+  /** The surnames of one generation in the traditional order: "my eight surnames". */
+  surnameOrder: { asks: { level: SurnameLevel }; answer: SurnameOrder }
+  /** How far back the viewer's surname and those of the grandparents go, the longest first. */
+  surnameThreads: { asks: object; answer: SurnameThreadView[] }
+  /** Some of the surnames of the ancestors, or of those with a text. `page` counts from 0. */
+  surnameRanking: { asks: { text: string | null; page: number }; answer: SurnameRanking }
+  /** Some of those who carry a surname, nearest first; `null` when no ancestor does. */
+  surnameCarriers: { asks: { key: string; page: number }; answer: SurnameCarriersPage | null }
+  surnameGenerations: { asks: object; answer: SurnameGeneration[] }
   /**
    * What a card that leaves the app may say, as if the living were absent: a card is
    * made from these answers only, never from the ones a page shows.
@@ -116,6 +131,11 @@ const KINDS = {
   lifeLine: true,
   origins: true,
   bornInCountry: true,
+  surnameOrder: true,
+  surnameThreads: true,
+  surnameRanking: true,
+  surnameCarriers: true,
+  surnameGenerations: true,
   cardFacts: true,
   cardLine: true,
   cardNumbers: true,

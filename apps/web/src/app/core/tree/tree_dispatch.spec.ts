@@ -61,6 +61,43 @@ describe('dispatch of tree questions', () => {
     expect(structuredClone(response)).toMatchObject({ id: 2, ok: true, answer })
   })
 
+  it.each([
+    [
+      { kind: 'surnameOrder', level: 2 },
+      { level: 2, positions: 4, known: 3, distinct: 3 },
+    ],
+    [{ kind: 'surnameThreads' }, [{ surname: 'Glimworth' }, {}, {}, {}, {}]],
+    [
+      { kind: 'surnameRanking', text: null, page: 0 },
+      { total: 5, most: 2, totals: { ancestors: 8, withoutSurname: 0, distinct: 5 } },
+    ],
+    [
+      { kind: 'surnameRanking', text: 'VÉX', page: 0 },
+      { total: 1, text: 'VÉX' },
+    ],
+    [
+      { kind: 'surnameCarriers', key: 'vexlantis', page: 0 },
+      { total: 2, rows: [{ id: 'founder' }, { id: 'undated' }] },
+    ],
+    [
+      { kind: 'surnameCarriers', key: 'vexlantis', page: 1 },
+      { total: 2, rows: [] },
+    ],
+    [{ kind: 'surnameCarriers', key: 'nobody', page: 0 }, null],
+    [
+      { kind: 'surnameGenerations' },
+      [{ generation: 1, ancestors: 2, unshared: 2 }, {}, {}, {}, {}],
+    ],
+  ])('test_the_questions_about_surnames_are_answered_across_the_boundary: %o', (asked, answer) => {
+    const handler = loaded()
+    const message = { type: 'query', query: { viewerId: 'root', ...asked } }
+    const response = handler.handle(
+      structuredClone({ protocol: TREE_WORKER_PROTOCOL, id: 2, ...message })
+    )
+
+    expect(structuredClone(response)).toMatchObject({ id: 2, ok: true, answer })
+  })
+
   const query = { kind: 'summary', viewerId: 'root' }
   const envelope = { protocol: TREE_WORKER_PROTOCOL, id: 3 }
   class Request {

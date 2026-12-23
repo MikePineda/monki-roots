@@ -1,4 +1,5 @@
 import {
+  centuryOf,
   GRANDPARENT_BRANCH_NAMES,
   redactLiving,
   type LivingPolicy,
@@ -8,7 +9,13 @@ import { SeededRandom, smallTree, syntheticTree } from '@monkiroots/shared/testi
 import { fictionalSnapshot } from '../../testing/fictional-family'
 import { TreeQueryEngine } from '../core/tree/tree_query_engine'
 import type { TreeQuery, TreeQueryInput, TreeQueryKind } from '../core/tree/tree_queries'
+import type {
+  SurnameCarriersPage,
+  SurnameRanking,
+  SurnameThreadView,
+} from '../core/tree/tree_view_models'
 import type { HistoryEvent } from './history/history_event'
+import { SURNAME_LEVELS } from './surnames/surname_order'
 import { threadRows } from './thread/thread_rows'
 import type { AncestorFan } from './tree/ancestor_fan'
 import { personLine } from './tree/person_line'
@@ -77,13 +84,16 @@ describe('the years of the living', () => {
     // It would pass for free if no answer had anybody living in it.
     expect([...seen].sort()).toEqual([
       ...['ancestorFan', 'lifeLine', 'lineEndsPage', 'longestLines', 'nearest', 'person'],
-      ...['persons', 'search', 'summary', 'thread', 'viewer'],
+      ...['persons', 'search', 'summary', 'surnameCarriers', 'surnameOrder', 'surnameThreads'],
+      ...['thread', 'viewer'],
     ])
     // Nor would the check see anything if it looked in the wrong fields.
     const told = [...everythingSaidAboutTheLiving(1, 'full', new Set())].join(' ')
     for (const kind of ['aliveInYear', 'ancestorFan', 'bornInCountry', 'lifeLine', 'person']) {
       expect(told).toContain(kind)
     }
+    // The surnames date only the dead, also when the server sends the years of the living.
+    expect(told).not.toContain('surname')
   })
 })
 
@@ -99,6 +109,8 @@ function mixedFamily(seed: number): TreeData {
   const tree = syntheticTree({
     ...{ seed, personCount: 90, depth: 7, livingGenerations: 1, undatedRate: 0.3 },
     ...{ siblingRate: 0.3, collapseRate: 0.05 },
+    // Many surnames, so that their ranking has more than one page.
+    twoSurnames: true,
   })
   for (const person of tree.persons) if (random.next() < 0.35) person.living = true
   return tree
@@ -123,6 +135,17 @@ function* everythingSaidAboutTheLiving(
     const related = ask('persons', { personIds })
     const fan = ask('ancestorFan', { generations: 7 })
     const feedFacts = ask('feedFacts', {})
+    const surnameThreads = ask('surnameThreads', {})
+    const surnameRanking = [
+      ...[0, 1, 2].map((page) => ask('surnameRanking', { text: null, page })),
+      ask('surnameRanking', { text: 'a', page: 0 }),
+    ]
+    const surnameKeys = [
+      ...new Set(surnameRanking.flatMap(({ rows }) => rows.map(({ key }) => key))),
+    ]
+    const surnameCarriers = surnameKeys.flatMap((key) =>
+      [0, 1, 2, 3].map((page) => ask('surnameCarriers', { key, page }))
+    )
     // A record, so that a new kind of question does not compile until it is asked here.
     const answers: Record<TreeQueryKind, unknown[]> = {
       summary: [ask('summary', {})],
@@ -155,6 +178,11 @@ function* everythingSaidAboutTheLiving(
       bornInCountry: ['XA', 'XB', 'XC', 'XD'].map((countryCode) =>
         ask('bornInCountry', { countryCode, century: null, page: 0 })
       ),
+      surnameOrder: SURNAME_LEVELS.map((level) => ask('surnameOrder', { level })),
+      surnameThreads,
+      surnameRanking,
+      surnameCarriers,
+      surnameGenerations: [ask('surnameGenerations', {})],
       cardFacts: [ask('cardFacts', {})],
       cardLine: GRANDPARENT_BRANCH_NAMES.flatMap((branch) =>
         (['total', 'documented'] as const).map((ranking) => ask('cardLine', { branch, ranking }))
@@ -171,6 +199,7 @@ function* everythingSaidAboutTheLiving(
         yield `${kind}: ${field}`
     }
     yield* datedPlacesOfTheFan(fan)
+    yield* yearsOfNobodyDead({ surnameThreads, surnameRanking, surnameCarriers })
     // The facts have no `living`: whoever they name with a date may not be.
     const facts = JSON.stringify([feedFacts, answers.facts], (_, value: unknown) =>
       typeof value === 'bigint' ? String(value) : value
@@ -197,6 +226,30 @@ function* toldAboutTheLiving(value: unknown, onLiving: () => void): Generator<st
     }
   }
   for (const inner of Object.values(fields)) yield* toldAboutTheLiving(inner, onLiving)
+}
+
+interface SurnameAnswers {
+  surnameThreads: SurnameThreadView[]
+  surnameRanking: SurnameRanking[]
+  surnameCarriers: (SurnameCarriersPage | null)[]
+}
+
+/** A thread and a surname of the ranking have a year without a person: somebody dead has to have it. */
+function* yearsOfNobodyDead(answers: SurnameAnswers): Generator<string> {
+  for (const { steps, earliestYear } of answers.surnameThreads) {
+    const dated = steps.filter(({ living, year }) => !living && year !== null)
+    if (earliestYear !== null && dated.at(-1)?.year?.year !== earliestYear.year)
+      yield 'surnameThreads: earliestYear'
+  }
+  for (const { key, centuries } of answers.surnameRanking.flatMap(({ rows }) => rows)) {
+    if (centuries === null) continue
+    const carriers = answers.surnameCarriers.flatMap((page) => (page?.key === key ? page.rows : []))
+    const known = carriers.flatMap(({ living, year }) =>
+      living || year === null ? [] : [centuryOf(year.year)]
+    )
+    if (Math.min(...known) !== centuries.from || Math.max(...known) !== centuries.to)
+      yield 'surnameRanking: centuries'
+  }
 }
 
 /** The fan has its years and countries in lists of their own. */
