@@ -73,6 +73,22 @@ test.describe('ui-kit', () => {
     expect(fits).toBe(true)
   })
 
+  test('test_a_short_and_a_long_share_card_are_drawn_whole', async ({ page }) => {
+    await openKit(page, 360)
+
+    for (const theme of THEMES) {
+      for (const card of ['shortCard', 'longCard']) {
+        const image = page.getByTestId(`kit.${theme}.${card}`).getByRole('img')
+        await expect(image).toBeVisible()
+        const size = await image.evaluate((element: HTMLImageElement) => [
+          element.naturalWidth,
+          element.naturalHeight,
+        ])
+        expect(size, `${theme} ${card}`).toEqual([1080, 1350])
+      }
+    }
+  })
+
   test('test_every_touch_target_is_at_least_44_px', async ({ page }) => {
     await openKit(page, 360)
 

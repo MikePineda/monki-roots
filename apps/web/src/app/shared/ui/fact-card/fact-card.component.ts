@@ -4,15 +4,20 @@ import { isPlainNumber } from '../text/plain-number'
 /**
  * One fact of a feed: what it is about, its number for the eye, and the
  * sentence that says it whole. The content is its small table, if it has one,
- * and the link to the page that explains it.
+ * and the link to the page that explains it; an action (`rtFactAction`) goes
+ * beside the heading.
  */
 @Component({
   selector: 'rt-fact-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-2 border-t border-ink-1 pt-3' },
   template: `
-    <div class="type-label text-ink-2" role="heading" [attr.aria-level]="level()">
-      {{ heading() }}
+    <div class="flex items-center justify-between gap-x-3">
+      <div class="type-label text-ink-2" role="heading" [attr.aria-level]="level()">
+        {{ heading() }}
+      </div>
+      <!-- As tall as a finger needs, without pushing the number away from its heading. -->
+      <div class="-my-3 shrink-0 empty:hidden"><ng-content select="[rtFactAction]" /></div>
     </div>
     @if (figure()) {
       <!-- The sentence has it too: read aloud, it would be heard twice. -->

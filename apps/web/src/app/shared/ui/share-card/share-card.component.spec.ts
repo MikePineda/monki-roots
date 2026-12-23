@@ -1,0 +1,90 @@
+import { TestBed } from '@angular/core/testing'
+import { installFakeCanvas, removeFakeCanvas } from '../../../../testing/fake-canvas'
+import type { ShareCardContent } from './share-card-layout'
+import { RtShareCardComponent } from './share-card.component'
+
+const CONTENT: ShareCardContent = {
+  headline: 'La vida más larga',
+  figure: '1,284',
+  lines: ['Nadie vivió más que Quimbo Tarnablix.'],
+  treeName: 'Familia Glimworth',
+  origin: 'Del árbol de la familia',
+}
+
+describe('RtShareCardComponent', () => {
+  let canvas: ReturnType<typeof installFakeCanvas>
+
+  async function render(content = CONTENT) {
+    const fixture = TestBed.createComponent(RtShareCardComponent)
+    fixture.componentRef.setInput('content', content)
+    fixture.componentRef.setInput('alt', 'Todo el texto')
+    fixture.componentRef.setInput('loadingLabel', 'Preparando')
+    fixture.componentRef.setInput('failedLabel', 'No se pudo')
+    await fixture.whenStable()
+    return { fixture, host: fixture.nativeElement as HTMLElement }
+  }
+
+  beforeEach(() => {
+    canvas = installFakeCanvas()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    removeFakeCanvas()
+    document.documentElement.removeAttribute('data-theme')
+  })
+
+  it.each(['light', 'dark'])(
+    'test_a_card_is_always_drawn_in_the_paper_theme: %s',
+    async (theme) => {
+      document.documentElement.dataset['theme'] = theme
+      const { host } = await render()
+
+      expect(host.querySelector('img')).not.toBeNull()
+      const colours = new Set(canvas.strokes.map(({ colour }) => colour))
+      expect([...colours].sort()).toEqual([
+        'light var(--hairline)',
+        'light var(--ink-1)',
+        'light var(--ink-2)',
+        'light var(--surface-0)',
+      ])
+    }
+  )
+
+  it('test_the_image_has_the_whole_text_as_its_alternative', async () => {
+    const { fixture, host } = await render()
+
+    expect(host.querySelector('img')?.alt).toBe('Todo el texto')
+    expect(host.querySelector('img')?.getAttribute('src')).toBe('blob:card')
+    expect(fixture.componentInstance.image()?.type).toBe('image/png')
+    fixture.destroy()
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:card')
+  })
+
+  it('test_a_card_waits_for_the_fonts_of_the_app', async () => {
+    await render()
+
+    for (const family of ['--family-serif', '--family-sans']) {
+      expect(canvas.fontsAsked.some((font) => font.endsWith(family))).toBe(true)
+    }
+    const drawn = canvas.strokes.flatMap(({ text, font }) => (text ? font : []))
+    expect(drawn.filter((font) => !/--family-(serif|sans)$/.test(font))).toEqual([])
+  })
+
+  it('test_without_the_fonts_nothing_is_drawn', async () => {
+    Object.assign(document.fonts, { load: () => Promise.reject(new Error('offline')) })
+    const { fixture, host } = await render()
+
+    expect(canvas.strokes).toEqual([])
+    expect(host.querySelector('img')).toBeNull()
+    expect(host.textContent).toContain('No se pudo')
+    expect(fixture.componentInstance.image()).toBeNull()
+  })
+
+  it('test_the_digits_of_a_number_have_one_width', async () => {
+    await render()
+    const alone = canvas.strokes.flatMap(({ text }) => (text?.length === 1 ? text : []))
+
+    expect(alone.join('')).toBe('1,284')
+  })
+})
