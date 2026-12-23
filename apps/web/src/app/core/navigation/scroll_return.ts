@@ -33,7 +33,8 @@ export class ScrollReturn {
     const { window } = this
     const root = window.document.documentElement
     const attempt = () => {
-      if (root.scrollHeight - window.innerHeight < top) return
+      // The height is a whole number and the position is not.
+      if (root.scrollHeight - window.innerHeight < Math.floor(top)) return
       window.scrollTo(0, top)
       this.stop()
     }

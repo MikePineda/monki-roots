@@ -18,6 +18,8 @@ const ancestors = (page: Page) => page.getByTestId('cover.ancestors').locator('d
 /** The last person of the longest thread: legendary, with a path to fold. */
 async function openOldest(page: Page) {
   await page.goto(`${FAMILY.path}/hilo`)
+  // The events of the time come last and make the page longer.
+  await expect(page.getByTestId('thread.event').first()).toBeAttached()
   await page.getByTestId('thread.person').last().getByRole('link').click()
   await expect(page.getByTestId('person.family')).toBeVisible()
 }
