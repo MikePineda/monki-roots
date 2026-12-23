@@ -37,6 +37,7 @@ test.group('Place report', () => {
       byPrecision: { point: 2, locality: 1, region: 1, country: 1, unknown: 1 },
       byMatch: { country: 2, subdivision: 1, historic: 1, coordinates: 1, none: 1 },
       tooBroad: 0,
+      eventsOutOfTheirTime: 0,
     })
     assert.deepEqual(unmatchedEndings, [])
   })
@@ -82,6 +83,32 @@ test.group('Place report', () => {
     assert.equal(report.tooBroad, 5)
     assert.equal(report.withCountry, 1)
     assert.deepEqual(report.unmatchedEndings, [{ ending: 'Bramasol', places: 2 }])
+  })
+
+  test('test_events_in_a_land_before_its_time_are_counted_one_by_one', ({ assert }) => {
+    const at = (year: number | null, placeId = 'Zandrobar, Brazil') => ({
+      ...{ year, formal: null, original: null, placeId },
+    })
+    const tree = smallTree(
+      {
+        old: { born: at(500), died: at(550) },
+        recent: { born: at(1700), died: at(null) },
+        elsewhere: { born: at(500, 'Zandrobar, Italy') },
+      },
+      {
+        places: [place('Zandrobar, Brazil'), place('Zandrobar, Italy')],
+        couples: [
+          { person1Id: 'old', person2Id: 'recent', marriage: at(520) },
+          { person1Id: 'old', person2Id: 'elsewhere', marriage: null },
+        ],
+      }
+    )
+
+    const { eventsOutOfTheirTime, withCountry } = placeReport(tree)
+
+    assert.equal(eventsOutOfTheirTime, 3)
+    // The place itself keeps its country: it is right for somebody else.
+    assert.equal(withCountry, 2)
   })
 
   test('test_a_marriage_of_somebody_who_may_be_living_gives_no_fragment', ({ assert }) => {

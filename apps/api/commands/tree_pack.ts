@@ -1,5 +1,6 @@
 import { args, BaseCommand, flags } from '@adonisjs/core/ace'
 import {
+  printEventsOutOfTheirTime,
   printPersonDetailReport,
   printWarningCounts,
   reportingFailures,
@@ -23,6 +24,7 @@ export default class TreePack extends BaseCommand {
       const report = await writeTreePack(this.file, this.out)
       // A pack forgets both, so the import on the server cannot say it again.
       printPersonDetailReport(this, report.details)
+      printEventsOutOfTheirTime(this, report.places)
       printWarningCounts(this, report.warningCounts)
       warnIfIncomplete(this, report.isComplete)
       this.logger.success(`Packed ${report.personCount} persons in ${report.bytes} bytes`)

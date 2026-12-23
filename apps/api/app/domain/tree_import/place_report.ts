@@ -1,4 +1,4 @@
-import { isTooBroadPlace } from '@monkiroots/shared'
+import { isPlacedOutOfItsTime, isTooBroadPlace } from '@monkiroots/shared'
 import type { LifeEvent, Place, PlaceMatch, PlacePrecision, TreeData } from '@monkiroots/shared'
 import { countryOf, decidingText } from '#domain/tree_import/located_place'
 
@@ -10,6 +10,8 @@ export interface PlaceReport {
   byMatch: Record<PlaceMatch, number>
   /** How many end in a continent, a union or a land that several countries share. */
   tooBroad: number
+  /** Births, deaths and marriages in a land before its time: they are shown without a country. */
+  eventsOutOfTheirTime: number
   /** The names the tables lack, and how many places end in each. Most frequent first. */
   unmatchedEndings: { ending: string; places: number }[]
 }
@@ -37,8 +39,18 @@ export function placeReport(tree: TreeData): PlaceReport {
     byPrecision,
     byMatch,
     tooBroad,
+    eventsOutOfTheirTime: eventsOutOfTheirTime(tree),
     unmatchedEndings: unmatchedEndings(tree),
   }
+}
+
+function eventsOutOfTheirTime({ persons, couples, places }: TreeData): number {
+  const placesById = new Map(places.map((place) => [place.id, place]))
+  const events = [
+    ...persons.flatMap(({ birth, death }) => [birth, death]),
+    ...couples.map(({ marriage }) => marriage),
+  ]
+  return events.filter((event) => isPlacedOutOfItsTime({ placesById }, event)).length
 }
 
 function unmatchedEndings(tree: TreeData): PlaceReport['unmatchedEndings'] {
