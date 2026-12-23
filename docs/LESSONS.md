@@ -110,3 +110,5 @@ One dated line per thing that did not work as written.
 - 2026-12-24 `multiInsert` does not go through a model, so a date written with `toISO()` reads back as invalid. Format it with `trx.dialect.dateTimeFormat`.
 - 2026-12-24 An address that does not decode is refused before any route, in `onBadUrl`. A route that must answer it in its own way has to be told apart there, by the raw address (`isPortraitAddress`).
 - 2026-12-24 The import has no pattern for the ids of persons: any trimmed text is one. A route or a file name made of an id needs a rule of its own, and `encodeURIComponent` (`isPortraitPersonId`).
+- 2026-12-24 `Clear-Site-Data: "cache"` empties the HTTP cache and leaves Cache Storage, and so the service worker's app, alone; only `"storage"` takes that. To see the HTTP cache in Playwright, open a context of your own (`context.route` turns that cache off), add `?ngsw-bypass` to pass the service worker by, and fetch with `only-if-cached`.
+- 2026-12-24 The message of the framework's `E_ROUTE_NOT_FOUND` has the whole address. What a framework writes into an error is data of the request: give each answer a text of its own.

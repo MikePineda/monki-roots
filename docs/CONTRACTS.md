@@ -25,7 +25,7 @@ the owner does that with `node ace tree:*` (`docs/RUNBOOK.md`).
 | ------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GET    | `/`                    | 200 `{ slug, name, unlocked, snapshotVersion, legendCutoffYear }`. The last two are `null` while locked, `snapshotVersion` also before the first import. 404 `E_TREE_NOT_FOUND`. |
 | POST   | `/unlock`              | `{ passphrase }` → 200 with the same summary and the cookie. 401 `E_INVALID_PASSPHRASE`, 404 `E_TREE_NOT_FOUND`, 429 `E_TOO_MANY_REQUESTS` with `Retry-After`.                   |
-| POST   | `/lock`                | 204. Takes the tree out of the cookie. Also 204 for an unknown slug.                                                                                                             |
+| POST   | `/lock`                | 204 with `Clear-Site-Data: "cache"`. Takes the tree out of the cookie. Also 204 for an unknown slug.                                                                             |
 | GET    | `/snapshot`            | 200 with the snapshot, 304, or 404 `E_TREE_NOT_FOUND`.                                                                                                                           |
 | GET    | `/portraits`           | 200 with the index of the portraits, 304, or 404 `E_TREE_NOT_FOUND`.                                                                                                             |
 | GET    | `/portraits/:personId` | 200 with one image, 304, or 404 `E_TREE_NOT_FOUND`.                                                                                                                              |
@@ -69,6 +69,8 @@ digits of the hash of the image), `width` and `height`, ordered by id. It is `pr
 no-cache` with an `ETag`. An image is `image/webp` with an `ETag`; with its current
 version as `?v=` it is `private, max-age=31536000, immutable`, otherwise `private,
 no-cache`. Both say `Vary: Cookie`, and both answer `HEAD`. There are no ranges.
+`/lock` empties the HTTP cache of the browser, images included, and leaves alone the app
+that the service worker saved. `SECURITY.md` says what can stay and for how long.
 
 - **Who may be shown** is decided on each request, from the policy of the tree and
   the snapshot being served. Somebody who is not in that snapshot has no portrait.
@@ -97,10 +99,12 @@ format, whose entries are `<personId>.webp`, at the top level.
   parts are refused, and so are two entries for one person, a pack without entries, a
   damaged header, an archive that is cut short and anything after its end.
 - **Only still WebP without metadata**, checked by the bytes and never by the name: a
-  `RIFF`/`WEBP` container with one `VP8 `, `VP8L` or `VP8X` picture. An animation, EXIF
-  and XMP are refused, the chunk as well as the flag that announces it. A colour
-  profile and alpha are fine. Any other chunk is refused, and so are bytes after the
-  end and a canvas that is not the size of its picture.
+  `RIFF`/`WEBP` container with one `VP8 `, `VP8L` or `VP8X` picture. An animation, EXIF,
+  XMP and a colour profile are refused, the chunk as well as the flag that announces it.
+  An `ALPH` chunk may stand before a `VP8 ` picture when its flag is set. Any other
+  chunk, order or repetition is refused, and so are reserved bits in `VP8X`, a pad byte
+  that is not zero, bytes after the end and a canvas that is not the size of its picture.
+  The pixels are not decoded.
 - **Limits.** 1,024 pixels on each side, 300,000 bytes an image, 20,000 entries and
   1,000,000,000 bytes the whole pack.
 - **All or nothing.** One bad entry refuses the pack with `E_INVALID_PORTRAIT_PACK`, the
@@ -143,7 +147,9 @@ command.
 ## Errors
 
 `{ "code": "E_ROUTE_NOT_FOUND", "message": "…" }` with the matching status. In
-production a 5xx always says `E_INTERNAL_SERVER_ERROR` and nothing else.
+production a 5xx always says `E_INTERNAL_SERVER_ERROR` and nothing else. A route that
+does not exist always says "There is no such route": no 404 repeats the address, which
+may have the id of a person, and none is logged.
 
 Requests refused before any route have the same body: 400 `E_BAD_REQUEST` (an
 address that does not decode, unless it is of a portrait, no `Host`, not HTTP), 408 `E_REQUEST_TIMEOUT`, 413
@@ -159,8 +165,9 @@ address that does not decode, unless it is of a portrait, no `Host`, not HTTP), 
 - Every response carries `X-Robots-Tag: noindex, nofollow`, those refusals
   included. A reverse proxy must add it to the errors it answers itself.
 - So does every response carry `Content-Security-Policy`, `X-Content-Type-Options:
-nosniff`, `Referrer-Policy: no-referrer` and `Cross-Origin-Opener-Policy:
-same-origin` (`app/domain/protective_headers.ts`). No domain is in the policy.
+nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy:
+same-origin` and `Cross-Origin-Resource-Policy: same-origin`
+  (`app/domain/protective_headers.ts`). No domain is in the policy.
 
 ## Genealogy domain (`@monkiroots/shared`)
 

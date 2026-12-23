@@ -127,20 +127,27 @@ docker exec <container> node ace tree:portraits <slug> /tmp/portraits.tar
 docker exec <container> rm /tmp/portraits.tar
 ```
 
-It prints how many were stored, replaced, unchanged, skipped because the served import
-does not have that person, and removed, and how many bytes it stored. One bad entry
+It prints how many were stored, replaced, unchanged, repaired (the same image, whose file
+was missing or damaged), skipped because the served import does not have that person, and
+removed, and how many bytes it stored. One bad entry
 refuses the whole pack: the error says its number and the rule, never whose it is.
 `tar -tf <file>.tar | sed -n '<number>p'` tells which file it was, on your machine.
 
 - **Replace.** The same command with a newer pack. Who is in the pack gets the new image,
   everybody else keeps theirs.
-- **Remove those who are not in the pack.** Add `--prune`.
-- **Remove all of them.** `node ace tree:portraits <slug> --clear`, without a file.
+- **Remove those who are not in the pack.** Add `--prune`. It also deletes what a load that
+  was killed left behind, of any age; without it, only what is over a day old.
+- **Remove all of them.** `node ace tree:portraits <slug> --clear`, without a file. It
+  deletes every file in the folder of the tree and says how many there were.
+
+One load at a time: a `--prune` or `--clear` during another load can make that one fail with
+`E_TREE_CHANGED`, with nothing half done.
 
 An import, a rollback and `tree:policy` need no new load: the portraits stay with the
 tree, and only those of the people being served are shown. A living person's is shown
 only under `--living=full`, and stops being shown as soon as the policy is another one.
-A device that has it already may keep it in the cache of its browser. People who were
+A device that has it already may keep it in the cache of its browser for up to a year
+(`SECURITY.md`, "Known gaps"). People who were
 skipped need the pack again once an import has them.
 
 `tree:list` shows how many portraits each tree has.
@@ -225,8 +232,9 @@ progress.
    the old `tree:policy` too.
 
 7. **Load the portrait packs again** when the trees have portraits. The copy knows who has
-   which image but not the images, and a file that is missing is a 404. Loading writes
-   what is missing.
+   which image but not the images, and a file that is missing is a 404. Loading reads
+   the file of every image in the pack, and writes again what is missing or damaged
+   (`repaired`).
 
 Repeat this drill on a spare volume now and then, and record it here.
 
