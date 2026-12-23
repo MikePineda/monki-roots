@@ -36,4 +36,5 @@ one Docker image that runs both. [Architecture](docs/ARCHITECTURE.md),
 
 ## License
 
-[AGPL-3.0-only](LICENSE). Icons from [Lucide](https://lucide.dev) (ISC).
+[AGPL-3.0-only](LICENSE). Icons from [Lucide](https://lucide.dev) (ISC). The
+map of the world is made from [Natural Earth](https://www.naturalearthdata.com) (public domain).
