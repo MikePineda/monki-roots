@@ -49,6 +49,12 @@ function familyOfTwoCountries(): TreeData {
   return tree
 }
 
+const portrait = (personId: string) => ({
+  ...{ personId, version: 'aaaa' },
+  ...{ width: 400, height: 500 },
+})
+const src = (personId: string) => `/api/v1/trees/glim/portraits/${personId}?v=aaaa`
+
 describe('FanPage', () => {
   let server: FakeTreeServer
   let cache: MemorySnapshotCache
@@ -436,5 +442,18 @@ describe('FanPage', () => {
 
     budget.assertKept()
     expect(host.querySelectorAll('rt-fan *').length / 254).toBeLessThan(2)
+  })
+
+  it('test_the_panel_shows_the_portrait_of_the_selected_person_only', async () => {
+    server.portraits = [portrait('grandpa')]
+    const { find, tap } = await render()
+    await tap(4)
+    await vi.waitFor(() => expect(find('fan.panel')!.querySelector('img')).not.toBeNull())
+
+    const image = find('fan.panel')!.querySelector('img')!
+    expect([image.getAttribute('src'), image.getAttribute('alt')]).toEqual([src('grandpa'), ''])
+    expect(image.closest('rt-portrait')!.className).toContain('--portrait-medium')
+    await tap(2)
+    expect(find('fan.panel')!.querySelector('rt-portrait')).toBeNull()
   })
 })

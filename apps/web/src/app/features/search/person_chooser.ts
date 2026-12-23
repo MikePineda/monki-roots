@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { LanguageService } from '../../core/i18n/language.service'
+import { PortraitStore } from '../../core/portrait/portrait.store'
 import { TreeStore } from '../../core/tree/tree.store'
 import type { RelatedPerson } from '../../core/tree/tree_view_models'
 import { personLine } from '../../domain/tree/person_line'
@@ -30,6 +31,7 @@ import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
             [action]="'who.choose' | transloco"
             [legendary]="line.legendary"
             [selected]="line.chosen"
+            [portrait]="portraits.of(line.id)"
             (click)="choose.emit(line.id)"
           ></button>
         </li>
@@ -39,6 +41,7 @@ import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
 })
 export class PersonChooser {
   private readonly store = inject(TreeStore)
+  protected readonly portraits = inject(PortraitStore)
   private readonly language = inject(LanguageService).language
 
   readonly persons = input.required<readonly RelatedPerson[]>()

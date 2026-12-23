@@ -9,6 +9,7 @@ import {
 import { RouterLink } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { LanguageService } from '../../core/i18n/language.service'
+import { PortraitStore } from '../../core/portrait/portrait.store'
 import { TreeStore } from '../../core/tree/tree.store'
 import type { KinshipView } from '../../core/tree/tree_view_models'
 import type { PersonBrief } from '../../domain/tree/person_brief'
@@ -60,6 +61,7 @@ const PERSONS_SHOWN = 12
             [detail]="line | personDetails: withPlace()"
             [note]="line.note ? (line.note | transloco) : undefined"
             [legendary]="line.legendary"
+            [portrait]="withPortrait() ? portraits.of(line.id) : undefined"
           ></a>
         </li>
       }
@@ -84,11 +86,14 @@ const PERSONS_SHOWN = 12
 })
 export class PersonList {
   private readonly store = inject(TreeStore)
+  protected readonly portraits = inject(PortraitStore)
   private readonly language = inject(LanguageService).language
 
   readonly persons = input.required<readonly ListedPerson[]>()
   readonly label = input.required<string>()
   readonly withPlace = input(false)
+  /** Shows the faces of those who have a portrait. */
+  readonly withPortrait = input(false)
   /** Folds a long list behind "show all". */
   readonly folds = input(false)
 

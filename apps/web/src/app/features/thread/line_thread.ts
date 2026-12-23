@@ -9,6 +9,7 @@ import {
 } from '@angular/core'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { LanguageService } from '../../core/i18n/language.service'
+import { PortraitStore } from '../../core/portrait/portrait.store'
 import { TreeStore } from '../../core/tree/tree.store'
 import type { AncestorLineView } from '../../core/tree/tree_view_models'
 import type { HistoryEvent } from '../../domain/history/history_event'
@@ -94,6 +95,7 @@ import { RtThreadRowComponent } from '../../shared/ui/thread/thread-row.componen
           [origin]="$first"
           [legendary]="row.legendary"
           [link]="linkTo(row.personId)"
+          [portrait]="portraits.of(row.personId)"
         >
           @if (row.event; as event) {
             <rt-event-note
@@ -119,6 +121,7 @@ import { RtThreadRowComponent } from '../../shared/ui/thread/thread-row.componen
 })
 export class LineThread {
   private readonly store = inject(TreeStore)
+  protected readonly portraits = inject(PortraitStore)
   private readonly language = inject(LanguageService).language
 
   readonly line = input.required<AncestorLineView>()

@@ -13,6 +13,12 @@ import { spokenText } from '../../../testing/spoken-text'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
 import { TreeStore } from '../../core/tree/tree.store'
 
+const portrait = (personId: string) => ({
+  ...{ personId, version: 'aaaa' },
+  ...{ width: 400, height: 500 },
+})
+const src = (personId: string) => `/api/v1/trees/glim/portraits/${personId}?v=aaaa`
+
 describe('search and who am I', () => {
   let server: FakeTreeServer
 
@@ -221,5 +227,22 @@ describe('search and who am I', () => {
     all('who.person')[0].click()
 
     expect(store.viewer()).toBe('halfSister')
+  })
+
+  it.each([
+    ['buscar', 'people.person'],
+    ['quien-soy', 'who.person'],
+  ])('test_a_result_shows_the_portrait_of_whoever_has_one: %s', async (address, row) => {
+    server.portraits = [portrait('grandpa')]
+    const { type, all, text } = await visit(address)
+    type('glimworth')
+    await vi.waitFor(() => expect(all(row).some((one) => one.querySelector('img'))).toBe(true))
+
+    const withOne = all(row).filter((one) => one.querySelector('rt-portrait'))
+    expect(all(row).length).toBeGreaterThan(1)
+    expect(withOne).toHaveLength(1)
+    expect(text(withOne[0])).toContain('Íñigo Glimworth')
+    const image = withOne[0].querySelector('img')!
+    expect([image.getAttribute('src'), image.getAttribute('alt')]).toEqual([src('grandpa'), ''])
   })
 })

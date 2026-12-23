@@ -112,6 +112,7 @@ const SIMILAR_SURNAMES = 4
           data-testid="search.results"
           [persons]="found.persons"
           [label]="'search.results' | transloco"
+          [withPortrait]="true"
         />
       }
     } @else {

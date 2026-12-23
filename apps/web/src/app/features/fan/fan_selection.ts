@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core'
 import { RouterLink } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
+import { PortraitStore } from '../../core/portrait/portrait.store'
 import type { FanText } from '../../domain/fan/fan_colouring'
 import type { FanPlace } from '../../domain/fan/fan_places'
 import { CENTRE, stepFrom, type FanStep } from '../../domain/fan/fan_position'
@@ -27,6 +28,7 @@ import { FanTexts } from './fan_texts'
       [lines]="lines()"
       [branch]="slot()"
       [legendary]="legendary()"
+      [portrait]="portraits.of(place().person.id)"
       (dismiss)="dismiss.emit()"
     >
       @for (step of steps(); track step.id) {
@@ -62,6 +64,7 @@ import { FanTexts } from './fan_texts'
 })
 export class FanSelection {
   protected readonly texts = inject(FanTexts)
+  protected readonly portraits = inject(PortraitStore)
 
   readonly place = input.required<FanPlace>()
   /** All the known places, by position. */

@@ -16,6 +16,7 @@ import { TranslocoPipe, translateSignal } from '@jsverse/transloco'
 import { AppUpdater } from '../../core/app_update/app_updater'
 import { ScrollReturn } from '../../core/navigation/scroll_return'
 import { WayBack } from '../../core/navigation/way_back'
+import { PortraitStore } from '../../core/portrait/portrait.store'
 import { CardSharing } from '../../core/sharing/card_sharing'
 import { TreeGate } from '../../core/tree/tree_gate'
 import { TreeStore } from '../../core/tree/tree.store'
@@ -209,6 +210,8 @@ export default class TreeLayout {
 
   constructor() {
     inject(ScrollReturn)
+    // Reads who has a portrait as soon as the tree is there, whatever page is first.
+    inject(PortraitStore)
     // Counts the pages behind from the first one.
     inject(WayBack)
     const title = inject(Title)
