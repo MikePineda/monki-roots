@@ -1,5 +1,10 @@
 import { isPlainNumber } from '../text/plain-number'
-import { layoutDrawing, type DrawnCard, type ShareCardDrawing } from './share-card-drawing'
+import {
+  drawnTexts,
+  layoutDrawing,
+  type DrawnCard,
+  type ShareCardDrawing,
+} from './share-card-drawing'
 import type {
   CardArea,
   CardBox,
@@ -9,7 +14,7 @@ import type {
   CardRun,
   MeasureText,
 } from './share-card-marks'
-import { firstFit, place, wrap, type Paragraph } from './share-card-text'
+import { firstFit, place, shorten, wrap, type Paragraph } from './share-card-text'
 
 /** What a card says, already in words. */
 export interface ShareCardContent {
@@ -83,14 +88,73 @@ const GAP = 36
 const CAPTION_GAP = 14
 const EMBLEM = 46
 
+/** Characters that every text of a card has room for. */
+const SHORTEST_CUT = 12
+
 /**
  * Where everything goes, for any text: words wrap whole, and the sizes step
- * down until it fits. `null` when it does not even fit at the smallest ones.
+ * down until it fits. What does not even fit at the smallest ones is shortened with an
+ * ellipsis: the names of a list before the sentences, the longest text first and no more
+ * than it takes. `null` only for a drawing of nothing.
  */
 export function layoutShareCard(
   content: ShareCardContent,
   measure: MeasureText,
   format: CardFormat = 'post'
+): CardLayout | null {
+  const tryWith = (one: ShareCardContent) => layoutWhole(one, measure, format)
+  return (
+    tryWith(content) ??
+    firstThatFits([content.figure ?? '', ...namesOf(content)], (most) =>
+      tryWith(withNamesCut(content, most))
+    ) ??
+    firstThatFits([content.headline, ...content.lines, content.origin], (most) =>
+      tryWith(withSentencesCut(withNamesCut(content, SHORTEST_CUT), most))
+    )
+  )
+}
+
+/** Tries shorter and shorter texts, from the length of the longest one down. */
+function firstThatFits(
+  texts: readonly string[],
+  attempt: (most: number) => CardLayout | null
+): CardLayout | null {
+  let most = Math.max(0, ...texts.map((text) => text.length))
+  while (most > SHORTEST_CUT) {
+    most = Math.max(SHORTEST_CUT, Math.floor(most * 0.9))
+    const layout = attempt(most)
+    if (layout !== null) return layout
+  }
+  return null
+}
+
+function namesOf({ drawing }: ShareCardContent): string[] {
+  return drawing?.kind === 'ledger' ? drawnTexts(drawing) : []
+}
+
+/** Of the figure too: it is a name when a surname or a trade is what the card counts. */
+function withNamesCut(whole: ShareCardContent, most: number): ShareCardContent {
+  const content = { ...whole, figure: whole.figure && shorten(whole.figure, most) }
+  const { drawing } = content
+  if (drawing?.kind !== 'ledger') return content
+  const entries = drawing.entries.map((entry) => ({ ...entry, text: shorten(entry.text, most) }))
+  return { ...content, drawing: { ...drawing, entries } }
+}
+
+function withSentencesCut(content: ShareCardContent, most: number): ShareCardContent {
+  return {
+    ...content,
+    headline: shorten(content.headline, most),
+    lines: content.lines.map((line) => shorten(line, most)),
+    origin: shorten(content.origin, most),
+  }
+}
+
+/** `null` when some text does not fit. */
+function layoutWhole(
+  content: ShareCardContent,
+  measure: MeasureText,
+  format: CardFormat
 ): CardLayout | null {
   const { height, top, bottom } = CARD_FORMATS[format]
   const headline = firstFit(HEADLINE_SIZES, MOST_LINES.headline, content.headline, WIDTH, measure, {

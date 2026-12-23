@@ -126,8 +126,29 @@ describe('layoutShareCard', () => {
     expect(tabular('97 años')).toBe(false)
   })
 
-  it('test_a_text_that_cannot_fit_has_no_card_instead_of_a_cut_one', () => {
-    expect(layoutShareCard({ ...SHORT, lines: ['palabra '.repeat(400)] }, measure)).toBeNull()
+  it.each(FORMATS)(
+    'test_a_text_without_end_ends_in_an_ellipsis_at_the_smallest_size: %s',
+    (format) => {
+      const endless = { ...SHORT, lines: ['palabra '.repeat(400)] }
+      const said = layoutOf(endless, format).runs.filter(({ font }) => font.face === 'display')
+
+      expect(said.at(-1)!.text).toMatch(/[a-z]…$/)
+      expect(said.at(-1)!.font.size).toBe(Math.min(...said.map(({ font }) => font.size)))
+      // Only what does not fit is cut.
+      const words = layoutOf(endless, format).runs.map(({ text }) => text)
+      expect(words).toContain(SHORT.headline)
+      expect(words).toContain(SHORT.origin)
+      // As late as possible: half as much again would not be there.
+      expect(said.map(({ text }) => text).join(' ').length).toBeGreaterThan(400)
+    }
+  )
+
+  it('test_a_figure_that_is_a_very_long_name_still_makes_a_card', () => {
+    const { runs } = layoutOf({ ...SHORT, figure: 'Maestro '.repeat(15).trim() })
+    expect(runs.filter(({ font }) => font.weight === 500 && font.size > 60).at(-1)!.text).toMatch(
+      /…$/
+    )
+    expect(runs.map(({ text }) => text).join(' ')).toContain(SHORT.lines[0].split(' ').at(-1)!)
   })
 
   it('test_a_broken_word_keeps_its_accents', () => {
@@ -287,6 +308,40 @@ describe('a card with a drawing', () => {
       )!.font.size
 
     expect(sizeUnder('one step')).toBeGreaterThan(sizeUnder('fan of 5') * 1.4)
+  })
+
+  it.each(FORMATS.flatMap((format) => [[16, 60, format] as const, [8, 120, format] as const]))(
+    'test_very_long_surnames_still_make_a_card: %s of %s letters, %s',
+    (count, length, format) => {
+      const long = (at: number) => `${String.fromCharCode(65 + at)}${'a\u0301'.repeat(length - 1)}`
+      const names = Array.from({ length: count }, (_, at) => long(at))
+      names[1] = 'Vexley'
+      const drawing: ShareCardDrawing = { kind: 'ledger', entries: entries(...names) }
+      const { runs } = layoutOf(drawnCard(drawing), format)
+
+      for (const { text, x, y, font } of runs) {
+        expect(x + measure(text, font, false)).toBeLessThanOrEqual(CARD_WIDTH - 128 + 0.001)
+        expect(y).toBeLessThan(CARD_FORMATS[format].bottom)
+        // An accent stays on its letter also where the name is cut.
+        expect(text).not.toMatch(/^\u0301|a…/)
+      }
+      const letters = runs.map(({ text }) => text)
+      expect(letters).toContain('Vexley')
+      // The sentence is whole: the names give way first, and only where there is no room for them.
+      expect(letters.join(' ')).toContain('un nombre que ya es leyenda.')
+      if (format === 'post') expect(letters.some((text) => text.endsWith('…'))).toBe(true)
+      for (const at of names.keys()) {
+        if (at !== 1)
+          expect(letters.some((text) => text.startsWith(names[at].slice(0, 9)))).toBe(true)
+      }
+    }
+  )
+
+  it('test_the_centre_of_the_fan_is_ink_like_every_recorded_place', () => {
+    const { rings } = layoutOf(drawnCard({ kind: 'fan', generations: 5, known: [2] }))
+
+    // The last four are the mark of the card. A white centre would look like an empty place.
+    expect(rings.slice(0, -4)).toEqual([expect.objectContaining({ line: null })])
   })
 
   it('test_a_filled_place_of_the_fan_is_ink_and_an_empty_one_a_line', () => {

@@ -65,6 +65,12 @@ export function wrap(
   return line === '' ? lines : [...lines, line]
 }
 
+/** The first characters, and an ellipsis where the rest was. */
+export function shorten(text: string, most: number): string {
+  const characters = charactersOf(text)
+  return characters.length <= most ? text : `${characters.slice(0, most).join('').trimEnd()}…`
+}
+
 /** As a reader counts them: an accent stays on its letter. */
 function charactersOf(word: string): string[] {
   return Array.from(new Intl.Segmenter().segment(word), ({ segment }) => segment)

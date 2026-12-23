@@ -269,6 +269,53 @@ describe('sharing a card', () => {
     ])
   })
 
+  it('test_a_card_that_cannot_be_drawn_does_not_keep_the_others', async () => {
+    const share = vi.fn<(data: ShareData) => Promise<void>>().mockResolvedValue()
+    const { fixture, host, find, press } = await render({ share, canShare: () => true })
+    const load = document.fonts.load.bind(document.fonts)
+    Object.assign(document.fonts, {
+      load: async (font: string, text: string) => (text.includes('Rota') ? [] : load(font, text)),
+    })
+    const [first, second, third] = setOf(3)
+    const open = async (...cards: (typeof first)[]) => {
+      TestBed.inject(CardSharing).open(...cards)
+      await fixture.whenStable()
+    }
+    await open(first, { ...second, headline: 'Rota' }, third)
+
+    expect(host.querySelectorAll('[data-failed]')).toHaveLength(1)
+    expect(find('sendAll')!.disabled).toBe(false)
+    expect(find('sendAll')!.textContent!.trim()).toBe('Compartir las 2 que se pudieron preparar')
+    await press('sendAll')
+    expect(share.mock.calls[0][0].files!.map(({ name }) => name)).toEqual([
+      ...['dato-familiar-1.png', 'dato-familiar-2.png'],
+    ])
+
+    await open({ ...first, headline: 'Rota' }, { ...second, headline: 'Rota' })
+    expect(find('sendAll')!.disabled).toBe(true)
+  })
+
+  it('test_a_saved_image_has_no_address_once_the_sheet_goes', async () => {
+    const { fixture, press } = await render()
+    let count = 0
+    vi.mocked(URL.createObjectURL).mockImplementation(() => `blob:${++count}`)
+    const revoked = () => vi.mocked(URL.revokeObjectURL).mock.calls.map(([address]) => address)
+    await press('open')
+    await press('save')
+    const address = saved[0].href
+    expect(revoked()).not.toContain(address)
+    TestBed.inject(CardSharing).close()
+    await fixture.whenStable()
+    expect(revoked()).toContain(address)
+
+    // The same when the tree closes with the sheet open.
+    await press('open')
+    await press('save')
+    fixture.destroy()
+    expect(revoked()).toContain(saved[1].href)
+    expect(saved[1].href).not.toBe(address)
+  })
+
   it('test_a_set_goes_one_by_one_otherwise', async () => {
     const share = vi.fn<(data: ShareData) => Promise<void>>().mockResolvedValue()
     const canShare = ({ files }: ShareData) => files!.length === 1

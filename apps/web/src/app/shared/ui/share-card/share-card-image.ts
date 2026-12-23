@@ -29,7 +29,7 @@ const FACES: CardFont[] = [
 
 /**
  * The card as a PNG, drawn on this device. It fails rather than use another
- * font, when the fonts take too long, and when the text does not fit. A canvas writes
+ * font, and when the fonts take too long. A text that does not fit is shortened. A canvas writes
  * nothing about the reader or the device; Safari adds the size and the colour space as EXIF.
  */
 export async function shareCardImage(
@@ -42,7 +42,8 @@ export async function shareCardImage(
   const said = [
     ...[content.headline, content.figure, ...content.lines],
     ...(content.drawing ? drawnTexts(content.drawing) : []),
-    ...[content.origin, '0123456789'],
+    // The last one is where a text is cut.
+    ...[content.origin, '0123456789…'],
   ].join(' ')
   await soonEnough(loadFaces(fonts, paper, said))
 
@@ -52,7 +53,7 @@ export async function shareCardImage(
   const pen = canvas.getContext('2d')
   if (pen === null) throw new Error('This browser cannot draw')
   const layout = layoutShareCard(content, textMeasure(pen, paper), format)
-  if (layout === null) throw new Error('The text does not fit on a card')
+  if (layout === null) throw new Error('There is nothing to draw')
   paintShareCard(pen, layout, paper)
   return new Promise((resolve, reject) =>
     canvas.toBlob(

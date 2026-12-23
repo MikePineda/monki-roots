@@ -5,6 +5,9 @@ import type { CardArea, CardShape } from './share-card-marks'
 /** Smaller than this, the last ring is a smudge. */
 const SMALLEST = 420
 
+/** The paper between the centre and the first ring is as wide as a line. */
+const CENTRE_FILLED = 0.94
+
 /** The fan of the app in one ink: a place is filled or it is empty. */
 export function layoutFan(
   { generations, known }: { generations: number; known: readonly number[] },
@@ -38,10 +41,8 @@ export function layoutFan(
           ...places.filter((position) => !filled.has(position)),
           ...places.filter((position) => filled.has(position)),
         ].map(sector),
-        rings: [
-          { ...middle, radius: centre * 0.68, line: 3 },
-          { ...middle, radius: centre * 0.3, line: null },
-        ],
+        // Whoever sends it, in ink like everybody recorded: white is for an empty place.
+        rings: [{ ...middle, radius: centre * CENTRE_FILLED, line: null }],
       }
     },
   }

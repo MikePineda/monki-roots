@@ -36,7 +36,7 @@ import {
         [src]="address"
         [alt]="alt()"
       />
-    } @else if (drawing.error()) {
+    } @else if (hasFailed()) {
       <rt-note icon="circle-alert" data-failed [text]="failedLabel()" />
     } @else {
       <div
@@ -65,6 +65,8 @@ export class RtShareCardComponent {
   })
   /** The file, once it is drawn. */
   readonly image = computed(() => (this.drawing.hasValue() ? this.drawing.value() : null))
+  /** There will be no image. */
+  readonly hasFailed = computed(() => this.drawing.error() !== undefined)
   protected readonly address = signal<string | null>(null)
 
   constructor() {

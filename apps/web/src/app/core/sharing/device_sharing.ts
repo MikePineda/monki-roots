@@ -3,13 +3,15 @@ import { DOCUMENT, Injectable, inject } from '@angular/core'
 /** `dismissed`: the reader closed the share sheet of the device, which is no failure. */
 export type ShareOutcome = 'shared' | 'dismissed' | 'failed'
 
-/** How the address of a saved image stays valid, for browsers that read it after the click. */
+/** How long the address of a saved image stays valid, for browsers that read it after the click. */
 const SAVED_ADDRESS_MS = 60_000
 
 /** What the device can do with an image and a text. Nothing here talks to a server. */
 @Injectable({ providedIn: 'root' })
 export class DeviceSharing {
   private readonly document = inject(DOCUMENT)
+  /** Addresses of saved images that still work, and when each stops. */
+  private readonly saved = new Map<string, ReturnType<typeof setTimeout>>()
 
   /** Many browsers share links and no files, or no text with them, and some say so with an error. */
   canShare(files: readonly File[], text: string | null = null): boolean {
@@ -34,13 +36,22 @@ export class DeviceSharing {
     }
   }
 
+  /** The address of the image lasts a minute, or until `forgetSaved`. */
   save(file: File): void {
     const address = URL.createObjectURL(file)
     const link = this.document.createElement('a')
     link.href = address
     link.download = file.name
     link.click()
-    setTimeout(() => URL.revokeObjectURL(address), SAVED_ADDRESS_MS)
+    this.saved.set(
+      address,
+      setTimeout(() => this.forget(address), SAVED_ADDRESS_MS)
+    )
+  }
+
+  /** Nothing of a tree stays readable in this tab once its sheet is gone. */
+  forgetSaved(): void {
+    for (const address of [...this.saved.keys()]) this.forget(address)
   }
 
   async copy(text: string): Promise<boolean> {
@@ -50,6 +61,12 @@ export class DeviceSharing {
     } catch {
       return false
     }
+  }
+
+  private forget(address: string): void {
+    clearTimeout(this.saved.get(address))
+    this.saved.delete(address)
+    URL.revokeObjectURL(address)
   }
 
   private get navigator(): Navigator | undefined {
