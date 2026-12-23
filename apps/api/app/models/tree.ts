@@ -30,6 +30,10 @@ export default class Tree extends BaseModel {
   @column()
   declare livingPolicy: LivingPolicy
 
+  /** Whether living persons keep their portrait under a policy other than `full`. */
+  @column({ consume: Boolean })
+  declare livingPortraitsShown: boolean
+
   @column()
   declare legendCutoffYear: number
 
