@@ -3,11 +3,13 @@ import { TestBed } from '@angular/core/testing'
 import type { TreeData, TreeSnapshot } from '@monkiroots/shared'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
+import { FakeBrowserTabs } from '../../../testing/fake-tree-lock-channel'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { AppUpdater } from '../app_update/app_updater'
 import { SNAPSHOT_CACHE } from './snapshot_cache'
 import type { TreeEngine } from './tree_engine'
 import { TreeEngineLoader } from './tree_engine.loader'
+import { TREE_LOCK_CHANNEL, type TreeLockChannel } from './tree_lock_channel'
 import { TreeStore } from './tree.store'
 import { viewerStorageKey } from './viewer.storage'
 
@@ -370,6 +372,180 @@ describe('TreeStore', () => {
 
     expect(cache.entries.size).toBe(0)
     expect(store.legendCutoffYear()).toBeUndefined()
+  })
+
+  describe('with another tab', () => {
+    let otherTab: TreeLockChannel
+    let tabs: FakeBrowserTabs
+
+    const visitBeside = () => {
+      tabs = new FakeBrowserTabs()
+      otherTab = tabs.newTab()
+      TestBed.resetTestingModule()
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: SNAPSHOT_CACHE, useValue: cache },
+          { provide: TREE_LOCK_CHANNEL, useValue: tabs.newTab() },
+        ],
+      })
+      return TestBed.inject(TreeStore)
+    }
+
+    it('test_closing_a_tree_closes_it_in_every_tab', async () => {
+      const store = visitBeside()
+      await store.open('family')
+      const summary = asked(() => store.summary())
+      await value(summary)
+      // The tab that closes it wipes the device first or meanwhile.
+      cache.entries.clear()
+      const deleted = vi.spyOn(cache, 'delete')
+
+      otherTab.announce('family')
+
+      expect([store.state(), store.version(), store.viewer()]).toEqual(['locked', null, null])
+      expect(summary.value()).toBeUndefined()
+      expect(FakeTreeWorker.started.at(-1)?.terminated).toBe(true)
+      await new Promise((resolve) => setTimeout(resolve))
+      expect(deleted).not.toHaveBeenCalled()
+      expect(tabs.announced).toEqual(['family'])
+    })
+
+    it('test_closing_a_tree_leaves_the_others_open', async () => {
+      const store = visitBeside()
+      await store.open('family')
+      otherTab.announce('other')
+
+      expect(store.state()).toBe('ready')
+      expect([...cache.entries.keys()]).toEqual(['family'])
+    })
+
+    it('test_only_a_tree_that_was_open_here_is_closed_elsewhere', async () => {
+      const store = visitBeside()
+      locked()
+      await store.open('family')
+      expect([store.state(), tabs.announced]).toEqual(['locked', []])
+
+      serve(fictionalSnapshot(), '"one"')
+      await store.treeUnlocked('family')
+      locked()
+      await store.refresh()
+      expect(tabs.announced).toEqual(['family'])
+      await store.treeLocked('family')
+      expect(tabs.announced).toEqual(['family', 'family'])
+    })
+
+    it.each(['here', 'in another tab'])(
+      'test_a_snapshot_that_arrives_after_closing_is_not_stored: closed %s',
+      async (where) => {
+        const store = visitBeside()
+        const close = () =>
+          where === 'here' ? void store.treeLocked('family') : otherTab.announce('family')
+
+        // Closed during the download.
+        let answer!: (response: Response) => void
+        served = () => new Promise((resolve) => (answer = resolve))
+        const opened = store.open('family')
+        await vi.waitFor(() => expect(requests).toHaveLength(1))
+        close()
+        answer(new Response(JSON.stringify(fictionalSnapshot()), { status: 200 }))
+        await opened
+        expect([store.state(), cache.entries.size]).toEqual(['locked', 0])
+
+        // Closed while the copy is being written.
+        serve(fictionalSnapshot(), '"one"')
+        const save = cache.save.bind(cache)
+        let write!: () => void
+        const saving = vi.spyOn(cache, 'save').mockImplementation(async (entry) => {
+          await new Promise<void>((resolve) => (write = resolve))
+          await save(entry)
+        })
+        const again = store.treeUnlocked('family')
+        await vi.waitFor(() => expect(saving).toHaveBeenCalled())
+        close()
+        write()
+        await again
+        await vi.waitFor(() => expect(cache.entries.size).toBe(0))
+        expect(store.state()).toBe('locked')
+      }
+    )
+  })
+
+  describe('after the back button restores the page', () => {
+    /** Restored while the server thinks: what is on screen meanwhile, and the answer. */
+    const restore = async (store: TreeStore) => {
+      let answer!: (response: Response) => void
+      const before = requests.length
+      served = () => new Promise((resolve) => (answer = resolve))
+      const checked = store.recheck()
+      expect([store.state(), store.version()]).toEqual(['loading', null])
+      await vi.waitFor(() => expect(requests).toHaveLength(before + 1))
+      expect([store.state(), store.version()]).toEqual(['loading', null])
+      return async (response: Response) => {
+        answer(response)
+        await checked
+      }
+    }
+
+    it('test_a_page_restored_from_the_back_cache_checks_again', async () => {
+      const store = await visitAndOpen()
+      store.chooseViewer('dad')
+      const answer = await restore(store)
+      expect(requests.at(-1)?.get('If-None-Match')).toBe('"one"')
+      await answer(new Response(null, { status: 304 }))
+      expect([store.state(), store.viewer(), store.fromCache()]).toEqual(['ready', 'dad', false])
+
+      await (
+        await restore(store)
+      )(new Response(null, { status: 404 }))
+      expect([store.state(), store.version(), cache.entries.size]).toEqual(['locked', null, 0])
+    })
+
+    it('test_a_restored_page_without_network_shows_the_copy_it_still_has', async () => {
+      const store = await visitAndOpen()
+      await (
+        await restore(store)
+      )(new Response(null, { status: 504 }))
+      expect([store.state(), store.staleReason()]).toEqual(['ready', 'offline'])
+
+      cache.entries.clear()
+      await (
+        await restore(store)
+      )(new Response(null, { status: 504 }))
+      expect(store.state()).toBe('offline_without_cache')
+    })
+
+    it('test_a_restored_page_without_a_usable_copy_downloads_the_tree', async () => {
+      const store = await visitAndOpen()
+      const saved = cache.entries.get('family')!
+      const damaged = { ...saved.snapshot, v: 99 } as unknown as TreeSnapshot
+      cache.entries.set('family', { ...saved, version: 99, snapshot: damaged })
+      serve(fictionalSnapshot(), '"one"')
+      await store.recheck()
+
+      expect(requests.slice(-2).map((sent) => sent.get('If-None-Match'))).toEqual(['"one"', null])
+      expect([store.state(), cache.entries.get('family')?.version]).toEqual(['ready', 1])
+    })
+  })
+
+  it('test_saving_the_cutoff_never_brings_an_older_snapshot_back', async () => {
+    const store = await visitAndOpen()
+    const read = cache.read.bind(cache)
+    let answer!: () => void
+    vi.spyOn(cache, 'read').mockImplementationOnce(async (slug) => {
+      const saved = await read(slug)
+      await new Promise<void>((resolve) => (answer = resolve))
+      return saved
+    })
+    const cutoff = store.useLegendCutoff('family', 1900)
+    await vi.waitFor(() => expect(answer).toBeDefined())
+    serve(fictionalSnapshot(newerFamily()), '"two"')
+    const refreshed = store.refresh()
+    await vi.waitFor(() => expect(store.version()).toBe('"two"'))
+    await new Promise((resolve) => setTimeout(resolve))
+    answer()
+    await Promise.all([cutoff, refreshed])
+
+    expect(cache.entries.get('family')).toMatchObject({ etag: '"two"', legendCutoffYear: 1900 })
   })
 
   it('test_a_slow_old_answer_never_overwrites_a_newer_one', async () => {

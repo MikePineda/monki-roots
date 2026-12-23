@@ -1,7 +1,9 @@
-import { Injectable, computed, inject, signal } from '@angular/core'
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core'
 import type { TreeSummary } from '@monkiroots/shared'
+import { ON_PAGE_RESTORED } from '../navigation/page_restored'
 import { OpenedTrees } from '../opened_trees/opened_trees'
 import { TreeAccessClient, type LockResult, type UnlockResult } from './tree_access.client'
+import { TREE_LOCK_CHANNEL } from './tree_lock_channel'
 import { TreeStore } from './tree.store'
 
 /** What to show at the address of a tree. */
@@ -62,6 +64,14 @@ export class TreeGate {
     }
   })
 
+  constructor() {
+    inject(TREE_LOCK_CHANNEL).listen((slug) => {
+      this.closed(slug)
+      if (slug === this.currentSlug() && this.tree() === null) void this.lookUp(slug)
+    })
+    inject(DestroyRef).onDestroy(inject(ON_PAGE_RESTORED)(() => void this.recheck()))
+  }
+
   /** Shows the tree of an address, or tries again after a failure. */
   async open(slug: string): Promise<void> {
     if (slug !== this.currentSlug()) {
@@ -95,14 +105,23 @@ export class TreeGate {
     if (slug === null) return { kind: 'failed' }
     const result = await this.client.lock(slug)
     if (result.kind !== 'locked') return result
-    if (slug === this.currentSlug()) {
-      this.asked++
-      this.tree.update((tree) => tree && { ...tree, unlocked: false, snapshotVersion: null })
-    }
-    this.openedTrees.forget(slug)
+    this.closed(slug)
     await this.store.treeLocked(slug)
     if (slug === this.currentSlug() && this.tree() === null) await this.lookUp(slug)
     return result
+  }
+
+  /** It may have been closed while the browser kept this page aside. */
+  private async recheck(): Promise<void> {
+    const slug = this.currentSlug()
+    if (slug !== null) await Promise.all([this.store.recheck(), this.lookUp(slug)])
+  }
+
+  private closed(slug: string): void {
+    this.openedTrees.forget(slug)
+    if (slug !== this.currentSlug()) return
+    this.asked++
+    this.tree.update((tree) => tree && { ...tree, unlocked: false, snapshotVersion: null })
   }
 
   private async lookUp(slug: string): Promise<void> {
