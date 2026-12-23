@@ -259,6 +259,34 @@ LineEndsPage ─┬─ TreeStore.lineEnds       counts for each grandparent and 
 - The row says whether a person is documented, without documents, uncounted or
   legendary. About a living one it only says that they are alive.
 
+### Surnames (`/t/:slug/apellidos`)
+
+```
+SurnamesPage ─┬─ SurnameOrderSection ─────── TreeStore.surnameOrder        "my eight surnames"
+              ├─ SurnameThreadsSection ───── TreeStore.surnameThreads      the viewer's and four more
+              ├─ SurnameRankingSection ───── SurnameRankingPart (one per page) ── surnameRanking
+              │                               └─ SurnameCarriersPanel ─────────── surnameCarriers
+              └─ SurnameGenerationsSection ─ TreeStore.surnameGenerations  rt-share-bars and a table
+```
+
+- The core counts; `domain/surnames` turns its answers into what the page says.
+  **Core answers about surnames carry years of the living** when the snapshot
+  has them: the web layer takes every year, century included, from
+  `recordedYearOfTheDeceased`.
+- A gap says which one it is: nobody recorded the person, nobody recorded the
+  surname, or they are living and the server hides it (`MissingSurname`).
+- A thread says the year of its farthest _dated_ person, and says so when others
+  without a year come after.
+- The worker answers 25 surnames, or 25 carriers, at a time. The text of the
+  most common surname is a whole field, so a search that finds nothing tries
+  again without its last word, and the page says what it looked for.
+- Numbers are in the query: `?count=16&pages=2&people=2&look=table`. **What is
+  typed and which surname is open are not**: `SurnamesEntry` puts both in the one
+  text that `EntryText` keeps in `history.state`, which closing the tree voids.
+- Surnames become a blur in the first generation with at least 20 ancestors with
+  a surname where 8 in 10 of them carry one that nobody else of that generation
+  has (`surname_blur.ts`). Without one, the page names the closest.
+
 ### The timeline (`/t/:slug/linea-del-tiempo`)
 
 ```

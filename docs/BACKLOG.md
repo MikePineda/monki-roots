@@ -75,3 +75,6 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Share cards: a share name that the owner sets explicitly on the server, shown in the footer of the cards. The name of the tree is never used, because it can name somebody living or be an address.
 - 2026-12-23 Share cards: move `ViewerCards` (what may be told outside the app) to `packages/shared` when something else needs it, such as the fan as an image.
 - 2026-12-23 Share cards: a name in a script the two fonts do not have is drawn with the next family of the token.
+- 2026-12-23 A share card for "my eight surnames", made only of the surnames of dead ancestors (`ViewerCards`), with the gaps left out.
+- 2026-12-23 `person-year-rules.ts` should also refuse, in the web app, the years of the core's answers about surnames (`year`, `earliest`, `earliestDated`, `centuries`): they count the living. Today only `living_year.spec.ts` and the specs of `domain/surnames` notice.
+- 2026-12-23 Open the page of the surnames at one from the page of a person.
