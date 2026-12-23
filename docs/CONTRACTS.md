@@ -143,7 +143,7 @@ The API and the web app import them and never write them again.
 | `lineEnds`                                            | ancestors without recorded parents, those with only one, and totals per grandparent                           |
 | `treeFacts`, `feedFacts`                              | true sentences as values: those of the cover, and those plus the ones for a feed                              |
 | `treeStats`                                           | cover numbers: ancestors, depth and birth countries from the root, everything else over the whole tree        |
-| `paternalSurname`                                     | the surname a person passes on, and the mother's part when the father's splits the field                      |
+| `paternalSurname`                                     | the surname a person passes on, and the mother's part when a relative's field tells them apart                |
 | `surnamesInOrder`                                     | the 2^g surnames of one generation in the traditional order, and their counts                                 |
 | `surnameThread`, `surnameThreadsOfGrandparents`       | how far back a surname goes from father to father, and why it stops                                           |
 | `ancestorSurnames`, `findSurname`                     | the surnames of the ancestors, ranked and in pages; those that contain a text                                 |
@@ -209,16 +209,23 @@ alphabetical order wins; each generator says which.
 - "Known N of 2^g" counts positions of the pedigree: somebody reached by two
   paths fills two. It looks at 50 generations at most, so its numbers are exact.
 
-**Surnames** (`surnames/`). A field may hold two surnames, and only the father
-tells where the first one ends:
+**Surnames** (`surnames/`). A field may hold two surnames, and only the fields of
+relatives tell where the first one ends. `basis` says whose, in this order:
 
-- `basis: 'father'`: the field begins with his paternal surname. When nothing
-  tells where his ends either, it is the words both fields begin with, unless
-  the last of them is a particle: "Glim Tarn" and "Glim Fizz" share "Glim",
-  "de la Tarn" and "de la Fizz" nothing.
-- `basis: 'whole'`: no father, a father without a surname or with another one.
-  The whole field counts as one surname, although it may be two. This is so for
-  the last person of many lines.
+- `father`: the field begins with his paternal surname. When nothing tells
+  where his ends either, it is the words both fields begin with. A father with
+  another surname leaves the field `whole`: nobody else is asked.
+- `mother`: without a father or a surname of his, the field ends with the
+  mother's paternal surname, and the words before it are the father's.
+- `children`: neither parent tells. For a father, the words that begin his field
+  and those of all his children who have one. For a mother, the first words of
+  her field with which her children's end, after words that begin their
+  father's; a child with nothing after the father's part, or without a father's
+  part, says nothing, and the others must agree.
+- `whole`: nobody tells. The field counts as one surname, although it may be two.
+- No surname ends in a particle or a conjunction because of these rules: "Glim
+  Tarn" and "Glim Fizz" share "Glim", "de la Tarn" and "de la Fizz" nothing.
+- `recorded` is the whole field, to show "Glim (recorded as Glim Tarn)".
 - Spellings that differ in case, accents or spaces are one surname (`foldText`);
   a doubled letter makes another. The `key` is folded and never shown.
 - Texts are cut and cleaned like the titles of an import. A field without a

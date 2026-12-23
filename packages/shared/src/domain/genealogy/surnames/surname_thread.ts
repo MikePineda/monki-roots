@@ -12,6 +12,8 @@ export interface SurnameThreadStep {
   name: string
   /** From the viewer (0) up. */
   generation: number
+  /** Their whole surname field, which may go on with another one. */
+  recorded: string
   year: ExactYear | null
 }
 
@@ -52,7 +54,7 @@ export function surnameThreadFrom(
   first: number,
   generation: number
 ): SurnameThread | null {
-  const { recorded, wordCounts, fromFather, keys } = paternalSurnames(graph)
+  const { recorded, wordCounts, bases, keys } = paternalSurnames(graph)
   const surname = surnameOf(graph, first)
   if (surname === null) return null
   const spellings = new Set<string>()
@@ -66,13 +68,14 @@ export function surnameThreadFrom(
       personId: person.id,
       name: shownText(person.displayName),
       generation: generation + steps.length,
+      recorded: recorded[row]!.text,
       year: exactYear(person),
     }
     steps.push(step)
     if (step.year !== null) earliestDated = step
     // The field of the last one may go on with a second surname.
     spellings.add(recorded[row]!.words.slice(0, wordCounts[first]).join(' '))
-    if (fromFather[row] === 0) break
+    if (bases[row] !== 'father') break
     row = graph.fatherOf[row]
   }
   return {

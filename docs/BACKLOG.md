@@ -72,4 +72,3 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 An audit of the dependencies for known vulnerabilities in CI, and the headers of the deployed site in the smoke test.
 - 2026-12-23 `storedText` of the API and `shownText` of the surnames clean a text in the same way; keep one in `packages/shared`.
 - 2026-12-23 The import stores given names, surnames and display names as they come, without the cuts it applies to titles.
-- 2026-12-23 The last person of a line keeps both surnames as one, because no father splits them. Their child could tell, when all their children agree.

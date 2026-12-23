@@ -3,8 +3,8 @@ import type { GrandparentBranch } from '../ancestor_paths.ts'
 import { NO_PERSON, personIndex } from '../tree_graph.ts'
 import type { TreeGraph } from '../tree_graph.ts'
 import { surnameOf } from './paternal_surname.ts'
-import type { SurnameBasis } from './paternal_surname.ts'
 import { paternalSurnames } from './paternal_surnames.ts'
+import type { SurnameBasis } from './paternal_surnames.ts'
 import { shownText } from './shown_text.ts'
 
 /** Higher levels are counted and not listed: 1,024 surnames are more than anybody recites. */
@@ -21,7 +21,9 @@ export interface SurnameInOrder {
   /** `null` is unknown: without an `ancestor` nobody is recorded, with one they have no surname. */
   surname: string | null
   key: string | null
-  /** `whole`: the field may hold two surnames and no father tells them apart. */
+  /** The whole field of the ancestor, which may go on with another surname. */
+  recorded: string | null
+  /** `whole`: the field may hold two surnames and no relative tells them apart. */
   basis: SurnameBasis | null
   /** Position in the list of the first entry with the same surname, when this is not the first. */
   repeats: number | null
@@ -135,12 +137,12 @@ function entryAt(
     ((position >> step) & 1) === 0 ? 'father' : 'mother'
   )
   const place = { path, branch: branchOf(path) }
-  const unknown = { surname: null, key: null, basis: null, repeats: null }
+  const unknown = { surname: null, key: null, recorded: null, basis: null, repeats: null }
   if (row === NO_PERSON) return { ...place, ancestor: null, ...unknown }
 
   const { id, displayName } = graph.persons[row]
   const ancestor = { personId: id, name: shownText(displayName), generation }
-  const { keys, fromFather } = paternalSurnames(graph)
+  const { keys, bases, recorded } = paternalSurnames(graph)
   const key = keys[row]
   if (key === null) return { ...place, ancestor, ...unknown }
 
@@ -151,7 +153,8 @@ function entryAt(
     ancestor,
     surname: surnameOf(graph, row),
     key,
-    basis: fromFather[row] === 1 ? 'father' : 'whole',
+    recorded: recorded[row]!.text,
+    basis: bases[row],
     repeats: first ?? null,
   }
 }

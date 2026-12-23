@@ -59,8 +59,13 @@ const CASES: Case[] = [
   },
   {
     name: 'no father to compare with',
-    ...{ child: 'Glimworth Fizzlemoor', mother: 'Fizzlemoor' },
+    ...{ child: 'Glimworth Fizzlemoor', mother: 'Vexlantis' },
     expected: ['Glimworth Fizzlemoor', 'whole'],
+  },
+  {
+    name: 'no father, and a mother who has the second surname',
+    ...{ child: 'Glimworth Fizzlemoor', mother: 'Fizzlemoor' },
+    expected: ['Glimworth', 'mother', 'Fizzlemoor ✓'],
   },
   {
     name: 'a father without a surname',
