@@ -4,7 +4,7 @@ import { smallTree } from '../../testing/small_tree.ts'
 import { syntheticTree } from '../../testing/synthetic_tree.ts'
 import { redactLiving } from './living_redaction.ts'
 import { encodeSnapshot } from './snapshot_codec.ts'
-import type { LifeEvent } from './tree_graph.ts'
+import type { LifeEvent, ParentLink } from './tree_graph.ts'
 
 const at = (year: number, placeId: string): LifeEvent => ({
   year,
@@ -45,6 +45,10 @@ const tree = smallTree(
 /** Everything the tree above must not say once redacted. */
 const SECRETS = /1991|1992|1961|1985|1986|1956|home|chapel/
 
+/** `me` is the only child with parents here, and is living. */
+const withoutLineage = (links: ParentLink[]) =>
+  links.map((link) => ({ ...link, lineage: 'unknown' }))
+
 test('test_full_policy_leaves_the_tree_unchanged', () => {
   assert.deepEqual(redactLiving(tree, 'full'), tree)
 })
@@ -74,7 +78,7 @@ test('test_name_only_keeps_names_gender_and_links_of_living_persons', () => {
     death: null,
     sourceCount: null,
   })
-  assert.deepEqual(redacted.parentLinks, tree.parentLinks)
+  assert.deepEqual(redacted.parentLinks, withoutLineage(tree.parentLinks))
 })
 
 test('test_hidden_empties_the_names_and_keeps_id_gender_and_links', () => {
@@ -90,10 +94,29 @@ test('test_hidden_empties_the_names_and_keeps_id_gender_and_links', () => {
     death: null,
     sourceCount: null,
   })
-  assert.deepEqual(redacted.parentLinks, tree.parentLinks)
+  assert.deepEqual(redacted.parentLinks, withoutLineage(tree.parentLinks))
 })
 
 for (const policy of ['name_only', 'hidden'] as const) {
+  test(`test_the_lineage_of_a_living_child_is_never_served (${policy})`, () => {
+    const link = (childId: string, parentId: string): ParentLink => ({
+      childId,
+      parentId,
+      role: 'father',
+      lineage: 'adoptive',
+      preferred: false,
+    })
+    const family = smallTree(
+      { child: { living: true }, elder: { living: false }, dad: { living: true } },
+      { links: [link('child', 'dad'), link('elder', 'dad'), link('ghost', 'dad')] }
+    )
+
+    const lineages = ({ parentLinks }: typeof family) => parentLinks.map(({ lineage }) => lineage)
+    // A child who is not in the tree may be living.
+    assert.deepEqual(lineages(redactLiving(family, policy)), ['unknown', 'adoptive', 'unknown'])
+    assert.deepEqual(lineages(redactLiving(family, 'full')), ['adoptive', 'adoptive', 'adoptive'])
+  })
+
   test(`test_${policy}_removes_a_marriage_when_either_partner_is_living`, () => {
     const marriages = redactLiving(tree, policy).couples.map(({ marriage }) => marriage)
     // The last partner is not in the tree, so nobody knows whether they live.

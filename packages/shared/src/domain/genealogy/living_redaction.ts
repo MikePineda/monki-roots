@@ -1,9 +1,10 @@
-import type { LifeEvent, Person, TreeData } from './tree_graph.ts'
+import type { LifeEvent, ParentLink, Person, TreeData } from './tree_graph.ts'
 
 /**
  * What a tree tells about living persons. `full`: everything. `name_only`:
  * names, gender and links. `hidden`: gender and links; the names are empty so
- * that the UI can show its own placeholder.
+ * that the UI can show its own placeholder. Only `full` says how a living child
+ * descends from a parent: an adoption is personal data.
  */
 export type LivingPolicy = 'full' | 'name_only' | 'hidden'
 
@@ -26,6 +27,11 @@ export function redactLiving(tree: TreeData, policy: LivingPolicy): TreeData {
       : { ...couple, marriage: null }
   )
 
+  // A child who is missing from the tree may be living.
+  const parentLinks = tree.parentLinks.map((link): ParentLink =>
+    deceased.has(link.childId) ? link : { ...link, lineage: 'unknown' }
+  )
+
   const namedPlaces = new Set<string>()
   const keepPlace = (event: LifeEvent | null) => {
     if (event !== null && event.placeId !== null) namedPlaces.add(event.placeId)
@@ -39,6 +45,7 @@ export function redactLiving(tree: TreeData, policy: LivingPolicy): TreeData {
   return {
     ...tree,
     persons,
+    parentLinks,
     couples,
     places: tree.places.filter(({ id }) => namedPlaces.has(id)),
   }
