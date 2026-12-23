@@ -10,10 +10,12 @@ import {
   syntheticImportDocument,
   syntheticTree,
 } from '@monkiroots/shared/testing'
+import { existsSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { TreeFactory } from '#database/factories/tree_factory'
 import { PARSER_VERSION } from '#domain/tree_import/parser_version'
+import { encodeTreePack } from '#domain/tree_import/tree_pack'
 import Snapshot from '#models/snapshot'
 import type Tree from '#models/tree'
 import TreeImport from '#models/tree_import'
@@ -105,14 +107,19 @@ test.group('Tree import', (group) => {
   })
 
   test('test_twenty_thousand_cycles_import_within_memory_and_time', async ({ assert }) => {
-    // A chain of fathers in which everybody's mother is the person it starts from.
+    // Chains of fathers, as long as a tree may be, in which everybody's mother is
+    // the person their chain starts from.
     const count = 20_000
+    const chain = 1000
     const id = (n: number) => `n${String(n).padStart(5, '0')}`
     const data = smallTree(
       Object.fromEntries(
         Array.from({ length: count }, (_, n) => [
           id(n),
-          { mother: id(0), ...(n + 1 < count && { father: id(n + 1) }) },
+          {
+            mother: id(n - (n % chain)),
+            ...((n + 1) % chain !== 0 && { father: id(n + 1) }),
+          },
         ])
       )
     )
@@ -135,6 +142,46 @@ test.group('Tree import', (group) => {
     budget.assertKept()
     if (process.env.REPORT_IMPORT) console.log('cycles', budget.report(), warningsJson.length)
   }).timeout(60_000)
+
+  /** A line of fathers this many generations above the root. */
+  const lineOf = (generations: number) =>
+    smallTree(
+      Object.fromEntries(
+        Array.from({ length: generations }, (_, n) => [`n${n}`, { father: `n${n + 1}` }])
+      )
+    )
+
+  test('test_a_tree_deeper_than_a_thousand_generations_is_refused: {$self}')
+    .with([1001, 20_000])
+    .run(async ({ assert }, generations) => {
+      const tree = await TreeFactory.merge({ rootPersonId: 'n0' }).create()
+      await files.import(tree, lineOf(3))
+      const data = lineOf(generations)
+      const paths = [
+        await files.export(data),
+        await files.write(encodeTreePack(data, '2026-01-01T00:00:00.000Z'), '.tree.json.gz'),
+      ]
+
+      for (const path of paths) {
+        await assert.rejects(() => importFile(tree, path), /more than 1,000 generations/)
+      }
+      const packed = join(files.folder, 'deep.tree.json.gz')
+      await assert.rejects(() => writeTreePack(paths[0], packed), /more than 1,000 generations/)
+
+      // The tree that was there is still served, and nothing else was kept.
+      assert.isFalse(existsSync(packed))
+      assert.equal(await servedVersion(tree), 1)
+      assert.lengthOf(await TreeImport.query().where('tree_id', tree.id), 1)
+      assert.lengthOf(await Snapshot.query().where('tree_id', tree.id), 1)
+    })
+
+  test('test_a_tree_of_a_thousand_generations_is_imported', async ({ assert }) => {
+    const tree = await TreeFactory.merge({ rootPersonId: 'n0' }).create()
+
+    const report = await files.import(tree, lineOf(1000))
+
+    assert.containsSubset(report, { status: 'imported', personCount: 1001 })
+  })
 
   test('test_a_plain_json_file_imports_like_a_compressed_one', async ({ assert }) => {
     const tree = await TreeFactory.create()

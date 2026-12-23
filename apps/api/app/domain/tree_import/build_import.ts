@@ -2,6 +2,7 @@ import { buildTreeGraph, DuplicatePersonError, treeStats } from '@monkiroots/sha
 import type { CycleWarning, TreeData, TreeGraph, TreeStats } from '@monkiroots/shared'
 import { TreeOperationError } from '#domain/tree_operation_error'
 import type { DroppedFacts } from '#domain/tree_import/dropped_facts'
+import { refuseTooManyGenerations } from '#domain/tree_import/generation_limit'
 import type { ImportWarning } from '#domain/tree_import/import_warning'
 import { personDetailReport } from '#domain/tree_import/person_detail_report'
 import type { PersonDetailReport } from '#domain/tree_import/person_detail_report'
@@ -36,6 +37,7 @@ export function buildImport(source: TreeData, options: BuildImportOptions): Buil
     throw new TreeOperationError('E_ROOT_NOT_FOUND', 'The file does not have the root person')
   }
   const { graph, cycleWarnings } = cutUntilAcyclic({ ...source, name: treeName, rootPersonId })
+  refuseTooManyGenerations(graph)
   return {
     tree: graph.tree,
     stats: treeStats(graph, rootPersonId, legendCutoffYear),

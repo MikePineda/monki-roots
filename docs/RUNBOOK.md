@@ -202,6 +202,7 @@ Repeat this drill on a spare volume now and then, and record it here.
 | `SQLITE_BUSY` in the log      | another process writes: a second container (never), or a long `tree:*`   |
 | `E_DAMAGED_DATABASE`          | `db:snapshot` found broken pages: restore the newest copy that verifies  |
 | `E_UNREADABLE_SNAPSHOT`       | a bug: the snapshot made cannot be read back. Nothing was stored         |
+| `E_TREE_TOO_DEEP`             | one line has over 1,000 generations: a false link in the source, fix it  |
 | `E_TREE_CHANGED`              | two `tree:*` commands ran at once: run it again                          |
 | Everybody gets 429            | behind a proxy all visitors share one address; see `TRUSTED_PROXY`       |
 | Old web app after a deploy    | a CDN caching `ngsw.json` or `index.html`; both are sent with `no-cache` |
