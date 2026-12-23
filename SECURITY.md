@@ -73,8 +73,8 @@ owner only, but not encrypted: protect the server, the volume and the backups.
 ## Known gaps
 
 - A passphrase that leaves the family opens the tree until the owner changes it.
-- A device keeps a copy of the tree to work offline. Changing the passphrase does
-  not reach a device that stays offline.
+- A device keeps a copy of the tree to work offline, with the list of who has a portrait
+  but no image. Changing the passphrase does not reach a device that stays offline.
 - A browser may reuse a portrait it has shown for up to a year, and its bytes stay on the
   disk until the browser evicts them, which has no date. The server and the index stop
   giving it at once, and the app asks only for what is in the index, but somebody with
