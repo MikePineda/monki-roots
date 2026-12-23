@@ -1,4 +1,5 @@
 import type { TreeData } from '@monkiroots/shared'
+import type { DroppedFacts } from '#domain/tree_import/dropped_facts'
 import type { SkippedEntries } from '#domain/tree_import/skipped_entries'
 
 export type SourceFormat = 'gedcomx_json' | 'tree_pack'
@@ -10,6 +11,10 @@ export interface ParsedTreeSource {
   /** When the file says it was made. */
   exportedAt: string
   skipped: SkippedEntries
+  /** Facts of kinds that are not stored. A tree pack does not say. */
+  droppedFacts: DroppedFacts
+  /** False when the file says that it does not have every ancestor. A tree pack never does. */
+  isComplete: boolean
 }
 
 export interface ParseLimits {

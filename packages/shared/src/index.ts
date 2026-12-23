@@ -57,6 +57,7 @@ export {
   estimatedYears,
 } from './domain/genealogy/estimated_year.ts'
 export type { EstimatedYear } from './domain/genealogy/estimated_year.ts'
+export { foldText } from './domain/genealogy/folded_text.ts'
 export { parseGedcomxDate, resolveYear, yearFromText } from './domain/genealogy/gedcomx_date.ts'
 export type { DatePoint, GedcomxDate } from './domain/genealogy/gedcomx_date.ts'
 export { datedYear } from './domain/genealogy/facts/dated_year.ts'
@@ -101,7 +102,11 @@ export {
   SNAPSHOT_VERSION,
   UnsupportedSnapshotVersionError,
 } from './domain/genealogy/snapshot_codec.ts'
-export type { SnapshotEvents, TreeSnapshot } from './domain/genealogy/snapshot_codec.ts'
+export type {
+  SnapshotEvents,
+  SnapshotTexts,
+  TreeSnapshot,
+} from './domain/genealogy/snapshot_codec.ts'
 export {
   buildTreeGraph,
   DuplicatePersonError,

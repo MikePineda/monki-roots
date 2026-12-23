@@ -9,6 +9,7 @@ import TreeImport from '#models/tree_import'
 import type Tree from '#models/tree'
 import { buildImport } from '#domain/tree_import/build_import'
 import { warningsToStore } from '#domain/tree_import/import_warning'
+import type { PersonDetailReport } from '#domain/tree_import/person_detail_report'
 import type { PlaceReport } from '#domain/tree_import/place_report'
 import { PARSER_VERSION } from '#domain/tree_import/parser_version'
 import { parseTreeSource } from '#domain/tree_import/parse_tree_source'
@@ -31,6 +32,9 @@ export type ImportReport =
       personCount: number
       stats: TreeStats
       places: PlaceReport
+      details: PersonDetailReport
+      /** False when the file says that it does not have every ancestor. */
+      isComplete: boolean
       warningCounts: Record<string, number>
       sourceBytes: number
       servedBytes: number
@@ -56,6 +60,7 @@ export class TreeImporter {
       rootPersonId: tree.rootPersonId,
       legendCutoffYear: tree.legendCutoffYear,
       skipped: source.skipped,
+      droppedFacts: source.droppedFacts,
     })
     const warnings = warningsToStore(built.warnings)
     const now = this.clock.now()
@@ -90,6 +95,8 @@ export class TreeImporter {
       personCount: built.tree.persons.length,
       stats: built.stats,
       places: built.places,
+      details: built.details,
+      isComplete: source.isComplete,
       warningCounts: warnings.counts,
       sourceBytes: stored.bytes.length,
       servedBytes: prepared.payloadBr.length,

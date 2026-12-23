@@ -1,8 +1,11 @@
 import type { Couple, Gender, Person, TreeData } from '@monkiroots/shared'
 import { TreeOperationError } from '#domain/tree_operation_error'
+import { countDroppedFacts } from '#domain/tree_import/dropped_facts'
+import type { DroppedFacts } from '#domain/tree_import/dropped_facts'
 import { LifeEventReader } from '#domain/tree_import/life_event_reader'
 import { readParentLinks } from '#domain/tree_import/parent_link_reader'
 import { assertPersonLimit } from '#domain/tree_import/person_limit'
+import { readPersonDetails } from '#domain/tree_import/person_details'
 import { readPersonName } from '#domain/tree_import/person_name'
 import { PlaceCatalog } from '#domain/tree_import/place_catalog'
 import { countSkipped } from '#domain/tree_import/skipped_entries'
@@ -51,12 +54,13 @@ export class ExportDocumentParser implements TreeSourceParser {
     assertPersonLimit(source.persons.length, limits)
 
     const skipped: SkippedEntries = {}
+    const droppedFacts: DroppedFacts = {}
     const places = new PlaceCatalog(asList(source.places), skipped)
     const events = new LifeEventReader(places, skipped)
     const tree: TreeData = {
       name: '',
       rootPersonId,
-      persons: readPersons(source.persons, events, skipped),
+      persons: readPersons(source.persons, events, skipped, droppedFacts),
       parentLinks: readParentLinks(
         source.preferredParents,
         asList(source.childAndParentsRelationships),
@@ -72,6 +76,8 @@ export class ExportDocumentParser implements TreeSourceParser {
       tree,
       exportedAt: asText(source.exportedAt) ?? '',
       skipped,
+      droppedFacts,
+      isComplete: source.complete !== false,
     }
   }
 }
@@ -79,7 +85,8 @@ export class ExportDocumentParser implements TreeSourceParser {
 function readPersons(
   entries: readonly unknown[],
   events: LifeEventReader,
-  skipped: SkippedEntries
+  skipped: SkippedEntries,
+  droppedFacts: DroppedFacts
 ): Person[] {
   const persons = new Map<string, Person>()
   for (const entry of entries) {
@@ -92,14 +99,17 @@ function readPersons(
       continue
     }
     const { Birth: birth, Death: death } = events.read(record.facts, ['Birth', 'Death'])
+    countDroppedFacts(asList(record.facts), droppedFacts)
+    const name = readPersonName(record)
     persons.set(id, {
       id,
-      ...readPersonName(record),
+      ...name,
       gender: readGender(record.gender),
       living: isLiving(record),
       birth,
       death,
       sourceCount: Array.isArray(record.sources) ? record.sources.length : null,
+      ...readPersonDetails(record, name.displayName),
     })
   }
   return [...persons.values()]

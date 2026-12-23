@@ -36,6 +36,12 @@ export interface SyntheticTreeOptions {
   placesWithoutCoordinatesRate?: number
   /** Birth year of the root. Default 2000. */
   rootBirthYear?: number
+  /** Share of the persons with a title of nobility, living ones included. Default 0. */
+  titledRate?: number
+  /** Share of the persons with an occupation. Default 0. */
+  occupationRate?: number
+  /** Share of the persons with one more name. Default 0. */
+  otherNameRate?: number
 }
 
 const DEFAULTS: Required<SyntheticTreeOptions> = {
@@ -52,6 +58,9 @@ const DEFAULTS: Required<SyntheticTreeOptions> = {
   placeCount: 20,
   placesWithoutCoordinatesRate: 0.25,
   rootBirthYear: 2000,
+  titledRate: 0,
+  occupationRate: 0,
+  otherNameRate: 0,
 }
 
 const YEARS_PER_GENERATION = 28
@@ -99,6 +108,8 @@ const PLACE_NAMES = [
   'Vexmouth',
   'Zandria',
 ]
+const TITLES = ['Duke', 'Duchess', 'Count', 'Marquis', 'Baron', 'Keeper of the Fog', 'Lord']
+const OCCUPATIONS = ['Cloud tamer', 'Moon polisher', 'Fog merchant', 'Spoon whisperer', 'Lamp poet']
 /** ISO 3166 codes reserved for private use. */
 const COUNTRY_CODES = ['XA', 'XB', 'XC', 'XD']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -116,6 +127,8 @@ export function syntheticTree(options: SyntheticTreeOptions = {}): TreeData {
 class SyntheticTreeBuilder {
   readonly #options: Required<SyntheticTreeOptions>
   readonly #random: SeededRandom
+  /** A sequence of its own, so that the rates below leave the rest of the tree as it is. */
+  readonly #detailsRandom: SeededRandom
   readonly #persons: Person[] = []
   readonly #generationOf = new Map<string, number>()
   readonly #parentsOf = new Map<string, Parents>()
@@ -128,6 +141,7 @@ class SyntheticTreeBuilder {
     if (options.personCount < 1) throw new RangeError('A tree needs at least one person')
     this.#options = options
     this.#random = new SeededRandom(options.seed)
+    this.#detailsRandom = new SeededRandom(options.seed + 1_000_003)
     this.#places = this.#makePlaces()
   }
 
@@ -353,11 +367,29 @@ class SyntheticTreeBuilder {
       birth: isDated ? this.#event(birth, 0.8) : null,
       death: isDated && !living ? this.#event(birth + random.between(40, 85), 0.5) : null,
       sourceCount: random.chance(0.2) ? null : random.between(0, 6),
+      ...this.#details(gender),
     }
     this.#persons.push(person)
     this.#generationOf.set(person.id, generation)
     this.#parentsOf.set(person.id, { father: null, mother: null })
     return person
+  }
+
+  #details(gender: Gender): Required<Pick<Person, 'titles' | 'occupations' | 'otherNames'>> {
+    const { titledRate, occupationRate, otherNameRate } = this.#options
+    const random = this.#detailsRandom
+    const givenNames = gender === 'male' ? MALE_NAMES : FEMALE_NAMES
+    // Hardly any repeats, as in a real tree: texts that repeat are sent once.
+    const place = () => `${random.pick(PLACE_NAMES)} ${random.between(1, 999)}`
+    return {
+      titles: random.chance(titledRate) ? [`${random.pick(TITLES)} of ${place()}`] : [],
+      occupations: random.chance(occupationRate) ? [random.pick(OCCUPATIONS)] : [],
+      otherNames: random.chance(otherNameRate)
+        ? [
+            `${random.pick(givenNames)} ${random.pick(givenNames)} ${random.pick(SURNAMES)} of ${place()}`,
+          ]
+        : [],
+    }
   }
 
   /** On a scale that has a year 0; `#event` turns it into a calendar year. */

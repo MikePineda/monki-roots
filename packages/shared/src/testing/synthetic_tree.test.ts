@@ -67,6 +67,28 @@ test('test_a_tree_has_the_cycles_asked_for_and_none_by_default', () => {
   assert.equal(followed(3).length, followed(0).length + 3)
 })
 
+test('test_the_details_are_as_frequent_as_asked_and_change_nothing_else', () => {
+  const plain = syntheticTree({ personCount: 2000 })
+  const detailed = syntheticTree({
+    personCount: 2000,
+    titledRate: 0.4,
+    occupationRate: 0.15,
+    otherNameRate: 0.3,
+  })
+  const share = (list: 'titles' | 'occupations' | 'otherNames') =>
+    detailed.persons.filter((person) => person[list]!.length > 0).length / 2000
+  assert.ok(Math.abs(share('titles') - 0.4) < 0.05)
+  assert.ok(Math.abs(share('occupations') - 0.15) < 0.05)
+  assert.ok(Math.abs(share('otherNames') - 0.3) < 0.05)
+  const without = detailed.persons.map((person) => ({
+    ...person,
+    titles: [],
+    occupations: [],
+    otherNames: [],
+  }))
+  assert.deepEqual({ ...detailed, persons: without }, plain)
+})
+
 test('test_too_many_cycles_for_the_tree_are_rejected', () => {
   assert.throws(() => syntheticTree({ personCount: 3, cycles: 5 }), RangeError)
 })

@@ -22,6 +22,8 @@ export interface SyntheticImportOptions {
 }
 
 const GEDCOMX = 'http://gedcomx.org/'
+/** Types of its own, from another vocabulary: only their last segment counts. */
+const OTHER_VOCABULARY = 'http://example.com/v1/'
 const GENDER_TYPES = { male: 'Male', female: 'Female', unknown: 'Unknown' }
 
 /** The same tree as the export document the API imports. Source counts have no place in it. */
@@ -85,15 +87,27 @@ function importPerson(
     id: person.id,
     living: person.living,
     gender: { type: `${GEDCOMX}${GENDER_TYPES[person.gender]}` },
-    names: [{ nameForms: [{ fullText: person.displayName, ...(detailsPass && { parts }) }] }],
+    names: [
+      { nameForms: [{ fullText: person.displayName, ...(detailsPass && { parts }) }] },
+      ...(detailsPass ? (person.otherNames ?? []) : []).map((fullText) => ({
+        type: `${GEDCOMX}AlsoKnownAs`,
+        nameForms: [{ fullText }],
+      })),
+    ],
     ...(detailsPass && {
       facts: [
         ...importFacts('Birth', birth, placeNames),
         ...importFacts('Death', death, placeNames),
+        ...textFacts(`${OTHER_VOCABULARY}TitleOfNobility`, person.titles),
+        ...textFacts(`${GEDCOMX}Occupation`, person.occupations),
       ],
     }),
     display: { name: person.displayName, lifespan: `${birth?.year ?? ''}-${lastYear}` },
   }
+}
+
+function textFacts(type: string, values: readonly string[] = []): ImportFact[] {
+  return values.map((value) => ({ type, value }))
 }
 
 function importFacts(

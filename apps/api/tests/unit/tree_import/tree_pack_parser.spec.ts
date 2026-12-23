@@ -6,7 +6,7 @@ import { parseTreeSource } from '#domain/tree_import/parse_tree_source'
 import { TreePackParser } from '#domain/tree_import/tree_pack_parser'
 
 const NOW = '2001-01-01T00:00:00.000Z'
-const tree = syntheticTree({ personCount: 60, cycles: 1 })
+const tree = syntheticTree({ personCount: 60, cycles: 1, titledRate: 1 })
 const damaged = (change: (pack: any) => void): TreeSnapshot => {
   const pack = structuredClone(encodeSnapshot(tree, NOW))
   change(pack)
@@ -43,6 +43,16 @@ test.group('Tree pack parser', () => {
     ])
   })
 
+  test('test_an_older_pack_has_no_titles_occupations_or_other_names', ({ assert }) => {
+    const pack = encodeSnapshot(smallTree({ a: { titles: ['Duke of Fizz'] } }), NOW)
+    delete pack.persons.titles
+    delete pack.persons.occupations
+    delete pack.persons.otherNames
+
+    const [person] = parseTreeSource(pack).tree.persons
+    assert.deepEqual([person.titles, person.occupations, person.otherNames], [[], [], []])
+  })
+
   test('test_a_pack_of_another_version_is_rejected', ({ assert }) => {
     assert.throws(
       () => parseTreeSource({ ...encodeSnapshot(tree, NOW), v: 2 }),
@@ -66,6 +76,10 @@ test.group('Tree pack parser', () => {
       damaged((pack) => pack.places.approximate.pop()),
       damaged((pack) => delete pack.places.precision),
       damaged((pack) => (pack.places.standardName[0] = pack.strings.length)),
+      damaged((pack) => delete pack.persons.occupations),
+      damaged((pack) => (pack.persons.titles.row[0] = 60)),
+      damaged((pack) => (pack.persons.titles.text[0] = -1)),
+      damaged((pack) => pack.persons.titles.text.pop()),
     ])
     .run(({ assert }, pack) => {
       assert.throws(() => parseTreeSource(pack), 'The tree pack is damaged')

@@ -1,7 +1,10 @@
 import { buildTreeGraph, DuplicatePersonError, treeStats } from '@monkiroots/shared'
 import type { CycleWarning, TreeData, TreeGraph, TreeStats } from '@monkiroots/shared'
 import { TreeOperationError } from '#domain/tree_operation_error'
+import type { DroppedFacts } from '#domain/tree_import/dropped_facts'
 import type { ImportWarning } from '#domain/tree_import/import_warning'
+import { personDetailReport } from '#domain/tree_import/person_detail_report'
+import type { PersonDetailReport } from '#domain/tree_import/person_detail_report'
 import { placeReport } from '#domain/tree_import/place_report'
 import type { PlaceReport } from '#domain/tree_import/place_report'
 import type { SkippedEntries, SkippedEntryKind } from '#domain/tree_import/skipped_entries'
@@ -13,6 +16,8 @@ export interface BuildImportOptions {
   legendCutoffYear?: number
   /** What the parser left out. */
   skipped?: SkippedEntries
+  /** Facts of kinds that are not stored. */
+  droppedFacts?: DroppedFacts
 }
 
 export interface BuiltImport {
@@ -21,11 +26,12 @@ export interface BuiltImport {
   stats: TreeStats
   warnings: ImportWarning[]
   places: PlaceReport
+  details: PersonDetailReport
 }
 
 /** Turns a parsed source into the tree to store. */
 export function buildImport(source: TreeData, options: BuildImportOptions): BuiltImport {
-  const { treeName, rootPersonId, legendCutoffYear, skipped = {} } = options
+  const { treeName, rootPersonId, legendCutoffYear, skipped = {}, droppedFacts = {} } = options
   if (!source.persons.some(({ id }) => id === rootPersonId)) {
     throw new TreeOperationError('E_ROOT_NOT_FOUND', 'The file does not have the root person')
   }
@@ -35,6 +41,7 @@ export function buildImport(source: TreeData, options: BuildImportOptions): Buil
     stats: treeStats(graph, rootPersonId, legendCutoffYear),
     warnings: [...cycleWarnings, ...skippedWarnings(skipped), ...danglingWarnings(graph)],
     places: placeReport(graph.tree),
+    details: personDetailReport(graph.tree.persons, droppedFacts),
   }
 }
 

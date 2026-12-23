@@ -4,6 +4,7 @@ import type { LivingPolicy, ParentLink } from '@monkiroots/shared'
 import { smallTree, syntheticTree } from '@monkiroots/shared/testing'
 import { buildImport } from '#domain/tree_import/build_import'
 import { buildServedSnapshot } from '#domain/tree_import/build_served_snapshot'
+import { parseTreeSource } from '#domain/tree_import/parse_tree_source'
 import { countWarnings } from '#domain/tree_import/import_warning'
 
 const preferredFather = (childId: string, parentId: string): ParentLink => ({
@@ -94,6 +95,45 @@ test.group('Build import', () => {
       'dangling_references.place': 2,
     })
   })
+
+  test('test_a_living_person_carries_no_titles_occupations_or_other_names ({$self})')
+    .with(['full', 'name_only', 'hidden'] satisfies LivingPolicy[])
+    .run(({ assert }, policy) => {
+      const person = (id: string, living?: unknown) => ({
+        id,
+        living,
+        names: [
+          { preferred: true, nameForms: [{ fullText: `Zorvan ${id}` }] },
+          { nameForms: [{ fullText: `Quimbo ${id}` }] },
+        ],
+        facts: [
+          { type: 'http://example.com/v1/TitleOfNobility', value: `Duke ${id}` },
+          { type: 'http://gedcomx.org/Occupation', value: `Baker ${id}` },
+        ],
+      })
+      const { tree } = parseTreeSource({
+        format: 'gedcomx-fs-export',
+        version: 1,
+        rootPersonId: 'alive',
+        // Only an explicit "no" makes somebody deceased.
+        persons: [
+          person('alive', true),
+          person('unsaid'),
+          person('odd', 'no'),
+          person('gone', false),
+        ],
+        preferredParents: [],
+      })
+
+      const wire = JSON.stringify(buildServedSnapshot(tree, policy, '2001-01-01T00:00:00Z'))
+
+      for (const id of ['alive', 'unsaid', 'odd', 'gone']) {
+        const isTold = policy === 'full' || id === 'gone'
+        for (const text of [`Duke ${id}`, `Baker ${id}`, `Quimbo ${id}`]) {
+          assert.equal(wire.includes(text), isTold, text)
+        }
+      }
+    })
 
   test('test_a_served_snapshot_is_always_redacted ({$self})')
     .with(['name_only', 'hidden'] satisfies LivingPolicy[])

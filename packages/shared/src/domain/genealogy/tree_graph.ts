@@ -25,6 +25,15 @@ export interface Person {
   death: LifeEvent | null
   /** Number of attached sources; `null` when the export did not say. */
   sourceCount: number | null
+  /**
+   * What an import tells besides: titles of nobility, occupations, and full names
+   * other than `displayName`. An absent list reads as an empty one; whoever
+   * builds a person without them need not say so. Never those of the living,
+   * unless the policy is `full`.
+   */
+  titles?: readonly string[]
+  occupations?: readonly string[]
+  otherNames?: readonly string[]
 }
 
 export type ParentRole = 'father' | 'mother' | 'unknown'

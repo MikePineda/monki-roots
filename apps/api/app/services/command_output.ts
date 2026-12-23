@@ -1,5 +1,6 @@
 import type { BaseCommand } from '@adonisjs/core/ace'
 import type { PlaceReport } from '#domain/tree_import/place_report'
+import type { PersonDetailReport } from '#domain/tree_import/person_detail_report'
 import { TreeOperationError } from '#domain/tree_operation_error'
 
 /**
@@ -34,14 +35,32 @@ export function printWarningCounts(command: BaseCommand, counts: Record<string, 
 
 /** Counts, then the endings that no table knows, e.g. `unmatched ending: Bramasol (3 places)`. */
 export function printPlaceReport(command: BaseCommand, report: PlaceReport): void {
-  const line = (counts: Record<string, number>) =>
-    Object.entries(counts)
-      .map(([name, count]) => `${name} ${count}`)
-      .join(', ')
   command.logger.info(`places: ${report.total} (${report.withCountry} with a country)`)
-  command.logger.info(`places by precision: ${line(report.byPrecision)}`)
-  command.logger.info(`places by match: ${line(report.byMatch)}`)
+  command.logger.info(`places by precision: ${countsLine(report.byPrecision)}`)
+  command.logger.info(`places by match: ${countsLine(report.byMatch)}`)
   for (const { ending, places } of report.unmatchedEndings) {
     command.logger.info(`unmatched ending: ${ending} (${places} places)`)
   }
+}
+
+/** Counts only, e.g. `dropped facts: LifeSketch 2, custom 1`. */
+export function printPersonDetailReport(command: BaseCommand, report: PersonDetailReport): void {
+  const { withTitle, withOccupation, withOtherNames, droppedFacts } = report
+  command.logger.info(`persons with a title: ${withTitle}`)
+  command.logger.info(`persons with an occupation: ${withOccupation}`)
+  command.logger.info(`persons with other names: ${withOtherNames}`)
+  if (Object.keys(droppedFacts).length > 0) {
+    command.logger.info(`dropped facts: ${countsLine(droppedFacts)}`)
+  }
+}
+
+export function warnIfIncomplete(command: BaseCommand, isComplete: boolean): void {
+  if (isComplete) return
+  command.logger.warning('The file says that it is not complete: ancestors may be missing')
+}
+
+function countsLine(counts: Record<string, number>): string {
+  return Object.entries(counts)
+    .map(([name, count]) => `${name} ${count}`)
+    .join(', ')
 }
