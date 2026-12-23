@@ -13,5 +13,6 @@ export async function summarizeTree(tree: Tree, unlocked: boolean): Promise<Tree
     name: tree.name,
     unlocked,
     snapshotVersion: snapshot?.version ?? null,
+    legendCutoffYear: unlocked ? tree.legendCutoffYear : null,
   }
 }

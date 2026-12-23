@@ -18,6 +18,7 @@ assert {
   res.status: eq 200
   res.body.unlocked: eq false
   res.body.snapshotVersion: isNull
+  res.body.legendCutoffYear: isNull
 }
 
 tests {

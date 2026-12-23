@@ -1,13 +1,18 @@
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
+import db from '@adonisjs/lucid/services/db'
 import { syntheticTree } from '@monkiroots/shared/testing'
 import { FACTORY_PASSPHRASE, TreeFactory } from '#database/factories/tree_factory'
 import { UnlockLimiter } from '#domain/unlock_limiter'
+import { withUnlocked } from '#domain/unlocked_trees'
+import type { UnlockedTree } from '#domain/unlocked_trees'
+import { Clock } from '#services/clock'
+import { newPassphraseGeneration } from '#services/passphrase_generation'
 import { TreeRegistry } from '#services/tree_registry'
 import { UNLOCK_COOKIE } from '#services/unlock_cookie'
 import env from '#start/env'
 import { unsetEnv } from '#tests/support/unset_env'
-import { rawGet, unlockCookieFor } from '#tests/support/raw_http'
+import { encryptUnlocked, rawGet, unlockCookieFor } from '#tests/support/raw_http'
 import { TreeFiles } from '#tests/support/tree_files'
 
 const WRONG = 'not the passphrase'
@@ -46,6 +51,7 @@ test.group('Tree unlock', (group) => {
       name: tree.name,
       unlocked: false,
       snapshotVersion: null,
+      legendCutoffYear: null,
     })
     response.assertHeader('cache-control', 'no-store')
     response.assertHeader('x-robots-tag', NO_INDEX)
@@ -70,7 +76,13 @@ test.group('Tree unlock', (group) => {
       .json({ passphrase: FACTORY_PASSPHRASE })
 
     response.assertStatus(200)
-    response.assertBody({ slug: tree.slug, name: tree.name, unlocked: true, snapshotVersion: 1 })
+    response.assertBody({
+      slug: tree.slug,
+      name: tree.name,
+      unlocked: true,
+      snapshotVersion: 1,
+      legendCutoffYear: 1500,
+    })
     const [cookie] = response.header('set-cookie') as unknown as string[]
     for (const attribute of [/; HttpOnly/i, /; SameSite=Lax/i, /; Path=\/api(;|$)/i]) {
       assert.match(cookie, attribute)
@@ -338,6 +350,53 @@ test.group('Tree unlock', (group) => {
     changed.assertStatus(200)
   })
 
+  test('test_a_restored_backup_does_not_revive_a_revoked_cookie', async ({ assert }) => {
+    const tree = await TreeFactory.create()
+    await files.import(tree, syntheticTree())
+    const registry = new TreeRegistry()
+    const backup = await db.from('trees').where('id', tree.id).first()
+    const revoked = unlockCookieFor(await registry.changePassphrase(tree.slug, 'second fizzy tea'))
+    await registry.changePassphrase(tree.slug, 'third fizzy tea')
+
+    await db.from('trees').where('id', tree.id).update(backup)
+    assert.equal(await snapshotStatus(tree.slug, revoked), 404)
+    // The version counts up to the revoked one again; its generation never returns.
+    const again = await registry.changePassphrase(tree.slug, 'fourth fizzy tea')
+    assert.equal(again.passphraseVersion, 2)
+    assert.equal(await snapshotStatus(tree.slug, revoked), 404)
+    assert.equal(await snapshotStatus(tree.slug, unlockCookieFor(again)), 200)
+  })
+
+  test('test_an_unlock_older_than_180_days_is_ignored', async ({ client, assert, cleanup }) => {
+    const tree = await TreeFactory.create()
+    await files.import(tree, syntheticTree())
+    const response = await client
+      .post(url(tree.slug, 'unlock'))
+      .json({ passphrase: FACTORY_PASSPHRASE })
+    const [cookie] = (response.header('set-cookie') as unknown as string[])[0].split(';')
+    const inDays = (days: number) => {
+      const now = new Date(Date.now() + days * 24 * 3600 * 1000)
+      app.container.swap(Clock, () => ({ now: () => now }))
+    }
+    cleanup(() => app.container.restore(Clock))
+
+    inDays(179)
+    assert.equal(await snapshotStatus(tree.slug, cookie), 200)
+    inDays(181)
+    assert.equal(await snapshotStatus(tree.slug, cookie), 404)
+  })
+
+  test('test_a_cookie_with_every_tree_it_may_hold_fits_in_a_browser', ({ assert }) => {
+    let entries: UnlockedTree[] = []
+    for (let treeId = 1000; treeId < 1100; treeId++) {
+      const issuedAt = Date.now()
+      entries = withUnlocked(entries, { treeId, generation: newPassphraseGeneration(), issuedAt })
+    }
+
+    // Browsers drop a cookie of more than 4096 bytes, name and attributes included.
+    assert.isBelow(encodeURIComponent(encryptUnlocked(entries)).length, 3800)
+  })
+
   test('test_a_tampered_cookie_is_ignored', async ({ client, assert }) => {
     const tree = await TreeFactory.create()
     await files.import(tree, syntheticTree())
@@ -345,7 +404,9 @@ test.group('Tree unlock', (group) => {
     const at = Math.floor(good.length / 2)
     const flipped = `${good.slice(0, at)}${good[at] === 'A' ? 'B' : 'A'}${good.slice(at + 1)}`
     const plain = Buffer.from(
-      JSON.stringify({ message: [{ treeId: tree.id, passphraseVersion: 1 }] })
+      JSON.stringify({
+        message: [{ treeId: tree.id, generation: tree.passphraseGeneration, issuedAt: Date.now() }],
+      })
     ).toString('base64url')
 
     for (const cookie of [

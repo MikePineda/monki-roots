@@ -19,9 +19,13 @@ export default class Tree extends BaseModel {
   @column({ serializeAs: null })
   declare passphraseHash: string
 
-  /** Goes up with every change of the passphrase, which locks every device. */
+  /** How many passphrases the tree has had. Only to show: a restored backup counts again. */
   @column()
   declare passphraseVersion: number
+
+  /** Random, new with every passphrase. A cookie with another one opens nothing. */
+  @column({ serializeAs: null })
+  declare passphraseGeneration: string
 
   @column()
   declare livingPolicy: LivingPolicy

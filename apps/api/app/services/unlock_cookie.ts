@@ -1,27 +1,34 @@
+import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import type Tree from '#models/tree'
 import {
   isUnlocked,
   parseUnlockedTrees,
+  UNLOCK_LIFETIME_MS,
   withoutUnlocked,
   withUnlocked,
 } from '#domain/unlocked_trees'
-import type { UnlockedTree } from '#domain/unlocked_trees'
+import type { TreeKey, UnlockedTree } from '#domain/unlocked_trees'
+import { Clock } from '#services/clock'
 import { API_PREFIX } from '@monkiroots/shared'
 
 export const UNLOCK_COOKIE = 'monkiroots_unlocked'
 
 /** `httpOnly`, `secure` and `sameSite` come from config/app.ts. */
-const OPTIONS = { path: API_PREFIX, maxAge: '180d' }
+const OPTIONS = { path: API_PREFIX, maxAge: UNLOCK_LIFETIME_MS / 1000 }
 
 /** The trees a browser may read, in one encrypted cookie. */
+@inject()
 export class UnlockCookie {
+  constructor(private readonly clock: Clock) {}
+
   has({ request }: HttpContext, tree: Tree): boolean {
-    return isUnlocked(this.#read(request), keyOf(tree))
+    return isUnlocked(this.#read(request), keyOf(tree), this.clock.now().getTime())
   }
 
   add({ request, response }: HttpContext, tree: Tree): void {
-    response.encryptedCookie(UNLOCK_COOKIE, withUnlocked(this.#read(request), keyOf(tree)), OPTIONS)
+    const entry = { ...keyOf(tree), issuedAt: this.clock.now().getTime() }
+    response.encryptedCookie(UNLOCK_COOKIE, withUnlocked(this.#read(request), entry), OPTIONS)
   }
 
   remove({ request, response }: HttpContext, tree: Tree): void {
@@ -36,6 +43,6 @@ export class UnlockCookie {
   }
 }
 
-function keyOf(tree: Tree): UnlockedTree {
-  return { treeId: tree.id, passphraseVersion: tree.passphraseVersion }
+function keyOf(tree: Tree): TreeKey {
+  return { treeId: tree.id, generation: tree.passphraseGeneration }
 }
