@@ -22,6 +22,11 @@ export type TreeOperationErrorCode =
   | 'E_DUPLICATE_PERSON'
   | 'E_ROOT_NOT_FOUND'
   | 'E_INVALID_OUTPUT_FILE'
+  | 'E_INVALID_BACKUP_FOLDER'
+  | 'E_NOT_ENOUGH_SPACE'
+  | 'E_NO_DATABASE'
+  | 'E_DAMAGED_DATABASE'
+  | 'E_DAMAGED_SNAPSHOT'
 
 /**
  * Something the owner can fix. Its message is printed as it is, so it never

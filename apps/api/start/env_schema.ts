@@ -13,6 +13,15 @@
 
 import { Env } from '@adonisjs/core/env'
 
+/** Optional whole number from 1 up. Zero or less would ask for no backups at all. */
+function optionalDays(name: string, value?: string): number | undefined {
+  const days = Env.schema.number.optional()(name, value)
+  if (days !== undefined && (!Number.isInteger(days) || days < 1)) {
+    throw new Error(`Value for environment variable "${name}" must be a whole number from 1 up`)
+  }
+  return days
+}
+
 export const envSchema = {
   NODE_ENV: Env.schema.enum(['development', 'production', 'test'] as const),
   HOST: Env.schema.string({ format: 'host' }),
@@ -21,6 +30,8 @@ export const envSchema = {
   LOG_LEVEL: Env.schema.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal'] as const),
   DB_PATH: Env.schema.string(),
   MIGRATE_ON_START: Env.schema.boolean(),
+  BACKUP_DIR: Env.schema.string.optional(),
+  BACKUP_KEEP_DAYS: optionalDays,
   TRUSTED_PROXY: Env.schema.enum.optional(['cloudflare'] as const),
   TREE_PASSPHRASE: Env.schema.secret.optional(),
   APP_VERSION: Env.schema.string.optional(),
