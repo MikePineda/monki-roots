@@ -10,7 +10,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
   protected override debug = !app.inProduction
 
   /** Everyday answers of the tree routes; nothing to look at in the log. */
-  protected override ignoreCodes = ['E_TREE_NOT_FOUND']
+  protected override ignoreCodes = ['E_TREE_NOT_FOUND', 'E_ROUTE_NOT_FOUND']
 
   override async handle(error: unknown, ctx: HttpContext): Promise<unknown> {
     const httpError = this.toHttpError(error) as { status: number; code?: string; message: string }
@@ -20,6 +20,12 @@ export default class HttpExceptionHandler extends ExceptionHandler {
       return ctx.response
         .status(400)
         .send({ code: 'E_INVALID_JSON', message: 'The body is not valid JSON' })
+    }
+    // The framework's own message quotes the address, which may name a tree or a person.
+    if (httpError.code === 'E_ROUTE_NOT_FOUND') {
+      return ctx.response
+        .status(404)
+        .send({ code: 'E_ROUTE_NOT_FOUND', message: 'There is no such route' })
     }
     if (httpError.status >= 400 && httpError.status < 500) {
       return ctx.response
