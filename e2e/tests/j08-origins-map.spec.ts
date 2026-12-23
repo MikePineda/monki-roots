@@ -106,6 +106,26 @@ test.describe('J08 the origins map', () => {
     await expect(page).toHaveURL(new RegExp(`${MAP}$`))
   })
 
+  test('test_a_birth_in_a_land_before_its_time_is_doubtful_and_not_on_the_map', async ({
+    page,
+  }) => {
+    await page.goto(`${MAP}?look=table`)
+    await expect(page.getByTestId('map.table')).toContainText('México')
+    await expect(page.getByTestId('map.table')).not.toContainText('Brasil')
+    await openMap(page, '?country=BR')
+    await expect(page.getByTestId('map.panel')).toBeHidden()
+    await expect(row(page, 'BR')).toHaveCount(0)
+
+    await page.goto(`${FAMILY.path}/buscar`)
+    await page.getByTestId('search.field').locator('input').fill('vexador zandrobar')
+    await page.getByTestId('people.person').first().click()
+    const header = page.getByTestId('person.header')
+    await expect(header).toContainText('Nació en Kingdom of Zandrobar · lugar dudoso')
+    await expect(page.getByTestId('person.doubtfulPlace')).toBeVisible()
+    await expect(header).not.toContainText(/Bra[sz]il/)
+    await expect(page.getByTestId('person.map')).toHaveCount(0)
+  })
+
   test('test_a_finger_on_the_map_chooses_a_country', async ({ page }) => {
     await openMap(page)
     const stage = page.locator(STAGE)
