@@ -5,17 +5,22 @@ import es from '../../../../public/i18n/es.json'
 import { installFakeCanvas, removeFakeCanvas } from '../../../testing/fake-canvas'
 import { installFakeDialog } from '../../../testing/fake-dialog'
 import { FACTS, KINDS, other, somebody } from '../../../testing/facts-of-each-kind'
+import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { LanguageService } from '../../core/i18n/language.service'
 import { CardSharing } from '../../core/sharing/card_sharing'
+import { TreeQueryEngine } from '../../core/tree/tree_query_engine'
 import type { CardCast } from '../../domain/sharing/card_cast'
-import { factShareCard } from '../../domain/sharing/fact_share_card'
+import { factShareCard, factShareCards } from '../../domain/sharing/fact_share_card'
+import { lineShareCard } from '../../domain/sharing/line_share_card'
+import { numbersShareCard } from '../../domain/sharing/numbers_share_card'
+import { originsShareCard } from '../../domain/sharing/origins_share_card'
 import type { ShareCard } from '../../domain/sharing/share_card'
+import { LONGEST_WAIT_FOR_FONTS } from '../../shared/ui/share-card/share-card-image'
 import { ShareButton } from './share_button'
 import { ShareSheet } from './share_sheet'
 
 const cast: CardCast = {
-  treeName: 'Familia Glimworth',
   viewerIsLiving: false,
   people: new Map([somebody, other].map(({ id, name }) => [id, { as: 'named', name }])),
 }
@@ -31,6 +36,7 @@ class Page {
 
 describe('sharing a card', () => {
   let saved: { name: string; href: string }[]
+  let canvas: ReturnType<typeof installFakeCanvas>
 
   async function render(navigator: object = {}) {
     // Keeps what the rest of the app reads, such as the language.
@@ -58,7 +64,7 @@ describe('sharing a card', () => {
   beforeEach(() => {
     localStorage.clear()
     installFakeDialog()
-    installFakeCanvas()
+    canvas = installFakeCanvas()
     saved = []
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
       this: HTMLAnchorElement
@@ -68,6 +74,7 @@ describe('sharing a card', () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     document.body.replaceChildren()
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
@@ -82,8 +89,62 @@ describe('sharing a card', () => {
     expect(host.querySelector('dialog')!.open).toBe(true)
     expect(find('voice')!.textContent!.trim()).toBe('La tarjeta habla por ti.')
     expect(find('card')!.querySelector('img')!.alt).toBe(
-      'La vida más larga. Según las fechas del árbol, ninguno de mis antepasados vivió más que Quimbo Tarnablix: alrededor de 97 años. Del árbol de la familia · Familia Glimworth.'
+      'La vida más larga. Según las fechas del árbol, ninguno de mis antepasados vivió más que Quimbo Tarnablix: alrededor de 97 años. Del árbol de mi familia.'
     )
+  })
+
+  it('test_a_card_never_carries_the_name_of_the_tree', async () => {
+    const tree = { ...fictionalFamily(), name: 'Mooncrest de Vivaldo, mooncrest.example.com' }
+    const engine = new TreeQueryEngine(fictionalSnapshot(tree))
+    const viewerId = 'root'
+    const line = { branch: 'fathersFather', ranking: 'total' } as const
+    const cards = [
+      ...factShareCards(engine.answer({ kind: 'cardFacts', viewerId }), 'es').values(),
+      lineShareCard(engine.answer({ kind: 'cardLine', viewerId, ...line })!, line, 'es'),
+      numbersShareCard(engine.answer({ kind: 'cardNumbers', viewerId }), 'es'),
+      originsShareCard({ countries: '3', sentence: 'Tres países.' }),
+    ]
+    expect(cards.length).toBeGreaterThan(6)
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue()
+    const { fixture, find, press } = await render({ clipboard: { writeText } })
+    for (const card of cards) {
+      canvas.strokes.length = 0
+      fixture.componentInstance.card.set(card)
+      await fixture.whenStable()
+      await press('open')
+      await press('copy')
+      const painted = canvas.strokes.map(({ text }) => text ?? '').join(' ')
+      const alt = find('card')!.querySelector('img')!.alt
+      const copied = writeText.mock.lastCall![0]
+
+      expect(painted).toContain('Del árbol de mi familia')
+      expect(alt).toMatch(/ Del árbol de mi familia\.$/)
+      expect(copied).toMatch(/\nDel árbol de mi familia$/)
+      for (const text of [painted, alt, copied]) expect(text).not.toMatch(/mooncrest|vivaldo/i)
+    }
+  })
+
+  it('test_fonts_that_never_come_leave_the_text', async () => {
+    const writeText = vi.fn(async () => undefined)
+    const { fixture, find } = await render({ clipboard: { writeText } })
+    Object.assign(document.fonts, { load: () => new Promise(() => undefined) })
+    vi.useFakeTimers()
+    find('open')!.click()
+    fixture.detectChanges()
+    await vi.advanceTimersByTimeAsync(LONGEST_WAIT_FOR_FONTS - 1)
+    fixture.detectChanges()
+    expect(find('card')!.textContent).toContain('Preparando la imagen')
+
+    await vi.advanceTimersByTimeAsync(1)
+    fixture.detectChanges()
+    expect(LONGEST_WAIT_FOR_FONTS).toBe(3000)
+    expect(find('card')!.textContent).toContain('No pudimos preparar la imagen')
+    expect(find('save')!.disabled).toBe(true)
+    find('copy')!.click()
+    await vi.advanceTimersByTimeAsync(0)
+    fixture.detectChanges()
+    expect(writeText).toHaveBeenCalledOnce()
+    expect(find('notice')!.textContent).toContain('Texto copiado.')
   })
 
   it('test_what_may_not_be_shared_has_no_button', async () => {

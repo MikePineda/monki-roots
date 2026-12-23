@@ -3,6 +3,7 @@ import { factCards } from '../facts/fact_card'
 import type { Language } from '../language'
 import type { NestedPhrase } from '../phrase'
 import type { CardCast } from './card_cast'
+import type { CardFacts } from './card_facts'
 import { factPeople } from './fact_people'
 import type { ShareCard } from './share_card'
 
@@ -35,8 +36,20 @@ export function factShareCard(
     figure: card.figure,
     // Every sentence of the page has a twin in the first person. Its blanks are numbers, years and names.
     lines: [[{ ...card.sentence, key: `card.${card.sentence.key}` }]],
-    treeName: cast.treeName,
   }
+}
+
+/** The cards of all the facts that can be told, by the kind of the fact. */
+export function factShareCards(
+  { facts, cast }: CardFacts,
+  language: Language
+): ReadonlyMap<string, ShareCard> {
+  return new Map(
+    facts.flatMap((fact) => {
+      const card = factShareCard(fact, cast, language)
+      return card === null ? [] : [[fact.kind, card] as const]
+    })
+  )
 }
 
 /** The fact as a card may tell it. */
@@ -51,8 +64,9 @@ function withoutTheLiving(fact: FeedFact, cast: CardCast): FeedFact | null {
     case 'ancestors_reached_by_several_paths':
     case 'largest_family':
       return called.every((as) => as === 'named' || as === 'relative') ? fact : null
-    // Its day is the birthday of the viewer.
+    // The day of one and the distance of the other are measured from the birth of the viewer.
     case 'born_on_the_viewers_day':
+    case 'farthest_birthplace':
       return allNamed && !cast.viewerIsLiving ? fact : null
     // A year, an age, a place or the given name itself: a relationship would not hide them.
     default:

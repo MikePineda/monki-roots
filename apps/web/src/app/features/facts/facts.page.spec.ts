@@ -125,7 +125,6 @@ describe('FactsPage', () => {
     }
     button(card('oldest_ancestor')!)!.click()
     expect(sharing.card()!.lines[0]).toContain('Zorvan Tarnablix')
-    expect(sharing.card()!.treeName).toBe(server.snapshot.treeName)
   })
 
   it('test_a_record_without_sources_says_so_in_the_feed', async () => {

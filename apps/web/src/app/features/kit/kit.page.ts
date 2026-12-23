@@ -466,7 +466,6 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                   headline: ('kit.stat.ancestors' | transloco),
                   figure: '1,284',
                   lines: ['kit.fact' | transloco],
-                  treeName: 'Montefrío',
                   origin: ('card.origin' | transloco),
                 }"
                 [alt]="'kit.fact' | transloco"
@@ -482,7 +481,6 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                     'kit.shareLong' | transloco: { name: longName, child: person },
                     'kit.legendText' | transloco,
                   ],
-                  treeName: longName,
                   origin: ('card.origin' | transloco),
                 }"
                 [alt]="'kit.shareLong' | transloco: { name: longName, child: person }"

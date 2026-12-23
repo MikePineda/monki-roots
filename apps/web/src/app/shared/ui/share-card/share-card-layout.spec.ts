@@ -15,8 +15,7 @@ const SHORT: ShareCardContent = {
   headline: 'La vida más larga',
   figure: '97 años',
   lines: ['Nadie vivió más que Quimbo Tarnablix.'],
-  treeName: 'Familia Glimworth',
-  origin: 'Del árbol de la familia',
+  origin: 'Del árbol de mi familia',
 }
 const LONG_NAME = 'Benigno Valdeluna de la Peñaluz y Monteniebla, señor de Tarn Hollow y Vexmouth'
 const LONG: ShareCardContent = {
@@ -27,15 +26,13 @@ const LONG: ShareCardContent = {
     `Según las fechas del árbol, ninguno de tus antepasados tuvo un hijo a mayor edad que ${LONG_NAME}: tenía alrededor de 71 años cuando nació ${LONG_NAME}, en 50\u00a0a.\u00a0C.`,
     `Termina en ${LONG_NAME}, un nombre que ya es leyenda.`,
   ],
-  treeName: LONG_NAME,
 }
 const CARDS: [string, ShareCardContent][] = [
   ['short', SHORT],
   ['long', LONG],
   ['without a figure', { ...LONG, figure: null }],
-  ['without the name of the tree', { ...LONG, treeName: null }],
   ['one endless word', { ...SHORT, lines: ['Á'.repeat(90)] }],
-  ['an endless name of a tree', { ...SHORT, treeName: 'W'.repeat(40) }],
+  ['a long origin', { ...SHORT, origin: `Del árbol de ${LONG_NAME}` }],
 ]
 
 const layoutOf = (content: ShareCardContent) => {
@@ -43,10 +40,14 @@ const layoutOf = (content: ShareCardContent) => {
   expect(layout).not.toBeNull()
   return layout!
 }
-const bodySizes = (content: ShareCardContent) =>
-  layoutOf(content)
-    .runs.filter(({ font }) => font.face === 'display')
-    .map(({ font }) => font.size)
+/** Of the figure and of the first sentence, however many lines each takes. */
+const bodySizes = (content: ShareCardContent) => [
+  ...new Set(
+    layoutOf(content)
+      .runs.filter(({ font }) => font.face === 'display')
+      .map(({ font }) => font.size)
+  ),
+]
 
 describe('layoutShareCard', () => {
   it.each(CARDS)('test_a_long_sentence_is_wrapped_and_never_leaves_the_card: %s', (_, content) => {
@@ -73,15 +74,15 @@ describe('layoutShareCard', () => {
     }
     // Nothing is cut: every letter is on the card.
     const letters = (texts: (string | null)[]) => texts.join('').replace(/[^\S\u00a0]/g, '')
-    const { headline, figure, lines, origin, treeName } = content
+    const { headline, figure, lines, origin } = content
     expect(letters(runs.map(({ text }) => text))).toBe(
-      letters([headline, figure, ...lines, origin, treeName])
+      letters([headline, figure, ...lines, origin])
     )
   })
 
   it('test_a_long_name_wraps_between_words', () => {
     const words = new Set(
-      [LONG.headline, LONG.figure, ...LONG.lines, LONG.origin, LONG.treeName].join(' ').split(' ')
+      [LONG.headline, LONG.figure, ...LONG.lines, LONG.origin].join(' ').split(' ')
     )
     for (const { text } of layoutOf(LONG).runs) {
       for (const word of text.split(' ')) expect(words).toContain(word)

@@ -333,11 +333,10 @@ export default class MapPage {
     { value: 'moves' as const, label: this.texts.key('map.layer.moves') },
   ])
 
-  protected readonly sentence = computed(() => this.headline('map'))
+  protected readonly sentence = computed(() => this.headline('map', this.period()))
 
   /** `card.map` has it in the voice of whoever sends it. */
-  private headline(texts: 'map' | 'card.map'): string {
-    const period = this.period()
+  private headline(texts: 'map' | 'card.map', period: OriginsPeriod | undefined): string {
     if (!period) return ''
     const count = bornInAll(period.countries)
     const countries = this.countriesText(period.countries)
@@ -349,15 +348,20 @@ export default class MapPage {
       : this.countryTexts.counted(`${texts}.bornThen`, count, { countries, century })
   }
 
-  private readonly cast = this.store.cardCast(() => [])
-  /** What the headline says. A century without births is nothing to send. */
+  private readonly tellable = this.store.cardOrigins()
+  /**
+   * What the headline says, of the dead alone: the page may count more. A century
+   * where none of them was born is nothing to send.
+   */
   protected readonly shareable = computed(() => {
-    const countries = this.period()?.countries ?? []
-    if (bornInAll(countries) === 0 || !this.origins.hasValue() || !this.cast.hasValue()) return null
-    return originsShareCard(
-      { countries: this.countryCount(countries), sentence: this.headline('card.map') },
-      this.cast.value()
-    )
+    if (!this.origins.hasValue() || !this.tellable.hasValue()) return null
+    const period = periodOf(this.tellable.value(), this.chosenCentury())
+    // A century of the living alone is missing, and all the centuries are not an answer for it.
+    if (period.century !== this.chosenCentury() || bornInAll(period.countries) === 0) return null
+    return originsShareCard({
+      countries: this.countryCount(period.countries),
+      sentence: this.headline('card.map', period),
+    })
   })
 
   /** Certain ones, as the cover counts them, and those that are only a guess apart. */

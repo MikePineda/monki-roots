@@ -16,8 +16,6 @@ export interface ShareCard {
   figure: CardText | null
   /** One or two. The parts of a line are written with a point between them. */
   lines: readonly (readonly CardText[])[]
-  /** `null` when it could name somebody living. */
-  treeName: string | null
 }
 
 /** A card in the language of the reader: every text that leaves the app. */
@@ -25,20 +23,18 @@ export interface SaidCard {
   headline: string
   figure: string | null
   lines: readonly string[]
-  treeName: string | null
-  /** Says what this is: "Del árbol de la familia". */
+  /** Says what this is, "Del árbol de mi familia". Never the name of the tree: it can name somebody living. */
   origin: string
 }
 
 export function sayCard(
-  { headline, figure, lines, treeName }: ShareCard,
+  { headline, figure, lines }: ShareCard,
   say: (text: CardText) => string
 ): SaidCard {
   return {
     headline: say(headline),
     figure: figure === null ? null : say(figure),
     lines: lines.map((parts) => parts.map(say).join(' · ')),
-    treeName,
     origin: say({ key: 'card.origin', params: {} }),
   }
 }
@@ -55,6 +51,6 @@ export function cardAlt(card: SaidCard): string {
     .join(' ')
 }
 
-function textsOf({ headline, lines, origin, treeName }: SaidCard): string[] {
-  return [headline, ...lines, treeName === null ? origin : `${origin} · ${treeName}`]
+function textsOf({ headline, lines, origin }: SaidCard): string[] {
+  return [headline, ...lines, origin]
 }

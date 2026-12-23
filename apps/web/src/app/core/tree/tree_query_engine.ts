@@ -14,7 +14,7 @@ import {
 } from '@monkiroots/shared'
 import { LineEndLists } from '../../domain/line_ends/line_end_lists'
 import { ViewerOrigins } from '../../domain/origins/viewer_origins'
-import { cardCast } from '../../domain/sharing/card_cast'
+import { treeForCards, ViewerCards } from '../../domain/sharing/viewer_cards'
 import { TimelineLives } from '../../domain/timeline/timeline_lives'
 import { ancestorFan } from '../../domain/tree/ancestor_fan'
 import { ancestorLineView } from '../../domain/tree/ancestor_line_view'
@@ -47,7 +47,10 @@ import type { LongestLinesView, TreeAnswer, TreeQuery, TreeQueryKind } from './t
  */
 export class TreeQueryEngine {
   readonly #facts: SnapshotFacts
+  readonly #data: TreeData
   #tree: AnnotatedTree
+  /** The same tree without anything about the living, made for the first card. */
+  #treeForCards: AnnotatedTree | null = null
   readonly #names: NameIndex
   #family: FamilyRecords | null = null
   #surnames: SurnameIndex | null = null
@@ -55,11 +58,13 @@ export class TreeQueryEngine {
   #lineEnds: LineEndLists | null = null
   #timeline: TimelineLives | null = null
   #origins: ViewerOrigins | null = null
+  #cards: ViewerCards | null = null
 
   /** Throws the errors of `readSnapshot`, and `UnknownPersonError` for a tree without its root. */
   constructor(snapshot: TreeSnapshot) {
     const { v, treeName, rootPersonId, generatedAt } = snapshot
-    this.#tree = annotateTree(readSnapshot(snapshot))
+    this.#data = readSnapshot(snapshot)
+    this.#tree = annotateTree(this.#data)
     this.#facts = { v, treeName, rootPersonId, generatedAt }
     personIndex(this.#tree.graph, rootPersonId)
     this.#names = buildNameIndex(this.#tree.graph.persons)
@@ -131,8 +136,14 @@ export class TreeQueryEngine {
         return this.#originsOf(viewerId).summary()
       case 'bornInCountry':
         return this.#originsOf(viewerId).bornIn(query.countryCode, query.century, query.page)
-      case 'cardCast':
-        return cardCast(graph, this.#from(viewerId), this.#facts.treeName, query.personIds)
+      case 'cardFacts':
+        return this.#cardsOf(viewerId).facts()
+      case 'cardLine':
+        return this.#cardsOf(viewerId).line(query)
+      case 'cardNumbers':
+        return this.#cardsOf(viewerId).numbers()
+      case 'cardOrigins':
+        return this.#cardsOf(viewerId).origins()
       default:
         // Does not compile when a kind has no case above.
         query satisfies never
@@ -197,6 +208,19 @@ export class TreeQueryEngine {
       this.#origins = new ViewerOrigins(this.#tree, viewerId)
     }
     return this.#origins
+  }
+
+  /** Kept like the viewer, with the cutoff of the tree on screen. */
+  #cardsOf(viewerId: string): ViewerCards {
+    const tree = withLegendCutoff(
+      this.#treeForCards ?? treeForCards(this.#data),
+      this.#tree.legendCutoffYear
+    )
+    this.#treeForCards = tree
+    if (this.#cards?.viewerId !== viewerId || this.#cards.tree !== tree) {
+      this.#cards = new ViewerCards(tree, viewerId)
+    }
+    return this.#cards
   }
 
   /** The last viewer is kept: screens ask many things from the same one. */

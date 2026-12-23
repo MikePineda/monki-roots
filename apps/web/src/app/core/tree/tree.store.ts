@@ -26,7 +26,9 @@ import type {
   AlivePage,
   AncestorFan,
   BirthsPage,
-  CardCast,
+  CardFacts,
+  CardLine,
+  CardNumbers,
   Completeness,
   GrandparentReach,
   LifeLine,
@@ -342,12 +344,24 @@ export class TreeStore {
     return this.ask('bornInCountry', options)
   }
 
-  /** What a card may call these persons once it leaves the app. Idle while nobody is asked for. */
-  cardCast(personIds: () => readonly string[] | undefined): Resource<CardCast | undefined> {
-    return this.ask('cardCast', () => {
-      const asked = personIds()
-      return asked && { personIds: asked }
-    })
+  /** What a card may tell as facts, and what it may call the persons in them. */
+  cardFacts(): Resource<CardFacts | undefined> {
+    return this.ask('cardFacts', () => ({}))
+  }
+
+  /** What a card may tell of a longest line. Idle while none is chosen. */
+  cardLine(
+    choice: () => TreeQueryInput<'cardLine'> | undefined
+  ): Resource<CardLine | null | undefined> {
+    return this.ask('cardLine', choice)
+  }
+
+  cardNumbers(): Resource<CardNumbers | undefined> {
+    return this.ask('cardNumbers', () => ({}))
+  }
+
+  cardOrigins(): Resource<OriginsSummary | undefined> {
+    return this.ask('cardOrigins', () => ({}))
   }
 
   private thisYear(): number {

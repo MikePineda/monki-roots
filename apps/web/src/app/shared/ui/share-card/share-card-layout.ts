@@ -6,7 +6,6 @@ export interface ShareCardContent {
   /** Has to be in one of the lines as well. */
   figure: string | null
   lines: readonly string[]
-  treeName: string | null
   /** Says what this is. */
   origin: string
 }
@@ -68,8 +67,7 @@ const WIDTH = CARD_WIDTH - 2 * MARGIN
 const BOTTOM = CARD_HEIGHT - MARGIN
 
 const HEADLINE_SIZES = [46, 42, 38, 34] as const
-const TREE_NAME_SIZES = [46, 40, 34] as const
-const ORIGIN_SIZE = 34
+const ORIGIN_SIZES = [40, 34] as const
 /** Largest first. Everything steps down together, so the parts keep their proportion. */
 const BODY_STEPS = [
   { figure: 300, first: 78, second: 44 },
@@ -84,7 +82,7 @@ const BODY_STEPS = [
 ] as const
 /** A figure gets smaller to stay in one line, down to here; then it takes two. */
 const SMALLEST_FIGURE_IN_A_LINE = 130
-const MOST_LINES = { headline: 2, figure: 2, treeName: 2 }
+const MOST_LINES = { headline: 2, figure: 2, origin: 2 }
 /** A long heading or name takes these many more rather than none. */
 const MORE_LINES_AT_THE_SMALLEST = 2
 
@@ -201,33 +199,20 @@ function fitFigure(
 }
 
 function layoutFooter(
-  { origin, treeName }: ShareCardContent,
+  { origin }: ShareCardContent,
   measure: MeasureText
 ): { runs: CardRun[]; top: number } | null {
   const width = WIDTH - 2 * EMBLEM - GAP
-  const words = firstFit([ORIGIN_SIZE], 2, origin, width, measure, {
+  const words = firstFit(ORIGIN_SIZES, MOST_LINES.origin, origin, width, measure, {
     face: 'interface',
     weight: 500,
   })
-  const name =
-    treeName === null
-      ? { lines: [], font: words?.font, tabular: false }
-      : firstFit(TREE_NAME_SIZES, MOST_LINES.treeName, treeName, width, measure, {
-          face: 'display',
-          weight: 500,
-        })
-  if (words === null || name === null) return null
-  const heightOf = (paragraph: Paragraph) =>
-    paragraph.lines.length * paragraph.font.size * LINE_HEIGHT.footer
-  const parts = [words, ...(name.font ? [name as Paragraph] : [])]
-  const height = Math.max(
-    2 * EMBLEM,
-    parts.map(heightOf).reduce((sum, part) => sum + part)
-  )
-  const top = BOTTOM - height - GAP * 0.75
-  const said = place(words, MARGIN, BOTTOM - height, LINE_HEIGHT.footer, 'ink-2')
-  const named = parts[1] && place(parts[1], MARGIN, said.bottom, LINE_HEIGHT.footer, 'ink-1')
-  return { runs: [...said.runs, ...(named?.runs ?? [])], top }
+  if (words === null) return null
+  const text = words.lines.length * words.font.size * LINE_HEIGHT.footer
+  const height = Math.max(2 * EMBLEM, text)
+  // Level with the middle of the emblem.
+  const { runs } = place(words, MARGIN, BOTTOM - (height + text) / 2, LINE_HEIGHT.footer, 'ink-2')
+  return { runs, top: BOTTOM - height - GAP * 0.75 }
 }
 
 /** The largest size at which a text takes few enough lines; at the smallest one there is more room, and a word may break. */

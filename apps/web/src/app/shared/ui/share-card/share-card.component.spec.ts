@@ -7,8 +7,7 @@ const CONTENT: ShareCardContent = {
   headline: 'La vida más larga',
   figure: '1,284',
   lines: ['Nadie vivió más que Quimbo Tarnablix.'],
-  treeName: 'Familia Glimworth',
-  origin: 'Del árbol de la familia',
+  origin: 'Del árbol de mi familia',
 }
 
 describe('RtShareCardComponent', () => {

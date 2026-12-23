@@ -15,7 +15,7 @@ import { lastValue } from '../../core/last_value'
 import { TreeStore } from '../../core/tree/tree.store'
 import { numberText } from '../../domain/number_text'
 import { pluralKey } from '../../domain/plural_key'
-import { linePeople, lineShareCard } from '../../domain/sharing/line_share_card'
+import { lineShareCard } from '../../domain/sharing/line_share_card'
 import {
   readThreadAddress,
   threadQuery,
@@ -237,21 +237,17 @@ export default class ThreadPage {
   })
   protected readonly shownLine = computed(() => this.linesOfChosen()[this.lineIndex()])
 
-  /** The card says "your longest line", so only the first one has it. */
-  private readonly longest = computed(() =>
-    this.lineIndex() === 0 && this.lines.hasValue() && this.reach.hasValue()
-      ? this.shownLine()
+  /** The card says "my longest line", so only the first one has it. */
+  private readonly told = computed(() => {
+    const chosen = this.chosen()
+    return chosen && this.shownLine() && this.lineIndex() === 0
+      ? { branch: chosen.branch, ranking: this.chosenRanking() }
       : undefined
-  )
-  private readonly cast = this.store.cardCast(() => {
-    const line = this.longest()
-    return line && linePeople(line)
   })
+  private readonly tellable = this.store.cardLine(this.told)
   protected readonly shareable = computed(() => {
-    const [line, chosen] = [this.longest(), this.chosen()]
-    if (!line || !chosen || !this.cast.hasValue()) return null
-    const choice = { branch: chosen.branch, ranking: this.chosenRanking() }
-    return lineShareCard(line, choice, this.cast.value(), this.language())
+    const [told, line] = [this.told(), this.tellable.hasValue() ? this.tellable.value() : null]
+    return told && line ? lineShareCard(line, told, this.language()) : null
   })
 
   protected readonly options = computed(() => {
