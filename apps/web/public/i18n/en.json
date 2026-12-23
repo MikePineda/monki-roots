@@ -896,7 +896,6 @@
     "action": "Share",
     "about": "Share: {{what}}",
     "title": "Share with the family",
-    "origin": "From the family tree",
     "fileName": "family-fact.png",
     "save": "Save image",
     "copy": "Copy text",
@@ -905,30 +904,144 @@
     "shareFailed": "It could not be shared. You can save the image and send it yourself.",
     "drawing": "Preparing the image…",
     "drawFailed": "We could not prepare the image. You can copy the text.",
+    "voice": "The card speaks for you."
+  },
+  "card": {
+    "origin": "From the family tree",
+    "title": "My tree in numbers",
+    "relation": {
+      "self": "me",
+      "is": "my {{kinship}}"
+    },
+    "fact": {
+      "repeatedName": {
+        "one": "{{count}} of my ancestors was called {{name}}. No name comes up more often.",
+        "other": "{{count}} of my ancestors were called {{name}}. No name comes up more often."
+      },
+      "severalPaths": {
+        "one": "I reach {{count}} ancestor by more than one path: {{name}}, by {{paths}} different paths.",
+        "other": "I reach {{count}} ancestors by more than one path. I reach {{name}} by {{paths}} different paths."
+      },
+      "countlessPaths": {
+        "one": "I reach {{count}} ancestor by more than one path: {{name}}, by more than a million different paths.",
+        "other": "I reach {{count}} ancestors by more than one path. I reach {{name}} by more than a million different paths."
+      },
+      "deepestLine": {
+        "named": {
+          "fathersFather": "My tree goes farthest through {{name}}, my father’s father: {{count}} generations.",
+          "fathersMother": "My tree goes farthest through {{name}}, my father’s mother: {{count}} generations.",
+          "mothersFather": "My tree goes farthest through {{name}}, my mother’s father: {{count}} generations.",
+          "mothersMother": "My tree goes farthest through {{name}}, my mother’s mother: {{count}} generations."
+        },
+        "unnamed": {
+          "fathersFather": "My tree goes farthest through my father’s father: {{count}} generations.",
+          "fathersMother": "My tree goes farthest through my father’s mother: {{count}} generations.",
+          "mothersFather": "My tree goes farthest through my mother’s father: {{count}} generations.",
+          "mothersMother": "My tree goes farthest through my mother’s mother: {{count}} generations."
+        }
+      }
+    },
+    "facts": {
+      "oldestAncestor": {
+        "text": "By the dates in the tree, the oldest year among my ancestors is {{year}}, and it belongs to {{name}}."
+      },
+      "longestLived": {
+        "one": "By the dates in the tree, none of my ancestors lived longer than {{name}}: about {{count}} year.",
+        "other": "By the dates in the tree, none of my ancestors lived longer than {{name}}: about {{count}} years."
+      },
+      "longestLivedUnsourced": {
+        "one": "According to an entry without sources, none of my ancestors lived longer than {{name}}: about {{count}} year.",
+        "other": "According to an entry without sources, none of my ancestors lived longer than {{name}}: about {{count}} years."
+      },
+      "severalPaths": {
+        "one": "I reach {{count}} ancestor by more than one path: {{name}}, by {{paths}} different paths.",
+        "other": "I reach {{count}} ancestors by more than one path. I reach {{name}} by {{paths}} different paths."
+      },
+      "youngestParent": {
+        "text": "By the dates in the tree, none of my ancestors had a child at a younger age than {{name}}: about {{age}} years old when {{child}} was born, in {{year}}."
+      },
+      "youngestParentUnsourced": {
+        "text": "According to an entry without sources, none of my ancestors had a child at a younger age than {{name}}: about {{age}} years old when {{child}} was born, in {{year}}."
+      },
+      "oldestParent": {
+        "text": "By the dates in the tree, none of my ancestors had a child at an older age than {{name}}: about {{age}} years old when {{child}} was born, in {{year}}."
+      },
+      "oldestParentUnsourced": {
+        "text": "According to an entry without sources, none of my ancestors had a child at an older age than {{name}}: about {{age}} years old when {{child}} was born, in {{year}}."
+      },
+      "largestFamily": {
+        "both": "The tree has {{children}} children written down for {{father}} and {{mother}}, not counting the living. No other family of my ancestors has more.",
+        "one": "The tree has {{children}} children written down for {{name}}, not counting the living. No other family of my ancestors has more."
+      },
+      "handedDown": {
+        "text": "{{generations}} generations in a row carried the name {{name}}: from {{first}} to {{last}}."
+      },
+      "sameDay": {
+        "title": "The same day as me",
+        "one": "{{name}} was born on {{day}}, like me, in {{year}}.",
+        "other": "{{count}} of my ancestors were born on {{day}}, like me. The earliest was {{name}}, in {{year}}."
+      },
+      "changedCountry": {
+        "one": "I know of {{count}} ancestor who was born in one country and died in another, by today’s borders: from {{from}} to {{to}}.",
+        "other": "I know of {{count}} ancestors who were born in one country and died in another, by today’s borders. No change comes up more often than from {{from}} to {{to}}: {{times}}."
+      },
+      "busiestCentury": {
+        "text": "{{count}} of my {{dated}} ancestors with a year of birth were born in the {{century}} century. No other century has more."
+      },
+      "parentAge": {
+        "single": "In the {{century}} century, my ancestors were on average about {{age}} years old when their children were born.",
+        "several": "In the {{first}} century, my ancestors were on average about {{firstAge}} years old when their children were born. In the {{last}}, about {{lastAge}}."
+      },
+      "knownGenerations": {
+        "title": "How far I know them all",
+        "both": "I know all my ancestors up to generation {{complete}}, counting my parents as 1. In generation {{sparse}} I only know {{known}} of the {{expected}} there is room for.",
+        "complete": "I know all my ancestors up to generation {{complete}}, counting my parents as 1.",
+        "sparse": "In generation {{sparse}}, counting my parents as 1, I only know {{known}} of the {{expected}} there is room for."
+      },
+      "titled": {
+        "one": "{{count}} of my ancestors has a title of nobility written down.",
+        "other": "{{count}} of my ancestors have a title of nobility written down.",
+        "shared": "{{count}} of my ancestors have a title of nobility written down. None comes up more often than “{{title}}”: {{times}} have it."
+      },
+      "occupation": {
+        "text": "{{count}} of my ancestors have the same occupation written down: “{{occupation}}”. No other comes up more often."
+      },
+      "countries": {
+        "title": "The countries of my family",
+        "one": "All my ancestors whose birthplace I am sure of come from {{count}} country of today: {{country}}.",
+        "other": "I know that my ancestors were born in {{count}} countries of today. None comes up more often than {{country}}."
+      },
+      "farthest": {
+        "text": "Between my birthplace and that of {{name}} there are about {{distance}} kilometres in a straight line. I know of nobody born farther away."
+      },
+      "surname": {
+        "text": "{{count}} of my ancestors carry the surname {{surname}}. No other comes up more often."
+      }
+    },
     "side": {
       "named": {
-        "fathersFather": "{{name}}, your father’s father",
-        "fathersMother": "{{name}}, your father’s mother",
-        "mothersFather": "{{name}}, your mother’s father",
-        "mothersMother": "{{name}}, your mother’s mother"
+        "fathersFather": "{{name}}, my father’s father",
+        "fathersMother": "{{name}}, my father’s mother",
+        "mothersFather": "{{name}}, my mother’s father",
+        "mothersMother": "{{name}}, my mother’s mother"
       },
       "unnamed": {
-        "fathersFather": "your father’s father",
-        "fathersMother": "your father’s mother",
-        "mothersFather": "your mother’s father",
-        "mothersMother": "your mother’s mother"
+        "fathersFather": "my father’s father",
+        "fathersMother": "my father’s mother",
+        "mothersFather": "my mother’s father",
+        "mothersMother": "my mother’s mother"
       }
     },
     "line": {
       "total": {
         "title": "The longest thread",
-        "reaches": "Through {{side}}, your longest line goes back to {{year}}: {{count}} generations.",
-        "undated": "Through {{side}}, your longest line has {{count}} generations."
+        "reaches": "Through {{side}}, my longest line goes back to {{year}}: {{count}} generations.",
+        "undated": "Through {{side}}, my longest line has {{count}} generations."
       },
       "documented": {
         "title": "The longest documented thread",
-        "reaches": "Through {{side}}, your longest line, legend left out, goes back to {{year}}: {{count}} generations.",
-        "undated": "Through {{side}}, your longest line, legend left out, has {{count}} generations."
+        "reaches": "Through {{side}}, my longest line, legend left out, goes back to {{year}}: {{count}} generations.",
+        "undated": "Through {{side}}, my longest line, legend left out, has {{count}} generations."
       },
       "end": "It ends with {{name}}.",
       "legendEnd": "It ends with {{name}}, a name that is already legend.",
@@ -948,6 +1061,16 @@
         "other": "{{count}} surnames"
       },
       "oldest": "oldest year: {{year}}"
+    },
+    "map": {
+      "born": {
+        "one": "I know the country where {{count}} of my ancestors was born: {{countries}}.",
+        "other": "I know the country where {{count}} of my ancestors were born: {{countries}}."
+      },
+      "bornThen": {
+        "one": "In the {{century}} century, {{count}} of my ancestors was born, in {{countries}}.",
+        "other": "In the {{century}} century, {{count}} of my ancestors were born, in {{countries}}."
+      }
     }
   },
   "kit": {

@@ -414,6 +414,7 @@ The finding as a title, a chart/table switch, the marks, and the name of the mea
 
 A fact as an image for the family chat (`rt-share-card`): 1080 by 1350 pixels, drawn on the device.
 
+- **The sender's voice.** Others read a card, so it says "mi abuelo paterno", never "tu" nor "we". The page and the sheet keep talking to the viewer, and a quiet line under the preview explains it: "La tarjeta habla por ti."
 - **Always on paper.** The card takes the light theme's tokens, also when the app is dark: what the family receives looks like one set.
 - **Frame.** 48px of bare paper on every side, then the neatline. The text starts 128px from the edge.
 - **From top to bottom.** An ink rule, what the card is about (Source Sans 600), the figure (Libre Caslon 500), the sentence (400), a second line (Source Sans, `ink-2`), a hairline, "Del árbol de la familia" and the name of the tree. Never an address.

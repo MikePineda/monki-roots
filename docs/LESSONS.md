@@ -85,4 +85,5 @@ One dated line per thing that did not work as written.
 - 2026-12-23 A custom property with `light-dark()` reads back as that text, not as a colour. Set it as the `color` of an element and read that.
 - 2026-12-23 A canvas has no `tabular-nums`. Digits are drawn one by one in cells of the widest, and the first one starts at the margin, not in the middle of its cell.
 - 2026-12-23 The synthetic tree has few names, so the living and the dead share them. A test that looks for the name of somebody living first gives the living names of their own (`withUnmistakableLiving`), or it fails for a dead ancestor.
+- 2026-12-23 A sentence that is true for its reader is false once it is forwarded: "tu abuelo" on a shared card names the grandfather of whoever opens it. What leaves the app speaks for the sender, with texts of its own.
 - 2026-12-23 `networkidle` is not "the page has everything": on a first visit the service worker takes over and the icon sprite is asked for up to 300 ms after it. A test that counts requests waits for the response it knows is coming (J09).

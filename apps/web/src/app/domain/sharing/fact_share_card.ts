@@ -6,8 +6,15 @@ import type { CardCast } from './card_cast'
 import { factPeople } from './fact_people'
 import type { ShareCard } from './share_card'
 
+/** The page says "your", "you" or "we" in these. The others are the same for everybody. */
+const TITLES_OF_THEIR_OWN: ReadonlySet<FeedFact['kind']> = new Set<FeedFact['kind']>([
+  'born_on_the_viewers_day',
+  'countries_of_origin',
+  'known_ancestors_by_generation',
+])
+
 /**
- * The card of a fact, in the words of the page. `null` when it cannot be told
+ * The card of a fact, in the voice of whoever sends it. `null` when it cannot be told
  * without a name, a date or a place of somebody living: then it is not offered.
  */
 export function factShareCard(
@@ -21,9 +28,13 @@ export function factShareCard(
   const [card] = factCards([shareable], '', language, (person) => called(person, cast, language))
   if (card === undefined) return null
   return {
-    headline: { key: card.title, params: {} },
+    headline: {
+      key: TITLES_OF_THEIR_OWN.has(fact.kind) ? `card.${card.title}` : card.title,
+      params: {},
+    },
     figure: card.figure,
-    lines: [[card.sentence]],
+    // Every sentence of the page has a twin in the first person. Its blanks are numbers, years and names.
+    lines: [[{ ...card.sentence, key: `card.${card.sentence.key}` }]],
     treeName: cast.treeName,
   }
 }
@@ -53,8 +64,8 @@ function called(person: FactPerson, cast: CardCast, language: Language): string 
   const known = cast.people.get(person.id)
   if (known?.as === 'named') return known.name
   if (known?.as === 'relative') {
-    return { key: 'relation.short.is', params: { kinship: known.kinship[language] } }
+    return { key: 'card.relation.is', params: { kinship: known.kinship[language] } }
   }
   // `withoutTheLiving` lets nobody else through; a name is never the way out.
-  return { key: 'relation.short.self', params: {} }
+  return { key: 'card.relation.self', params: {} }
 }

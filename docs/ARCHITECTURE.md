@@ -208,8 +208,12 @@ page ── TreeStore.cardCast(ids)        who may be named, decided in the work
 - Whatever can describe itself as a `ShareCard` can be shared: a heading, a
   figure, one or two lines and the name of the tree. Image, alternative text and
   copied text are made from the same words.
+- **A card speaks for its sender**, in the first person: "your grandfather" would be
+  false for whoever reads it in the chat. The model is the page's; only the key of
+  the sentence changes, `facts.x` to `card.facts.x`. A new sentence of a fact needs
+  its twin there, and `card_voice.spec.ts` fails without it.
 - **A card never names a living person.** `cardCast` is the only source of names
-  for a card. For somebody alive it has a relationship ("tu abuela") and no name.
+  for a card. For somebody alive it has a relationship ("mi abuela") and no name.
   `factShareCard` uses it where the sentence stays true and tells nothing private
   (parents of the largest family, somebody reached by several paths, the
   grandparent of a line). Any other fact about somebody alive, or whom the cast

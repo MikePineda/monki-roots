@@ -6,6 +6,8 @@ export type CardText = string | NestedPhrase
 /**
  * Something worth sending to the family, before it has a language. Whatever can
  * describe itself as one can be shared. Names come from a `CardCast` only.
+ * Others will read it, so it says what the sender would: "my grandfather", where the
+ * page says "your grandfather". Its sentences are the `card` texts of the catalogs.
  */
 export interface ShareCard {
   /** What it is about. */
@@ -37,7 +39,7 @@ export function sayCard(
     figure: figure === null ? null : say(figure),
     lines: lines.map((parts) => parts.map(say).join(' · ')),
     treeName,
-    origin: say({ key: 'share.origin', params: {} }),
+    origin: say({ key: 'card.origin', params: {} }),
   }
 }
 
