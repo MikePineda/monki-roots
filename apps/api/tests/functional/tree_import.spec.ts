@@ -17,6 +17,7 @@ import { PARSER_VERSION } from '#domain/tree_import/parser_version'
 import Snapshot from '#models/snapshot'
 import type Tree from '#models/tree'
 import TreeImport from '#models/tree_import'
+import { Clock } from '#services/clock'
 import { compressJson } from '#services/payload_compression'
 import { prepareSnapshot } from '#services/snapshot_publisher'
 import { SnapshotRollback } from '#services/snapshot_rollback'
@@ -408,6 +409,36 @@ test.group('Tree import', (group) => {
     assert.isNull(tree.currentSnapshotId)
   })
 
+  test('test_an_import_whose_snapshot_cannot_be_decoded_changes_nothing', async ({
+    assert,
+    cleanup,
+  }) => {
+    const tree = await TreeFactory.create()
+    await files.import(tree, syntheticTree())
+    const rows = async () => [
+      await db.from('trees').where('id', tree.id),
+      await db.from('imports').where('tree_id', tree.id),
+      await db.from('snapshots').where('tree_id', tree.id),
+    ]
+    const before = await rows()
+    // No file gets that far any more, but this time has five digits in its year.
+    const now = new Date(Date.UTC(10_000, 0, 1))
+    app.container.swap(Clock, () => ({ now: () => now }))
+    cleanup(() => app.container.restore(Clock))
+
+    const path = await files.export(syntheticTree({ seed: 2 }))
+    const error: any = await importFile(tree, path).catch((reason) => reason)
+
+    assert.equal(error.code, 'E_UNREADABLE_SNAPSHOT')
+    assert.deepEqual(await rows(), before)
+    const changer = await app.container.make(TreePolicyChanger)
+    await assert.rejects(
+      () => changer.change(tree.slug, { livingPolicy: 'hidden' }),
+      /cannot be read back/
+    )
+    assert.deepEqual(await rows(), before)
+  })
+
   test('test_failed_queries_never_quote_their_values', async ({ assert }) => {
     const { slug } = await TreeFactory.create()
 
@@ -424,20 +455,20 @@ test.group('Tree import', (group) => {
     // The shares of a real tree.
     const rates = { titledRate: 0.3, occupationRate: 0.14, otherNameRate: 0.38 }
     const bytesOf = async (data: TreeData) => {
+      const first = encodeSnapshot(redactLiving(data, 'name_only'), new Date(0).toISOString())
+      const { bytes } = await compressJson(first)
       const { payloadBr } = await prepareSnapshot(data, 'name_only', new Date(0))
-      return payloadBr.length
+      return { first: bytes.length, served: payloadBr.length }
     }
 
-    // The budget was set on version 1, whose tree without the columns was larger.
-    const plain = redactLiving(syntheticTree(size), 'name_only')
-    const { bytes: firstVersion } = await compressJson(encodeSnapshot(plain, ''))
-    const before = await bytesOf(syntheticTree(size))
-    const after = await bytesOf(syntheticTree({ ...size, ...rates }))
+    const plain = await bytesOf(syntheticTree(size))
+    const detailed = await bytesOf(syntheticTree({ ...size, ...rates }))
 
-    if (process.env.REPORT_IMPORT) console.log('served bytes', before, after, after / before)
-    assert.isAbove(after, before)
-    assert.isAtMost((after - before) / firstVersion.length, 0.3)
-    assert.isAtMost(after, firstVersion.length)
+    if (process.env.REPORT_IMPORT) console.log('bytes', { plain, detailed })
+    assert.isAbove(detailed.served, plain.served)
+    // The columns cost no more than they did in version 1, for the same trees.
+    assert.isAtMost(detailed.served - plain.served, detailed.first - plain.first)
+    assert.isAtMost(detailed.served / detailed.first, 0.65)
   }).timeout(60_000)
 
   test('test_the_v2_snapshot_is_at_least_35_percent_smaller_on_a_real_shaped_tree', async ({

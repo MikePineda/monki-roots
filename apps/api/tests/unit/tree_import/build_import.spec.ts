@@ -135,6 +135,16 @@ test.group('Build import', () => {
       }
     })
 
+  test('test_a_snapshot_that_does_not_decode_is_never_built', ({ assert }) => {
+    const absurd = smallTree({ me: { born: 9000 }, dad: { born: 12_000 } })
+
+    assert.throws(
+      () => buildServedSnapshot(absurd, 'full', '2001-01-01T00:00:00Z'),
+      /cannot be read back/
+    )
+    assert.throws(() => buildServedSnapshot(syntheticTree(), 'full', 'now'), /cannot be read back/)
+  })
+
   test('test_a_served_snapshot_is_always_redacted ({$self})')
     .with(['name_only', 'hidden'] satisfies LivingPolicy[])
     .run(({ assert }, policy) => {
