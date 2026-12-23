@@ -13,6 +13,10 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 
+// The database holds unredacted trees: every file from here on is owner-only.
+// Child processes inherit it.
+process.umask(0o077)
+
 const appRoot = import.meta.dirname
 
 if (process.env.DB_PATH) {
