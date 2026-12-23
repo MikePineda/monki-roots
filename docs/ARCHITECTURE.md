@@ -1,0 +1,54 @@
+# Architecture
+
+One Docker image, one process, one SQLite file.
+
+```
+browser (PWA) ── HTTPS ── reverse proxy ── node: API + web app ── /data/monki-roots.sqlite
+```
+
+## Decisions
+
+| Decision                                 | Why, and what it costs                                                                                                                 |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| The API serves the web app               | Same origin: no CORS, one deployment, one version.                                                                                     |
+| SQLite on a `/data` volume               | One family, few writes, a backup is a file. Cost: a single container, stop-first updates, no preview deployments, additive migrations. |
+| WAL, foreign keys, 5 s busy timeout      | Set on every new connection by the pool hook (`sqlite_pragmas.ts`), because SQLite keeps two of the three per connection.              |
+| Migrations in the entrypoint             | `MIGRATE_ON_START`. If they fail the server does not start, so the deployment rolls back.                                              |
+| Pure domain modules in `packages/shared` | The same rules can run on the server and in a browser worker.                                                                          |
+| Tokens and an `rt-*` ui-kit              | Features never style, so the design round changes `tokens.css` and `shared/ui` only.                                                   |
+| Placeholder colours                      | Neutral until the design round. `scripts/check-contrast.mjs` already guards the pairs.                                                 |
+
+## API (`apps/api`)
+
+Request order: container bindings → `X-Robots-Tag` → static files → routes.
+
+- `start/env_schema.ts`: every environment variable, validated at boot.
+- `app/domain`: pure rules. `app/services`: I/O. `app/controllers`: HTTP only.
+- `/api/*` answers JSON, errors included (`{ code, message }`). Any other GET
+  that matches no file gets `index.html`.
+- `static_cache_policy.ts` decides `Cache-Control` for every static file.
+
+## Web (`apps/web/src/app`)
+
+| Folder      | May import                              | Holds                                   |
+| ----------- | --------------------------------------- | --------------------------------------- |
+| `domain`    | itself, `@monkiroots/shared`            | pure rules                              |
+| `core`      | `domain`                                | theme, language, API clients            |
+| `shared/ui` | itself, Angular                         | `rt-*` components, the only styled code |
+| `layouts`   | all of the above                        | the shell                               |
+| `features`  | all of the above, never another feature | pages, lazy loaded                      |
+
+`/__kit` shows the ui-kit in both themes. It is routed in development only.
+
+## Tests
+
+| Layer      | Tool               | Where                                        |
+| ---------- | ------------------ | -------------------------------------------- |
+| unit       | Japa, `node:test`  | `apps/api/tests/unit`, `packages/shared/src` |
+| functional | Japa + SQLite file | `apps/api/tests/functional`                  |
+| component  | Vitest + TestBed   | next to the code in `apps/web/src`           |
+| guards     | `node:test`, bash  | `scripts/`, `docker/`                        |
+| end to end | Playwright + axe   | `e2e/tests`                                  |
+| smoke      | Bruno              | `bruno/`                                     |
+
+Every test process blocks the internet (`scripts/test/no-network.mjs`).
