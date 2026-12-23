@@ -138,6 +138,41 @@
   }
 }
 
+/* A native slider: a line, and a thumb of cut paper as tall as a finger needs. */
+@utility range-slider {
+  width: 100%;
+  height: var(--target);
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+
+  &::-webkit-slider-runnable-track {
+    height: var(--space-1);
+    background: var(--hairline-strong);
+  }
+  &::-moz-range-track {
+    height: var(--space-1);
+    background: var(--hairline-strong);
+  }
+  &::-webkit-slider-thumb {
+    width: var(--space-6);
+    height: var(--space-8);
+    margin-top: calc((var(--space-1) - var(--space-8)) / 2);
+    appearance: none;
+    border: 2px solid var(--surface-0);
+    border-radius: var(--corner-1);
+    background: var(--accent-fill);
+  }
+  &::-moz-range-thumb {
+    width: var(--space-6);
+    height: var(--space-8);
+    border: 2px solid var(--surface-0);
+    border-radius: var(--corner-1);
+    background: var(--accent-fill);
+  }
+}
+
 /* The ring around a whole field when its input has the focus. */
 @utility ring-field {
   &:has(input:focus-visible) {

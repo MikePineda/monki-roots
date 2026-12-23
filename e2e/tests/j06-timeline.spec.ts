@@ -1,0 +1,143 @@
+import type { Page } from '@playwright/test'
+import {
+  expectLargeTargets,
+  expectNoOverflow,
+  expectNoSeriousViolations,
+} from '../accessibility.ts'
+import { FAMILY, UNLOCKED_STATE } from '../family.ts'
+import { expect, test } from '../fixtures.ts'
+import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
+
+const TIMELINE = `${FAMILY.path}/linea-del-tiempo`
+
+const alive = (page: Page) => page.getByTestId('timeline.alive')
+const count = (page: Page) => page.getByTestId('timeline.count')
+const slider = (page: Page) => page.getByRole('slider')
+
+async function openTimeline(page: Page, query = '?year=1750') {
+  await page.goto(`${TIMELINE}${query}`)
+  await expect(count(page)).toBeVisible()
+  await expect(page.getByTestId('timeline.events')).toBeVisible()
+  await expect(page.getByTestId('life.bar').first()).toBeVisible()
+}
+
+async function asTable(page: Page, chart: string) {
+  await openTimeline(page)
+  await page
+    .getByTestId(chart)
+    .getByRole('button', { name: /^(Tabla|Table)$/ })
+    .click()
+  await expect(page.getByTestId(chart).getByRole('table')).toBeVisible()
+}
+
+/** What has to be on each view before it is looked at. */
+const VIEWS: { name: string; open: (page: Page) => Promise<void> }[] = [
+  { name: 'timeline', open: (page) => openTimeline(page) },
+  {
+    name: 'timeline with a whole line and a year before the common era',
+    open: async (page) => {
+      await page.goto(`${TIMELINE}?year=-20&whole=1`)
+      await expect(count(page)).toBeVisible()
+      await expect(page.getByTestId('life.bar').nth(45)).toBeVisible()
+    },
+  },
+  { name: 'periods as a table', open: (page) => asTable(page, 'timeline.periods') },
+  { name: 'lives as a table', open: (page) => asTable(page, 'timeline.line') },
+  {
+    name: 'a year that cannot be',
+    open: async (page) => {
+      await openTimeline(page)
+      await page.getByTestId('timeline.field').getByRole('textbox').fill('0')
+      await page.getByTestId('timeline.field').getByRole('button').click()
+      await expect(page.getByTestId('timeline.field')).toContainText(
+        /El año 0 no existe|There is no year 0/
+      )
+    },
+  },
+]
+
+test.describe('J06 the timeline', () => {
+  test.use({ storageState: UNLOCKED_STATE })
+
+  test('test_a_relative_travels_through_the_years_of_the_family', async ({ page }) => {
+    await page.goto(FAMILY.path)
+    await page.getByTestId('nav.more').click()
+    await page.getByTestId('more.timeline').click()
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(page).toHaveURL(new RegExp(`${TIMELINE}$`))
+    await expect(page).toHaveTitle(`Línea del tiempo · ${FAMILY.name}`)
+
+    await slider(page).fill('1760')
+    await expect(count(page)).toContainText('En 1760 vivían')
+    await page.getByRole('button', { name: '1 año antes', exact: true }).click()
+    await expect(count(page)).toContainText('En 1759 vivían')
+    await expect(page).toHaveURL(new RegExp(`${TIMELINE}\\?year=1759$`))
+
+    await expect(alive(page)).toHaveCount(50)
+    await page.getByTestId('timeline.more').click()
+    await expect.poll(() => alive(page).count()).toBeGreaterThan(50)
+    const open = await alive(page).count()
+    const someone = alive(page).nth(52)
+    await someone.click()
+    await expect(page.getByTestId('person.header')).toBeVisible()
+    await page.getByTestId('back').click()
+    await expect(alive(page)).toHaveCount(open)
+    await expect(someone).toBeInViewport()
+
+    const period = page.getByTestId('period.bar').nth(4)
+    await period.click()
+    await expect(period).toHaveAttribute('aria-pressed', 'true')
+    await expect(slider(page)).not.toHaveValue('1759')
+    const year = await slider(page).inputValue()
+    await expect(count(page)).toContainText(year)
+    await expect(page).toHaveURL(new RegExp(`year=${year}$`))
+    await page.getByTestId('timeline.toYear').click()
+    await expect(count(page)).toBeFocused()
+    await expect(count(page)).toBeInViewport()
+
+    const line = page.getByTestId('timeline.line').getByRole('heading').first()
+    const before = await line.textContent()
+    await page.getByTestId('timeline.grandparent.mothersFather').click()
+    await expect(line).not.toHaveText(before!)
+    await expect(page).toHaveURL(/grandparent=3/)
+
+    // All those years were one step of the history.
+    await page.goBack()
+    await expect(page).toHaveURL(new RegExp(`${FAMILY.path}$`))
+  })
+
+  test('test_the_year_moves_with_the_keyboard_and_is_said_in_words', async ({ page }) => {
+    await openTimeline(page, '?year=1')
+    await slider(page).focus()
+    await page.keyboard.press('ArrowLeft')
+    await expect(slider(page)).toHaveAttribute('aria-valuetext', /^1\sa\.\sC\.$/)
+    await expect(page).toHaveURL(/year=-1$/)
+  })
+
+  for (const language of LANGUAGES) {
+    for (const theme of THEMES) {
+      test(`test_the_timeline_fits_and_is_accessible_${language}_${theme}`, async ({ page }) => {
+        await page.setViewportSize({ width: 360, height: 740 })
+        await prefer(page, language, theme)
+        for (const { name, open } of VIEWS) {
+          await test.step(name, async () => {
+            await open(page)
+            await expect(page.locator('html')).toHaveAttribute('lang', language)
+            await expectNoOverflow(page, name)
+            await expectLargeTargets(page)
+            await expectNoSeriousViolations(page)
+          })
+        }
+      })
+    }
+  }
+
+  test('test_the_timeline_at_200_percent_still_fits', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    for (const { name, open } of VIEWS) {
+      await open(page)
+      await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
+      await expectNoOverflow(page, name)
+    }
+  })
+})

@@ -1,17 +1,10 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  afterRenderEffect,
-  computed,
-  inject,
-  input,
-} from '@angular/core'
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core'
 import { RouterLink } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
 import type { GrandparentBranch } from '@monkiroots/shared'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { lastValue } from '../../core/last_value'
+import { focusFirstLinkWhen } from '../../core/navigation/focus_when'
 import { TreeStore } from '../../core/tree/tree.store'
 import type { LineEndList, LineEndView } from '../../core/tree/tree_view_models'
 import { personPath } from '../../domain/address/tree_path'
@@ -96,13 +89,7 @@ export class LineEndsPart {
   protected readonly rows = computed(() => this.shown()?.rows.map((row) => this.row(row)))
 
   constructor() {
-    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement
-    let isDone = false
-    afterRenderEffect(() => {
-      if (isDone || !this.takesFocus() || this.rows() === undefined) return
-      isDone = true
-      host.querySelector('a')?.focus()
-    })
+    focusFirstLinkWhen(() => this.takesFocus() && this.rows() !== undefined)
   }
 
   private row(row: LineEndView) {

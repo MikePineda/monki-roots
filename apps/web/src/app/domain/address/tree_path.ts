@@ -14,6 +14,9 @@ export const FACTS_PATH_IN_ENGLISH = 'facts'
 /** Where each line of the tree ends. */
 export const LINE_ENDS_PATH = 'donde-se-corta'
 export const LINE_ENDS_PATH_IN_ENGLISH = 'line-ends'
+/** The lives of the ancestors in time. */
+export const TIMELINE_PATH = 'linea-del-tiempo'
+export const TIMELINE_PATH_IN_ENGLISH = 'timeline'
 export const WHO_PATH = 'quien-soy'
 export const WHO_PATH_IN_ENGLISH = 'who-am-i'
 

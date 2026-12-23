@@ -654,6 +654,85 @@
     "emptyTitle": "Tu árbol se corta en ti",
     "emptyText": "Nadie ha anotado todavía quiénes son tus papás. Si lo sabes, cuéntaselo a quien cuida el árbol para que los agregue."
   },
+  "timeline": {
+    "title": "Línea del tiempo",
+    "detail": "Quién vivía en cada año",
+    "loading": "Poniendo a tu familia en el tiempo…",
+    "who": "¿Quién vivía en…?",
+    "year": "Año",
+    "steps": "Mover el año",
+    "earlier": {
+      "one": "{{count}} año antes",
+      "other": "{{count}} años antes"
+    },
+    "later": {
+      "one": "{{count}} año después",
+      "other": "{{count}} años después"
+    },
+    "sameYear": "ese mismo año",
+    "write": "O escribe un año",
+    "writeHint": "Para los de antes de Cristo, agrega a. C.: 50 a. C.",
+    "go": "Ir",
+    "wrongYear": "Escribe un año entre {{from}} y {{to}}. El año 0 no existe.",
+    "moments": "O salta a un momento",
+    "nobody": "No conocemos a ningún antepasado tuyo que viviera en {{year}}.",
+    "alive": {
+      "one": "En {{year}} vivía {{count}} de tus antepasados.",
+      "other": "En {{year}} vivían {{count}} de tus antepasados."
+    },
+    "onlyThrough": "Solo por {{name}}",
+    "noneShared": "Nadie te llega por más de un abuelo ese año.",
+    "shared": {
+      "one": "A {{count}} más llegas por más de un abuelo.",
+      "other": "A otros {{count}} llegas por más de un abuelo."
+    },
+    "parents": {
+      "one": "Y {{count}} es de tus papás.",
+      "other": "Y {{count}} son tus papás."
+    },
+    "events": "Lo que pasaba en el mundo",
+    "age": {
+      "one": "{{count}} año",
+      "other": "{{count}} años"
+    },
+    "about": "alrededor de {{age}}",
+    "part": "Personas {{from}} a {{to}} que vivían en {{year}}",
+    "estimates": "Cuando falta una fecha, la calculamos: 60 años de vida, o 30 años antes que sus hijos. Por eso a veces decimos “alrededor de” o “c.”.",
+    "undated": {
+      "one": "Falta {{count}} antepasado: no tiene ninguna fecha que podamos usar.",
+      "other": "Faltan {{count}} antepasados: no tienen ninguna fecha que podamos usar."
+    },
+    "century": "Siglo {{century}}",
+    "periods": {
+      "title": "Tus antepasados a través de los siglos",
+      "help": "Toca una época para ver quién vivía entonces.",
+      "finding": "{{period}} es la época con más antepasados conocidos: {{count}}",
+      "measure": "Antepasados que vivían en algún momento de cada época. Quien vivió en dos épocas cuenta en las dos.",
+      "period": "Época",
+      "split": "Por abuelo",
+      "total": "En total",
+      "others": "Por varios abuelos, o tus papás",
+      "othersShort": "varios o papás",
+      "nobody": "nadie",
+      "see": "Ver quién vivía en {{year}}"
+    },
+    "line": {
+      "title": "Una línea, vida por vida",
+      "help": "El hilo más largo de cada abuelo. Toca a alguien para ver quién es.",
+      "start": "Aquí empieza la línea",
+      "recorded": "Fecha anotada",
+      "estimated": "Fecha calculada o dudosa",
+      "legendary": "Leyenda",
+      "rule": "El año elegido: {{year}}",
+      "outside": "{{year}} queda fuera de esta gráfica",
+      "measure": "Años de vida de {{count}} personas, de ti hacia atrás",
+      "whole": "Ver toda la línea ({{count}})",
+      "nearest": "Ver solo las {{count}} más cercanas",
+      "cut": "Ves {{count}} de las {{total}} personas de esta línea."
+    },
+    "emptyTitle": "Todavía no hay fechas",
+    "emptyText": "Nadie ha anotado cuándo vivieron tus antepasados. Si sabes algún año, cuéntaselo a quien cuida el árbol para que lo agregue."
+  },
   "kit": {
     "title": "Componentes",
     "type": "Tipografía",
@@ -749,6 +828,9 @@
     "fan": "Abanico",
     "facts": "Dato curioso",
     "shares": "Partes de un total",
-    "rowsGoOn": "Lista que continúa"
+    "rowsGoOn": "Lista que continúa",
+    "year": "Elegir un año",
+    "periods": "Épocas",
+    "lives": "Vidas"
   }
 }

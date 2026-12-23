@@ -199,6 +199,36 @@ LineEndsPage ─┬─ TreeStore.lineEnds       counts for each grandparent and 
 - The row says whether a person is documented, without documents, uncounted or
   legendary. About a living one it only says that they are alive.
 
+### The timeline (`/t/:slug/linea-del-tiempo`)
+
+```
+TimelinePage ─┬─ TreeStore.timeline      range, periods, how many have no date
+              ├─ TreeStore.aliveInYear   YearCount and the first page of AliveSection
+              │                          AlivePart (one per page after it)
+              ├─ TreeStore.lifeLine      LifeLineChart (rt-life-bars, and its table)
+              └─ HistoryClient           YearJumps, EventsNear
+```
+
+- The worker works out every life once for each viewer (`TimelineLives`, over
+  the core's `lifeSpans`) and answers small questions. The main thread never
+  holds more than the open pages of one year.
+- The year follows the finger at once. `whenFree` asks the worker one question
+  at a time and then the latest year, never the ones in between, and the last
+  answer stays until the next one is there.
+- The query holds numbers: `?year=1650&pages=2&grandparent=3&whole=1`. The year
+  is written 300 ms after it stops moving and always replaces the entry, so
+  going back leaves the page.
+- Years have no 0. The slider, the axis and the periods move over `toScale`,
+  where they are consecutive.
+- Periods are half-centuries, centuries for a tree of more than twenty of them,
+  and twice that as often as needed: never more than forty bars.
+- The count of each grandparent has only whom you reach through no other one,
+  and a sentence counts the rest: the numbers add up.
+- A recorded "about" is an estimate here (`recordedAbout`), though the core
+  calls it exact.
+- `grandparentChoice` (`layouts/people`) is shared with the thread: the four
+  options, and the farthest one until somebody chooses.
+
 ### A person, the search and "Who am I?"
 
 ```

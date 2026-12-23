@@ -7,7 +7,7 @@ import {
   resource,
 } from '@angular/core'
 import { Router } from '@angular/router'
-import { TranslocoPipe, TranslocoService, translateObjectSignal } from '@jsverse/transloco'
+import { TranslocoPipe } from '@jsverse/transloco'
 import type { GrandparentBranch, LineRanking } from '@monkiroots/shared'
 import { HistoryClient } from '../../core/history/history.client'
 import { LanguageService } from '../../core/i18n/language.service'
@@ -20,8 +20,8 @@ import {
   threadQuery,
   type ThreadChoice,
 } from '../../domain/thread/thread_address'
-import { GRANDPARENT_SLOTS, GRANDPARENTS } from '../../domain/tree/grandparent_slot'
 import { yearText } from '../../domain/year_text'
+import { grandparentChoice } from '../../layouts/people/grandparent_choice'
 import { RtBranchMarkerComponent } from '../../shared/ui/branch/branch-marker.component'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
@@ -179,7 +179,6 @@ export default class ThreadPage {
   protected readonly store = inject(TreeStore)
   private readonly router = inject(Router)
   private readonly language = inject(LanguageService).language
-  private readonly transloco = inject(TranslocoService)
   private readonly historyClient = inject(HistoryClient)
 
   // From the query of the address: see `thread_address.ts`.
@@ -210,47 +209,12 @@ export default class ThreadPage {
   private readonly shownReach = lastValue(this.reach)
   protected readonly shownLines = lastValue(this.lines)
 
-  private readonly relations = translateObjectSignal('cover.grandparent')
-
-  /** All four, always: one nobody knows is named by the relation and cannot be chosen. */
-  protected readonly grandparents = computed(() => {
-    // Read first: it changes when the texts of another language are ready.
-    const relations = this.relations()
-    const reach = this.shownReach()
-    return (
-      reach &&
-      GRANDPARENTS.map((branch) => {
-        const known = reach.find((grandparent) => grandparent.branch === branch)
-        return {
-          value: branch,
-          label: known?.givenName || String(relations[branch]),
-          branch: GRANDPARENT_SLOTS[branch],
-          detail: known
-            ? this.transloco.translate('thread.generationsShort', {
-                count: numberText(known.generations, this.language()),
-              })
-            : this.transloco.translate('thread.unknown'),
-          disabled: known === undefined,
-        }
-      })
-    )
-  })
-
-  /** The one in the address, else the one who reaches farthest; `null` when none is known. */
-  protected readonly chosen = computed(() => {
-    const reach = this.shownReach() ?? []
-    const farthest = Math.max(...reach.map(({ generations }) => generations))
-    const known =
-      reach.find(({ branch }) => branch === this.choice().grandparent) ??
-      reach.find(({ generations }) => generations === farthest)
-    if (known === undefined) return null
-    const { branch, givenName } = known
-    return {
-      branch,
-      slot: GRANDPARENT_SLOTS[branch],
-      name: givenName || String(this.relations()[branch]),
-    }
-  })
+  private readonly choices = grandparentChoice(
+    this.shownReach,
+    computed(() => this.choice().grandparent)
+  )
+  protected readonly grandparents = this.choices.options
+  protected readonly chosen = this.choices.chosen
 
   private readonly linesOfChosen = computed(() => {
     const chosen = this.chosen()

@@ -376,6 +376,13 @@ describe('TreeLayout', () => {
         expect(TestBed.inject(Router).url).toBe('/t/glim/donde-se-corta?grandparent=3')
       )
       look()
+      await harness.navigateByUrl('/t/glim/linea-del-tiempo?year=1890')
+      await appears('timeline.line')
+      id('timeline.grandparent.mothersFather')!.click()
+      await vi.waitFor(() =>
+        expect(TestBed.inject(Router).url).toBe('/t/glim/linea-del-tiempo?year=1890&grandparent=3')
+      )
+      look()
       addresses.push(
         ...writes.flatMap(({ mock }) => mock.calls.map(([path, query]) => `${path}?${query ?? ''}`))
       )
@@ -392,6 +399,7 @@ describe('TreeLayout', () => {
       expect(seen).toContain('persona founder path 2')
       expect(seen).toContain('abanico grandpa colour country')
       expect(seen).toContain('donde se corta grandparent 3')
+      expect(seen).toContain('linea del tiempo year 1890 grandparent 3')
       expect(words.filter((word) => seen.includes(word))).toEqual([])
     })
 
@@ -409,6 +417,7 @@ describe('TreeLayout', () => {
         ['/quien-soy', 'who.person'],
         ['/datos', 'facts.card'],
         ['/donde-se-corta?grandparent=1', 'lineEnds.ends'],
+        ['/linea-del-tiempo?year=1890', 'timeline.line'],
       ]) {
         await harness.navigateByUrl(`/t/glim${address}`)
         await appears(seen)
@@ -430,6 +439,7 @@ describe('TreeLayout', () => {
           '¿Quién soy?',
           'Datos curiosos',
           'Dónde se corta',
+          'Línea del tiempo',
         ].map((view) => `${view} · Familia Glimworth`)
       )
       await harness.navigateByUrl('/')
@@ -445,6 +455,7 @@ describe('TreeLayout', () => {
     ['/t/glim/who-am-i', '/t/glim/quien-soy'],
     ['/t/glim/facts', '/t/glim/datos'],
     ['/t/glim/line-ends?grandparent=2', '/t/glim/donde-se-corta?grandparent=2'],
+    ['/t/glim/timeline?year=1650', '/t/glim/linea-del-tiempo?year=1650'],
   ])('test_the_english_address_leads_to_the_same_page: %s', async (english, spanish) => {
     await visit(english)
 
@@ -487,6 +498,7 @@ describe('TreeLayout', () => {
     it.each([
       ['facts', 'facts.card', '/t/glim/datos'],
       ['lineEnds', 'lineEnds.summary', '/t/glim/donde-se-corta'],
+      ['timeline', 'timeline.count', '/t/glim/linea-del-tiempo'],
     ])('test_the_sheet_leads_to_the_views_outside_the_bar: %s', async (view, seen, address) => {
       const { harness, appears, id, find } = await openMore()
       id(`more.${view}`)!.click()

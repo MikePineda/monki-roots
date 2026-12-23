@@ -11,6 +11,8 @@ import {
   PERSON_PATH_IN_ENGLISH,
   SEARCH_PATH,
   SEARCH_PATH_IN_ENGLISH,
+  TIMELINE_PATH,
+  TIMELINE_PATH_IN_ENGLISH,
   WHO_PATH,
   WHO_PATH_IN_ENGLISH,
 } from './domain/address/tree_path'
@@ -96,6 +98,12 @@ export function appRoutes(devMode: boolean): Routes {
           loadComponent: () => import('./features/line-ends/line_ends.page'),
         },
         { path: LINE_ENDS_PATH_IN_ENGLISH, redirectTo: LINE_ENDS_PATH },
+        {
+          path: TIMELINE_PATH,
+          data: { view: 'timeline.title' },
+          loadComponent: () => import('./features/timeline/timeline.page'),
+        },
+        { path: TIMELINE_PATH_IN_ENGLISH, redirectTo: TIMELINE_PATH },
         {
           path: WHO_PATH,
           data: { view: 'who.title' },
