@@ -33,3 +33,4 @@ One dated line per thing that did not work as written.
 - 2026-12-23 `navigator.serviceWorker.controller` is set before Angular's worker has saved the app. Going offline at that moment answers 504; wait until `caches` has the files.
 - 2026-12-23 WebKit drops a `Secure` cookie over plain http, even from 127.0.0.1; Chrome keeps it. `e2e/fixtures.ts` takes the attribute off for WebKit.
 - 2026-12-23 `tabular-nums` also widens the points and spaces of "50 a. C." in the display face. Only plain numbers get it.
+- 2026-12-23 A pattern that looks for tags is wrong for some spelling (`<STYLE>`, `</style >`, `title=">"`), and CodeQL blocks it even in a test. The architecture rules ask Angular's parser, `DOMParser` and the TypeScript compiler (`src/testing/template-markup.ts`, `typescript-source.ts`).
