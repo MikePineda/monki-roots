@@ -1,5 +1,4 @@
 import {
-  datedYear,
   personIndex,
   treeStats,
   type EstimatedYear,
@@ -8,6 +7,7 @@ import {
 } from '@monkiroots/shared'
 import type { AnnotatedTree } from './annotated_tree'
 import { personRef, type PersonRef } from './person_ref'
+import { recordedYearOf } from './person_year'
 
 /** What the snapshot says about itself. */
 export type SnapshotFacts = Pick<TreeSnapshot, 'v' | 'treeName' | 'rootPersonId' | 'generatedAt'>
@@ -46,6 +46,6 @@ export function treeSummary(
     viewer: personRef(personOf(viewerId)),
     stats,
     earliest: earliest && personRef(earliest),
-    earliestYear: earliest && datedYear(earliest),
+    earliestYear: earliest && recordedYearOf(earliest),
   }
 }

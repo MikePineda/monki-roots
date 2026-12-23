@@ -71,7 +71,8 @@ export function threadRows(
       birthPlace: person.birthPlace,
       generation: row,
       kinship: person.kinship[language],
-      century: stepAt(row),
+      // The ruler reaches everybody, and its shade would date the living.
+      century: person.living ? null : stepAt(row),
       mark: starts && century !== null ? centuryText(century, language) : null,
       stretch: row === 0 ? 'begins' : row === persons.length - 1 ? 'ends' : 'through',
       legendary: isLegendary(row),

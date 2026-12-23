@@ -7,6 +7,7 @@ import {
   templatesOf,
   tokenViolations,
 } from '../testing/feature-style-rules'
+import { yearViolations } from '../testing/person-year-rules'
 import { readTypeScript } from '../testing/typescript-source'
 
 const webRoot = process.cwd()
@@ -252,6 +253,36 @@ describe('architecture', () => {
         { path: 'domain/x.ts', text: "import '@angular/core'\nimport './y'\nimport '../core/z'" },
       ])
     ).toEqual(['domain/x.ts -> @angular/core', 'domain/x.ts -> core/z'])
+  })
+
+  it('test_the_year_of_a_person_comes_from_one_place', () => {
+    const models = sources.filter(({ path }) => /^(?:domain|core)\//.test(path))
+
+    expect(models.length).toBeGreaterThan(50)
+    expect(models.flatMap((source) => yearViolations(source).map((v) => `${source.path}: ${v}`)))
+      // Whoever is here dates the living: take the year from `domain/tree/person_year.ts`.
+      .toEqual([])
+  })
+
+  it.each([
+    ["import { estimatedYears as years } from '@monkiroots/shared'", 'estimatedYears'],
+    ["export { bestKnownYear } from '@monkiroots/shared'", 'bestKnownYear'],
+    ['const y = person.birth?.year', 'year of a birth or a death'],
+    ['const y = graph.persons[row].death!.year', 'year of a birth or a death'],
+    ['const y = (birth ?? death)?.year', 'year of a birth or a death'],
+    ["const y = birth['year']", 'year of a birth or a death'],
+    ['const { year } = person.birth!', 'year of a birth or a death'],
+    ['const f = ({ birth: { year: y } }) => y', 'year of a birth or a death'],
+  ])('test_the_year_rule_catches: %s', (text, violation) => {
+    expect(yearViolations({ path: 'domain/probe.ts', text })).toEqual([violation])
+    expect(yearViolations({ path: 'domain/tree/person_year.ts', text })).toEqual([])
+  })
+
+  it('test_the_year_rule_accepts_the_one_place', () => {
+    const text =
+      'const y = tree.yearOf(person)?.year ?? recordedYear(person.birth) ?? life.from.year'
+
+    expect(yearViolations({ path: 'domain/probe.ts', text })).toEqual([])
   })
 
   it('test_ui_kit_knows_nothing_of_the_app', () => {
