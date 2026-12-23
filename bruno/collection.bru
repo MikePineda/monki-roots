@@ -1,0 +1,19 @@
+meta {
+  name: monki-roots
+}
+
+tests {
+  const expected = {
+    "content-security-policy":
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "cross-origin-opener-policy": "same-origin",
+    "x-robots-tag": "noindex, nofollow",
+  };
+  for (const [name, value] of Object.entries(expected)) {
+    test(`carries ${name}`, function () {
+      expect(res.getHeader(name)).to.equal(value);
+    });
+  }
+}

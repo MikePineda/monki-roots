@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
 # Runs a built image the way production does (non-root, named volume on
-# /data) and checks /api/health, / and the HEALTHCHECK.
+# /data) and checks /api/health, /, a script, their headers and the HEALTHCHECK.
 # Removes its container and volume.
 #
 # Usage: bash scripts/ci/image-smoke.sh <image> [max size in MB]
@@ -23,6 +23,28 @@ fail() {
   exit 1
 }
 
+# The values of apps/api/app/domain/protective_headers.ts and of its spec.
+csp="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+
+# header <answer> <name>: its values in an answer that starts with the headers.
+header() {
+  tr -d '\r' <<<"$1" | sed '/^$/q' | awk -v name="$2" \
+    'tolower(substr($0, 1, length(name) + 1)) == name ":" { sub(/^[^:]*: */, ""); print }'
+}
+# expect_header <where> <answer> <name> <value>: exactly once, with that value.
+expect_header() {
+  local value
+  value="$(header "$2" "$3")"
+  [[ "$value" == "$4" ]] || fail "$1: $3 is '$value', expected '$4'"
+}
+expect_protected() {
+  expect_header "$1" "$2" content-security-policy "$csp"
+  expect_header "$1" "$2" x-content-type-options nosniff
+  expect_header "$1" "$2" referrer-policy no-referrer
+  expect_header "$1" "$2" cross-origin-opener-policy same-origin
+  expect_header "$1" "$2" x-robots-tag 'noindex, nofollow'
+}
+
 docker run -d --name "$name" -v "$name:/data" -p 127.0.0.1::3333 \
   -e APP_KEY="$(openssl rand -base64 32)" "$image" >/dev/null
 
@@ -39,15 +61,26 @@ health="$(curl -fsS "$base/api/health")" || fail 'GET /api/health failed'
 echo "GET /api/health -> $health"
 grep -qE '^\{"status":"ok","version":"[0-9]+\.[0-9]+\.[0-9]+[^"]*","sha":"[^"]+"\}$' <<<"$health" ||
   fail 'unexpected health body'
+expect_protected '/api/health' "$(curl -fsS -D - -o /dev/null "$base/api/health")"
 
 shell="$(curl -fsS -D - "$base/")" || fail 'GET / failed'
 grep -q '<app-root' <<<"$shell" || fail 'GET / is not the web app'
 grep -qi '^cache-control: no-cache' <<<"$shell" || fail 'the shell may be cached'
-grep -qi '^x-robots-tag: noindex, nofollow' <<<"$shell" || fail 'the shell may be indexed'
-grep -qi "^content-security-policy: default-src 'self'; script-src 'self';" <<<"$shell" ||
-  fail 'the shell has no content security policy'
+expect_protected '/' "$shell"
 grep -oiE '<script[^>]*>' <<<"$shell" | grep -qv ' src=' && fail 'the shell has an inline script'
 echo 'GET / -> web app shell, no-cache, noindex, policy without inline scripts'
+
+script="$(grep -oE 'src="main-[^"]+\.js"' <<<"$shell" | cut -d '"' -f 2)"
+[[ -n "$script" ]] || fail 'the shell names no main script'
+for encoding in br gzip identity; do
+  answer="$(curl -fsS -D - -o /dev/null -H "Accept-Encoding: $encoding" "$base/$script")" ||
+    fail "GET /$script failed"
+  expect_protected "/$script" "$answer"
+  expect_header "/$script" "$answer" vary 'Accept-Encoding'
+  expect_header "/$script" "$answer" cache-control 'public, max-age=31536000, immutable'
+  expect_header "/$script" "$answer" content-encoding "${encoding/identity/}"
+  echo "GET /$script as $encoding -> $(header "$answer" content-length) bytes"
+done
 
 docker exec "$name" test -f /data/monki-roots.sqlite || fail 'no database on the volume'
 [[ "$(docker exec "$name" id -un)" == 'node' ]] || fail 'not running as node'
