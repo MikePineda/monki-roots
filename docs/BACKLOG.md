@@ -10,6 +10,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Database snapshots: `db:snapshot`, `db:verify-snapshot`, and the steps to restore one.
 - 2026-12-23 Country and precision of each place at import, from its text.
 - 2026-12-23 Unlock screen, cover with the fact of the day, bottom bar and "Más" sheet.
+- 2026-12-23 "El hilo": the longest line of each grandparent, with the legendary line and events of the time.
 
 ## Next
 
@@ -35,3 +36,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 `placeCountry`: postal abbreviations of the United States (`Dallas, TX`), provinces of other countries, and texts without commas.
 - 2026-12-23 Say on the cover how many more countries are approximate (`approximateBirthCountries`).
 - 2026-12-23 Move the server status from `/` to a page about the app.
+- 2026-12-23 Serve `/content/*` with `no-cache`, like `/i18n/*` (`static_cache_policy.ts`); until then `HistoryClient` asks for it on every load.
+- 2026-12-23 Move the view of a person on a line (kinship by its steps, "about" dates as estimates) and the region of a place to `packages/shared`.
+- 2026-12-23 The thread: a quiet header that stays while scrolling, "Generación 13 de 68" with "Ir a ti".
+- 2026-12-23 Tap a person of the thread to open their page.

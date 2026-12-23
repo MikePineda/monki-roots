@@ -101,6 +101,41 @@ TreeLayout ── TreeGate ─┬─ TreeAccessClient   summary, unlock, lock
   `fact_of_the_day.ts` picks one from the date and the version of the tree,
   and `fact_phrase.ts` finds its sentence in the catalogs.
 
+### Addresses
+
+- A page has one address, with its name in Spanish, the default language:
+  `/t/:slug/hilo`. The English word redirects there and keeps the query
+  (`/t/:slug/thread`). A new page follows the same rule, with its words in
+  `domain`, next to its rules.
+- What is chosen on a page lives in the query, so it can be shared. Keys and
+  values are English in both languages, a default is left out, and a person is
+  a position, never a name or an id: `?grandparent=2&ranking=documented&line=3`.
+  A value that makes no sense any more falls back to the default.
+- A choice replaces the entry of the history: going back leaves the page.
+- A locked tree shows the unlock screen on the same address, then the page.
+
+### The longest thread (`/t/:slug/hilo`)
+
+```
+ThreadPage ─┬─ TreeStore.grandparentReach, longestLines   from the worker
+            ├─ HistoryClient   /content/history/<language>.json
+            └─ LineThread ── thread_rows.ts ── century_ruler, line_events, lifespan_phrase
+```
+
+- The counts beside the grandparents are always the total. The ranking only
+  changes the lines below.
+- The separator sits above the first legendary person of the line, and every
+  row after it looks legendary.
+- `line_events.ts` places what happened in the world: strictly between the
+  years of two persons, at most one for every three rows, the region of the
+  line first and then the world. Without the catalog the thread is whole.
+- The history catalogs are our own words. Both languages have the same events:
+  `history_catalogs.spec.ts`.
+- Every row is in the page, also with 150 generations (about 2,000 elements):
+  no windowing, so find in page and screen readers see the whole line.
+- Rows lead nowhere yet. `rt-thread-row` takes a `link` and `ThreadRow` has
+  the `personId` for the day there is a page for a person.
+
 ### The tree on the device (`core/tree`, `domain/tree`)
 
 ```
