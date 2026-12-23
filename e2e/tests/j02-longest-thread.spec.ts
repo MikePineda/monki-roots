@@ -127,17 +127,38 @@ test.describe('J02 the longest thread', () => {
         expect(bar!.y).toBe(0)
         expect(row!.y).toBeGreaterThanOrEqual(bar!.y + bar!.height)
       }
-      await persons(page).last().scrollIntoViewIfNeeded()
-      // Tabbing back, the focused row is never under the header.
-      await persons(page).nth(41).getByRole('link').focus()
-      await page.keyboard.press('Shift+Tab')
-      await expect(persons(page).nth(40).getByRole('link')).toBeFocused()
-
       await page.getByTestId('thread.toYou').click()
       await expect(persons(page).first()).toBeInViewport({ ratio: 1 })
       await expect(persons(page).first().getByRole('link')).toBeFocused()
       await expect(page.getByTestId('thread.toYou')).toHaveCount(0)
     })
+
+    for (const size of ['100%', '200%']) {
+      test(`test_tabbing_back_a_row_is_never_under_the_header_at_${size}`, async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await openThread(page)
+        await page.evaluate((text) => (document.documentElement.style.fontSize = text), size)
+        const link = (row: number) => persons(page).nth(row).getByRole('link')
+        // The row before is just out of sight.
+        await toTop(page, 41)
+        await expect(page.getByTestId('thread.toYou')).toBeVisible()
+        await link(41).evaluate((element) => {
+          element.focus({ preventScroll: true })
+          scrollBy(0, element.getBoundingClientRect().top)
+        })
+
+        for (const row of [40, 39, 38]) {
+          await page.keyboard.press('Shift+Tab')
+          await expect(link(row)).toBeFocused()
+          await expect
+            .poll(async () => {
+              const bar = await page.getByTestId('thread.position').locator('> div').boundingBox()
+              return (await link(row).boundingBox())!.y - (bar!.y + bar!.height)
+            })
+            .toBeGreaterThanOrEqual(0)
+        }
+      })
+    }
 
     for (const language of LANGUAGES) {
       for (const theme of THEMES) {

@@ -27,8 +27,28 @@ class Host {
 }
 
 describe('RtRunningHeadComponent', () => {
-  async function render() {
-    scrolled = 0
+  /** What the component wants to hear when the page changes its height. */
+  let resized: () => void
+  beforeEach(() => {
+    resized = () => undefined
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private readonly callback: () => void) {}
+        observe(element: Element) {
+          if (element === document.body) resized = this.callback
+        }
+        disconnect = () => undefined
+      }
+    )
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  async function render(from = 0) {
+    scrolled = from
     const fixture = TestBed.createComponent(Host)
     await fixture.whenStable()
     const host = fixture.nativeElement as HTMLElement
@@ -64,6 +84,52 @@ describe('RtRunningHeadComponent', () => {
     expect(await scrollTo(340)).toBe('Fila 3')
     expect(await scrollTo(341)).toBe('Fila 4')
     expect(await scrollTo(5000)).toBe('Fila 8')
+  })
+
+  it('test_the_running_head_is_there_from_the_start_on_a_page_already_scrolled', async () => {
+    const { host } = await render(300)
+
+    expect(host.querySelector('p')?.textContent).toBe('Fila 2')
+  })
+
+  it('test_the_running_head_follows_a_window_that_changes_its_size', async () => {
+    const { fixture, host } = await render()
+    scrolled = 300
+    window.dispatchEvent(new Event('resize'))
+    await fixture.whenStable()
+
+    expect(host.querySelector('p')?.textContent).toBe('Fila 2')
+  })
+
+  it('test_the_running_head_follows_a_page_that_grows_without_a_scroll', async () => {
+    const { fixture, host } = await render()
+    scrolled = 300
+    resized()
+    await fixture.whenStable()
+
+    expect(host.querySelector('p')?.textContent).toBe('Fila 2')
+  })
+
+  it('test_the_page_knows_the_measured_height_only_while_the_head_is_there', async () => {
+    const { fixture, host, scrollTo } = await render()
+    const height = () => document.documentElement.style.getPropertyValue('--running-head')
+    await scrollTo(300)
+    vi.spyOn(host.querySelector('rt-running-head > div')!, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 300, 105)
+    )
+    await scrollTo(301)
+    expect(height()).toBe('105px')
+    await scrollTo(0)
+    expect(height()).toBe('')
+
+    await scrollTo(300)
+    vi.spyOn(host.querySelector('rt-running-head > div')!, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 300, 97)
+    )
+    await scrollTo(301)
+    expect(height()).toBe('97px')
+    fixture.destroy()
+    expect(height()).toBe('')
   })
 
   it('test_the_running_head_announces_nothing_while_it_changes', async () => {

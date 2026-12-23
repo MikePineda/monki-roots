@@ -17,6 +17,9 @@ export interface OnScreen {
   box(): DOMRect
 }
 
+/** Its measured height, for the `scroll-padding-top` of `styles.css`: it grows with the text. */
+const HEIGHT = '--running-head'
+
 /**
  * The line at the top of the screen that says where the reader is, as the
  * running head of a book does, with one action: a `<button rt-button>`, or
@@ -69,6 +72,7 @@ export class RtRunningHeadComponent {
   readonly still = input(false)
 
   protected readonly shown = signal(false)
+  private readonly root = inject(DOCUMENT).documentElement
   private readonly bar = viewChild<ElementRef<HTMLElement>>('bar')
 
   constructor() {
@@ -83,6 +87,7 @@ export class RtRunningHeadComponent {
       view.removeEventListener('scroll', measure)
       view.removeEventListener('resize', measure)
       observer?.disconnect()
+      this.root.style.removeProperty(HEIGHT)
     })
     // Other rows, or the bar just came: its height decides which row is below it.
     afterRenderEffect(measure)
@@ -102,10 +107,10 @@ export class RtRunningHeadComponent {
     const bar = this.bar()
     const isShown = after !== undefined && after.box().bottom < 0
     this.shown.set(isShown)
-    if (isShown && passes.length > 0) {
-      const edge = bar?.nativeElement.getBoundingClientRect().bottom ?? 0
-      this.position.set(firstBelow(passes, edge))
-    }
+    const edge = isShown ? (bar?.nativeElement.getBoundingClientRect().bottom ?? 0) : 0
+    if (edge > 0) this.root.style.setProperty(HEIGHT, `${edge}px`)
+    else this.root.style.removeProperty(HEIGHT)
+    if (isShown && passes.length > 0) this.position.set(firstBelow(passes, edge))
   }
 }
 
