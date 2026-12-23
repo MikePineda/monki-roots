@@ -118,3 +118,22 @@ test('test_the_sibling_rate_adds_persons_who_are_not_ancestors', () => {
   assert.equal(others(0), 0)
   assert.ok(others(0.2) >= 200)
 })
+
+test('test_two_surnames_change_the_surnames_and_nothing_else', () => {
+  const options = { personCount: 3000, depth: 25, spineLength: 40 }
+  const plain = syntheticTree(options)
+  const named = syntheticTree({ ...options, twoSurnames: true })
+  const withoutNames = (tree: TreeData) => ({
+    ...tree,
+    persons: tree.persons.map((person) => ({ ...person, surname: '', displayName: '' })),
+  })
+  const having = (is: (surname: string) => boolean) =>
+    named.persons.filter(({ surname }) => is(surname)).length
+
+  assert.deepEqual(withoutNames(named), withoutNames(plain))
+  assert.deepEqual(named, syntheticTree({ ...options, twoSurnames: true }))
+  assert.ok(having((surname) => surname === '') > 100)
+  assert.ok(having((surname) => /(?:^| )de la /.test(surname)) > 50)
+  assert.ok(having((surname) => surname !== '' && surname === surname.toUpperCase()) > 5)
+  assert.ok(having((surname) => /^de .* \d+$/.test(surname)) > 100)
+})
