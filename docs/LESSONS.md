@@ -36,3 +36,4 @@ One dated line per thing that did not work as written.
 - 2026-12-23 A pattern that looks for tags is wrong for some spelling (`<STYLE>`, `</style >`, `title=">"`), and CodeQL blocks it even in a test. The architecture rules ask Angular's parser, `DOMParser` and the TypeScript compiler (`src/testing/template-markup.ts`, `typescript-source.ts`).
 - 2026-12-23 `Intl.DisplayNames` calls Grenada "Granada" in Spanish, and Guadeloupe, Saint Martin, Saint Helena and Saint Lucia by the names of countless towns. Those names are in `ambiguous_names.ts`, which goes before the country table.
 - 2026-12-23 `Intl.DisplayNames` answers in the default language for one it does not know. `country_names.ts` asks `supportedLocalesOf` first.
+- 2026-12-23 A `resource` empties its value when its params change, so a page that reads it directly blinks at every choice. `ThreadPage` keeps the last answer with a `linkedSignal`.
