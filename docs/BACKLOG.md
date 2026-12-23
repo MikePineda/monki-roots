@@ -31,6 +31,9 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Let `tree:policy` tighten a tree whose import is outdated without publishing it (stop serving it instead); today the owner imports the export again first.
 - 2026-12-23 Language and theme on the unlock screen; today they are on `/` and in "Más".
 - 2026-12-23 Country of a place that has coordinates and no usable text (`placeCountry` leaves it `null`): needs country polygons, so it belongs to the map package.
+- 2026-12-23 Life sketches on the page of a person: the export has them (`LifeSketch`, long texts) and the import only counts them.
+- 2026-12-23 The longest marriage as a fact, once couples are imported with their dates.
+- 2026-12-23 A feed of facts in the web app, with `feedFacts`.
 - 2026-12-23 `placeCountry`: postal abbreviations of the United States (`Dallas, TX`), provinces of other countries, and texts without commas.
 - 2026-12-23 Say on the cover how many more countries are approximate (`approximateBirthCountries`).
 - 2026-12-23 Move the server status from `/` to a page about the app.

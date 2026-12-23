@@ -120,6 +120,10 @@ The API and the web app import them and never write them again.
 | `kinshipBetween`, `kinshipFrom`                       | the relationship as a value; `kinshipFrom(graph, root)` prepares the root once for many persons               |
 | `kinshipLabel`                                        | that value in `es` or `en` with the person's gender                                                           |
 | `ageAtDeath`, `parentAgesAtBirth`, `isAliveInYear`    | `null` when the years cannot tell                                                                             |
+| `lifeSpans`, `aliveInYear`                            | a row per ancestor for a timeline; those alive in a year                                                      |
+| `originsByCountry`, `originsByCentury`, `migrations`  | birth countries of the ancestors, the same by century, children born in another country than a parent         |
+| `lineEnds`                                            | ancestors without recorded parents, those with only one, and totals per grandparent                           |
+| `treeFacts`, `feedFacts`                              | true sentences as values: those of the cover, and those plus the ones for a feed                              |
 | `treeStats`                                           | cover numbers: ancestors, depth and birth countries from the root, everything else over the whole tree        |
 
 ### Rules
@@ -148,6 +152,32 @@ are never legendary.
 **Spanish ordinals.** Before a masculine noun, numbers that end in 1 or 3 take
 `.er` (`3.er abuelo`, `21.er abuelo`), except those that end in 11 (`11.º`).
 Every other masculine is `.º`, every feminine `.ª`.
+
+**Life spans.** A recorded year is exact, also when its date says "about". With
+one of the two, the other is 60 years away and flagged; so is a death recorded
+before the birth. With neither, the life starts in the estimated year. A living
+ancestor needs a recorded birth, `to` is `null`, and nothing is estimated about
+them. `lineEnds` does not estimate a year for the living either.
+
+**Origins** look at the ancestors, the viewer not included, and count what the
+snapshot tells, so living ancestors count only under `full`. Approximate
+countries have a count of their own. A migration needs two certain countries;
+a child whose parents come from one country counts once.
+
+**Facts.** `feedFacts` gives those of `treeFacts` first, then the others, always
+in the same order. Living persons are neither named nor counted, except in
+`known_ancestors_by_generation`, which has numbers only. The viewer's own
+birthday may be told to the viewer. Among equals the smallest id or the first in
+alphabetical order wins; each generator says which.
+
+- Ages of parents come from formal dates without "about"; those outside 12 to 80
+  are errors. They can be one too many when a date has no month or day.
+- A text shared by fewer than two ancestors is never "the most common".
+- "Known N of 2^g" counts positions of the pedigree: somebody reached by two
+  paths fills two.
+
+**Centuries** are signed and there is no century 0: 1801 to 1900 is 19, 100 to 1
+BCE is -1.
 
 **Birth countries.** `treeStats` counts those of the root's ancestors, the root
 not included. `distinctBirthCountries` has the certain ones only;
@@ -205,6 +235,10 @@ when it is one of their candidates. Without one:
 - A new column is allowed within a version when older readers can ignore it and newer ones have a default without it. Any other change is a new `v`.
 - `places.precision`, `places.approximate` and `places.standardName` were added that way. Without them a place reads as `unknown`, not approximate and `null`.
 
+- `persons.titles`, `persons.occupations` and `persons.otherNames` were too. Each
+  has one entry per text, and `row` says whose it is. Without them everybody's
+  lists are empty.
+
 **`encodeSnapshot` never redacts.** Callers must run `redactLiving(tree, policy)` first:
 
 | Policy      | A living person keeps                                                                             |
@@ -213,7 +247,8 @@ when it is one of their candidates. Without one:
 | `name_only` | id, names, gender, links without their lineage                                                    |
 | `hidden`    | id, gender, links without their lineage; the names are empty and the UI shows its own placeholder |
 
-Under the last two the lineage of every link whose child is living, or not in
+Under the last two a living person has no titles, occupations or other names,
+and `name_only` keeps the display name alone. The lineage of every link whose child is living, or not in
 the tree, is `unknown`: an adoption is personal data. They also remove the
 marriage event when a partner is living or not in
 the tree, and every place that no remaining event names.
@@ -234,6 +269,15 @@ How the API reads it:
 - The name marked `preferred` and the fact marked `primary` win, then the first.
   Without name parts only the display name is known. Prefixes and suffixes are
   in neither the given name nor the surname.
+- `titles` come from the facts of kind `TitleOfNobility`, `occupations` from
+  `Occupation`, and `otherNames` are the full texts of the names that are not the
+  preferred one and differ from the display name. The kind is the last segment of
+  the type, whatever vocabulary it is from. A text loses its extra spaces and is
+  cut at 120 characters; case and accents do not make two of them different
+  (`foldText`); each list has five at most, the first of the file.
+- `LifeSketch`, `Burial`, `Christening`, `Residence`, `MilitaryService`, `Caste`,
+  `Religion`, `Nationality`, custom types (`data:,…`) and every other kind are
+  not stored.
 - `preferredParents` gives the links ancestry follows. A child without any there
   takes the set of `childAndParentsRelationships` with the lowest id, compared as
   text. Every other set gives alternates.
@@ -257,6 +301,11 @@ How the API reads it:
   no table knows. An ending is listed when at least 2 places have it, it has
   letters only, and those places belong to events of the deceased and to none of
   somebody who is or may be living. It is printed, never stored.
+- The report also counts the persons with a title, with an occupation and with
+  other names, and the facts of each kind that is not stored. A kind it does not
+  know is `other` and a custom one is `custom`, because their text may say
+  anything. It warns when the document says `complete: false`. `tree:pack` prints
+  the same: a pack carries neither. Printed, never stored.
 - A change in any of these rules, or in the tables of `domain/places`, adds one to `PARSER_VERSION`, so importing the
   same file again is not answered `unchanged`. `imports.parser_version` keeps
   the one that read each file, 1 for those from before the column;
