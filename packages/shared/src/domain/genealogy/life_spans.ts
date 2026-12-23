@@ -20,10 +20,15 @@ export interface LifeSpan extends LifeYears {
   branch: GrandparentBranches
 }
 
+export interface LifeSpanOptions {
+  /** The last year of the timeline, usually the present one: this code has no clock. */
+  untilYear: number
+}
+
 interface LifeYears {
   /** Signed years, both included. */
   from: number
-  /** `null` while living: the end is not known, and is not estimated. */
+  /** `null` while living: not an estimate, there is no end yet. */
   to: number | null
   /** True when the tree has no such year and this one is worked out. */
   fromIsEstimate: boolean
@@ -39,8 +44,14 @@ interface LifeYears {
  *   death when the recorded one comes before the birth.
  * - With neither, the life starts in the year estimated from the descendants.
  * - A living ancestor needs a recorded birth: nothing is estimated about them.
+ * - An estimated death is never later than `untilYear`, and whoever would begin
+ *   after it is left out.
  */
-export function lifeSpans(graph: TreeGraph, viewerId: string): LifeSpan[] {
+export function lifeSpans(
+  graph: TreeGraph,
+  viewerId: string,
+  { untilYear }: LifeSpanOptions
+): LifeSpan[] {
   const viewer = personIndex(graph, viewerId)
   const { ancestors, min } = generationArrays(graph, viewer)
   const branches = grandparentBranchArray(graph, ancestors)
@@ -49,7 +60,8 @@ export function lifeSpans(graph: TreeGraph, viewerId: string): LifeSpan[] {
   for (const row of ancestors) {
     if (row === viewer) continue
     const years = lifeYears(graph.persons[row], estimates[row])
-    if (years === null) continue
+    if (years === null || years.from > untilYear) continue
+    if (years.toIsEstimate && years.to !== null) years.to = Math.min(years.to, untilYear)
     const { id } = graph.persons[row]
     spans.push({ person: id, generation: min[row], branch: branches[row], ...years })
   }

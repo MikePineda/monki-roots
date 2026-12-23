@@ -50,6 +50,14 @@ test('test_a_family_with_a_living_parent_is_not_told', () => {
   assert.equal(factOf({ me: parents, ...childrenOf(3, parents), mum: { living: true } }), null)
 })
 
+test('test_living_children_are_not_counted', () => {
+  const parents = { father: 'dad', mother: 'mum' }
+  const living = childrenOf(4, { ...parents, living: true })
+  assert.equal(factOf({ me: { ...parents, living: true }, ...living }), null)
+  const gone = { uncle: parents, aunt: parents }
+  assert.equal(factOf({ me: { ...parents, living: true }, ...living, ...gone })?.children, 2)
+})
+
 test('test_a_fact_the_tree_cannot_answer_is_null', () => {
   assert.equal(factOf({ me: { father: 'dad' } }), null)
   assert.equal(factOf({ me: {} }), null)

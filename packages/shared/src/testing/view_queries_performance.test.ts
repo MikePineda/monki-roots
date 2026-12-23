@@ -23,7 +23,7 @@ const CPU_BUDGET_MS = 2000
 
 test('test_the_timeline_of_100_000_persons_stays_within_its_budget', (t) => {
   const budget = new CpuBudget(CPU_BUDGET_MS)
-  const rows = budget.measure('life spans', () => lifeSpans(graph, viewer))
+  const rows = budget.measure('life spans', () => lifeSpans(graph, viewer, { untilYear: 2026 }))
   const alive = budget.measure('alive in a year', () => aliveInYear(rows, 1500))
 
   t.diagnostic(budget.report())

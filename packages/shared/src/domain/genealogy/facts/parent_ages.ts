@@ -6,8 +6,8 @@ import { exactDate, yearsOfAge } from './exact_date.ts'
 import { factPerson } from './fact_person.ts'
 import type { FactPerson } from './fact_person.ts'
 
-/** Outside of these a date is wrong. */
-const YOUNGEST_AGE = 12
+/** Outside of these a date is most likely wrong. */
+const YOUNGEST_AGE = 14
 const OLDEST_AGE = 80
 
 /** An ancestor on the day one of their children was born. */

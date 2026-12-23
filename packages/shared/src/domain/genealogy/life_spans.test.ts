@@ -5,8 +5,8 @@ import type { SmallTreePerson } from '../../testing/small_tree.ts'
 import { aliveInYear, lifeSpans } from './life_spans.ts'
 import { buildTreeGraph } from './tree_graph.ts'
 
-const spansOf = (persons: Record<string, SmallTreePerson>) =>
-  lifeSpans(buildTreeGraph(smallTree(persons)), 'me')
+const spansOf = (persons: Record<string, SmallTreePerson>, untilYear = 2000) =>
+  lifeSpans(buildTreeGraph(smallTree(persons)), 'me', { untilYear })
 /** The one ancestor of a small tree: `c.` marks an estimate. */
 const lifeOf = (dad: SmallTreePerson, born?: number) =>
   spansOf({ me: { father: 'dad', born }, dad }).map(
@@ -54,6 +54,29 @@ test('test_an_unknown_death_is_estimated_and_flagged', () => {
   // The recorded one cannot be right.
   assert.deepEqual(lifeOf({ born: 1800, died: 1700 }), ['1800 c.1860'])
   assert.deepEqual(lifeOf({ born: 1800, died: 1800 }), ['1800 1800'])
+})
+
+test('test_an_estimated_death_never_passes_the_given_year', () => {
+  const persons = {
+    me: { father: 'a', mother: 'b', born: 2010 },
+    a: { father: 'c', born: 1980 },
+    b: {},
+    c: { father: 'd', born: 1900, died: 1960 },
+    d: { born: 2005 },
+  }
+  const rows = spansOf(persons, 2000)
+  assert.deepEqual(
+    rows.map(({ person, from, to, toIsEstimate }) => [person, from, to, toIsEstimate]),
+    [
+      ['a', 1980, 2000, true],
+      ['b', 1980, 2000, true],
+      ['c', 1900, 1960, false],
+    ]
+  )
+  assert.equal(aliveInYear(rows, 2000).length, 2)
+  assert.deepEqual(aliveInYear(rows, 2001), [])
+  assert.equal(spansOf(persons, 2026).find(({ person }) => person === 'a')?.to, 2026)
+  assert.equal(spansOf(persons, 2100).find(({ person }) => person === 'a')?.to, 2040)
 })
 
 test('test_an_undated_ancestor_takes_the_estimated_year_or_is_left_out', () => {

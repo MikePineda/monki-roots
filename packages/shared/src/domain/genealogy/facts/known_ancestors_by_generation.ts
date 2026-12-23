@@ -7,9 +7,15 @@ export interface KnownGeneration {
   /** 1 for the parents. */
   generation: number
   /** Positions of the pedigree with a known person: somebody reached by two paths fills two. */
-  known: bigint
-  expected: bigint
+  known: number
+  expected: number
 }
+
+/**
+ * The scan stops here. No tree is half known so far up, a collapsed one costs
+ * ever more to climb, and 2^50 still fits a number exactly.
+ */
+export const LAST_COUNTED_GENERATION = 50
 
 export interface KnownAncestorsByGenerationFact {
   kind: 'known_ancestors_by_generation'
@@ -19,7 +25,10 @@ export interface KnownAncestorsByGenerationFact {
   firstSparse: KnownGeneration | null
 }
 
-/** Counts only, so the living count too and nobody is named. Generations do not tie. */
+/**
+ * Up to `LAST_COUNTED_GENERATION`. Counts only, so the living count too and
+ * nobody is named. Generations do not tie.
+ */
 export function knownAncestorsByGeneration(
   graph: TreeGraph,
   viewerId: string
@@ -31,10 +40,11 @@ export function knownAncestorsByGeneration(
     personIndex(graph, viewerId)
   )) {
     if (generation === 0) continue
-    const expected = 1n << BigInt(generation)
-    const layer = { generation, known: filledPositions, expected }
+    if (generation > LAST_COUNTED_GENERATION) break
+    const expected = 2 ** generation
+    const layer = { generation, known: Number(filledPositions), expected }
     if (layer.known === expected) lastComplete = layer
-    if (layer.known * 2n >= expected) continue
+    if (layer.known * 2 >= expected) continue
     // Nothing above a gap is complete again.
     firstSparse = layer
     break

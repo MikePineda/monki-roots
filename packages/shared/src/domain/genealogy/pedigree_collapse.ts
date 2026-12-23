@@ -2,7 +2,7 @@ import { ancestorsInOrder } from './ancestor_order.ts'
 import { pathCountArray } from './ancestor_paths.ts'
 import { generationLayers } from './generation_layers.ts'
 import type { GenerationLayer } from './generation_layers.ts'
-import { personIndex } from './tree_graph.ts'
+import { NO_PERSON, personIndex } from './tree_graph.ts'
 import type { TreeGraph } from './tree_graph.ts'
 
 export interface RepeatedAncestor {
@@ -22,25 +22,60 @@ export interface PedigreeCollapse {
   generations: GenerationCollapse[]
 }
 
-/** Ancestors reached by more than one path, most paths first, then by id. */
-export function repeatedAncestorsOf(graph: TreeGraph, rootId: string): RepeatedAncestor[] {
-  const ancestors = ancestorsInOrder(graph, personIndex(graph, rootId))
+/** What the first of `repeatedAncestors` says, and how many of them there are. */
+export interface MostRepeatedAncestor extends RepeatedAncestor {
+  repeatedAncestors: number
+}
+
+/**
+ * The same as `pedigreeCollapse` answers, in one pass that forgets each count
+ * once both parents have it: in a collapsed tree they have thousands of digits.
+ */
+export function mostRepeatedAncestor(
+  graph: TreeGraph,
+  rootId: string
+): MostRepeatedAncestor | null {
+  const { persons, fatherOf, motherOf } = graph
+  const root = personIndex(graph, rootId)
+  const waiting = new Map<number, bigint>([[root, 1n]])
+  let repeatedAncestors = 0
+  let most: RepeatedAncestor | null = null
+  for (const person of ancestorsInOrder(graph, root)) {
+    const pathCount = waiting.get(person)!
+    waiting.delete(person)
+    for (const parent of [fatherOf[person], motherOf[person]]) {
+      if (parent !== NO_PERSON) waiting.set(parent, (waiting.get(parent) ?? 0n) + pathCount)
+    }
+    if (pathCount < 2n) continue
+    repeatedAncestors++
+    const { id } = persons[person]
+    if (
+      most === null ||
+      pathCount > most.pathCount ||
+      (pathCount === most.pathCount && id < most.personId)
+    ) {
+      most = { personId: id, pathCount }
+    }
+  }
+  return most && { ...most, repeatedAncestors }
+}
+
+export function pedigreeCollapse(graph: TreeGraph, rootId: string): PedigreeCollapse {
+  const root = personIndex(graph, rootId)
+  const ancestors = ancestorsInOrder(graph, root)
   const counts = pathCountArray(graph, ancestors)
   const repeatedAncestors: RepeatedAncestor[] = []
   for (const person of ancestors) {
     if (counts[person] < 2n) continue
     repeatedAncestors.push({ personId: graph.persons[person].id, pathCount: counts[person] })
   }
-  return repeatedAncestors.sort((a, b) => {
+  repeatedAncestors.sort((a, b) => {
     if (a.pathCount !== b.pathCount) return a.pathCount > b.pathCount ? -1 : 1
     return a.personId < b.personId ? -1 : 1
   })
-}
-
-export function pedigreeCollapse(graph: TreeGraph, rootId: string): PedigreeCollapse {
   return {
-    repeatedAncestors: repeatedAncestorsOf(graph, rootId),
-    generations: generationLayers(graph, personIndex(graph, rootId)).map((layer) => ({
+    repeatedAncestors,
+    generations: generationLayers(graph, root).map((layer) => ({
       ...layer,
       possiblePositions: 1n << BigInt(layer.generation),
     })),

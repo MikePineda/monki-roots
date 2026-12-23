@@ -39,14 +39,21 @@ test('test_estimates_and_impossible_ages_are_ignored', () => {
   const ages = agesOf({
     me: { father: 'dad', ...born('+1800') },
     a: { father: 'dad', ...born('A+1801') },
-    b: { father: 'dad', ...born('+1781') },
-    c: { father: 'dad', ...born('+1782') },
+    b: { father: 'dad', ...born('+1783') },
+    c: { father: 'dad', ...born('+1784') },
     d: { father: 'dad', ...born('+1850') },
     e: { father: 'dad', ...born('+1851') },
     f: { father: 'dad', ...born('+1700') },
     dad: born('+1770'),
   })
-  assert.deepEqual(ages.sort(), ['dad c 12', 'dad d 80', 'dad me 30'])
+  assert.deepEqual(ages.sort(), ['dad c 14', 'dad d 80', 'dad me 30'])
+})
+
+test('test_a_parent_younger_than_14_is_ignored_as_a_data_error', () => {
+  const agesAt = (birth: string) =>
+    agesOf({ me: { father: 'dad', ...born(birth) }, dad: born('+1770-06-15') })
+  assert.deepEqual(agesAt('+1784-06-14'), [])
+  assert.deepEqual(agesAt('+1784-06-15'), ['dad me 14'])
 })
 
 test('test_the_birth_of_a_living_child_or_parent_is_never_told', () => {
