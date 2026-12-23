@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CpuBudget } from '../../../testing/cpu_budget.ts'
+import { cpuMsInTurns } from '../../../testing/cpu_ms_in_turns.ts'
 import { smallEvent } from '../../../testing/small_event.ts'
 import { smallTree } from '../../../testing/small_tree.ts'
 import { syntheticTree } from '../../../testing/synthetic_tree.ts'
@@ -171,17 +172,6 @@ test('test_the_feed_of_a_collapsed_chain_of_100_000_persons_stays_within_its_bud
   budget.assertKept()
 })
 
-/** Processor time of the whole process in milliseconds, the middle one of nine runs. */
-function medianCpuMs(work: () => void): number {
-  const times = Array.from({ length: 9 }, () => {
-    const start = process.cpuUsage()
-    work()
-    const { user, system } = process.cpuUsage(start)
-    return (user + system) / 1000
-  })
-  return times.sort((a, b) => a - b)[4]
-}
-
 /**
  * Twice what a laptop needs, which is 81 to 91 passes. It was 470 to 590 when each
  * generator walked the tree on its own. A slower processor is slower at both, so
@@ -198,14 +188,21 @@ test('test_the_feed_costs_no_more_than_a_few_passes_over_the_tree', (t) => {
   let years = 0
   // One pass is too short to measure.
   const passes = 20
-  const passMs =
-    medianCpuMs(() => {
-      for (let pass = 0; pass < passes; pass++) {
-        for (const { birth } of tree.persons) years += birth?.year ?? 0
-      }
-    }) / passes
-  // A graph of its own each time, or the facts would remember the answers.
-  const feedMs = medianCpuMs(() => feedFacts({ ...graph }, tree.rootPersonId))
+  // A pass and the feed take turns, so a busy machine slows both down alike. The middle
+  // round of each: the engine runs some passes twice as fast, and the bound is for the others.
+  const { passes: passTimes, feed: feedTimes } = cpuMsInTurns(9, () => {
+    // A graph of its own each time, or the facts would remember the answers.
+    const fresh = { ...graph }
+    return {
+      passes: () => {
+        for (let pass = 0; pass < passes; pass++) {
+          for (const { birth } of tree.persons) years += birth?.year ?? 0
+        }
+      },
+      feed: () => feedFacts(fresh, tree.rootPersonId),
+    }
+  })
+  const [passMs, feedMs] = [passTimes[4] / passes, feedTimes[4]]
 
   const report = `${(feedMs / passMs).toFixed(0)} passes: ${feedMs.toFixed(0)} ms of ${passMs.toFixed(2)} ms each`
   t.diagnostic(report)
