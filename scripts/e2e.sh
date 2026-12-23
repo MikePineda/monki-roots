@@ -4,7 +4,8 @@
 # End-to-end run against the real stack, from a clean slate every time:
 #   1. the web build copied into the API build (same layout as the image)
 #   2. migrations on a throwaway SQLite file
-#   3. Playwright, whose webServer starts the API on a free port
+#   3. Playwright, whose webServers start the API on a free port, and the web
+#      development server on another: /__kit exists in development only
 # Prefer `npm run e2e` from the repo root: turbo builds everything first.
 # Extra arguments go to Playwright after turbo's own `--`:
 # `npm run e2e -- -- --project=mobile-chromium`.
@@ -23,17 +24,17 @@ if [[ ! -f "$API_BUILD/bin/server.js" || ! -f "$WEB_DIST/index.html" ]]; then
   exit 1
 fi
 
-# First port from 3334 nobody listens on.
+# First port from $1 nobody listens on.
 free_port() {
   node -e '
     const { createServer } = require("node:net")
     const attempt = (port) => {
       const server = createServer()
-      server.once("error", () => (port < 3400 ? attempt(port + 1) : process.exit(1)))
+      server.once("error", () => (port < 3600 ? attempt(port + 1) : process.exit(1)))
       server.listen(port, "127.0.0.1", () => server.close(() => console.log(port)))
     }
-    attempt(3334)
-  '
+    attempt(Number(process.argv[1]))
+  ' "$1"
 }
 
 RUN_DIR="$(mktemp -d "${TMPDIR:-/tmp}/monkiroots-e2e.XXXXXX")"
@@ -50,8 +51,10 @@ set -a
 # shellcheck source=e2e/e2e.env disable=SC1091
 source e2e/e2e.env
 set +a
-PORT="${E2E_PORT:-$(free_port)}"
+PORT="${E2E_PORT:-$(free_port 3334)}"
 export PORT
+KIT_PORT="$(free_port "$((PORT + 1))")"
+export KIT_PORT
 export DB_PATH="$RUN_DIR/monki-roots.sqlite"
 
 echo "e2e: migrating a throwaway database"
