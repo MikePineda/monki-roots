@@ -13,6 +13,7 @@ import type { BranchSlot } from '../branch/branch'
 import { BRANCH_FILLS } from '../branch/branch-fill'
 import type { CenturyStep } from '../century/century-fill'
 import { RtIconComponent } from '../icon/icon.component'
+import { RtPortraitComponent, type PortraitSource } from '../portrait/portrait.component'
 import { RtCenturyRulerComponent, type ThreadStretch } from './century-ruler.component'
 import { RtThreadComponent } from './thread.component'
 
@@ -28,7 +29,13 @@ const NODE = 'absolute top-[0.84375rem] size-[0.9375rem] rounded-full '
  */
 @Component({
   selector: 'li[rt-thread-row]',
-  imports: [NgTemplateOutlet, RouterLink, RtCenturyRulerComponent, RtIconComponent],
+  imports: [
+    NgTemplateOutlet,
+    RouterLink,
+    RtCenturyRulerComponent,
+    RtIconComponent,
+    RtPortraitComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block [&>rt-legend-marker]:mb-2' },
   template: `
@@ -62,6 +69,10 @@ const NODE = 'absolute top-[0.84375rem] size-[0.9375rem] rounded-full '
       }
     </div>
     <ng-template #words>
+      @if (portrait(); as portrait) {
+        <!-- The text goes around it: the column of the thread is narrow. -->
+        <rt-portrait class="float-right -mb-1 ml-3" size="small" alt="" [source]="portrait" />
+      }
       <span [class]="nameClasses()">{{ name() }}</span>
       <span class="type-year block text-ink-2">{{ detail() }}</span>
       @if (note()) {
@@ -76,6 +87,8 @@ export class RtThreadRowComponent {
   readonly detail = input.required<string>()
   /** A quiet third line, such as the generation. */
   readonly note = input<string>()
+  /** The person of the row, at its end: names begin at the same edge with and without it. */
+  readonly portrait = input<PortraitSource>()
   /** The branch the thread climbs. Its name is told once, above the thread. */
   readonly branch = input.required<BranchSlot | null>()
   readonly century = input<CenturyStep | null>(null)

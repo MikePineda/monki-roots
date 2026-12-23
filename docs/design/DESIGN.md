@@ -408,7 +408,7 @@ A row of a ranking that is not about people: name, number and a bar against the 
 
 ### rt-person-header
 
-Name in display (italic past the legendary line), years and places, how far to trust it with an icon and a sentence, and the relationship as a lead sentence with the marker of its branch. No box for a portrait: the tree has none.
+Name in display (italic past the legendary line), years and places, how far to trust it with an icon and a sentence, and the relationship as a lead sentence with the marker of its branch. The portrait goes beside the name, large, and pressing it opens it enlarged in an `rt-sheet`.
 
 ### rt-viewer-row
 
@@ -433,6 +433,24 @@ A double rule where the line passes 1500 or loses its dates: "Aquí empieza la l
 ### rt-chart-frame
 
 The finding as a title, a chart/table switch, the marks, and the name of the measure. The title states what the marks draw, never another fact. When a mark takes a sentence to read, that sentence goes under the title.
+
+## Portraits
+
+A face is evidence, like a year: it is shown when the tree has one and never replaced by anything. `rt-portrait` is the only component that draws one.
+
+| Size     | Token               | Box       | Where                                      |
+| -------- | ------------------- | --------- | ------------------------------------------ |
+| `small`  | `--portrait-small`  | 40 × 50   | A row: the thread, the results of a search |
+| `medium` | `--portrait-medium` | 64 × 80   | `rt-fan-panel`                             |
+| `large`  | `--portrait-large`  | 96 × 120  | `rt-person-header`                         |
+| `full`   | `--portrait-full`   | 320 × 400 | Enlarged, in an `rt-sheet`                 |
+
+- **Frame:** 1px of `hairline`, 2px corners, always 4:5, and the image fills it (`cover`). Never round, no shadow, no filter, no caption inside.
+- **The box has its size before the image is there.** While it loads it is flat `surface-2`: no spinner, no shimmer, no fade.
+- **An image that cannot be loaded takes its frame with it.** No broken image and no second try.
+- **Nobody gets a silhouette, initials or an empty frame.** Without a portrait everything looks as if portraits did not exist.
+- **In a row the portrait stands at the end, before the chevron.** So every name begins at the same edge and every chevron ends at the same one, with and without a face, and no row keeps an empty space for a missing one. Rows stay 64px tall: the portrait takes some of their padding. In the narrow column of the thread the text goes around it.
+- **Beside a name it is decorative** (`alt=""`). On the page of a person and enlarged it says whose it is: "Retrato de …". The large one is a button, because it opens the sheet.
 
 ## Share cards
 

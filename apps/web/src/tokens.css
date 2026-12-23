@@ -104,6 +104,12 @@
   --nav: 64px;
   --container-max: 480px;
 
+  /* Width of a portrait, always 4:5: in a row, in a panel, on the page of a person, enlarged. */
+  --portrait-small: 40px;
+  --portrait-medium: 64px;
+  --portrait-large: 96px;
+  --portrait-full: 320px;
+
   /* Corners are cut paper; only thread nodes are round. */
   --corner-1: 2px;
   --corner-2: 4px;

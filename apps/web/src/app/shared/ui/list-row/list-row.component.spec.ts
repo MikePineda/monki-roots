@@ -100,3 +100,49 @@ describe('RtListRowComponent, as a choice', () => {
     expect(other.querySelector('use')).toBeNull()
   })
 })
+
+@Component({
+  selector: 'app-portrait-probe',
+  imports: [RtListRowComponent],
+  template: `
+    <a rt-list-row href="#a" heading="Aldara" detail="1712" [portrait]="portrait"></a>
+    <a rt-list-row href="#b" heading="Benigno" detail="1712"></a>
+  `,
+})
+class PortraitProbe {
+  readonly portrait = { src: '/faces/one.webp', width: 400, height: 500 }
+}
+
+describe('RtListRowComponent, with a portrait', () => {
+  async function render() {
+    const fixture = TestBed.createComponent(PortraitProbe)
+    await fixture.whenStable()
+    const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll('a')]
+    return { fixture, rows }
+  }
+  /** What the row shows, in its order. */
+  const parts = (row: Element) => [...row.children].map(({ localName }) => localName)
+
+  it('test_the_portrait_goes_after_the_text_so_every_name_begins_at_the_same_edge', async () => {
+    const { rows } = await render()
+
+    expect(rows.map(parts)).toEqual([
+      ['span', 'rt-portrait', 'rt-icon'],
+      ['span', 'rt-icon'],
+    ])
+    expect(rows[0].className).toBe(rows[1].className)
+    // The name is next to it.
+    expect(rows[0].querySelector('img')!.getAttribute('alt')).toBe('')
+    expect(rows[0].querySelector('rt-portrait')!.className).toContain('--portrait-small')
+  })
+
+  it('test_a_portrait_that_fails_leaves_the_row_like_the_others', async () => {
+    const { fixture, rows } = await render()
+    rows[0].querySelector('img')!.dispatchEvent(new Event('error'))
+    await fixture.whenStable()
+
+    expect(rows[0].querySelector('img')).toBeNull()
+    expect(rows[0].querySelector('rt-portrait')!.classList).toContain('hidden')
+    expect(rows[0].querySelector('rt-portrait')!.classList).not.toContain('block')
+  })
+})
