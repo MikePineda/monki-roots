@@ -122,41 +122,51 @@ function* everythingSaidAboutTheLiving(
     const lines = ask('longestLines', { ranking: 'total', limit: 5 })
     const related = ask('persons', { personIds })
     const fan = ask('ancestorFan', { generations: 7 })
-    const answers: [string, unknown][] = [
-      ['summary', ask('summary', {})],
-      ['viewer', ask('viewer', {})],
-      ['longestLines', lines],
-      ['thread', lines.overall.map((line) => threadRows(line, history, 'es'))],
-      ['persons', related],
-      ['persons', related.map((person) => personLine(person, 'es', person.kinship))],
-      ['nearest', ask('nearest', { limit: 50 })],
-      ['search', ask('search', { text: 'a', limit: 50 })],
-      ...personIds.map((personId): [string, unknown] => ['person', ask('person', { personId })]),
-      ['ancestorFan', fan],
-      ...(['ends', 'halfOpen'] as const).map((list): [string, unknown] => [
-        'lineEndsPage',
-        ask('lineEndsPage', { list, branch: null, page: 0 }),
-      ]),
-      ...GRANDPARENT_BRANCH_NAMES.map((branch): [string, unknown] => [
-        'lifeLine',
-        ask('lifeLine', { branch, untilYear }),
-      ]),
-      ...[1850, 1900, 1950, 1975, 2000, 2026].map((year): [string, unknown] => [
-        'aliveInYear',
-        ask('aliveInYear', { year, page: 0, untilYear }),
-      ]),
-      ...['XA', 'XB', 'XC', 'XD'].map((countryCode): [string, unknown] => [
-        'bornInCountry',
-        ask('bornInCountry', { countryCode, century: null, page: 0 }),
-      ]),
-    ]
-    for (const [kind, answer] of answers) {
+    const feedFacts = ask('feedFacts', {})
+    // A record, so that a new kind of question does not compile until it is asked here.
+    const answers: Record<TreeQueryKind, unknown[]> = {
+      summary: [ask('summary', {})],
+      facts: [ask('facts', {})],
+      feedFacts: [feedFacts],
+      grandparentReach: [ask('grandparentReach', {})],
+      viewer: [ask('viewer', {})],
+      longestLines: [lines],
+      persons: [related, related.map((person) => personLine(person, 'es', person.kinship))],
+      nearest: [ask('nearest', { limit: 50 })],
+      search: [ask('search', { text: 'a', limit: 50 })],
+      person: personIds.map((personId) => ask('person', { personId })),
+      surnames: [
+        ask('surnames', { like: null, limit: 50 }),
+        ask('surnames', { like: 'a', limit: 50 }),
+      ],
+      completeness: [ask('completeness', {})],
+      pedigreeCollapse: [ask('pedigreeCollapse', {})],
+      ancestorFan: [fan],
+      lineEnds: [ask('lineEnds', {})],
+      lineEndsPage: (['ends', 'halfOpen'] as const).map((list) =>
+        ask('lineEndsPage', { list, branch: null, page: 0 })
+      ),
+      timeline: [ask('timeline', { untilYear })],
+      lifeLine: GRANDPARENT_BRANCH_NAMES.map((branch) => ask('lifeLine', { branch, untilYear })),
+      aliveInYear: [1850, 1900, 1950, 1975, 2000, 2026].map((year) =>
+        ask('aliveInYear', { year, page: 0, untilYear })
+      ),
+      origins: [ask('origins', {})],
+      bornInCountry: ['XA', 'XB', 'XC', 'XD'].map((countryCode) =>
+        ask('bornInCountry', { countryCode, century: null, page: 0 })
+      ),
+    }
+    const shown = {
+      ...answers,
+      thread: lines.overall.map((line) => threadRows(line, history, 'es')),
+    }
+    for (const [kind, answer] of Object.entries(shown)) {
       for (const field of toldAboutTheLiving(answer, () => seen.add(kind)))
         yield `${kind}: ${field}`
     }
     yield* datedPlacesOfTheFan(fan)
     // The facts have no `living`: whoever they name with a date may not be.
-    const facts = JSON.stringify(ask('feedFacts', {}), (_, value: unknown) =>
+    const facts = JSON.stringify([feedFacts, answers.facts], (_, value: unknown) =>
       typeof value === 'bigint' ? String(value) : value
     )
     for (const [, id] of facts.matchAll(/"id":"([^"]+)"/g)) {
