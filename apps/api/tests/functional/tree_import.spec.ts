@@ -332,6 +332,36 @@ test.group('Tree import', (group) => {
     assert.isNotNull(treeIn(full.payloadBr).persons[0].birth)
   })
 
+  test('test_policy_refuses_an_import_read_by_an_older_parser', async ({ assert }) => {
+    const tree = await TreeFactory.create()
+    const path = await files.export(syntheticTree())
+    await importFile(tree, path)
+    await TreeImport.query().update({ parser_version: PARSER_VERSION - 1 })
+    const changer = await app.container.make(TreePolicyChanger)
+    const change = () => changer.change(tree.slug, { livingPolicy: 'full' })
+
+    await assert.rejects(change, /Import the export again/)
+
+    assert.equal(await servedVersion(tree), 1)
+    assert.equal(tree.livingPolicy, 'name_only')
+    await importFile(tree, path)
+    assert.equal(await change(), 3)
+  })
+
+  test('test_rollback_refuses_an_import_read_by_an_older_parser', async ({ assert }) => {
+    const tree = await TreeFactory.create()
+    await files.import(tree, syntheticTree({ seed: 1 }))
+    await TreeImport.query().update({ parser_version: PARSER_VERSION - 1 })
+    for (const seed of [2, 3]) await files.import(tree, syntheticTree({ seed }))
+    const rollback = await app.container.make(SnapshotRollback)
+
+    // What counts is the import it would publish, not the one served now.
+    assert.equal(await rollback.run(tree.slug), 2)
+    await assert.rejects(() => rollback.run(tree.slug), /Import the export again/)
+
+    assert.equal(await servedVersion(tree), 2)
+  })
+
   test('test_a_policy_can_be_set_before_the_first_import', async ({ assert }) => {
     const tree = await TreeFactory.create()
     const changer = await app.container.make(TreePolicyChanger)

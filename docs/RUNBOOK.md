@@ -88,12 +88,17 @@ it: a pack keeps what the old version read.
 
 ### Other commands
 
-| Command                                                                        | Does                                                              |
-| ------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| `tree:list`                                                                    | slug, name, persons, version, date                                |
-| `tree:passphrase <slug>`                                                       | changes the passphrase and locks every device                     |
-| `tree:policy <slug> --living=name_only\|hidden\|full [--legend-cutoff=<year>]` | what is told about living persons; serves a new version           |
-| `tree:rollback <slug>`                                                         | serves the previous version, never one the current policy forbids |
+| Command                                                                        | Does                                                               |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `tree:list`                                                                    | slug, name, persons, version, date, `import again` when it must be |
+| `tree:passphrase <slug>`                                                       | changes the passphrase and locks every device                      |
+| `tree:policy <slug> --living=name_only\|hidden\|full [--legend-cutoff=<year>]` | what is told about living persons; serves a new version            |
+| `tree:rollback <slug>`                                                         | serves the previous version, never one the current policy forbids  |
+
+`tree:policy` and `tree:rollback` answer `E_OUTDATED_IMPORT` when an older
+version of the app read the import they would publish: it may hold what a later
+one learned to leave out. Nothing changes. Import the export again (from a fresh
+pack), then run them. `tree:list` marks the trees that serve such an import.
 
 ## Backup and restore (placeholder)
 

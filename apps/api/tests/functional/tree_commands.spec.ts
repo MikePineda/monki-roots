@@ -19,8 +19,10 @@ import TreePassphrase from '#commands/tree_passphrase'
 import TreePolicy from '#commands/tree_policy'
 import TreeRollback from '#commands/tree_rollback'
 import { FACTORY_PASSPHRASE, TreeFactory } from '#database/factories/tree_factory'
+import { PARSER_VERSION } from '#domain/tree_import/parser_version'
 import Snapshot from '#models/snapshot'
 import Tree from '#models/tree'
+import TreeImport from '#models/tree_import'
 import { LOG_REDACTION } from '#services/log_redaction'
 import { CONFIRMATION_QUESTION, PASSPHRASE_QUESTION } from '#services/passphrase_prompt'
 import env from '#start/env'
@@ -147,6 +149,24 @@ test.group('Tree commands', (group) => {
     assert.equal(list.exitCode, 0)
     assert.include(list.output, tree.slug)
     assert.include(list.output, '300')
+  })
+
+  test('test_tree_list_marks_trees_that_need_a_fresh_import', async ({ assert }) => {
+    const [stale, fresh, empty] = await TreeFactory.createMany(3)
+    await files.import(stale, syntheticTree())
+    await TreeImport.query().update({ parser_version: PARSER_VERSION - 1 })
+    await files.import(fresh, syntheticTree())
+
+    const { exitCode, output } = await run(TreeList, [])
+
+    assert.equal(exitCode, 0)
+    const lineOf = ({ slug }: Tree) =>
+      output.split('\n').find((line) => line.split(/[\s|]+/).includes(slug))
+    assert.include(lineOf(stale), 'import again')
+    for (const tree of [fresh, empty]) {
+      assert.isDefined(lineOf(tree))
+      assert.notInclude(lineOf(tree), 'import again')
+    }
   })
 
   test('test_an_unknown_policy_or_tree_fails', async ({ assert }) => {
