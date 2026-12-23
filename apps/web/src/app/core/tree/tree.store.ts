@@ -12,6 +12,7 @@ import { EntryText } from '../navigation/entry_text'
 import { cardSurnameLevel } from '../../domain/sharing/card_surname_level'
 import { viewerFrom } from '../../domain/tree/viewer_choice'
 import { SavedTrees } from './saved_trees'
+import type { SavedPortraits } from './snapshot_cache'
 import { SnapshotClient } from './snapshot.client'
 import type { TreeEngine } from './tree_engine'
 import { treeEngineErrorCode } from './tree_engine_error'
@@ -88,6 +89,10 @@ interface ShownTree {
   rootPersonId: string
   personIds: readonly string[]
   fromCache: boolean
+  /** How many times the server had confirmed a tree by then; 0 while it has not this one. */
+  check: number
+  /** The index that was kept with a saved copy. */
+  portraits: SavedPortraits | null
 }
 
 /**
@@ -125,6 +130,7 @@ export class TreeStore {
 
   /** The load in progress. Aborting it makes everything it still does void. */
   private visit: AbortController | null = null
+  private checks = 0
   private opening: { slug: string; done: Promise<void> } | null = null
 
   readonly state = this.currentState.asReadonly()
@@ -138,6 +144,15 @@ export class TreeStore {
 
   /** True until the server confirms or replaces the saved copy. */
   readonly fromCache = computed(() => this.tree()?.fromCache ?? false)
+
+  /**
+   * Another number each time the server confirms or replaces the tree on screen, so what
+   * is read along with it is checked at the same moments. 0 until the first time.
+   */
+  readonly check = computed(() => this.tree()?.check ?? 0)
+
+  /** Who had a portrait when the copy on screen was saved; `null` when nothing was kept. */
+  readonly savedPortraits = computed(() => this.tree()?.portraits ?? null)
 
   /** Set while a saved copy is on screen and the last try to check it failed. */
   readonly staleReason = computed(() => (this.fromCache() ? this.stale() : null))
@@ -533,7 +548,7 @@ export class TreeStore {
         // Without a tree on screen another tab may have unlocked it a moment ago.
         return this.tree() === null ? this.wipe(slug) : this.treeLocked(slug)
       case 'not_modified':
-        this.tree.update((tree) => tree && { ...tree, fromCache: false })
+        this.tree.update((tree) => tree && { ...tree, fromCache: false, check: ++this.checks })
         return
       case 'fresh':
         return this.showFresh(slug, result.snapshot, result.etag, signal)
@@ -556,7 +571,7 @@ export class TreeStore {
     }
     if (saved !== null) {
       const isCurrent = result.kind === 'not_modified'
-      const shown = await this.show(saved.snapshot, saved.etag, !isCurrent, signal)
+      const shown = await this.show(saved.snapshot, saved.etag, !isCurrent, signal, saved.portraits)
       if (signal.aborted) return
       if (shown !== 'shown') {
         await this.saved.discard(slug)
@@ -584,7 +599,7 @@ export class TreeStore {
     if (saved.legendCutoffYear !== undefined && this.legendCutoffYear() === undefined) {
       this.setLegendCutoff(slug, saved.legendCutoffYear)
     }
-    const shown = await this.show(saved.snapshot, saved.etag, true, signal)
+    const shown = await this.show(saved.snapshot, saved.etag, true, signal, saved.portraits)
     // Written by another version of the app: of no use, and its ETag would bring a 304.
     if (shown !== 'shown' && !signal.aborted) await this.saved.discard(slug)
   }
@@ -612,7 +627,8 @@ export class TreeStore {
     snapshot: TreeSnapshot,
     etag: string | null,
     fromCache: boolean,
-    signal: AbortSignal
+    signal: AbortSignal,
+    portraits: SavedPortraits | null = null
   ): Promise<'shown' | 'failed' | 'app_too_old'> {
     let engine: TreeEngine
     try {
@@ -628,7 +644,11 @@ export class TreeStore {
     }
     const previous = this.engine()
     const { generatedAt, rootPersonId, persons } = snapshot
-    this.tree.set({ engine, etag, generatedAt, rootPersonId, personIds: persons.id, fromCache })
+    const check = fromCache ? 0 : ++this.checks
+    this.tree.set({
+      ...{ engine, etag, generatedAt, rootPersonId, personIds: persons.id },
+      ...{ fromCache, check, portraits },
+    })
     this.currentState.set('ready')
     previous?.close()
     return 'shown'

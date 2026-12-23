@@ -1,6 +1,12 @@
 import { InjectionToken } from '@angular/core'
-import type { TreeSnapshot } from '@monkiroots/shared'
+import type { PortraitEntry, TreeSnapshot } from '@monkiroots/shared'
 import { IndexedDbSnapshotCache } from './indexed_db_snapshot_cache'
+
+/** Who has a portrait, as the server said it for the tree it is kept with. No image is. */
+export interface SavedPortraits {
+  etag: string | null
+  entries: PortraitEntry[]
+}
 
 export interface CachedSnapshot {
   slug: string
@@ -13,6 +19,8 @@ export interface CachedSnapshot {
   snapshot: TreeSnapshot
   /** The tree's own cutoff, which the snapshot does not carry; missing until the API tells it. */
   legendCutoffYear?: number
+  /** In this record so that whatever erases the tree erases it too. */
+  portraits?: SavedPortraits
 }
 
 /** Trees kept on this device. No method ever rejects: without storage there is just no cache. */
