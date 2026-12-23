@@ -77,7 +77,7 @@ describe('cards with a drawing', () => {
 
     expect(said(surnameShareCard(answer, 'es'))).toMatchObject({
       figure: '1743',
-      lines: ['El apellido Vexley me llega desde 1743: 7 generaciones de padre a hijo.'],
+      lines: ['El apellido Vexley me llega desde 1743, por una línea de 7 generaciones.'],
     })
     expect(said(surnameShareCard({ ...answer, earliestYear: null }, 'en')).figure).toBe('7')
     // Of a death alone the surname is older than the year.
@@ -85,7 +85,7 @@ describe('cards with a drawing', () => {
     expect(said(surnameShareCard(died, 'es'))).toMatchObject({
       figure: 'c.\u00a01743',
       lines: [
-        'El apellido Vexley me llega al menos desde c.\u00a01743: 7 generaciones de padre a hijo.',
+        'El apellido Vexley me llega al menos desde c.\u00a01743, por una línea de 7 generaciones.',
       ],
     })
     expect(said(surnameShareCard({ ...died, generations: 1 }, 'es')).lines).toEqual([
@@ -103,7 +103,7 @@ describe('cards with a drawing', () => {
       ...{ isLastDated: true, hasLegend: true },
     }
     expect(said(surnameShareCard(answer, 'es')).lines).toEqual([
-      'El apellido Vexley me llega desde 950: 30 generaciones de padre a hijo.',
+      'El apellido Vexley me llega desde 950, por una línea de 30 generaciones.',
       'El último tramo ya es leyenda.',
     ])
     expect(said(surnameShareCard({ ...answer, generations: 1 }, 'es')).lines).toEqual([

@@ -1259,10 +1259,10 @@
     },
     "surname": {
       "heading": "El apellido {{surname}}",
-      "dated": "El apellido {{surname}} me llega desde {{year}}: {{count}} generaciones de padre a hijo.",
-      "partlyDated": "El apellido {{surname}} me llega por {{count}} generaciones de padre a hijo. El año más antiguo que conozco es {{year}}.",
-      "undated": "El apellido {{surname}} me llega por {{count}} generaciones de padre a hijo.",
-      "datedByDeath": "El apellido {{surname}} me llega al menos desde {{year}}: {{count}} generaciones de padre a hijo.",
+      "dated": "El apellido {{surname}} me llega desde {{year}}, por una línea de {{count}} generaciones.",
+      "partlyDated": "El apellido {{surname}} me llega por una línea de {{count}} generaciones. El año más antiguo que conozco es {{year}}.",
+      "undated": "El apellido {{surname}} me llega por una línea de {{count}} generaciones.",
+      "datedByDeath": "El apellido {{surname}} me llega al menos desde {{year}}, por una línea de {{count}} generaciones.",
       "single": "El apellido {{surname}} ya estaba en mi familia en {{year}}.",
       "singleByDeath": "El apellido {{surname}} está en mi familia al menos desde {{year}}.",
       "legendaryYear": "Ese año ya es leyenda."

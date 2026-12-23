@@ -1259,10 +1259,10 @@
     },
     "surname": {
       "heading": "The surname {{surname}}",
-      "dated": "The surname {{surname}} reaches me from {{year}}: {{count}} generations from father to child.",
-      "partlyDated": "The surname {{surname}} reaches me through {{count}} generations from father to child. The earliest year I know is {{year}}.",
-      "undated": "The surname {{surname}} reaches me through {{count}} generations from father to child.",
-      "datedByDeath": "The surname {{surname}} reaches me from {{year}} at least: {{count}} generations from father to child.",
+      "dated": "The surname {{surname}} reaches me from {{year}}, through a line of {{count}} generations.",
+      "partlyDated": "The surname {{surname}} reaches me through a line of {{count}} generations. The earliest year I know is {{year}}.",
+      "undated": "The surname {{surname}} reaches me through a line of {{count}} generations.",
+      "datedByDeath": "The surname {{surname}} reaches me from {{year}} at least, through a line of {{count}} generations.",
       "single": "The surname {{surname}} was already in my family in {{year}}.",
       "singleByDeath": "The surname {{surname}} has been in my family since {{year}} at least.",
       "legendaryYear": "That year is already legend."

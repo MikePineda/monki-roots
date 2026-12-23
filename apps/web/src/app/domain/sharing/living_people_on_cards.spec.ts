@@ -284,8 +284,8 @@ describe('living people on a card', () => {
         const engine = new TreeQueryEngine(fictionalSnapshot(redactLiving(tree, policy)))
         return firstGenerations(tree).map((viewerId) => {
           const all = [...cardsOf(engine, viewerId, 'es', personIds)]
-          // Where only the living tell how a field splits, a surname is what the page of that policy says.
-          return new Map(seed > 1000 ? all.filter(([what]) => !/^surnames?[ ,]/.test(what)) : all)
+          // The page of each policy opens other surnames. `living_anywhere_on_cards.spec.ts` asks for all.
+          return new Map(seed > 1000 ? all.filter(([what]) => !what.startsWith('surname ')) : all)
         })
       })
       expect(cards[0]).toEqual(cards[2])
