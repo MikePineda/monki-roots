@@ -4,12 +4,14 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
   output,
   viewChild,
 } from '@angular/core'
 import { Router, RouterLink } from '@angular/router'
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco'
 import { LanguageService } from '../../core/i18n/language.service'
+import { PortraitStore } from '../../core/portrait/portrait.store'
 import { TreeStore } from '../../core/tree/tree.store'
 import type { PersonSheet } from '../../core/tree/tree_view_models'
 import { numberText } from '../../domain/number_text'
@@ -31,7 +33,9 @@ import { RtListComponent } from '../../shared/ui/list/list.component'
 import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtPersonHeaderComponent } from '../../shared/ui/person-header/person-header.component'
+import { RtPortraitComponent } from '../../shared/ui/portrait/portrait.component'
 import { RtRunningHeadComponent } from '../../shared/ui/running-head/running-head.component'
+import { RtSheetComponent } from '../../shared/ui/sheet/sheet.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { PersonFamily } from './person_family'
 import { PersonPaths } from './person_paths'
@@ -50,7 +54,9 @@ import { PersonPaths } from './person_paths'
     RtListRowComponent,
     RtNoteComponent,
     RtPersonHeaderComponent,
+    RtPortraitComponent,
     RtRunningHeadComponent,
+    RtSheetComponent,
     RtStackComponent,
     ShareButton,
     TranslocoPipe,
@@ -59,6 +65,10 @@ import { PersonPaths } from './person_paths'
   template: `
     @let name =
       sheet().name.trim() || ((sheet().living ? 'thread.living' : 'thread.unnamed') | transloco);
+    @let portraitAlt =
+      sheet().name.trim()
+        ? ('person.portrait' | transloco: { name: sheet().name.trim() })
+        : ('person.portraitUnnamed' | transloco);
     <rt-running-head
       data-testid="person.runningHead"
       [text]="name"
@@ -67,7 +77,7 @@ import { PersonPaths } from './person_paths'
     >
       <app-back-button rtRunningHeadBack testId="person.backAgain" />
     </rt-running-head>
-    <rt-stack gap="lg">
+    <rt-stack gap="lg" [dimmed]="enlarged()">
       <rt-person-header
         data-testid="person.header"
         [name]="name"
@@ -75,6 +85,9 @@ import { PersonPaths } from './person_paths'
         [relation]="relation().key | transloco: relation().params"
         [branch]="slot()"
         [legendary]="legendary()"
+        [portrait]="portrait()"
+        [portraitAlt]="portraitAlt"
+        (enlarge)="enlarged.set(true)"
       >
         @if (sheet().living) {
           <rt-note
@@ -164,10 +177,28 @@ import { PersonPaths } from './person_paths'
         </button>
       }
     </rt-stack>
+    @if (portrait(); as portrait) {
+      <rt-sheet
+        data-testid="person.portraitSheet"
+        [heading]="name"
+        [closeLabel]="'more.dismiss' | transloco"
+        [(open)]="enlarged"
+      >
+        @if (enlarged()) {
+          <rt-portrait
+            size="full"
+            [alt]="portraitAlt"
+            [source]="portrait"
+            (lost)="enlarged.set(false)"
+          />
+        }
+      </rt-sheet>
+    }
   `,
 })
 export class PersonView {
   protected readonly store = inject(TreeStore)
+  private readonly portraits = inject(PortraitStore)
   private readonly router = inject(Router)
   private readonly transloco = inject(TranslocoService)
   private readonly language = inject(LanguageService).language
@@ -175,6 +206,14 @@ export class PersonView {
   readonly sheet = input.required<PersonSheet>()
   readonly selectedPath = input.required<number | null>()
   readonly choosePath = output<number | null>()
+
+  protected readonly portrait = computed(() => this.portraits.of(this.sheet().id))
+  private readonly portraitAddress = computed(() => this.portrait()?.src)
+  /** Closed again when the image is another one, or none. */
+  protected readonly enlarged = linkedSignal({
+    source: this.portraitAddress,
+    computation: () => false,
+  })
 
   private readonly tellable = this.store.cardAncestor(() =>
     this.sheet().living || this.sheet().kinship.value.kind !== 'ancestor'

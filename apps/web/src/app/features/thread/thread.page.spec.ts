@@ -32,6 +32,12 @@ function longFamily(generations: number, yearOf = (generation: number) => 2000 -
   return smallTree(persons)
 }
 
+const portrait = (personId: string) => ({
+  ...{ personId, version: 'aaaa' },
+  ...{ width: 400, height: 500 },
+})
+const src = (personId: string) => `/api/v1/trees/glim/portraits/${personId}?v=aaaa`
+
 describe('ThreadPage', () => {
   let server: FakeTreeServer
   let cache: MemorySnapshotCache
@@ -478,5 +484,22 @@ describe('ThreadPage', () => {
     budget.assertKept()
     const elements = find('thread.line')!.querySelectorAll('*').length
     expect(elements / 151).toBeLessThan(14)
+  })
+
+  it('test_only_the_rows_of_people_with_a_portrait_show_one', async () => {
+    const before = await render()
+    const without = before.persons()
+    server.portraits = [portrait('founder'), portrait('somebody-else')]
+    cache = new MemorySnapshotCache()
+    const { host, all, persons } = await render()
+    await vi.waitFor(() => expect(host.querySelectorAll('img')).toHaveLength(1))
+
+    const image = host.querySelector('img')!
+    const row = image.closest('[data-testid="thread.person"]')!
+    expect(row.querySelector('a')!.getAttribute('href')).toBe('/t/glim/persona/founder')
+    expect([image.getAttribute('src'), image.getAttribute('alt')]).toEqual([src('founder'), ''])
+    // Every row says what it said without portraits.
+    expect(persons()).toEqual(without)
+    expect(all('thread.person').filter((one) => one.querySelector('rt-portrait'))).toEqual([row])
   })
 })

@@ -8,6 +8,7 @@ import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
+import { installFakeDialog } from '../../../testing/fake-dialog'
 import { movableView } from '../../../testing/movable-view'
 import { spokenText } from '../../../testing/spoken-text'
 import { LanguageService } from '../../core/i18n/language.service'
@@ -38,6 +39,12 @@ function familyWithPaths(paths: number): TreeData {
   const root = add(paths, 'male')
   return { ...smallTree(persons), rootPersonId: root }
 }
+
+const portrait = (personId: string) => ({
+  ...{ personId, version: 'aaaa' },
+  ...{ width: 400, height: 500 },
+})
+const src = (personId: string) => `/api/v1/trees/glim/portraits/${personId}?v=aaaa`
 
 describe('PersonPage', () => {
   let server: FakeTreeServer
@@ -460,5 +467,119 @@ describe('PersonPage', () => {
     expect(find('person.seeAs')).toBeNull()
     expect(find('person.paths')).toBeNull()
     expect(text(find('person.header'))).toContain('Eres tú.')
+  })
+
+  describe('with portraits', () => {
+    const face = (host: HTMLElement) =>
+      host.querySelector<HTMLImageElement>('[data-testid="person.portrait"] img')
+
+    beforeEach(() => {
+      installFakeDialog()
+      server.portraits = [portrait('grandpa')]
+    })
+
+    it('test_the_page_shows_the_portrait_and_says_whose_it_is', async () => {
+      const { host, find, go } = await visit('grandpa')
+      await vi.waitFor(() => expect(face(host)).not.toBeNull())
+
+      expect(face(host)!.getAttribute('src')).toBe(src('grandpa'))
+      expect(face(host)!.alt).toBe('Retrato de Íñigo Glimworth')
+      expect(find('person.portrait')!.querySelector('rt-portrait')!.className).toContain(
+        '--portrait-large'
+      )
+      TestBed.inject(LanguageService).choose('en')
+      await vi.waitFor(() => expect(face(host)!.alt).toBe('Portrait of Íñigo Glimworth'))
+      // Somebody without one has no frame, no silhouette and no button.
+      await go('dad')
+      expect(host.querySelector('img, rt-portrait, rt-sheet')).toBeNull()
+      expect(find('person.portrait')).toBeNull()
+    })
+
+    it('test_a_portrait_without_a_name_still_has_a_text', async () => {
+      const tree = fictionalFamily()
+      const grandpa = tree.persons.find(({ id }) => id === 'grandpa')!
+      Object.assign(grandpa, { displayName: '', givenName: '', surname: '' })
+      const { host } = await visit('grandpa', tree)
+      await vi.waitFor(() => expect(face(host)?.alt).toBe('Retrato de esta persona'))
+    })
+
+    it('test_pressing_the_portrait_opens_it_larger_and_escape_gives_the_focus_back', async () => {
+      const { harness, host, find, press, text } = await visit('grandpa')
+      document.body.append(host)
+      await vi.waitFor(() => expect(face(host)).not.toBeNull())
+      const button = find('person.portrait')!
+      expect(button.getAttribute('aria-haspopup')).toBe('dialog')
+      // Closed, it holds no second image.
+      expect(host.querySelectorAll('img')).toHaveLength(1)
+      button.focus()
+      await press(button)
+
+      const dialog = host.querySelector('dialog')!
+      const large = dialog.querySelector('img')!
+      expect(dialog.open).toBe(true)
+      expect(text(dialog.querySelector('h2'))).toBe('Íñigo Glimworth')
+      expect([large.getAttribute('src'), large.alt]).toEqual([
+        src('grandpa'),
+        'Retrato de Íñigo Glimworth',
+      ])
+      expect(large.closest('rt-portrait')!.className).toContain('--portrait-full')
+      // The page behind is dimmed, and the sheet is not inside what is dimmed.
+      expect(dialog.closest('.opacity-40')).toBeNull()
+      expect(host.querySelector('.opacity-40')).not.toBeNull()
+
+      dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      await harness.fixture.whenStable()
+      expect(dialog.open).toBe(false)
+      expect(document.activeElement).toBe(button)
+      expect(host.querySelector('.opacity-40')).toBeNull()
+      host.remove()
+    })
+
+    it('test_an_image_that_fails_leaves_no_button_and_no_empty_sheet', async () => {
+      const { harness, host, find, press } = await visit('grandpa')
+      await vi.waitFor(() => expect(face(host)).not.toBeNull())
+      await press(find('person.portrait'))
+      host.querySelector('dialog img')!.dispatchEvent(new Event('error'))
+      await harness.fixture.whenStable()
+      expect(host.querySelector('dialog')!.open).toBe(false)
+
+      face(host)!.dispatchEvent(new Event('error'))
+      await harness.fixture.whenStable()
+      expect(host.querySelector('img')).toBeNull()
+      expect(find('person.portrait')!.className).toBe('hidden')
+    })
+
+    it('test_reading_the_index_again_neither_closes_the_sheet_nor_asks_for_a_lost_image', async () => {
+      const { store, harness, host, find, press } = await visit('grandpa')
+      await vi.waitFor(() => expect(face(host)).not.toBeNull())
+      const reread = async () => {
+        // Another index with the same portrait in it.
+        server.portraits = [...server.portraits, portrait(`p${server.portraits.length}`)]
+        const before = server.requests.length
+        await store.refresh()
+        await harness.fixture.whenStable()
+        await vi.waitFor(() => expect(server.requests.length).toBe(before + 2))
+        await new Promise((resolve) => setTimeout(resolve))
+        await harness.fixture.whenStable()
+      }
+      await press(find('person.portrait'))
+      await reread()
+      expect(host.querySelector('dialog')!.open).toBe(true)
+
+      face(host)!.dispatchEvent(new Event('error'))
+      await harness.fixture.whenStable()
+      await reread()
+      expect(find('person.portrait')!.className).toBe('hidden')
+      expect(face(host)).toBeNull()
+    })
+
+    it('test_the_address_and_the_title_do_not_change_with_the_enlarged_portrait', async () => {
+      const { host, find, press, url } = await visit('grandpa')
+      await vi.waitFor(() => expect(face(host)).not.toBeNull())
+      const before = [url(), document.title, JSON.stringify(history.state)]
+      await press(find('person.portrait'))
+
+      expect([url(), document.title, JSON.stringify(history.state)]).toEqual(before)
+    })
   })
 })
