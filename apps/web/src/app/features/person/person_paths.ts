@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core'
 import { TranslocoPipe } from '@jsverse/transloco'
-import { LanguageService } from '../../core/i18n/language.service'
+import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import type { PersonSheet } from '../../core/tree/tree_view_models'
+import { LARGEST_IN_FIGURES, numberInWords } from '../../domain/number_in_words'
 import { numberText } from '../../domain/number_text'
 import type { Phrase } from '../../domain/phrase'
 import { pluralKey } from '../../domain/plural_key'
-import { TOO_MANY_PATHS } from '../../domain/tree/fact_phrase'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
 import { RtDisclosureComponent } from '../../shared/ui/disclosure/disclosure.component'
 import { RtListComponent } from '../../shared/ui/list/list.component'
@@ -17,6 +17,7 @@ import { PathThread } from './path_thread'
 /** How the viewer reaches an ancestor: the one path, or the shortest of several. */
 @Component({
   selector: 'app-person-paths',
+  providers: [PhraseTexts],
   imports: [
     PathThread,
     RtDisclosureComponent,
@@ -74,7 +75,8 @@ import { PathThread } from './path_thread'
   `,
 })
 export class PersonPaths {
-  private readonly language = inject(LanguageService).language
+  private readonly texts = inject(PhraseTexts)
+  private readonly language = this.texts.language
 
   readonly sheet = input.required<PersonSheet>()
   /** The open one of several; `null` when all are closed. */
@@ -87,11 +89,12 @@ export class PersonPaths {
   protected readonly heading = computed<Phrase>(() => {
     const { pathCount, givenName, name: fullName } = this.sheet()
     const name = givenName.trim() || fullName.trim()
-    const isCountless = pathCount > TOO_MANY_PATHS
+    // A number in words asks for another preposition in Spanish.
+    const isCountless = pathCount > LARGEST_IN_FIGURES
     const key = pathCount === 1n ? 'path' : isCountless ? 'countlessPaths' : 'paths'
     return {
       key: `person.${key}${name ? '' : 'Hidden'}`,
-      params: { name, count: numberText(pathCount, this.language()) },
+      params: { name, count: this.texts.say(numberInWords(pathCount, this.language())) },
     }
   })
   protected readonly paths = computed(() => {

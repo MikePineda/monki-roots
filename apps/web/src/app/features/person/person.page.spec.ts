@@ -8,6 +8,7 @@ import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
+import { movableView } from '../../../testing/movable-view'
 import { spokenText } from '../../../testing/spoken-text'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
 import { TreeStore } from '../../core/tree/tree.store'
@@ -159,7 +160,9 @@ describe('PersonPage', () => {
     expect(all('person.through')).toHaveLength(5)
     expect(text(all('person.through')[0])).toContain('Por Zorvan2, tu abuelo paterno')
     expect(text(all('person.through')[1])).toContain('Por Zorvan2, otra línea')
-    expect(text(find('person.paths'))).toContain('Llegas a Feldrin por más de un millón de caminos')
+    expect(text(find('person.paths'))).toContain(
+      'Llegas a Feldrin por más de 549 mil millones de caminos'
+    )
     expect(text(find('person.paths'))).toContain('Aquí están los 5 más cortos.')
   })
 
@@ -195,6 +198,112 @@ describe('PersonPage', () => {
 
     await go('other')
     expect(text(find('person.header'))).toContain('Tuvo hijos con tu padre.')
+  })
+
+  it('test_siblings_are_listed_in_order_and_open_their_page', async () => {
+    const { find, all, text, hrefs, go, press, url } = await visit('root')
+
+    expect(text(find('person.siblings')?.querySelector('h3'))).toBe('Sus hermanos (2)')
+    expect(hrefs('person.siblings')).toEqual([
+      '/t/glim/persona/halfSister',
+      '/t/glim/persona/brother',
+    ])
+    const rows = [...find('person.siblings')!.querySelectorAll('a')]
+    expect(text(rows[0])).toBe('Ombria Glimworth n. 1970 · media hermana')
+    expect(text(rows[1])).toBe('Tavrik Glimworth n. 1985')
+
+    await press(rows[1])
+    await vi.waitFor(() => expect(url()).toBe('/t/glim/persona/brother'))
+    await vi.waitFor(() => expect(text(all('person.header')[0])).toContain('Tavrik'))
+    expect(hrefs('person.siblings')).toEqual(['/t/glim/persona/halfSister', '/t/glim/persona/root'])
+    // They share a father and nobody recorded a mother: nothing proves "half".
+    await go('grandpa')
+    expect(text(find('person.siblings')?.querySelector('a'))).toBe('Yortu Ñandrél n. 1925')
+  })
+
+  it('test_a_living_sibling_has_a_name_and_nothing_that_dates_them', async () => {
+    // As a server that shares everything about the living would send it.
+    const tree = fictionalFamily()
+    const [brother, halfSister] = ['brother', 'halfSister'].map((id) =>
+      tree.persons.find((person) => person.id === id)!
+    )
+    Object.assign(brother, { living: true, birth: { ...brother.birth, placeId: 'P1' } })
+    Object.assign(halfSister, { living: true, displayName: '', givenName: '', surname: '' })
+    const { find, text } = await visit('root', tree)
+
+    const rows = [...find('person.siblings')!.querySelectorAll('a')].map(text)
+    expect(rows.sort()).toEqual(['Familiar vivo vive · media hermana', 'Tavrik Glimworth vive'])
+  })
+
+  it('test_a_person_without_siblings_has_no_siblings_section', async () => {
+    const { find, host } = await visit('founder')
+
+    expect(find('person.family')).not.toBeNull()
+    expect(find('person.siblings')).toBeNull()
+    expect(host.textContent).not.toContain('hermanos')
+  })
+
+  it('test_the_person_header_appears_once_the_name_has_scrolled_away', async () => {
+    const { host, find, harness, press, go, url } = await visit('dad')
+    TestBed.inject(Router).setUpLocationChangeListener()
+    await go('grandpa')
+    const view = movableView(host, { '[aria-level="1"]': 0 })
+    const scrollTo = async (top: number) => {
+      view.scrollTo(top)
+      await harness.fixture.whenStable()
+    }
+    const head = () => spokenText(find('person.runningHead'))
+    await scrollTo(20)
+    expect(head()).toBe('')
+
+    await scrollTo(200)
+    expect(head()).toBe('Volver Íñigo Glimworth')
+    expect(document.title).not.toMatch(/Íñigo|Glimworth/)
+    await scrollTo(0)
+    expect(head()).toBe('')
+
+    await scrollTo(200)
+    await press(find('person.backAgain'))
+    await vi.waitFor(() => expect(url()).toBe('/t/glim/persona/dad'))
+  })
+
+  it('test_a_huge_count_of_paths_is_said_in_words', async () => {
+    const persons: Record<string, SmallTreePerson> = {}
+    for (let at = 0; at < 24; at++) {
+      const parents = { father: `m${at + 1}`, mother: `f${at + 1}` }
+      persons[`m${at}`] = { ...parents, gender: 'male', givenName: `Zorvan${at}` }
+      persons[`f${at}`] = { ...parents, gender: 'female', givenName: `Ombria${at}` }
+    }
+    persons['m24'] = { gender: 'male', givenName: 'Feldrin' }
+    const { find, text, go } = await visit('m24', smallTree(persons))
+    const heading = () => text(find('person.paths')?.querySelector('[role="heading"]'))
+
+    expect(heading()).toBe('Llegas a Feldrin por más de 8 millones de caminos')
+    await go('m11')
+    expect(heading()).toBe('Llegas a Zorvan11 por 1,024 caminos')
+  })
+
+  it('test_a_dated_person_links_to_the_timeline_at_their_year', async () => {
+    const { find, text, go } = await visit('grandpa')
+
+    expect(find('person.timeline')?.getAttribute('href')).toBe('/t/glim/linea-del-tiempo?year=1920')
+    expect(text(find('person.timeline'))).toBe('Ver su año en la línea del tiempo 1920')
+    expect(find('person.map')?.getAttribute('href')).toBe('/t/glim/mapa?country=XA')
+    // Nobody recorded a year of birth: one guessed from the family is no link.
+    await go('undated')
+    expect(find('person.timeline')).toBeNull()
+    expect(find('person.map')).toBeNull()
+  })
+
+  it('test_a_living_person_has_no_link_to_a_year_or_a_country', async () => {
+    const tree = fictionalFamily()
+    const { birth } = tree.persons.find(({ id }) => id === 'dad')!
+    Object.assign(tree.persons[0], { birth })
+    const { find, host } = await visit('root', tree)
+
+    expect(find('person.timeline')).toBeNull()
+    expect(find('person.map')).toBeNull()
+    expect(host.innerHTML).not.toMatch(/year=|country=/)
   })
 
   it('test_somebody_without_a_known_relationship_is_told_so', async () => {

@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core'
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core'
 import { Router, RouterLink } from '@angular/router'
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco'
 import { LanguageService } from '../../core/i18n/language.service'
@@ -9,13 +17,18 @@ import { pluralKey } from '../../domain/plural_key'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
 import { kinshipSentence } from '../../domain/tree/kinship_phrase'
 import { personYears } from '../../domain/tree/person_line'
-import { fanPath, treePath } from '../../domain/address/tree_path'
+import { birthMoment } from '../../domain/tree/birth_moment'
+import { fanPath, MAP_PATH, TIMELINE_PATH, treePath } from '../../domain/address/tree_path'
+import { countryName } from '../../domain/fan/country_name'
+import { yearText } from '../../domain/year_text'
+import { BackButton } from '../../layouts/people/back_button'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtLegendMarkerComponent } from '../../shared/ui/legend-marker/legend-marker.component'
 import { RtListComponent } from '../../shared/ui/list/list.component'
 import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtPersonHeaderComponent } from '../../shared/ui/person-header/person-header.component'
+import { RtRunningHeadComponent } from '../../shared/ui/running-head/running-head.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { PersonFamily } from './person_family'
 import { PersonPaths } from './person_paths'
@@ -24,6 +37,7 @@ import { PersonPaths } from './person_paths'
 @Component({
   selector: 'app-person-view',
   imports: [
+    BackButton,
     PersonFamily,
     PersonPaths,
     RouterLink,
@@ -33,17 +47,26 @@ import { PersonPaths } from './person_paths'
     RtListRowComponent,
     RtNoteComponent,
     RtPersonHeaderComponent,
+    RtRunningHeadComponent,
     RtStackComponent,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @let name =
+      sheet().name.trim() || ((sheet().living ? 'thread.living' : 'thread.unnamed') | transloco);
+    <rt-running-head
+      data-testid="person.runningHead"
+      [text]="name"
+      [kind]="legendary() ? 'legendary' : 'name'"
+      [after]="header()"
+    >
+      <app-back-button rtRunningHeadBack testId="person.backAgain" />
+    </rt-running-head>
     <rt-stack gap="lg">
       <rt-person-header
         data-testid="person.header"
-        [name]="
-          sheet().name.trim() || ((sheet().living ? 'thread.living' : 'thread.unnamed') | transloco)
-        "
+        [name]="name"
         [lines]="lines()"
         [relation]="relation().key | transloco: relation().params"
         [branch]="slot()"
@@ -95,6 +118,32 @@ import { PersonPaths } from './person_paths'
             [heading]="'person.seeFan' | transloco"
           ></a>
         </li>
+        @if (timeline(); as timeline) {
+          <li>
+            <a
+              rt-list-row
+              icon="hourglass"
+              data-testid="person.timeline"
+              [routerLink]="timeline.path"
+              [queryParams]="timeline.query"
+              [heading]="'person.seeTimeline' | transloco"
+              [detail]="timeline.year"
+            ></a>
+          </li>
+        }
+        @if (map(); as map) {
+          <li>
+            <a
+              rt-list-row
+              icon="map"
+              data-testid="person.map"
+              [routerLink]="map.path"
+              [queryParams]="map.query"
+              [heading]="'person.seeMap' | transloco"
+              [detail]="map.country"
+            ></a>
+          </li>
+        }
       </ul>
       @if (store.viewer() !== sheet().id) {
         <button rt-button type="button" data-testid="person.seeAs" (click)="seeAs()">
@@ -131,6 +180,29 @@ export class PersonView {
   protected readonly fan = computed(() => {
     const { id } = this.sheet()
     return fanPath(this.store.slug() ?? '', id === this.store.viewer() ? undefined : id)
+  })
+  protected readonly header = viewChild(RtPersonHeaderComponent)
+
+  private readonly born = computed(() => birthMoment(this.sheet()))
+  protected readonly timeline = computed(() => {
+    const { year } = this.born()
+    return (
+      year && {
+        path: `${treePath(this.store.slug() ?? '')}/${TIMELINE_PATH}`,
+        query: { year: year.year },
+        year: yearText(year, this.language()),
+      }
+    )
+  })
+  protected readonly map = computed(() => {
+    const { countryCode } = this.born()
+    return (
+      countryCode && {
+        path: `${treePath(this.store.slug() ?? '')}/${MAP_PATH}`,
+        query: { country: countryCode },
+        country: countryName(countryCode, this.language()),
+      }
+    )
   })
   protected readonly sources = computed(() =>
     numberText(this.sheet().sourceCount ?? 0, this.language())
