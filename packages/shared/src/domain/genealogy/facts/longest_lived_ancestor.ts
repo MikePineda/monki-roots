@@ -14,8 +14,11 @@ export interface LongestLivedAncestorFact {
   person: FactPerson
   /** From the years alone, so it can be one too many. */
   age: number
-  /** Whether the person has a source. If not, nobody with one could be measured. */
-  documented: boolean
+  /**
+   * Whether the person has a source. If not, nobody with one could be measured.
+   * Always there; optional only for readers written before it.
+   */
+  documented?: boolean
 }
 
 /**

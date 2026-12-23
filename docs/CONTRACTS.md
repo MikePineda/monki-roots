@@ -187,7 +187,8 @@ alphabetical order wins; each generator says which.
   `documented`. The record is taken among persons with a source (for the ages of
   parents, parent and child both), and only without any among everybody: then
   `documented` is `false`, and the sentence should hedge. A `sourceCount` of `null` is
-  no source.
+  no source. The field is always there; the type of the first one has it optional,
+  for readers written before it.
 - A text shared by fewer than two ancestors is never "the most common".
 - "Known N of 2^g" counts positions of the pedigree: somebody reached by two
   paths fills two. It looks at 50 generations at most, so its numbers are exact.
