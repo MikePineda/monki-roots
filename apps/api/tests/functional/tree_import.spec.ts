@@ -37,8 +37,14 @@ test.group('Tree import', (group) => {
     await tree.refresh()
     return report
   }
-  const servedVersion = async (tree: Tree) =>
-    (await Snapshot.findOrFail(tree.currentSnapshotId)).version
+  const servedSnapshot = async (tree: Tree) => {
+    await tree.refresh()
+    return Snapshot.findOrFail(tree.currentSnapshotId)
+  }
+  const servedVersion = async (tree: Tree) => {
+    const { version } = await servedSnapshot(tree)
+    return version
+  }
   const storedImport = (tree: Tree) =>
     TreeImport.query().where('tree_id', tree.id).orderBy('id', 'desc').firstOrFail()
 
@@ -94,7 +100,8 @@ test.group('Tree import', (group) => {
     if (report.status !== 'imported') return
     const cuts = Object.entries(report.warningCounts)
     assert.isTrue(cuts.every(([kind]) => /^cycle_cut\.(back_edge|impossible_dates)$/.test(kind)))
-    const warnings = JSON.parse((await storedImport(tree)).warningsJson)
+    const { warningsJson } = await storedImport(tree)
+    const warnings = JSON.parse(warningsJson)
     assert.isAtLeast(warnings.length, 2)
     assert.containsSubset(warnings[0], { kind: 'cycle_cut' })
   })
@@ -175,8 +182,10 @@ test.group('Tree import', (group) => {
     assert.isTrue(second.sourcePayload.equals(first.sourcePayload))
     assert.equal(second.statsJson, first.statsJson)
     assert.equal(second.warningsJson, first.warningsJson)
-    const served = async (tree: Tree) =>
-      treeIn((await Snapshot.findOrFail(tree.currentSnapshotId)).payloadBr)
+    const served = async (tree: Tree) => {
+      const { payloadBr } = await servedSnapshot(tree)
+      return treeIn(payloadBr)
+    }
     assert.deepEqual(await served(packed), await served(direct))
   })
 
@@ -187,8 +196,8 @@ test.group('Tree import', (group) => {
     await writeTreePack(path, one)
     await writeTreePack(path, two)
 
-    const hashOf = async (file: string) => (await TreeSourceFile.read(file)).sha256
-    assert.equal(await hashOf(one), await hashOf(two))
+    const [first, second] = [await TreeSourceFile.read(one), await TreeSourceFile.read(two)]
+    assert.equal(first.sha256, second.sha256)
     await assert.rejects(() => writeTreePack(path, one), /exists already/)
     await assert.rejects(() => writeTreePack(path, `${one}.json`), /ends in .tree.json.gz/)
   })
@@ -199,10 +208,10 @@ test.group('Tree import', (group) => {
     for (const seed of [1, 2, 3]) await files.import(tree, syntheticTree({ seed }))
 
     assert.equal(await rollback.run(tree.slug), 2)
-    assert.equal(await servedVersion(await tree.refresh()), 2)
+    assert.equal(await servedVersion(tree), 2)
     assert.equal(await rollback.run(tree.slug), 1)
     await assert.rejects(() => rollback.run(tree.slug), /no earlier snapshot/)
-    assert.equal(await servedVersion(await tree.refresh()), 1)
+    assert.equal(await servedVersion(tree), 1)
 
     await files.import(tree, syntheticTree({ seed: 4 }))
     assert.equal(await servedVersion(tree), 4)
@@ -217,7 +226,7 @@ test.group('Tree import', (group) => {
     const rollback = await app.container.make(SnapshotRollback)
 
     await assert.rejects(() => rollback.run(tree.slug), /the living policy of the tree allows/)
-    assert.equal(await servedVersion(await tree.refresh()), 2)
+    assert.equal(await servedVersion(tree), 2)
   })
 
   test('test_only_the_last_five_imports_are_kept', async ({ assert }) => {
@@ -243,7 +252,11 @@ test.group('Tree import', (group) => {
   test('test_policy_change_rebuilds_the_snapshot_without_a_new_file', async ({ assert }) => {
     const tree = await TreeFactory.create()
     await files.import(tree, syntheticTree({ spineLength: 80 }))
-    const before = JSON.parse((await storedImport(tree)).statsJson)
+    const statsNow = async () => {
+      const { statsJson } = await storedImport(tree)
+      return JSON.parse(statsJson)
+    }
+    const before = await statsNow()
     const changer = await app.container.make(TreePolicyChanger)
 
     assert.equal(
@@ -258,11 +271,11 @@ test.group('Tree import', (group) => {
     assert.equal(snapshot.livingPolicy, 'hidden')
     assert.equal(treeIn(snapshot.payloadBr).persons[0].displayName, '')
     assert.lengthOf(await TreeImport.query().where('tree_id', tree.id), 1)
-    const after = JSON.parse((await storedImport(tree)).statsJson)
+    const after = await statsNow()
     assert.isAbove(after.byReliability.legendary, before.byReliability.legendary)
 
     assert.equal(await changer.change(tree.slug, { livingPolicy: 'full' }), 3)
-    const full = await Snapshot.findOrFail((await tree.refresh()).currentSnapshotId)
+    const full = await servedSnapshot(tree)
     assert.isNotNull(treeIn(full.payloadBr).persons[0].birth)
   })
 
@@ -271,7 +284,8 @@ test.group('Tree import', (group) => {
     const changer = await app.container.make(TreePolicyChanger)
 
     assert.isNull(await changer.change(tree.slug, { livingPolicy: 'hidden' }))
-    assert.equal((await tree.refresh()).livingPolicy, 'hidden')
+    await tree.refresh()
+    assert.equal(tree.livingPolicy, 'hidden')
   })
 
   test('test_an_import_built_on_an_older_policy_is_refused', async ({ assert }) => {
@@ -288,7 +302,8 @@ test.group('Tree import', (group) => {
     } finally {
       TreeSourceFile.read = read
     }
-    assert.isNull((await tree.refresh()).currentSnapshotId)
+    await tree.refresh()
+    assert.isNull(tree.currentSnapshotId)
   })
 
   test('test_failed_queries_never_quote_their_values', async ({ assert }) => {

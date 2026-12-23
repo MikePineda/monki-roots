@@ -122,7 +122,8 @@ test.group('Tree snapshot', (group) => {
         'accept-encoding': 'br',
         ...headers,
       })
-    const etag = (await get()).headers.etag!
+    const first = await get()
+    const etag = first.headers.etag!
     assert.match(etag, new RegExp(`^"${tree.id}-1-[0-9a-f]{64}-br"$`))
 
     const again = await get({ 'if-none-match': etag })
@@ -139,7 +140,8 @@ test.group('Tree snapshot', (group) => {
     assert.notEqual(plain.headers.etag, etag)
 
     await files.import(tree, syntheticTree({ seed: 2 }))
-    assert.equal((await get({ 'if-none-match': etag })).status, 200)
+    const renewed = await get({ 'if-none-match': etag })
+    assert.equal(renewed.status, 200)
   })
 
   test('test_snapshot_never_carries_dates_or_places_of_living_persons ({$self})')
