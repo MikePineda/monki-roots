@@ -8,6 +8,8 @@ test.describe('J09 names that look like the blanks of a text', () => {
     await expect(page.getByTestId('unlock.name')).toHaveText('{{name}}')
     await page.getByTestId('unlock.passphrase').locator('input').fill(BRACES.passphrase)
     await page.getByTestId('unlock.submit').click()
+    // Going to another address before the answer is here would cancel the unlocking.
+    await expect(page.getByTestId('cover.ancestors')).toBeVisible()
     await openEveryPage(page, BRACES.path)
     await expect(page.getByTestId('person.header')).toContainText('{{')
 
