@@ -80,3 +80,20 @@ the web app, its worker, the store on the device, how the server sends files, an
 
 Not checked: real phones, WebKit, the headers that the deployed proxy sends, and an
 audit of the dependencies for known vulnerabilities.
+
+### 2026-12-23, re-verification at `2f47e36`
+
+The same reviewer tried the five findings of high, medium and low severity again:
+all are fixed. What was still loose, and is closed now:
+
+| Found                                                                             | Now                                                                                      |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Six ways of writing it slipped a year past the rule that keeps the living undated | The compiler follows every event; the check of the answers covers every kind of question |
+| The home page of another tab still listed a tree that was closed                  | It forgets the tree at once                                                              |
+| After closing a tree and unlocking it again, the "Más" sheet was open             | It closes with the tree                                                                  |
+| The time to cut cycles at import grew with the square of their number             | It grows with the tree; above 20,000 cuts the import is refused                          |
+| No test had a very deep tree full of cycles                                       | It is refused quickly                                                                    |
+
+Still not checked: a page that a real browser restores from its back/forward cache,
+WebKit, real phones, the deployed proxy, and an audit of the dependencies for known
+vulnerabilities.

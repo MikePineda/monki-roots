@@ -292,7 +292,11 @@ TreeLayout ── ViewerNotice      "Más", SearchPage ── ViewerChoice
 - `ViewerKinship` gives the answers of the core's `kinshipFrom`, fast enough
   for thirty rows at every letter. A spec compares both for whole trees.
 - `domain/tree/person_year.ts` is the only place that takes a year from a person,
-  and it has none for the living; `architecture.spec.ts` fails for any other.
+  and it has none for the living; `architecture.spec.ts` fails for any other. One rule
+  looks for the names of the core's functions, another asks the compiler where each
+  `LifeEvent` goes (`src/testing/life-event-rules.ts`): read its year with
+  `recordedYear` or `eventYear`, and never pass it as a wider type. A new kind of
+  question does not compile until `living_year.spec.ts` asks it.
 - A person has at most `EXAMPLE_PATHS` paths written out, the shortest first;
   `pathCount` is the exact number, and above a million the page says so.
 - About a living person the page shows what the snapshot carries, never a year
@@ -339,6 +343,7 @@ ViewerStorage ──┘                              └── this thread, when
 - **In every tab.** `TreeLockChannel` (a `BroadcastChannel`) carries the slug of
   the closed tree. The other tabs stop their requests, drop the tree and its
   worker and ask for the passphrase; the tab that closed it deletes the copy.
+  `OpenedTrees` listens too, so the list of `/` forgets it.
 - `SavedTrees` writes the copies one at a time per tree, and never one that was
   asked for before a lock.
 - A page that the browser brings back from its back/forward cache
