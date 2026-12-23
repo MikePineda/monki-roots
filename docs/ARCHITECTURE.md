@@ -382,6 +382,8 @@ TreeLayout ── ViewerNotice      "Más", SearchPage ── ViewerChoice
   when the snapshot dates them: beside dated siblings anything else would place them.
 - The links to the timeline and the map (`birth_moment.ts`) carry the recorded year of
   birth and the country code, and do not exist for the living.
+  They exist only where the page opens there: a year the timeline reaches, a country
+  where an ancestor of the viewer was born.
 - A person has at most `EXAMPLE_PATHS` paths written out, the shortest first;
   `pathCount` is the exact number, and above a million the page says it in words.
 - About a living person the page shows what the snapshot carries, never a year

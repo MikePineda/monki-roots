@@ -317,8 +317,8 @@ export class TreeStore {
   }
 
   /** How far the lives of the ancestors go, and how many there were in each period. */
-  timeline(): Resource<TimelineSummary | undefined> {
-    return this.ask('timeline', () => ({ untilYear: this.thisYear() }))
+  timeline(isWanted: () => boolean = () => true): Resource<TimelineSummary | undefined> {
+    return this.ask('timeline', () => (isWanted() ? { untilYear: this.thisYear() } : undefined))
   }
 
   /** Who was alive in a year, some at a time. Idle while there is no year. */

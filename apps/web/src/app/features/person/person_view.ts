@@ -19,6 +19,7 @@ import { kinshipSentence } from '../../domain/tree/kinship_phrase'
 import { personYears } from '../../domain/tree/person_line'
 import { birthMoment } from '../../domain/tree/birth_moment'
 import { fanPath, MAP_PATH, TIMELINE_PATH, treePath } from '../../domain/address/tree_path'
+import { withinRange } from '../../domain/timeline/starting_year'
 import { countryName } from '../../domain/fan/country_name'
 import { yearText } from '../../domain/year_text'
 import { BackButton } from '../../layouts/people/back_button'
@@ -140,7 +141,11 @@ import { PersonPaths } from './person_paths'
               [routerLink]="map.path"
               [queryParams]="map.query"
               [heading]="'person.seeMap' | transloco"
-              [detail]="map.country"
+              [detail]="
+                map.approximate
+                  ? ('fan.aboutCountry' | transloco: { country: map.country })
+                  : map.country
+              "
             ></a>
           </li>
         }
@@ -184,23 +189,38 @@ export class PersonView {
   protected readonly header = viewChild(RtPersonHeaderComponent)
 
   private readonly born = computed(() => birthMoment(this.sheet()))
+  private readonly times = this.store.timeline(() => this.born().year !== null)
+  /** Only when the timeline reaches that year: it would open at another one. */
   protected readonly timeline = computed(() => {
     const { year } = this.born()
+    const range = this.times.hasValue() ? this.times.value().range : null
+    const isReached =
+      year !== null &&
+      range !== null &&
+      withinRange(year.year, { from: range.from.year, to: range.to }) === year.year
     return (
-      year && {
+      isReached && {
         path: `${treePath(this.store.slug() ?? '')}/${TIMELINE_PATH}`,
         query: { year: year.year },
         year: yearText(year, this.language()),
       }
     )
   })
+  private readonly births = this.store.bornInCountry(() => {
+    const { country } = this.born()
+    return country === null ? undefined : { countryCode: country.code, century: null, page: 0 }
+  })
+  /** Only when an ancestor of the viewer was born there: the map knows no other country. */
   protected readonly map = computed(() => {
-    const { countryCode } = this.born()
+    const { country } = this.born()
+    const isOnTheMap = this.births.hasValue() && this.births.value().total > 0
     return (
-      countryCode && {
+      country !== null &&
+      isOnTheMap && {
         path: `${treePath(this.store.slug() ?? '')}/${MAP_PATH}`,
-        query: { country: countryCode },
-        country: countryName(countryCode, this.language()),
+        query: { country: country.code },
+        country: countryName(country.code, this.language()),
+        approximate: country.approximate,
       }
     )
   })
