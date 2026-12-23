@@ -1,0 +1,131 @@
+import { Injectable, computed, inject, signal } from '@angular/core'
+import type { TreeSummary } from '@monkiroots/shared'
+import { OpenedTrees } from '../opened_trees/opened_trees'
+import { TreeAccessClient, type LockResult, type UnlockResult } from './tree_access.client'
+import { TreeStore } from './tree.store'
+
+/** What to show at the address of a tree. */
+export type TreeScreen =
+  | 'loading'
+  | 'unlock'
+  | 'tree'
+  /** Unlocked, but nothing was imported into it yet. */
+  | 'empty'
+  | 'not_found'
+  | 'offline'
+  | 'failed'
+
+type LookUp = 'pending' | 'found' | 'not_found' | 'offline' | 'failed'
+
+/**
+ * Who may see the tree at `/t/:slug`. It joins what the API says about the
+ * tree (its name, whether it is unlocked) with what `TreeStore` could load.
+ */
+@Injectable({ providedIn: 'root' })
+export class TreeGate {
+  private readonly client = inject(TreeAccessClient)
+  private readonly store = inject(TreeStore)
+  private readonly openedTrees = inject(OpenedTrees)
+
+  private readonly currentSlug = signal<string | null>(null)
+  private readonly tree = signal<TreeSummary | null>(null)
+  private readonly lookUpState = signal<LookUp>('pending')
+  /** Grows when the tree is asked for, unlocked or closed: an older answer does not count. */
+  private asked = 0
+
+  /** Known before the tree is unlocked, unlike everything else in it. */
+  readonly treeName = computed(() => this.tree()?.name ?? '')
+
+  readonly screen = computed<TreeScreen>(() => {
+    const slug = this.currentSlug()
+    const lookUp = this.lookUpState()
+    if (slug === null || this.store.slug() !== slug) return 'loading'
+    if (lookUp === 'not_found') return 'not_found'
+    switch (this.store.state()) {
+      case 'ready':
+        return 'tree'
+      case 'locked': {
+        const tree = this.tree()
+        if (tree === null) return lookUp === 'found' || lookUp === 'pending' ? 'loading' : lookUp
+        return tree.unlocked && tree.snapshotVersion === null ? 'empty' : 'unlock'
+      }
+      case 'offline_without_cache':
+        return 'offline'
+      case 'failed':
+        return 'failed'
+      case 'idle':
+      case 'loading':
+        return 'loading'
+    }
+  })
+
+  /** Shows the tree of an address, or tries again after a failure. */
+  async open(slug: string): Promise<void> {
+    if (slug !== this.currentSlug()) {
+      this.currentSlug.set(slug)
+      this.tree.set(null)
+    }
+    await Promise.all([this.store.open(slug), this.lookUp(slug)])
+  }
+
+  async unlock(passphrase: string): Promise<UnlockResult> {
+    const slug = this.currentSlug()
+    if (slug === null) return { kind: 'failed' }
+    const result = await this.client.unlock(slug, passphrase)
+    if (slug !== this.currentSlug()) return result
+    if (result.kind === 'unlocked') {
+      this.asked++
+      this.found(result.tree)
+      void this.store.treeUnlocked(slug)
+    }
+    if (result.kind === 'not_found') this.notFound(slug)
+    return result
+  }
+
+  /**
+   * Locks the tree on the server, then wipes it from this device. When the
+   * server cannot be asked the tree stays open: its cookie is out of reach,
+   * so saying "closed" would be a lie.
+   */
+  async close(): Promise<LockResult> {
+    const slug = this.currentSlug()
+    if (slug === null) return { kind: 'failed' }
+    const result = await this.client.lock(slug)
+    if (result.kind !== 'locked') return result
+    if (slug === this.currentSlug()) {
+      this.asked++
+      this.tree.update((tree) => tree && { ...tree, unlocked: false, snapshotVersion: null })
+    }
+    this.openedTrees.forget(slug)
+    await this.store.treeLocked(slug)
+    if (slug === this.currentSlug() && this.tree() === null) await this.lookUp(slug)
+    return result
+  }
+
+  private async lookUp(slug: string): Promise<void> {
+    const asked = ++this.asked
+    this.lookUpState.set('pending')
+    const result = await this.client.lookUp(slug)
+    if (asked !== this.asked) return
+    if (result.kind === 'found') this.found(result.tree)
+    else if (result.kind === 'not_found') this.notFound(slug)
+    else this.lookUpState.set(result.kind)
+  }
+
+  private found(tree: TreeSummary): void {
+    this.tree.set(tree)
+    this.lookUpState.set('found')
+    if (!tree.unlocked) return
+    this.openedTrees.remember(tree)
+    if (tree.legendCutoffYear !== null) {
+      this.store.useLegendCutoff(tree.slug, tree.legendCutoffYear)
+    }
+  }
+
+  private notFound(slug: string): void {
+    this.tree.set(null)
+    this.lookUpState.set('not_found')
+    this.openedTrees.forget(slug)
+    void this.store.treeLocked(slug)
+  }
+}

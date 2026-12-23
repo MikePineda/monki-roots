@@ -66,6 +66,12 @@ describe('dispatch of tree questions', () => {
       3,
       'E_INVALID_REQUEST',
     ],
+    [
+      'a cutoff that is no year',
+      { ...envelope, type: 'query', query: { ...query, legendCutoffYear: '1500' } },
+      3,
+      'E_INVALID_REQUEST',
+    ],
     ['no snapshot', { ...envelope, type: 'load' }, 3, 'E_INVALID_REQUEST'],
     [
       'another protocol',

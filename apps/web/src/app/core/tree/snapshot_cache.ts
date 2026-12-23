@@ -11,6 +11,8 @@ export interface CachedSnapshot {
   /** ISO 8601. */
   savedAt: string
   snapshot: TreeSnapshot
+  /** The tree's own cutoff, which the snapshot does not carry; missing until the API tells it. */
+  legendCutoffYear?: number
 }
 
 /** Trees kept on this device. No method ever rejects: without storage there is just no cache. */

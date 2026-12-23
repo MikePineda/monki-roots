@@ -286,6 +286,56 @@ describe('TreeStore', () => {
     expect((await value(lines)).overall[0].generations).toBe(4)
   })
 
+  it('test_restarting_brings_a_new_worker_and_keeps_the_viewer', async () => {
+    const store = await visitAndOpen()
+    store.chooseViewer('dad')
+    await store.restart()
+
+    expect(FakeTreeWorker.started.map(({ terminated }) => terminated)).toEqual([true, false])
+    expect((await value(asked(() => store.summary()))).viewer.id).toBe('dad')
+  })
+
+  it('test_a_saved_tree_says_why_it_could_not_be_checked', async () => {
+    expect((await visitAndOpen()).staleReason()).toBeNull()
+    offline()
+    const store = await visitAndOpen()
+    expect(store.staleReason()).toBe('offline')
+
+    served = () => new Response(null, { status: 500 })
+    await store.refresh()
+    expect(store.staleReason()).toBe('failed')
+
+    serve(fictionalSnapshot(), '"one"')
+    await store.refresh()
+    expect(store.staleReason()).toBeNull()
+  })
+
+  it('test_the_legend_cutoff_of_the_tree_is_used_and_saved_with_it', async () => {
+    const legendary = async (store: TreeStore) =>
+      (await value(asked(() => store.summary()))).stats.byReliability.legendary
+    const first = await visitAndOpen()
+    expect(await legendary(first)).toBe(1)
+
+    await first.useLegendCutoff('family', 1900)
+    expect(await legendary(first)).toBe(3)
+
+    offline()
+    expect(await legendary(await visitAndOpen())).toBe(3)
+    serve(fictionalSnapshot(newerFamily()), '"two"')
+    await visitAndOpen()
+    expect(cache.entries.get('family')).toMatchObject({ etag: '"two"', legendCutoffYear: 1900 })
+  })
+
+  it('test_a_cutoff_that_arrives_after_a_lock_saves_nothing', async () => {
+    const store = await visitAndOpen()
+    const saving = store.useLegendCutoff('family', 1900)
+    await store.treeLocked('family')
+    await saving
+
+    expect(cache.entries.size).toBe(0)
+    expect(store.legendCutoffYear()).toBeUndefined()
+  })
+
   it('test_a_slow_old_answer_never_overwrites_a_newer_one', async () => {
     const pending: { viewerId: string; answer: (value: unknown) => void }[] = []
     const engine: TreeEngine = {
