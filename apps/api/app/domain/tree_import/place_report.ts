@@ -1,6 +1,5 @@
-import { placeCountry } from '@monkiroots/shared'
 import type { LifeEvent, Place, PlaceMatch, PlacePrecision, TreeData } from '@monkiroots/shared'
-import { coordinatesOf } from '#domain/tree_import/located_place'
+import { countryOf, decidingText } from '#domain/tree_import/located_place'
 
 /** How well the places of an import are known. Safe to print. */
 export interface PlaceReport {
@@ -24,7 +23,7 @@ export function placeReport(tree: TreeData): PlaceReport {
   let withCountry = 0
   for (const place of tree.places) {
     byPrecision[place.precision]++
-    byMatch[placeCountry(place.name, coordinatesOf(place)).matched]++
+    byMatch[countryOf(place).matched]++
     if (place.countryCode !== null) withCountry++
   }
   return {
@@ -55,8 +54,8 @@ function unmatchedEndings(tree: TreeData): PlaceReport['unmatchedEndings'] {
 }
 
 /** The last of several parts. A text of one part would be the whole place. */
-function endingOf({ name }: Place): string | null {
-  const parts = name
+function endingOf(place: Place): string | null {
+  const parts = decidingText(place)
     .split(/[,;]/)
     .map((part) => part.trim())
     .filter((part) => part !== '')

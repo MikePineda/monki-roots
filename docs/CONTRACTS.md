@@ -200,7 +200,7 @@ when it is one of their candidates. Without one:
 - Events list only those that exist; `row` says whose they are.
 - Codes for gender, role, lineage and precision are positions in lists that only grow.
 - A new column is allowed within a version when older readers can ignore it and newer ones have a default without it. Any other change is a new `v`.
-- `places.precision` and `places.approximate` were added that way. Without them a place reads as `unknown` and not approximate.
+- `places.precision`, `places.approximate` and `places.standardName` were added that way. Without them a place reads as `unknown`, not approximate and `null`.
 
 **`encodeSnapshot` never redacts.** Callers must run `redactLiving(tree, policy)` first:
 
@@ -229,7 +229,8 @@ How the API reads it:
 - A person is living unless `living` is exactly `false`. Of a repeated id the
   first record stays, and it is living if any of them is.
 - The name marked `preferred` and the fact marked `primary` win, then the first.
-  Without name parts only the display name is known.
+  Without name parts only the display name is known. Prefixes and suffixes are
+  in neither the given name nor the surname.
 - `preferredParents` gives the links ancestry follows. A child without any there
   takes the set of `childAndParentsRelationships` with the lowest id, compared as
   text. Every other set gives alternates.
@@ -239,8 +240,14 @@ How the API reads it:
 - A listed place is named by its own `names` only. A fact that points at a
   nameless one and has a text gets a place of its own, with that text and the
   same coordinates. A place that a fact only typed has no coordinates.
-- Every place, listed or typed, gets its country and precision from its own name
-  and coordinates (`placeCountry`). A pack brings them; one made before they
+- A fact's place has the text somebody typed (`original`) and often a
+  standardised one (`normalized`, of which the first counts). A place that is not
+  listed, or listed without a name, keeps the first as `name` and the second as
+  `standardName`; without the first the second is both. Facts share it only when
+  both texts are equal. A listed place with a name ignores both: they may be a
+  living person's.
+- Every place gets its country, precision and doubt from `standardName`, else
+  from `name`, and from its coordinates (`placeCountry`). A pack brings them; one made before they
   existed gets them at import.
 - The report of an import counts its places: total, with a country, by precision
   and by match. It also lists up to 20 endings (the last of several parts) that

@@ -6,7 +6,7 @@ import { placeReport } from '#domain/tree_import/place_report'
 const bornIn = (placeId: string) => ({ year: 1700, formal: null, original: null, placeId })
 /** The name is the id. */
 const place = (name: string, lat: number | null = null) =>
-  locatedPlace({ id: name, name, lat, lng: lat })
+  locatedPlace({ id: name, name, standardName: null, lat, lng: lat })
 
 /** One person per place, all born there. */
 function treeOf(names: string[], livingIn: string[] = []) {
@@ -81,6 +81,15 @@ test.group('Place report', () => {
     )
 
     assert.deepEqual(placeReport(tree).unmatchedEndings, [])
+  })
+
+  test('test_the_fragments_come_from_the_text_that_decided', ({ assert }) => {
+    const tree = treeOf(['X, Typed', 'Y, Typed'])
+    tree.places = tree.places.map((entry) =>
+      locatedPlace({ ...entry, standardName: `${entry.id}, Bramasol` })
+    )
+
+    assert.deepEqual(placeReport(tree).unmatchedEndings, [{ ending: 'Bramasol', places: 2 }])
   })
 
   test('test_at_most_twenty_fragments_are_listed', ({ assert }) => {

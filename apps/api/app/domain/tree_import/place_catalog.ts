@@ -8,7 +8,8 @@ import { asList, asRecord, asText } from '#domain/tree_import/untrusted_value'
 /**
  * The places of an export document. A listed place is named by its own names
  * only, never by the text of a fact: that text may be a living person's, and the
- * place is served for as long as anybody else's fact points at it.
+ * place is served for as long as anybody else's fact points at it. The same goes
+ * for the standardised text of a fact.
  */
 export class PlaceCatalog {
   readonly #places = new Map<string, Place>()
@@ -29,6 +30,7 @@ export class PlaceCatalog {
       this.#add({
         id,
         name: name ?? '',
+        standardName: null,
         lat: located ? (record.latitude as number) : null,
         lng: located ? (record.longitude as number) : null,
       })
@@ -39,13 +41,16 @@ export class PlaceCatalog {
   idFor(factPlace: unknown): string | null {
     const record = asRecord(factPlace)
     if (record === null) return null
-    const original = asText(record.original)
+    const standardName = asText(asRecord(asList(record.normalized)[0])?.value)
+    const name = asText(record.original) ?? standardName
     const reference = asText(record.description)?.replace(/^#/, '') || null
     const listed = reference === null ? undefined : this.#places.get(reference)
     if (listed !== undefined) {
-      return listed.name === '' && original !== null ? this.#ownPlace(original, listed) : listed.id
+      return listed.name === '' && name !== null
+        ? this.#ownPlace(name, standardName, listed)
+        : listed.id
     }
-    return original === null ? reference : this.#typedPlace(original)
+    return name === null ? reference : this.#typedPlace(name, standardName)
   }
 
   all(): Place[] {
@@ -53,18 +58,19 @@ export class PlaceCatalog {
   }
 
   /** Belongs to one fact, so redacting the fact removes the text too. */
-  #ownPlace(name: string, { lat, lng }: Place): string {
+  #ownPlace(name: string, standardName: string | null, { lat, lng }: Place): string {
     let id: string
     do id = `fact:${++this.#ownPlaces}`
     while (this.#places.has(id))
-    this.#add({ id, name, lat, lng })
+    this.#add({ id, name, standardName, lat, lng })
     return id
   }
 
-  /** Shared by everybody who typed the same text, so it tells nothing of one of them. */
-  #typedPlace(name: string): string {
-    const id = `typed:${name}`
-    if (!this.#places.has(id)) this.#add({ id, name, lat: null, lng: null })
+  /** Shared by everybody with the same two texts, so it tells nothing of one of them. */
+  #typedPlace(name: string, standardName: string | null): string {
+    const id =
+      standardName === null ? `typed:${name}` : `standard:${JSON.stringify([name, standardName])}`
+    if (!this.#places.has(id)) this.#add({ id, name, standardName, lat: null, lng: null })
     return id
   }
 

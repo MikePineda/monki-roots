@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { buildTreeGraph } from '@monkiroots/shared'
+import { buildTreeGraph, redactLiving } from '@monkiroots/shared'
 import type { TreeData, TreeImportDocument } from '@monkiroots/shared'
 import { smallTree, syntheticImportDocument, syntheticTree } from '@monkiroots/shared/testing'
 import { ExportDocumentParser } from '#domain/tree_import/export_document_parser'
@@ -120,6 +120,7 @@ test.group('Export document parser', () => {
       {
         id: 'p',
         name: 'X',
+        standardName: null,
         lat: null,
         lng: null,
         countryCode: null,
@@ -328,6 +329,7 @@ test.group('Export document parser', () => {
     assert.deepEqual(placeOf(2), {
       id: 'p1',
       name: '',
+      standardName: null,
       lat: 1,
       lng: 2,
       countryCode: null,
@@ -365,6 +367,191 @@ test.group('Export document parser', () => {
     assert.deepEqual(placeOf(0), ['MX', 'locality', false])
     assert.deepEqual(placeOf(1), ['GB', 'locality', true])
     assert.deepEqual(placeOf(2), ['MX', 'point', true])
+  })
+
+  const bornIn = (place: Record<string, unknown>, living = false) => ({
+    living,
+    facts: [{ type: `${GEDCOMX}Birth`, place }],
+  })
+  const normalized = (value: string) => [{ lang: 'en', value }]
+
+  test('test_the_standardised_place_text_decides_the_country_when_present', ({ assert }) => {
+    const { tree } = parse(
+      documentOf({
+        persons: [
+          {
+            id: 'a',
+            ...bornIn({
+              original: 'Sta. Vexmouth, N. E.',
+              description: '#gone',
+              normalized: normalized('Vexmouth, Glimmer, Jalisco, Mexico'),
+            }),
+          },
+          // Both texts name a country: the standardised one wins.
+          {
+            id: 'b',
+            ...bornIn({ original: 'Francia', normalized: normalized('Wessex, England') }),
+          },
+          { id: 'c', ...bornIn({ normalized: normalized('Spain') }) },
+          {
+            id: 'd',
+            ...bornIn({ original: 'X', description: '#p', normalized: normalized('Italy') }),
+          },
+        ],
+        places: [{ id: 'p', latitude: 1, longitude: 2 }],
+      })
+    )
+
+    const found = tree.persons.map(({ birth }) => {
+      const place = tree.places.find(({ id }) => id === birth?.placeId)!
+      return [place.name, place.standardName, place.countryCode, place.precision]
+    })
+    assert.deepEqual(found, [
+      ['Sta. Vexmouth, N. E.', 'Vexmouth, Glimmer, Jalisco, Mexico', 'MX', 'locality'],
+      ['Francia', 'Wessex, England', 'GB', 'locality'],
+      ['Spain', 'Spain', 'ES', 'country'],
+      ['X', 'Italy', 'IT', 'point'],
+    ])
+  })
+
+  test('test_the_typed_text_is_the_fallback', ({ assert }) => {
+    const absent = [undefined, [], [{ lang: 'en' }], [{ value: ' ' }], 'x']
+    const { tree } = parse(
+      documentOf({
+        persons: absent.map((value, index) => ({
+          id: index === 0 ? 'a' : `p${index}`,
+          ...bornIn({ original: 'Vexmouth, España', description: '#gone', normalized: value }),
+        })),
+      })
+    )
+
+    assert.lengthOf(tree.places, 1)
+    assert.containsSubset(tree.places[0], {
+      name: 'Vexmouth, España',
+      standardName: null,
+      countryCode: 'ES',
+    })
+  })
+
+  test('test_the_standardised_text_of_a_living_person_stays_out_of_shared_places', ({ assert }) => {
+    const { tree } = parse(
+      documentOf({
+        persons: [
+          {
+            id: 'a',
+            ...bornIn({ original: 'Vexmouth', normalized: normalized('Secretia, Spain') }, true),
+          },
+          { id: 'b', ...bornIn({ original: 'Vexmouth' }) },
+          {
+            id: 'c',
+            ...bornIn({ original: 'Vexmouth', normalized: normalized('Vexmouth, Italy') }),
+          },
+          {
+            id: 'd',
+            ...bornIn({ description: '#p', normalized: normalized('Secretia, Spain') }, true),
+          },
+          { id: 'e', ...bornIn({ description: '#p' }) },
+        ],
+        places: [{ id: 'p', names: [{ value: 'Tarn Hollow' }] }],
+      })
+    )
+
+    const served = redactLiving(tree, 'name_only')
+    assert.lengthOf(served.places, 3)
+    assert.notInclude(JSON.stringify(served), 'Secretia')
+  })
+
+  const partsOf = (...parts: [string, string][]) => [
+    { lang: 'es', parts: parts.map(([type, value]) => ({ type: `${GEDCOMX}${type}`, value })) },
+  ]
+
+  test('test_the_preferred_name_wins_over_the_first_one', ({ assert }) => {
+    const { tree } = parse(
+      documentOf({
+        persons: [
+          {
+            id: 'a',
+            living: false,
+            names: [
+              {
+                type: `${GEDCOMX}Nickname`,
+                preferred: false,
+                nameForms: partsOf(['Given', 'Fizz']),
+              },
+              {
+                type: `${GEDCOMX}MarriedName`,
+                nameForms: partsOf(['Given', 'Zelpha'], ['Surname', 'Skrindle']),
+              },
+              {
+                type: `${GEDCOMX}BirthName`,
+                preferred: true,
+                nameForms: partsOf(['Given', 'Zelpha'], ['Surname', 'Glimworth']),
+              },
+            ],
+          },
+        ],
+      })
+    )
+
+    const { givenName, surname, displayName } = tree.persons[0]
+    assert.deepEqual([givenName, surname, displayName], ['Zelpha', 'Glimworth', 'Zelpha Glimworth'])
+  })
+
+  test('test_prefix_and_suffix_never_become_the_surname', ({ assert }) => {
+    const { tree } = parse(
+      documentOf({
+        persons: [
+          {
+            id: 'a',
+            living: false,
+            names: [
+              {
+                preferred: true,
+                nameForms: partsOf(
+                  ['Prefix', 'Sir'],
+                  ['Given', 'Quimbo'],
+                  ['Surname', 'Glimworth'],
+                  ['Suffix', 'III']
+                ),
+              },
+            ],
+          },
+          {
+            id: 'b',
+            living: false,
+            names: [
+              { preferred: true, nameForms: partsOf(['Given', 'Zorvan'], ['Suffix', 'the Vast']) },
+            ],
+          },
+        ],
+      })
+    )
+
+    assert.deepEqual(
+      tree.persons.map(({ givenName, surname }) => [givenName, surname]),
+      [
+        ['Quimbo', 'Glimworth'],
+        ['Zorvan', ''],
+      ]
+    )
+  })
+
+  test('test_the_source_count_is_the_length_of_the_list', ({ assert }) => {
+    const source = { id: 's', description: '#s', descriptionId: 's' }
+    const { tree } = parse(
+      documentOf({
+        persons: [
+          { id: 'a', living: false, sources: [source, source, source] },
+          { id: 'b', living: false, sources: [] },
+          { id: 'c', living: false },
+        ],
+      })
+    )
+
+    assert.deepEqual(
+      tree.persons.map(({ sourceCount }) => sourceCount),
+      [3, 0, null]
+    )
   })
 
   test('test_too_many_persons_are_rejected', ({ assert }) => {
