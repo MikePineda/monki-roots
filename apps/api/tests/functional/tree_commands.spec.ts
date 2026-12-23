@@ -1,0 +1,248 @@
+import { test } from '@japa/runner'
+import { existsSync } from 'node:fs'
+import { stat } from 'node:fs/promises'
+import { join } from 'node:path'
+import { Writable } from 'node:stream'
+import { Logger } from '@adonisjs/core/logger'
+import { Secret } from '@adonisjs/core/helpers'
+import ace from '@adonisjs/core/services/ace'
+import hash from '@adonisjs/core/services/hash'
+import type { TreeData } from '@monkiroots/shared'
+import { syntheticImportDocument, syntheticTree } from '@monkiroots/shared/testing'
+import ImportTree from '#commands/tree_import'
+import TreeCreate from '#commands/tree_create'
+import TreeList from '#commands/tree_list'
+import TreePack from '#commands/tree_pack'
+import TreePassphrase from '#commands/tree_passphrase'
+import TreePolicy from '#commands/tree_policy'
+import TreeRollback from '#commands/tree_rollback'
+import { FACTORY_PASSPHRASE, TreeFactory } from '#database/factories/tree_factory'
+import Snapshot from '#models/snapshot'
+import Tree from '#models/tree'
+import { LOG_REDACTION } from '#services/log_redaction'
+import { CONFIRMATION_QUESTION, PASSPHRASE_QUESTION } from '#services/passphrase_prompt'
+import env from '#start/env'
+import { unsetEnv } from '#tests/support/unset_env'
+import { TreeFiles } from '#tests/support/tree_files'
+
+const PASSPHRASE = 'zelpha counts green hats'
+
+test.group('Tree commands', (group) => {
+  let files: TreeFiles
+
+  group.each.setup(async () => {
+    ace.ui.switchMode('raw')
+    files = await TreeFiles.create()
+    return async () => {
+      ace.ui.switchMode('normal')
+      unsetEnv('TREE_PASSPHRASE')
+      await files.remove()
+    }
+  })
+
+  /** Runs a command and returns it with everything it printed. */
+  async function run(command: any, argv: string[], answers: string[] = []) {
+    ace.ui.logger.flushLogs()
+    const instance: any = await ace.create(command, argv)
+    for (const [index, answer] of answers.entries()) {
+      instance.prompt
+        .trap(index === 0 ? PASSPHRASE_QUESTION : CONFIRMATION_QUESTION)
+        .replyWith(answer)
+    }
+    await instance.exec()
+    const output = ace.ui.logger
+      .getLogs()
+      .map(({ message }) => message)
+      .join('\n')
+    return { exitCode: instance.exitCode ?? 0, output }
+  }
+
+  test('test_create_asks_for_the_passphrase_twice', async ({ assert }) => {
+    const argv = ['glim', '--name=The Glimworths', '--root=S000001']
+
+    const { exitCode, output } = await run(TreeCreate, argv, [PASSPHRASE, PASSPHRASE])
+
+    assert.equal(exitCode, 0)
+    assert.notInclude(output, PASSPHRASE)
+    const tree = await Tree.findByOrFail('slug', 'glim')
+    assert.equal(tree.name, 'The Glimworths')
+    assert.equal(tree.rootPersonId, 'S000001')
+    assert.equal(tree.livingPolicy, 'name_only')
+    assert.equal(tree.legendCutoffYear, 1500)
+    assert.equal(tree.passphraseVersion, 1)
+    assert.isTrue(tree.passphraseHash.startsWith('$scrypt$'))
+    assert.isTrue(await hash.verify(tree.passphraseHash, PASSPHRASE))
+  })
+
+  test('test_create_reads_the_passphrase_from_the_environment', async ({ assert }) => {
+    env.set('TREE_PASSPHRASE', new Secret(PASSPHRASE))
+
+    const { exitCode } = await run(TreeCreate, ['glim', '--name=G', '--root=S000001'])
+
+    assert.equal(exitCode, 0)
+    const { passphraseHash } = await Tree.findByOrFail('slug', 'glim')
+    assert.isTrue(await hash.verify(passphraseHash, PASSPHRASE))
+  })
+
+  test('test_create_refuses_{code}')
+    .with([
+      { code: 'E_PASSPHRASE_TOO_SHORT', slug: 'glim', answers: ['short'] },
+      { code: 'E_PASSPHRASE_MISMATCH', slug: 'glim', answers: [PASSPHRASE, `${PASSPHRASE}!`] },
+      { code: 'E_INVALID_SLUG', slug: 'Not A Slug', answers: [] },
+      { code: 'E_TREE_EXISTS', slug: 'taken', answers: [] },
+    ])
+    .run(async ({ assert }, { code, slug, answers }) => {
+      await TreeFactory.merge({ slug: 'taken' }).create()
+
+      const { exitCode, output } = await run(
+        TreeCreate,
+        [slug, '--name=G', '--root=S000001'],
+        answers
+      )
+
+      assert.equal(exitCode, 1)
+      assert.include(output, code)
+      assert.lengthOf(await Tree.all(), 1)
+    })
+
+  test('test_passphrase_changes_it_and_bumps_its_version', async ({ assert }) => {
+    const tree = await TreeFactory.create()
+
+    const { exitCode } = await run(TreePassphrase, [tree.slug], [PASSPHRASE, PASSPHRASE])
+
+    assert.equal(exitCode, 0)
+    await tree.refresh()
+    assert.equal(tree.passphraseVersion, 2)
+    assert.isTrue(await hash.verify(tree.passphraseHash, PASSPHRASE))
+    assert.isFalse(await hash.verify(tree.passphraseHash, FACTORY_PASSPHRASE))
+  })
+
+  test('test_import_policy_rollback_and_list_work_together', async ({ assert }) => {
+    const tree = await TreeFactory.create()
+    const path = await files.export(syntheticTree({ cycles: 1 }))
+
+    const imported = await run(ImportTree, [tree.slug, path])
+    assert.equal(imported.exitCode, 0)
+    assert.include(imported.output, 'persons: 300 (3 living)')
+    assert.match(imported.output, /warning cycle_cut\.\w+: 1/)
+    assert.include((await run(ImportTree, [tree.slug, path])).output, 'unchanged')
+
+    const policy = await run(TreePolicy, [tree.slug, '--living=hidden', '--legend-cutoff=1600'])
+    assert.equal(policy.exitCode, 0)
+    await tree.refresh()
+    assert.equal(tree.livingPolicy, 'hidden')
+    assert.equal(tree.legendCutoffYear, 1600)
+    assert.equal((await Snapshot.findOrFail(tree.currentSnapshotId)).version, 2)
+
+    await files.import(tree, syntheticTree({ seed: 2 }))
+    const rollback = await run(TreeRollback, [tree.slug])
+    assert.equal(rollback.exitCode, 0)
+    assert.include(rollback.output, 'Serving version 2')
+
+    const list = await run(TreeList, [])
+    assert.equal(list.exitCode, 0)
+    assert.include(list.output, tree.slug)
+    assert.include(list.output, '300')
+  })
+
+  test('test_an_unknown_policy_or_tree_fails', async ({ assert }) => {
+    const { slug } = await TreeFactory.create()
+
+    const policy = await run(TreePolicy, [slug, '--living=everything'])
+    const tree = await run(TreeRollback, ['nobody'])
+
+    assert.equal(policy.exitCode, 1)
+    assert.include(policy.output, 'E_INVALID_LIVING_POLICY')
+    assert.equal(tree.exitCode, 1)
+    assert.include(tree.output, 'E_UNKNOWN_TREE')
+  })
+
+  test('test_pack_writes_a_file_only_its_owner_can_read', async ({ assert }) => {
+    const out = join(files.folder, 'family.tree.json.gz')
+
+    const { exitCode, output } = await run(TreePack, [
+      await files.export(syntheticTree()),
+      `--out=${out}`,
+    ])
+
+    assert.equal(exitCode, 0)
+    assert.include(output, 'Packed 300 persons')
+    assert.equal((await stat(out)).mode & 0o777, 0o600)
+    assert.isUndefined(TreePack.options.startApp)
+  })
+
+  test('test_commands_and_logs_never_print_person_names', async ({ assert }) => {
+    const data: TreeData = syntheticTree({ cycles: 2 })
+    const document = syntheticImportDocument(data)
+    const tree = await TreeFactory.merge({ name: 'Plain' }).create()
+    const text = JSON.stringify(document)
+    const broken = await files.write(new TextEncoder().encode(text.slice(0, 700)), '.json')
+    const unquoted = await files.write(new TextEncoder().encode('[Zelpha Glimworth]'), '.json')
+    const duplicated = await files.write({
+      ...document,
+      persons: [...document.persons, document.persons[0], null],
+    })
+    const out = join(files.folder, 'names.tree.json.gz')
+    const secrets = [
+      ...new Set(data.persons.flatMap(({ givenName, surname }) => [givenName, surname])),
+      ...data.places.map(({ name }) => name),
+    ]
+    assert.isTrue(secrets.every((secret) => text.includes(secret)))
+
+    const outputs = [
+      await run(ImportTree, [tree.slug, await files.export(data)]),
+      await run(ImportTree, [tree.slug, duplicated]),
+      await run(ImportTree, [tree.slug, broken]),
+      await run(ImportTree, [tree.slug, unquoted]),
+      await run(TreePack, [duplicated, `--out=${out}`]),
+      await run(TreePack, [unquoted, `--out=${out}`]),
+      await run(TreePolicy, [tree.slug, '--living=full']),
+      await run(TreeRollback, [tree.slug]),
+      await run(TreeList, []),
+    ]
+
+    assert.deepEqual(
+      outputs.map(({ exitCode }) => exitCode),
+      [0, 0, 1, 1, 0, 1, 0, 0, 0]
+    )
+    assert.isTrue(existsSync(out))
+    const lines: string[] = outputs.map(({ output }) => output)
+    assert.isTrue(lines.every((line) => line.length > 0))
+
+    const destination = new Writable({
+      write(chunk, _encoding, done) {
+        lines.push(String(chunk))
+        done()
+      },
+    })
+    const logger = new Logger({ enabled: true, level: 'info', redact: LOG_REDACTION, destination })
+    const [person] = data.persons
+    logger.info(person, 'person')
+    logger.info({ person }, 'nested person')
+    logger.info({ persons: [person], tree: { persons: [person] } }, 'persons')
+    logger.info({ body: { passphrase: PASSPHRASE }, passphrase: PASSPHRASE }, 'passphrase')
+    logger.info({ request: { body: { passphrase: PASSPHRASE } } }, 'request')
+    logger.info(
+      { err: Object.assign(new Error('x'), { body: PASSPHRASE, bindings: [PASSPHRASE] }) },
+      'x'
+    )
+
+    const printed = lines.join('\n')
+    for (const secret of [...secrets, PASSPHRASE]) assert.notInclude(printed, secret)
+  })
+
+  test('test_an_unexpected_failure_is_reported_without_its_message', async ({ assert }) => {
+    const { slug } = await TreeFactory.create()
+    const { findBy } = Tree
+    Tree.findBy = () => Promise.reject(new RangeError('Zelpha Glimworth is out of range'))
+    try {
+      const { exitCode, output } = await run(TreeRollback, [slug])
+
+      assert.equal(exitCode, 1)
+      assert.include(output, 'Unexpected RangeError')
+      assert.notInclude(output, 'Zelpha')
+    } finally {
+      Tree.findBy = findBy
+    }
+  })
+})
