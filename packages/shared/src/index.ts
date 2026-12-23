@@ -133,6 +133,40 @@ export type {
   SnapshotTexts,
   TreeSnapshot,
 } from './domain/genealogy/snapshot_codec.ts'
+export { paternalSurname } from './domain/genealogy/surnames/paternal_surname.ts'
+export type {
+  MaternalSurname,
+  PaternalSurname,
+  SurnameBasis,
+} from './domain/genealogy/surnames/paternal_surname.ts'
+export {
+  LAST_LISTED_SURNAME_LEVEL,
+  surnamesInOrder,
+} from './domain/genealogy/surnames/surnames_in_order.ts'
+export type {
+  SurnameInOrder,
+  SurnameLevelSummary,
+  SurnamesInOrder,
+} from './domain/genealogy/surnames/surnames_in_order.ts'
+export { surnameThread } from './domain/genealogy/surnames/surname_thread.ts'
+export type {
+  SurnameThread,
+  SurnameThreadEnd,
+  SurnameThreadStep,
+} from './domain/genealogy/surnames/surname_thread.ts'
+export { surnameThreadsOfGrandparents } from './domain/genealogy/surnames/surname_threads_of_grandparents.ts'
+export type { GrandparentSurnameThread } from './domain/genealogy/surnames/surname_threads_of_grandparents.ts'
+export type { ExactYear } from './domain/genealogy/surnames/exact_year.ts'
+export { ancestorSurnames } from './domain/genealogy/surnames/ancestor_surnames.ts'
+export type {
+  AncestorSurname,
+  AncestorSurnames,
+  AncestorSurnamesOptions,
+} from './domain/genealogy/surnames/ancestor_surnames.ts'
+export { surnamesByGeneration } from './domain/genealogy/surnames/surnames_by_generation.ts'
+export type { GenerationSurnames } from './domain/genealogy/surnames/surnames_by_generation.ts'
+export { findSurname } from './domain/genealogy/surnames/find_surname.ts'
+export type { FoundSurname, FoundSurnames } from './domain/genealogy/surnames/find_surname.ts'
 export {
   buildTreeGraph,
   DuplicatePersonError,
