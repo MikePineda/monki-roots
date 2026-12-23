@@ -1,48 +1,39 @@
-import { bestKnownYear } from './lifespan.ts'
-import { NO_PERSON } from './tree_graph.ts'
+import { DEFAULT_GENERATION_YEARS, estimatedYearArray } from './estimated_year.ts'
 import type { TreeGraph } from './tree_graph.ts'
 
 /**
  * How far a person can be trusted: `documented` has sources, `unsourced` has
- * none (or nobody counted them), `legendary` is too old or too vague to prove.
+ * none (or nobody counted them), `legendary` is too old to prove.
  */
 export type Reliability = 'documented' | 'unsourced' | 'legendary'
 
-/** Persons known only from before this year are legendary. */
+/** Persons whose known or estimated year is before this one are legendary. */
 export const DEFAULT_LEGEND_CUTOFF_YEAR = 1500
 
 /** Reliability by graph position. */
 export function reliabilityArray(
   graph: TreeGraph,
-  cutoffYear: number = DEFAULT_LEGEND_CUTOFF_YEAR
+  cutoffYear: number = DEFAULT_LEGEND_CUTOFF_YEAR,
+  generationYears: number = DEFAULT_GENERATION_YEARS
 ): Reliability[] {
-  const { persons, topologicalOrder, fatherOf, motherOf } = graph
-  /** 1 when the person or somebody above them has a year from the cutoff on. */
-  const reachesHistory = new Uint8Array(persons.length)
-  const result = new Array<Reliability>(persons.length)
-
-  // Parents first: an undated person depends on everybody above them.
-  for (let at = topologicalOrder.length - 1; at >= 0; at--) {
-    const index = topologicalOrder[at]
-    const person = persons[index]
-    const year = bestKnownYear(person)
-    const historyAbove =
-      (fatherOf[index] !== NO_PERSON && reachesHistory[fatherOf[index]] === 1) ||
-      (motherOf[index] !== NO_PERSON && reachesHistory[motherOf[index]] === 1)
-    if (historyAbove || (year !== null && year >= cutoffYear)) reachesHistory[index] = 1
-
-    const isLegendary = !person.living && (year === null ? !historyAbove : year < cutoffYear)
-    if (isLegendary) result[index] = 'legendary'
-    else result[index] = (person.sourceCount ?? 0) > 0 ? 'documented' : 'unsourced'
-  }
-  return result
+  const years = estimatedYearArray(graph, generationYears)
+  return graph.persons.map(({ living, sourceCount }, index) => {
+    const year = years[index]
+    if (!living && year !== null && year < cutoffYear) return 'legendary'
+    return (sourceCount ?? 0) > 0 ? 'documented' : 'unsourced'
+  })
 }
 
-/** Reliability of every person in the tree, by person id. Living persons are never legendary. */
+/**
+ * Reliability of every person in the tree, by person id. An undated person
+ * counts with their estimated year; without one, and while living, nobody is
+ * legendary.
+ */
 export function classifyReliability(
   graph: TreeGraph,
-  cutoffYear: number = DEFAULT_LEGEND_CUTOFF_YEAR
+  cutoffYear: number = DEFAULT_LEGEND_CUTOFF_YEAR,
+  generationYears: number = DEFAULT_GENERATION_YEARS
 ): ReadonlyMap<string, Reliability> {
-  const byIndex = reliabilityArray(graph, cutoffYear)
+  const byIndex = reliabilityArray(graph, cutoffYear, generationYears)
   return new Map(graph.persons.map((person, index) => [person.id, byIndex[index]]))
 }

@@ -4,14 +4,15 @@ import type { Person, TreeGraph } from './tree_graph.ts'
 /** Without a birth or a death year, nobody is assumed to have lived longer than this. */
 export const LONGEST_ASSUMED_LIFE = 120
 
-/** The year that places a person in time: birth, else death. */
-export function bestKnownYear(person: Person): number | null {
-  return person.birth?.year ?? person.death?.year ?? null
-}
-
 /** Years from one signed year to another. From -1 to 1 is one year: there is no year 0. */
 export function yearsBetween(from: number, to: number): number {
   return yearsOnOneScale(to) - yearsOnOneScale(from)
+}
+
+/** The signed year that lies `years` before another. */
+export function yearsBefore(year: number, years: number): number {
+  const scaleYear = yearsOnOneScale(year) - years
+  return scaleYear > 0 ? scaleYear : scaleYear - 1
 }
 
 /** `null` when a year is missing or the death comes before the birth. */

@@ -41,7 +41,18 @@ export type {
   TreeEnd,
 } from './domain/genealogy/completeness.ts'
 export { cutCycles } from './domain/genealogy/cycle_detection.ts'
-export type { CycleCutResult, CycleWarning } from './domain/genealogy/cycle_detection.ts'
+export type {
+  CycleCutOptions,
+  CycleCutReason,
+  CycleCutResult,
+  CycleWarning,
+} from './domain/genealogy/cycle_detection.ts'
+export {
+  DEFAULT_GENERATION_YEARS,
+  estimatedYear,
+  estimatedYears,
+} from './domain/genealogy/estimated_year.ts'
+export type { EstimatedYear } from './domain/genealogy/estimated_year.ts'
 export { parseGedcomxDate, resolveYear, yearFromText } from './domain/genealogy/gedcomx_date.ts'
 export type { DatePoint, GedcomxDate } from './domain/genealogy/gedcomx_date.ts'
 export { ancestorGenerations } from './domain/genealogy/generations.ts'
@@ -52,13 +63,13 @@ export { kinshipLabel } from './domain/genealogy/kinship_label.ts'
 export type { KinshipLocale } from './domain/genealogy/kinship_label.ts'
 export {
   ageAtDeath,
-  bestKnownYear,
   isAliveInYear,
   LONGEST_ASSUMED_LIFE,
   parentAgeAtBirth,
   parentAgesAtBirth,
   yearsBetween,
 } from './domain/genealogy/lifespan.ts'
+export { bestKnownYear } from './domain/genealogy/known_year.ts'
 export { redactLiving } from './domain/genealogy/living_redaction.ts'
 export type { LivingPolicy } from './domain/genealogy/living_redaction.ts'
 export { longestLines } from './domain/genealogy/longest_lines.ts'

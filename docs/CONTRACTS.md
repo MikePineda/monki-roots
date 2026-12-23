@@ -44,18 +44,46 @@ The API and the web app import them and never write them again.
 | Function                                              | Answers                                                                                                       |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `parseGedcomxDate`, `yearFromText`, `resolveYear`     | formal date, year in a typed date, formal first and typed as fallback                                         |
-| `cutCycles`                                           | links without cycles and one warning per cut link                                                             |
+| `cutCycles`                                           | links without cycles and one warning per cut link, with its reason                                            |
 | `ancestorGenerations`                                 | nearest and farthest generation of each ancestor (root 0)                                                     |
 | `countAncestorPaths`, `exampleAncestorPaths`          | number of paths to each ancestor; some of them, shortest first                                                |
 | `ancestorBranches`                                    | grandparents each ancestor descends through, as `GRANDPARENT_BRANCH` bits (0 for the root and a plain parent) |
 | `ahnentafel…`, `fatherNumber`, `ancestorAtAhnentafel` | number ↔ path, generation, side, person in a position                                                         |
 | `longestLines`                                        | top lines overall and per grandparent; ranking `total` or `documented` (stops before the first legendary)     |
-| `classifyReliability`                                 | `documented`, `unsourced` or `legendary` (cutoff 1500 by default). Living persons are never legendary         |
+| `estimatedYear`, `estimatedYears`                     | known year, or an estimate flagged `isEstimate` ("c. 1650")                                                   |
+| `classifyReliability`                                 | `documented`, `unsourced` or `legendary`                                                                      |
 | `pedigreeCollapse`, `completeness`                    | repeated ancestors, positions against persons per generation, where the tree ends                             |
 | `kinshipBetween`, `kinshipFrom`                       | the relationship as a value; `kinshipFrom(graph, root)` prepares the root once for many persons               |
 | `kinshipLabel`                                        | that value in `es` or `en` with the person's gender                                                           |
 | `ageAtDeath`, `parentAgesAtBirth`, `isAliveInYear`    | `null` when the years cannot tell                                                                             |
 | `treeStats`                                           | cover numbers: ancestors and depth from the root, everything else over the whole tree                         |
+
+### Rules
+
+**Cycles.** `cutCycles(links, { rootId, persons })` climbs the preferred links
+depth first: from the root, then from every person not visited yet in id order;
+father, mother, unknown role, then by id. A link back to somebody on the
+current path closes a cycle, and one link of that cycle is cut:
+
+- `impossible_dates`: the parent's best known year is not earlier than the
+  child's. The largest difference goes, then the smallest child id.
+- `back_edge`: no link of the cycle is impossible, so the closing one goes.
+
+Pass `persons`, or no link can be found impossible. The order of the links does
+not matter. An import never fails because of cycles: it reports the cuts.
+
+**Estimated years.** A person's year is the birth, else the death. Without
+either it is the earliest year, known or estimated, among their children minus
+`generationYears` (30). Without dated descendants there is none.
+
+**Reliability.** `legendary` when the known or estimated year is before the
+cutoff (1500). Otherwise `documented` with sources, `unsourced` without or when
+nobody counted them. Living persons, and persons with no year and no estimate,
+are never legendary.
+
+**Spanish ordinals.** Before a masculine noun, numbers that end in 1 or 3 take
+`.er` (`3.er abuelo`, `21.er abuelo`), except those that end in 11 (`11.º`).
+Every other masculine is `.º`, every feminine `.ª`.
 
 ### Snapshot, version 1
 
@@ -69,7 +97,7 @@ The API and the web app import them and never write them again.
 - Events list only those that exist; `row` says whose they are.
 - Codes for gender, role and lineage are positions in lists that only grow. Any other change is a new `v`.
 
-**The encoder does not redact.** Call `redactLiving(tree, policy)` first:
+**`encodeSnapshot` never redacts.** Callers must run `redactLiving(tree, policy)` first:
 
 | Policy      | A living person keeps                                                       |
 | ----------- | --------------------------------------------------------------------------- |

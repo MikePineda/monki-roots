@@ -86,17 +86,29 @@ test('test_links_to_persons_outside_the_tree_are_reported_and_not_followed', () 
   assert.deepEqual(graph.danglingParentLinks, [dangling])
 })
 
-test('test_a_graph_with_a_cycle_is_cut_and_carries_the_warning', () => {
+test('test_a_graph_with_a_cycle_is_cut_from_the_root_up_and_carries_the_warning', () => {
   const graph = buildTreeGraph(
-    smallTree({ me: { father: 'a' }, a: { father: 'b' }, b: { father: 'a' } })
+    smallTree({ me: { father: 'b' }, b: { father: 'a' }, a: { father: 'b' } })
   )
-  assert.deepEqual(parentsOf(graph, 'a'), [null, null])
   assert.deepEqual(parentsOf(graph, 'b'), ['a', null])
+  assert.deepEqual(parentsOf(graph, 'a'), [null, null])
   assert.equal(graph.topologicalOrder.length, 3)
   assert.deepEqual(
-    graph.cycleWarnings.map(({ cycle }) => cycle),
-    [['a', 'b']]
+    graph.cycleWarnings.map(({ cycle, reason }) => ({ cycle, reason })),
+    [{ cycle: ['a', 'b'], reason: 'back_edge' }]
   )
+})
+
+test('test_the_graph_uses_the_years_of_its_persons_to_choose_the_cut', () => {
+  const graph = buildTreeGraph(
+    smallTree({
+      me: { father: 'a' },
+      a: { father: 'b', born: 1700 },
+      b: { father: 'a', born: 1730 },
+    })
+  )
+  assert.deepEqual(parentsOf(graph, 'b'), ['a', null])
+  assert.equal(graph.cycleWarnings[0].reason, 'impossible_dates')
 })
 
 test('test_two_persons_with_the_same_id_are_rejected', () => {

@@ -1,5 +1,6 @@
 import { generationArrays } from './generations.ts'
-import { bestKnownYear } from './lifespan.ts'
+import { DEFAULT_GENERATION_YEARS } from './estimated_year.ts'
+import { bestKnownYear } from './known_year.ts'
 import { DEFAULT_LEGEND_CUTOFF_YEAR, reliabilityArray } from './reliability.ts'
 import type { Reliability } from './reliability.ts'
 import { personIndex } from './tree_graph.ts'
@@ -22,7 +23,8 @@ export interface TreeStats {
 export function treeStats(
   graph: TreeGraph,
   rootId: string,
-  cutoffYear: number = DEFAULT_LEGEND_CUTOFF_YEAR
+  cutoffYear: number = DEFAULT_LEGEND_CUTOFF_YEAR,
+  generationYears: number = DEFAULT_GENERATION_YEARS
 ): TreeStats {
   const { ancestors, max } = generationArrays(graph, personIndex(graph, rootId))
   let deepestGeneration = 0
@@ -51,7 +53,8 @@ export function treeStats(
   }
 
   const byReliability = { documented: 0, unsourced: 0, legendary: 0 }
-  for (const reliability of reliabilityArray(graph, cutoffYear)) byReliability[reliability]++
+  for (const reliability of reliabilityArray(graph, cutoffYear, generationYears))
+    byReliability[reliability]++
 
   return {
     distinctAncestors: ancestors.length - 1,

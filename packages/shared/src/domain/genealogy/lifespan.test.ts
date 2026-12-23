@@ -2,13 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { smallTree } from '../../testing/small_tree.ts'
 import type { SmallTreePerson } from '../../testing/small_tree.ts'
-import {
-  ageAtDeath,
-  bestKnownYear,
-  isAliveInYear,
-  parentAgesAtBirth,
-  yearsBetween,
-} from './lifespan.ts'
+import { ageAtDeath, isAliveInYear, parentAgesAtBirth, yearsBetween } from './lifespan.ts'
+import { bestKnownYear } from './known_year.ts'
 import { buildTreeGraph } from './tree_graph.ts'
 
 const person = (described: SmallTreePerson) => smallTree({ me: described }).persons[0]

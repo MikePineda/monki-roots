@@ -1,7 +1,8 @@
 import { ancestorsInOrder } from './ancestor_order.ts'
 import { grandparentsOf } from './ancestor_paths.ts'
 import type { GrandparentBranch } from './ancestor_paths.ts'
-import { bestKnownYear } from './lifespan.ts'
+import { DEFAULT_GENERATION_YEARS } from './estimated_year.ts'
+import { bestKnownYear } from './known_year.ts'
 import { DEFAULT_LEGEND_CUTOFF_YEAR, reliabilityArray } from './reliability.ts'
 import { NO_PERSON, personIndex } from './tree_graph.ts'
 import type { TreeGraph } from './tree_graph.ts'
@@ -25,6 +26,8 @@ export interface LongestLinesOptions {
   limit?: number
   /** Only for the `documented` ranking. */
   cutoffYear?: number
+  /** For the estimated years behind the `documented` ranking. */
+  generationYears?: number
 }
 
 export interface LongestLines {
@@ -39,9 +42,15 @@ export function longestLines(
   rootId: string,
   options: LongestLinesOptions = {}
 ): LongestLines {
-  const { ranking = 'total', limit = 1, cutoffYear = DEFAULT_LEGEND_CUTOFF_YEAR } = options
+  const {
+    ranking = 'total',
+    limit = 1,
+    cutoffYear = DEFAULT_LEGEND_CUTOFF_YEAR,
+    generationYears = DEFAULT_GENERATION_YEARS,
+  } = options
   const root = personIndex(graph, rootId)
-  const allowed = ranking === 'documented' ? beforeLegend(graph, cutoffYear) : undefined
+  const allowed =
+    ranking === 'documented' ? beforeLegend(graph, cutoffYear, generationYears) : undefined
   const father = graph.fatherOf[root]
   const mother = graph.motherOf[root]
   const grandparents = grandparentsOf(graph, root)
@@ -58,8 +67,8 @@ export function longestLines(
   }
 }
 
-function beforeLegend(graph: TreeGraph, cutoffYear: number): Uint8Array {
-  return Uint8Array.from(reliabilityArray(graph, cutoffYear), (reliability) =>
+function beforeLegend(graph: TreeGraph, cutoffYear: number, generationYears: number): Uint8Array {
+  return Uint8Array.from(reliabilityArray(graph, cutoffYear, generationYears), (reliability) =>
     reliability === 'legendary' ? 0 : 1
   )
 }
