@@ -1,4 +1,5 @@
 import { DOCUMENT, Injectable, inject, signal } from '@angular/core'
+import { TREE_LOCK_CHANNEL } from '../tree/tree_lock_channel'
 
 /** localStorage key of the trees this device has opened. */
 export const OPENED_TREES_KEY = 'monkiroots:trees'
@@ -11,7 +12,8 @@ export interface OpenedTree {
 
 /**
  * The trees opened on this device, the last one first. The server has no list
- * to ask for. Storage may be blocked: then the list lasts for this visit only.
+ * to ask for. A tree closed in another tab leaves the list of this one too.
+ * Storage may be blocked: then the list lasts for this visit only.
  */
 @Injectable({ providedIn: 'root' })
 export class OpenedTrees {
@@ -19,6 +21,10 @@ export class OpenedTrees {
   private readonly trees = signal<readonly OpenedTree[]>(this.read())
 
   readonly list = this.trees.asReadonly()
+
+  constructor() {
+    inject(TREE_LOCK_CHANNEL).listen((slug) => this.forget(slug))
+  }
 
   remember({ slug, name }: OpenedTree): void {
     this.write([{ slug, name }, ...this.others(slug)])
