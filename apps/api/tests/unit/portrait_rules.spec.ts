@@ -3,6 +3,7 @@ import { isPortraitAddress } from '#domain/portrait_address'
 import { portraitChanges } from '#domain/portrait_changes'
 import {
   abandonedBefore,
+  isPortraitFileName,
   partialPortraitName,
   portraitFileName,
   uselessPortraitFiles,
@@ -61,6 +62,7 @@ test.group('Portrait rules', () => {
       'notes.txt',
       `${unused}.webp.bak`,
     ]
+    assert.deepEqual(names.map(isPortraitFileName), [true, true, true, true, false, false])
 
     assert.deepEqual(uselessPortraitFiles(names, new Set([used]), abandonedBefore(now)), [
       portraitFileName(unused),

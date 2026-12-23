@@ -1,5 +1,15 @@
 import { test } from '@japa/runner'
-import { readFile, stat, unlink, writeFile } from 'node:fs/promises'
+import {
+  lstat,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  stat,
+  symlink,
+  unlink,
+  writeFile,
+} from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import ace from '@adonisjs/core/services/ace'
 import app from '@adonisjs/core/services/app'
@@ -300,14 +310,107 @@ test.group('Portrait command', (group) => {
   test('test_clearing_leaves_no_file_of_the_tree_behind', async ({ assert }) => {
     await load(portraitPack({ zelpha: RED }))
     await abandon()
-    await writeFile(join(folder.path, String(tree.id), 'notes.txt'), '')
 
     const { output } = await run(TreePortraits, [tree.slug, '--clear'])
 
     assert.include(output, 'removed: 1')
-    assert.include(output, 'files deleted: 3')
+    assert.include(output, 'files deleted: 2')
+    assert.notInclude(output, 'not ours')
     assert.deepEqual(await folder.namesOf(tree), [])
   })
+
+  test('test_what_the_store_did_not_write_survives: {$self}')
+    .with(['--clear', '--prune'])
+    .run(async ({ assert }, option) => {
+      await load(portraitPack({ zelpha: RED, quimbo: GREEN }))
+      const inside = join(folder.path, String(tree.id))
+      const target = join(folder.path, 'photo.webp')
+      await writeFile(target, BLUE)
+      await writeFile(join(inside, 'notes.txt'), 'mine')
+      await mkdir(join(inside, 'album'))
+      await writeFile(join(inside, 'album', fileOf(RED)), RED)
+      // A link is not ours either, even with a name of ours. Nor is a folder.
+      await symlink(target, join(inside, fileOf(BLUE)))
+      const folderName = `${'f'.repeat(64)}.webp`
+      await mkdir(join(inside, folderName))
+      const foreign = ['album', fileOf(BLUE), folderName, 'notes.txt']
+
+      const { exitCode, output } =
+        option === '--clear'
+          ? await run(TreePortraits, [tree.slug, option])
+          : await load(portraitPack({ zelpha: RED }), option)
+
+      assert.equal(exitCode, 0)
+      assert.include(output, 'not ours, left alone: 4')
+      assert.notMatch(output, /album|notes|webp/)
+      if (option === '--clear') assert.include(output, 'files deleted: 2')
+      const ours = option === '--clear' ? [] : [fileOf(RED)]
+      assert.sameMembers(await folder.namesOf(tree), [...foreign, ...ours])
+      assert.deepEqual(await readdir(join(inside, 'album')), [fileOf(RED)])
+      assert.isTrue(BLUE.equals(await readFile(target)))
+    })
+
+  test('test_a_load_with_nothing_to_write_refuses_a_linked_folder_too', async ({ assert }) => {
+    await load(portraitPack({ zelpha: RED }))
+    const inside = join(folder.path, String(tree.id))
+    const elsewhere = join(folder.path, 'elsewhere')
+    await rename(inside, elsewhere)
+    await symlink(elsewhere, inside)
+
+    const { exitCode, output } = await load(portraitPack({ stranger: BLUE }), '--prune')
+
+    assert.equal(exitCode, 1)
+    assert.include(output, 'E_INVALID_PORTRAIT_FOLDER')
+    assert.deepEqual(await stored(), hashes({ zelpha: RED }))
+    assert.deepEqual(await readdir(elsewhere), [fileOf(RED)])
+  })
+
+  test('test_a_link_in_the_place_of_an_image_is_replaced_and_its_target_kept', async ({
+    assert,
+  }) => {
+    await load(portraitPack({ zelpha: RED }))
+    const path = join(folder.path, String(tree.id), fileOf(RED))
+    const target = join(folder.path, 'photo.webp')
+    await rename(path, target)
+    await symlink(target, path)
+    assert.isNull(await new PortraitFiles().read(tree.id, sha256Of(RED)))
+
+    const { output } = await load(portraitPack({ zelpha: RED }))
+
+    assert.include(output, 'repaired: 1')
+    const stats = await lstat(path)
+    assert.isTrue(stats.isFile())
+    assert.isTrue(RED.equals(await readFile(target)))
+  })
+
+  test('test_a_folder_that_is_a_link_or_a_file_is_refused: {place} {command}')
+    .with(
+      ['link', 'dangling link', 'file'].flatMap((place) =>
+        ['load', '--prune', '--clear'].map((command) => ({ place, command }))
+      )
+    )
+    .run(async ({ assert }, { place, command }) => {
+      await load(portraitPack({ zelpha: RED }))
+      const inside = join(folder.path, String(tree.id))
+      const elsewhere = join(folder.path, 'elsewhere')
+      await rename(inside, elsewhere)
+      await writeFile(join(elsewhere, fileOf(GREEN)), GREEN)
+      if (place === 'file') await writeFile(inside, 'mine')
+      else await symlink(place === 'link' ? elsewhere : join(folder.path, 'nowhere'), inside)
+
+      const { exitCode, output } =
+        command === '--clear'
+          ? await run(TreePortraits, [tree.slug, command])
+          : await load(portraitPack({ quimbo: BLUE }), ...(command === 'load' ? [] : [command]))
+
+      assert.equal(exitCode, 1)
+      assert.include(output, 'E_INVALID_PORTRAIT_FOLDER')
+      assert.deepEqual(await stored(), hashes({ zelpha: RED }))
+      assert.sameMembers(await readdir(elsewhere), [fileOf(RED), fileOf(GREEN)])
+      assert.sameMembers(await readdir(folder.path), ['elsewhere', String(tree.id)])
+      // Nor is anything served from there.
+      assert.isNull(await new PortraitFiles().read(tree.id, sha256Of(RED)))
+    })
 
   test('test_only_pruning_removes_what_a_recent_load_left_behind', async ({ assert }) => {
     const partial = await abandon()
