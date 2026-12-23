@@ -1,0 +1,129 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { smallTree } from '../../testing/small_tree.ts'
+import { syntheticTree } from '../../testing/synthetic_tree.ts'
+import { redactLiving } from './living_redaction.ts'
+import { encodeSnapshot } from './snapshot_codec.ts'
+import type { LifeEvent } from './tree_graph.ts'
+
+const at = (year: number, placeId: string): LifeEvent => ({
+  year,
+  formal: `+${year}`,
+  original: `in ${year}`,
+  placeId,
+})
+const place = (id: string) => ({ id, name: `Town ${id}`, lat: 1, lng: 2, countryCode: 'XA' })
+
+const tree = smallTree(
+  {
+    me: {
+      father: 'dad',
+      mother: 'mum',
+      living: true,
+      born: at(1991, 'home'),
+      died: at(1992, 'home'),
+      gender: 'female',
+      givenName: 'Zelpha',
+      surname: 'Glimworth',
+      sources: 4,
+    },
+    dad: { living: true, born: at(1961, 'home') },
+    mum: { born: at(1962, 'old'), died: at(2003, 'old') },
+    gramps: { born: at(1931, 'old') },
+    gran: { born: at(1932, 'old') },
+  },
+  {
+    couples: [
+      { person1Id: 'dad', person2Id: 'mum', marriage: at(1985, 'chapel') },
+      { person1Id: 'mum', person2Id: 'dad', marriage: at(1986, 'chapel') },
+      { person1Id: 'gramps', person2Id: 'gran', marriage: at(1955, 'old') },
+      { person1Id: 'gramps', person2Id: 'ghost', marriage: at(1956, 'old') },
+    ],
+    places: [place('home'), place('old'), place('chapel'), place('unused')],
+  }
+)
+/** Everything the tree above must not say once redacted. */
+const SECRETS = /1991|1992|1961|1985|1986|1956|home|chapel/
+
+test('test_full_policy_leaves_the_tree_unchanged', () => {
+  assert.deepEqual(redactLiving(tree, 'full'), tree)
+})
+
+test('test_name_only_redaction_removes_every_year_and_place_of_living_persons', () => {
+  const redacted = redactLiving(tree, 'name_only')
+  assert.doesNotMatch(JSON.stringify(redacted), SECRETS)
+  assert.doesNotMatch(JSON.stringify(encodeSnapshot(redacted, 'now')), SECRETS)
+})
+
+test('test_hidden_redaction_removes_every_year_and_place_of_living_persons', () => {
+  const redacted = redactLiving(tree, 'hidden')
+  assert.doesNotMatch(JSON.stringify(redacted), SECRETS)
+  assert.doesNotMatch(JSON.stringify(encodeSnapshot(redacted, 'now')), SECRETS)
+})
+
+test('test_name_only_keeps_names_gender_and_links_of_living_persons', () => {
+  const redacted = redactLiving(tree, 'name_only')
+  assert.deepEqual(redacted.persons[0], {
+    id: 'me',
+    givenName: 'Zelpha',
+    surname: 'Glimworth',
+    displayName: 'Zelpha Glimworth',
+    gender: 'female',
+    living: true,
+    birth: null,
+    death: null,
+    sourceCount: null,
+  })
+  assert.deepEqual(redacted.parentLinks, tree.parentLinks)
+})
+
+test('test_hidden_empties_the_names_and_keeps_id_gender_and_links', () => {
+  const redacted = redactLiving(tree, 'hidden')
+  assert.deepEqual(redacted.persons[0], {
+    id: 'me',
+    givenName: '',
+    surname: '',
+    displayName: '',
+    gender: 'female',
+    living: true,
+    birth: null,
+    death: null,
+    sourceCount: null,
+  })
+  assert.deepEqual(redacted.parentLinks, tree.parentLinks)
+})
+
+for (const policy of ['name_only', 'hidden'] as const) {
+  test(`test_${policy}_removes_a_marriage_when_either_partner_is_living`, () => {
+    const marriages = redactLiving(tree, policy).couples.map(({ marriage }) => marriage)
+    // The last partner is not in the tree, so nobody knows whether they live.
+    assert.deepEqual(marriages, [null, null, at(1955, 'old'), null])
+  })
+
+  test(`test_${policy}_keeps_deceased_persons_as_they_are`, () => {
+    assert.deepEqual(redactLiving(tree, policy).persons.slice(2), tree.persons.slice(2))
+  })
+
+  test(`test_${policy}_drops_places_that_no_remaining_event_names`, () => {
+    assert.deepEqual(redactLiving(tree, policy).places, [place('old')])
+  })
+
+  test(`test_${policy}_leaves_no_event_of_a_living_person_in_a_large_tree`, () => {
+    const large = syntheticTree({ personCount: 800, livingGenerations: 4 })
+    const living = new Set(large.persons.filter((person) => person.living).map(({ id }) => id))
+    assert.ok(living.size > 10)
+    const redacted = redactLiving(large, policy)
+    for (const person of redacted.persons) {
+      if (living.has(person.id)) assert.deepEqual([person.birth, person.death], [null, null])
+    }
+    for (const { person1Id, person2Id, marriage } of redacted.couples) {
+      if (living.has(person1Id) || living.has(person2Id)) assert.equal(marriage, null)
+    }
+  })
+}
+
+test('test_redaction_does_not_change_the_original_tree', () => {
+  const before = structuredClone(tree)
+  redactLiving(tree, 'hidden')
+  assert.deepEqual(tree, before)
+})

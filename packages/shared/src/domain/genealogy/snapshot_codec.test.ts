@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { smallTree } from '../../testing/small_tree.ts'
+import { syntheticTree } from '../../testing/synthetic_tree.ts'
+import { redactLiving } from './living_redaction.ts'
+import {
+  decodeSnapshot,
+  encodeSnapshot,
+  UnsupportedSnapshotVersionError,
+} from './snapshot_codec.ts'
+import type { TreeSnapshot } from './snapshot_codec.ts'
+import type { TreeData } from './tree_graph.ts'
+
+const overTheWire = (tree: TreeData): TreeData =>
+  decodeSnapshot(JSON.parse(JSON.stringify(encodeSnapshot(tree, '2001-01-01'))) as TreeSnapshot)
+
+test('test_a_decoded_snapshot_equals_the_encoded_tree', () => {
+  const tree = syntheticTree({ personCount: 1500, spineLength: 90, cycles: 2 })
+  assert.deepEqual(overTheWire(tree), tree)
+})
+
+for (const policy of ['name_only', 'hidden'] as const) {
+  test(`test_a_${policy}_tree_survives_the_round_trip`, () => {
+    const tree = redactLiving(syntheticTree({ livingGenerations: 3 }), policy)
+    assert.deepEqual(overTheWire(tree), tree)
+  })
+}
+
+test('test_an_event_without_any_detail_is_not_the_same_as_no_event', () => {
+  const empty = { year: null, formal: null, original: null, placeId: null }
+  const tree = smallTree({ me: { born: empty } })
+  assert.deepEqual(overTheWire(tree).persons[0].birth, empty)
+  assert.equal(overTheWire(tree).persons[0].death, null)
+})
+
+test('test_unusual_display_names_and_empty_texts_survive', () => {
+  const tree = smallTree({ me: { givenName: '', surname: '' }, a: { surname: 'Glimworth' } })
+  tree.persons[1].displayName = 'Glimworth the Vast'
+  tree.persons[1].birth = { year: null, formal: '', original: '', placeId: 'nowhere' }
+  assert.deepEqual(overTheWire(tree), tree)
+})
+
+test('test_links_to_persons_outside_the_tree_survive', () => {
+  const tree = smallTree(
+    { me: { father: 'dad' } },
+    { couples: [{ person1Id: 'ghost', person2Id: 'dad', marriage: null }] }
+  )
+  tree.parentLinks.push({ ...tree.parentLinks[0], parentId: 'ghost', preferred: false })
+  assert.deepEqual(overTheWire(tree), tree)
+})
+
+test('test_repeated_texts_are_sent_once', () => {
+  const tree = smallTree({ a: { surname: 'Glimworth' }, b: { surname: 'Glimworth' } })
+  const { strings } = encodeSnapshot(tree, 'now')
+  assert.equal(strings.filter((text) => text === 'Glimworth').length, 1)
+})
+
+test('test_the_snapshot_carries_version_name_root_and_the_given_time', () => {
+  const { v, treeName, rootPersonId, generatedAt } = encodeSnapshot(smallTree({ me: {} }), 'then')
+  assert.deepEqual([v, treeName, rootPersonId, generatedAt], [1, 'Small tree', 'me', 'then'])
+})
+
+for (const version of [0, 2, '1', undefined]) {
+  test(`test_an_unknown_snapshot_version_is_a_typed_error (${JSON.stringify(version)})`, () => {
+    const snapshot = { ...encodeSnapshot(smallTree({ me: {} }), 'now'), v: version }
+    assert.throws(
+      () => decodeSnapshot(snapshot as TreeSnapshot),
+      (error) => error instanceof UnsupportedSnapshotVersionError && error.version === version
+    )
+  })
+}
+
+test('test_something_that_is_no_snapshot_is_the_same_typed_error', () => {
+  assert.throws(
+    () => decodeSnapshot(null as unknown as TreeSnapshot),
+    UnsupportedSnapshotVersionError
+  )
+})
