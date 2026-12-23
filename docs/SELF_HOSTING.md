@@ -48,6 +48,25 @@ Living persons are served with their name only. Change that with
 whole export, so protect the volume and its backups.
 `docs/RUNBOOK.md` lists the other commands.
 
+## Add portraits
+
+Name each photo by the person's id in your export, then make them small WebP files
+without metadata and put them in a tar. With `cwebp` (package `webp`), from the folder of
+the photos:
+
+```bash
+mkdir small && for f in *.jpg; do cwebp -quiet -metadata none -resize 512 0 "$f" -o "small/${f%.jpg}.webp"; done
+(cd small && COPYFILE_DISABLE=1 tar --format=ustar -cf ../portraits.tar -- *.webp)
+docker compose exec -T app sh -c 'umask 077; cat > /tmp/portraits.tar' < portraits.tar
+docker compose exec app node ace tree:portraits <slug> /tmp/portraits.tar
+docker compose exec app rm /tmp/portraits.tar
+```
+
+`-resize 512 0` makes them 512 pixels wide; a photo more than twice as high as wide
+passes the limit of 1,024, so crop it first. Turn photos upright before: `cwebp` does not
+read which way up they are. Keep `portraits.tar`, because `db:snapshot` does not copy the
+images. Those of living persons are shown only with `--living=full`.
+
 ## Reach it from your phone
 
 The app listens on `127.0.0.1:3333` only. Put a reverse proxy with TLS in front

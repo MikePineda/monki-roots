@@ -32,6 +32,7 @@ required one except `APP_KEY`.
 
 `/data` holds `monki-roots.sqlite` plus `-wal` and `-shm` while the app runs.
 Those three belong together: never copy the first one alone from a running app.
+`portraits/` holds the images, and `backups/` the copies.
 They hold unredacted trees, so the app and its commands create every file
 readable by its owner only (`umask 077`).
 
@@ -114,11 +115,44 @@ Both commands print how many persons have each, how many facts of other kinds
 were left out, and a warning when the export says it is not complete. Read them
 when you pack: a pack does not carry the last two.
 
+### Load portraits
+
+Small images of the people of a tree, from a **portrait pack**: an uncompressed tar of
+`<person id>.webp`, without metadata (`docs/CONTRACTS.md` has the rules,
+`docs/SELF_HOSTING.md` how to make one). Import the tree first. Then:
+
+```bash
+docker exec -i <container> sh -c 'umask 077; cat > /tmp/portraits.tar' < <file>.tar
+docker exec <container> node ace tree:portraits <slug> /tmp/portraits.tar
+docker exec <container> rm /tmp/portraits.tar
+```
+
+It prints how many were stored, replaced, unchanged, skipped because the served import
+does not have that person, and removed, and how many bytes it stored. One bad entry
+refuses the whole pack: the error says its number and the rule, never whose it is.
+`tar -tf <file>.tar | sed -n '<number>p'` tells which file it was, on your machine.
+
+- **Replace.** The same command with a newer pack. Who is in the pack gets the new image,
+  everybody else keeps theirs.
+- **Remove those who are not in the pack.** Add `--prune`.
+- **Remove all of them.** `node ace tree:portraits <slug> --clear`, without a file.
+
+An import, a rollback and `tree:policy` need no new load: the portraits stay with the
+tree, and only those of the people being served are shown. A living person's is shown
+only under `--living=full`, and stops being shown as soon as the policy is another one.
+A device that has it already may keep it in the cache of its browser. People who were
+skipped need the pack again once an import has them.
+
+`tree:list` shows how many portraits each tree has.
+
+**Keep the pack**: it is the source of truth, and it is as private as the photos in it.
+
 ### Other commands
 
 | Command                                                                        | Does                                                               |
 | ------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | `tree:list`                                                                    | slug, name, persons, version, date, `import again` when it must be |
+| `tree:portraits <slug> <file> [--prune]`, `tree:portraits <slug> --clear`      | loads or removes portraits, see above                              |
 | `tree:passphrase <slug>`                                                       | changes the passphrase and locks every device                      |
 | `tree:policy <slug> --living=name_only\|hidden\|full [--legend-cutoff=<year>]` | what is told about living persons; serves a new version            |
 | `tree:rollback <slug>`                                                         | serves the previous version, never one the current policy forbids  |
@@ -149,6 +183,9 @@ progress.
   600; encrypt them before they leave the machine.
 - `APP_KEY` is not in it. Keep it somewhere else. With another key the devices
   only have to unlock their trees again.
+
+- **The portraits are not in it.** The images are files in `/data/portraits`, outside the
+  database. A backup of the volume carries them; without one, load the pack again.
 
 ## Restore
 
@@ -187,6 +224,10 @@ progress.
    passphrase changed since, run `tree:passphrase` on every tree. It brings back
    the old `tree:policy` too.
 
+7. **Load the portrait packs again** when the trees have portraits. The copy knows who has
+   which image but not the images, and a file that is missing is a 404. Loading writes
+   what is missing.
+
 Repeat this drill on a spare volume now and then, and record it here.
 
 - 2026-12-23 These steps on the production image, with a synthetic tree of 20,000
@@ -195,16 +236,18 @@ Repeat this drill on a spare volume now and then, and record it here.
 
 ## When something is wrong
 
-| Symptom                       | Look at                                                                  |
-| ----------------------------- | ------------------------------------------------------------------------ |
-| Container exits at once       | the log names each invalid variable, or says "migrations failed"         |
-| `/api/health` says `degraded` | the volume: mounted, writable by uid 1000, disk not full                 |
-| `SQLITE_BUSY` in the log      | another process writes: a second container (never), or a long `tree:*`   |
-| `E_DAMAGED_DATABASE`          | `db:snapshot` found broken pages: restore the newest copy that verifies  |
-| `E_UNREADABLE_SNAPSHOT`       | a bug: the snapshot made cannot be read back. Nothing was stored         |
-| `E_TREE_TOO_DEEP`             | one line has over 1,000 generations: a false link in the source, fix it  |
-| `E_TOO_MANY_CYCLES`           | over 20,000 links make somebody their own ancestor: fix the source       |
-| `E_TREE_CHANGED`              | two `tree:*` commands ran at once: run it again                          |
-| Everybody gets 429            | behind a proxy all visitors share one address; see `TRUSTED_PROXY`       |
-| Scripts arrive uncompressed   | the proxy: it must pass on `Accept-Encoding`; the image has the copies   |
-| Old web app after a deploy    | a CDN caching `ngsw.json` or `index.html`; both are sent with `no-cache` |
+| Symptom                             | Look at                                                                  |
+| ----------------------------------- | ------------------------------------------------------------------------ |
+| Container exits at once             | the log names each invalid variable, or says "migrations failed"         |
+| `/api/health` says `degraded`       | the volume: mounted, writable by uid 1000, disk not full                 |
+| `SQLITE_BUSY` in the log            | another process writes: a second container (never), or a long `tree:*`   |
+| `E_DAMAGED_DATABASE`                | `db:snapshot` found broken pages: restore the newest copy that verifies  |
+| `E_UNREADABLE_SNAPSHOT`             | a bug: the snapshot made cannot be read back. Nothing was stored         |
+| `E_TREE_TOO_DEEP`                   | one line has over 1,000 generations: a false link in the source, fix it  |
+| `E_TOO_MANY_CYCLES`                 | over 20,000 links make somebody their own ancestor: fix the source       |
+| `E_TREE_CHANGED`                    | two `tree:*` commands ran at once: run it again                          |
+| `E_INVALID_PORTRAIT_PACK`           | the entry with that number: the message has the rule it breaks           |
+| "The file of a portrait is missing" | the database was restored without `portraits/`: load the pack again      |
+| Everybody gets 429                  | behind a proxy all visitors share one address; see `TRUSTED_PROXY`       |
+| Scripts arrive uncompressed         | the proxy: it must pass on `Accept-Encoding`; the image has the copies   |
+| Old web app after a deploy          | a CDN caching `ngsw.json` or `index.html`; both are sent with `no-cache` |
