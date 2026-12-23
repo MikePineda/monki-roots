@@ -15,10 +15,9 @@ import { withUnmistakableLiving, type UnmistakableLiving } from '../../../testin
 import { TreeQueryEngine } from '../../core/tree/tree_query_engine'
 import { roundedDistance } from '../facts/rounded_distance'
 import { LANGUAGES, type Language } from '../language'
-import { ViewerPerspective } from '../tree/viewer_perspective'
 import { cardCast, type CardCast } from './card_cast'
 import { factPeople } from './fact_people'
-import { factShareCard } from './fact_share_card'
+import { factShareCard, factShareCards } from './fact_share_card'
 import { cardAlt, cardText, sayCard, type ShareCard } from './share_card'
 import { treeForCards } from './viewer_cards'
 
@@ -80,7 +79,7 @@ const LIVING = ['viewer', 'half', 'partner', 'wife', 'child', 'inLaw', ...LIVING
 
 function castOf(tree: TreeData, personIds: string[], viewerId = tree.rootPersonId): CardCast {
   const { graph } = treeForCards(tree)
-  return cardCast(graph, new ViewerPerspective(graph, viewerId), personIds)
+  return cardCast(graph, viewerId, personIds)
 }
 
 describe('living people on a card', () => {
@@ -102,46 +101,43 @@ describe('living people on a card', () => {
       const cast = castOf(tree, ['a', 'b', ...LIVING])
       for (const language of LANGUAGES) {
         const card = factShareCard(fact, cast, language)
-        // Only an ancestor has a word. This one fact says the grandparent without the person.
-        if (!LIVING_ANCESTORS.includes(id) && kind !== 'deepest_line_by_grandparent') {
-          expect(card).toBeNull()
-        }
-        if (card === null) continue
-        const words = everyWord(card, language)
-        expect(words).not.toMatch(LIVING_NAMES)
-        // Said by what they are, never by a blank or by a verb that does not agree.
-        expect(words).toMatch(/\b(mi|my) (padre|madre|abuel|\d|father|mother|grand|great)/)
-        expect(words).not.toMatch(/undefined|null,"name"|\{\{/)
+        // The branch alone says the grandparent of this one, dead or alive.
+        if (kind !== 'deepest_line_by_grandparent') expect(card).toBeNull()
+        else expect(everyWord(card!, language)).not.toMatch(LIVING_NAMES)
       }
       // The control: the same fact about the dead does name them.
       const dead = family()
       for (const person of dead.persons) person.living = false
       const named = factShareCard(fact, castOf(dead, ['a', 'b', ...LIVING]), 'es')
-      expect(named && everyWord(named, 'es'), 'control').toContain(name)
+      if (kind === 'deepest_line_by_grandparent') {
+        expect(named).toEqual(factShareCard(fact, cast, 'es'))
+      } else expect(named && everyWord(named, 'es'), 'control').toContain(name)
     }
   )
 
-  it('test_a_living_person_is_called_by_what_they_are_to_the_viewer', () => {
-    const cast = castOf(family(), ['a', 'b', ...LIVING])
-    const said = (fact: FeedFact, language: Language = 'es') => {
-      const card = factShareCard(fact, cast, language)
-      return card && catalogText(card.lines[0][0], language)
+  it('test_a_fact_never_refers_to_somebody_living_not_even_by_kinship', () => {
+    const tree = (isFatherLiving: boolean) =>
+      smallTree({
+        viewer: { father: 'dad', mother: 'mum', living: true },
+        dad: { living: isFatherLiving, givenName: 'Alivio' },
+        mum: { mother: 'gran', father: 'pa', givenName: 'Yortu' },
+        ...{ sis: { father: 'dad', mother: 'mum' }, bro: { father: 'dad', mother: 'mum' } },
+        aunt: { father: 'pa', mother: 'gran' },
+        ...{ pa: { givenName: 'Quimbo' }, gran: { givenName: 'Zelpha' } },
+      })
+    const said = (isFatherLiving: boolean) => {
+      const engine = new TreeQueryEngine(fictionalSnapshot(tree(isFatherLiving)))
+      const facts = engine.answer({ kind: 'cardFacts', viewerId: 'viewer' })
+      const card = factShareCards(facts, 'es').get('largest_family')
+      return card && catalogText(card.lines[0][0], 'es')
     }
-    const dad = { id: 'dad', name: 'Alivio Ocultez' }
-    const mum = { id: 'mum', name: 'Respira Latente' }
-
-    const parents = { ...FACTS.largest_family, father: dad, mother: mum }
-    expect(said(parents)).toContain('hijos de mi padre y mi madre')
-    expect(said(parents, 'en')).toContain('my father and my mother')
-    expect(said({ ...FACTS.ancestors_reached_by_several_paths, person: dad })).toContain(
-      'A mi padre llego por'
-    )
-    expect(said({ ...FACTS.deepest_line_by_grandparent, grandparent: dad })).toBe(
-      'Por mi abuelo materno, mi árbol llega más lejos: 21 generaciones.'
-    )
+    expect(said(false)).toMatch(/Alivio y Yortu/)
+    // The next family that needs nobody living.
+    expect(said(true)).toMatch(/Quimbo y Zelpha/)
+    expect(said(true)).not.toMatch(/\bmi (padre|madre)/)
   })
 
-  it('test_a_card_that_would_date_or_place_a_living_person_is_not_offered', () => {
+  it('test_a_fact_that_needs_a_living_person_is_not_offered', () => {
     const cast = castOf(family(), ['a', 'b', ...LIVING])
     const dad = { id: 'dad', name: 'Alivio Ocultez' }
     const refused = PERSON_SLOTS.filter(
@@ -153,6 +149,8 @@ describe('living people on a card', () => {
       new Set([
         'oldest_ancestor',
         'longest_lived_ancestor',
+        'ancestors_reached_by_several_paths',
+        'largest_family',
         'youngest_parent',
         'oldest_parent',
         'given_name_handed_down',

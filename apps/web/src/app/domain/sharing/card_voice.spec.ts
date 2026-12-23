@@ -9,7 +9,7 @@ import { TreeQueryEngine } from '../../core/tree/tree_query_engine'
 import { factCards } from '../facts/fact_card'
 import { LANGUAGES, type Language } from '../language'
 import { ancestorShareCard } from './ancestor_share_card'
-import type { CardCast, CardPerson } from './card_cast'
+import type { CardCast } from './card_cast'
 import { factPeople } from './fact_people'
 import { factShareCard } from './fact_share_card'
 import { fanShareCard } from './fan_share_card'
@@ -57,7 +57,6 @@ const BRANCHES: GrandparentBranch[] = [
   'mothersFather',
   'mothersMother',
 ]
-const RELATIVE: CardPerson = { as: 'relative', kinship: { es: 'abuela', en: 'grandmother' } }
 
 /** Kinds that word one, many, unsourced or unknown apart. */
 const VARIANTS: FeedFact[] = [
@@ -70,18 +69,12 @@ const VARIANTS: FeedFact[] = [
   { ...FACTS.ancestors_reached_by_several_paths, pathCount: 2n ** 80n },
 ]
 
-/** Every card the app can make of its samples, with everybody named and with the living about. */
+/** Every card the app can make of its samples. */
 function everyCard(language: Language): ShareCard[] {
-  const casts = (fact: FeedFact): CardCast[] =>
-    ['named', 'relative'].map((as) => ({
-      viewerIsLiving: false,
-      people: new Map(
-        factPeople(fact).map(({ id, name }): [string, CardPerson] => [
-          id,
-          as === 'named' ? { as, name } : RELATIVE,
-        ])
-      ),
-    }))
+  const castOf = (fact: FeedFact): CardCast => ({
+    viewerIsLiving: false,
+    names: new Map(factPeople(fact).map(({ id, name }) => [id, name])),
+  })
   const engine = new TreeQueryEngine(fictionalSnapshot(fictionalFamily()))
   const viewerId = 'root'
   const lines = (['total', 'documented'] as const).flatMap((ranking) =>
@@ -89,7 +82,7 @@ function everyCard(language: Language): ShareCard[] {
       const line = engine.answer({ kind: 'cardLine', viewerId, branch, ranking })
       if (line === null) return []
       const undated = { ...line, endYear: null }
-      const unnamed = { ...line, through: null, end: null }
+      const unnamed = { ...line, end: null }
       return [line, undated, unnamed, { ...undated, ...unnamed, endYear: null }].map((one) =>
         lineShareCard(one, { branch, ranking }, language)
       )
@@ -137,7 +130,7 @@ function everyCard(language: Language): ShareCard[] {
   const counted = (key: string) =>
     catalogText({ key, params: { count: '9', countries: '3', century: 'XVII' } }, language)
   return [
-    ...VARIANTS.flatMap((fact) => casts(fact).map((one) => factShareCard(fact, one, language))),
+    ...VARIANTS.map((fact) => factShareCard(fact, castOf(fact), language)),
     ...lines,
     ...drawn,
     numbersShareCard(engine.answer({ kind: 'cardNumbers', viewerId }), language),
@@ -173,8 +166,8 @@ describe('the voice of a card', () => {
   })
 
   it('test_a_card_says_what_its_sender_would', () => {
-    const people = new Map([[FACTS.farthest_birthplace.person.id, { as: 'named', name: 'Yortu' }]])
-    const cast = { viewerIsLiving: false, people } as CardCast
+    const names = new Map([[FACTS.farthest_birthplace.person.id, 'Yortu']])
+    const cast: CardCast = { viewerIsLiving: false, names }
     const said = (language: Language) => {
       const card = factShareCard(FACTS.farthest_birthplace, cast, language)!
       return catalogText(card.lines[0][0], language)

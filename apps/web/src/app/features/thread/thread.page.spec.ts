@@ -119,7 +119,9 @@ describe('ThreadPage', () => {
 
     const card = TestBed.inject(CardSharing).card()!
     expect(card.headline).toBe('El hilo más largo')
-    expect(JSON.stringify(card)).toContain('Íñigo Glimworth')
+    // The branch says the grandparent: a name would say that he died.
+    expect(card.lines[0]).toMatch(/^Por mi abuelo paterno, /)
+    expect(JSON.stringify(card)).not.toContain('Íñigo Glimworth')
     expect(JSON.stringify(card)).toContain('Zorvan Tarnablix')
     // The viewer is alive.
     expect(JSON.stringify(card)).not.toContain('Zelpha')

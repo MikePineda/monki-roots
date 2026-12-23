@@ -232,13 +232,13 @@ page ── TreeStore.cardFacts, cardLine, cardNumbers, cardOrigins, cardFan, ca
   place, distance or count on a card comes from them. A card never uses the answer
   a page shows, and its figure can be smaller than the page's. Only counts of recorded
   ancestors and generations take the living like the dead, because a gap or a difference
-  between two cards would tell on them (the list is in `CONTRACTS.md`), and only the surnames read the tree of the page, to split a field
-  where the page does (`deceased_carriers.ts`). A line that ends
-  with somebody alive tells its length and nothing of its end.
-- **A card never names a living person.** `cardCast` is the only source of names.
-  Of the living only an ancestor by blood has a word ("mi abuela"); for anybody
-  else there is no card. "Born on my day" and "the farthest birthplace" need the
-  birth of the viewer, so they have none while the viewer lives.
+  between two cards would tell on them (the list is in `CONTRACTS.md`). Only the surnames
+  read the tree of the page, to split a field where the page does.
+- **A card never names a living person, nor puts a word in their place.** `cardCast` and
+  `nameOnCard` are the only source of names. A kinship word where a dead person has a name
+  would say who is alive, so a fact that needs somebody living has no card, and a line
+  says its grandparent by the branch alone. "Born on my day" and "the farthest birthplace"
+  need the birth of the viewer, so they have none while the viewer lives.
 - A year on a card is recorded for that very person (`recordedYearOf`), never
   estimated from the family. Without one the line speaks of generations. The
   exception is the card of an ancestor: it shows an estimate as the page does,

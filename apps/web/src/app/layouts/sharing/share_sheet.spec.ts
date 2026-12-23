@@ -23,7 +23,7 @@ import { ShareSheet } from './share_sheet'
 
 const cast: CardCast = {
   viewerIsLiving: false,
-  people: new Map([somebody, other].map(({ id, name }) => [id, { as: 'named', name }])),
+  names: new Map([somebody, other].map(({ id, name }) => [id, name])),
 }
 const CARD = factShareCard(FACTS.longest_lived_ancestor, cast, 'es')!
 
@@ -295,7 +295,7 @@ describe('sharing a card', () => {
     expect(find('sendAll')!.disabled).toBe(true)
   })
 
-  it('test_a_saved_image_has_no_address_once_the_sheet_goes', async () => {
+  it('test_a_saved_image_has_an_address_for_a_minute_and_none_once_the_tree_closes', async () => {
     const { fixture, press } = await render()
     let count = 0
     vi.mocked(URL.createObjectURL).mockImplementation(() => `blob:${++count}`)
@@ -304,15 +304,15 @@ describe('sharing a card', () => {
     await press('save')
     const address = saved[0].href
     expect(revoked()).not.toContain(address)
+    // A browser may read it late, after the sheet is closed.
     TestBed.inject(CardSharing).close()
     await fixture.whenStable()
-    expect(revoked()).toContain(address)
+    expect(revoked()).not.toContain(address)
 
-    // The same when the tree closes with the sheet open.
     await press('open')
     await press('save')
     fixture.destroy()
-    expect(revoked()).toContain(saved[1].href)
+    expect(revoked()).toEqual(expect.arrayContaining([address, saved[1].href]))
     expect(saved[1].href).not.toBe(address)
   })
 

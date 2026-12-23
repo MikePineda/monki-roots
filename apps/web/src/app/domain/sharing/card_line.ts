@@ -7,13 +7,10 @@ import {
 } from '@monkiroots/shared'
 import type { AnnotatedTree } from '../tree/annotated_tree'
 import { recordedYearOf } from '../tree/person_year'
-import type { ViewerPerspective } from '../tree/viewer_perspective'
-import { cardCast } from './card_cast'
+import { nameOnCard } from './card_cast'
 
-/** What a card may tell of the longest line through a grandparent. */
+/** What a card may tell of the longest line through a grandparent, whom only the branch says. */
 export interface CardLine {
-  /** `null` for a grandparent who is alive or has no name: the relationship says who it is. */
-  through: string | null
   /** Who the line ends with; `null` without a name, and when they are alive. */
   end: string | null
   /** Recorded for that person, never worked out from their family. */
@@ -25,29 +22,21 @@ export interface CardLine {
 }
 
 /**
- * `null` without such a line. One that ends with somebody alive is as long as any other,
- * and tells no more of its end than one that ends with a person nobody named or dated.
+ * `null` without such a line, and when the dead tell nothing of it: with somebody alive at
+ * its end as with somebody whom nobody named or dated.
  */
 export function cardLine(
   { graph, reliability, legendCutoffYear }: AnnotatedTree,
-  viewer: ViewerPerspective,
+  viewerId: string,
   { branch, ranking }: { branch: GrandparentBranch; ranking: LineRanking }
 ): CardLine | null {
-  const lines = longestLines(graph, viewer.viewerId, { ranking, cutoffYear: legendCutoffYear })
+  const lines = longestLines(graph, viewerId, { ranking, cutoffYear: legendCutoffYear })
   const [line] = lines.byGrandparent[branch]
   if (line === undefined) return null
-  const [grandparentId, endId] = [line.personIds[2], line.personIds.at(-1)!]
-  const end = graph.persons[personIndex(graph, endId)]
-  const { people } = cardCast(graph, viewer, [grandparentId, endId])
-  const nameOf = (id: string) => {
-    const person = people.get(id)
-    return person?.as === 'named' ? person.name : null
-  }
-  return {
-    through: nameOf(grandparentId),
-    end: nameOf(endId),
-    endYear: recordedYearOf(end),
-    generations: line.generations,
-    hasLegend: line.personIds.some((id) => reliability.get(id) === 'legendary'),
-  }
+  const endId = line.personIds.at(-1)!
+  const end = nameOnCard(graph, endId)
+  const endYear = recordedYearOf(graph.persons[personIndex(graph, endId)])
+  const hasLegend = line.personIds.some((id) => reliability.get(id) === 'legendary')
+  if (end === null && endYear === null && !hasLegend) return null
+  return { end, endYear, generations: line.generations, hasLegend }
 }

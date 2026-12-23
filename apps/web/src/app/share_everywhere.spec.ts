@@ -113,6 +113,10 @@ describe('sharing from every section', () => {
     // Everybody is alive: the pages have what to show and the cards nobody to tell of.
     for (const person of living.persons) person.living = true
     for (const [address, ready] of [
+      ['', 'cover.ancestors'],
+      ['/hilo', 'thread.person'],
+      ['/abanico', 'fan.known'],
+      ['/donde-se-corta', 'lineEnds.summary'],
       ['/mapa', 'map.count'],
       ['/linea-del-tiempo', 'timeline.count'],
       ['/apellidos', 'surnames.orderSummary'],
@@ -129,38 +133,10 @@ describe('sharing from every section', () => {
     }
   })
 
-  it('test_everybody_alive_is_counted_and_nothing_else_is_told', async () => {
-    const living = fictionalFamily()
-    for (const person of living.persons) person.living = true
-    for (const [address, action] of [
-      ['', 'cover.shareNumbers'],
-      ['/hilo', 'thread.share'],
-    ]) {
-      const { press, sharing } = await visit(address, living)
-      await press(action)
-      expect(sharing.card()!.lines, address).toHaveLength(1)
-      expect(sharing.card()!.lines[0]).toMatch(/\d generaciones\.$/)
-      expect(sharing.card()!.lines[0]).not.toMatch(/\d{4}|Glimworth/)
-      TestBed.resetTestingModule()
-      document.body.replaceChildren()
-    }
-  })
-
-  it('test_a_viewer_without_ancestors_has_nothing_to_send', async () => {
-    for (const address of ['', '/hilo', '/abanico', '/donde-se-corta']) {
-      const { host, settled } = await visit(address, smallTree({ root: { living: true } }))
-      await settled()
-      expect(host.textContent!.trim(), address).not.toBe('')
-      expect(host.querySelector('[data-testid="share.open"]'), address).toBeNull()
-      expect(host.querySelector('[data-testid="cover.shareSet"]')).toBeNull()
-      TestBed.resetTestingModule()
-      document.body.replaceChildren()
-    }
-  })
-
   it('test_a_card_of_places_does_not_say_whether_anybody_is_alive', async () => {
     const living = fictionalFamily()
-    for (const person of living.persons) person.living = true
+    // Of all the ancestors only the founder died.
+    for (const person of living.persons) person.living = person.id !== 'founder'
     for (const [address, action] of [
       ['/abanico', 'fan.share'],
       ['/donde-se-corta', 'lineEnds.share'],

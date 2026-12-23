@@ -1090,10 +1090,6 @@
   "card": {
     "origin": "From my family tree",
     "title": "My tree in numbers",
-    "relation": {
-      "self": "me",
-      "is": "my {{kinship}}"
-    },
     "fact": {
       "repeatedName": {
         "one": "{{count}} of my ancestors was called {{name}}. No name comes up more often.",
@@ -1108,12 +1104,6 @@
         "other": "I reach {{count}} ancestors by more than one path. I reach {{name}} by more than a million different paths."
       },
       "deepestLine": {
-        "named": {
-          "fathersFather": "My tree goes farthest through {{name}}, my father’s father: {{count}} generations.",
-          "fathersMother": "My tree goes farthest through {{name}}, my father’s mother: {{count}} generations.",
-          "mothersFather": "My tree goes farthest through {{name}}, my mother’s father: {{count}} generations.",
-          "mothersMother": "My tree goes farthest through {{name}}, my mother’s mother: {{count}} generations."
-        },
         "unnamed": {
           "fathersFather": "My tree goes farthest through my father’s father: {{count}} generations.",
           "fathersMother": "My tree goes farthest through my father’s mother: {{count}} generations.",
@@ -1200,18 +1190,10 @@
       }
     },
     "side": {
-      "named": {
-        "fathersFather": "{{name}}, my father’s father",
-        "fathersMother": "{{name}}, my father’s mother",
-        "mothersFather": "{{name}}, my mother’s father",
-        "mothersMother": "{{name}}, my mother’s mother"
-      },
-      "unnamed": {
-        "fathersFather": "my father’s father",
-        "fathersMother": "my father’s mother",
-        "mothersFather": "my mother’s father",
-        "mothersMother": "my mother’s mother"
-      }
+      "fathersFather": "my father’s father",
+      "fathersMother": "my father’s mother",
+      "mothersFather": "my mother’s father",
+      "mothersMother": "my mother’s mother"
     },
     "line": {
       "total": {

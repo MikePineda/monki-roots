@@ -399,7 +399,7 @@ export class TreeStore {
     return this.ask('cardLine', choice)
   }
 
-  cardNumbers(): Resource<CardNumbers | undefined> {
+  cardNumbers(): Resource<CardNumbers | null | undefined> {
     return this.ask('cardNumbers', () => ({}))
   }
 
