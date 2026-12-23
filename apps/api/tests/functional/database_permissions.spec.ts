@@ -19,12 +19,14 @@ test.group('Database permissions', (group) => {
 
   test('test_the_database_and_its_sidecar_files_are_owner_only', ({ assert, cleanup }) => {
     const file = join(folder, 'data/tree.sqlite')
-    // A shell with the usual umask, whatever the one of this process is.
-    const { status, stderr } = spawnSync(
-      'sh',
-      ['-c', 'umask 022; exec "$0" ace.js migration:run --force', process.execPath],
-      { cwd: app.makePath(), env: { ...process.env, DB_PATH: file }, encoding: 'utf8' }
-    )
+    // The usual umask, which the command inherits, whatever the one of this process is.
+    const umask = process.umask(0o022)
+    cleanup(() => void process.umask(umask))
+    const { status, stderr } = spawnSync(process.execPath, ['ace.js', 'migration:run', '--force'], {
+      cwd: app.makePath(),
+      env: { ...process.env, DB_PATH: file },
+      encoding: 'utf8',
+    })
     assert.equal(status, 0, stderr)
     const database = new Database(file)
     cleanup(() => void database.close())
