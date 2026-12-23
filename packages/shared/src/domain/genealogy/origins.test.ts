@@ -94,6 +94,19 @@ test('test_a_child_counts_once_for_each_country_the_parents_come_from', () => {
   ])
 })
 
+test('test_migrations_can_be_limited_to_the_years_the_child_was_born_in', () => {
+  const moves = (years: Parameters<typeof migrations>[2]) =>
+    migrations(family, 'me', years).map(({ from, to, count }) => `${from} ${to} ${count}`)
+  assert.deepEqual(moves({ fromYear: 1801, toYear: 1900 }), ['XA XB 1', 'XB XC 1'])
+  assert.deepEqual(moves({ fromYear: 1871 }), ['XB XC 1'])
+  assert.deepEqual(moves({ toYear: 1870 }), ['XA XB 1'])
+  assert.deepEqual(moves({ fromYear: 1901 }), [])
+
+  const undated = graphOf({ me: { father: 'dad', ...born('XB') }, dad: born('XA', 1870) })
+  assert.equal(migrations(undated, 'me').length, 1)
+  assert.deepEqual(migrations(undated, 'me', { fromYear: 1 }), [])
+})
+
 test('test_a_tree_without_countries_has_no_origins', () => {
   const graph = graphOf({ me: { father: 'dad', ...born('XA', 1900) } })
   assert.deepEqual(originsByCountry(graph, 'me'), [])
