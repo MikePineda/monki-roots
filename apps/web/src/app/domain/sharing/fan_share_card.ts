@@ -21,7 +21,6 @@ export function fanShareCard({ generations, known }: CardFan, language: Language
           },
         },
       ],
-      [{ key: 'card.deadOnly', params: {} }],
     ],
   }
 }

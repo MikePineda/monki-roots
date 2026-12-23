@@ -25,7 +25,7 @@ import { cardTimeline, type CardTimeline } from './card_timeline'
 export type CardOrigins = Pick<OriginsPeriod, 'century' | 'countries'>
 
 /**
- * The tree a card is computed from: of the living only their place in the family
+ * The tree that cards are computed from: of the living only their place in the family
  * and their gender are left, whatever the tree shows on its pages.
  */
 export function treeForCards(tree: TreeData): AnnotatedTree {
@@ -33,17 +33,23 @@ export function treeForCards(tree: TreeData): AnnotatedTree {
 }
 
 /**
- * Everything the cards of one viewer may say, as if the living were absent. No
- * card is made from what a page shows: a page may tell of the living, and a card not.
+ * Everything the cards of one viewer may say. What names, dates or places somebody is
+ * worked out as if the living were absent; where only recorded places are counted, the
+ * living count like the dead, so that no gap tells on them.
  */
 export class ViewerCards {
   readonly #viewer: ViewerPerspective
   /** The reader slides over the years, and only the year changes. */
   #timeline: { lives: TimelineLives; summary: TimelineSummary } | null = null
 
-  /** `tree` comes from `treeForCards`. Throws `UnknownPersonError`. */
+  /**
+   * `tree` comes from `treeForCards`. `pageTree` is the one of the pages, for the surnames
+   * only: relatives who are alive tell where a field with two of them splits, and the card
+   * has to call a surname what the page does. Throws `UnknownPersonError`.
+   */
   constructor(
     readonly tree: AnnotatedTree,
+    readonly pageTree: AnnotatedTree,
     readonly viewerId: string
   ) {
     this.#viewer = new ViewerPerspective(tree.graph, viewerId)
@@ -66,6 +72,7 @@ export class ViewerCards {
     const { whole, centuries } = new ViewerOrigins(this.tree, this.viewerId).summary()
     return [whole, ...centuries].map(({ century, countries }) => ({ century, countries }))
   }
+
   fan(): CardFan | null {
     return cardFan(this.tree, this.viewerId)
   }
@@ -84,11 +91,11 @@ export class ViewerCards {
   }
 
   surnames(level: SurnameLevel): CardSurnames | null {
-    return cardSurnames(this.tree, this.viewerId, level)
+    return cardSurnames(this.pageTree, this.viewerId, level)
   }
 
   surname(key: string): CardSurname | null {
-    return cardSurname(this.tree, this.viewerId, key)
+    return cardSurname(this.pageTree, this.viewerId, key)
   }
 
   /** Throws `UnknownPersonError`. */

@@ -1080,7 +1080,11 @@
       "position": "Tarjeta {{position}} de {{count}}",
       "previous": "Anterior",
       "next": "Siguiente",
-      "send": "Compartir las {{count}}"
+      "send": "Compartir las {{count}}",
+      "sendReady": {
+        "one": "Compartir {{count}}, la única que se pudo preparar",
+        "other": "Compartir las {{count}} que se pudieron preparar"
+      }
     }
   },
   "card": {
@@ -1276,7 +1280,10 @@
       "dated": "El apellido {{surname}} me llega desde {{year}}: {{count}} generaciones de padre a hijo.",
       "partlyDated": "El apellido {{surname}} me llega por {{count}} generaciones de padre a hijo. El año más antiguo que conozco es {{year}}.",
       "undated": "El apellido {{surname}} me llega por {{count}} generaciones de padre a hijo.",
-      "single": "El apellido {{surname}} ya estaba en mi familia en {{year}}."
+      "datedByDeath": "El apellido {{surname}} me llega al menos desde {{year}}: {{count}} generaciones de padre a hijo.",
+      "single": "El apellido {{surname}} ya estaba en mi familia en {{year}}.",
+      "singleByDeath": "El apellido {{surname}} está en mi familia al menos desde {{year}}.",
+      "legendaryYear": "Ese año ya es leyenda."
     },
     "ancestor": {
       "heading": "Mi {{kinship}}",

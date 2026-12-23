@@ -5,7 +5,7 @@ import type { AnnotatedTree } from '../tree/annotated_tree'
 const FEWEST_RINGS = 5
 const MOST_RINGS = 7
 
-/** Which places of the fan somebody dead fills. */
+/** Which places of the fan somebody fills. */
 export interface CardFan {
   generations: number
   /** Ahnentafel positions: 2 for the father, 3 for the mother… */
@@ -13,8 +13,8 @@ export interface CardFan {
 }
 
 /**
- * The place of somebody alive is like one that nobody fills. Their own ancestors
- * are counted, as in every other count of a card. `null` without any.
+ * Every recorded place, also that of somebody alive: an empty one with a filled one
+ * beyond it would say that its person is recorded and alive. `null` without any.
  */
 export function cardFan({ graph }: AnnotatedTree, viewerId: string): CardFan | null {
   const rows = new Int32Array(2 ** (MOST_RINGS + 1)).fill(NO_PERSON)
@@ -25,7 +25,7 @@ export function cardFan({ graph }: AnnotatedTree, viewerId: string): CardFan | n
     if (child === NO_PERSON) continue
     const row = (position % 2 === 0 ? graph.fatherOf : graph.motherOf)[child]
     rows[position] = row
-    if (row !== NO_PERSON && !graph.persons[row].living) known.push(position)
+    if (row !== NO_PERSON) known.push(position)
   }
   const farthest = known.at(-1)
   if (farthest === undefined) return null

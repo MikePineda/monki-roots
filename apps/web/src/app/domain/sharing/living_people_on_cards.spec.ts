@@ -3,51 +3,27 @@ import {
   redactLiving,
   type FactPerson,
   type FeedFact,
-  type GrandparentBranch,
   type TreeData,
 } from '@monkiroots/shared'
 import { smallTree, syntheticTree } from '@monkiroots/shared/testing'
 import { catalogText } from '../../../testing/catalog-text'
 import { FACTS, KINDS } from '../../../testing/facts-of-each-kind'
 import { fictionalSnapshot } from '../../../testing/fictional-family'
+import { CARD_YEARS, cardsOf } from '../../../testing/every-card'
+import { firstGenerations, mixedFamily } from '../../../testing/mixed-family'
 import { withUnmistakableLiving, type UnmistakableLiving } from '../../../testing/living-people'
 import { TreeQueryEngine } from '../../core/tree/tree_query_engine'
 import { roundedDistance } from '../facts/rounded_distance'
 import { LANGUAGES, type Language } from '../language'
-import { bornInAll } from '../origins/origin_counts'
 import { ViewerPerspective } from '../tree/viewer_perspective'
-import type { WorldMap } from '../origins/world_map'
-import { ancestorShareCard } from './ancestor_share_card'
 import { cardCast, type CardCast } from './card_cast'
-import { CARD_SURNAME_LEVELS } from './card_surname_level'
 import { factPeople } from './fact_people'
-import { factShareCard, factShareCards } from './fact_share_card'
-import { fanShareCard } from './fan_share_card'
-import { generationsShareCard } from './generations_share_card'
-import { lineShareCard } from './line_share_card'
-import { numbersShareCard } from './numbers_share_card'
-import { originsShareCard } from './origins_share_card'
+import { factShareCard } from './fact_share_card'
 import { cardAlt, cardText, sayCard, type ShareCard } from './share_card'
-import { surnameShareCard } from './surname_share_card'
-import { surnamesShareCard } from './surnames_share_card'
-import { timelineShareCard } from './timeline_share_card'
 import { treeForCards } from './viewer_cards'
 
-const BRANCHES: GrandparentBranch[] = [
-  'fathersFather',
-  'fathersMother',
-  'mothersFather',
-  'mothersMother',
-]
-
-const WORLD: WorldMap = {
-  ...{ width: 8, height: 4, outline: 'M', graticule: 'M', land: 'M', countries: [] },
-}
-const UNTIL_YEAR = 2026
-/** Around all of them the living of these trees were alive too. */
-const YEARS_ASKED = [1800, 1900, 1950, 1980, 2010, UNTIL_YEAR]
 /** What a calendar gives by itself: the year asked, and where half a century begins and ends. */
-const isOfTheCalendar = (year: number) => YEARS_ASKED.includes(year) || year % 50 < 2
+const isOfTheCalendar = (year: number) => CARD_YEARS.includes(year) || year % 50 < 2
 
 /** Everything a card holds before and after it has words: model, alt text and copied text. */
 function everyWord(card: ShareCard, language: Language): string {
@@ -204,63 +180,6 @@ describe('living people on a card', () => {
     }
   })
 
-  /** Every card this viewer could send, by what it tells. */
-  function cardsOf(
-    engine: TreeQueryEngine,
-    viewerId: string,
-    language: Language,
-    personIds: readonly string[]
-  ) {
-    const cards = new Map<string, ShareCard>(
-      factShareCards(engine.answer({ kind: 'cardFacts', viewerId }), language)
-    )
-    for (const ranking of ['total', 'documented'] as const) {
-      for (const branch of BRANCHES) {
-        const line = engine.answer({ kind: 'cardLine', viewerId, branch, ranking })
-        if (line) {
-          const card = lineShareCard(line, { branch, ranking }, language)
-          cards.set(`${ranking} line, ${branch}`, card)
-        }
-      }
-    }
-    const numbers = numbersShareCard(engine.answer({ kind: 'cardNumbers', viewerId }), language)
-    if (numbers) cards.set('numbers', numbers)
-    for (const { century, countries } of engine.answer({ kind: 'cardOrigins', viewerId })) {
-      const params = { count: String(bornInAll(countries)), countries: String(countries.length) }
-      const sentence = catalogText({ key: 'card.map.born.other', params }, language)
-      const map = { world: WORLD, origins: countries }
-      const card = originsShareCard({ countries: params.countries, sentence, map })
-      if (countries.length > 0) cards.set(`map, century ${century}`, card)
-    }
-    const fan = engine.answer({ kind: 'cardFan', viewerId })
-    if (fan) cards.set('fan', fanShareCard(fan, language))
-    const known = engine.answer({ kind: 'cardGenerations', viewerId })
-    const generations = generationsShareCard(known, language)
-    if (generations) cards.set('generations', generations)
-    for (const year of YEARS_ASKED) {
-      const timeline = engine.answer({
-        ...{ kind: 'cardTimeline', viewerId, year, untilYear: UNTIL_YEAR },
-      })
-      if (timeline) cards.set(`timeline, ${year}`, timelineShareCard(timeline, language))
-    }
-    for (const level of CARD_SURNAME_LEVELS) {
-      const surnames = engine.answer({ kind: 'cardSurnames', viewerId, level })
-      if (surnames) cards.set(`surnames, level ${level}`, surnamesShareCard(surnames, language))
-    }
-    for (const page of [0, 1]) {
-      const { rows } = engine.answer({ kind: 'surnameRanking', viewerId, text: null, page })
-      for (const { key } of rows) {
-        const surname = engine.answer({ kind: 'cardSurname', viewerId, key })
-        if (surname) cards.set(`surname ${key}`, surnameShareCard(surname, language))
-      }
-    }
-    for (const personId of personIds) {
-      const ancestor = engine.answer({ kind: 'cardAncestor', viewerId, personId })
-      if (ancestor) cards.set(`ancestor ${personId}`, ancestorShareCard(ancestor, language))
-    }
-    return cards
-  }
-
   // One test for each tree, so that a slow machine has time for every one.
   const SEEDS = Array.from({ length: 24 }, (_, at) => at + 1)
   const treeOf = (seed: number) =>
@@ -272,11 +191,16 @@ describe('living people on a card', () => {
       })
     )
 
+  /** Anybody can be alive in these: between two dead ones, or the parent of somebody dead. */
+  const MIXED = SEEDS.map((seed) => seed + 1000)
+  const familyOf = (seed: number) =>
+    seed > 1000 ? withUnmistakableLiving(mixedFamily(seed)) : treeOf(seed)
+
   // The tree carries everything about the living, as under the policy `full`.
-  it.each(SEEDS)(
+  it.each([...SEEDS, ...MIXED])(
     'test_a_card_tells_nothing_of_a_living_person: any near viewer of tree %i',
     (seed) => {
-      const living = treeOf(seed)
+      const living = familyOf(seed)
       const { tree, words } = living
       const personIds = tree.persons.map(({ id }) => id)
       expect(words.length).toBeGreaterThan(0)
@@ -296,7 +220,10 @@ describe('living people on a card', () => {
               words.filter((word) => said.includes(word)),
               what
             ).toEqual([])
-            const tokens = numbersIn(said)
+            // Among so many living in every century, the year guessed for somebody dead can be one of
+            // theirs by chance. `living_anywhere_on_cards.spec.ts` proves that it does not come from them.
+            const isGuess = seed > 1000 && what.startsWith('ancestor')
+            const tokens = numbersIn(isGuess ? said.replace(/c\.\u00a0\d+/g, '') : said)
             const years = what.startsWith('timeline')
               ? [...numbers.years].filter((year) => !isOfTheCalendar(year))
               : numbers.years
@@ -350,14 +277,18 @@ describe('living people on a card', () => {
     expect(found.years).toBeGreaterThan(10)
   })
 
-  it.each(SEEDS)(
+  it.each([...SEEDS, ...MIXED])(
     'test_a_card_is_the_same_whatever_the_tree_shows_of_the_living: tree %i',
     (seed) => {
-      const { tree } = treeOf(seed)
+      const { tree } = familyOf(seed)
       const personIds = tree.persons.map(({ id }) => id)
       const cards = (['full', 'name_only', 'hidden'] as const).map((policy) => {
         const engine = new TreeQueryEngine(fictionalSnapshot(redactLiving(tree, policy)))
-        return firstGenerations(tree).map((viewerId) => cardsOf(engine, viewerId, 'es', personIds))
+        return firstGenerations(tree).map((viewerId) => {
+          const all = [...cardsOf(engine, viewerId, 'es', personIds)]
+          // Where only the living tell how a field splits, a surname is what the page of that policy says.
+          return new Map(seed > 1000 ? all.filter(([what]) => !/^surnames?[ ,]/.test(what)) : all)
+        })
       })
       expect(cards[0]).toEqual(cards[2])
       expect(cards[1]).toEqual(cards[2])
@@ -411,12 +342,4 @@ function numbersOf({ tree, years }: UnmistakableLiving) {
 
 function without(some: ReadonlySet<number>, others: ReadonlySet<number>): Set<number> {
   return new Set([...some].filter((one) => !others.has(one)))
-}
-
-/** The root, the parents and the grandparents. */
-function firstGenerations({ rootPersonId, parentLinks }: TreeData): string[] {
-  const parentsOf = (id: string) =>
-    parentLinks.filter((link) => link.childId === id && link.preferred).map((link) => link.parentId)
-  const parents = parentsOf(rootPersonId)
-  return [...new Set([rootPersonId, ...parents, ...parents.flatMap(parentsOf)])]
 }

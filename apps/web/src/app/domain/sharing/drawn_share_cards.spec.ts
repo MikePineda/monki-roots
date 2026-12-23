@@ -19,10 +19,8 @@ describe('cards with a drawing', () => {
   it('test_the_fan_card_says_how_many_places_are_filled', () => {
     const card = said(fanShareCard({ generations: 7, known: [4, 5, 6] }, 'es'))
 
-    expect(card.lines).toEqual([
-      'Conozco a 3 de mis 254 antepasados en 7 generaciones.',
-      'Solo cuento a quienes ya no están.',
-    ])
+    // The living count too, so it says nothing about who is not counted.
+    expect(card.lines).toEqual(['Conozco a 3 de mis 254 antepasados en 7 generaciones.'])
     expect(card.drawing).toEqual({ kind: 'fan', generations: 7, known: [4, 5, 6] })
   })
 
@@ -56,7 +54,7 @@ describe('cards with a drawing', () => {
         { label: '1801–1850', count: '120', share: 1, isChosen: true },
       ],
     })
-    // In a year when the living were alive too, it says that they are not counted.
+    // When a period leaves the living out, it says so.
     expect(said(timelineShareCard({ ...answer, isRecent: true }, 'es')).lines).toHaveLength(2)
   })
 
@@ -72,7 +70,10 @@ describe('cards with a drawing', () => {
 
   it('test_an_open_surname_says_since_when_it_comes_down', () => {
     const born = { year: 1743, isEstimate: false, event: 'birth' as const }
-    const answer = { surname: 'Vexley', generations: 7, earliestYear: born, isLastDated: true }
+    const answer = {
+      ...{ surname: 'Vexley', generations: 7, earliestYear: born },
+      ...{ isLastDated: true, hasLegend: false },
+    }
 
     expect(said(surnameShareCard(answer, 'es'))).toMatchObject({
       figure: '1743',
@@ -83,8 +84,31 @@ describe('cards with a drawing', () => {
     const died = { ...answer, earliestYear: { ...born, event: 'death' as const, isEstimate: true } }
     expect(said(surnameShareCard(died, 'es'))).toMatchObject({
       figure: 'c.\u00a01743',
-      lines: [expect.stringContaining('El año más antiguo que conozco es c.\u00a01743.')],
+      lines: [
+        'El apellido Vexley me llega al menos desde c.\u00a01743: 7 generaciones de padre a hijo.',
+      ],
     })
+    expect(said(surnameShareCard({ ...died, generations: 1 }, 'es')).lines).toEqual([
+      'El apellido Vexley está en mi familia al menos desde c.\u00a01743.',
+    ])
+    expect(said(surnameShareCard({ ...died, isLastDated: false }, 'es')).lines[0]).toContain(
+      'El año más antiguo que conozco es c.\u00a01743.'
+    )
+  })
+
+  it('test_a_legendary_year_of_a_surname_is_called_a_legend', () => {
+    const year = { year: 950, isEstimate: false, event: 'birth' as const }
+    const answer = {
+      ...{ surname: 'Vexley', generations: 30, earliestYear: year },
+      ...{ isLastDated: true, hasLegend: true },
+    }
+    expect(said(surnameShareCard(answer, 'es')).lines).toEqual([
+      'El apellido Vexley me llega desde 950: 30 generaciones de padre a hijo.',
+      'El último tramo ya es leyenda.',
+    ])
+    expect(said(surnameShareCard({ ...answer, generations: 1 }, 'es')).lines).toEqual([
+      ...['El apellido Vexley ya estaba en mi familia en 950.', 'Ese año ya es leyenda.'],
+    ])
   })
 
   it('test_an_ancestor_card_keeps_an_estimate_an_estimate', () => {

@@ -1,23 +1,28 @@
-import { surnameOrder, type SurnameLevel } from '../surnames/surname_order'
+import { surnamesInOrder } from '@monkiroots/shared'
+import type { SurnameLevel } from '../surnames/surname_order'
 import type { AnnotatedTree } from '../tree/annotated_tree'
+import { deceasedCarriers } from './deceased_carriers'
 
 /** "My eight surnames", as far as the dead tell them. */
 export interface CardSurnames {
   level: SurnameLevel
-  /** In the traditional order. `null` for one that nobody dead carries in its place. */
+  /** In the traditional order. `null` for one that nobody dead in its line carries. */
   surnames: (string | null)[]
 }
 
 /**
- * The place of somebody alive is `null`, also when their father is dead and would
- * tell it: a list that says "the surname of my mother" names her. `null` for all when
- * there is nothing to list.
+ * The surnames of the page, from the tree of the page: the living may tell where a field
+ * splits. One is here only when somebody dead in its line, from father to father, has it
+ * recorded, and it is written as they wrote it. `null` when there is nothing to list.
  */
 export function cardSurnames(
-  tree: AnnotatedTree,
+  { graph }: AnnotatedTree,
   viewerId: string,
   level: SurnameLevel
 ): CardSurnames | null {
-  const { known, surnames } = surnameOrder(tree, viewerId, level)
-  return known === 0 ? null : { level, surnames: surnames.map(({ surname }) => surname) }
+  const { surnames } = surnamesInOrder(graph, viewerId, level)
+  const told = (surnames ?? []).map(({ ancestor }) =>
+    ancestor === null ? null : (deceasedCarriers(graph, ancestor.personId).at(0)?.surname ?? null)
+  )
+  return told.every((surname) => surname === null) ? null : { level, surnames: told }
 }

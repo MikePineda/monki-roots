@@ -15,7 +15,10 @@ export interface CardTimeline {
   periodYears: number
   /** Oldest first. */
   periods: (Period & { total: number })[]
-  /** Somebody who is alive could have been then too, in this tree or in any other. */
+  /**
+   * Somebody who is alive could have been then too, in one of these periods: the page may
+   * count more. It follows from the calendar alone, never from who is alive in this tree.
+   */
   isRecent: boolean
 }
 
@@ -30,11 +33,10 @@ export function cardTimeline(
     0,
     Math.min(at - Math.floor(PERIODS_SHOWN / 2), periods.length - PERIODS_SHOWN)
   )
+  const shown = periods.slice(start, start + PERIODS_SHOWN)
   return {
     ...{ year, alive, periodYears },
-    periods: periods
-      .slice(start, start + PERIODS_SHOWN)
-      .map(({ from, to, total }) => ({ from, to, total })),
-    isRecent: toScale(untilYear) - toScale(year) < LONGEST_LIFE,
+    periods: shown.map(({ from, to, total }) => ({ from, to, total })),
+    isRecent: toScale(untilYear) - toScale(shown.at(-1)!.to) < LONGEST_LIFE,
   }
 }

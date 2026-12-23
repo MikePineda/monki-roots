@@ -5,8 +5,9 @@ import {
   type LivingPolicy,
   type TreeData,
 } from '@monkiroots/shared'
-import { SeededRandom, smallTree, syntheticTree } from '@monkiroots/shared/testing'
+import { smallTree } from '@monkiroots/shared/testing'
 import { fictionalSnapshot } from '../../testing/fictional-family'
+import { mixedFamily } from '../../testing/mixed-family'
 import { TreeQueryEngine } from '../core/tree/tree_query_engine'
 import type { TreeQuery, TreeQueryInput, TreeQueryKind } from '../core/tree/tree_queries'
 import type {
@@ -131,19 +132,6 @@ const TELLING = [
   ...['year', 'birth', 'death', 'life', 'age', 'ageAtDeath', 'century', 'mark', 'event'],
   ...['birthPlace', 'birthCountry', 'place', 'country', 'marriage'],
 ]
-
-/** A made-up family where anybody may be living, also above somebody who died. */
-function mixedFamily(seed: number): TreeData {
-  const random = new SeededRandom(seed)
-  const tree = syntheticTree({
-    ...{ seed, personCount: 90, depth: 7, livingGenerations: 1, undatedRate: 0.3 },
-    ...{ siblingRate: 0.3, collapseRate: 0.05 },
-    // Many surnames, so that their ranking has more than one page.
-    twoSurnames: true,
-  })
-  for (const person of tree.persons) if (random.next() < 0.35) person.living = true
-  return tree
-}
 
 /** `kind: field` for whatever the pages say about when or where somebody living was. */
 function* everythingSaidAboutTheLiving(

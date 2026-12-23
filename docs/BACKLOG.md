@@ -82,4 +82,5 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 Surnames: no test fails when an approximate country stops counting for a surname's origin (`origins_of_a_surname.ts`); a surname whose only place is approximate would catch it.
 - 2026-12-24 `shownText` strips variation selectors, so a surname written with one loses the exact form its family uses.
 - 2026-12-24 Share cards: a dead relative who is no ancestor (a great-uncle, a wife) has no card, because `CardAncestor` speaks of a line of descent. Give them one with their kinship and no line.
+- 2026-12-24 Share cards: "N antepasados conocidos" on the card of the numbers counts the dead, and the fan and the generations count every recorded ancestor. Side by side in the set of five they differ by how many are alive. Decide on one of them, or say on the first that it counts only those who have died.
 - 2026-12-24 Share cards: the text of a message is one sentence for every card; let the sender edit it in the sheet.
