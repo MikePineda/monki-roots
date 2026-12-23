@@ -224,12 +224,13 @@ alphabetical order wins; each generator says which.
 relatives tell where the first one ends. `basis` says whose, in this order:
 
 - `father`: the field begins with his paternal surname. When nothing tells
-  where his ends either, it is the words both fields begin with. A father with
-  another surname leaves the field `whole`: nobody else is asked.
+  where his ends either, his children do (below), so both have the same key and
+  a thread never has more persons than its surname has carriers. A father with
+  another surname tells nothing, and his son is asked as at the top of a line.
 - `mother`: without a father or a surname of his, the field ends with the
   mother's paternal surname, and the words before it are the father's.
-- `children`: neither parent tells. For a father, the words that begin his field
-  and those of all his children who have one. For a mother, the first words of
+- `children`: neither parent tells. For a father, the fewest words that begin his
+  field and that of a child; one who shares no surname with him says nothing. For a mother, the first words of
   her field with which her children's end, after words that begin their
   father's; a child with nothing after the father's part, or without a father's
   part, says nothing, and the others must agree.
@@ -239,7 +240,8 @@ relatives tell where the first one ends. `basis` says whose, in this order:
 - `recorded` is the whole field, to show "Glim (recorded as Glim Tarn)".
 - Spellings that differ in case, accents or spaces are one surname (`foldText`);
   a doubled letter makes another. The `key` is folded and never shown.
-- Texts are cut and cleaned like the titles of an import. A field without a
+- Texts are cut and cleaned like the titles of an import, and lose their zero-width
+  and direction characters; the `key` loses the two joiners too. A field without a
   letter is no surname.
 - A thread counts its first person: `generations` is 1 for a surname that the
   father does not carry. `earliest` is its last person, `earliestDated` the

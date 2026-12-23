@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { smallTree } from '../../../testing/small_tree.ts'
+import { syntheticTree } from '../../../testing/synthetic_tree.ts'
 import type { SmallTreePerson } from '../../../testing/small_tree.ts'
 import { buildTreeGraph } from '../tree_graph.ts'
 import { ancestorSurnames } from './ancestor_surnames.ts'
@@ -94,8 +95,45 @@ test('test_the_mother_is_asked_before_the_children', () => {
   assert.equal(paternalSurname(graph, 'child')?.surname, 'Glim')
 })
 
+test('test_a_child_with_another_surname_says_nothing_about_the_fathers', () => {
+  assert.deepEqual(fatherOfChildren('Glim Tarn', 'Glim Fizz', 'Vexla Fizz'), ['Glim', 'children'])
+  assert.deepEqual(fatherOfChildren('Glim Tarn', 'Vexla Fizz'), ['Glim Tarn', 'whole'])
+})
+
+test('test_the_field_of_a_father_and_his_child_give_one_surname_to_both', () => {
+  const graph = graphOf({
+    me: { surname: 'Glim Zuvex', father: 'dad' },
+    dad: { surname: 'Glim Tarn', father: 'grandpa' },
+    grandpa: { surname: 'Glim Fizz', father: 'founder' },
+    founder: { surname: 'Quazz' },
+  })
+  const { surnames, totals } = ancestorSurnames(graph, 'me')
+
+  assert.deepEqual(
+    surnames.map(({ surname, ancestors, longestThread: { generations } }) => [
+      ...[surname, ancestors, generations],
+    ]),
+    [
+      ['Glim', 2, 2],
+      ['Quazz', 1, 1],
+    ]
+  )
+  assert.equal(totals.distinct, 2)
+  const own = paternalSurname(graph, 'grandpa')!
+  assert.deepEqual([own.surname, own.recorded, own.basis], ['Glim', 'Glim Fizz', 'children'])
+})
+
+test('test_no_thread_is_longer_than_its_surname_has_carriers', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const tree = syntheticTree({ seed, personCount: 300, depth: 9, twoSurnames: true })
+    const { surnames } = ancestorSurnames(buildTreeGraph(tree), tree.rootPersonId, { limit: 300 })
+    for (const { surname, ancestors, longestThread } of surnames) {
+      assert.ok(longestThread.generations <= ancestors, `${seed}: ${surname}`)
+    }
+  }
+})
+
 test('test_children_who_disagree_leave_the_field_whole', () => {
-  assert.deepEqual(fatherOfChildren('Glim Tarn', 'Glim Fizz', 'Vexla Fizz'), ['Glim Tarn', 'whole'])
   assert.deepEqual(fatherOfChildren('Glim Tarn', ''), ['Glim Tarn', 'whole'])
   assert.deepEqual(fatherOfChildren('Glim Tarn'), ['Glim Tarn', 'whole'])
   assert.deepEqual(motherOfChildren('Fizz Quandrel', 'Glim', 'Glim Fizz', 'Glim Vexla'), [

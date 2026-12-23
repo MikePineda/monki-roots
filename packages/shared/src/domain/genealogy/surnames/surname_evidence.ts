@@ -24,12 +24,15 @@ export function wordsBeforeSurname(field: Words, mothers: Words): number {
   return surnameWordsWithin(field, count)
 }
 
-/** Of a father: what his field shares with those of all his children. */
+/**
+ * Of a father: the fewest words that the field of a child begins with too. A child
+ * who shares no surname with him carries another one, and says nothing about his.
+ */
 export function fatherWordsInChildren(field: Words, children: readonly Words[]): number {
-  if (children.length === 0) return 0
-  let count = field.length
-  for (const child of children) count = Math.min(count, commonStart(field, child))
-  return surnameWordsWithin(field, count)
+  const shared = children
+    .map((child) => sharedSurnameWords(field, child))
+    .filter((words) => words > 0)
+  return shared.length > 0 ? Math.min(...shared) : 0
 }
 
 export interface ChildOfMother {
