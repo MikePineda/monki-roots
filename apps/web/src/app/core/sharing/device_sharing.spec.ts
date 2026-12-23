@@ -31,23 +31,36 @@ describe('DeviceSharing', () => {
   ])('test_sharing_is_offered_only_for_files: %s', (_, navigator, expected) => {
     offer(navigator)
 
-    expect(device().canShare(file)).toBe(expected)
+    expect(device().canShare([file])).toBe(expected)
   })
 
   it('test_only_the_image_is_shared', async () => {
     const share = vi.fn(async () => undefined)
     offer({ share })
 
-    expect(await device().share(file)).toBe('shared')
+    expect(await device().share([file])).toBe('shared')
     expect(share).toHaveBeenCalledExactlyOnceWith({ files: [file] })
+  })
+
+  it('test_a_text_goes_beside_the_image_and_never_as_a_link', async () => {
+    const share = vi.fn<(data: ShareData) => Promise<void>>().mockResolvedValue()
+    const canShare = vi.fn(({ text }: ShareData) => text === undefined)
+    offer({ share, canShare })
+    const text = 'Mira.\nhttps://tree.example.com/t/glimworth'
+
+    expect(device().canShare([file], text)).toBe(false)
+    expect(device().canShare([file])).toBe(true)
+    await device().share([file, file], text)
+    expect(share).toHaveBeenCalledExactlyOnceWith({ files: [file, file], text })
+    expect(share.mock.calls[0][0]).not.toHaveProperty('url')
   })
 
   it('test_a_dismissed_share_is_not_an_error', async () => {
     offer({ share: failWith('AbortError') })
-    expect(await device().share(file)).toBe('dismissed')
+    expect(await device().share([file])).toBe('dismissed')
 
     offer({ share: failWith('NotAllowedError') })
-    expect(await device().share(file)).toBe('failed')
+    expect(await device().share([file])).toBe('failed')
   })
 
   it('test_a_text_that_cannot_be_copied_is_told', async () => {

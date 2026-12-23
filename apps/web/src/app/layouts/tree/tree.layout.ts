@@ -177,7 +177,7 @@ import { ViewerNotice } from './viewer_notice'
     </rt-page>
     @if (gate.screen() === 'tree') {
       <app-more-sheet [(open)]="more" />
-      <app-share-sheet />
+      <app-share-sheet [slug]="slug()" />
     }
   `,
 })

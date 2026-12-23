@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import en from '../../../../public/i18n/en.json'
 import es from '../../../../public/i18n/es.json'
+import { catalogText } from '../../../testing/catalog-text'
 import { installFakeCanvas, removeFakeCanvas } from '../../../testing/fake-canvas'
 import { installFakeDialog } from '../../../testing/fake-dialog'
 import { FACTS, KINDS, other, somebody } from '../../../testing/facts-of-each-kind'
@@ -15,7 +16,7 @@ import { factShareCard, factShareCards } from '../../domain/sharing/fact_share_c
 import { lineShareCard } from '../../domain/sharing/line_share_card'
 import { numbersShareCard } from '../../domain/sharing/numbers_share_card'
 import { originsShareCard } from '../../domain/sharing/origins_share_card'
-import type { ShareCard } from '../../domain/sharing/share_card'
+import { sayCard, type ShareCard } from '../../domain/sharing/share_card'
 import { LONGEST_WAIT_FOR_FONTS } from '../../shared/ui/share-card/share-card-image'
 import { ShareButton } from './share_button'
 import { ShareSheet } from './share_sheet'
@@ -28,7 +29,7 @@ const CARD = factShareCard(FACTS.longest_lived_ancestor, cast, 'es')!
 
 @Component({
   imports: [ShareButton, ShareSheet],
-  template: `<app-share-button [card]="card()" /><app-share-sheet />`,
+  template: `<app-share-button [card]="card()" /><app-share-sheet slug="glimworth" />`,
 })
 class Page {
   readonly card = signal<ShareCard | null>(CARD)
@@ -173,11 +174,115 @@ describe('sharing a card', () => {
 
     expect(share).toHaveBeenCalledOnce()
     const [{ files, ...rest }] = share.mock.calls[0]
-    expect(rest).toEqual({})
+    expect(rest).toEqual({ text: 'Mira lo que encontré en el árbol de la familia.' })
+    expect(rest).not.toHaveProperty('url')
     expect(files!.map(({ name, type }) => [name, type])).toEqual([
       ['dato-familiar.png', 'image/png'],
     ])
     expect(notice()).toBe('')
+  })
+
+  it('test_only_the_image_is_shared', async () => {
+    const share = vi.fn<(data: ShareData) => Promise<void>>().mockResolvedValue()
+    // The sender turned the text off, or the device takes no text beside a file.
+    const { find, press } = await render({ share, canShare: () => true })
+    await press('open')
+    await press('text')
+    expect(find('text')!.getAttribute('aria-checked')).toBe('false')
+    await press('send')
+
+    expect(Object.keys(share.mock.calls[0][0])).toEqual(['files'])
+  })
+
+  it('test_a_device_that_takes_no_text_still_gets_the_image', async () => {
+    const share = vi.fn<(data: ShareData) => Promise<void>>().mockResolvedValue()
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue()
+    const canShare = ({ text }: ShareData) => text === undefined
+    const { find, press } = await render({ share, canShare, clipboard: { writeText } })
+    await press('open')
+    await press('send')
+
+    expect(Object.keys(share.mock.calls[0][0])).toEqual(['files'])
+    expect(find('text')).toBeNull()
+    expect(find('textStays')!.textContent).toContain('Copia el texto')
+    await press('copyMessage')
+    expect(writeText).toHaveBeenCalledWith(es.share.message)
+  })
+
+  it('test_the_link_is_in_the_message_and_never_in_the_image', async () => {
+    const share = vi.fn<(data: ShareData) => Promise<void>>().mockResolvedValue()
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue()
+    const { find, press } = await render({ share, canShare: () => true, clipboard: { writeText } })
+    await press('open')
+    expect(find('link')!.getAttribute('aria-checked')).toBe('false')
+    expect(find('address')).toBeNull()
+
+    await press('link')
+    await press('send')
+    await press('copyMessage')
+    const address = `${location.origin}/t/glimworth`
+    const { files: _, ...rest } = share.mock.calls[0][0]
+    expect(rest).toEqual({ text: `${es.share.message}\n${address}` })
+    expect(writeText).toHaveBeenLastCalledWith(`${es.share.message}\n${address}`)
+
+    await press('copy')
+    const painted = canvas.strokes.map(({ text }) => text ?? '').join(' ')
+    const alt = find('card')!.querySelector('img')!.alt
+    for (const text of [painted, alt, writeText.mock.lastCall![0]]) {
+      expect(text).not.toMatch(/http|glimworth|localhost|\/t\//i)
+    }
+  })
+
+  it('test_the_format_is_chosen_once_for_every_card', async () => {
+    const { fixture, host, find, press } = await render()
+    await press('open')
+    const height = () => find('card')!.querySelector('img')!.getAttribute('height')
+    expect(height()).toBe('1350')
+
+    await press('format.story')
+    expect(height()).toBe('1920')
+    host.querySelector('dialog')!.querySelector('button')!.click()
+    await fixture.whenStable()
+    await press('open')
+    expect(height()).toBe('1920')
+  })
+
+  const setOf = (count: number) =>
+    KINDS.slice(0, count).map((kind) =>
+      sayCard(factShareCard(FACTS[kind], cast, 'es')!, (text) => catalogText(text, 'es'))
+    )
+
+  it('test_a_set_goes_at_once_when_the_device_takes_several_files', async () => {
+    const share = vi.fn<(data: ShareData) => Promise<void>>().mockResolvedValue()
+    const { fixture, find, press } = await render({ share, canShare: () => true })
+    TestBed.inject(CardSharing).open(...setOf(3))
+    await fixture.whenStable()
+    expect(find('position')!.textContent!.trim()).toBe('Tarjeta 1 de 3')
+    expect(find('sendAll')!.textContent!.trim()).toBe('Compartir las 3')
+    await press('sendAll')
+
+    const [{ files }] = share.mock.calls[0]
+    expect(files!.map(({ name }) => name)).toEqual([
+      ...['dato-familiar-1.png', 'dato-familiar-2.png', 'dato-familiar-3.png'],
+    ])
+  })
+
+  it('test_a_set_goes_one_by_one_otherwise', async () => {
+    const share = vi.fn<(data: ShareData) => Promise<void>>().mockResolvedValue()
+    const canShare = ({ files }: ShareData) => files!.length === 1
+    const { fixture, find, press } = await render({ share, canShare })
+    TestBed.inject(CardSharing).open(...setOf(2))
+    await fixture.whenStable()
+    expect(find('sendAll')).toBeNull()
+
+    await press('send')
+    expect(share.mock.calls[0][0].files).toHaveLength(1)
+    // The next one is ready to go.
+    expect(find('position')!.textContent!.trim()).toBe('Tarjeta 2 de 2')
+    await press('send')
+    expect(find('position')!.textContent!.trim()).toBe('Tarjeta 2 de 2')
+    await press('previous')
+    expect(find('previous')!.disabled).toBe(true)
   })
 
   it.each([
