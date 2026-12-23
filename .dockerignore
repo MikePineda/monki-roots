@@ -22,3 +22,4 @@ docs/internal
 **/*.gedcom
 **/*.gedx
 **/*.json.gz
+**/*.tar
