@@ -569,6 +569,9 @@ every generator and compares the answers.
 `life_spans.ts` (timeline), `origins.ts` (map) and `line_ends.ts` (where lines
 end) answer one view each, for the viewer it is given.
 
+`event_place.ts` is the only way from an event to its place: it takes the country and the
+point away from an event that is out of the time of its land (`out_of_its_time.ts`).
+
 `domain/places` beside it tells the country of today from what somebody typed.
 It runs once, at import (`PlaceCatalog`), and the answer travels in the
 snapshot. Of it the web app imports only `isTooBroadPlace`, in the worker: the map
