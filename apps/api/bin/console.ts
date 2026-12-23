@@ -11,6 +11,12 @@
 |
 */
 
+/**
+ * Whatever a command creates (the database, a tree pack) is private to its
+ * owner. Not so the compiled app: in the image another user runs it.
+ */
+if (process.argv[2] !== 'build') process.umask(0o077)
+
 await import('reflect-metadata')
 const { Ignitor, prettyPrintError } = await import('@adonisjs/core/ignitor')
 
