@@ -25,11 +25,10 @@ async function openOldest(page: Page) {
   await expect(page.getByTestId('person.family')).toBeVisible()
 }
 
-/** The father of the viewer, who has siblings in the invented family. */
-async function openFather(page: Page) {
-  await page.goto(`${FAMILY.path}/hilo`)
-  await expect(page.getByTestId('thread.event').first()).toBeAttached()
-  await page.getByTestId('thread.person').nth(1).getByRole('link').click()
+/** Somebody with two siblings, a year and a country, up the line of the mother's mother. */
+async function openWithSiblings(page: Page) {
+  await page.goto(`${FAMILY.path}/hilo?grandparent=4`)
+  await page.getByTestId('thread.person').nth(5).getByRole('link').click()
   await expect(siblings(page).first()).toBeVisible()
 }
 
@@ -43,11 +42,11 @@ async function scrollPastTheName(page: Page) {
 /** Every new page, and what has to be on it before it is looked at. */
 const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
   { name: 'person', open: openOldest },
-  { name: 'person with siblings', open: openFather },
+  { name: 'person with siblings', open: openWithSiblings },
   {
     name: 'person with the header',
     open: async (page) => {
-      await openFather(page)
+      await openWithSiblings(page)
       await scrollPastTheName(page)
     },
   },
@@ -183,11 +182,11 @@ test.describe('J03 a person, the search and who am I', () => {
     test('test_a_sibling_opens_their_page_and_the_name_stays_while_it_scrolls', async ({
       page,
     }) => {
-      await openFather(page)
+      await openWithSiblings(page)
       await expect(page.getByTestId('person.siblings').getByRole('heading')).toHaveText(
         `Sus hermanos (${await siblings(page).count()})`
       )
-      const father = page.url()
+      const before = page.url()
       const name = await siblings(page).first().locator('.type-name').innerText()
       await siblings(page).first().click()
       const heading = page.getByTestId('person.header').getByRole('heading')
@@ -198,11 +197,11 @@ test.describe('J03 a person, the search and who am I', () => {
       await expect(page.getByTestId('person.runningHead')).toContainText(name)
       await expect(page).toHaveTitle(`Persona · ${FAMILY.name}`)
       await page.getByTestId('person.backAgain').click()
-      await expect(page).toHaveURL(father)
+      await expect(page).toHaveURL(before)
     })
 
     test('test_a_person_leads_to_their_year_and_their_country', async ({ page }) => {
-      await openFather(page)
+      await openWithSiblings(page)
       const person = page.url()
       await page.getByTestId('person.timeline').click()
       await expect(page).toHaveURL(/\/linea-del-tiempo\?year=\d{4}$/)
