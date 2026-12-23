@@ -270,12 +270,11 @@ export default class TimelinePage {
   })
   protected readonly alive = lastValue(this.aliveAnswer)
 
-  private readonly tellableYear = whenFree(this.chosenYear, () => this.tellable.isLoading())
-  private readonly tellable = this.store.cardTimeline(() => this.tellableYear() ?? undefined)
+  private readonly tellable = this.store.cardTimeline(() => this.addressYear() ?? undefined)
   private readonly lastTellable = lastValue(this.tellable)
   /**
-   * Of the dead alone. The one before stays while the year moves, so that nothing under
-   * it jumps; a press in between sends the year it says.
+   * Of the dead alone, in the year where the finger rests: a slide asks for nothing. The one
+   * before stays until then, so that nothing under it jumps.
    */
   protected readonly shareable = computed(() => {
     const timeline = this.lastTellable()
