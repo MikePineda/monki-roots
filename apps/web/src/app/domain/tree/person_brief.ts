@@ -5,7 +5,7 @@ import { personRef, type PersonRef } from './person_ref'
 
 /** One row of a list: who, when, where and how far to trust it. */
 export interface PersonBrief extends PersonRef {
-  /** Known or estimated: show an estimate as "c. 1650". */
+  /** Known or estimated: show an estimate as "c. 1650". Always `null` for the living. */
   year: EstimatedYear | null
   /** Only years of their own; an estimate when somebody wrote "about". */
   birth: EstimatedYear | null
@@ -19,7 +19,7 @@ export function personBrief(tree: AnnotatedTree, row: number): PersonBrief {
   const placeId = person.birth?.placeId ?? null
   return {
     ...personRef(person),
-    year: tree.years.get(person.id) ?? null,
+    year: tree.yearOf(person),
     birth: eventYear(person.birth),
     death: eventYear(person.death),
     birthPlace: placeId === null ? null : (tree.graph.placesById.get(placeId)?.name ?? null),

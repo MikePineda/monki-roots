@@ -1,6 +1,5 @@
 import {
   ancestorAtAhnentafel,
-  datedYear,
   GRANDPARENT_BRANCH,
   GRANDPARENT_BRANCH_NAMES,
   lineEnds,
@@ -16,6 +15,7 @@ import {
 import { ancestorKinship } from '../tree/ancestor_kinship'
 import type { AnnotatedTree } from '../tree/annotated_tree'
 import { personRef, type PersonRef } from '../tree/person_ref'
+import { recordedYearOf } from '../tree/person_year'
 import { LINE_ENDS_PAGE } from './line_ends_address'
 import { knownGenerations, type KnownGeneration } from './known_generations'
 
@@ -125,7 +125,7 @@ export class LineEndLists {
       generation,
       kinship: ancestorKinship(generation, person.gender),
       // The core takes a recorded "about 1650" for exact.
-      year: datedYear(person) ?? end.year,
+      year: recordedYearOf(person) ?? end.year,
       country,
       trust: reliability === 'unsourced' && person.sourceCount === null ? 'uncounted' : reliability,
       branch:

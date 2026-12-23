@@ -10,6 +10,7 @@ import type { AnnotatedTree } from './annotated_tree'
 import { OWN_GENERATIONS } from './own_ancestry'
 import { kinshipView, type KinshipView } from './kinship_view'
 import { personBrief, type PersonBrief } from './person_brief'
+import { recordedYear } from './person_year'
 import type { ViewerPerspective } from './viewer_perspective'
 
 /** 8,191 positions: more would not be visible, and the count doubles each time. */
@@ -81,7 +82,7 @@ export function ancestorFan(
     if (!fanRow.has(row)) fanRow.set(row, fan.persons.push(fanPerson(tree, viewer, row)) - 1)
     fan.person[at] = fanRow.get(row) ?? NO_PERSON
     fan.branches[at] = branchesOf.get(person.id) ?? 0
-    fan.birthYear[at] = person.birth?.year ?? null
+    fan.birthYear[at] = recordedYear(person.birth)
     const placeId = person.birth?.placeId ?? null
     if (placeId !== null) fan.country[at] = graph.placesById.get(placeId)?.countryCode ?? null
   }

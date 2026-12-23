@@ -18,6 +18,7 @@ import {
 import { ancestorKinship } from '../tree/ancestor_kinship'
 import type { AnnotatedTree } from '../tree/annotated_tree'
 import { personRef, type PersonRef } from '../tree/person_ref'
+import { recordedYear } from '../tree/person_year'
 import { periodIndex, periodsBetween, periodYears, type Period } from './periods'
 import { recordedAbout } from './recorded_about'
 import { ALIVE_PAGE } from './timeline_page_size'
@@ -223,14 +224,15 @@ export class TimelineLives {
 
   /** The core leaves the viewer out of the rows. The same rules, for one person. */
   #viewerLife(): LifeYears | null {
-    const { graph, years } = this.tree
-    const { birth, death, living } = graph.persons[personIndex(graph, this.viewerId)]
+    const { graph } = this.tree
+    const viewer = graph.persons[personIndex(graph, this.viewerId)]
+    const { birth, death, living } = viewer
     const { untilYear } = this
-    const born = birth?.year ?? null
+    const born = recordedYear(birth)
     const from = born === null ? null : { year: born, isEstimate: recordedAbout(birth) }
     if (living) return from && from.year <= untilYear ? { from, to: null } : null
 
-    const died = death?.year ?? null
+    const died = recordedYear(death)
     const to = died === null ? null : { year: died, isEstimate: recordedAbout(death) }
     const after = ({ year }: EstimatedYear): LifeYears['to'] => ({
       year: fromScale(Math.min(toScale(year) + ASSUMED_LIFE_YEARS, toScale(untilYear))),
@@ -239,7 +241,7 @@ export class TimelineLives {
     const start =
       from ??
       (to === null
-        ? (years.get(this.viewerId) ?? null)
+        ? this.tree.yearOf(viewer)
         : { year: fromScale(toScale(to.year) - ASSUMED_LIFE_YEARS), isEstimate: true })
     if (start === null || start.year > untilYear) return null
     return { from: start, to: to !== null && to.year >= start.year ? to : after(start) }

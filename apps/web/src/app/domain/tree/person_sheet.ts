@@ -46,7 +46,7 @@ export interface PersonSheet extends Omit<PersonBrief, 'birth' | 'death'> {
   coParents: PersonBrief[]
   /** From couple records, also without children. */
   partners: PartnerView[]
-  /** Eldest first, like `siblings`. */
+  /** Eldest first, then whom nothing dates in the order of the source, like `siblings`. */
   children: RelativeView[]
   siblings: SiblingView[]
   kinship: KinshipView
@@ -118,9 +118,11 @@ function siblingRows(graph: TreeGraph, row: number): number[] {
   return [...rows]
 }
 
-/** Unknown years last, then by id. */
+/**
+ * By year, then by id. Whoever has no year, as the living never do, comes last
+ * and keeps the order of the source: any other one would say something.
+ */
 function eldestFirst(a: PersonBrief, b: PersonBrief): number {
-  const yearA = a.year?.year ?? Number.MAX_SAFE_INTEGER
-  const yearB = b.year?.year ?? Number.MAX_SAFE_INTEGER
-  return yearA - yearB || (a.id < b.id ? -1 : 1)
+  if (a.year === null || b.year === null) return Number(a.year === null) - Number(b.year === null)
+  return a.year.year - b.year.year || (a.id < b.id ? -1 : 1)
 }

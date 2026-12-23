@@ -1,0 +1,193 @@
+import {
+  GRANDPARENT_BRANCH_NAMES,
+  redactLiving,
+  type LivingPolicy,
+  type TreeData,
+} from '@monkiroots/shared'
+import { SeededRandom, smallTree, syntheticTree } from '@monkiroots/shared/testing'
+import { fictionalSnapshot } from '../../testing/fictional-family'
+import { TreeQueryEngine } from '../core/tree/tree_query_engine'
+import type { TreeQuery, TreeQueryInput, TreeQueryKind } from '../core/tree/tree_queries'
+import type { HistoryEvent } from './history/history_event'
+import { threadRows } from './thread/thread_rows'
+import type { AncestorFan } from './tree/ancestor_fan'
+import { personLine } from './tree/person_line'
+
+/** What the server sends under its default policy. */
+function served(tree: TreeData) {
+  const engine = new TreeQueryEngine(fictionalSnapshot(redactLiving(tree, 'name_only')))
+  return <K extends TreeQueryKind>(kind: K, input: TreeQueryInput<K>) =>
+    engine.answer<K>({ ...input, kind, viewerId: tree.rootPersonId } as unknown as TreeQuery<K>)
+}
+
+const history: HistoryEvent[] = [
+  { id: 'a', year: 1975, region: 'world', title: 'Something' },
+  { id: 'b', year: 1945, region: 'world', title: 'Something before' },
+]
+
+describe('the years of the living', () => {
+  it('test_the_thread_never_dates_a_living_person', () => {
+    // The child died, so the year of the living parent can be guessed.
+    const ask = served(
+      smallTree({
+        me: { father: 'dad', born: 1990, died: 2015 },
+        dad: { father: 'grandpa', living: true },
+        grandpa: { father: 'founder', living: true },
+        founder: { born: 1900, died: 1970 },
+      })
+    )
+    const { overall } = ask('longestLines', { ranking: 'total', limit: 1 })
+    const [me, dad, grandpa, founder] = threadRows(overall[0], history, 'es')
+
+    for (const row of [dad, grandpa]) {
+      expect(row).toMatchObject({ living: true, century: null, mark: null, event: null })
+      expect(row.years).toEqual({ key: 'thread.undated', params: {} })
+    }
+    expect(me.years.params).toEqual({ birth: '1990', death: '2015' })
+    expect([me.century, founder.century].includes(null)).toBe(false)
+  })
+
+  it('test_living_siblings_are_not_ordered_by_a_guessed_year', () => {
+    // By the years of their dead children `first` would be the youngest.
+    const ask = served(
+      smallTree({
+        me: { father: 'dad', living: true },
+        first: { father: 'dad', living: true },
+        second: { father: 'dad', living: true },
+        third: { father: 'dad', living: true },
+        late: { father: 'first', born: 2010, died: 2011 },
+        early: { father: 'third', born: 1980, died: 1981 },
+        gone: { father: 'dad', born: 1950, died: 1960 },
+      })
+    )
+
+    const order = ['gone', 'first', 'second', 'third']
+    expect(ask('person', { personId: 'me' }).siblings.map(({ id }) => id)).toEqual(order)
+    const { children } = ask('person', { personId: 'dad' })
+    expect(children.map(({ id }) => id)).toEqual(['gone', 'me', 'first', 'second', 'third'])
+  })
+
+  it('test_no_page_dates_or_places_a_living_person', () => {
+    const seen = new Set<string>()
+    for (let seed = 1; seed <= 30; seed++) {
+      const found = [...everythingSaidAboutTheLiving(seed, 'name_only', seen)]
+      expect(found, `seed ${seed}`).toEqual([])
+    }
+
+    // It would pass for free if no answer had anybody living in it.
+    expect([...seen].sort()).toEqual([
+      ...['ancestorFan', 'lifeLine', 'lineEndsPage', 'longestLines', 'nearest', 'person'],
+      ...['persons', 'search', 'summary', 'thread', 'viewer'],
+    ])
+    // Nor would the check see anything if it looked in the wrong fields.
+    const told = [...everythingSaidAboutTheLiving(1, 'full', new Set())].join(' ')
+    for (const kind of ['aliveInYear', 'ancestorFan', 'bornInCountry', 'lifeLine', 'person']) {
+      expect(told).toContain(kind)
+    }
+  })
+})
+
+/** What could date or place somebody, in any view-model of a person. */
+const TELLING = [
+  ...['year', 'birth', 'death', 'life', 'age', 'ageAtDeath', 'century', 'mark', 'event'],
+  ...['birthPlace', 'birthCountry', 'place', 'country', 'marriage'],
+]
+
+/** A made-up family where anybody may be living, also above somebody who died. */
+function mixedFamily(seed: number): TreeData {
+  const random = new SeededRandom(seed)
+  const tree = syntheticTree({
+    ...{ seed, personCount: 90, depth: 7, livingGenerations: 1, undatedRate: 0.3 },
+    ...{ siblingRate: 0.3, collapseRate: 0.05 },
+  })
+  for (const person of tree.persons) if (random.next() < 0.35) person.living = true
+  return tree
+}
+
+/** `kind: field` for whatever the pages say about when or where somebody living was. */
+function* everythingSaidAboutTheLiving(
+  seed: number,
+  policy: LivingPolicy,
+  seen: Set<string>
+): Generator<string> {
+  const tree = mixedFamily(seed)
+  const living = new Set(tree.persons.filter((person) => person.living).map(({ id }) => id))
+  const engine = new TreeQueryEngine(fictionalSnapshot(redactLiving(tree, policy)))
+
+  for (const viewerId of [tree.rootPersonId, tree.persons[5].id]) {
+    const ask = <K extends TreeQueryKind>(kind: K, input: TreeQueryInput<K>) =>
+      engine.answer<K>({ ...input, kind, viewerId } as unknown as TreeQuery<K>)
+    const untilYear = 2026
+    const personIds = tree.persons.map(({ id }) => id)
+    const lines = ask('longestLines', { ranking: 'total', limit: 5 })
+    const related = ask('persons', { personIds })
+    const fan = ask('ancestorFan', { generations: 7 })
+    const answers: [string, unknown][] = [
+      ['summary', ask('summary', {})],
+      ['viewer', ask('viewer', {})],
+      ['longestLines', lines],
+      ['thread', lines.overall.map((line) => threadRows(line, history, 'es'))],
+      ['persons', related],
+      ['persons', related.map((person) => personLine(person, 'es', person.kinship))],
+      ['nearest', ask('nearest', { limit: 50 })],
+      ['search', ask('search', { text: 'a', limit: 50 })],
+      ...personIds.map((personId): [string, unknown] => ['person', ask('person', { personId })]),
+      ['ancestorFan', fan],
+      ...(['ends', 'halfOpen'] as const).map((list): [string, unknown] => [
+        'lineEndsPage',
+        ask('lineEndsPage', { list, branch: null, page: 0 }),
+      ]),
+      ...GRANDPARENT_BRANCH_NAMES.map((branch): [string, unknown] => [
+        'lifeLine',
+        ask('lifeLine', { branch, untilYear }),
+      ]),
+      ...[1850, 1900, 1950, 1975, 2000, 2026].map((year): [string, unknown] => [
+        'aliveInYear',
+        ask('aliveInYear', { year, page: 0, untilYear }),
+      ]),
+      ...['XA', 'XB', 'XC', 'XD'].map((countryCode): [string, unknown] => [
+        'bornInCountry',
+        ask('bornInCountry', { countryCode, century: null, page: 0 }),
+      ]),
+    ]
+    for (const [kind, answer] of answers) {
+      for (const field of toldAboutTheLiving(answer, () => seen.add(kind)))
+        yield `${kind}: ${field}`
+    }
+    yield* datedPlacesOfTheFan(fan)
+    // The facts have no `living`: whoever they name with a date may not be.
+    const facts = JSON.stringify(ask('feedFacts', {}), (_, value: unknown) =>
+      typeof value === 'bigint' ? String(value) : value
+    )
+    for (const [, id] of facts.matchAll(/"id":"([^"]+)"/g)) {
+      if (living.has(id) && id !== viewerId) yield 'feedFacts: names somebody living'
+    }
+  }
+}
+
+function* toldAboutTheLiving(value: unknown, onLiving: () => void): Generator<string> {
+  if (typeof value !== 'object' || value === null) return
+  if (Array.isArray(value)) {
+    for (const item of value) yield* toldAboutTheLiving(item, onLiving)
+    return
+  }
+  const fields = value as Record<string, unknown>
+  if (fields['living'] === true) {
+    onLiving()
+    for (const field of TELLING) if ((fields[field] ?? null) !== null) yield field
+    const phrases = [fields['years'], ...((fields['details'] as unknown[] | undefined) ?? [])]
+    for (const phrase of phrases as ({ key: string } | undefined)[]) {
+      if (/^thread\.(?:lifespan|born|died|around)$/.test(phrase?.key ?? '')) yield 'years'
+    }
+  }
+  for (const inner of Object.values(fields)) yield* toldAboutTheLiving(inner, onLiving)
+}
+
+/** The fan has its years and countries in lists of their own. */
+function* datedPlacesOfTheFan(fan: AncestorFan): Generator<string> {
+  for (const [at, row] of fan.person.entries()) {
+    if (row === -1 || !fan.persons[row].living) continue
+    if (fan.birthYear[at] !== null) yield 'ancestorFan: birthYear'
+    if (fan.country[at] !== null) yield 'ancestorFan: country'
+  }
+}

@@ -13,6 +13,7 @@ import {
 import { ancestorKinship } from '../tree/ancestor_kinship'
 import type { AnnotatedTree } from '../tree/annotated_tree'
 import { personRef, type PersonRef } from '../tree/person_ref'
+import { recordedYear } from '../tree/person_year'
 import { recordedAbout } from '../timeline/recorded_about'
 import { BIRTH_PAGE } from './birth_page_size'
 import { centuriesBetween, yearsOfCentury } from './century_span'
@@ -72,7 +73,7 @@ export class ViewerOrigins {
       this.#births.push({
         row,
         generation: min,
-        year: birth?.year ?? null,
+        year: recordedYear(birth),
         countryCode: country?.countryCode ?? null,
         approximate: country?.approximate ?? false,
         placeId: birth?.placeId ?? null,
@@ -152,7 +153,7 @@ export class ViewerOrigins {
   #view({ row, generation, approximate, placeId }: Birth): BirthView {
     const { graph, reliability } = this.tree
     const person = graph.persons[row]
-    const year = person.birth?.year ?? null
+    const year = recordedYear(person.birth)
     return {
       ...personRef(person),
       generation,
