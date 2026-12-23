@@ -1,5 +1,5 @@
-import { foldText } from '../folded_text.ts'
 import { shownText } from './shown_text.ts'
+import { surnameKey } from './surname_key.ts'
 
 /** The surname field of a person, word by word. It may hold one surname or two. */
 export interface RecordedSurname {
@@ -16,7 +16,7 @@ export function recordedSurname(field: string): RecordedSurname | null {
   const words: string[] = []
   const keys: string[] = []
   for (const word of shownText(field).split(' ')) {
-    const key = foldText(word)
+    const key = surnameKey(word)
     if (key === '') continue
     words.push(word)
     keys.push(key)

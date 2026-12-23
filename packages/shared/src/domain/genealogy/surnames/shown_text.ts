@@ -2,8 +2,11 @@
 const MAX_LENGTH = 120
 const MAX_READ = 2000
 
-/** They change the order in which the text around them is shown. */
-const BIDI_CONTROLS = /[\u202A-\u202E\u2066-\u2069]/g
+/** Characters without a shape: zero-width ones, and those that turn the order of the text around. */
+const INVISIBLE = /(?![\u200C\u200D])[\p{Default_Ignorable_Code_Point}\u061C]/gu
+/** The two that some scripts spell with, where they do nothing: at an end, or after a letter of others. */
+const IDLE_JOINERS =
+  /(?<![\p{L}\p{M}])[\u200C\u200D]+|[\u200C\u200D]+(?![\p{L}\p{M}\u200C\u200D])|(?<=[\p{sc=Latin}\p{sc=Greek}\p{sc=Cyrillic}])[\u200C\u200D]+/gu
 /** The other ones, such as a line end, are spaces. */
 const CONTROLS = /(?!\s)\p{Cc}/gu
 /** Halves of a character that a cut left alone. */
@@ -23,7 +26,8 @@ export function shownText(text: string): string {
   const clean = start
     .slice(0, MAX_READ)
     .replace(LONE_SURROGATES, '\uFFFD')
-    .replace(BIDI_CONTROLS, '')
+    .replace(INVISIBLE, '')
+    .replace(IDLE_JOINERS, '')
     .replace(CONTROLS, '')
     .normalize('NFC')
     .replace(/\s+/g, ' ')

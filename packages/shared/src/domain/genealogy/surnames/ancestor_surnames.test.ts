@@ -148,3 +148,18 @@ test('test_the_ranking_agrees_with_asking_person_by_person', () => {
     }
   }
 })
+
+test('test_surnames_that_look_the_same_are_one_whatever_invisible_character_they_hold', () => {
+  const lookalikes = buildTreeGraph(
+    smallTree({
+      me: { father: 'dad', mother: 'mum' },
+      dad: { surname: 'Glim', father: 'grandpa' },
+      grandpa: { surname: 'Glim\u200b' },
+      mum: { surname: '\u200eGl\u200dim' },
+    })
+  )
+  const [glim, ...others] = ancestorSurnames(lookalikes, 'me').surnames
+
+  assert.deepEqual(others, [])
+  assert.deepEqual([glim.surname, glim.key, glim.ancestors, glim.spellings], ['Glim', 'glim', 3, 1])
+})

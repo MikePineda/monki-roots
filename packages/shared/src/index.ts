@@ -176,6 +176,7 @@ export { surnamesByGeneration } from './domain/genealogy/surnames/surnames_by_ge
 export type { GenerationSurnames } from './domain/genealogy/surnames/surnames_by_generation.ts'
 export { findSurname } from './domain/genealogy/surnames/find_surname.ts'
 export type { FoundSurname, FoundSurnames } from './domain/genealogy/surnames/find_surname.ts'
+export { shownText } from './domain/genealogy/surnames/shown_text.ts'
 export { canEndSurname } from './domain/genealogy/surnames/surname_particles.ts'
 export {
   buildTreeGraph,
