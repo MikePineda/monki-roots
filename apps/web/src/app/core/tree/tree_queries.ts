@@ -4,12 +4,18 @@ import type {
   AncestorFan,
   AncestorLineView,
   BirthsPage,
+  CardAncestor,
   CardFacts,
+  CardFan,
   CardLine,
   CardNumbers,
   CardOrigins,
+  CardSurname,
+  CardSurnames,
+  CardTimeline,
   Completeness,
   GrandparentReach,
+  KnownGeneration,
   LifeLine,
   LineEndList,
   LineEndsPage,
@@ -104,6 +110,15 @@ export interface TreeQuestions {
   cardLine: { asks: { branch: GrandparentBranch; ranking: LineRanking }; answer: CardLine | null }
   cardNumbers: { asks: object; answer: CardNumbers }
   cardOrigins: { asks: object; answer: CardOrigins[] }
+  /** The next ones are `null`, or empty, when a card has nothing to say. */
+  cardFan: { asks: object; answer: CardFan | null }
+  /** Without the generations where somebody is alive. */
+  cardGenerations: { asks: object; answer: KnownGeneration[] }
+  cardTimeline: { asks: TimelineAsks & { year: number }; answer: CardTimeline | null }
+  /** `level` is one of `CARD_SURNAME_LEVELS`. */
+  cardSurnames: { asks: { level: SurnameLevel }; answer: CardSurnames | null }
+  cardSurname: { asks: { key: string }; answer: CardSurname | null }
+  cardAncestor: { asks: { personId: string }; answer: CardAncestor | null }
 }
 
 export type TreeQueryKind = keyof TreeQuestions
@@ -140,6 +155,12 @@ const KINDS = {
   cardLine: true,
   cardNumbers: true,
   cardOrigins: true,
+  cardFan: true,
+  cardGenerations: true,
+  cardTimeline: true,
+  cardSurnames: true,
+  cardSurname: true,
+  cardAncestor: true,
 } satisfies Record<TreeQueryKind, true>
 
 const KNOWN_KINDS: ReadonlySet<unknown> = new Set(Object.keys(KINDS))

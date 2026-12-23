@@ -1,4 +1,5 @@
 import type { NestedPhrase } from '../phrase'
+import { drawnWords, sayDrawing, type CardDrawing } from './card_drawing'
 
 /** Words already, or a text of the catalogs. */
 export type CardText = string | NestedPhrase
@@ -14,7 +15,9 @@ export interface ShareCard {
   headline: CardText
   /** Its number, for the eye: a line below says it too. */
   figure: CardText | null
-  /** One or two. The parts of a line are written with a point between them. */
+  /** Between the headline and the lines, in the place of the figure. */
+  drawing?: CardDrawing
+  /** One to three. The parts of a line are written with a point between them. */
   lines: readonly (readonly CardText[])[]
 }
 
@@ -22,18 +25,20 @@ export interface ShareCard {
 export interface SaidCard {
   headline: string
   figure: string | null
+  drawing?: CardDrawing<string>
   lines: readonly string[]
   /** Says what this is, "Del árbol de mi familia". Never the name of the tree: it can name somebody living. */
   origin: string
 }
 
 export function sayCard(
-  { headline, figure, lines }: ShareCard,
+  { headline, figure, drawing, lines }: ShareCard,
   say: (text: CardText) => string
 ): SaidCard {
   return {
     headline: say(headline),
     figure: figure === null ? null : say(figure),
+    ...(drawing && { drawing: sayDrawing(drawing, say) }),
     lines: lines.map((parts) => parts.map(say).join(' · ')),
     origin: say({ key: 'card.origin', params: {} }),
   }
@@ -51,6 +56,6 @@ export function cardAlt(card: SaidCard): string {
     .join(' ')
 }
 
-function textsOf({ headline, lines, origin }: SaidCard): string[] {
-  return [headline, ...lines, origin]
+function textsOf({ headline, drawing, lines, origin }: SaidCard): string[] {
+  return [headline, ...lines, ...(drawing ? drawnWords(drawing) : []), origin]
 }

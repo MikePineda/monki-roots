@@ -2,7 +2,6 @@ import {
   countAncestorPaths,
   feedFacts,
   longestLines,
-  NO_PERSON,
   personIndex,
   type FeedFact,
   type TreeGraph,
@@ -10,6 +9,7 @@ import {
 import type { ViewerPerspective } from '../tree/viewer_perspective'
 import { cardCast, type CardCast } from './card_cast'
 import { factPeople } from './fact_people'
+import { livingGenerations } from './living_generations'
 
 /** What cards may tell as facts, and what they may call the persons in them. */
 export interface CardFacts {
@@ -41,7 +41,7 @@ function withoutTheLiving(fact: FeedFact, graph: TreeGraph, viewerId: string): F
     }
     case 'known_ancestors_by_generation': {
       const { lastComplete, firstSparse } = fact
-      const living = generationsWithTheLiving(
+      const living = livingGenerations(
         graph,
         viewerId,
         (firstSparse ?? lastComplete)?.generation ?? 0
@@ -60,21 +60,4 @@ function withoutTheLiving(fact: FeedFact, graph: TreeGraph, viewerId: string): F
     default:
       return fact
   }
-}
-
-/** Generations, up to the `last` one, where an ancestor is alive. */
-function generationsWithTheLiving(graph: TreeGraph, viewerId: string, last: number): number[] {
-  const found: number[] = []
-  let current = new Set([personIndex(graph, viewerId)])
-  for (let generation = 1; generation <= last; generation++) {
-    const above = new Set<number>()
-    for (const row of current) {
-      for (const parent of [graph.fatherOf[row], graph.motherOf[row]]) {
-        if (parent !== NO_PERSON) above.add(parent)
-      }
-    }
-    if ([...above].some((row) => graph.persons[row].living)) found.push(generation)
-    current = above
-  }
-  return found
 }

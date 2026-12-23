@@ -1057,13 +1057,31 @@
     "title": "Compartir con la familia",
     "fileName": "dato-familiar.png",
     "save": "Guardar imagen",
-    "copy": "Copiar texto",
+    "copy": "Copiar lo que dice la tarjeta",
     "copied": "Texto copiado.",
     "copyFailed": "No pudimos copiar el texto.",
     "shareFailed": "No se pudo compartir. Puedes guardar la imagen y mandarla tú.",
     "drawing": "Preparando la imagen…",
     "drawFailed": "No pudimos preparar la imagen. Puedes copiar el texto.",
-    "voice": "La tarjeta habla por ti."
+    "voice": "La tarjeta habla por ti.",
+    "copyMessage": "Copiar texto",
+    "message": "Mira lo que encontré en el árbol de la familia.",
+    "messageLabel": "Texto para acompañar la imagen",
+    "textStays": "Aquí la imagen viaja sola. Copia el texto y pégalo tú.",
+    "sendText": "Mandar el texto con la imagen",
+    "addLink": "Añadir el enlace a la página",
+    "format": {
+      "label": "Forma de la imagen",
+      "post": "Para un chat",
+      "story": "Para una historia"
+    },
+    "set": {
+      "action": "Mi árbol en {{count}} tarjetas",
+      "position": "Tarjeta {{position}} de {{count}}",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "send": "Compartir las {{count}}"
+    }
   },
   "card": {
     "origin": "Del árbol de mi familia",
@@ -1230,7 +1248,42 @@
         "one": "En el siglo {{century}} nació {{count}} de mis antepasados, en {{countries}}.",
         "other": "En el siglo {{century}} nacieron {{count}} de mis antepasados, en {{countries}}."
       }
-    }
+    },
+    "deadOnly": "Solo cuento a quienes ya no están.",
+    "fan": {
+      "heading": "Mi árbol en abanico",
+      "finding": "Conozco a {{known}} de mis {{total}} antepasados en {{generations}} generaciones."
+    },
+    "generations": {
+      "heading": "Hasta dónde conozco a mi familia",
+      "finding": "Conozco a {{known}} de mis {{expected}} {{name}}.",
+      "count": "{{known}} de {{expected}}"
+    },
+    "years": {
+      "heading": "Mis antepasados en el tiempo",
+      "alive": {
+        "one": "En {{year}} vivía {{count}} de mis antepasados.",
+        "other": "En {{year}} vivían {{count}} de mis antepasados."
+      }
+    },
+    "ledger": {
+      "heading": "Mis {{count}} apellidos",
+      "missing": "no aparece aquí",
+      "from": "Vienen de mis {{count}} {{name}}, en el orden de siempre."
+    },
+    "surname": {
+      "heading": "El apellido {{surname}}",
+      "dated": "El apellido {{surname}} me llega desde {{year}}: {{count}} generaciones de padre a hijo.",
+      "partlyDated": "El apellido {{surname}} me llega por {{count}} generaciones de padre a hijo. El año más antiguo que conozco es {{year}}.",
+      "undated": "El apellido {{surname}} me llega por {{count}} generaciones de padre a hijo.",
+      "single": "El apellido {{surname}} me llega desde {{year}}."
+    },
+    "ancestor": {
+      "heading": "Mi {{kinship}}",
+      "paths": "Desciendo de esta persona por {{count}} caminos distintos.",
+      "countlessPaths": "Desciendo de esta persona por {{count}} de caminos distintos."
+    },
+    "mapInk": "Cuanta más tinta, más antepasados."
   },
   "kit": {
     "title": "Componentes",

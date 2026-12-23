@@ -16,13 +16,21 @@ import { roundedDistance } from '../facts/rounded_distance'
 import { LANGUAGES, type Language } from '../language'
 import { bornInAll } from '../origins/origin_counts'
 import { ViewerPerspective } from '../tree/viewer_perspective'
+import type { WorldMap } from '../origins/world_map'
+import { ancestorShareCard } from './ancestor_share_card'
 import { cardCast, type CardCast } from './card_cast'
+import { CARD_SURNAME_LEVELS } from './card_surnames'
 import { factPeople } from './fact_people'
 import { factShareCard, factShareCards } from './fact_share_card'
+import { fanShareCard } from './fan_share_card'
+import { generationsShareCard } from './generations_share_card'
 import { lineShareCard } from './line_share_card'
 import { numbersShareCard } from './numbers_share_card'
 import { originsShareCard } from './origins_share_card'
 import { cardAlt, cardText, sayCard, type ShareCard } from './share_card'
+import { surnameShareCard } from './surname_share_card'
+import { surnamesShareCard } from './surnames_share_card'
+import { timelineShareCard } from './timeline_share_card'
 import { treeForCards } from './viewer_cards'
 
 const BRANCHES: GrandparentBranch[] = [
@@ -31,6 +39,15 @@ const BRANCHES: GrandparentBranch[] = [
   'mothersFather',
   'mothersMother',
 ]
+
+const WORLD: WorldMap = {
+  ...{ width: 8, height: 4, outline: 'M', graticule: 'M', land: 'M', countries: [] },
+}
+const UNTIL_YEAR = 2026
+/** Around all of them the living of these trees were alive too. */
+const YEARS_ASKED = [1800, 1900, 1950, 1980, 2010, UNTIL_YEAR]
+/** What a calendar gives by itself: the year asked, and where half a century begins and ends. */
+const isOfTheCalendar = (year: number) => YEARS_ASKED.includes(year) || year % 50 < 2
 
 /** Everything a card holds before and after it has words: model, alt text and copied text. */
 function everyWord(card: ShareCard, language: Language): string {
@@ -188,7 +205,12 @@ describe('living people on a card', () => {
   })
 
   /** Every card this viewer could send, by what it tells. */
-  function cardsOf(engine: TreeQueryEngine, viewerId: string, language: Language) {
+  function cardsOf(
+    engine: TreeQueryEngine,
+    viewerId: string,
+    language: Language,
+    personIds: readonly string[]
+  ) {
     const cards = new Map<string, ShareCard>(
       factShareCards(engine.answer({ kind: 'cardFacts', viewerId }), language)
     )
@@ -206,8 +228,35 @@ describe('living people on a card', () => {
     for (const { century, countries } of engine.answer({ kind: 'cardOrigins', viewerId })) {
       const params = { count: String(bornInAll(countries)), countries: String(countries.length) }
       const sentence = catalogText({ key: 'card.map.born.other', params }, language)
-      const card = originsShareCard({ countries: params.countries, sentence })
+      const map = { world: WORLD, origins: countries }
+      const card = originsShareCard({ countries: params.countries, sentence, map })
       if (countries.length > 0) cards.set(`map, century ${century}`, card)
+    }
+    const fan = engine.answer({ kind: 'cardFan', viewerId })
+    if (fan) cards.set('fan', fanShareCard(fan, language))
+    const known = engine.answer({ kind: 'cardGenerations', viewerId })
+    const generations = generationsShareCard(known, language)
+    if (generations) cards.set('generations', generations)
+    for (const year of YEARS_ASKED) {
+      const timeline = engine.answer({
+        ...{ kind: 'cardTimeline', viewerId, year, untilYear: UNTIL_YEAR },
+      })
+      if (timeline) cards.set(`timeline, ${year}`, timelineShareCard(timeline, language))
+    }
+    for (const level of CARD_SURNAME_LEVELS) {
+      const surnames = engine.answer({ kind: 'cardSurnames', viewerId, level })
+      if (surnames) cards.set(`surnames, level ${level}`, surnamesShareCard(surnames, language))
+    }
+    for (const page of [0, 1]) {
+      const { rows } = engine.answer({ kind: 'surnameRanking', viewerId, text: null, page })
+      for (const { key } of rows) {
+        const surname = engine.answer({ kind: 'cardSurname', viewerId, key })
+        if (surname) cards.set(`surname ${key}`, surnameShareCard(surname, language))
+      }
+    }
+    for (const personId of personIds) {
+      const ancestor = engine.answer({ kind: 'cardAncestor', viewerId, personId })
+      if (ancestor) cards.set(`ancestor ${personId}`, ancestorShareCard(ancestor, language))
     }
     return cards
   }
@@ -229,25 +278,33 @@ describe('living people on a card', () => {
     (seed) => {
       const living = treeOf(seed)
       const { tree, words } = living
+      const personIds = tree.persons.map(({ id }) => id)
       expect(words.length).toBeGreaterThan(0)
       const viewers = firstGenerations(tree)
       expect(viewers.length).toBeGreaterThan(3)
       const engine = new TreeQueryEngine(fictionalSnapshot(tree))
       const numbers = numbersOf(living)
       const dead = tree.persons.filter(({ living }) => !living).map((one) => one.displayName)
+      const kinds = new Set<string>()
       let checked = 0
       let withDeadNames = 0
       for (const viewerId of viewers) {
         for (const language of LANGUAGES) {
-          for (const [what, card] of cardsOf(engine, viewerId, language)) {
+          for (const [what, card] of cardsOf(engine, viewerId, language, personIds)) {
             const said = everyWord(card, language)
             expect(
               words.filter((word) => said.includes(word)),
               what
             ).toEqual([])
             const tokens = numbersIn(said)
+            const years = what.startsWith('timeline')
+              ? [...numbers.years].filter((year) => !isOfTheCalendar(year))
+              : numbers.years
+            // These say no distance, and a round one can be a year or a place of the fan.
+            const isWithoutDistance = /^(?:fan|timeline|ancestor|surname)/.test(what)
+            const distances = isWithoutDistance ? [] : numbers.distances
             expect(
-              [...numbers.years, ...numbers.distances].filter((number) => tokens.has(number)),
+              [...years, ...distances].filter((number) => tokens.has(number)),
               what
             ).toEqual([])
             // The sentence of an age; anywhere else 40 is a count, and an average can be any number.
@@ -258,12 +315,16 @@ describe('living people on a card', () => {
               ).toEqual([])
             }
             checked++
+            kinds.add(what.split(/[ ,]/)[0])
             if (dead.some((name) => said.includes(name))) withDeadNames++
           }
         }
       }
       // The control: there were cards, and names on them.
       expect(checked).toBeGreaterThan(40)
+      for (const kind of ['fan', 'timeline', 'surname', 'surnames', 'ancestor', 'map']) {
+        expect([...kinds]).toContain(kind)
+      }
       expect(withDeadNames).toBeGreaterThan(5)
     }
   )
@@ -293,9 +354,10 @@ describe('living people on a card', () => {
     'test_a_card_is_the_same_whatever_the_tree_shows_of_the_living: tree %i',
     (seed) => {
       const { tree } = treeOf(seed)
+      const personIds = tree.persons.map(({ id }) => id)
       const cards = (['full', 'name_only', 'hidden'] as const).map((policy) => {
         const engine = new TreeQueryEngine(fictionalSnapshot(redactLiving(tree, policy)))
-        return firstGenerations(tree).map((viewerId) => cardsOf(engine, viewerId, 'es'))
+        return firstGenerations(tree).map((viewerId) => cardsOf(engine, viewerId, 'es', personIds))
       })
       expect(cards[0]).toEqual(cards[2])
       expect(cards[1]).toEqual(cards[2])

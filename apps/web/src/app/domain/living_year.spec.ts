@@ -15,6 +15,7 @@ import type {
   SurnameThreadView,
 } from '../core/tree/tree_view_models'
 import type { HistoryEvent } from './history/history_event'
+import { CARD_SURNAME_LEVELS } from './sharing/card_surnames'
 import { SURNAME_LEVELS } from './surnames/surname_order'
 import { threadRows } from './thread/thread_rows'
 import type { AncestorFan } from './tree/ancestor_fan'
@@ -217,6 +218,14 @@ function* everythingSaidAboutTheLiving(
       ),
       cardNumbers: [ask('cardNumbers', {})],
       cardOrigins: [ask('cardOrigins', {})],
+      cardFan: [ask('cardFan', {})],
+      cardGenerations: [ask('cardGenerations', {})],
+      cardTimeline: [1850, 1900, 1950, 1975, 2000, 2026].map((year) =>
+        ask('cardTimeline', { year, untilYear })
+      ),
+      cardSurnames: CARD_SURNAME_LEVELS.map((level) => ask('cardSurnames', { level })),
+      cardSurname: surnameKeys.map((key) => ask('cardSurname', { key })),
+      cardAncestor: personIds.map((personId) => ask('cardAncestor', { personId })),
     }
     const shown = {
       ...answers,
