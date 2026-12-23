@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core'
+import { RouterLink } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { type Bar, RtBarChartComponent } from '../../shared/ui/bar-chart/bar-chart.component'
 import type { BranchRef } from '../../shared/ui/branch/branch'
@@ -9,6 +10,10 @@ import { RtChartTableDirective } from '../../shared/ui/chart-frame/chart-table.d
 import { RtChartViewDirective } from '../../shared/ui/chart-frame/chart-view.directive'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { ICON_NAMES } from '../../shared/ui/icon/icon-names'
+import { RtFanComponent, type FanSector } from '../../shared/ui/fan/fan.component'
+import { RtFanDockComponent } from '../../shared/ui/fan/fan-dock.component'
+import { RtFanLegendComponent } from '../../shared/ui/fan/fan-legend.component'
+import { RtFanPanelComponent } from '../../shared/ui/fan/fan-panel.component'
 import { RtIconComponent } from '../../shared/ui/icon/icon.component'
 import { RtLegendMarkerComponent } from '../../shared/ui/legend-marker/legend-marker.component'
 import { RtListComponent } from '../../shared/ui/list/list.component'
@@ -25,6 +30,8 @@ import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtStatGroupComponent } from '../../shared/ui/stat-tile/stat-group.component'
 import { RtStatTileComponent } from '../../shared/ui/stat-tile/stat-tile.component'
 import { RtTableComponent } from '../../shared/ui/table/table.component'
+import { RtTableGroupComponent } from '../../shared/ui/table/table-group.component'
+import { RtTablePersonComponent } from '../../shared/ui/table/table-person.component'
 import { RtTextFieldComponent } from '../../shared/ui/text-field/text-field.component'
 import { RtTextDirective, TEXT_STYLES } from '../../shared/ui/text/text.directive'
 import { RtEventNoteComponent } from '../../shared/ui/thread/event-note.component'
@@ -42,6 +49,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
 @Component({
   selector: 'app-kit',
   imports: [
+    RouterLink,
     RtBarChartComponent,
     RtBottomNavComponent,
     RtButtonComponent,
@@ -50,6 +58,10 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtChartViewDirective,
     RtEmptyStateComponent,
     RtEventNoteComponent,
+    RtFanComponent,
+    RtFanDockComponent,
+    RtFanLegendComponent,
+    RtFanPanelComponent,
     RtIconComponent,
     RtLegendMarkerComponent,
     RtListComponent,
@@ -66,6 +78,8 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtStatGroupComponent,
     RtStatTileComponent,
     RtTableComponent,
+    RtTableGroupComponent,
+    RtTablePersonComponent,
     RtTextDirective,
     RtTextFieldComponent,
     RtThemeFrameComponent,
@@ -615,6 +629,80 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
             </rt-stack>
 
             <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.fan' | transloco }}</h4>
+              <rt-fan
+                [attr.data-testid]="'kit.' + theme + '.fan'"
+                [sectors]="sectors"
+                [centre]="'fan.you' | transloco"
+                [selected]="place()"
+                [label]="'fan.chartLabel' | transloco: { name: person }"
+                [keysLabel]="'fan.keys' | transloco"
+                [zoomInLabel]="'fan.zoomIn' | transloco"
+                [zoomOutLabel]="'fan.zoomOut' | transloco"
+                [resetLabel]="'fan.zoomReset' | transloco"
+                (choose)="place.set($event)"
+              />
+              <rt-fan-legend
+                [label]="'fan.legend' | transloco"
+                [entries]="[
+                  { id: '1', tone: 'branch-1', slot: 1, label: branches[0].name, count: '12' },
+                  { id: '5', tone: 'ramp-5', label: ('fan.age60' | transloco), count: '7' },
+                  {
+                    id: 'VA',
+                    tone: 'marked',
+                    code: 'VA',
+                    label: 'Valdoria',
+                    count: '9',
+                    selected: true,
+                  },
+                  { id: '?', tone: 'unknown', label: ('fan.unknown' | transloco), count: '125' },
+                ]"
+              />
+              <rt-fan-dock>
+                <rt-fan-panel
+                  [label]="'fan.selected' | transloco"
+                  [closeLabel]="'kit.closeSheet' | transloco"
+                  [name]="person"
+                  [lines]="['1712–1780']"
+                  [branch]="1"
+                >
+                  <button rt-button rtFanStep type="button" variant="step">
+                    <rt-icon name="arrow-down" />
+                    {{ 'fan.step.child.male' | transloco }}
+                  </button>
+                  <button rt-button rtFanStep type="button" variant="step" disabled>
+                    <rt-icon name="arrow-up" />
+                    {{ 'fan.step.father' | transloco }}
+                  </button>
+                  <a rt-button variant="primary" routerLink="/__kit">{{
+                    'fan.seePerson' | transloco
+                  }}</a>
+                </rt-fan-panel>
+              </rt-fan-dock>
+              <table rt-table [attr.aria-label]="'kit.fan' | transloco">
+                <tbody>
+                  <tr
+                    rt-table-group
+                    detail="2/4"
+                    [columns]="2"
+                    [heading]="'fan.generation.2' | transloco"
+                  ></tr>
+                  <tr>
+                    <th scope="row">
+                      <a
+                        rt-table-person
+                        routerLink="/__kit"
+                        [name]="person"
+                        [detail]="'kit.legendary' | transloco"
+                      ></a>
+                    </th>
+                    <td>1712–1780</td>
+                  </tr>
+                </tbody>
+              </table>
+            </rt-stack>
+
+            <rt-stack gap="sm">
               <h4 rtText="caption">{{ 'kit.icons' | transloco }}</h4>
               <rt-stack direction="row">
                 @for (icon of icons; track icon) {
@@ -667,6 +755,26 @@ export default class KitPage {
     { slot: 3, name: 'Fermín', reach: 0.32 },
     { slot: 4, name: 'Clotilde', reach: 0.2 },
   ]
+
+  /** Every third place above the grandparents is a gap. */
+  protected readonly sectors: FanSector[] = Array.from({ length: 254 }, (_, at) => at + 2)
+    .filter((position) => position < 8 || (position * 7) % 3 !== 0)
+    .map((position) => {
+      const generation = 31 - Math.clz32(position)
+      const slot = this.branches[(position >> Math.max(0, generation - 2)) % 4]
+      return {
+        position,
+        key: String(position),
+        tone:
+          generation === 1
+            ? 'ink'
+            : generation === 2
+              ? `crest-${slot.slot}`
+              : `branch-${slot.slot}`,
+        texts: generation === 2 ? [slot.name] : [],
+      }
+    })
+  protected readonly place = signal<number | null>(8)
 
   /** The theme whose sheet is open. */
   protected readonly sheet = signal<'light' | 'dark' | null>(null)

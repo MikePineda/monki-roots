@@ -1,6 +1,8 @@
-import type { Routes } from '@angular/router'
+import type { Routes, UrlSegment } from '@angular/router'
 import { THREAD_PATH, THREAD_PATH_IN_ENGLISH } from './domain/thread/thread_path'
 import {
+  FAN_PATH,
+  FAN_PATH_IN_ENGLISH,
   PERSON_PATH,
   PERSON_PATH_IN_ENGLISH,
   SEARCH_PATH,
@@ -11,6 +13,16 @@ import {
 
 /** The ui-kit page, for development only. */
 export const KIT_PATH = '__kit'
+
+/**
+ * The fan around the viewer, or around the person behind it. One route for
+ * both, so the page stays while its centre changes.
+ */
+export function fanRoute(segments: UrlSegment[]) {
+  const [page, personId, ...rest] = segments
+  if (page?.path !== FAN_PATH || rest.length > 0) return null
+  return { consumed: segments, posParams: personId ? { personId } : undefined }
+}
 
 /**
  * Every page is lazy. The shell frames the pages outside a tree and
@@ -55,6 +67,13 @@ export function appRoutes(devMode: boolean): Routes {
           loadComponent: () => import('./features/person/person.page'),
         },
         { path: `${PERSON_PATH_IN_ENGLISH}/:personId`, redirectTo: `${PERSON_PATH}/:personId` },
+        {
+          matcher: fanRoute,
+          data: { view: 'fan.title' },
+          loadComponent: () => import('./features/fan/fan.page'),
+        },
+        { path: FAN_PATH_IN_ENGLISH, redirectTo: FAN_PATH },
+        { path: `${FAN_PATH_IN_ENGLISH}/:personId`, redirectTo: `${FAN_PATH}/:personId` },
         {
           path: SEARCH_PATH,
           data: { view: 'search.title' },

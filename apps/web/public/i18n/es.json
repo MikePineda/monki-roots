@@ -78,6 +78,7 @@
     "label": "Principal",
     "home": "Inicio",
     "thread": "El hilo",
+    "fan": "Abanico",
     "search": "Buscar",
     "more": "Más"
   },
@@ -301,7 +302,8 @@
     "seeAs": "Ver el árbol como esta persona",
     "unknownTitle": "Esta persona no está en el árbol",
     "unknownText": "Puede que el enlace esté incompleto o que alguien la haya quitado. Búscala por su nombre.",
-    "stepParent": "por crianza"
+    "stepParent": "por crianza",
+    "seeFan": "Ver su abanico"
   },
   "search": {
     "title": "Buscar",
@@ -327,6 +329,100 @@
     "nearest": "Tu familia más cercana",
     "choose": "Soy yo",
     "chosen": "Ves el árbol como esta persona"
+  },
+  "fan": {
+    "title": "Abanico",
+    "loading": "Abriendo el abanico…",
+    "you": "Tú",
+    "view": "Vista",
+    "chart": "Gráfica",
+    "table": "Tabla",
+    "colourBy": "Color según",
+    "colour": {
+      "grandparent": "Abuelos",
+      "country": "País",
+      "century": "Siglo",
+      "longevity": "Años de vida",
+      "completeness": "Qué tanto sabemos"
+    },
+    "colourHelp": {
+      "grandparent": "De cuál de los cuatro abuelos viene",
+      "country": "Dónde nació, un país a la vez",
+      "century": "Cuándo nació, o el año más cercano que sabemos",
+      "longevity": "Cuánto vivió",
+      "completeness": "Cuántos de sus papás, abuelos y bisabuelos conocemos"
+    },
+    "chartLabel": "Abanico de siete generaciones de antepasados. En el centro: {{name}}. La vista de tabla tiene los mismos datos.",
+    "keys": "Abanico. Flecha arriba: a sus papás. Flecha abajo: a su hijo o hija. Izquierda y derecha: a otra persona de la misma generación. Enter abre su página.",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "zoomReset": "Ver el abanico completo",
+    "legend": "Qué significa cada color",
+    "unknown": "Sin datos",
+    "parents": "Papás",
+    "centre": "En el centro",
+    "fatherSide": "Lado paterno",
+    "motherSide": "Lado materno",
+    "noCountry": "Sin país",
+    "about": "Aproximado",
+    "aboutCountry": "{{country}} (aproximado)",
+    "noCentury": "Sin siglo",
+    "century": "Siglo {{century}}",
+    "aboutCentury": "Alrededor del siglo {{century}}",
+    "centuryOrBefore": "Siglo {{century}} y antes",
+    "centuriesNow": "Siglos XX y XXI",
+    "noAge": "Sin edad",
+    "alive": "Vive",
+    "age": "{{count}} años",
+    "ageOne": "{{count}} año",
+    "age80": "80 o más",
+    "age60": "60 a 79",
+    "age40": "40 a 59",
+    "age20": "20 a 39",
+    "age0": "Menos de 20",
+    "knownOf": "{{known}} de {{total}}",
+    "knowAll": "Todos",
+    "knowMost": "La mitad o más",
+    "knowSome": "Menos de la mitad",
+    "knowNone": "Ninguno",
+    "summary": "Conocemos {{known}} de los {{total}} lugares de estas siete generaciones.",
+    "summaryTap": "Conocemos {{known}} de los {{total}} lugares de estas siete generaciones. Toca a alguien para ver quién es.",
+    "livingShort": "Vive",
+    "livingYears": "vive",
+    "selected": "Persona elegida",
+    "step": {
+      "child": {
+        "male": "Hijo",
+        "female": "Hija",
+        "unknown": "Hijo"
+      },
+      "father": "Papá",
+      "mother": "Mamá"
+    },
+    "seePerson": "Ver su página",
+    "fromHere": "Ver el abanico desde aquí",
+    "valueOf": "{{name}}: {{value}}",
+    "repeated": "Aparece varias veces en este abanico.",
+    "repeatedShort": "varias veces",
+    "startsFrom": "El abanico empieza en",
+    "backToYou": "Volver a ti",
+    "tableLabel": "Las personas del abanico, por generación",
+    "nameColumn": "Nombre y parentesco",
+    "yearsColumn": "Años",
+    "generation": {
+      "0": "El centro",
+      "1": "Generación 1: papás",
+      "2": "Generación 2: abuelos",
+      "3": "Generación 3: bisabuelos",
+      "4": "Generación 4: tatarabuelos",
+      "5": "Generación 5: choznos",
+      "6": "Generación 6: quintos abuelos",
+      "7": "Generación 7: sextos abuelos"
+    },
+    "emptyTitle": "Todavía no conocemos a tus papás",
+    "emptyTitleOther": "No conocemos a sus papás",
+    "emptyText": "Aquí se acaba lo que sabemos. Si tienes una pista, cuéntasela a quien cuida el árbol.",
+    "unknownText": "Puede que el enlace esté incompleto o que alguien la haya quitado."
   },
   "kit": {
     "title": "Componentes",
@@ -419,6 +515,7 @@
     "lines": "Líneas en orden",
     "thread": "El hilo",
     "eventText": "Colón llega a América",
-    "personPage": "Página de una persona"
+    "personPage": "Página de una persona",
+    "fan": "Abanico"
   }
 }

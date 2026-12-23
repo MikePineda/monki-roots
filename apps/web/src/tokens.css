@@ -50,6 +50,16 @@
   --century-4: light-dark(#70543e, #aa9074);
   --century-5: light-dark(#593f29, #c6ac8f);
   --century-6: light-dark(#402712, #e7ccae);
+
+  /* The same ramp for any other measure, faintest first: ages, how much is known. */
+  --ramp-1: var(--century-1);
+  --ramp-2: var(--century-2);
+  --ramp-3: var(--century-3);
+  --ramp-4: var(--century-4);
+  --ramp-5: var(--century-5);
+  --ramp-6: var(--century-6);
+  /* Text on the middle step, where neither ink nor paper reads well in both themes. */
+  --on-ramp-3: light-dark(#fbf7ec, #05070a);
 }
 
 :root {
@@ -72,6 +82,9 @@
   --type-year: 400 1rem / 1.375rem var(--family-sans); /* 16/22 */
   --type-label: 500 0.9375rem / 1.25rem var(--family-sans); /* 15/20 */
   --type-caption: 500 0.875rem / 1.125rem var(--family-sans); /* 14/18 */
+  /* Inside the fan, whose units are about pixels: its zoom enlarges the text. */
+  --type-fan: 600 14px / 1 var(--family-sans);
+  --type-fan-centre: 500 19px / 1 var(--family-serif);
   --type-number-hero-tracking: -0.01em;
 
   /* Spacing: multiples of 4px. */

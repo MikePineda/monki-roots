@@ -12,6 +12,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Unlock screen, cover with the fact of the day, bottom bar and "Más" sheet.
 - 2026-12-23 "El hilo": the longest line of each grandparent, with the legendary line and events of the time.
 - 2026-12-23 The page of a person, the search by name, and "¿Quién soy?" ("Cambiar" in "Más").
+- 2026-12-23 "Abanico": seven generations around anybody, in five colours, with a table of the same people.
 
 ## Next
 
@@ -48,3 +49,5 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 A header with the name that stays while the page of a person scrolls.
 - 2026-12-23 Tap a person of the thread to open their page.
 - 2026-12-23 `pedigreeCollapse` climbs every generation and keeps every path count: on a collapsed chain of 100,000 persons its time and memory grow out of hand. `mostRepeatedAncestor` and `LAST_COUNTED_GENERATION` avoid it for the facts.
+- 2026-12-23 Move the facts of a fan person (`domain/tree/ancestor_fan.ts`: country, age, known ancestors), `uniqueGrandparent` and `countryName` (`domain/fan`) to `packages/shared`.
+- 2026-12-23 The fan: remember the last colour on the device, and share it as an image without the names of the living.

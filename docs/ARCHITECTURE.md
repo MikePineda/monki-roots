@@ -140,6 +140,31 @@ ThreadPage ─┬─ TreeStore.grandparentReach, longestLines   from the worker
   no windowing, so find in page and screen readers see the whole line.
 - Every row leads to the page of its person.
 
+### The fan (`/t/:slug/abanico`)
+
+```
+FanPage ─┬─ TreeStore.ancestorFan   seven generations around one centre, from the worker
+         ├─ domain/fan ── fan_places, fan_colouring (tones, values, legend), fan_address
+         ├─ rt-fan, rt-fan-legend ── FanSelection (rt-fan-panel)
+         └─ FanTable   the same places, one row each
+```
+
+- The centre is in the path (`/abanico/:personId`) and is a new entry of the
+  history. One route serves both addresses, so the page stays while the centre
+  changes. The rest is in the query, as positions:
+  `?colour=country&country=2&place=9&look=table`.
+- A place is an Ahnentafel number: 1 the centre, 2n the father of n, 2n + 1
+  the mother. Somebody who fills several places is selected in all of them.
+- `kinship` is always to the viewer. The four colours are the grandparents of
+  the centre, so the marker of a branch is in the panel only while the centre
+  is the viewer.
+- `rt-fan` knows sectors, tones and texts, never a person. Its arcs are a few
+  lines of trigonometry (`fan-geometry.ts`): the kit may import Angular only.
+- Completeness counts the known ones among the 14 places up to the
+  great-grandparents of each ancestor, also those outside the fan.
+- The outer sectors are smaller than a finger: the steps of the panel, the
+  arrow keys and the table reach the same people.
+
 ### A person, the search and "Who am I?"
 
 ```

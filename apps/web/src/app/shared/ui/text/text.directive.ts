@@ -14,6 +14,8 @@ export const TEXT_STYLES = [
   'year',
   'label',
   'caption',
+  'fan',
+  'fan-centre',
 ] as const
 
 export type TextStyle = (typeof TEXT_STYLES)[number]
@@ -32,6 +34,9 @@ const CLASSES: Record<TextStyle, string> = {
   'year': 'type-year',
   'label': 'type-label',
   'caption': 'type-caption',
+  // For `rt-fan`, whose text is SVG.
+  'fan': 'type-fan',
+  'fan-centre': 'type-fan-centre',
 }
 const TONES: Record<TextTone, string> = {
   primary: 'text-ink-1',

@@ -9,8 +9,8 @@ import {
 } from '@angular/core'
 import { RtIconComponent } from '../icon/icon.component'
 
-/** `primary` is filled, one per screen; `icon` is a square for one labelled icon. */
-export type ButtonVariant = 'primary' | 'quiet' | 'text' | 'icon'
+/** `primary` is filled, one per screen; `step` is `quiet` for a row of several; `icon` is a square for one labelled icon. */
+export type ButtonVariant = 'primary' | 'quiet' | 'step' | 'text' | 'icon'
 
 const BASE =
   'type-body-strong inline-flex min-h-(--button) cursor-pointer items-center justify-center gap-2 ' +
@@ -28,6 +28,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
     'border-transparent bg-accent-fill px-6 text-on-accent enabled:hover:bg-accent-fill-hover ' +
     'enabled:active:bg-accent-fill-pressed',
   quiet: `px-6 ${OUTLINED}`,
+  step: `px-2 ${OUTLINED}`,
   text: `px-2 ${BARE}`,
   icon: `w-(--button) shrink-0 ${BARE}`,
 }
@@ -36,6 +37,7 @@ const SELECTED = 'line-selected border-accent bg-accent-soft px-6 text-ink-1'
 /**
  * The app's button, on a native `<button>` so semantics, keyboard and
  * `disabled` keep working: `<button rt-button type="button">Save</button>`.
+ * On an `<a>` it is a link that weighs as much as a button.
  * With `pressed` set it is a toggle: announced as such, washed and
  * underlined when on.
  *
@@ -43,7 +45,7 @@ const SELECTED = 'line-selected border-accent bg-accent-soft px-6 text-ink-1'
  * presses. It is not `disabled` then, because that would drop the focus.
  */
 @Component({
-  selector: 'button[rt-button]',
+  selector: 'button[rt-button], a[rt-button]',
   imports: [RtIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -75,7 +77,7 @@ export class RtButtonComponent {
   )
 
   constructor() {
-    const button = inject<ElementRef<HTMLButtonElement>>(ElementRef).nativeElement
+    const button = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement
     // In the capture phase, so it runs before any (click) of the parent.
     const swallow = (event: Event) => {
       if (!this.loading()) return

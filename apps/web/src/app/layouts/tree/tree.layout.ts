@@ -17,7 +17,7 @@ import { WayBack } from '../../core/navigation/way_back'
 import { TreeGate } from '../../core/tree/tree_gate'
 import { TreeStore } from '../../core/tree/tree.store'
 import { THREAD_PATH } from '../../domain/thread/thread_path'
-import { SEARCH_PATH, treePath } from '../../domain/address/tree_path'
+import { fanPath, SEARCH_PATH, treePath } from '../../domain/address/tree_path'
 import { RtBottomNavComponent } from '../../shared/ui/bottom-nav/bottom-nav.component'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
@@ -135,6 +135,7 @@ import { ViewerNotice } from './viewer_notice'
               label: ('nav.thread' | transloco),
               icon: 'git-commit-vertical',
             },
+            { path: fan(), label: ('nav.fan' | transloco), icon: 'target' },
             { path: search(), label: ('nav.search' | transloco), icon: 'search' },
             {
               action: 'more',
@@ -164,6 +165,7 @@ export default class TreeLayout {
   protected readonly moreIsOpen = computed(() => this.more() && this.gate.screen() === 'tree')
   protected readonly home = computed(() => treePath(this.slug()))
   protected readonly thread = computed(() => `${this.home()}/${THREAD_PATH}`)
+  protected readonly fan = computed(() => fanPath(this.slug()))
   protected readonly search = computed(() => `${this.home()}/${SEARCH_PATH}`)
 
   /** Key of what the page on screen shows. */

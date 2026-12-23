@@ -99,7 +99,12 @@ export class TreeQueryEngine {
       case 'pedigreeCollapse':
         return pedigreeCollapse(graph, viewerId)
       case 'ancestorFan':
-        return ancestorFan(graph, viewerId, query.generations)
+        return ancestorFan(
+          this.#tree,
+          this.#from(viewerId),
+          query.centreId ?? viewerId,
+          query.generations
+        )
       default:
         // Does not compile when a kind has no case above.
         query satisfies never

@@ -356,6 +356,27 @@ describe('TreeQueryEngine', () => {
     expect([fan.birthYear[1], fan.country[1], fan.country[2]]).toEqual([1950, 'XA', null])
   })
 
+  it('test_the_fan_can_start_from_another_person_and_still_speaks_to_the_viewer', () => {
+    const fan = ask('ancestorFan', { generations: 7, centreId: 'dad' })
+    const person = (id: string) => fan.persons.find((one) => one.id === id)!
+
+    expect(fan.persons[fan.person[0]].id).toBe('dad')
+    expect(fan.persons[fan.person[1]].id).toBe('grandpa')
+    // Nearest to the viewer, not to the centre.
+    expect(person('grandpa').kinship.label.es).toBe('abuelo')
+    expect(person('grandpa')).toMatchObject({
+      givenName: 'Íñigo',
+      ageAtDeath: { years: 70, isEstimate: false },
+      birthCountry: { code: 'XA', approximate: false },
+      // Founder, undated and myth.
+      knownAncestors: 3,
+    })
+    expect(person('dad').ageAtDeath).toBeNull()
+    expect(() => ask('ancestorFan', { generations: 7, centreId: 'nobody' })).toThrow(
+      expect.objectContaining({ code: 'E_UNKNOWN_PERSON' })
+    )
+  })
+
   it('test_the_fan_is_capped_at_twelve_generations', () => {
     const fan = ask('ancestorFan', { generations: 40 })
 

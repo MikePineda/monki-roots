@@ -78,6 +78,7 @@
     "label": "Main",
     "home": "Home",
     "thread": "The thread",
+    "fan": "Fan",
     "search": "Search",
     "more": "More"
   },
@@ -301,7 +302,8 @@
     "seeAs": "See the tree as this person",
     "unknownTitle": "This person is not in the tree",
     "unknownText": "The link may be incomplete, or somebody may have removed them. Look for them by name.",
-    "stepParent": "step-family"
+    "stepParent": "step-family",
+    "seeFan": "See their fan"
   },
   "search": {
     "title": "Search",
@@ -327,6 +329,100 @@
     "nearest": "Your closest family",
     "choose": "This is me",
     "chosen": "You see the tree as this person"
+  },
+  "fan": {
+    "title": "Fan",
+    "loading": "Opening the fan…",
+    "you": "You",
+    "view": "View",
+    "chart": "Chart",
+    "table": "Table",
+    "colourBy": "Colour by",
+    "colour": {
+      "grandparent": "Grandparents",
+      "country": "Country",
+      "century": "Century",
+      "longevity": "Length of life",
+      "completeness": "How much we know"
+    },
+    "colourHelp": {
+      "grandparent": "Which of the four grandparents they come through",
+      "country": "Where they were born, one country at a time",
+      "century": "When they were born, or the nearest year we know",
+      "longevity": "How long they lived",
+      "completeness": "How many of their parents, grandparents and great-grandparents we know"
+    },
+    "chartLabel": "Fan of seven generations of ancestors. In the middle: {{name}}. The table view has the same data.",
+    "keys": "Fan. Up arrow: to their parents. Down arrow: to their child. Left and right: to somebody else of the same generation. Enter opens their page.",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomReset": "See the whole fan",
+    "legend": "What each colour means",
+    "unknown": "Unknown",
+    "parents": "Parents",
+    "centre": "In the middle",
+    "fatherSide": "Father's side",
+    "motherSide": "Mother's side",
+    "noCountry": "No country",
+    "about": "Approximate",
+    "aboutCountry": "{{country}} (approximate)",
+    "noCentury": "No century",
+    "century": "{{century}} century",
+    "aboutCentury": "Around the {{century}} century",
+    "centuryOrBefore": "{{century}} century and before",
+    "centuriesNow": "20th and 21st centuries",
+    "noAge": "No age",
+    "alive": "Living",
+    "age": "{{count}} years",
+    "ageOne": "{{count}} year",
+    "age80": "80 or more",
+    "age60": "60 to 79",
+    "age40": "40 to 59",
+    "age20": "20 to 39",
+    "age0": "Under 20",
+    "knownOf": "{{known}} of {{total}}",
+    "knowAll": "All of them",
+    "knowMost": "Half or more",
+    "knowSome": "Less than half",
+    "knowNone": "None",
+    "summary": "We know {{known}} of the {{total}} places in these seven generations.",
+    "summaryTap": "We know {{known}} of the {{total}} places in these seven generations. Tap somebody to see who they are.",
+    "livingShort": "Living",
+    "livingYears": "living",
+    "selected": "Selected person",
+    "step": {
+      "child": {
+        "male": "Son",
+        "female": "Daughter",
+        "unknown": "Child"
+      },
+      "father": "Father",
+      "mother": "Mother"
+    },
+    "seePerson": "See their page",
+    "fromHere": "See the fan from here",
+    "valueOf": "{{name}}: {{value}}",
+    "repeated": "Appears several times in this fan.",
+    "repeatedShort": "several times",
+    "startsFrom": "The fan starts from",
+    "backToYou": "Back to you",
+    "tableLabel": "The people in the fan, by generation",
+    "nameColumn": "Name and relationship",
+    "yearsColumn": "Years",
+    "generation": {
+      "0": "The middle",
+      "1": "Generation 1: parents",
+      "2": "Generation 2: grandparents",
+      "3": "Generation 3: great-grandparents",
+      "4": "Generation 4: 2nd great-grandparents",
+      "5": "Generation 5: 3rd great-grandparents",
+      "6": "Generation 6: 4th great-grandparents",
+      "7": "Generation 7: 5th great-grandparents"
+    },
+    "emptyTitle": "We do not know your parents yet",
+    "emptyTitleOther": "We do not know their parents",
+    "emptyText": "This is as far as we know. If you have a clue, tell whoever looks after the tree.",
+    "unknownText": "The link may be incomplete, or somebody removed them."
   },
   "kit": {
     "title": "Components",
@@ -419,6 +515,7 @@
     "lines": "Lines in order",
     "thread": "The thread",
     "eventText": "Columbus reaches the Americas",
-    "personPage": "The page of a person"
+    "personPage": "The page of a person",
+    "fan": "Fan"
   }
 }

@@ -32,7 +32,9 @@ export function readTreeRequest(message: unknown): TreeWorkerRequest {
     if (!isTreeQueryKind(query['kind'])) throw new TreeEngineError('E_UNKNOWN_QUERY')
     const cutoff = query['legendCutoffYear']
     const isCutoff = cutoff === undefined || Number.isSafeInteger(cutoff)
-    if (typeof query['viewerId'] === 'string' && isCutoff) {
+    const centre = query['centreId']
+    const isCentre = centre === undefined || typeof centre === 'string'
+    if (typeof query['viewerId'] === 'string' && isCutoff && isCentre) {
       return { protocol, id, type, query: query as unknown as TreeQuery }
     }
   }

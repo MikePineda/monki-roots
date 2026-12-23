@@ -72,6 +72,12 @@ describe('dispatch of tree questions', () => {
       3,
       'E_INVALID_REQUEST',
     ],
+    [
+      'a centre that is no id',
+      { ...envelope, type: 'query', query: { ...query, kind: 'ancestorFan', centreId: 7 } },
+      3,
+      'E_INVALID_REQUEST',
+    ],
     ['no snapshot', { ...envelope, type: 'load' }, 3, 'E_INVALID_REQUEST'],
     [
       'another protocol',

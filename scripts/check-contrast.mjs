@@ -27,6 +27,10 @@ export const PAIRS = [
     4.5,
   ]),
   ['on-accent', ['accent-fill', 'accent-fill-hover', 'accent-fill-pressed'], 4.5],
+  // Text on the sectors of the fan (shared/ui/fan/fan-tones.ts).
+  ['ink-1', ['century-1', 'century-2'], 4.5],
+  ['on-ramp-3', ['century-3'], 4.5],
+  ['surface-1', ['century-4', 'century-5', 'century-6', 'ink-1', 'ink-2'], 4.5],
   ['hairline-strong', SURFACES, 3],
   ['focus', TEXT_GROUNDS, 3],
   ['accent-fill', MARK_GROUNDS, 3],

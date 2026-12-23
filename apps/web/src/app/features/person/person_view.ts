@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core'
-import { Router } from '@angular/router'
+import { Router, RouterLink } from '@angular/router'
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco'
 import { LanguageService } from '../../core/i18n/language.service'
 import { TreeStore } from '../../core/tree/tree.store'
@@ -9,9 +9,11 @@ import { pluralKey } from '../../domain/plural_key'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
 import { kinshipSentence } from '../../domain/tree/kinship_phrase'
 import { personYears } from '../../domain/tree/person_line'
-import { treePath } from '../../domain/address/tree_path'
+import { fanPath, treePath } from '../../domain/address/tree_path'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtLegendMarkerComponent } from '../../shared/ui/legend-marker/legend-marker.component'
+import { RtListComponent } from '../../shared/ui/list/list.component'
+import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtPersonHeaderComponent } from '../../shared/ui/person-header/person-header.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
@@ -24,8 +26,11 @@ import { PersonPaths } from './person_paths'
   imports: [
     PersonFamily,
     PersonPaths,
+    RouterLink,
     RtButtonComponent,
     RtLegendMarkerComponent,
+    RtListComponent,
+    RtListRowComponent,
     RtNoteComponent,
     RtPersonHeaderComponent,
     RtStackComponent,
@@ -80,6 +85,17 @@ import { PersonPaths } from './person_paths'
         />
       }
       <app-person-family [sheet]="sheet()" />
+      <ul rt-list>
+        <li>
+          <a
+            rt-list-row
+            icon="target"
+            data-testid="person.fan"
+            [routerLink]="fan()"
+            [heading]="'person.seeFan' | transloco"
+          ></a>
+        </li>
+      </ul>
       @if (store.viewer() !== sheet().id) {
         <button rt-button type="button" data-testid="person.seeAs" (click)="seeAs()">
           {{ 'person.seeAs' | transloco }}
@@ -111,6 +127,11 @@ export class PersonView {
       this.language()
     )
   )
+  /** The viewer's own has no id in its address. */
+  protected readonly fan = computed(() => {
+    const { id } = this.sheet()
+    return fanPath(this.store.slug() ?? '', id === this.store.viewer() ? undefined : id)
+  })
   protected readonly sources = computed(() =>
     numberText(this.sheet().sourceCount ?? 0, this.language())
   )

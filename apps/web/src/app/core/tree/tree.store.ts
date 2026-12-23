@@ -239,8 +239,12 @@ export class TreeStore {
     return this.ask('pedigreeCollapse', () => ({}))
   }
 
-  ancestorFan(generations: () => number): Resource<AncestorFan | undefined> {
-    return this.ask('ancestorFan', () => ({ generations: generations() }))
+  /** The ancestors around the viewer, or around another person. */
+  ancestorFan(
+    generations: () => number,
+    centreId: () => string | undefined = () => undefined
+  ): Resource<AncestorFan | undefined> {
+    return this.ask('ancestorFan', () => ({ generations: generations(), centreId: centreId() }))
   }
 
   private ask<K extends TreeQueryKind>(

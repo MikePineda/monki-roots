@@ -41,7 +41,15 @@ export default tseslint.config(
       // These ui-kit components fill their own <a> or <button> from their inputs.
       '@angular-eslint/template/elements-content': [
         'error',
-        { allowList: ['rt-disclosure', 'rt-list-row', 'rt-person-chip', 'rt-ranked-line'] },
+        {
+          allowList: [
+            'rt-disclosure',
+            'rt-list-row',
+            'rt-person-chip',
+            'rt-ranked-line',
+            'rt-table-person',
+          ],
+        },
       ],
       '@angular-eslint/template/prefer-control-flow': 'error',
     },

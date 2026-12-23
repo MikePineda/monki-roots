@@ -207,6 +207,9 @@ Components use tokens only. Light values are the default on `:root`; dark values
 | `--century-4`           | `#70543e` | `#aa9074` | Data ramp: 18th century.                                                                      |
 | `--century-5`           | `#593f29` | `#c6ac8f` | Data ramp: 19th century.                                                                      |
 | `--century-6`           | `#402712` | `#e7ccae` | Data ramp, newest: 20th and 21st centuries.                                                   |
+| `--on-ramp-3`           | `#fbf7ec` | `#05070a` | Text on step 3 of the ramp, where neither ink nor paper reads well in both themes.            |
+
+`--ramp-1` to `--ramp-6` are the century ramp under a neutral name, for other ordered measures: ages, how much is known.
 
 Dark is iron-gall ink at night, a blue-black page with paper-coloured text, and its data colours are chosen for that page. `accent` (text, icons, lines) and `accent-fill` (button fill) are separate tokens because in the dark theme no single red works both as text on ink and as a fill under a cream label.
 
@@ -234,6 +237,10 @@ The full output is in `palette-validation.txt`. Every run exits 0.
 | `accent-fill` on `surface-1`     | 6.99  | 3.10  | 3       |
 | `branch-2` on `surface-0`        | 3.39  | 6.42  | 3       |
 | `branch-4` on `surface-0`        | 3.61  | 4.34  | 3       |
+| `on-ramp-3` on `century-3`       | 4.59  | 4.85  | 4.5     |
+| `ink-1` on `century-2`           | 4.74  | 4.60  | 4.5     |
+| `surface-1` on `century-4`       | 6.48  | 5.36  | 4.5     |
+| `surface-1` on `ink-2`           | 8.58  | 8.90  | 4.5     |
 
 ## Typography
 
@@ -256,6 +263,8 @@ Self-host both in the product. The mocks load them from Google Fonts.
 | `year`           | Source Sans 3          | 16 / 22     | 400    | Years and places. Tabular figures.                              |
 | `label`          | Source Sans 3          | 15 / 20     | 500    | Field labels, stat labels.                                      |
 | `caption`        | Source Sans 3          | 14 / 18     | 500    | Bottom navigation, ruler centuries. The floor: nothing smaller. |
+| `fan`            | Source Sans 3          | 14 / 14     | 600    | Inside the fan only, in the units of its drawing.               |
+| `fan-centre`     | Libre Caslon Condensed | 19 / 19     | 500    | "Tú" or initials in the middle of the fan.                      |
 
 Italic is reserved for legendary names and for "Tú" on the river drawing. Text must survive 200% zoom: rows grow, names wrap to two lines, and nothing is cut with an ellipsis.
 
@@ -313,7 +322,7 @@ Two to four options. Used for the four grandparents and for chart and table. Sel
 
 ### rt-bottom-nav
 
-Destinations with words, only for views that exist: Inicio, El hilo, Buscar, Más.
+Destinations with words, only for views that exist: Inicio, El hilo, Abanico, Buscar, Más.
 
 ### rt-empty-state
 
@@ -328,6 +337,18 @@ A sentence, a line of real progress and still blocks. No shimmer.
 One person per row, from you upwards. The century ruler counts rows, not years. It takes the century ramp, the thread takes the branch colour, and historical events are open diamonds on the ruler with a year and a short name.
 
 The compact one, inside another page, has no ruler. Its middle folds into dots and "Ver 6 generaciones más" (`rt-thread-gap`).
+
+### rt-fan
+
+Seven generations around one person: the father's side above, the mother's below, each generation a ring, clockwise from nine o'clock. It reaches both edges of the page. A known ancestor is a sector and an unknown one a dashed outline.
+
+- Rings 1 and 2 print names and rings 3 and 4 the value of the colour. A text that does not fit gives way to a shorter one, then to none. Nothing is cut.
+- No ink reads well on all four branch colours, so the grandparents' names stand on paper with a crest in their colour, and the sectors beyond carry no text.
+- One country at a time takes `ink-2`, the others `surface-2`; an approximate one is outlined.
+- Selected: a 3px accent outline with a page-coloured halo on every sector of that person, and an ink line back to the centre.
+- Two fingers, or 48px buttons in the empty corners, enlarge it up to 6 times. One finger scrolls the page until then.
+- `rt-fan-legend` says every colour in words with its count. Countries are buttons there.
+- `rt-fan-panel`, in its `rt-fan-dock`, names the selected person above the navigation, with one step to the child and to each parent.
 
 ### rt-person-header
 
@@ -358,7 +379,7 @@ The finding as a title, a chart/table switch, the marks, and the name of the mea
 - A table view exists for every chart.
 - Bars are 18px, square at the baseline, 2px at the data end, labelled with their value. One axis, no donut or pie.
 - A branch keeps its colour and shape on every screen. A single series uses `ink-2`.
-- Text never takes a data colour. The accent is never a mark.
+- Text never takes a data colour. It may stand on the ramp, with the inks of the validation table. The accent is never a mark.
 - Centuries use the ramp; older is closer to the page.
 
 ## Do's and Don'ts
