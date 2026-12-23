@@ -4,7 +4,7 @@ import {
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
 } from '@angular/core'
-import { provideRouter } from '@angular/router'
+import { provideRouter, withComponentInputBinding } from '@angular/router'
 import { provideServiceWorker } from '@angular/service-worker'
 import { appRoutes } from './app.routes'
 import { provideI18n } from './core/i18n/i18n.providers'
@@ -13,7 +13,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
-    provideRouter(appRoutes(isDevMode())),
+    provideRouter(appRoutes(isDevMode()), withComponentInputBinding()),
     provideI18n(),
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
