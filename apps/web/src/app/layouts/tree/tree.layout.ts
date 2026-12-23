@@ -11,6 +11,7 @@ import {
 import { RouterLink, RouterOutlet } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { TreeGate } from '../../core/tree/tree_gate'
+import { THREAD_PATH } from '../../domain/thread/thread_path'
 import { RtBottomNavComponent } from '../../shared/ui/bottom-nav/bottom-nav.component'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
@@ -115,6 +116,11 @@ import { UnlockScreen } from './unlock.screen'
           [items]="[
             { path: home(), label: ('nav.home' | transloco), icon: 'house', exact: true },
             {
+              path: thread(),
+              label: ('nav.thread' | transloco),
+              icon: 'git-commit-vertical',
+            },
+            {
               action: 'more',
               label: ('nav.more' | transloco),
               icon: 'ellipsis',
@@ -140,6 +146,7 @@ export default class TreeLayout {
   /** A tree that closes by itself takes its sheet with it. */
   protected readonly moreIsOpen = computed(() => this.more() && this.gate.screen() === 'tree')
   protected readonly home = computed(() => `/t/${encodeURIComponent(this.slug())}`)
+  protected readonly thread = computed(() => `${this.home()}/${THREAD_PATH}`)
 
   constructor() {
     effect(() => {

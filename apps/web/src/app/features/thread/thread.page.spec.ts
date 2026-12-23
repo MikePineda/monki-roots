@@ -1,0 +1,358 @@
+import { TestBed } from '@angular/core/testing'
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router'
+import { RouterTestingHarness } from '@angular/router/testing'
+import { buildTreeGraph, longestLines, type TreeData } from '@monkiroots/shared'
+import { CpuBudget, smallTree, type SmallTreePerson } from '@monkiroots/shared/testing'
+import { FakeTreeServer } from '../../../testing/fake-tree-server'
+import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
+import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
+import { i18nTesting } from '../../../testing/i18n-testing'
+import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
+import { HistoryClient } from '../../core/history/history.client'
+import { LanguageService } from '../../core/i18n/language.service'
+import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
+import { TreeStore } from '../../core/tree/tree.store'
+import type { HistoryEvent } from '../../domain/history/history_event'
+
+/** One father above the other, through the father's father. */
+function longFamily(generations: number, yearOf = (generation: number) => 2000 - generation * 28) {
+  const persons: Record<string, SmallTreePerson> = {}
+  for (let at = 0; at <= generations; at++) {
+    persons[`g${at}`] = {
+      ...(at < generations && { father: `g${at + 1}` }),
+      gender: 'male',
+      born: yearOf(at),
+      givenName: `Zorvan${at}`,
+      surname: 'Tarnablix',
+    }
+  }
+  return smallTree(persons)
+}
+
+describe('ThreadPage', () => {
+  let server: FakeTreeServer
+  let cache: MemorySnapshotCache
+  let history: HistoryEvent[]
+
+  async function render(tree: TreeData = fictionalFamily(), query = '') {
+    server.snapshot = fictionalSnapshot(tree)
+    TestBed.resetTestingModule()
+    TestBed.configureTestingModule({
+      imports: [i18nTesting()],
+      providers: [
+        provideRouter(
+          [{ path: 'hilo', loadComponent: () => import('./thread.page') }],
+          withComponentInputBinding()
+        ),
+        { provide: SNAPSHOT_CACHE, useValue: cache },
+        { provide: HistoryClient, useValue: { events: async () => history } },
+      ],
+    })
+    const store = TestBed.inject(TreeStore)
+    await store.open('glim')
+    await store.useLegendCutoff('glim', 1400)
+    const harness = await RouterTestingHarness.create()
+    const host = harness.fixture.nativeElement as HTMLElement
+    await harness.navigateByUrl(`/hilo${query}`)
+    const all = (id: string) => [...host.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)]
+    const find = (id: string) => all(id).at(0) ?? null
+    const text = (element: Element | null) => element?.textContent?.replace(/ +/g, ' ').trim() ?? ''
+    const settle = async () => {
+      await harness.fixture.whenStable()
+      await vi.waitFor(() => {
+        const shown = ['line', 'empty', 'failed', 'noLines'].some((id) => find(`thread.${id}`))
+        if (!shown) throw new Error('still loading')
+      })
+      await harness.fixture.whenStable()
+    }
+    const press = async (id: string) => {
+      find(id)!.click()
+      await settle()
+    }
+    const persons = () => all('thread.person').map(text)
+    const lines = () => [...(find('thread.lines')?.querySelectorAll('button') ?? [])]
+    const url = () => TestBed.inject(Router).url
+    await settle()
+    return { harness, store, host, all, find, text, settle, press, persons, lines, url }
+  }
+
+  beforeEach(() => {
+    localStorage.clear()
+    server = new FakeTreeServer()
+    server.unlocked = true
+    cache = new MemorySnapshotCache()
+    history = []
+    vi.stubGlobal('Worker', FakeTreeWorker)
+    vi.spyOn(globalThis, 'fetch').mockImplementation(server.fetch)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('test_the_thread_lists_the_line_from_the_viewer_to_the_oldest_ancestor', async () => {
+    const { host, persons, find, text } = await render()
+
+    expect(persons()).toHaveLength(6)
+    const names = ['Tú', 'Krellan', 'Íñigo', 'Quimbo', 'Feldrin', 'Zorvan']
+    for (const [at, name] of names.entries()) expect(persons()[at]).toContain(name)
+    expect(persons()[0]).toContain('Zelpha Glimworth')
+    expect(persons()[2]).toContain('1920–1990 · Port Glimmer')
+    expect(persons()[5]).toContain('Gen. 5 · tu chozno')
+    expect(text(find('thread.heading'))).toBe('De ti a Zorvan Tarnablix')
+    expect(host.querySelector('h1')?.textContent).toBe('El hilo más largo')
+    expect(find('thread.line')!.tagName).toBe('OL')
+    expect(find('thread.line')!.getAttribute('aria-label')).toBe('Hilo de ti a Zorvan Tarnablix')
+    // Nobody lands on a dead end: there is no page for a person yet.
+    expect(find('thread.line')!.querySelectorAll('a, button, [tabindex]')).toHaveLength(0)
+  })
+
+  it('test_each_grandparent_shows_its_generation_count', async () => {
+    const tree = fictionalFamily()
+    const { find, text } = await render(tree)
+    const { byGrandparent } = longestLines(buildTreeGraph(tree), 'root')
+
+    for (const [branch, name] of [
+      ['fathersFather', 'Íñigo'],
+      ['fathersMother', 'Brisella'],
+      ['mothersFather', 'Yortu'],
+    ] as const) {
+      const segment = find(`thread.grandparent.${branch}`)
+      expect(text(segment)).toContain(name)
+      expect(text(segment)).toContain(`${byGrandparent[branch][0].generations} gen.`)
+      expect(segment!.querySelector('rt-branch-marker')).not.toBeNull()
+    }
+  })
+
+  it('test_an_unknown_grandparent_is_shown_and_disabled', async () => {
+    const { find, text } = await render(undefined, '?grandparent=4')
+    const missing = find('thread.grandparent.mothersMother') as HTMLButtonElement
+
+    expect(text(missing)).toContain('Abuela materna')
+    expect(text(missing)).toContain('sin datos')
+    expect(missing.disabled).toBe(true)
+    expect(missing.getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('test_choosing_a_grandparent_changes_the_lines', async () => {
+    const { press, persons, lines, text } = await render()
+    expect(text(lines()[0])).toContain('Zorvan Tarnablix')
+
+    await press('thread.grandparent.fathersMother')
+
+    expect(lines()).toHaveLength(1)
+    expect(text(lines()[0])).toContain('Brisella Skrindle')
+    expect(text(lines()[0])).toContain('2 gen.')
+    expect(text(lines()[0])).toContain('hasta 1922')
+    expect(persons()).toHaveLength(3)
+  })
+
+  it('test_choosing_a_line_shows_its_thread', async () => {
+    const tree = fictionalFamily()
+    tree.persons.push({
+      ...tree.persons.find(({ id }) => id === 'grandma')!,
+      ...{ id: 'foundress', displayName: 'Ombria Quandrel' },
+    })
+    tree.parentLinks.push({
+      ...{ childId: 'grandpa', parentId: 'foundress', role: 'mother' },
+      ...{ lineage: 'biological', preferred: true },
+    })
+    const { harness, lines, persons, text, find, url } = await render(tree)
+    expect(lines().map((line) => line.getAttribute('aria-pressed'))).toEqual(['true', 'false'])
+
+    lines()[1].click()
+    await vi.waitFor(() => expect(persons()).toHaveLength(4))
+    await harness.fixture.whenStable()
+
+    expect(lines().map((line) => line.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
+    expect(text(find('thread.heading'))).toBe('De ti a Ombria Quandrel')
+    expect(url()).toBe('/hilo?grandparent=1&line=2')
+  })
+
+  it('test_documented_ranking_stops_before_the_first_legendary_person', async () => {
+    const { press, persons, lines, text, find } = await render()
+    expect(text(lines()[0])).toContain('Termina en leyenda')
+
+    await press('thread.ranking.documented')
+    await vi.waitFor(() => expect(persons()).toHaveLength(5))
+
+    expect(persons()[4]).toContain('Feldrin Vexlantis')
+    expect(text(lines()[0])).not.toContain('leyenda')
+    expect(find('thread.legend')).toBeNull()
+  })
+
+  it('test_a_side_that_is_all_legend_says_so_in_the_documented_ranking', async () => {
+    const { find } = await render(
+      longFamily(4, (generation) => 1420 - generation * 28),
+      '?ranking=documented'
+    )
+
+    expect(find('thread.noLines')).not.toBeNull()
+    expect(find('thread.line')).toBeNull()
+  })
+
+  it('test_the_legend_separator_sits_above_the_first_legendary_person', async () => {
+    const { all, text } = await render()
+    const [separator, ...others] = all('thread.legend')
+    const rows = all('thread.person')
+    const row = rows.find((person) => person.contains(separator))!
+
+    expect(others).toEqual([])
+    expect(rows.indexOf(row)).toBe(5)
+    expect(text(separator)).toContain('Aquí empieza la leyenda')
+    expect(text(separator)).toContain('antes de 1400')
+    expect(text(row).indexOf('Aquí empieza')).toBeLessThan(text(row).indexOf('Zorvan'))
+    expect(rows.map((person) => person.querySelector('.type-name-legendary') !== null)).toEqual([
+      ...[false, false, false, false, false, true],
+    ])
+  })
+
+  it('test_a_line_without_legend_has_no_separator', async () => {
+    const { find, persons } = await render(undefined, '?grandparent=2')
+
+    expect(persons()).toHaveLength(3)
+    expect(find('thread.legend')).toBeNull()
+  })
+
+  it('test_a_year_before_the_common_era_is_shown_in_the_thread', async () => {
+    const { harness, persons, lines, text } = await render(longFamily(75))
+    expect(persons().at(-1)).toContain('n. 100\u00a0a.\u00a0C.')
+    expect(text(lines()[0])).toContain('hasta 100\u00a0a.\u00a0C.')
+
+    TestBed.inject(LanguageService).choose('en')
+    await harness.fixture.whenStable()
+
+    expect(persons().at(-1)).toContain('b. 100\u00a0BCE')
+    expect(persons()[9]).toContain('Gen. 9 · your 7th great-grandfather')
+  })
+
+  it('test_estimated_years_are_marked_in_the_thread', async () => {
+    const { persons } = await render()
+
+    expect(persons()[4]).toContain('c.\u00a01860')
+    expect(persons()[3]).toContain('n. 1890')
+    expect(persons()[0]).toContain('sin fechas')
+  })
+
+  it('test_the_ruler_names_each_century_of_the_line_once', async () => {
+    const { host } = await render(longFamily(75))
+    const marks = [...host.querySelectorAll('[data-century]')].map((mark) => mark.textContent)
+
+    expect(marks.slice(0, 3)).toEqual(['XX', 'XIX', 'XVIII'])
+    expect(marks.at(-1)).toBe('I a.\u00a0C.')
+    expect(marks).toHaveLength(21)
+    expect(new Set(marks).size).toBe(marks.length)
+  })
+
+  it('test_an_event_of_the_time_is_told_between_two_persons', async () => {
+    history = [
+      { id: 'x', year: 1905, region: 'world', title: 'Algo pasa en el mundo' },
+      { id: 'y', year: 1906, region: 'iberia', title: 'Algo pasa en otra parte' },
+    ]
+    const { all, text } = await render()
+    const rows = all('thread.person')
+
+    expect(all('thread.event')).toHaveLength(1)
+    expect(text(rows[3])).toMatch(/^1905 · Algo pasa en el mundo.*Quimbo/s)
+  })
+
+  it('test_the_url_remembers_grandparent_ranking_and_line_without_names', async () => {
+    const { press, url, persons, settle } = await render()
+    expect(url()).toBe('/hilo')
+
+    await press('thread.grandparent.mothersFather')
+    expect(url()).toBe('/hilo?grandparent=3')
+    await press('thread.ranking.documented')
+    await vi.waitFor(() => expect(persons()).toHaveLength(5))
+    expect(url()).toBe('/hilo?grandparent=3&ranking=documented')
+    await press('thread.ranking.total')
+    expect(url()).toBe('/hilo?grandparent=3')
+    await settle()
+
+    for (const { displayName } of fictionalFamily().persons) {
+      for (const word of displayName.split(' ')) expect(url()).not.toContain(word)
+    }
+    const shared = await render(undefined, '?grandparent=3&ranking=documented&line=9')
+    expect(shared.persons()).toHaveLength(5)
+    expect(shared.persons()[2]).toContain('Yortu')
+  })
+
+  it('test_changing_the_viewer_rebuilds_the_thread', async () => {
+    const { store, persons, settle, find, text } = await render()
+
+    store.chooseViewer('dad')
+    await vi.waitFor(() => expect(persons()).toHaveLength(5))
+    await settle()
+
+    expect(persons()[0]).toContain('Krellan Glimworth')
+    expect(persons()[1]).toContain('tu padre')
+    expect(text(find('thread.grandparent.fathersFather'))).toContain('Quimbo')
+  })
+
+  it('test_a_viewer_without_grandparents_gets_an_honest_empty_state', async () => {
+    const { store, find, text } = await render()
+    store.chooseViewer('undated')
+    await vi.waitFor(() => expect(find('thread.empty')).not.toBeNull())
+
+    expect(text(find('thread.empty'))).toContain('Todavía no conocemos a tus abuelos')
+    expect(text(find('thread.empty'))).toContain('quien cuida el árbol')
+    expect(find('thread.line')).toBeNull()
+  })
+
+  it('test_persons_the_server_hides_have_a_placeholder', async () => {
+    const tree = fictionalFamily()
+    for (const person of tree.persons.filter(({ id }) => ['root', 'dad', 'grandpa'].includes(id))) {
+      Object.assign(person, { displayName: '', givenName: '', surname: '', living: true })
+    }
+    const { persons, find, text } = await render(tree)
+
+    expect(persons()[0]).toMatch(/^Tú\s*sin fechas/)
+    expect(persons()[1]).toContain('Familiar vivo')
+    expect(text(find('thread.grandparent.fathersFather'))).toContain('Abuelo paterno')
+  })
+
+  it('test_the_thread_works_offline_from_the_saved_copy', async () => {
+    await render()
+    server.online = false
+    const { persons, find, text } = await render()
+
+    expect(persons()).toHaveLength(6)
+    expect(text(find('thread.stale'))).toBe('Sin conexión. Ves la última copia guardada.')
+  })
+
+  it('test_a_worker_that_cannot_answer_offers_to_start_over', async () => {
+    const { store, find, settle } = await render()
+    const failing = vi.spyOn(FakeTreeWorker.prototype, 'postMessage').mockImplementation(function (
+      this: FakeTreeWorker
+    ) {
+      setTimeout(() => this.dispatchEvent(new Event('error')))
+    })
+    store.chooseViewer('dad')
+    await vi.waitFor(() => expect(find('thread.failed')).not.toBeNull())
+    failing.mockRestore()
+
+    find('thread.failed')!.querySelector('button')!.click()
+    await vi.waitFor(() => expect(find('thread.failed')).toBeNull())
+    await settle()
+
+    expect(find('thread.line')).not.toBeNull()
+  })
+
+  it('test_a_thread_of_150_generations_renders_within_budget', async () => {
+    const { press, persons, find, all } = await render(longFamily(150), '?ranking=documented')
+    expect(persons().length).toBeLessThan(30)
+
+    // Time of the processor in jsdom, which lays nothing out: a guard against slow code only.
+    const budget = new CpuBudget(1500)
+    await budget.measureAsync('switch to 150 generations', async () => {
+      await press('thread.ranking.total')
+      await vi.waitFor(() => expect(all('thread.person')).toHaveLength(151))
+    })
+    console.info(budget.report())
+
+    budget.assertKept()
+    const elements = find('thread.line')!.querySelectorAll('*').length
+    expect(elements / 151).toBeLessThan(14)
+  })
+})
