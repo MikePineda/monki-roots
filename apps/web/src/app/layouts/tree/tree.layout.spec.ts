@@ -636,14 +636,18 @@ describe('TreeLayout', () => {
 
     it('test_the_sheet_is_closed_after_the_tree_is_closed_and_unlocked_again', async () => {
       const { harness, appears, enter, id, find } = await openMore()
-      // As in a browser, the saved copy goes after the screen has changed.
+      // As in a browser, the saved copy goes after the screen has changed. The delete waits
+      // for the test to say so: a poll of its own could outlive the test and fail after it.
+      let sayScreenChanged: () => void = () => undefined
+      const screenChanged = new Promise<void>((resolve) => (sayScreenChanged = resolve))
       const remove = cache.delete.bind(cache)
-      vi.spyOn(cache, 'delete').mockImplementation(async (slug) => {
-        await appears('unlock.name')
+      vi.spyOn(cache, 'delete').mockImplementationOnce(async (slug) => {
+        await screenChanged
         await remove(slug)
       })
       id('more.close')!.click()
       await appears('unlock.name')
+      sayScreenChanged()
       await enter(PASSPHRASE)
       await appears('cover.ancestors')
       await harness.fixture.whenStable()
