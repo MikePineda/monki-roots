@@ -75,14 +75,15 @@ function longestLine(
       row = fatherOf[row]
     }
     const line = steps.slice(0, end)
-    if (isBetter(line, longest)) longest = line
+    if (isBetter(line, longest, carriers)) longest = line
   }
   return longest
 }
 
-/** The longer one; of two equally long, the first that somebody dated. */
-function isBetter(line: Person[], other: Person[]): boolean {
-  const isDated = (one: Person[]) => one.some((person) => deceasedYear(person) !== null)
+/** The longer one; of two equally long, the first with a year for one of the carriers. */
+function isBetter(line: Person[], other: Person[], carriers: ReadonlyMap<string, string>): boolean {
+  const isDated = (one: Person[]) =>
+    one.some((person) => carriers.has(person.id) && deceasedYear(person) !== null)
   return line.length === other.length
     ? isDated(line) && !isDated(other)
     : line.length > other.length

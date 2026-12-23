@@ -26,7 +26,7 @@ const BRANCHES: GrandparentBranch[] = [
 const WORLD: WorldMap = {
   ...{ width: 8, height: 4, outline: 'M', graticule: 'M', land: 'M', countries: [] },
 }
-export const UNTIL_YEAR = 2026
+const UNTIL_YEAR = 2026
 /** Around all of them the living of the synthetic trees were alive too. */
 export const CARD_YEARS = [1800, 1900, 1950, 1980, 2010, UNTIL_YEAR]
 

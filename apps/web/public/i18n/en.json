@@ -1235,7 +1235,6 @@
         "other": "In the {{century}} century, {{count}} of my ancestors were born, in {{countries}}."
       }
     },
-    "deadOnly": "I only count those who have passed away.",
     "fan": {
       "heading": "My tree as a fan",
       "finding": "I know {{known}} of my {{total}} ancestors in {{generations}} generations."
@@ -1247,6 +1246,7 @@
     },
     "years": {
       "heading": "My ancestors through time",
+      "estimates": "When a date is missing, I work it out.",
       "alive": {
         "one": "In {{year}}, {{count}} of my ancestors was alive.",
         "other": "In {{year}}, {{count}} of my ancestors were alive."

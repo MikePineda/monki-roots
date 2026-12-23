@@ -7,15 +7,16 @@ import {
 } from '@monkiroots/shared'
 import { SeededRandom } from '@monkiroots/shared/testing'
 import { catalogText } from '../../../testing/catalog-text'
-import { CARD_YEARS, UNTIL_YEAR, cardsOf } from '../../../testing/every-card'
+import { cardsOf } from '../../../testing/every-card'
 import { fictionalSnapshot } from '../../../testing/fictional-family'
 import { withUnmistakableLiving } from '../../../testing/living-people'
 import { firstGenerations, mixedFamily } from '../../../testing/mixed-family'
 import { TreeQueryEngine } from '../../core/tree/tree_query_engine'
 import { layoutDrawing } from '../../shared/ui/share-card/share-card-drawing'
+import { LANGUAGES } from '../language'
 import { annotateTree } from '../tree/annotated_tree'
 import { CARD_SURNAME_LEVELS } from './card_surname_level'
-import { sayCard, type ShareCard } from './share_card'
+import { cardText, sayCard, type ShareCard } from './share_card'
 
 /** Families where a living person can be between two dead ones, and share their surname. */
 const SEEDS = Array.from({ length: 24 }, (_, at) => at + 1)
@@ -167,32 +168,43 @@ describe('a living person anywhere in the family', () => {
         const cards = everythingSent(engineOf(tree, policy), tree, viewerId)
         for (const what of new Set([...cards.keys(), ...expected.keys()])) {
           // The next tests are about these.
-          if (/^(surnames?[ ,]|timeline|largest_family)/.test(what)) continue
+          if (/^(surnames?[ ,]|largest_family)/.test(what)) continue
           expect(cards.get(what), `${policy}: ${what}`).toEqual(expected.get(what))
         }
       }
     }
   })
 
-  it.each(SEEDS)('test_only_those_who_died_are_counted_in_a_year_or_a_family: tree %i', (seed) => {
+  // The one count without a reference tree: it is made as if the living were unrecorded.
+  it.each(SEEDS)('test_the_largest_family_counts_those_who_died: tree %i', (seed) => {
     const tree = mixedFamily(seed)
-    const unrecorded = allDead(redactLiving(tree, 'hidden'))
-    const [engine, control] = [engineOf(tree), engineOf(unrecorded)]
-    const isDead = new Map(tree.persons.map(({ id, living }) => [id, !living]))
+    const engine = engineOf(tree)
     for (const viewerId of firstGenerations(tree)) {
-      for (const year of CARD_YEARS) {
-        const asked = { viewerId, year, untilYear: UNTIL_YEAR }
-        let alive = 0
-        for (let page = 0; ; page++) {
-          const { rows } = control.answer({ kind: 'aliveInYear', ...asked, page })
-          if (rows.length === 0) break
-          alive += rows.filter(({ id }) => isDead.get(id)).length
-        }
-        expect(engine.answer({ kind: 'cardTimeline', ...asked })?.alive ?? 0, `${year}`).toBe(alive)
-      }
       const card = cardsOf(engine, viewerId, 'es', []).get('largest_family')
       expect(card?.figure, viewerId).toBe(largestDeadFamily(tree, viewerId))
     }
+  })
+
+  it('test_no_other_card_counts_the_children_of_anybody', () => {
+    const ofChildren = {
+      es: /\d+ (hij[oa]s?|herman[oa]s?|parejas?|matrimonios?)\b/i,
+      en: /\d+ (child|children|siblings?|brothers?|sisters?|couples?|marriages?)\b/i,
+    }
+    const kinds = new Set<string>()
+    for (const seed of SEEDS) {
+      const tree = mixedFamily(seed)
+      const engine = engineOf(tree)
+      const personIds = tree.persons.map(({ id }) => id)
+      for (const viewerId of firstGenerations(tree)) {
+        for (const language of LANGUAGES) {
+          for (const [what, card] of cardsOf(engine, viewerId, language, personIds)) {
+            const text = cardText(sayCard(card, (one) => catalogText(one, language)))
+            if (ofChildren[language].test(text)) kinds.add(what)
+          }
+        }
+      }
+    }
+    expect([...kinds]).toEqual(['largest_family'])
   })
 
   it('test_these_lines_have_living_people_and_dead_ones_without_a_surname', () => {

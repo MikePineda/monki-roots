@@ -43,7 +43,7 @@ describe('cards with a drawing', () => {
       { from: 1751, to: 1800, total: 60 },
       { from: 1801, to: 1850, total: 120 },
     ]
-    const answer = { year: 1810, alive: 94, periodYears: 50, periods, isRecent: false }
+    const answer = { year: 1810, alive: 94, periodYears: 50, periods, hasEstimates: false }
     const card = said(timelineShareCard(answer, 'es'))
 
     expect(card.lines).toEqual(['En 1810 vivían 94 de mis antepasados.'])
@@ -54,8 +54,9 @@ describe('cards with a drawing', () => {
         { label: '1801–1850', count: '120', share: 1, isChosen: true },
       ],
     })
-    // When a period leaves the living out, it says so.
-    expect(said(timelineShareCard({ ...answer, isRecent: true }, 'es')).lines).toHaveLength(2)
+    expect(said(timelineShareCard({ ...answer, hasEstimates: true }, 'es')).lines[1]).toBe(
+      'Cuando falta una fecha, la calculo.'
+    )
   })
 
   it('test_a_surname_nobody_can_tell_is_named_and_never_left_blank', () => {

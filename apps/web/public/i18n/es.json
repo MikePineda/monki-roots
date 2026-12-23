@@ -1235,7 +1235,6 @@
         "other": "En el siglo {{century}} nacieron {{count}} de mis antepasados, en {{countries}}."
       }
     },
-    "deadOnly": "Solo cuento a quienes ya no están.",
     "fan": {
       "heading": "Mi árbol en abanico",
       "finding": "Conozco a {{known}} de mis {{total}} antepasados en {{generations}} generaciones."
@@ -1247,6 +1246,7 @@
     },
     "years": {
       "heading": "Mis antepasados en el tiempo",
+      "estimates": "Cuando falta una fecha, la calculo.",
       "alive": {
         "one": "En {{year}} vivía {{count}} de mis antepasados.",
         "other": "En {{year}} vivían {{count}} de mis antepasados."

@@ -429,10 +429,16 @@ reference tree in which no living person can be told apart:
   living unrecorded.
 - **Both cards of surnames, together**: they equal those of the same tree with each living
   person replaced by a dead one with no surname, no dates and no places.
+- **The timeline** equals that same tree: a living person counts exactly like a dead one
+  without dates, by years worked out from their relatives and never by their own. So its
+  count can differ from the page's under `full`: privacy outranks it.
 - Where another card mixes both, each part is compared against its own reference.
+- **One exception, the largest family**, is the only card with a count made as if the
+  living were unrecorded: it leaves out living children and couples with a living parent. A couple with a living parent could not be
+  named without telling them apart, and the sentence is about recorded people who died. It says "sin contar a los que viven", and no other card counts children or
+  couples, so there is nothing to compare it with.
 
-`living_anywhere_on_cards.spec.ts` compares them. The timeline and the largest family count
-only those who died, which no reference tree does, so there the spec counts again by itself.
+`living_anywhere_on_cards.spec.ts` compares them all, and counts the largest family by itself.
 
 | Number, name or drawing                                              | Rule                |
 | -------------------------------------------------------------------- | ------------------- |
@@ -443,11 +449,13 @@ only those who died, which no reference tree does, so there the spec counts agai
 | Longest line: how many generations                                   | places              |
 | Longest line: name and year of its end, legend                       | the dead            |
 | Facts: known by generation, deepest line, ancestors of several paths | places              |
-| Every other fact, and every name in a fact                           | the dead            |
+| Every other fact but the largest family, and every name in a fact    | the dead            |
 | Ancestor (always somebody dead): kinship degree and number of paths  | places              |
 | Ancestor: name, years, country                                       | the dead            |
 | One surname, and the list of surnames                                | both cards together |
-| Map, timeline                                                        | the dead            |
+| Map                                                                  | the dead            |
+| Timeline: count of the year and bars                                 | that same tree      |
+| Fact: largest family                                                 | exception           |
 
 - **No kinship word stands for a living person.** A name for the dead and "mi padre" for
   the living would tell them apart. The branch of a line or of the deepest line is always
@@ -486,9 +494,8 @@ Each field is checked in `tree_query_reader.ts`.
   year is the farthest one recorded for a carrier. The card says "a line of N generations"
   and not "from father to child", because the line can begin with a mother and have steps
   whose surname nobody knows. It says "at least" for a year of death and marks the legend.
-- `cardTimeline` counts the dead alone. `isRecent` says that somebody alive today could be
-  in one of the periods drawn (125 years back from the present, by the calendar and not by
-  the tree), and then the card says that it counts only those who have died.
+- `cardTimeline` works out missing years as the page does. When any of them is worked out
+  (`hasEstimates`) the card says so, in the same words whoever is alive.
 - `cardAncestor` is `null` for the living, the viewer, other relatives, and whoever has
   no name. A year worked out from relatives comes from the dead ones and is an estimate.
 - Names are cleaned as in the pages of the surnames (`shownText`).
