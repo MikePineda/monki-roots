@@ -103,10 +103,11 @@ test('test_no_database_service_anywhere', () => {
   assert.doesNotMatch(read('.github/workflows/ci.yml'), /^ {4}services:/m)
 })
 
-test('test_dependabot_leaves_node_image_majors_alone', () => {
+test('test_dependabot_never_bumps_the_node_image_alone', () => {
   const [, docker] = read('.github/dependabot.yml').split('package-ecosystem: docker')
 
-  assert.match(docker, /dependency-name: node\n\s+update-types: \['version-update:semver-major'\]/)
+  // No `update-types` under the entry: every update is ignored, not only majors.
+  assert.match(docker, /- dependency-name: node\n(?!\s+update-types:)/)
 })
 
 test('test_release_please_starts_from_the_package_version', () => {
