@@ -4,13 +4,16 @@ import {
   type LineRanking,
   type TreeData,
 } from '@monkiroots/shared'
-import type { OriginsSummary } from '../origins/origin_counts'
+import type { OriginsPeriod } from '../origins/origin_counts'
 import { ViewerOrigins } from '../origins/viewer_origins'
 import { annotateTree, type AnnotatedTree } from '../tree/annotated_tree'
 import { ViewerPerspective } from '../tree/viewer_perspective'
 import { cardFacts, type CardFacts } from './card_facts'
 import { cardLine, type CardLine } from './card_line'
 import { cardNumbers, type CardNumbers } from './card_numbers'
+
+/** Where the dead were born in a century, or in all of them. The rest of a period says more than a card. */
+export type CardOrigins = Pick<OriginsPeriod, 'century' | 'countries'>
 
 /**
  * The tree a card is computed from: of the living only their place in the family
@@ -47,7 +50,9 @@ export class ViewerCards {
     return cardNumbers(this.tree, this.viewerId)
   }
 
-  origins(): OriginsSummary {
-    return new ViewerOrigins(this.tree, this.viewerId).summary()
+  /** All the centuries together first, then each one. */
+  origins(): CardOrigins[] {
+    const { whole, centuries } = new ViewerOrigins(this.tree, this.viewerId).summary()
+    return [whole, ...centuries].map(({ century, countries }) => ({ century, countries }))
   }
 }

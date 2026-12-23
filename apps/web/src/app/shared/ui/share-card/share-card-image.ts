@@ -27,7 +27,8 @@ const FACES: CardFont[] = [
 
 /**
  * The card as a PNG, drawn on this device. It fails rather than use another
- * font, when the fonts take too long, and when the text does not fit. A canvas writes no metadata.
+ * font, when the fonts take too long, and when the text does not fit. A canvas writes
+ * nothing about the reader or the device; Safari adds the size and the colour space as EXIF.
  */
 export async function shareCardImage(page: Document, content: ShareCardContent): Promise<Blob> {
   const { fonts } = page

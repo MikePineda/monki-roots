@@ -29,6 +29,7 @@ import type {
   CardFacts,
   CardLine,
   CardNumbers,
+  CardOrigins,
   Completeness,
   GrandparentReach,
   LifeLine,
@@ -360,7 +361,7 @@ export class TreeStore {
     return this.ask('cardNumbers', () => ({}))
   }
 
-  cardOrigins(): Resource<OriginsSummary | undefined> {
+  cardOrigins(): Resource<CardOrigins[] | undefined> {
     return this.ask('cardOrigins', () => ({}))
   }
 

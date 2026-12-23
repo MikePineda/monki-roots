@@ -68,12 +68,17 @@ describe('a card is computed as if the living were absent', () => {
 
   it('test_the_map_counts_the_dead_alone', () => {
     const engine = engineOf(family())
-    const count = (kind: 'origins' | 'cardOrigins') => {
-      const { whole, centuries } = engine.answer({ kind, viewerId })
-      return [whole, ...centuries].map(({ countries }) => bornInAll(countries))
-    }
-    expect(count('origins')).toEqual([4, 4])
-    expect(count('cardOrigins')).toEqual([1, 1])
+    const { whole, centuries } = engine.answer({ kind: 'origins', viewerId })
+    expect([whole, ...centuries].map(({ countries }) => bornInAll(countries))).toEqual([4, 4])
+
+    // The whole answer: whoever is alive is in no other count of it either.
+    const countries = [
+      { countryCode: 'ES', certain: 1, approximate: 0, earliestYear: 1937, latestYear: 1937 },
+    ]
+    expect(engine.answer({ kind: 'cardOrigins', viewerId })).toEqual([
+      { century: null, countries },
+      { century: 20, countries },
+    ])
   })
 
   it('test_the_numbers_count_the_dead_alone', () => {

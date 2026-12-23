@@ -169,6 +169,12 @@ describe('living people on a card', () => {
     )
     // Nobody living is in it, but its day is the birthday of the reader.
     expect(factShareCard(FACTS.born_on_the_viewers_day, cast, 'es')).toBeNull()
+    // Its distance is measured from where the reader was born.
+    expect(factShareCard(FACTS.farthest_birthplace, cast, 'es')).toBeNull()
+    for (const kind of ['born_on_the_viewers_day', 'farthest_birthplace'] as const) {
+      const dead = { ...cast, viewerIsLiving: false }
+      expect(factShareCard(FACTS[kind], dead, 'es'), `control: ${kind}`).not.toBeNull()
+    }
   })
 
   it('test_somebody_the_cast_does_not_know_is_never_named', () => {
@@ -197,8 +203,7 @@ describe('living people on a card', () => {
     }
     const numbers = numbersShareCard(engine.answer({ kind: 'cardNumbers', viewerId }), language)
     if (numbers) cards.set('numbers', numbers)
-    const { whole, centuries } = engine.answer({ kind: 'cardOrigins', viewerId })
-    for (const { century, countries } of [whole, ...centuries]) {
+    for (const { century, countries } of engine.answer({ kind: 'cardOrigins', viewerId })) {
       const params = { count: String(bornInAll(countries)), countries: String(countries.length) }
       const sentence = catalogText({ key: 'card.map.born.other', params }, language)
       const card = originsShareCard({ countries: params.countries, sentence })
@@ -284,7 +289,7 @@ describe('living people on a card', () => {
     expect(found.years).toBeGreaterThan(10)
   })
 
-  it.each([1, 3, 4, 9, 14])(
+  it.each(SEEDS)(
     'test_a_card_is_the_same_whatever_the_tree_shows_of_the_living: tree %i',
     (seed) => {
       const { tree } = treeOf(seed)
