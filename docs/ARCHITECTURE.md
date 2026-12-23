@@ -514,6 +514,30 @@ ViewerStorage ──┘                              └── this thread, when
 - All of it loads lazily, and the genealogy code only inside the worker or its
   fallback: `lazy_loading.spec.ts`.
 
+### The faces (`core/portrait`, `domain/portrait`, `rt-portrait`)
+
+```
+PortraitStore ─┬─ TreeStore  the tree on screen, when the server confirmed it, the index kept with it
+               ├─ PortraitClient  GET …/portraits, once for each confirmation, with its ETag
+               └─ SavedTrees.savePortraits  the index, inside the record of the saved tree
+```
+
+- `PortraitStore.of(personId)` is the only source of the address of an image, and it has
+  one only for somebody in the index. So nothing is ever asked about anybody else, and the
+  web app has no rule of its own about who may be shown.
+- The index lives in the record of the snapshot, so closing the tree, another version and a
+  copy that cannot be read erase both at once. It counts only for the slug and the version
+  it was read for.
+- An index that cannot be read is no error: the kept one stays, or there are no portraits,
+  and the next load asks again. A 404 takes the kept one away.
+- **No image is stored by the app**: neither in IndexedDB nor by the service worker, whose
+  configuration has no pattern of addresses. They are in the browser's HTTP cache only,
+  which `Clear-Site-Data` empties when a tree is closed. `pwa.spec.ts` and J14 check it.
+- `rt-portrait` makes a new element for each address, because a browser shows the old image
+  in the same one until the next is there: the face of somebody else beside a name.
+- `rt-list-row`, `rt-thread-row`, `rt-fan-panel` and `rt-person-header` take a `portrait`.
+  `PersonList` shows them only where a page asks for it (`withPortrait`).
+
 ## Genealogy (`packages/shared/src/domain/genealogy`)
 
 The tree is a graph: a person is stored once and reached by many paths. Real

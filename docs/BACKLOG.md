@@ -25,6 +25,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 Sharing from every section: cards with the fan, the map, a year, the generations, the surnames or an ancestor, for a chat or a story, with a text, an optional link, and five at once from the cover.
 - 2026-12-24 Portraits, the server side: `tree:portraits` loads a pack, and two routes serve the images under the redaction of the tree. No page yet.
 - 2026-12-24 Portraits of the living, a setting of each tree that is off by default: `tree:policy --living-portraits`.
+- 2026-12-24 Portraits in the web app: on the page of a person, in the thread, in the results of a search and in the panel of the fan.
 
 ## Next
 
@@ -90,3 +91,10 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 A command that makes a portrait pack from a folder of images, and says which file breaks a rule. It runs on the owner's machine, so it may name files.
 - 2026-12-24 Star chart: open it from the page of a person with that ancestor already selected.
 - 2026-12-24 Star chart: going back from a person returns to the whole sky with nobody selected; keep the window and the star in the entry of the history, as the surnames do with what is typed.
+- 2026-12-24 Portraits on share cards: a shared image leaves the passphrase gate, so the owner decides first.
+- 2026-12-24 Portraits on the map: the lists of who was born in a country.
+- 2026-12-24 Portraits on the timeline: who was alive in a year.
+- 2026-12-24 Portraits in the feed of facts.
+- 2026-12-24 Portraits on the page of the surnames.
+- 2026-12-24 A gallery of all the portraits of a tree.
+- 2026-12-24 Portraits of the family on the page of a person (parents, siblings, children, the steps of a path) and of the persons seen lately on the search page: `withPortrait` of `PersonList` and `portrait` of `rt-thread-row` are ready.
