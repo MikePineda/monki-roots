@@ -4,6 +4,7 @@ import {
   DOCUMENT,
   DestroyRef,
   computed,
+  effect,
   inject,
   input,
   linkedSignal,
@@ -14,6 +15,7 @@ import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { CardSharing } from '../../core/sharing/card_sharing'
 import { DeviceSharing, type ShareOutcome } from '../../core/sharing/device_sharing'
 import { SharePreferences } from '../../core/sharing/share_preferences'
+import { pluralKey } from '../../domain/plural_key'
 import { cardAlt, cardText, type SaidCard } from '../../domain/sharing/share_card'
 import { SHARE_FORMATS } from '../../domain/sharing/share_format'
 import { coverAddress, shareMessage } from '../../domain/sharing/share_message'
@@ -107,7 +109,7 @@ type Notice = 'copied' | 'copyFailed' | 'shareFailed'
               [disabled]="allFiles() === null"
               (click)="sendAll()"
             >
-              {{ 'share.set.send' | transloco: { count: count() } }}
+              {{ sendAllLabel() }}
             </button>
           } @else if (canShare()) {
             <button
@@ -222,11 +224,23 @@ export class ShareSheet {
     })
   )
   protected readonly file = computed(() => this.files().at(this.position()) ?? null)
-  /** `null` until the last one is drawn. Each has a name of its own. */
+  /**
+   * `null` until every card is drawn or is known to have no image: one that fails does not
+   * keep the others here. Each has a name of its own.
+   */
   protected readonly allFiles = computed(() => {
     const files = this.files().filter((file) => file !== null)
-    if (files.length < this.count()) return null
+    const failed = this.drawings().filter((drawing) => drawing.hasFailed())
+    if (files.length === 0 || files.length + failed.length < this.count()) return null
     return files.map((file, at) => new File([file], numbered(file.name, at + 1), file))
+  })
+  /** How many go, when they are not all of them. */
+  protected readonly sendAllLabel = computed(() => {
+    const ready = this.allFiles()?.length ?? this.count()
+    if (ready === this.count()) return this.texts.key('share.set.send', { count: String(ready) })
+    return this.texts.key(pluralKey('share.set.sendReady', ready, this.texts.language()), {
+      count: String(ready),
+    })
   })
   /** Asked with empty images, so that no button moves once the card is drawn. */
   private readonly blanks = computed(() =>
@@ -246,8 +260,14 @@ export class ShareSheet {
   })
 
   constructor() {
-    // A tree that closes takes its card with it.
-    inject(DestroyRef).onDestroy(() => this.sharing.close())
+    // A tree that closes takes its card with it, and the address of every image.
+    inject(DestroyRef).onDestroy(() => {
+      this.sharing.close()
+      this.device.forgetSaved()
+    })
+    effect(() => {
+      if (this.sharing.card() === null) this.device.forgetSaved()
+    })
   }
 
   protected altOf(card: SaidCard): string {
