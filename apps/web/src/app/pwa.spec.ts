@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { Generator, type Config } from '@angular/service-worker/config'
 
 const webRoot = process.cwd()
 const read = (path: string) => readFileSync(join(webRoot, path), 'utf8')
@@ -44,6 +45,28 @@ describe('PWA', () => {
   it('test_service_worker_never_caches_the_api', () => {
     expect(worker.dataGroups ?? []).toEqual([])
     expect(worker.navigationUrls).toContain('!/api/**')
+  })
+
+  it('test_service_worker_never_caches_a_portrait', async () => {
+    // As the build does it: what the worker keeps is this list of files, and patterns of addresses.
+    const files = ['/index.html', '/icons/icon-192.png']
+    const built = (await new Generator(
+      {
+        list: async () => files,
+        read: async () => '',
+        hash: async () => 'hash',
+        write: async () => undefined,
+      },
+      '/'
+    ).process(worker as unknown as Config)) as unknown as {
+      assetGroups: { urls: string[]; patterns: string[] }[]
+      dataGroups: unknown[]
+    }
+
+    expect(built.assetGroups.flatMap(({ urls }) => urls)).toEqual(files)
+    // A pattern would also match answers that no build has, such as an image of the API.
+    expect(built.assetGroups.flatMap(({ patterns }) => patterns)).toEqual([])
+    expect(built.dataGroups).toEqual([])
   })
 
   it('test_service_worker_prefetches_the_shell_and_the_catalogs', () => {
