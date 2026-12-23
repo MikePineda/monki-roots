@@ -226,10 +226,22 @@ describe('sharing a card', () => {
     const share = async () => undefined
     const clipboard = { writeText: async () => undefined }
     const sendBeacon = vi.fn()
+    // Nor does it make an element, an image or a font with an address to load.
+    const made = vi.spyOn(document, 'createElement')
+    const loaded = vi.spyOn(HTMLImageElement.prototype, 'src', 'set')
+    const fontFace = vi.fn()
+    vi.stubGlobal('FontFace', fontFace)
     const { press } = await render({ share, canShare: () => true, clipboard, sendBeacon })
     for (const id of ['open', 'send', 'save', 'copy']) await press(id)
 
-    for (const request of [...asked, sendBeacon]) expect(request).not.toHaveBeenCalled()
+    for (const request of [...asked, sendBeacon, fontFace]) {
+      expect(request).not.toHaveBeenCalled()
+    }
+    expect(loaded.mock.calls).toEqual([['blob:card']])
+    expect(saved.map(({ href }) => href)).toEqual(['blob:card'])
+    const tags = made.mock.calls.map(([tag]) => tag)
+    expect(tags).toContain('canvas')
+    for (const tag of ['link', 'script', 'style', 'iframe']) expect(tags).not.toContain(tag)
   })
 
   it('test_the_file_name_never_names_a_person', async () => {

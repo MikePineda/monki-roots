@@ -7,6 +7,7 @@ import type {
   CardFacts,
   CardLine,
   CardNumbers,
+  CardOrigins,
   Completeness,
   GrandparentReach,
   LifeLine,
@@ -87,7 +88,7 @@ export interface TreeQuestions {
   /** `null` without a longest line through that grandparent that a card may tell. */
   cardLine: { asks: { branch: GrandparentBranch; ranking: LineRanking }; answer: CardLine | null }
   cardNumbers: { asks: object; answer: CardNumbers }
-  cardOrigins: { asks: object; answer: OriginsSummary }
+  cardOrigins: { asks: object; answer: CardOrigins[] }
 }
 
 export type TreeQueryKind = keyof TreeQuestions

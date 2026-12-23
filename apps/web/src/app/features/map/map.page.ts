@@ -336,7 +336,10 @@ export default class MapPage {
   protected readonly sentence = computed(() => this.headline('map', this.period()))
 
   /** `card.map` has it in the voice of whoever sends it. */
-  private headline(texts: 'map' | 'card.map', period: OriginsPeriod | undefined): string {
+  private headline(
+    texts: 'map' | 'card.map',
+    period: Pick<OriginsPeriod, 'century' | 'countries'> | undefined
+  ): string {
     if (!period) return ''
     const count = bornInAll(period.countries)
     const countries = this.countriesText(period.countries)
@@ -355,9 +358,8 @@ export default class MapPage {
    */
   protected readonly shareable = computed(() => {
     if (!this.origins.hasValue() || !this.tellable.hasValue()) return null
-    const period = periodOf(this.tellable.value(), this.chosenCentury())
-    // A century of the living alone is missing, and all the centuries are not an answer for it.
-    if (period.century !== this.chosenCentury() || bornInAll(period.countries) === 0) return null
+    const period = this.tellable.value().find(({ century }) => century === this.chosenCentury())
+    if (!period || bornInAll(period.countries) === 0) return null
     return originsShareCard({
       countries: this.countryCount(period.countries),
       sentence: this.headline('card.map', period),
