@@ -163,6 +163,10 @@ progress.
 
 Repeat this drill on a spare volume now and then, and record it here.
 
+- 2026-12-23 These steps on the production image, with a synthetic tree of 20,000
+  persons imported five times: a copy of 6 MB, taken in under a second, came back
+  whole.
+
 ## When something is wrong
 
 | Symptom                       | Look at                                                                  |
