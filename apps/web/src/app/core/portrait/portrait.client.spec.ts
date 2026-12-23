@@ -30,9 +30,9 @@ describe('PortraitClient', () => {
 
   it.each([
     [404, 'none'],
-    [504, 'failed'],
-    [500, 'failed'],
-    [304, 'failed'],
+    [500, 'none'],
+    [503, 'none'],
+    [304, 'none'],
   ])('test_status_%i_means_%s_and_is_never_retried', async (status, kind) => {
     const fetched = answer(status)
 
@@ -40,13 +40,28 @@ describe('PortraitClient', () => {
     expect(fetched).toHaveBeenCalledTimes(1)
   })
 
-  it('test_no_network_and_an_answer_that_is_no_index_mean_failed', async () => {
-    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('fetch failed'))
-    expect(await read()).toEqual({ kind: 'failed' })
-
-    for (const body of ['<!doctype html>', '{}']) {
+  it('test_an_answer_that_is_no_index_is_not_a_missing_network', async () => {
+    for (const body of ['<!doctype html>', '{}', '']) {
       answer(200, body)
-      expect(await read(), body).toEqual({ kind: 'failed' })
+      expect(await read(), body).toEqual({ kind: 'none' })
     }
+  })
+
+  it('test_no_network_means_offline_also_when_it_is_lost_during_the_answer', async () => {
+    const fetched = vi.spyOn(globalThis, 'fetch')
+    fetched.mockRejectedValueOnce(new TypeError('fetch failed'))
+    expect(await read()).toEqual({ kind: 'offline' })
+
+    const cut = new ReadableStream({ start: (body) => body.error(new TypeError('cut')) })
+    fetched.mockResolvedValueOnce(new Response(cut))
+    expect(await read()).toEqual({ kind: 'offline' })
+  })
+
+  it('test_a_504_of_the_service_worker_is_offline_and_one_of_a_gateway_is_an_answer', async () => {
+    // As ngsw-worker.js makes it.
+    answer(504, '')
+    expect(await read()).toEqual({ kind: 'offline' })
+    answer(504, 'Gateway Timeout', { Date: 'Thu, 01 Jan 2026 00:00:00 GMT' })
+    expect(await read()).toEqual({ kind: 'none' })
   })
 })
