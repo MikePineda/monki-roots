@@ -1,59 +1,34 @@
-import { kinshipLabel, shownText, type KinshipLocale, type TreeGraph } from '@monkiroots/shared'
-import type { ViewerPerspective } from '../tree/viewer_perspective'
-
-/** How a card may call a person. Only for the dead does it hold a name. */
-export type CardPerson =
-  | { as: 'named'; name: string }
-  /** An ancestor who is alive, by what they are to the viewer: "abuela". */
-  | { as: 'relative'; kinship: Record<KinshipLocale, string> }
+import { shownText, type TreeGraph } from '@monkiroots/shared'
 
 /**
- * What a card may say about people: the only way a name gets into one. A card
- * leaves the app, and the family cannot take it back.
+ * Whom a card may name: the only way a name gets into one. A card leaves the app, and the
+ * family cannot take it back. Whoever is alive is missing, and nothing else stands for
+ * them: "my father" where a dead one has a name would say that he is alive.
  */
 export interface CardCast {
   viewerIsLiving: boolean
-  /** By id. Whoever cannot be called anything honest is missing. */
-  people: ReadonlyMap<string, CardPerson>
+  /** Of the dead, by id. */
+  names: ReadonlyMap<string, string>
 }
 
 export function cardCast(
   graph: TreeGraph,
-  viewer: ViewerPerspective,
+  viewerId: string,
   personIds: readonly string[]
 ): CardCast {
-  const people = new Map<string, CardPerson>()
+  const names = new Map<string, string>()
   for (const id of personIds) {
-    const row = graph.indexById.get(id)
-    const person = row === undefined ? null : cardPerson(graph, viewer, row)
-    if (person !== null) people.set(id, person)
+    const name = nameOnCard(graph, id)
+    if (name !== null) names.set(id, name)
   }
-  const viewerRow = graph.indexById.get(viewer.viewerId)
-  return {
-    viewerIsLiving: viewerRow === undefined || graph.persons[viewerRow].living,
-    people,
-  }
+  const viewerRow = graph.indexById.get(viewerId)
+  return { viewerIsLiving: viewerRow === undefined || graph.persons[viewerRow].living, names }
 }
 
-/**
- * Of the living only an ancestor by blood has a word. For anybody else, such as
- * a wife or a cousin, the word would point at one person the reader knows.
- */
-function cardPerson(
-  { persons }: TreeGraph,
-  viewer: ViewerPerspective,
-  row: number
-): CardPerson | null {
-  const { displayName, gender, living } = persons[row]
-  if (!living) {
-    // Nothing invisible: an override of the direction would turn the sender's words around.
-    const name = shownText(displayName)
-    return name === '' ? null : { as: 'named', name }
-  }
-  const kinship = viewer.kinshipOf(row)
-  if (kinship.kind !== 'ancestor') return null
-  return {
-    as: 'relative',
-    kinship: { es: kinshipLabel(kinship, gender, 'es'), en: kinshipLabel(kinship, gender, 'en') },
-  }
+/** `null` for the living, and for whoever has no name or is not in the tree. */
+export function nameOnCard({ persons, indexById }: TreeGraph, personId: string): string | null {
+  const row = indexById.get(personId)
+  if (row === undefined || persons[row].living) return null
+  // Nothing invisible: an override of the direction would turn the sender's words around.
+  return shownText(persons[row].displayName) || null
 }

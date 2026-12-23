@@ -1,4 +1,5 @@
 import {
+  ancestorGenerations,
   redactLiving,
   type GrandparentBranch,
   type LineRanking,
@@ -21,6 +22,8 @@ import { cardSurname, type CardSurname } from './card_surname'
 import { cardSurnames, type CardSurnames } from './card_surnames'
 import { cardTimeline, type CardTimeline } from './card_timeline'
 
+const NO_FACTS: CardFacts = { facts: [], cast: { viewerIsLiving: true, names: new Map() } }
+
 /** Where the dead were born in a century, or in all of them. The rest of a period says more than a card. */
 export type CardOrigins = Pick<OriginsPeriod, 'century' | 'countries'>
 
@@ -34,11 +37,13 @@ export function treeForCards(tree: TreeData): AnnotatedTree {
 
 /**
  * Everything the cards of one viewer may say. What names, dates or places somebody is
- * worked out as if the living were absent; where only recorded places are counted, the
- * living count like the dead, so that no gap tells on them.
+ * worked out as if the living were unrecorded; where only recorded places are counted,
+ * the living count like the dead, so that no gap tells on them.
  */
 export class ViewerCards {
   readonly #viewer: ViewerPerspective
+  /** Without a dead ancestor a count of them would say that all are alive, so there is none. */
+  readonly #tellsOfTheDead: boolean
   /** The reader slides over the years, and only the year changes. */
   #timeline: { lives: TimelineLives; summary: TimelineSummary } | null = null
 
@@ -53,18 +58,22 @@ export class ViewerCards {
     readonly viewerId: string
   ) {
     this.#viewer = new ViewerPerspective(tree.graph, viewerId)
+    const { persons, indexById } = tree.graph
+    this.#tellsOfTheDead = [...ancestorGenerations(tree.graph, viewerId).keys()].some(
+      (id) => id !== viewerId && !persons[indexById.get(id)!].living
+    )
   }
 
   facts(): CardFacts {
-    return cardFacts(this.tree.graph, this.#viewer)
+    return this.#tellsOfTheDead ? cardFacts(this.tree.graph, this.viewerId) : NO_FACTS
   }
 
   line(choice: { branch: GrandparentBranch; ranking: LineRanking }): CardLine | null {
-    return cardLine(this.tree, this.#viewer, choice)
+    return cardLine(this.tree, this.viewerId, choice)
   }
 
-  numbers(): CardNumbers {
-    return cardNumbers(this.tree, this.viewerId)
+  numbers(): CardNumbers | null {
+    return this.#tellsOfTheDead ? cardNumbers(this.tree, this.viewerId) : null
   }
 
   /** All the centuries together first, then each one. */
@@ -74,11 +83,11 @@ export class ViewerCards {
   }
 
   fan(): CardFan | null {
-    return cardFan(this.tree, this.viewerId)
+    return this.#tellsOfTheDead ? cardFan(this.tree, this.viewerId) : null
   }
 
   generations(): KnownGeneration[] {
-    return cardGenerations(this.tree, this.viewerId)
+    return this.#tellsOfTheDead ? cardGenerations(this.tree, this.viewerId) : []
   }
 
   timeline({ year, untilYear }: { year: number; untilYear: number }): CardTimeline | null {

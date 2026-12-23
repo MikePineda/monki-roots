@@ -8,7 +8,7 @@ import type { ShareCard } from './share_card'
 
 /** The longest line through a grandparent: how far back it goes and in how many generations. */
 export function lineShareCard(
-  { through, end, endYear, generations, hasLegend }: CardLine,
+  { end, endYear, generations, hasLegend }: CardLine,
   { branch, ranking }: { branch: GrandparentBranch; ranking: LineRanking },
   language: Language
 ): ShareCard {
@@ -20,10 +20,8 @@ export function lineShareCard(
     lines: [
       [
         phrase(`card.line.${ranking}.${said ? 'reaches' : 'undated'}`, {
-          side: phrase(
-            `card.side.${through ? 'named' : 'unnamed'}.${branch}`,
-            through ? { name: through } : {}
-          ),
+          // Never the name: without one for the living, it would say that this one died.
+          side: phrase(`card.side.${branch}`),
           count,
           ...(said && { year: endYear.isEstimate ? phrase('facts.about', { year: said }) : said }),
         }),

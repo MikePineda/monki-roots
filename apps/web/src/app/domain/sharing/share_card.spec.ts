@@ -13,7 +13,7 @@ import { cardAlt, cardText, sayCard, type ShareCard } from './share_card'
 /** Everybody in the samples is long dead. */
 const cast: CardCast = {
   viewerIsLiving: false,
-  people: new Map([somebody, other].map(({ id, name }) => [id, { as: 'named', name }])),
+  names: new Map([somebody, other].map(({ id, name }) => [id, name])),
 }
 const inWords = (card: ShareCard, language: Language = 'es') =>
   sayCard(card, (text) => catalogText(text, language))
@@ -74,13 +74,13 @@ describe('share cards', () => {
       headline: 'El hilo más largo',
       figure: '1100',
       lines: [
-        'Por Íñigo Glimworth, mi abuelo paterno, mi línea más larga llega hasta 1100: 5 generaciones.',
+        'Por mi abuelo paterno, mi línea más larga llega hasta 1100: 5 generaciones.',
         'Termina en Zorvan Tarnablix, un nombre que ya es leyenda.',
       ],
     })
     const documented = { ...LONGEST, ranking: 'documented' } as const
     expect(inWords(lineShareCard(lineOf(LONGEST), documented, 'en'), 'en').lines[0]).toBe(
-      'Through Íñigo Glimworth, my father’s father, my longest line, legend left out, goes back to 1100: 5 generations.'
+      'Through my father’s father, my longest line, legend left out, goes back to 1100: 5 generations.'
     )
   })
 
@@ -100,12 +100,13 @@ describe('share cards', () => {
     expect(said.lines[0]).toContain('llega hasta alrededor de 50\u00a0a.\u00a0C.:')
   })
 
-  it('test_a_living_grandparent_is_not_named_nor_dated', () => {
+  it('test_a_line_reads_the_same_whether_the_grandparent_is_alive', () => {
     const tree = fictionalFamily()
     tree.persons.find(({ id }) => id === 'grandpa')!.living = true
     const alive = new TreeQueryEngine(fictionalSnapshot(tree))
     const line = alive.answer({ kind: 'cardLine', viewerId, ...LONGEST })!
     const card = lineShareCard(line, LONGEST, 'es')
+    expect(card).toEqual(lineShareCard(lineOf(LONGEST), LONGEST, 'es'))
 
     expect(inWords(card).lines[0]).toBe(
       'Por mi abuelo paterno, mi línea más larga llega hasta 1100: 5 generaciones.'
@@ -113,18 +114,24 @@ describe('share cards', () => {
     expect(JSON.stringify(card)).not.toMatch(/Íñigo|Glimworth|1920|1990/)
   })
 
-  it('test_a_line_that_ends_with_somebody_living_tells_only_its_length', () => {
+  it('test_a_line_with_nothing_to_tell_of_its_end_has_no_card', () => {
     const tree = fictionalFamily()
     tree.persons.find(({ id }) => id === 'grandma')!.living = true
     const alive = new TreeQueryEngine(fictionalSnapshot(tree))
     const choice = { branch: 'fathersMother', ranking: 'total' } as const
 
     expect(engine.answer({ kind: 'cardLine', viewerId, ...choice })).not.toBeNull()
-    // As for a dead person of whom nobody recorded a name or a year.
-    const line = alive.answer({ kind: 'cardLine', viewerId, ...choice })!
-    const said = inWords(lineShareCard(line, choice, 'es'))
-    expect(said.figure).toBe('2')
-    expect(said.lines).toEqual(['Por mi abuela paterna, mi línea más larga tiene 2 generaciones.'])
+    expect(alive.answer({ kind: 'cardLine', viewerId, ...choice })).toBeNull()
+
+    // The same for somebody dead without a name or a year.
+    Object.assign(
+      tree.persons.find(({ id }) => id === 'grandma')!,
+      {
+        ...{ living: false, displayName: '', givenName: '', surname: '', birth: null, death: null },
+      }
+    )
+    const unrecorded = new TreeQueryEngine(fictionalSnapshot(tree))
+    expect(unrecorded.answer({ kind: 'cardLine', viewerId, ...choice })).toBeNull()
   })
 
   it('test_the_tree_in_numbers_has_a_card', () => {
@@ -135,6 +142,9 @@ describe('share cards', () => {
     expect(said.lines[0]).toBe(`${said.figure} antepasados conocidos, en 5 generaciones.`)
     expect(said.lines[1]).toMatch(/ · \d+ apellidos · año más antiguo: 1100$/)
 
-    expect(numbersShareCard({ ...numbers, ancestors: 0 }, 'es')).toBeNull()
+    expect(numbersShareCard(null, 'es')).toBeNull()
+    // A count with nothing told by the dead.
+    const alone = { ...numbers!, countries: 0, surnames: 0, oldestYear: null }
+    expect(numbersShareCard(alone, 'es')).toBeNull()
   })
 })

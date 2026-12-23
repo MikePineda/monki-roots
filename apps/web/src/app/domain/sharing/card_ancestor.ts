@@ -3,7 +3,7 @@ import { ancestorKinship } from '../tree/ancestor_kinship'
 import type { AnnotatedTree } from '../tree/annotated_tree'
 import { personBrief } from '../tree/person_brief'
 import type { ViewerPerspective } from '../tree/viewer_perspective'
-import { cardCast } from './card_cast'
+import { nameOnCard } from './card_cast'
 
 /** What a card may tell of one ancestor who died. */
 export interface CardAncestor {
@@ -31,13 +31,13 @@ export function cardAncestor(
   const { graph } = tree
   const row = personIndex(graph, personId)
   const kinship = viewer.kinshipOf(row)
-  const person = cardCast(graph, viewer, [personId]).people.get(personId)
-  if (kinship.kind !== 'ancestor' || person?.as !== 'named') return null
+  const name = nameOnCard(graph, personId)
+  if (kinship.kind !== 'ancestor' || name === null) return null
   const { birth, death, year, reliability } = personBrief(tree, row)
   const { gender, birth: born } = graph.persons[row]
   const place = graph.placesById.get(born?.placeId ?? '')
   return {
-    name: person.name,
+    name,
     generations: kinship.generations,
     kinship: ancestorKinship(kinship.generations, gender),
     ...{ birth, death, year },

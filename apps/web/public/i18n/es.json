@@ -1090,10 +1090,6 @@
   "card": {
     "origin": "Del árbol de mi familia",
     "title": "Mi árbol en números",
-    "relation": {
-      "self": "yo",
-      "is": "mi {{kinship}}"
-    },
     "fact": {
       "repeatedName": {
         "one": "{{count}} de mis antepasados se llamó {{name}}. Ningún nombre se repite más.",
@@ -1108,12 +1104,6 @@
         "other": "Llego a {{count}} antepasados por más de un camino. A {{name}} llego por más de un millón de caminos distintos."
       },
       "deepestLine": {
-        "named": {
-          "fathersFather": "Por {{name}}, mi abuelo paterno, mi árbol llega más lejos: {{count}} generaciones.",
-          "fathersMother": "Por {{name}}, mi abuela paterna, mi árbol llega más lejos: {{count}} generaciones.",
-          "mothersFather": "Por {{name}}, mi abuelo materno, mi árbol llega más lejos: {{count}} generaciones.",
-          "mothersMother": "Por {{name}}, mi abuela materna, mi árbol llega más lejos: {{count}} generaciones."
-        },
         "unnamed": {
           "fathersFather": "Por mi abuelo paterno, mi árbol llega más lejos: {{count}} generaciones.",
           "fathersMother": "Por mi abuela paterna, mi árbol llega más lejos: {{count}} generaciones.",
@@ -1200,18 +1190,10 @@
       }
     },
     "side": {
-      "named": {
-        "fathersFather": "{{name}}, mi abuelo paterno",
-        "fathersMother": "{{name}}, mi abuela paterna",
-        "mothersFather": "{{name}}, mi abuelo materno",
-        "mothersMother": "{{name}}, mi abuela materna"
-      },
-      "unnamed": {
-        "fathersFather": "mi abuelo paterno",
-        "fathersMother": "mi abuela paterna",
-        "mothersFather": "mi abuelo materno",
-        "mothersMother": "mi abuela materna"
-      }
+      "fathersFather": "mi abuelo paterno",
+      "fathersMother": "mi abuela paterna",
+      "mothersFather": "mi abuelo materno",
+      "mothersMother": "mi abuela materna"
     },
     "line": {
       "total": {

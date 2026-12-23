@@ -228,7 +228,7 @@ export default class CoverPage {
   })
 
   private readonly tellableNumbers = this.store.cardNumbers()
-  /** Of the dead alone: it can say less than the page. */
+  /** What is not a count of ancestors comes from the dead alone: it can say less than the page. */
   protected readonly numbersCard = computed(() =>
     this.tellableNumbers.hasValue()
       ? numbersShareCard(this.tellableNumbers.value(), this.language())

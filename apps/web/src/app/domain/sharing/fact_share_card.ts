@@ -1,7 +1,6 @@
-import type { FactPerson, FeedFact } from '@monkiroots/shared'
+import type { FeedFact } from '@monkiroots/shared'
 import { factCards } from '../facts/fact_card'
 import type { Language } from '../language'
-import type { NestedPhrase } from '../phrase'
 import type { CardCast } from './card_cast'
 import type { CardFacts } from './card_facts'
 import { factPeople } from './fact_people'
@@ -15,8 +14,8 @@ const TITLES_OF_THEIR_OWN: ReadonlySet<FeedFact['kind']> = new Set<FeedFact['kin
 ])
 
 /**
- * The card of a fact, in the voice of whoever sends it. `null` when it cannot be told
- * without a name, a date or a place of somebody living: then it is not offered.
+ * The card of a fact, in the voice of whoever sends it. `null` when it needs
+ * somebody living: then it is not offered.
  */
 export function factShareCard(
   fact: FeedFact,
@@ -26,7 +25,7 @@ export function factShareCard(
   const shareable = withoutTheLiving(fact, cast)
   if (shareable === null) return null
   // The address is for the link of the page: nothing of it goes into the card.
-  const [card] = factCards([shareable], '', language, (person) => called(person, cast, language))
+  const [card] = factCards([shareable], '', language, ({ id }) => cast.names.get(id)!)
   if (card === undefined) return null
   return {
     headline: {
@@ -52,34 +51,13 @@ export function factShareCards(
   )
 }
 
-/** The fact as a card may tell it. */
+/** The fact as a card may tell it: whoever is in it has a name, and so has died. */
 function withoutTheLiving(fact: FeedFact, cast: CardCast): FeedFact | null {
-  const called = factPeople(fact).map(({ id }) => cast.people.get(id)?.as)
-  const allNamed = called.every((as) => as === 'named')
-  switch (fact.kind) {
-    // The relationship is in the sentence anyway.
-    case 'deepest_line_by_grandparent':
-      return allNamed ? fact : { ...fact, grandparent: null }
-    // These say nothing about the person but who they are.
-    case 'ancestors_reached_by_several_paths':
-    case 'largest_family':
-      return called.every((as) => as === 'named' || as === 'relative') ? fact : null
-    // The day of one and the distance of the other are measured from the birth of the viewer.
-    case 'born_on_the_viewers_day':
-    case 'farthest_birthplace':
-      return allNamed && !cast.viewerIsLiving ? fact : null
-    // A year, an age, a place or the given name itself: a relationship would not hide them.
-    default:
-      return allNamed ? fact : null
-  }
-}
-
-function called(person: FactPerson, cast: CardCast, language: Language): string | NestedPhrase {
-  const known = cast.people.get(person.id)
-  if (known?.as === 'named') return known.name
-  if (known?.as === 'relative') {
-    return { key: 'card.relation.is', params: { kinship: known.kinship[language] } }
-  }
-  // `withoutTheLiving` lets nobody else through; a name is never the way out.
-  return { key: 'card.relation.self', params: {} }
+  // The branch says who it is. A name would say that this grandparent died.
+  if (fact.kind === 'deepest_line_by_grandparent') return { ...fact, grandparent: null }
+  if (!factPeople(fact).every(({ id }) => cast.names.has(id))) return null
+  // The day of one and the distance of the other are measured from the birth of the viewer.
+  const isFromTheViewer =
+    fact.kind === 'born_on_the_viewers_day' || fact.kind === 'farthest_birthplace'
+  return isFromTheViewer && cast.viewerIsLiving ? null : fact
 }

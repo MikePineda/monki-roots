@@ -108,11 +108,10 @@ export interface TreeQuestions {
   cardFacts: { asks: object; answer: CardFacts }
   /** `null` without a longest line through that grandparent that a card may tell. */
   cardLine: { asks: { branch: GrandparentBranch; ranking: LineRanking }; answer: CardLine | null }
-  cardNumbers: { asks: object; answer: CardNumbers }
+  cardNumbers: { asks: object; answer: CardNumbers | null }
   cardOrigins: { asks: object; answer: CardOrigins[] }
   /** The next ones are `null`, or empty, when a card has nothing to say. */
   cardFan: { asks: object; answer: CardFan | null }
-  /** Without the generations where somebody is alive. */
   cardGenerations: { asks: object; answer: KnownGeneration[] }
   cardTimeline: { asks: TimelineAsks & { year: number }; answer: CardTimeline | null }
   /** `level` is one of `CARD_SURNAME_LEVELS`. */
