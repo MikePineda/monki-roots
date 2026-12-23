@@ -7,7 +7,7 @@ import type { TreeAnswer, TreeQuery, TreeQueryKind } from './tree_queries'
  * classes, no `TreeGraph`. Any change of shape is a new version; the two sides
  * can differ while the service worker updates the app.
  */
-export const TREE_WORKER_PROTOCOL = 7
+export const TREE_WORKER_PROTOCOL = 8
 
 interface Envelope {
   protocol: number

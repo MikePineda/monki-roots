@@ -23,6 +23,8 @@ export type {
   TimelinePeriod,
   TimelineSummary,
 } from '../../domain/timeline/timeline_lives'
+export type { OriginsPeriod, OriginsSummary } from '../../domain/origins/origin_counts'
+export type { BirthsPage, BirthView } from '../../domain/origins/viewer_origins'
 export type { KnownGeneration } from '../../domain/line_ends/known_generations'
 export type { AncestorLineView } from '../../domain/tree/ancestor_line_view'
 export type { LinePersonView } from '../../domain/tree/line_person_view'

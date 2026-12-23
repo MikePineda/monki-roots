@@ -1,4 +1,5 @@
 import { fictionalSnapshot } from '../../../testing/fictional-family'
+import { travellingFamily } from '../../../testing/travelling-family'
 import { MainThreadTreeEngine } from './main_thread_tree_engine'
 import type { TreeQuery } from './tree_queries'
 import { TreeQueryEngine } from './tree_query_engine'
@@ -42,6 +43,23 @@ describe('dispatch of tree questions', () => {
       expect(answered).not.toHaveBeenCalled()
     }
   )
+
+  it.each([
+    [{ kind: 'origins' }, { undated: 1, whole: { unknown: 2 } }],
+    [{ kind: 'bornInCountry', countryCode: 'ES', century: null, page: 0 }, { total: 3 }],
+    [
+      { kind: 'bornInCountry', countryCode: 'ES', century: 19, page: 1 },
+      { total: 2, rows: [] },
+    ],
+  ])('test_the_questions_of_the_map_are_answered_across_the_boundary: %o', (asked, answer) => {
+    const handler = new TreeRequestHandler()
+    const send = (id: number, message: object) =>
+      handler.handle(structuredClone({ protocol: TREE_WORKER_PROTOCOL, id, ...message }))
+    send(1, { type: 'load', snapshot: fictionalSnapshot(travellingFamily()) })
+    const response = send(2, { type: 'query', query: { viewerId: 'root', ...asked } })
+
+    expect(structuredClone(response)).toMatchObject({ id: 2, ok: true, answer })
+  })
 
   const query = { kind: 'summary', viewerId: 'root' }
   const envelope = { protocol: TREE_WORKER_PROTOCOL, id: 3 }
@@ -105,6 +123,11 @@ describe('dispatch of tree questions', () => {
         ['a page of nobody', { kind: 'aliveInYear', page: -1 }],
         ['a line through nobody', { kind: 'lifeLine', branch: null }],
         ['a line through a field', { kind: 'lifeLine', branch: 'constructor' }],
+        ['births in no country', { kind: 'bornInCountry', countryCode: undefined }],
+        ['births in a name', { kind: 'bornInCountry', countryCode: 'México' }],
+        ['births in the century 0', { kind: 'bornInCountry', century: 0 }],
+        ['births in no century', { kind: 'bornInCountry', century: undefined }],
+        ['births on a page of nobody', { kind: 'bornInCountry', page: -1 }],
       ] as const
     ).map(([name, wrong]): [string, unknown, number, string] => [
       name,
@@ -113,6 +136,7 @@ describe('dispatch of tree questions', () => {
         type: 'query',
         query: {
           ...{ ...query, untilYear: 2026, year: 1650, page: 0, branch: 'fathersFather' },
+          ...{ countryCode: 'MX', century: 17 },
           ...wrong,
         },
       },

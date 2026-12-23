@@ -44,9 +44,9 @@ export function readTreeRequest(message: unknown): TreeWorkerRequest {
   throw new TreeEngineError('E_INVALID_REQUEST')
 }
 
-/** What picks a field by its name, a page or a year may not be anything else. */
+/** What picks a field by its name, a page, a year or a country may not be anything else. */
 function asksForWhatItNeeds(query: Fields): boolean {
-  const { list, branch, page, year, untilYear } = query
+  const { list, branch, page, year, untilYear, countryCode, century } = query
   switch (query['kind'] as TreeQuery['kind']) {
     case 'lineEndsPage':
       return (
@@ -60,6 +60,8 @@ function asksForWhatItNeeds(query: Fields): boolean {
       return isYear(untilYear) && isYear(year) && isPage(page)
     case 'lifeLine':
       return isYear(untilYear) && isGrandparent(branch)
+    case 'bornInCountry':
+      return isCountryCode(countryCode) && (century === null || isYear(century)) && isPage(page)
     default:
       return true
   }
@@ -73,7 +75,11 @@ function isPage(value: unknown): boolean {
   return Number.isSafeInteger(value) && (value as number) >= 0
 }
 
-/** There is no year 0. */
+function isCountryCode(value: unknown): boolean {
+  return typeof value === 'string' && /^[A-Z]{2}$/.test(value)
+}
+
+/** There is no year 0, nor a century 0. */
 function isYear(value: unknown): boolean {
   return Number.isSafeInteger(value) && value !== 0
 }
