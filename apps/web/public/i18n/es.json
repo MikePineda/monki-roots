@@ -22,6 +22,138 @@
     "version": "Versión {{version}}",
     "sha": "Commit {{sha}}"
   },
+  "home": {
+    "trees": "Tus árboles en este dispositivo",
+    "emptyTitle": "Aquí todavía no hay árboles",
+    "emptyText": "Para entrar necesitas el enlace que te mandó tu familia. Ábrelo en este dispositivo y el árbol aparecerá aquí."
+  },
+  "tree": {
+    "loading": "Abriendo el árbol…",
+    "retry": "Intentar de nuevo",
+    "notFoundTitle": "No encontramos ese árbol",
+    "notFoundText": "Revisa que el enlace esté completo, o pídeselo otra vez a quien te invitó.",
+    "goHome": "Ir al inicio",
+    "emptyTitle": "Este árbol todavía está vacío",
+    "emptyText": "Entraste bien, pero quien cuida el árbol aún no ha cargado a la familia. Vuelve más tarde.",
+    "offlineTitle": "No hay conexión",
+    "offlineText": "Este árbol no está guardado en este dispositivo. Conéctate a internet y vuelve a intentar.",
+    "failedTitle": "No pudimos abrir el árbol",
+    "failedText": "Algo falló de nuestro lado. Espera un momento y vuelve a intentar.",
+    "staleOffline": "Sin conexión. Ves la última copia guardada.",
+    "staleFailed": "No pudimos buscar cambios. Ves la última copia guardada."
+  },
+  "unlock": {
+    "eyebrow": "Árbol familiar",
+    "passphrase": "Frase de la familia",
+    "reveal": "Mostrar la frase",
+    "hide": "Ocultar la frase",
+    "submit": "Entrar al árbol",
+    "submitting": "Revisando la frase…",
+    "wrongLead": "Esa no es la frase.",
+    "wrong": "Revisa los acentos o toca el ojo para ver lo que escribiste.",
+    "limitedLead": "Demasiados intentos.",
+    "limitedSeconds": {
+      "one": "Espera {{count}} segundo y vuelve a probar. Mientras, pregúntale la frase a quien te invitó.",
+      "other": "Espera {{count}} segundos y vuelve a probar. Mientras, pregúntale la frase a quien te invitó."
+    },
+    "limitedMinutes": {
+      "one": "Espera {{count}} minuto y vuelve a probar. Mientras, pregúntale la frase a quien te invitó.",
+      "other": "Espera {{count}} minutos y vuelve a probar. Mientras, pregúntale la frase a quien te invitó."
+    },
+    "waitSeconds": {
+      "one": "Podrás entrar en {{count}} segundo",
+      "other": "Podrás entrar en {{count}} segundos"
+    },
+    "waitMinutes": {
+      "one": "Podrás entrar en {{count}} minuto",
+      "other": "Podrás entrar en {{count}} minutos"
+    },
+    "offlineLead": "No hay conexión.",
+    "offline": "Conéctate a internet y vuelve a tocar el botón.",
+    "failedLead": "Algo falló de nuestro lado.",
+    "failed": "Tu frase puede estar bien. Espera un momento y vuelve a intentar.",
+    "private": "Este árbol es privado. Solo la familia puede verlo."
+  },
+  "nav": {
+    "label": "Principal",
+    "home": "Inicio",
+    "more": "Más"
+  },
+  "more": {
+    "title": "Más",
+    "dismiss": "Cerrar",
+    "close": "Cerrar este árbol",
+    "closeDetail": "Se borra de este dispositivo. Para volver necesitas la frase.",
+    "closing": "Cerrando el árbol…",
+    "closeOffline": "No hay conexión, así que el árbol sigue abierto. Conéctate y vuelve a intentar.",
+    "closeFailed": "No pudimos cerrar el árbol. Sigue abierto; vuelve a intentar."
+  },
+  "cover": {
+    "title": "Tu árbol en números",
+    "loading": "Contando a tu familia…",
+    "viewer": "Visto como {{name}}",
+    "hiddenViewer": "Visto como un familiar vivo",
+    "river": "Tu árbol dibujado como un río: tú eres la desembocadura y tus abuelos son los afluentes",
+    "you": "Tú",
+    "grandparent": {
+      "fathersFather": "Abuelo paterno",
+      "fathersMother": "Abuela paterna",
+      "mothersFather": "Abuelo materno",
+      "mothersMother": "Abuela materna"
+    },
+    "ancestors": {
+      "one": "antepasado conocido",
+      "other": "antepasados conocidos"
+    },
+    "generations": {
+      "one": "generación",
+      "other": "generaciones"
+    },
+    "oldest": "año más antiguo",
+    "countries": {
+      "one": "país",
+      "other": "países"
+    },
+    "surnames": {
+      "one": "apellido",
+      "other": "apellidos"
+    },
+    "factTitle": "Dato del día",
+    "anotherFact": "Otro dato"
+  },
+  "fact": {
+    "oldestAncestor": "El año más antiguo entre tus antepasados es {{year}}, el de {{name}}.",
+    "longestLived": {
+      "one": "Nadie entre tus antepasados con fechas vivió más que {{name}}: alrededor de {{count}} año.",
+      "other": "Nadie entre tus antepasados con fechas vivió más que {{name}}: alrededor de {{count}} años."
+    },
+    "repeatedName": {
+      "one": "{{count}} de tus antepasados se llamó {{name}}. Ningún nombre se repite más.",
+      "other": "{{count}} de tus antepasados se llamaron {{name}}. Ningún nombre se repite más."
+    },
+    "severalPaths": {
+      "one": "Llegas a {{count}} antepasado por más de un camino: {{name}}, por {{paths}} caminos distintos.",
+      "other": "Llegas a {{count}} antepasados por más de un camino. A {{name}} llegas por {{paths}} caminos distintos."
+    },
+    "countlessPaths": {
+      "one": "Llegas a {{count}} antepasado por más de un camino: {{name}}, por más de un millón de caminos distintos.",
+      "other": "Llegas a {{count}} antepasados por más de un camino. A {{name}} llegas por más de un millón de caminos distintos."
+    },
+    "deepestLine": {
+      "named": {
+        "fathersFather": "Por {{name}}, tu abuelo paterno, tu árbol llega más lejos: {{count}} generaciones.",
+        "fathersMother": "Por {{name}}, tu abuela paterna, tu árbol llega más lejos: {{count}} generaciones.",
+        "mothersFather": "Por {{name}}, tu abuelo materno, tu árbol llega más lejos: {{count}} generaciones.",
+        "mothersMother": "Por {{name}}, tu abuela materna, tu árbol llega más lejos: {{count}} generaciones."
+      },
+      "unnamed": {
+        "fathersFather": "Por tu abuelo paterno, tu árbol llega más lejos: {{count}} generaciones.",
+        "fathersMother": "Por tu abuela paterna, tu árbol llega más lejos: {{count}} generaciones.",
+        "mothersFather": "Por tu abuelo materno, tu árbol llega más lejos: {{count}} generaciones.",
+        "mothersMother": "Por tu abuela materna, tu árbol llega más lejos: {{count}} generaciones."
+      }
+    }
+  },
   "kit": {
     "title": "Componentes",
     "type": "Tipografía",
@@ -71,8 +203,7 @@
       "label": "Principal",
       "home": "Inicio",
       "thread": "El hilo",
-      "map": "Mapa",
-      "search": "Buscar"
+      "map": "Mapa"
     },
     "navigation": "Navegación",
     "empty": "Estado vacío",
@@ -97,6 +228,19 @@
       "centuryMeasure": "Personas por siglo de nacimiento",
       "century": "Siglo",
       "people": "Personas"
-    }
+    },
+    "errorLead": "Esa no es la frase.",
+    "disabledError": "Demasiados intentos.",
+    "sheet": "Panel inferior",
+    "openSheet": "Más",
+    "sheetText": "La página de atrás baja a 40% y no se puede tocar.",
+    "closeSheet": "Cerrar",
+    "panel": "Hoja",
+    "note": "Nota",
+    "noteText": "Sin conexión. Ves la última copia guardada.",
+    "river": "Río",
+    "riverLabel": "Un árbol dibujado como un río",
+    "you": "Tú",
+    "fact": "Aldara Montefrío (1712–1780) tuvo 11 hijos, más que nadie en tu árbol."
   }
 }
