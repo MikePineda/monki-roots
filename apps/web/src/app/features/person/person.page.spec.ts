@@ -9,6 +9,7 @@ import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-f
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { installFakeDialog } from '../../../testing/fake-dialog'
+import { misplacedFamily } from '../../../testing/misplaced-family'
 import { movableView } from '../../../testing/movable-view'
 import { spokenText } from '../../../testing/spoken-text'
 import { LanguageService } from '../../core/i18n/language.service'
@@ -366,6 +367,34 @@ describe('PersonPage', () => {
     await vi.waitFor(() =>
       expect(text(find('person.map'))).toBe('See their country on the map Germany (approximate)')
     )
+  })
+
+  it('test_a_place_out_of_its_time_is_said_to_be_doubtful_wherever_it_is_written', async () => {
+    const { harness, find, text, go } = await visit('old', misplacedFamily())
+    await settledQuestions()
+
+    const header = () => text(find('person.header'))
+    expect(header()).toContain('Nació en Zandrobar, Quarzel, Brasil · lugar dudoso')
+    expect(header()).toContain('Murió en Zandrobar, Quarzel, Brasil · lugar dudoso')
+    expect(text(find('person.doubtfulPlace'))).toBe(
+      'Lugar dudoso: el nombre coincide con el de un pueblo que todavía no existía para estos registros.'
+    )
+    expect(find('person.map')).toBeNull()
+
+    TestBed.inject(LanguageService).choose('en')
+    await harness.fixture.whenStable()
+    await vi.waitFor(() =>
+      expect(header()).toContain('Born in Zandrobar, Quarzel, Brasil · doubtful place')
+    )
+    TestBed.inject(LanguageService).choose('es')
+
+    // Born in the same place twelve centuries later.
+    await go('recent')
+    await vi.waitFor(() => expect(find('person.map')).not.toBeNull())
+    await vi.waitFor(() => expect(header()).toContain('Nació en Zandrobar, Quarzel, Brasil'))
+    expect(header()).not.toContain('dudoso')
+    expect(find('person.doubtfulPlace')).toBeNull()
+    expect(text(find('person.parents'))).toContain('Zandrobar, Quarzel, Brasil · lugar dudoso')
   })
 
   it('test_a_link_exists_only_where_the_timeline_or_the_map_opens_there', async () => {

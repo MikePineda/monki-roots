@@ -11,6 +11,7 @@ import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
+import { misplacedFamily } from '../../../testing/misplaced-family'
 import { spokenText } from '../../../testing/spoken-text'
 import { appRoutes } from '../../app.routes'
 import { LanguageService } from '../../core/i18n/language.service'
@@ -162,6 +163,16 @@ describe('SkyPage', () => {
     await press(find('fan.close')!)
     expect(find('sky.panel')).toBeNull()
     expect(host.querySelector('[data-selected-at]')).toBeNull()
+  })
+
+  it('test_a_place_out_of_its_time_is_said_to_be_doubtful', async () => {
+    const { tapYourself, text, find, press } = await render(misplacedFamily())
+    await tapYourself()
+    for (const name of ['Krellan', 'Quimbo', 'Vexador']) {
+      await press(find('sky.step.father')!)
+      await vi.waitFor(() => expect(text('sky.panel')).toContain(name))
+      expect(text('sky.panel').includes('Brasil · lugar dudoso')).toBe(name === 'Vexador')
+    }
   })
 
   it('test_another_viewer_is_another_sky', async () => {

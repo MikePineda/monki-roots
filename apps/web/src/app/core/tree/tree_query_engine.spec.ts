@@ -42,7 +42,10 @@ describe('TreeQueryEngine', () => {
       'myth',
     ])
     expect(line).toMatchObject({ generations: 5, lastYear: 1100, legendStartsAt: 5 })
-    expect(line.persons[1]).toMatchObject({ birthPlace: 'Port Glimmer', reliability: 'documented' })
+    expect(line.persons[1]).toMatchObject({
+      birthPlace: { name: 'Port Glimmer', doubtful: false },
+      reliability: 'documented',
+    })
     expect(byGrandparent.mothersFather[0].persons[2].id).toBe('mumsDad')
     expect(byGrandparent.mothersMother).toEqual([])
 
@@ -74,7 +77,7 @@ describe('TreeQueryEngine', () => {
     expect(persons[2]).toMatchObject({
       birth: { year: 1920, isEstimate: false },
       death: { year: 1990, isEstimate: false },
-      birthPlace: 'Port Glimmer',
+      birthPlace: { name: 'Port Glimmer', doubtful: false },
       birthCountry: 'XA',
     })
     expect(persons[4]).toMatchObject({ birth: null, death: null, birthCountry: null })

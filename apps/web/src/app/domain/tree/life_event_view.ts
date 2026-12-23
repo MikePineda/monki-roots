@@ -1,6 +1,13 @@
-import type { EstimatedYear, LifeEvent, Place, TreeGraph } from '@monkiroots/shared'
+import {
+  eventPlace,
+  type EstimatedYear,
+  type LifeEvent,
+  type Place,
+  type TreeGraph,
+} from '@monkiroots/shared'
 import { eventYear } from './event_year'
 import { recordedYear } from './person_year'
+import { writtenPlace, type WrittenPlace } from './written_place'
 
 /** An event with its place resolved. */
 export interface LifeEventView {
@@ -11,12 +18,18 @@ export interface LifeEventView {
   formal: string | null
   /** The date as somebody wrote it. */
   original: string | null
+  /** As far as it can be believed: see `eventPlace`. */
   place: Place | null
+  /** For the reader, who is told when it is doubtful. */
+  writtenPlace: WrittenPlace | null
 }
 
 export function lifeEventView(graph: TreeGraph, event: LifeEvent | null): LifeEventView | null {
   if (event === null) return null
-  const { formal, original, placeId } = event
-  const place = placeId === null ? null : (graph.placesById.get(placeId) ?? null)
-  return { year: recordedYear(event), dated: eventYear(event), formal, original, place }
+  const { formal, original } = event
+  return {
+    ...{ year: recordedYear(event), dated: eventYear(event), formal, original },
+    place: eventPlace(graph, event),
+    writtenPlace: writtenPlace(graph, event),
+  }
 }

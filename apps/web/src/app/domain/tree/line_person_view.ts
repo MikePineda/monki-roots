@@ -1,4 +1,4 @@
-import type { KinshipLocale } from '@monkiroots/shared'
+import { eventCountry, type KinshipLocale } from '@monkiroots/shared'
 import { ancestorKinship } from './ancestor_kinship'
 import type { AnnotatedTree } from './annotated_tree'
 import { personBrief, type PersonBrief } from './person_brief'
@@ -20,11 +20,9 @@ export function linePersonView(
   generation: number
 ): LinePersonView {
   const person = tree.graph.persons[row]
-  const placeId = person.birth?.placeId ?? null
-  const place = placeId === null ? undefined : tree.graph.placesById.get(placeId)
   return {
     ...personBrief(tree, row),
-    birthCountry: place?.countryCode ?? null,
+    birthCountry: eventCountry(tree.graph, person.birth)?.countryCode ?? null,
     kinship: ancestorKinship(generation, person.gender),
   }
 }

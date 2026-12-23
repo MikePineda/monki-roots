@@ -1,6 +1,7 @@
 import {
   ageAtDeath,
   ancestorBranches,
+  eventCountry,
   NO_PERSON,
   personIndex,
   type GrandparentBranches,
@@ -83,8 +84,7 @@ export function ancestorFan(
     fan.person[at] = fanRow.get(row) ?? NO_PERSON
     fan.branches[at] = branchesOf.get(person.id) ?? 0
     fan.birthYear[at] = recordedYear(person.birth)
-    const placeId = person.birth?.placeId ?? null
-    if (placeId !== null) fan.country[at] = graph.placesById.get(placeId)?.countryCode ?? null
+    fan.country[at] = eventCountry(graph, person.birth)?.countryCode ?? null
   }
   return fan
 }
@@ -93,13 +93,12 @@ function fanPerson(tree: AnnotatedTree, viewer: ViewerPerspective, row: number):
   const { graph } = tree
   const person = graph.persons[row]
   const brief = personBrief(tree, row)
-  const place = graph.placesById.get(person.birth?.placeId ?? '')
-  const code = place?.countryCode ?? null
+  const country = eventCountry(graph, person.birth)
   const years = person.living ? null : ageAtDeath(person)
   return {
     ...brief,
     givenName: person.givenName,
-    birthCountry: code === null ? null : { code, approximate: place?.approximate ?? false },
+    birthCountry: country && { code: country.countryCode, approximate: country.approximate },
     ageAtDeath: years === null ? null : { years, isEstimate: isAbout(brief) },
     knownAncestors: knownAbove(graph, row, OWN_GENERATIONS),
     kinship: kinshipView(graph, viewer, row),

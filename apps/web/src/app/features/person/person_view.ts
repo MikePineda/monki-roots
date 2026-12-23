@@ -24,6 +24,7 @@ import { birthMoment } from '../../domain/tree/birth_moment'
 import { fanPath, MAP_PATH, TIMELINE_PATH, treePath } from '../../domain/address/tree_path'
 import { withinRange } from '../../domain/timeline/starting_year'
 import { countryName } from '../../domain/fan/country_name'
+import { writtenPlacePhrase, type WrittenPlace } from '../../domain/tree/written_place'
 import { yearText } from '../../domain/year_text'
 import { BackButton } from '../../layouts/people/back_button'
 import { ShareButton } from '../../layouts/sharing/share_button'
@@ -114,6 +115,13 @@ import { PersonPaths } from './person_paths'
             [text]="
               (sheet().sourceCount === null ? 'person.uncounted' : 'person.unsourced') | transloco
             "
+          />
+        }
+        @if (hasDoubtfulPlace()) {
+          <rt-note
+            icon="map"
+            data-testid="person.doubtfulPlace"
+            [text]="'person.doubtfulPlace' | transloco"
           />
         }
       </rt-person-header>
@@ -289,15 +297,26 @@ export class PersonView {
     pluralKey('person.documented', this.sheet().sourceCount ?? 0, this.language())
   )
 
+  protected readonly hasDoubtfulPlace = computed(() => {
+    const { birth, death } = this.sheet()
+    return [birth, death].some((event) => event?.writtenPlace?.doubtful)
+  })
   protected readonly lines = computed(() => {
     const { birth, death, year, living } = this.sheet()
     const dated = { birth: birth?.dated ?? null, death: death?.dated ?? null, year, living }
-    const place = (key: string, name: string | undefined) =>
-      name ? [{ key, params: { place: name } }] : []
+    const place = (key: string, written: WrittenPlace | null = null) => {
+      const phrase = writtenPlacePhrase(written)
+      if (phrase === null) return []
+      const name =
+        typeof phrase === 'string'
+          ? phrase
+          : this.transloco.translate<string>(phrase.key, phrase.params)
+      return [{ key, params: { place: name } }]
+    }
     return [
       ...personYears(dated, this.language()),
-      ...place('person.bornIn', birth?.place?.name),
-      ...place('person.diedIn', death?.place?.name),
+      ...place('person.bornIn', birth?.writtenPlace),
+      ...place('person.diedIn', death?.writtenPlace),
     ].map(({ key, params }) => this.transloco.translate(key, params))
   })
 

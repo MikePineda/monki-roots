@@ -253,12 +253,16 @@
       "none": "no direct relationship"
     }
   },
+  "place": {
+    "doubtful": "{{place}} · doubtful place"
+  },
   "person": {
     "title": "Person",
     "loading": "Looking for this person…",
     "goBack": "Back",
     "bornIn": "Born in {{place}}",
     "diedIn": "Died in {{place}}",
+    "doubtfulPlace": "Doubtful place: the name matches a town that did not exist yet for these records.",
     "documented": {
       "one": "Documented: the tree has {{count}} source for this person.",
       "other": "Documented: the tree has {{count}} sources for this person."

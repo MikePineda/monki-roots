@@ -4,6 +4,7 @@ import { lifespanPhrase } from '../thread/lifespan_phrase'
 import { shortKinship } from './kinship_phrase'
 import type { KinshipView } from './kinship_view'
 import type { PersonBrief } from './person_brief'
+import type { WrittenPlace } from './written_place'
 
 /** One person of a list, ready to be shown. */
 export interface PersonLine {
@@ -13,7 +14,7 @@ export interface PersonLine {
   living: boolean
   /** Years and what they are to the viewer; a living person without dates has no years. */
   details: Phrase[]
-  birthPlace: string | null
+  birthPlace: WrittenPlace | null
   legendary: boolean
 }
 

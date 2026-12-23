@@ -4,7 +4,10 @@ import { siblingRow } from './sibling_row'
 const dated: SiblingView = {
   ...{ id: 'x', name: 'Tavrik Glimworth', gender: 'male', living: false, half: false },
   ...{ year: { year: 1950, isEstimate: false }, birth: { year: 1950, isEstimate: false } },
-  ...{ death: { year: 1990, isEstimate: false }, birthPlace: 'Port Glimmer' },
+  ...{
+    death: { year: 1990, isEstimate: false },
+    birthPlace: { name: 'Port Glimmer', doubtful: false },
+  },
   reliability: 'unsourced',
 }
 

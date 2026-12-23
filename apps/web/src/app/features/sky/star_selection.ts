@@ -6,6 +6,7 @@ import type { StarView } from '../../domain/sky/viewer_sky'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
 import { kinshipSentence } from '../../domain/tree/kinship_phrase'
 import { personYears } from '../../domain/tree/person_line'
+import { writtenPlacePhrase } from '../../domain/tree/written_place'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtFanPanelComponent } from '../../shared/ui/fan/fan-panel.component'
 import { RtIconComponent } from '../../shared/ui/icon/icon.component'
@@ -71,9 +72,10 @@ export class StarSelection {
     const { person, branch, severalPaths } = this.star()
     const { phrases } = this.texts
     const language = phrases.language()
-    const years = personYears(person, language).map((phrase) => phrases.say(phrase))
+    const place = writtenPlacePhrase(person.birthPlace)
+    const known = [...personYears(person, language), ...(place === null ? [] : [place])]
     return [
-      [...years, ...(person.birthPlace ? [person.birthPlace] : [])].join(' · '),
+      known.map((text) => phrases.say(text)).join(' · '),
       phrases.say(
         kinshipSentence(person.kinship, { branch, legendary: this.legendary() }, language)
       ),

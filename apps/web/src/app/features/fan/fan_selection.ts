@@ -9,6 +9,7 @@ import { uniqueGrandparent } from '../../domain/fan/unique_grandparent'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
 import { kinshipSentence } from '../../domain/tree/kinship_phrase'
 import { personYears } from '../../domain/tree/person_line'
+import { writtenPlacePhrase } from '../../domain/tree/written_place'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtFanPanelComponent } from '../../shared/ui/fan/fan-panel.component'
 import { RtIconComponent } from '../../shared/ui/icon/icon.component'
@@ -92,8 +93,10 @@ export class FanSelection {
     const { person, repeated } = this.place()
     const { texts } = this
     const language = texts.language()
-    const years = personYears(person, language).map((phrase) => texts.say(phrase))
-    const known = [...years, ...(person.birthPlace ? [person.birthPlace] : [])].join(' · ')
+    const place = writtenPlacePhrase(person.birthPlace)
+    const known = [...personYears(person, language), ...(place === null ? [] : [place])]
+      .map((text) => texts.say(text))
+      .join(' · ')
     const relation = kinshipSentence(
       person.kinship,
       { branch: this.branch(), legendary: this.legendary() },

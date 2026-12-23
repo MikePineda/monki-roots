@@ -10,6 +10,7 @@ import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-f
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { movableView } from '../../../testing/movable-view'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
+import { misplacedFamily } from '../../../testing/misplaced-family'
 import { CardSharing } from '../../core/sharing/card_sharing'
 import { HistoryClient } from '../../core/history/history.client'
 import { LanguageService } from '../../core/i18n/language.service'
@@ -116,6 +117,14 @@ describe('ThreadPage', () => {
     expect(host.querySelector('h1')?.textContent).toBe('El hilo más largo')
     expect(find('thread.line')!.tagName).toBe('OL')
     expect(find('thread.line')!.getAttribute('aria-label')).toBe('Hilo de ti a Zorvan Tarnablix')
+  })
+
+  it('test_a_place_out_of_its_time_is_said_to_be_doubtful', async () => {
+    const { persons } = await render(misplacedFamily())
+
+    expect(persons()[2]).toContain('Zandrobar, Quarzel, Brasil')
+    expect(persons()[2]).not.toContain('dudoso')
+    expect(persons()[3]).toContain('500–550 · Zandrobar, Quarzel, Brasil · lugar dudoso')
   })
 
   it('test_the_longest_line_can_be_shared', async () => {
