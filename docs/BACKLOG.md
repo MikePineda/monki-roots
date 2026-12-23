@@ -19,6 +19,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 "Línea del tiempo": who was alive in any year, how many ancestors in each period, and one line life by life.
 - 2026-12-23 Second security review: blanks in one pass, no year for the living, closing in every tab, protective headers, a limit of generations.
 - 2026-12-23 The surnames core: your surnames in order, how far each one goes, the ranking and the search. No page yet.
+- 2026-12-23 Cards to share: a fact, the longest line, the tree in numbers or the map's headline as an image, without the names of the living. Records without sources say so.
 
 ## Next
 
@@ -47,7 +48,6 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Move `ViewerKinship` (the fast `kinshipFrom`), the tie of a partner and the grandparent of a path (`domain/tree`) to `packages/shared`.
 - 2026-12-23 Name more relatives than the core can: in-laws, step-relatives and partners of cousins get "no encontramos un parentesco directo".
 - 2026-12-23 Turn on `sources` of `syntheticImportDocument` in `e2e/write-tree-document.mjs`, so an end to end test sees a documented person.
-- 2026-12-23 Hedge the sentence of a record whose `documented` is `false`.
 - 2026-12-23 `Prussia` is Germany, approximate, although it also covered land of Poland and Russia; decide whether it should be unknown like Silesia.
 - 2026-12-23 Search by place, and mark in each result the letters that matched.
 - 2026-12-23 Siblings on the page of a person (`PersonSheet.siblings` has them).
@@ -58,7 +58,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Move `knownGenerations` (`domain/line_ends`) to `packages/shared`, on top of `climbGenerations`, which is not exported today.
 - 2026-12-23 `lineEnds` in the core takes a recorded "about 1650" for an exact year; `LineEndLists` corrects it with `datedYear`.
 - 2026-12-23 The page of a person says "a million" for a huge count of paths; it can use `numberInWords` like the facts.
-- 2026-12-23 The fan: remember the last colour on the device, and share it as an image without the names of the living.
+- 2026-12-23 The fan: remember the last colour on the device, and share it as an image without the names of the living (`rt-share-card` has the frame and the painter).
 - 2026-12-23 `lifeSpans` in the core calls a recorded "about 1650" exact, and also a doubt that was only typed ("abt 1650"); `TimelineLives` corrects both with `recordedAbout`.
 - 2026-12-23 Move `TimelineLives` (lives by year, periods, the counts by grandparent, the viewer's own life) and the scale without a year 0 (`domain/timeline`) to `packages/shared`.
 - 2026-12-23 Open the timeline from other pages at a year: from a fact, from an event of the thread, from the page of a person.
@@ -73,3 +73,5 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 `storedText` of the API and `shownText` of the surnames clean a text in the same way; keep one in `packages/shared`.
 - 2026-12-23 The import stores given names, surnames and display names as they come, without the cuts it applies to titles.
 - 2026-12-23 `cutCycles` in `packages/shared` still takes the square of the number of nested cycles. The import no longer uses it, and what is served has no cycles; move `cycle_cutter.ts` and `worst_link_on_path.ts` of the API there and keep one.
+- 2026-12-23 Share cards: move `cardCast` (who may be named outside the app) to `packages/shared` when something else needs it, such as the fan as an image.
+- 2026-12-23 Share cards: a name in a script the two fonts do not have is drawn with the next family of the token.
