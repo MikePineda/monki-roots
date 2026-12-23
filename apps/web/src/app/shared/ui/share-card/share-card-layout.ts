@@ -63,7 +63,10 @@ const BODY_STEPS = [
   { figure: 72, first: 32, second: 28 },
 ] as const
 /** A story has room for more. */
-const STORY_STEPS = [{ figure: 360, first: 92, second: 52 }, ...BODY_STEPS] as const
+const WORD_STEPS = {
+  post: BODY_STEPS,
+  story: [{ figure: 360, first: 92, second: 52 }, ...BODY_STEPS],
+}
 /** Under a drawing the sentence is a caption, and the drawing leads. */
 const CAPTION_STEPS = {
   post: BODY_STEPS.slice(4),
@@ -125,7 +128,7 @@ function layoutBody(
   measure: MeasureText,
   format: CardFormat
 ): DrawnCard | null {
-  const steps = format === 'story' ? STORY_STEPS : BODY_STEPS
+  const steps = WORD_STEPS[format]
   for (const [at, step] of steps.entries()) {
     const isLast = at === steps.length - 1
     const number = figure === null ? null : fitFigure(figure, step.figure, measure, isLast)
@@ -152,7 +155,8 @@ function layoutDrawn(
   measure: MeasureText,
   format: CardFormat
 ): DrawnCard | null {
-  const steps = CAPTION_STEPS[format]
+  // A line of descent is a small ornament: there the words lead.
+  const steps = drawing.kind === 'steps' ? WORD_STEPS[format] : CAPTION_STEPS[format]
   for (const [at, step] of steps.entries()) {
     const texts = fitLines(lines, step, measure, at === steps.length - 1)
     if (texts === null) continue

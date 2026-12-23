@@ -280,6 +280,15 @@ describe('a card with a drawing', () => {
     expect(sentence('story').font.size).toBeGreaterThan(sentence('post').font.size)
   })
 
+  it('test_the_name_of_an_ancestor_leads_their_card', () => {
+    const sizeUnder = (name: string) =>
+      layoutOf(drawnCard(DRAWINGS[name], ['Quimbo Vexley'])).runs.find(
+        ({ text }) => text === 'Quimbo Vexley'
+      )!.font.size
+
+    expect(sizeUnder('one step')).toBeGreaterThan(sizeUnder('fan of 5') * 1.4)
+  })
+
   it('test_a_filled_place_of_the_fan_is_ink_and_an_empty_one_a_line', () => {
     const { shapes, runs } = layoutOf(drawnCard({ kind: 'fan', generations: 5, known: [2, 9] }))
 
