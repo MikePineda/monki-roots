@@ -103,6 +103,7 @@ function everyCard(language: Language): ShareCard[] {
     generations: 7,
     earliestYear: { year: 1743, isEstimate: false, event: 'birth' as const },
     isLastDated: true,
+    hasLegend: false,
   }
   const ancestor = ask('cardAncestor', { personId: 'founder' })!
   const drawn = [
@@ -122,6 +123,13 @@ function everyCard(language: Language): ShareCard[] {
       { ...surname, isLastDated: false },
       { ...surname, earliestYear: null },
       { ...surname, generations: 1 },
+      { ...surname, hasLegend: true },
+      { ...surname, generations: 1, hasLegend: true },
+      { ...surname, earliestYear: { ...surname.earliestYear, event: 'death' as const } },
+      {
+        ...{ ...surname, generations: 1 },
+        earliestYear: { ...surname.earliestYear, event: 'death' as const },
+      },
     ].map((one) => surnameShareCard(one, language)),
     ancestorShareCard(ancestor, language),
     ancestorShareCard({ ...ancestor, paths: 2n ** 80n, isLegendary: true }, language),

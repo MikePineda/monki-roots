@@ -1080,7 +1080,11 @@
       "position": "Card {{position}} of {{count}}",
       "previous": "Previous",
       "next": "Next",
-      "send": "Share all {{count}}"
+      "send": "Share all {{count}}",
+      "sendReady": {
+        "one": "Share {{count}}, the only one we could prepare",
+        "other": "Share the {{count}} we could prepare"
+      }
     }
   },
   "card": {
@@ -1276,7 +1280,10 @@
       "dated": "The surname {{surname}} reaches me from {{year}}: {{count}} generations from father to child.",
       "partlyDated": "The surname {{surname}} reaches me through {{count}} generations from father to child. The earliest year I know is {{year}}.",
       "undated": "The surname {{surname}} reaches me through {{count}} generations from father to child.",
-      "single": "The surname {{surname}} was already in my family in {{year}}."
+      "datedByDeath": "The surname {{surname}} reaches me from {{year}} at least: {{count}} generations from father to child.",
+      "single": "The surname {{surname}} was already in my family in {{year}}.",
+      "singleByDeath": "The surname {{surname}} has been in my family since {{year}} at least.",
+      "legendaryYear": "That year is already legend."
     },
     "ancestor": {
       "heading": "My {{kinship}}",

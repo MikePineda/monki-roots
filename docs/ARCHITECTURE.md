@@ -226,11 +226,14 @@ page ── TreeStore.cardFacts, cardLine, cardNumbers, cardOrigins, cardFan, ca
   false for whoever reads it in the chat. The model is the page's; only the key of
   the sentence changes, `facts.x` to `card.facts.x`. A new sentence of a fact needs
   its twin there, and `card_voice.spec.ts` fails without it.
-- **A card is computed as if the living were absent**, whatever the tree's policy.
+- **Names, years and places on a card are computed as if the living were absent**, whatever the tree's policy.
   The worker answers the questions of the cards from a copy where the living keep
   only their place in the family and their gender (`treeForCards`), so no year,
   place, distance or count on a card comes from them. A card never uses the answer
-  a page shows, and its figure can be smaller than the page's. Generations are
+  a page shows, and its figure can be smaller than the page's. Only the recorded places
+  of the family (the fan, the generations) count the living like the dead, because a gap
+  would tell on them, and only the surnames read the tree of the page, to split a field
+  where the page does (`deceased_carriers.ts`). Generations are
   steps, not persons, but a line that ends with somebody alive has no card.
 - **A card never names a living person.** `cardCast` is the only source of names.
   Of the living only an ancestor by blood has a word ("mi abuela"); for anybody

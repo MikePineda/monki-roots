@@ -417,29 +417,43 @@ the tree, and every place that no remaining event names.
 
 ### Questions for the cards to share
 
-The worker of the web app answers them from a copy of the tree in which the living keep
-only their place, their links and their gender (`ViewerCards`), so an answer is the same
-under the three policies of a tree. Each field is checked in `tree_query_reader.ts`.
+**A card never names, dates or places a living person, and never lets a stranger tell a
+living person from a dead or an unrecorded one.** So there are two ways of counting:
+
+- Whatever names, dates or places somebody (names, years, countries, surnames, facts, the
+  map, the timeline) is worked out as if the living were absent.
+- Whatever only says which places of the family are recorded (`cardFan`,
+  `cardGenerations`, the fact `known_ancestors_by_generation`) counts a living ancestor
+  exactly like a dead one, under every policy. Nothing else about them is used. A gap
+  would tell on them: a place can only have filled ones beyond it when its person is
+  recorded.
+
+The worker answers from a copy of the tree in which the living keep only their place, their
+links and their gender (`ViewerCards`), so an answer is the same under the three policies.
+The two questions about surnames are the exception, below. Each field is checked in
+`tree_query_reader.ts`.
 
 | Question          | Input               | Answer                                                                |
 | ----------------- | ------------------- | --------------------------------------------------------------------- |
-| `cardFan`         |                     | 5 to 7 rings and the positions of dead ancestors in them, or `null`   |
-| `cardGenerations` |                     | Known and expected for each generation in which nobody is alive       |
+| `cardFan`         |                     | 5 to 7 rings and the recorded positions in them, or `null`            |
+| `cardGenerations` |                     | Known and expected for each generation with somebody recorded         |
 | `cardTimeline`    | `year`, `untilYear` | How many were alive that year and in the periods around it, or `null` |
 | `cardSurnames`    | `level`, 1 to 4     | 2, 4, 8 or 16 surnames in the traditional order, or `null`            |
 | `cardSurname`     | `key`               | The longest line from father to child among dead carriers, or `null`  |
 | `cardAncestor`    | `personId`          | Name, kinship, years, country and number of paths, or `null`          |
 
-- **A surname known only through the living is not on a card.** In `cardSurnames` the
-  place of somebody alive is `null`, also when their dead father would tell the
-  surname: "the second surname of my list" names one living person. The card writes the
-  same words there as for a surname nobody knows ("no aparece aquí"), so it does not tell
-  the two apart.
-- A fan does the same: the place of somebody alive looks like an empty one, and the card
-  says that it counts only those who have died.
-- `cardGenerations` leaves out a generation with somebody alive, because its count would
-  say who is missing.
-- `cardTimeline` counts the dead alone. For a recent year the card says so.
+- **A surname is the one the page works out, and it is on a card only when the dead tell
+  it.** Both questions read the tree of the page, with the same keys: a relative who is
+  alive may show where a field with two surnames splits, and under `hidden` page and card
+  lack that hint alike. A place or a surname is told only if somebody dead in that line,
+  from father to father, has it in their recorded field, and it is written as they wrote
+  it. Any other place is `null`, and the card says "no aparece aquí" whether the surname is
+  unknown or only the living carry it.
+- `cardSurname` counts persons in a row from father to child: somebody alive ends the
+  line. It says "at least" for a year of death and marks the legend, as the page does.
+- `cardTimeline` counts the dead alone. `isRecent` says that somebody alive today could be
+  in one of the periods drawn (125 years back from the present, by the calendar and not by
+  the tree), and then the card says that it counts only those who have died.
 - `cardAncestor` is `null` for the living, the viewer, other relatives, and whoever has
   no name. A year worked out from relatives comes from the dead ones and is an estimate.
 - Names are cleaned as in the pages of the surnames (`shownText`).

@@ -9,7 +9,6 @@ import {
 import type { ViewerPerspective } from '../tree/viewer_perspective'
 import { cardCast, type CardCast } from './card_cast'
 import { factPeople } from './fact_people'
-import { livingGenerations } from './living_generations'
 
 /** What cards may tell as facts, and what they may call the persons in them. */
 export interface CardFacts {
@@ -19,8 +18,8 @@ export interface CardFacts {
 
 /**
  * The facts of the feed as if nobody were alive in the tree. `graph` has
- * nothing recorded about the living any more; the three facts of the core that
- * count positions, whoever fills them, are counted again here or left out.
+ * nothing recorded about the living any more. How many ancestors are recorded in each
+ * generation stays as it is: the living count there, or their absence would tell on them.
  */
 export function cardFacts(graph: TreeGraph, viewer: ViewerPerspective): CardFacts {
   const facts = feedFacts(graph, viewer.viewerId).flatMap(
@@ -38,19 +37,6 @@ function withoutTheLiving(fact: FeedFact, graph: TreeGraph, viewerId: string): F
         if (paths > 1n && !graph.persons[personIndex(graph, id)].living) count++
       }
       return count === 0 ? null : { ...fact, count }
-    }
-    case 'known_ancestors_by_generation': {
-      const { lastComplete, firstSparse } = fact
-      const living = livingGenerations(
-        graph,
-        viewerId,
-        (firstSparse ?? lastComplete)?.generation ?? 0
-      )
-      // "I know them all" counts every generation up to that one.
-      const complete =
-        lastComplete && living.every((at) => at > lastComplete.generation) ? lastComplete : null
-      const sparse = firstSparse && !living.includes(firstSparse.generation) ? firstSparse : null
-      return complete || sparse ? { ...fact, lastComplete: complete, firstSparse: sparse } : null
     }
     case 'deepest_line_by_grandparent': {
       const [line] = longestLines(graph, viewerId).byGrandparent[fact.branch]

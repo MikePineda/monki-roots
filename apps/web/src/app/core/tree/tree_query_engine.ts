@@ -244,8 +244,8 @@ export class TreeQueryEngine {
       this.#tree.legendCutoffYear
     )
     this.#treeForCards = tree
-    if (this.#cards?.viewerId !== viewerId || this.#cards.tree !== tree) {
-      this.#cards = new ViewerCards(tree, viewerId)
+    if (this.#cards?.viewerId !== viewerId || this.#cards.pageTree !== this.#tree) {
+      this.#cards = new ViewerCards(tree, this.#tree, viewerId)
     }
     return this.#cards
   }
