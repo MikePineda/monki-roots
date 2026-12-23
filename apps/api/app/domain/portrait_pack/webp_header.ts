@@ -4,7 +4,8 @@ export type WebpRefusal =
   | 'animated'
   | 'exif'
   | 'xmp'
-  /** A chunk that is neither the picture nor its colours: it may say anything. */
+  | 'colour_profile'
+  /** A chunk that is no part of the picture: it may say anything. */
   | 'unknown_chunk'
 
 export type WebpVerdict =
@@ -25,21 +26,28 @@ const REFUSED_CHUNKS: Record<string, WebpRefusal> = {
   'ANMF': 'animated',
   'EXIF': 'exif',
   'XMP ': 'xmp',
+  // Free text fits in a profile, and an image without one is sRGB.
+  'ICCP': 'colour_profile',
 }
-const BITMAPS = ['VP8 ', 'VP8L']
-const KNOWN_CHUNKS = ['VP8X', 'ICCP', 'ALPH', ...BITMAPS]
+const KNOWN_CHUNKS = ['VP8X', 'ALPH', 'VP8 ', 'VP8L']
 
-/** Flags of `VP8X`, which announce a chunk that comes later. */
+/** Every order of chunks that a still picture needs. Nothing else has a reason to be there. */
+const SIMPLE_LAYOUTS = ['VP8 ', 'VP8L']
+const EXTENDED_LAYOUTS = ['VP8X,VP8 ', 'VP8X,VP8L', 'VP8X,ALPH,VP8 ']
+
+/** Flags of `VP8X`, which announce a chunk. */
+const ALPHA_FLAG = 0x10
 const REFUSED_FLAGS: readonly [number, WebpRefusal][] = [
   [0x02, 'animated'],
   [0x04, 'xmp'],
   [0x08, 'exif'],
+  [0x20, 'colour_profile'],
 ]
 
 /**
  * Whether the bytes are one still WebP picture without metadata, and its size.
  * Reads the container and the headers, never the pixels: a picture whose pixels
- * are damaged passes.
+ * are damaged passes, and so does one with something written after them.
  */
 export function readWebpHeader(bytes: Uint8Array): WebpVerdict {
   if (textAt(bytes, 0) !== 'RIFF' || textAt(bytes, 8) !== 'WEBP') return refused('not_webp')
@@ -52,21 +60,26 @@ export function readWebpHeader(bytes: Uint8Array): WebpVerdict {
     if (type in REFUSED_CHUNKS) return refused(REFUSED_CHUNKS[type])
     if (!KNOWN_CHUNKS.includes(type)) return refused('unknown_chunk')
   }
-  const [first] = chunks
-  const bitmaps = chunks.filter(({ type }) => BITMAPS.includes(type))
-  if (bitmaps.length !== 1) return refused('damaged')
-  const size = bitmapSize(bitmaps[0])
+  const layout = chunks.map(({ type }) => type).join()
+  const isExtended = EXTENDED_LAYOUTS.includes(layout)
+  if (!isExtended && !SIMPLE_LAYOUTS.includes(layout)) return refused('damaged')
+  // The picture is the last chunk of every layout.
+  const size = bitmapSize(chunks.at(-1)!)
   if (size === null) return refused('damaged')
-  // The simple format is the bitmap alone; only the extended one has more chunks.
-  if (first.type !== 'VP8X') return chunks.length === 1 ? { ok: true, ...size } : refused('damaged')
+  const problem = isExtended ? extendedHeaderProblem(chunks[0].data, size, layout) : null
+  return problem === null ? { ok: true, ...size } : refused(problem)
+}
 
-  if (first.data.length !== 10) return refused('damaged')
-  for (const [flag, reason] of REFUSED_FLAGS) if (first.data[0] & flag) return refused(reason)
-  const canvas = { width: uint24At(first.data, 4) + 1, height: uint24At(first.data, 7) + 1 }
-  if (canvas.width !== size.width || canvas.height !== size.height) return refused('damaged')
-  const types = chunks.map(({ type }) => type)
-  if (new Set(types).size !== types.length) return refused('damaged')
-  return { ok: true, ...size }
+/** One byte of flags, three reserved ones, and the size of the canvas. */
+function extendedHeaderProblem(header: Uint8Array, size: Size, layout: string): WebpRefusal | null {
+  if (header.length !== 10) return 'damaged'
+  const [flags] = header
+  for (const [flag, reason] of REFUSED_FLAGS) if (flags & flag) return reason
+  const isReservedUsed = (flags & ~ALPHA_FLAG) !== 0 || uint24At(header, 1) !== 0
+  const isAlphaUnannounced = layout.includes('ALPH') && (flags & ALPHA_FLAG) === 0
+  const isCanvasTrue =
+    uint24At(header, 4) + 1 === size.width && uint24At(header, 7) + 1 === size.height
+  return isReservedUsed || isAlphaUnannounced || !isCanvasTrue ? 'damaged' : null
 }
 
 function refused(reason: WebpRefusal): WebpVerdict {
@@ -81,9 +94,9 @@ function chunksOf(bytes: Uint8Array): Chunk[] | null {
     if (at + 8 > bytes.length) return null
     const start = at + 8
     const end = start + uint32At(bytes, at + 4)
-    // Chunks start at even positions.
+    // Chunks start at even positions, after a byte of zero when one is needed.
     const next = end + (end % 2)
-    if (next > bytes.length) return null
+    if (next > bytes.length || (next > end && bytes[end] !== 0)) return null
     chunks.push({ type: textAt(bytes, at), data: bytes.subarray(start, end) })
     at = next
   }

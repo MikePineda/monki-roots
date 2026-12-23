@@ -17,9 +17,10 @@ test.group('WebP header', () => {
       { kind: 'lossless', bytes: losslessWebp({ width: 1024, height: 3 }), size: [1024, 3] },
       { kind: 'lossy', bytes: lossyWebp({ width: 300, height: 400 }), size: [300, 400] },
       { kind: 'extended', bytes: extendedWebp({ width: 16384, height: 2 }), size: [16384, 2] },
+      { kind: 'extended with alpha', bytes: extendedWebp({ flags: 0x10 }), size: [1, 1] },
       {
-        kind: 'with a colour profile and alpha',
-        bytes: extendedWebp({ flags: 0x30, before: [webpChunk('ICCP', NOTE)] }),
+        kind: 'lossy with an alpha chunk',
+        bytes: extendedWebp({ flags: 0x10, before: [webpChunk('ALPH', NOTE)], lossy: true }),
         size: [1, 1],
       },
     ])
@@ -100,5 +101,97 @@ test.group('WebP header', () => {
     ])
     .run(({ assert }, { bytes, reason }) => {
       assert.deepEqual(readWebpHeader(bytes), { ok: false, reason: reason as never })
+    })
+
+  const ALPHA = webpChunk('ALPH', NOTE)
+  const PICTURE = losslessWebp().subarray(12)
+  const LOSSY = lossyWebp().subarray(12)
+  const header = (bytes: number) => webpChunk('VP8X', Buffer.alloc(bytes))
+  const withByte = (bytes: Buffer, at: number, value: number) => {
+    const copy = Buffer.from(bytes)
+    copy[at] = value
+    return copy
+  }
+
+  test('test_nothing_can_hide_next_to_the_picture: {kind}')
+    .with([
+      {
+        kind: 'a colour profile',
+        bytes: extendedWebp({ flags: 0x20, before: [webpChunk('ICCP', NOTE)] }),
+        reason: 'colour_profile',
+      },
+      {
+        kind: 'a colour profile nobody announced',
+        bytes: extendedWebp({ before: [webpChunk('ICCP', NOTE)] }),
+        reason: 'colour_profile',
+      },
+      {
+        kind: 'a flag for a colour profile that is not there',
+        bytes: extendedWebp({ flags: 0x20 }),
+        reason: 'colour_profile',
+      },
+      { kind: 'reserved flag 0x01', bytes: extendedWebp({ flags: 0x01 }), reason: 'damaged' },
+      { kind: 'reserved flag 0x40', bytes: extendedWebp({ flags: 0x40 }), reason: 'damaged' },
+      { kind: 'reserved flag 0x80', bytes: extendedWebp({ flags: 0x80 }), reason: 'damaged' },
+      { kind: 'reserved byte 1', bytes: withByte(extendedWebp(), 21, 1), reason: 'damaged' },
+      { kind: 'reserved byte 2', bytes: withByte(extendedWebp(), 22, 1), reason: 'damaged' },
+      { kind: 'reserved byte 3', bytes: withByte(extendedWebp(), 23, 1), reason: 'damaged' },
+      {
+        kind: 'alpha beside a lossless picture',
+        bytes: extendedWebp({ flags: 0x10, before: [ALPHA] }),
+        reason: 'damaged',
+      },
+      {
+        kind: 'alpha nobody announced',
+        bytes: extendedWebp({ before: [ALPHA], lossy: true }),
+        reason: 'damaged',
+      },
+      {
+        kind: 'alpha after the picture',
+        bytes: extendedWebp({ flags: 0x10, after: [ALPHA], lossy: true }),
+        reason: 'damaged',
+      },
+      {
+        kind: 'the same chunk twice',
+        bytes: extendedWebp({ flags: 0x10, before: [ALPHA, ALPHA], lossy: true }),
+        reason: 'damaged',
+      },
+      {
+        kind: 'two extended headers',
+        bytes: extendedWebp({ before: [header(10)] }),
+        reason: 'damaged',
+      },
+      { kind: 'alpha in the simple format', bytes: webpFile(ALPHA, LOSSY), reason: 'damaged' },
+      {
+        kind: 'a header after the picture',
+        bytes: webpFile(PICTURE, header(10)),
+        reason: 'damaged',
+      },
+      { kind: 'a short extended header', bytes: webpFile(header(8), PICTURE), reason: 'damaged' },
+      { kind: 'a long extended header', bytes: webpFile(header(12), PICTURE), reason: 'damaged' },
+      {
+        kind: 'a pad byte that says something',
+        bytes: withByte(losslessWebp(), losslessWebp().length - 1, 7),
+        reason: 'damaged',
+      },
+    ])
+    .run(({ assert }, { bytes, reason }) => {
+      assert.deepEqual(readWebpHeader(bytes), { ok: false, reason: reason as never })
+    })
+
+  test('test_a_picture_with_a_wrong_header_is_refused: {kind}')
+    .with([
+      { kind: 'lossless signature', bytes: withByte(losslessWebp(), 20, 0x2e) },
+      // The version is in the three highest bits of the size.
+      { kind: 'lossless version 1', bytes: withByte(losslessWebp(), 24, 0x30) },
+      { kind: 'lossless version 4', bytes: withByte(losslessWebp(), 24, 0x90) },
+      { kind: 'a lossy frame that is no key frame', bytes: withByte(lossyWebp(), 20, 0x11) },
+      { kind: 'start code, first byte', bytes: withByte(lossyWebp(), 23, 0) },
+      { kind: 'start code, second byte', bytes: withByte(lossyWebp(), 24, 0) },
+      { kind: 'start code, third byte', bytes: withByte(lossyWebp(), 25, 0) },
+      { kind: 'a lossy picture of no height', bytes: lossyWebp({ height: 0 }) },
+    ])
+    .run(({ assert }, { bytes }) => {
+      assert.deepEqual(readWebpHeader(bytes), { ok: false, reason: 'damaged' })
     })
 })

@@ -35,7 +35,8 @@ const RULES: Record<WebpRefusal, string> = {
   animated: 'it is animated',
   exif: 'it has EXIF metadata, which can tell where it was taken',
   xmp: 'it has XMP metadata, which can tell where it was taken',
-  unknown_chunk: 'it has a part that is neither the picture nor its colours',
+  colour_profile: 'it has a colour profile, which can hold any text',
+  unknown_chunk: 'it has a part that is not the picture',
 }
 
 /** Reads a portrait pack that arrives in parts, and throws at the first broken rule. */
