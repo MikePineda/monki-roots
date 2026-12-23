@@ -95,6 +95,7 @@ export type {
   Migration,
   OriginYears,
 } from './domain/genealogy/origins.ts'
+export { eventCountry } from './domain/genealogy/event_country.ts'
 export type { EventCountry } from './domain/genealogy/event_country.ts'
 export { bestKnownYear } from './domain/genealogy/known_year.ts'
 export { redactLiving } from './domain/genealogy/living_redaction.ts'
