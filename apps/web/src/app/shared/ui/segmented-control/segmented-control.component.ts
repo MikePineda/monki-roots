@@ -10,11 +10,14 @@ export interface Segment<T extends string = string> {
   branch?: BranchSlot
   /** Language of the label, when it is not the page's. */
   lang?: string
+  /** Shown, but there is nothing to see there; say why in `detail`. */
+  disabled?: boolean
 }
 
 const SEGMENT =
   'type-label ring-inside flex min-h-(--button) min-w-0 cursor-pointer flex-col items-center ' +
-  'justify-center px-2 py-1 text-ink-1 transition-colors'
+  'justify-center px-1 py-1 text-ink-1 transition-colors disabled:cursor-default ' +
+  'disabled:bg-surface-2 disabled:text-ink-3'
 
 /**
  * Switches between two to four views of the same thing. The selected segment
@@ -36,6 +39,7 @@ const SEGMENT =
       <button
         type="button"
         [class]="option.value === value() ? selected : idle"
+        [disabled]="option.disabled ?? false"
         [attr.aria-pressed]="option.value === value()"
         [attr.lang]="option.lang ?? null"
         [attr.data-testid]="testId() ? testId() + '.' + option.value : null"
@@ -45,10 +49,13 @@ const SEGMENT =
           @if (option.branch; as slot) {
             <rt-branch-marker [slot]="slot" />
           }
-          <span class="min-w-0 wrap-anywhere">{{ option.label }}</span>
+          <span class="min-w-0 wrap-anywhere hyphens-auto">{{ option.label }}</span>
         </span>
         @if (option.detail) {
-          <span class="type-caption text-ink-2 tabular-nums">{{ option.detail }}</span>
+          <span
+            [class]="'type-caption tabular-nums ' + (option.disabled ? 'text-ink-3' : 'text-ink-2')"
+            >{{ option.detail }}</span
+          >
         }
       </button>
     }
@@ -63,5 +70,5 @@ export class RtSegmentedControlComponent<T extends string = string> {
   readonly testId = input<string>()
 
   protected readonly selected = `${SEGMENT} line-selected bg-accent-soft font-semibold`
-  protected readonly idle = `${SEGMENT} hover:bg-surface-2`
+  protected readonly idle = `${SEGMENT} enabled:hover:bg-surface-2`
 }

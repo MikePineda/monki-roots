@@ -18,6 +18,7 @@ import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtPanelComponent } from '../../shared/ui/panel/panel.component'
 import { RtPersonChipComponent } from '../../shared/ui/person-chip/person-chip.component'
 import { type RiverBranch, RtRiverComponent } from '../../shared/ui/river/river.component'
+import { RtRankedLineComponent } from '../../shared/ui/ranked-line/ranked-line.component'
 import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/segmented-control.component'
 import { RtSheetComponent } from '../../shared/ui/sheet/sheet.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
@@ -26,6 +27,9 @@ import { RtStatTileComponent } from '../../shared/ui/stat-tile/stat-tile.compone
 import { RtTableComponent } from '../../shared/ui/table/table.component'
 import { RtTextFieldComponent } from '../../shared/ui/text-field/text-field.component'
 import { RtTextDirective, TEXT_STYLES } from '../../shared/ui/text/text.directive'
+import { RtEventNoteComponent } from '../../shared/ui/thread/event-note.component'
+import { RtThreadRowComponent } from '../../shared/ui/thread/thread-row.component'
+import { RtThreadComponent } from '../../shared/ui/thread/thread.component'
 import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.component'
 
 /** Every ui-kit component in both themes (`/__kit`, development only). */
@@ -39,6 +43,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtChartTableDirective,
     RtChartViewDirective,
     RtEmptyStateComponent,
+    RtEventNoteComponent,
     RtIconComponent,
     RtLegendMarkerComponent,
     RtListComponent,
@@ -47,6 +52,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtNoteComponent,
     RtPanelComponent,
     RtPersonChipComponent,
+    RtRankedLineComponent,
     RtRiverComponent,
     RtSegmentedControlComponent,
     RtSheetComponent,
@@ -57,6 +63,8 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtTextDirective,
     RtTextFieldComponent,
     RtThemeFrameComponent,
+    RtThreadComponent,
+    RtThreadRowComponent,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -374,6 +382,75 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
               />
             </rt-stack>
 
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.lines' | transloco }}</h4>
+              <ol rt-list>
+                @for (line of lines; track line.name) {
+                  <li>
+                    <button
+                      rt-ranked-line
+                      type="button"
+                      [rank]="$index + 1"
+                      [name]="line.name"
+                      [length]="'kit.generationsShort' | transloco: { count: line.count }"
+                      [reach]="line.year"
+                      [legendaryLabel]="line.legendary ? ('kit.legendary' | transloco) : undefined"
+                      [share]="line.count / 68"
+                      [branch]="1"
+                      [selected]="$first"
+                    ></button>
+                  </li>
+                }
+              </ol>
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.thread' | transloco }}</h4>
+              <ol rt-thread [label]="'kit.thread' | transloco">
+                <li
+                  rt-thread-row
+                  stretch="begins"
+                  mark="XVI"
+                  detail="1518–1583"
+                  [name]="'kit.you' | transloco"
+                  [origin]="true"
+                  [branch]="1"
+                  [century]="2"
+                ></li>
+                <li
+                  rt-thread-row
+                  detail="1490–1541"
+                  link="/__kit"
+                  [name]="longName"
+                  [note]="'kit.generationsShort' | transloco: { count: 1 }"
+                  [branch]="1"
+                  [century]="2"
+                ></li>
+                <li
+                  rt-thread-row
+                  stretch="ends"
+                  mark="XV"
+                  detail="c. 1452"
+                  name="Tancredo de Monteniebla"
+                  [note]="'kit.generationsShort' | transloco: { count: 2 }"
+                  [branch]="1"
+                  [century]="1"
+                  [legendary]="true"
+                >
+                  <rt-event-note
+                    year="1492"
+                    [text]="'kit.eventText' | transloco"
+                    [branch]="1"
+                    [century]="2"
+                  />
+                  <rt-legend-marker
+                    [heading]="'kit.legendTitle' | transloco"
+                    [text]="'kit.legendText' | transloco"
+                  />
+                </li>
+              </ol>
+            </rt-stack>
+
             <rt-stack>
               <h4 rtText="caption">{{ 'kit.charts' | transloco }}</h4>
               <rt-chart-frame
@@ -460,6 +537,10 @@ export default class KitPage {
     { slot: 2, name: 'Ofelia' },
     { slot: 3, name: 'Fermín' },
     { slot: 4, name: 'Clotilde' },
+  ]
+  protected readonly lines = [
+    { name: 'Orsavio de Monteniebla', count: 68, year: '50\u00a0a.\u00a0C.', legendary: true },
+    { name: 'Ginés Montefrío', count: 19, year: '1430', legendary: false },
   ]
   protected readonly generations: Bar[] = [
     { label: 'Aurelio', value: 68, branch: 1 },

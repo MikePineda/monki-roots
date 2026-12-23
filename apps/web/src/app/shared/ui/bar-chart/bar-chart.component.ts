@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core'
 import type { BranchSlot } from '../branch/branch'
+import { BRANCH_FILLS } from '../branch/branch-fill'
 import { RtBranchMarkerComponent } from '../branch/branch-marker.component'
-
-/** Steps of the century ramp, oldest first. */
-export type CenturyStep = 1 | 2 | 3 | 4 | 5 | 6
+import { CENTURY_FILLS, type CenturyStep } from '../century/century-fill'
 
 export interface Bar {
   label: string
@@ -12,21 +11,6 @@ export interface Bar {
   text?: string
   branch?: BranchSlot
   century?: CenturyStep
-}
-
-const BRANCHES: Record<BranchSlot, string> = {
-  1: 'bg-branch-1',
-  2: 'bg-branch-2',
-  3: 'bg-branch-3',
-  4: 'bg-branch-4',
-}
-const CENTURIES: Record<CenturyStep, string> = {
-  1: 'bg-century-1',
-  2: 'bg-century-2',
-  3: 'bg-century-3',
-  4: 'bg-century-4',
-  5: 'bg-century-5',
-  6: 'bg-century-6',
 }
 
 /**
@@ -71,7 +55,11 @@ export class RtBarChartComponent {
     return this.bars().map((bar) => ({
       bar,
       share: longest === 0 ? 0 : (bar.value / longest) * 100,
-      colour: bar.branch ? BRANCHES[bar.branch] : bar.century ? CENTURIES[bar.century] : 'bg-ink-2',
+      colour: bar.branch
+        ? BRANCH_FILLS[bar.branch]
+        : bar.century
+          ? CENTURY_FILLS[bar.century]
+          : 'bg-ink-2',
     }))
   })
 }

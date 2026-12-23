@@ -3,7 +3,7 @@ import { markupOf } from './template-markup'
 import { readTypeScript } from './typescript-source'
 
 /** The ui-kit components that sit on a native `<button>`. */
-const BUTTON_COMPONENTS = ['rt-button', 'rt-list-row', 'rt-person-chip']
+const BUTTON_COMPONENTS = ['rt-button', 'rt-list-row', 'rt-person-chip', 'rt-ranked-line']
 const RAW_ELEMENTS = ['input', 'select', 'textarea', 'svg', 'img']
 const STYLE_PROPERTIES = ['styles', 'styleUrl', 'styleUrls']
 /** Attributes a person reads or hears. */
