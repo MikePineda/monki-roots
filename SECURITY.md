@@ -21,9 +21,28 @@ reproduce and the affected version (`GET /api/health` reports `version` and
 - Dependencies come from the npm registry with integrity hashes, and only
   approved install scripts run.
 
+## Who can read a tree
+
+- Each tree has one family passphrase. There are no accounts: whoever knows it
+  reads the tree. Only its scrypt hash is stored.
+- A right passphrase puts an encrypted, `HttpOnly` cookie in the browser for 180
+  days. Changing the passphrase locks every device.
+- Failed attempts are limited per client and per tree.
+- Living persons are redacted before anything is stored to be served. By default
+  they keep their name, gender and links; dates, places, marriages and whether
+  they were adopted are left out. The owner can hide the names too, or show
+  everything.
+- Without the passphrase, whoever knows a tree's address sees its name, and
+  nothing that is in it.
+- Nothing is administered over HTTP. Trees are created, imported and changed with
+  commands on the server.
+
+The database holds the **unredacted** import. Its files are readable by their
+owner only, but not encrypted: protect the server, the volume and the backups.
+
 ## Known gaps
 
-**This version has no access control.** It stores no tree yet. Do not put
-family data behind it until the passphrase gate exists. That gate, rate
-limiting and a Content-Security-Policy are in
-[docs/BACKLOG.md](docs/BACKLOG.md).
+- A passphrase that leaves the family opens the tree until the owner changes it.
+- A device keeps a copy of the tree to work offline. Changing the passphrase does
+  not reach a device that stays offline.
+- There is no Content-Security-Policy yet ([docs/BACKLOG.md](docs/BACKLOG.md)).

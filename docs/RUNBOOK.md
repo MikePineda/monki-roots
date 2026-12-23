@@ -30,6 +30,8 @@ required one except `APP_KEY`.
 
 `/data` holds `monki-roots.sqlite` plus `-wal` and `-shm` while the app runs.
 Those three belong together: never copy the first one alone from a running app.
+They hold unredacted trees, so the app and its commands create every file
+readable by its owner only (`umask 077`).
 
 A new named volume takes its owner (`node`, uid 1000) from the image. A bind
 mount does not: `chown 1000:1000` the host folder first.
@@ -46,8 +48,18 @@ app serves.
 docker exec -it <container> node ace tree:create <slug> --name="<name>" --root=<person id>
 ```
 
-It asks for the family passphrase twice (12 characters or more). A script passes
-it for that one command instead: `docker exec -e TREE_PASSPHRASE <container> …`.
+It asks for the family passphrase twice (12 characters or more), and so does
+`tree:passphrase`. That prompt is the default: nothing keeps what you type. A
+script without a terminal passes a variable instead. Read it, never write the
+passphrase in a command: the shell keeps those in its history.
+
+```bash
+read -rs TREE_PASSPHRASE && export TREE_PASSPHRASE
+docker exec -e TREE_PASSPHRASE <container> node ace tree:create <slug> --name="<name>" --root=<person id>
+unset TREE_PASSPHRASE
+```
+
+`-e TREE_PASSPHRASE` has no value on purpose: Docker takes it from the shell.
 Never set that variable in the deployment.
 
 ### Import a tree
@@ -70,7 +82,9 @@ docker exec <container> rm /tmp/family.tree.json.gz
 
 Not `docker cp`: it keeps the owner of the file, and a pack is readable by its
 owner only. The pack is **not redacted**; delete the copies you no longer need.
-Importing the same file again changes nothing (`unchanged`).
+Importing the same file again changes nothing (`unchanged`), unless an upgrade
+reads files differently. After such an upgrade pack the export again and import
+it: a pack keeps what the old version read.
 
 ### Other commands
 
@@ -86,11 +100,14 @@ Importing the same file again changes nothing (`unchanged`).
 There is no backup command yet (`docs/BACKLOG.md`). Until then:
 
 1. Stop the container.
-2. Copy the whole `/data` volume.
+2. Copy the whole `/data` volume into a folder that only you can open:
+   `mkdir -p <backups> && chmod 700 <backups>` first.
 3. Start it again.
 
 To restore, stop the container, put the copy back, start it, check
-`/api/health`. Record the first real restore test here.
+`/api/health`. A backup brings its old passphrase back, with the devices that
+used it: if you have changed the passphrase since, run `tree:passphrase` again.
+Record the first real restore test here.
 
 ## When something is wrong
 

@@ -21,12 +21,12 @@ from `.app-version` and `.git-sha` written into the image.
 Types in `tree_api.ts`. There is no route that creates, imports or lists trees:
 the owner does that with `node ace tree:*` (`docs/RUNBOOK.md`).
 
-| Method | Route       | Answer                                                                                                                                                         |
-| ------ | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/`         | 200 `{ slug, name, unlocked, snapshotVersion }`. `snapshotVersion` is `null` while locked or before the first import. 404 `E_TREE_NOT_FOUND`.                  |
-| POST   | `/unlock`   | `{ passphrase }` → 200 with the same summary and the cookie. 401 `E_INVALID_PASSPHRASE`, 404 `E_TREE_NOT_FOUND`, 429 `E_TOO_MANY_REQUESTS` with `Retry-After`. |
-| POST   | `/lock`     | 204. Takes the tree out of the cookie. Also 204 for an unknown slug.                                                                                           |
-| GET    | `/snapshot` | 200 with the snapshot, 304, or 404 `E_TREE_NOT_FOUND`.                                                                                                         |
+| Method | Route       | Answer                                                                                                                                                                           |
+| ------ | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/`         | 200 `{ slug, name, unlocked, snapshotVersion, legendCutoffYear }`. The last two are `null` while locked, `snapshotVersion` also before the first import. 404 `E_TREE_NOT_FOUND`. |
+| POST   | `/unlock`   | `{ passphrase }` → 200 with the same summary and the cookie. 401 `E_INVALID_PASSPHRASE`, 404 `E_TREE_NOT_FOUND`, 429 `E_TOO_MANY_REQUESTS` with `Retry-After`.                   |
+| POST   | `/lock`     | 204. Takes the tree out of the cookie. Also 204 for an unknown slug.                                                                                                             |
+| GET    | `/snapshot` | 200 with the snapshot, 304, or 404 `E_TREE_NOT_FOUND`.                                                                                                                           |
 
 **The 404 rule.** A snapshot that is locked, of an unknown tree, or not
 imported yet gives the same 404, body and headers. That a tree exists is not a
@@ -41,12 +41,14 @@ sibling subdomain counting as another site; otherwise `Origin` must name the
 
 **The cookie** `monkiroots_unlocked` is encrypted, `HttpOnly`, `SameSite=Lax`,
 `Secure` in production, `Path=/api`, 180 days. It holds a list of
-`{ treeId, passphraseVersion }`. A tree is unlocked when its entry has the
-tree's current version, so changing the passphrase locks every device. A cookie
-that does not decrypt counts as empty.
+`{ treeId, generation, issuedAt }`. `generation` is a random token that every
+new passphrase replaces. A tree is unlocked when its entry has the tree's
+current token and is younger than 180 days, so changing the passphrase locks
+every device, and restoring an older database does not bring back a cookie
+issued for a later passphrase. A cookie that does not decrypt counts as empty.
 
-**Rate limit.** 5 failed unlocks per minute per client and 30 per hour per tree,
-in memory. Unknown slugs count too, together as one tree. An attempt counts
+**Rate limit.** Per client, 5 failed unlocks per minute and 20 per hour. Per
+tree, 100 per minute from everybody. In memory. Unknown slugs count too, together as one tree. An attempt counts
 while it is being checked, and a right passphrase gives it back. A limited
 client gets 429 even with the right passphrase. The client is the address of
 the connection, or `CF-Connecting-IP` when `TRUSTED_PROXY=cloudflare`; an IPv6
@@ -70,11 +72,16 @@ result. The same export always gives the same bytes. Treat it like the export.
 `{ "code": "E_ROUTE_NOT_FOUND", "message": "…" }` with the matching status. In
 production a 5xx always says `E_INTERNAL_SERVER_ERROR` and nothing else.
 
+Requests refused before any route have the same body: 400 `E_BAD_REQUEST` (an
+address that does not decode, no `Host`, not HTTP), 408 `E_REQUEST_TIMEOUT`, 413
+`E_PAYLOAD_TOO_LARGE`, 417 `E_EXPECTATION_FAILED`, 431 `E_HEADERS_TOO_LARGE`.
+
 ## Everything else
 
 - `GET /robots.txt` disallows everything.
 - Any other GET outside `/api` that matches no file returns the web app shell.
-- Every response carries `X-Robots-Tag: noindex, nofollow`.
+- Every response carries `X-Robots-Tag: noindex, nofollow`, those refusals
+  included. A reverse proxy must add it to the errors it answers itself.
 
 ## Genealogy domain (`@monkiroots/shared`)
 
@@ -93,7 +100,7 @@ The API and the web app import them and never write them again.
 | Function                                              | Answers                                                                                                       |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `parseGedcomxDate`, `yearFromText`, `resolveYear`     | formal date, year in a typed date, formal first and typed as fallback                                         |
-| `cutCycles`                                           | links without cycles and one warning per cut link, with its reason                                            |
+| `cutCycles`                                           | links without cycles and one warning per cut link: reason, cycle length and up to 8 ids                       |
 | `ancestorGenerations`                                 | nearest and farthest generation of each ancestor (root 0)                                                     |
 | `countAncestorPaths`, `exampleAncestorPaths`          | number of paths to each ancestor; some of them, shortest first                                                |
 | `ancestorBranches`                                    | grandparents each ancestor descends through, as `GRANDPARENT_BRANCH` bits (0 for the root and a plain parent) |
@@ -148,13 +155,15 @@ Every other masculine is `.º`, every feminine `.ª`.
 
 **`encodeSnapshot` never redacts.** Callers must run `redactLiving(tree, policy)` first:
 
-| Policy      | A living person keeps                                                       |
-| ----------- | --------------------------------------------------------------------------- |
-| `full`      | everything                                                                  |
-| `name_only` | id, names, gender, links                                                    |
-| `hidden`    | id, gender, links; the names are empty and the UI shows its own placeholder |
+| Policy      | A living person keeps                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------- |
+| `full`      | everything                                                                                        |
+| `name_only` | id, names, gender, links without their lineage                                                    |
+| `hidden`    | id, gender, links without their lineage; the names are empty and the UI shows its own placeholder |
 
-The last two also remove the marriage event when a partner is living or not in
+Under the last two the lineage of every link whose child is living, or not in
+the tree, is `unknown`: an adoption is personal data. They also remove the
+marriage event when a partner is living or not in
 the tree, and every place that no remaining event names.
 
 ### Import document
@@ -168,15 +177,23 @@ How the API reads it:
 - `format` and `version` must match and `rootPersonId`, `persons` and
   `preferredParents` must be there. Any other malformed entry is skipped and
   counted.
-- A person is living unless `living` is exactly `false`.
+- A person is living unless `living` is exactly `false`. Of a repeated id the
+  first record stays, and it is living if any of them is.
 - The name marked `preferred` and the fact marked `primary` win, then the first.
   Without name parts only the display name is known.
-- `preferredParents` gives the links ancestry follows. A set that is only in
-  `childAndParentsRelationships` gives alternates. Lineages come from
-  `parent1Facts` and `parent2Facts` (`BiologicalParent`, `AdoptiveParent`,
-  `StepParent`), source counts from the length of a person's `sources`. All
-  three are optional GEDCOM X fields that `TreeImportDocument` does not type.
-- A place that a fact only typed becomes a place without coordinates.
+- `preferredParents` gives the links ancestry follows. A child without any there
+  takes the set of `childAndParentsRelationships` with the lowest id, compared as
+  text. Every other set gives alternates.
+- Lineages (`BiologicalParent`, `AdoptiveParent`, `StepParent`) come from
+  `parent1Facts` and `parent2Facts`, or `fatherFacts` and `motherFacts`. Source
+  counts are the length of a person's `sources`, unknown without it.
+- A listed place is named by its own `names` only. A fact that points at a
+  nameless one and has a text gets a place of its own, with that text and the
+  same coordinates. A place that a fact only typed has no coordinates.
+- A change in any of these rules adds one to `PARSER_VERSION`, so importing the
+  same file again is not answered `unchanged`.
+- `imports.warnings_json` is `{ counts, warnings }`: every problem counted, at
+  most 1,000 of each kind kept.
 - The root is the one given to `tree:create`, whatever the document says.
 
 ### Test data
