@@ -24,6 +24,7 @@ const EXPECTED = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
   'cross-origin-opener-policy': 'same-origin',
+  'cross-origin-resource-policy': 'same-origin',
 }
 
 const STATIC_FILE = 'protective-headers-probe.js'

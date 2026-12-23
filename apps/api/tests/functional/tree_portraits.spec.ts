@@ -206,6 +206,7 @@ test.group('Tree portraits', (group) => {
       assert.match(headers['content-security-policy'] as string, /default-src 'self'/)
       assert.equal(headers['referrer-policy'], 'no-referrer')
       assert.equal(headers['cross-origin-opener-policy'], 'same-origin')
+      assert.equal(headers['cross-origin-resource-policy'], 'same-origin')
       assert.equal(headers['x-robots-tag'], NO_INDEX)
       assert.equal(headers['vary'], 'Cookie')
     }

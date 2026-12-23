@@ -42,6 +42,7 @@ expect_protected() {
   expect_header "$1" "$2" x-content-type-options nosniff
   expect_header "$1" "$2" referrer-policy no-referrer
   expect_header "$1" "$2" cross-origin-opener-policy same-origin
+  expect_header "$1" "$2" cross-origin-resource-policy same-origin
   expect_header "$1" "$2" x-robots-tag 'noindex, nofollow'
 }
 
