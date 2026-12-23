@@ -7,12 +7,12 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Scaffold: monorepo, health check, web shell, image, CI, docs.
 - 2026-12-23 Tree tables, import of the GEDCOM X JSON export, `node ace tree:*` commands.
 - 2026-12-23 Passphrase gate per tree with rate limiting.
+- 2026-12-23 Database snapshots: `db:snapshot`, `db:verify-snapshot`, and the steps to restore one.
 
 ## Next
 
 - 2026-12-23 Pure domain modules (dates, relationships, lineages) and a synthetic tree generator.
 - 2026-12-23 A GEDCOM parser as a third `TreeSourceParser`.
-- 2026-12-23 Snapshot backup command, scheduled, with a tested restore.
 - 2026-12-23 Design round: replace the placeholder tokens and icons.
 
 ## Later
@@ -25,3 +25,4 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Bump Node by hand (`.nvmrc` and both image tags in one commit) when a 24.x patch lands; Dependabot ignores the `node` image.
 - 2026-12-23 Tell the other open tabs when a tree is locked (`BroadcastChannel`); today each one finds out at its next request.
 - 2026-12-23 Refresh the tree when the network comes back or the app returns to the foreground (`TreeStore.refresh`).
+- 2026-12-23 Let `tree:policy` tighten a tree whose import is outdated without publishing it (stop serving it instead); today the owner imports the export again first.

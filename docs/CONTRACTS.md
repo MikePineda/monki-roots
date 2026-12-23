@@ -67,6 +67,14 @@ What `node ace tree:pack` writes: gzip of `encodeSnapshot(tree, exportedAt)`,
 snapshot, so `tree:import` reads it like the export document and gives the same
 result. The same export always gives the same bytes. Treat it like the export.
 
+## Database snapshot (`monki-roots-<time>.sqlite.gz`)
+
+What `node ace db:snapshot` writes: gzip of a whole SQLite database, **not
+redacted**. `<time>` is UTC, `20261223T040506Z`. A file has this name only when it
+is complete and passed `integrity_check`. Tools that copy backups may rely on
+`backups/monki-roots-*.sqlite.gz`; every other name in the folder is private to the
+command.
+
 ## Errors
 
 `{ "code": "E_ROUTE_NOT_FOUND", "message": "…" }` with the matching status. In

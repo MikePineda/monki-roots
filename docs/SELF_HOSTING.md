@@ -72,17 +72,30 @@ migrates the database first. Back up before upgrading.
 
 ## Back up
 
-Everything is in the `data` volume. Stop the app so the copy is consistent:
+```bash
+docker compose exec app node ace db:snapshot
+```
+
+It writes a consistent, compressed copy to `/data/backups` while the app runs, and
+deletes those older than 14 days (`BACKUP_KEEP_DAYS`), never the newest three. Run
+it every night from the host's crontab (`docker compose ps` tells the container's
+name):
+
+```cron
+15 3 * * * docker exec <container> node ace db:snapshot
+```
+
+The copies are still on the same disk. Take them to another machine:
 
 ```bash
 mkdir -p monki-roots-backup && chmod 700 monki-roots-backup
-docker compose stop
-docker compose cp app:/data ./monki-roots-backup
-docker compose start
+docker compose cp app:/data/backups/. ./monki-roots-backup
 ```
 
-The copy holds everything the export told about living persons.
-Never run two containers on the same volume.
+They hold everything the export told about living persons, so encrypt them before
+they go to a storage service. "Restore" in [RUNBOOK.md](RUNBOOK.md#restore) puts
+one back. Never copy `monki-roots.sqlite` itself from a running app, and never run
+two containers on the same volume.
 
 ## Remove
 
