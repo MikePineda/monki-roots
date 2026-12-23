@@ -1,21 +1,8 @@
-import type { Page } from '@playwright/test'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { openEveryPage } from '../pages.ts'
 import { prefer, THEMES } from '../preferences.ts'
-
-/** Tells what the browser refuses to do on any page from now on. */
-async function violationsOf(page: Page): Promise<string[]> {
-  const violations: string[] = []
-  await page.exposeFunction('tellViolation', (violation: string) => violations.push(violation))
-  await page.addInitScript(() => {
-    document.addEventListener('securitypolicyviolation', (event) => {
-      const { tellViolation } = window as unknown as { tellViolation: (text: string) => void }
-      tellViolation(`${event.effectiveDirective} ${event.blockedURI} on ${location.pathname}`)
-    })
-  })
-  return violations
-}
+import { violationsOf } from '../violations.ts'
 
 test.describe('J11 content security policy', () => {
   test('test_the_built_shell_has_no_inline_script_or_handler', async ({ page, request }) => {

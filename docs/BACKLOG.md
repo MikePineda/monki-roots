@@ -74,4 +74,6 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 The import stores given names, surnames and display names as they come, without the cuts it applies to titles.
 - 2026-12-23 `cutCycles` in `packages/shared` still takes the square of the number of nested cycles. The import no longer uses it, and what is served has no cycles; move `cycle_cutter.ts` and `worst_link_on_path.ts` of the API there and keep one.
 - 2026-12-23 Share cards: move `cardCast` (who may be named outside the app) to `packages/shared` when something else needs it, such as the fan as an image.
+- 2026-12-23 Share cards: a share name that the owner sets explicitly on the server, shown in the footer of the cards. The name of the tree is never used, because it can name somebody living or be an address.
+- 2026-12-23 Share cards: move `ViewerCards` (what may be told outside the app) to `packages/shared` when something else needs it, such as the fan as an image.
 - 2026-12-23 Share cards: a name in a script the two fonts do not have is drawn with the next family of the token.
