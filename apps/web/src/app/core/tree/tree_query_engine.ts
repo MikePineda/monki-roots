@@ -1,4 +1,5 @@
 import {
+  COMPACT_SNAPSHOT_VERSION,
   completeness,
   DEFAULT_LEGEND_CUTOFF_YEAR,
   decodeSnapshot,
@@ -9,6 +10,7 @@ import {
   treeFacts,
   type AncestorLine,
   type TreeSnapshot,
+  type TreeData,
 } from '@monkiroots/shared'
 import { LineEndLists } from '../../domain/line_ends/line_end_lists'
 import { TimelineLives } from '../../domain/timeline/timeline_lives'
@@ -51,10 +53,10 @@ export class TreeQueryEngine {
   #lineEnds: LineEndLists | null = null
   #timeline: TimelineLives | null = null
 
-  /** Throws `UnsupportedSnapshotVersionError`, and `UnknownPersonError` for a tree without its root. */
+  /** Throws the errors of `readSnapshot`, and `UnknownPersonError` for a tree without its root. */
   constructor(snapshot: TreeSnapshot) {
     const { v, treeName, rootPersonId, generatedAt } = snapshot
-    this.#tree = annotateTree(decodeSnapshot(snapshot))
+    this.#tree = annotateTree(readSnapshot(snapshot))
     this.#facts = { v, treeName, rootPersonId, generatedAt }
     personIndex(this.#tree.graph, rootPersonId)
     this.#names = buildNameIndex(this.#tree.graph.persons)
@@ -186,5 +188,19 @@ export class TreeQueryEngine {
       this.#viewer = new ViewerPerspective(this.#tree.graph, viewerId)
     }
     return this.#viewer
+  }
+}
+
+/**
+ * The core has one error for a snapshot it cannot read. Only a version from the
+ * future asks for a newer app: the rest is damaged, and no app would read it.
+ */
+function readSnapshot(snapshot: TreeSnapshot): TreeData {
+  try {
+    return decodeSnapshot(snapshot)
+  } catch (error) {
+    const version: unknown = snapshot.v
+    const isNewer = typeof version === 'number' && version > COMPACT_SNAPSHOT_VERSION
+    throw isNewer ? error : new TreeEngineError('E_DAMAGED_SNAPSHOT')
   }
 }

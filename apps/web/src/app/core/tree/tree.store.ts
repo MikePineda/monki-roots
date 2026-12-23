@@ -6,11 +6,13 @@ import type {
   TreeFact,
   TreeSnapshot,
 } from '@monkiroots/shared'
+import { AppUpdater } from '../app_update/app_updater'
 import { CLOCK } from '../clock'
 import { viewerFrom } from '../../domain/tree/viewer_choice'
 import { SnapshotClient } from './snapshot.client'
 import { SNAPSHOT_CACHE } from './snapshot_cache'
 import type { TreeEngine } from './tree_engine'
+import { treeEngineErrorCode } from './tree_engine_error'
 import { TreeEngineLoader } from './tree_engine.loader'
 import type {
   LongestLinesView,
@@ -38,7 +40,15 @@ import type {
 import { ViewerStorage } from './viewer.storage'
 
 /** `ready` also covers a saved tree that could not be checked: see `fromCache`. */
-export type TreeState = 'idle' | 'loading' | 'ready' | 'locked' | 'offline_without_cache' | 'failed'
+export type TreeState =
+  | 'idle'
+  | 'loading'
+  | 'ready'
+  | 'locked'
+  | 'offline_without_cache'
+  | 'failed'
+  /** The server has a tree in a format that is newer than this copy of the app. */
+  | 'app_too_old'
 
 /** Why the server could not be asked about a saved tree that is on screen. */
 export type StaleReason = 'offline' | 'failed'
@@ -72,6 +82,7 @@ export class TreeStore {
   private readonly loader = inject(TreeEngineLoader)
   private readonly viewers = inject(ViewerStorage)
   private readonly clock = inject(CLOCK)
+  private readonly updater = inject(AppUpdater)
 
   private readonly currentState = signal<TreeState>('idle')
   private readonly currentSlug = signal<string | null>(null)
@@ -80,6 +91,7 @@ export class TreeStore {
   /** In memory only: a list of who was looked at is nobody else's business. */
   private readonly seen = signal<readonly string[]>([])
   private readonly stale = signal<StaleReason | null>(null)
+  private readonly tooOld = signal(false)
   private readonly legendCutoffs = signal<ReadonlyMap<string, number>>(new Map())
   private readonly engine = computed(() => this.tree()?.engine ?? null)
 
@@ -101,6 +113,12 @@ export class TreeStore {
 
   /** Set while a saved copy is on screen and the last try to check it failed. */
   readonly staleReason = computed(() => (this.fromCache() ? this.stale() : null))
+
+  /**
+   * This copy of the app cannot read the tree of the server. `AppUpdater` is
+   * already looking for a newer one; a saved tree stays on screen meanwhile.
+   */
+  readonly appIsTooOld = this.tooOld.asReadonly()
 
   /** Persons from before this year are legendary; `undefined` until the API or the saved copy tells. */
   readonly legendCutoffYear = computed(() => this.legendCutoffs().get(this.slug() ?? ''))
@@ -324,6 +342,7 @@ export class TreeStore {
     this.visit?.abort()
     this.visit = new AbortController()
     this.stale.set(null)
+    this.tooOld.set(false)
     const done = this.load(slug, this.visit.signal).finally(() => {
       if (this.opening?.done === done) this.opening = null
     })
@@ -367,7 +386,7 @@ export class TreeStore {
     }
     const shown = await this.show(saved.snapshot, saved.etag, true, signal)
     // Written by another version of the app: of no use, and its ETag would bring a 304.
-    if (!shown && !signal.aborted) await this.cache.delete(slug)
+    if (shown !== 'shown' && !signal.aborted) await this.cache.delete(slug)
   }
 
   private async showFresh(
@@ -378,7 +397,8 @@ export class TreeStore {
   ): Promise<void> {
     const shown = await this.show(snapshot, etag, false, signal)
     if (signal.aborted) return
-    if (!shown) return this.giveUp('failed')
+    if (shown === 'app_too_old') return this.updateApp()
+    if (shown === 'failed') return this.giveUp('failed')
     const savedAt = new Date().toISOString()
     const legendCutoffYear = this.legendCutoffYear()
     await this.cache.save({
@@ -393,29 +413,38 @@ export class TreeStore {
     etag: string | null,
     fromCache: boolean,
     signal: AbortSignal
-  ): Promise<boolean> {
+  ): Promise<'shown' | 'failed' | 'app_too_old'> {
     let engine: TreeEngine
     try {
       engine = await this.loader.load(snapshot)
-    } catch {
-      return false
+    } catch (error) {
+      return treeEngineErrorCode(error) === 'E_UNSUPPORTED_SNAPSHOT_VERSION'
+        ? 'app_too_old'
+        : 'failed'
     }
     if (signal.aborted) {
       engine.close()
-      return false
+      return 'failed'
     }
     const previous = this.engine()
     const { generatedAt, rootPersonId, persons } = snapshot
     this.tree.set({ engine, etag, generatedAt, rootPersonId, personIds: persons.id, fromCache })
     this.currentState.set('ready')
     previous?.close()
-    return true
+    return 'shown'
   }
 
   /** A tree on screen stays there: only a lock takes it away. */
   private giveUp(state: 'offline_without_cache' | 'failed'): void {
     if (this.tree() === null) this.currentState.set(state)
     else this.stale.set(state === 'failed' ? 'failed' : 'offline')
+  }
+
+  /** Asking the server again would only download the same tree. */
+  private updateApp(): void {
+    this.tooOld.set(true)
+    if (this.tree() === null) this.currentState.set('app_too_old')
+    void this.updater.update()
   }
 
   private setLegendCutoff(slug: string, year: number | undefined): void {

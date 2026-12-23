@@ -13,6 +13,7 @@ export type TreeScreen =
   | 'empty'
   | 'not_found'
   | 'offline'
+  | 'app_too_old'
   | 'failed'
 
 type LookUp = 'pending' | 'found' | 'not_found' | 'offline' | 'failed'
@@ -51,6 +52,8 @@ export class TreeGate {
       }
       case 'offline_without_cache':
         return 'offline'
+      case 'app_too_old':
+        return 'app_too_old'
       case 'failed':
         return 'failed'
       case 'idle':

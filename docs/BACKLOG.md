@@ -59,7 +59,6 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 `lineEnds` in the core takes a recorded "about 1650" for an exact year; `LineEndLists` corrects it with `datedYear`.
 - 2026-12-23 The page of a person says "a million" for a huge count of paths; it can use `numberInWords` like the facts.
 - 2026-12-23 The fan: remember the last colour on the device, and share it as an image without the names of the living.
-- 2026-12-23 Web: on an unsupported snapshot version, look for an app update and reload. Today an app installed before version 2 only says that the tree could not be opened (`docs/CONTRACTS.md`, version 2).
 - 2026-12-23 `lifeSpans` in the core calls a recorded "about 1650" exact, and also a doubt that was only typed ("abt 1650"); `TimelineLives` corrects both with `recordedAbout`.
 - 2026-12-23 Move `TimelineLives` (lives by year, periods, the counts by grandparent, the viewer's own life) and the scale without a year 0 (`domain/timeline`) to `packages/shared`.
 - 2026-12-23 Open the timeline from other pages at a year: from a fact, from an event of the thread, from the page of a person.

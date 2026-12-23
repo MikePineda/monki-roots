@@ -290,6 +290,10 @@ names none.
   not help. Nothing tells the person to update. The service worker fetches the
   new build in the background, and the next time the app is opened or reloaded
   after that it reads both versions. `RUNBOOK.md` has the order that avoids this.
+- **From then on**, an app that meets a version newer than its own looks for an
+  update through the service worker and reloads into it, once for each tab. When
+  there is none it says that this copy of the app is older than the tree. A
+  saved copy it can read stays on screen. Builds from before this do none of it.
 - **Deterministic.** The same tree and `generatedAt` give the same bytes: no
   column depends on anything but the order of the lists.
 - **Checked.** The columns of a table have one length and no holes, every number

@@ -12,6 +12,7 @@ import {
 import { Title } from '@angular/platform-browser'
 import { RouterLink, RouterOutlet } from '@angular/router'
 import { TranslocoPipe, translateSignal } from '@jsverse/transloco'
+import { AppUpdater } from '../../core/app_update/app_updater'
 import { ScrollReturn } from '../../core/navigation/scroll_return'
 import { WayBack } from '../../core/navigation/way_back'
 import { TreeGate } from '../../core/tree/tree_gate'
@@ -26,6 +27,7 @@ import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-s
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtPageComponent } from '../../shared/ui/page/page.component'
 import { MoreSheet } from './more.sheet'
+import { OldAppNotice } from './old_app_notice'
 import { UnlockScreen } from './unlock.screen'
 import { ViewerNotice } from './viewer_notice'
 
@@ -38,6 +40,7 @@ import { ViewerNotice } from './viewer_notice'
   selector: 'app-tree',
   imports: [
     MoreSheet,
+    OldAppNotice,
     RouterLink,
     RouterOutlet,
     RtBottomNavComponent,
@@ -62,6 +65,9 @@ import { ViewerNotice } from './viewer_notice'
           <app-unlock-screen />
         }
         @case ('tree') {
+          @if (store.appIsTooOld() && updater.status() === 'unavailable') {
+            <app-old-app-notice />
+          }
           @if (store.isSeenAsSomeoneElse()) {
             <app-viewer-notice />
           }
@@ -106,6 +112,23 @@ import { ViewerNotice } from './viewer_notice'
               {{ 'tree.retry' | transloco }}
             </button>
           </rt-empty-state>
+        }
+        @case ('app_too_old') {
+          @if (updater.status() === 'unavailable') {
+            <rt-empty-state
+              data-testid="tree.oldApp"
+              icon="hourglass"
+              [level]="1"
+              [heading]="'tree.oldAppTitle' | transloco"
+              [text]="'tree.oldAppText' | transloco"
+            >
+              <button rt-button type="button" (click)="updater.reload()">
+                {{ 'tree.reload' | transloco }}
+              </button>
+            </rt-empty-state>
+          } @else {
+            <rt-loading-state data-testid="tree.updating" [label]="'tree.updating' | transloco" />
+          }
         }
         @case ('failed') {
           <rt-empty-state
@@ -156,6 +179,7 @@ import { ViewerNotice } from './viewer_notice'
 export default class TreeLayout {
   protected readonly gate = inject(TreeGate)
   protected readonly store = inject(TreeStore)
+  protected readonly updater = inject(AppUpdater)
 
   /** From the address. */
   readonly slug = input.required<string>()

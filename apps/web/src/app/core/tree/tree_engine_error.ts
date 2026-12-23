@@ -2,7 +2,9 @@
 export const TREE_ENGINE_ERROR_CODES = [
   'E_UNKNOWN_PERSON',
   'E_DUPLICATE_PERSON',
+  /** A snapshot in a format newer than this build. */
   'E_UNSUPPORTED_SNAPSHOT_VERSION',
+  'E_DAMAGED_SNAPSHOT',
   'E_UNSUPPORTED_PROTOCOL_VERSION',
   'E_INVALID_REQUEST',
   'E_UNKNOWN_QUERY',
