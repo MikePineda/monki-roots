@@ -1,4 +1,4 @@
-import { onScreen, type MapBox, type MapPoint, type MapWindow } from './map-window'
+import { LEAST_FRAME, onScreen, type MapBox, type MapPoint, type MapWindow } from './map-window'
 
 /** The shapes an `rt-world-map` draws, already projected. All paths are SVG. */
 export interface MapWorld {
@@ -28,6 +28,20 @@ const VISIBLE = 5
 
 export function boxOf({ box, point }: MapCountry): MapBox {
   return box ?? [point[0], point[1], point[0], point[1]]
+}
+
+/**
+ * What a frame has to hold, for countries with the most important first. That one is
+ * seen whole. Of a later one that is larger than the closest frame (Russia is a third
+ * of the map) only the place of its name counts, or it would push the others together.
+ */
+export function frameBoxes(countries: readonly MapCountry[]): MapBox[] {
+  return countries.map((country, at) => {
+    const { box, point } = country
+    return at > 0 && box && widthAt(country, 1) > LEAST_FRAME
+      ? [...point, ...point]
+      : boxOf(country)
+  })
 }
 
 /** Pixels of its longer side. */

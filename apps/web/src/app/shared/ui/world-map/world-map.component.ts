@@ -8,13 +8,14 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   untracked,
   viewChild,
 } from '@angular/core'
 import { RtIconComponent } from '../icon/icon.component'
-import { boxOf, marked, movePath, tapped, type MapCountry, type MapWorld } from './map-marks'
+import { frameBoxes, marked, movePath, tapped, type MapCountry, type MapWorld } from './map-marks'
 import { MAP_DOTS, MAP_FILLS, MOVE_WIDTHS, type MapTone, type MapWeight } from './map-tones'
 import {
   centredOn,
@@ -108,15 +109,20 @@ let created = 0
             <path class="stroke-ink-2" d="M1 0v5" stroke-width="1.5" />
           </pattern>
           <marker
-            markerWidth="4"
-            markerHeight="4"
+            markerWidth="5.2"
+            markerHeight="5.2"
             refX="6"
             refY="5"
             orient="auto"
-            viewBox="0 0 10 10"
+            viewBox="-1.5 -1.5 13 13"
             [id]="id + '-tip'"
           >
-            <path class="fill-accent" d="M0 0l10 5-10 5z" />
+            <path
+              class="fill-ink-1 stroke-surface-0"
+              d="M0 0l10 5-10 5z"
+              paint-order="stroke"
+              stroke-width="2.4"
+            />
           </marker>
         </defs>
         <g
@@ -221,10 +227,10 @@ let created = 0
                 <path
                   class="stroke-surface-0"
                   [attr.d]="line.path"
-                  [attr.stroke-width]="unit() * (group.width + 3)"
+                  [attr.stroke-width]="unit() * (group.width + 4)"
                 />
                 <path
-                  class="stroke-accent"
+                  class="stroke-ink-1"
                   [attr.d]="line.path"
                   [attr.stroke-width]="unit() * group.width"
                   [attr.marker-end]="'url(#' + id + '-tip)'"
@@ -278,8 +284,15 @@ export class RtWorldMapComponent {
   readonly shades = input.required<readonly MapShade[]>()
   /** From one country to another, drawn over the shades. */
   readonly lines = input<readonly MapLine[]>([])
-  /** The countries of the first view. It stays while the shades change. */
+  /**
+   * The countries of the first view, the most important first. The map does not follow a later change: the frame
+   * button does, or another `subject`.
+   */
   readonly frame = input.required<readonly string[]>()
+  /** What the map is about. A new one is framed again, unless somebody has moved the map. */
+  readonly subject = input<unknown>(null)
+  /** The countries to look for outside the view. */
+  readonly watched = input<readonly string[]>([])
   readonly selected = input<string | null>(null)
   /** What the drawing shows, and where the same is in words. */
   readonly label = input.required<string>()
@@ -293,6 +306,8 @@ export class RtWorldMapComponent {
 
   /** The code of a shaded country, or `null` for a tap anywhere else. */
   readonly choose = output<string | null>()
+  /** Those of `watched` that are out of sight, each time the map stands still. */
+  readonly outsideChange = output<readonly string[]>()
 
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage')
   private readonly fit = viewChild.required<ElementRef<HTMLElement>>('fit')
@@ -317,8 +332,12 @@ export class RtWorldMapComponent {
   private readonly byCode = computed(
     () => new Map(this.world().countries.map((country) => [country.code, country]))
   )
+  private readonly framedCodes = linkedSignal<unknown, readonly string[]>({
+    source: this.subject,
+    computation: () => untracked(this.frame),
+  })
   private readonly home = computed(() =>
-    framed(this.countriesOf(this.frame()).map(boxOf), this.size(), this.world())
+    framed(frameBoxes(this.countriesOf(this.framedCodes())), this.size(), this.world())
   )
   protected readonly window = computed(() => this.own() ?? this.home())
   protected readonly isEnlarged = computed(() => this.window().scale > this.home().scale * 1.01)
@@ -328,6 +347,20 @@ export class RtWorldMapComponent {
     const { scale, x, y } = this.window()
     return `translate(${x} ${y}) scale(${scale})`
   })
+
+  private readonly isHeld = signal(false)
+  private readonly outside = computed(
+    () => {
+      const [{ width, height }, window] = [this.size(), this.window()]
+      return this.countriesOf(this.watched())
+        .filter(({ point }) => {
+          const { x, y } = onScreen(window, point)
+          return x < 0 || x > width || y < 0 || y > height
+        })
+        .map(({ code }) => code)
+    },
+    { equal: (a, b) => a.join() === b.join() }
+  )
 
   protected readonly shaded = computed(() =>
     this.shades().flatMap(({ code, tone }) => {
@@ -378,6 +411,9 @@ export class RtWorldMapComponent {
       const chosen = this.chosen()
       if (chosen !== null) untracked(() => this.bringIntoSight(chosen))
     })
+    effect(() => {
+      if (!this.isHeld()) this.outsideChange.emit(this.outside())
+    })
     const destroyed = inject(DestroyRef)
     afterNextRender(() => {
       const stage = this.stage().nativeElement
@@ -407,10 +443,12 @@ export class RtWorldMapComponent {
 
   protected showFrame(): void {
     this.isGuided = true
+    this.framedCodes.set(this.frame())
     this.own.set(null)
   }
 
-  protected showWorld(): void {
+  /** Also for a button of the page. */
+  showWorld(): void {
     this.isGuided = true
     this.own.set(wholeWorld(this.size(), this.world()))
   }
@@ -480,6 +518,7 @@ export class RtWorldMapComponent {
       const isTremor = Math.hypot(event.clientX - x, event.clientY - y) < TREMOR
       if (other === undefined && isTremor) return
       this.wasDragged = true
+      this.isHeld.set(true)
     }
     // From here on the browser owes it every move, also outside; a tap must not get this far.
     this.stage().nativeElement.setPointerCapture?.(event.pointerId)
@@ -500,6 +539,7 @@ export class RtWorldMapComponent {
   protected release(event: PointerEvent): void {
     this.fingers.delete(event.pointerId)
     if (this.fingers.size > 0) return
+    this.isHeld.set(false)
     // After the click that a drag with a mouse ends in. The next one may come without a pointer.
     setTimeout(() => (this.wasDragged = false))
   }

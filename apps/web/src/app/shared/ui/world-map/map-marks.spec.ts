@@ -1,4 +1,4 @@
-import { marked, movePath, tapped, type MapCountry } from './map-marks'
+import { frameBoxes, marked, movePath, tapped, type MapCountry } from './map-marks'
 
 const country = (code: string, x: number, width?: number): MapCountry => ({
   code,
@@ -8,6 +8,20 @@ const country = (code: string, x: number, width?: number): MapCountry => ({
 const codes = (countries: MapCountry[]) => countries.map(({ code }) => code)
 
 describe('the marks of a map', () => {
+  it('test_a_giant_with_few_births_does_not_make_the_frame_a_continent', () => {
+    const small = { code: 'AA', point: [100, 100], box: [0, 0, 200, 200], path: 'M0 0z' } as const
+    const giant = {
+      code: 'ZZ',
+      point: [900, 100],
+      box: [700, 0, 3400, 800],
+      path: 'M0 0z',
+    } as const
+
+    expect(frameBoxes([small, giant])).toEqual([small.box, [900, 100, 900, 100]])
+    // The first has the most births: it is seen whole.
+    expect(frameBoxes([giant, small])).toEqual([giant.box, small.box])
+  })
+
   it('test_a_country_without_a_polygon_gets_a_marker', () => {
     // A microstate inside a large country, and an island far away.
     const list = [country('IT', 500, 300), country('VA', 505), country('TK', 2000)]

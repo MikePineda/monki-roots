@@ -73,6 +73,12 @@ describe('ViewerOrigins', () => {
     ])
   })
 
+  it('test_the_country_of_the_viewer_is_told_only_when_it_is_certain', () => {
+    const country = (id: string) => new ViewerOrigins(family, id).summary().viewerCountry
+
+    expect(['mum', 'guessed', 'root', 'wanderer'].map(country)).toEqual(['MX', null, null, null])
+  })
+
   it('test_a_large_tree_is_read_in_pages_that_add_up', () => {
     const tree = syntheticTree({ personCount: 3000, realShape: true, spineLength: 0 })
     const large = new ViewerOrigins(annotateTree(tree), tree.rootPersonId)

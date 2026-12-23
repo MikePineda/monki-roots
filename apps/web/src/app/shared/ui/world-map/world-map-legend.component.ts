@@ -27,7 +27,7 @@ let created = 0
           <svg class="h-4 w-6 shrink-0" viewBox="0 0 24 16" aria-hidden="true" focusable="false">
             @if (entry.weight; as weight) {
               <path
-                class="fill-none stroke-accent"
+                class="fill-none stroke-ink-1"
                 d="M1 8h22"
                 [attr.stroke-width]="widths[weight]"
               />

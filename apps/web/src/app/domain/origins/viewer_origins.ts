@@ -117,7 +117,14 @@ export class ViewerOrigins {
       whole: this.#period(null),
       centuries: centuriesBetween(dated).map((century) => this.#period(century)),
       undated: known.length - dated.length,
+      viewerCountry: this.#viewerCountry(),
     }
+  }
+
+  #viewerCountry(): string | null {
+    const { graph } = this.tree
+    const country = eventCountry(graph, graph.persons[personIndex(graph, this.viewerId)].birth)
+    return country === null || country.approximate ? null : country.countryCode
   }
 
   #period(century: number | null): OriginsPeriod {

@@ -751,8 +751,8 @@
     "loadingWorld": "Opening the map…",
     "worldFailed": "We could not get the map. The list of countries and the table are complete.",
     "born": {
-      "one": "We know the country where {{count}} of your ancestors was born: {{countries}} in all.",
-      "other": "We know the country where {{count}} of your ancestors were born: {{countries}} in all."
+      "one": "We know the country where {{count}} of your ancestors was born: {{countries}}.",
+      "other": "We know the country where {{count}} of your ancestors were born: {{countries}}."
     },
     "bornThen": {
       "one": "In the {{century}} century, {{count}} of your ancestors was born, in {{countries}}.",
@@ -769,8 +769,8 @@
       "moves": "From where to where"
     },
     "drawing": "Map of the world with the countries where your ancestors were born. The list and the table on this page say the same.",
-    "keys": "Map. Arrows: move it. Plus and minus: zoom in and out. Zero: back to the countries of your ancestors. To choose a country, use the list below.",
-    "fit": "See the countries of your ancestors",
+    "keys": "Map. Arrows: move it. Plus and minus: zoom in and out. Zero: fit it to your ancestors. To choose a country, use the list below.",
+    "fit": "Fit the map to your ancestors",
     "whole": "See the whole world",
     "legend": "What each colour means",
     "class": "{{from}} to {{to}}",
@@ -820,7 +820,7 @@
     "nobodyThen": "Nobody we know of in the {{century}} century.",
     "part": "People {{from}} to {{to}} born in {{country}}",
     "ranking": "The countries",
-    "more": "See all {{count}} countries",
+    "more": "See the whole list",
     "fewer": "See only the first ones",
     "column": {
       "country": "Country and years",
@@ -852,7 +852,31 @@
     },
     "today": "We use the countries of today, although they had other names or borders then.",
     "emptyTitle": "There are no places yet",
-    "emptyText": "Nobody has recorded where your ancestors were born. If you know, tell whoever looks after the tree so they can add it."
+    "emptyText": "Nobody has recorded where your ancestors were born. If you know, tell whoever looks after the tree so they can add it.",
+    "andGuesses": {
+      "one": "{{countries}}, and {{count}} more that is approximate",
+      "other": "{{countries}}, and {{count}} more that are approximate"
+    },
+    "guessedCountries": {
+      "one": "{{count}} approximate country",
+      "other": "{{count}} approximate countries"
+    },
+    "birthCount": {
+      "one": "{{count}} birth",
+      "other": "{{count}} births"
+    },
+    "outside": {
+      "one": "Outside this view: {{count}} more country, with {{births}}.",
+      "other": "Outside this view: {{count}} more countries, with {{births}}."
+    },
+    "outsideOwnAnd": {
+      "one": "Outside this view: {{country}}, where you were born, and {{count}} more country, with {{births}}.",
+      "other": "Outside this view: {{country}}, where you were born, and {{count}} more countries, with {{births}}."
+    },
+    "outsideOwn": "Outside this view: {{country}}, where you were born, with {{births}}.",
+    "outsideOwnOnly": "Outside this view: {{country}}, where you were born.",
+    "seeWorld": "See the world",
+    "allInView": "Every country with births is in view."
   },
   "kit": {
     "title": "Components",

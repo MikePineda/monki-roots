@@ -37,6 +37,24 @@ function longLine(count: number): TreeData {
   return smallTree(persons, { places: [place] })
 }
 
+/** Twenty generations in Spain and France, and two ancestors far away. The viewer was born in `own`. */
+function europeans(own: string | null): TreeData {
+  const persons: Record<string, SmallTreePerson> = {}
+  for (let at = 0; at <= 22; at++) {
+    const country = at === 0 ? own : at === 3 ? 'AU' : at === 4 ? 'JP' : at % 2 ? 'ES' : 'FR'
+    const year = 1990 - at * 20
+    persons[`p${at}`] = {
+      ...(at < 22 && { father: `p${at + 1}` }),
+      born: { year, formal: null, original: null, placeId: country },
+      givenName: `Zorvan${at}`,
+    }
+  }
+  const places = ['ES', 'FR', 'AU', 'JP', 'MX'].map((countryCode) => ({
+    ...{ id: countryCode, name: `Quarzel ${countryCode}`, lat: null, lng: null, countryCode },
+  }))
+  return smallTree(persons, { places })
+}
+
 describe('MapPage', () => {
   let server: FakeTreeServer
   let world: () => Promise<WorldMap>
@@ -85,6 +103,16 @@ describe('MapPage', () => {
           shape.getAttribute('data-tone'),
         ])
       )
+    const view = () => host.querySelector('g[data-scale]')!.getAttribute('transform')!
+    const isSeen = (code: string) => {
+      const [x, y, scale] = view()
+        .match(/-?[\d.]+(?:e-?\d+)?/g)!
+        .map(Number)
+      const [left, top] = WORLD.countries.find((one) => one.code === code)!.point
+      const at = [left * scale + x, top * scale + y]
+      return at[0] >= 0 && at[0] <= 390 && at[1] >= 0 && at[1] <= 340
+    }
+    const outside = () => find('map.outside')!.querySelector('p')!.textContent!.trim()
     const lines = () =>
       [...host.querySelectorAll('[data-line]')].map((line) => line.getAttribute('data-line'))
     const ranking = () => all('map.country').map((row) => spokenText(row).replaceAll('\u00a0', ' '))
@@ -102,7 +130,7 @@ describe('MapPage', () => {
     await settle()
     return {
       ...{ harness, host, all, find, text, settle, press, slider, chosen, slide, shades, lines },
-      ...{ ranking, country, cells, url },
+      ...{ ranking, country, cells, url, view, isSeen, outside },
     }
   }
 
@@ -135,7 +163,7 @@ describe('MapPage', () => {
       FR: 'guess',
     })
     expect(text('map.count')).toBe(
-      'Sabemos en qué país nacieron 11 de tus antepasados: 6 países en total.'
+      'Sabemos en qué país nacieron 11 de tus antepasados: 5 países, y 1 más que es aproximado.'
     )
     // Too small for a finger, or without a shape.
     const marks = [...host.querySelectorAll('[data-mark]')].map((mark) =>
@@ -163,6 +191,66 @@ describe('MapPage', () => {
     await slide(1)
     expect(Object.keys(shades()).sort()).toEqual(['ES', 'FR', 'MA', 'MT', 'MX', 'VA'])
     expect(ranking()[0]).toMatch(/España.*2/)
+  })
+
+  it('test_the_first_view_frames_the_countries_with_nine_in_ten_births', async () => {
+    const { find, press, isSeen, outside } = await render('', europeans(null))
+
+    expect(['ES', 'FR', 'AU', 'JP'].map(isSeen)).toEqual([true, true, false, false])
+    await press(find('map.whole'))
+    expect(['ES', 'FR', 'AU', 'JP'].map(isSeen)).toEqual([true, true, true, true])
+    expect(outside()).toBe('Todos los países con nacimientos están a la vista.')
+    await press(find('map.fit'))
+    expect(outside()).toContain('2 países más')
+  })
+
+  it('test_the_countries_outside_the_first_view_are_counted_in_words', async () => {
+    const { find, press, isSeen, outside } = await render('', europeans(null))
+
+    expect(outside()).toBe('Fuera de esta vista: 2 países más, con 2 nacimientos.')
+    await press(find('map.seeWorld'))
+    expect(isSeen('AU')).toBe(true)
+    expect(outside()).toBe('Todos los países con nacimientos están a la vista.')
+  })
+
+  it('test_the_viewers_own_country_is_named_when_it_is_outside_the_view', async () => {
+    const { slide, text, outside } = await render('', europeans('MX'))
+
+    // Nobody but the viewer was born there: it is in the sentence and in no count.
+    expect(outside()).toBe(
+      'Fuera de esta vista: México, donde naciste tú, y 2 países más, con 2 nacimientos.'
+    )
+    expect(text('map.count')).toContain('4 países.')
+    await slide(1)
+    expect(outside()).toBe('Fuera de esta vista: México, donde naciste tú.')
+  })
+
+  it('test_the_viewers_own_country_is_not_named_when_it_is_in_the_view', async () => {
+    const { outside } = await render('', europeans('ES'))
+
+    expect(outside()).toBe('Fuera de esta vista: 2 países más, con 2 nacimientos.')
+  })
+
+  it('test_changing_the_century_does_not_move_the_map', async () => {
+    const { view, slide, find, press, slider } = await render('', europeans(null))
+    const first = view()
+    await slide(Number(slider().max))
+    expect(view()).toBe(first)
+    await slide(1)
+    expect(view()).toBe(first)
+
+    await slide(Number(slider().max))
+    await press(find('map.fit'))
+    expect(view()).not.toBe(first)
+  })
+
+  it('test_the_map_and_the_cover_count_the_same_countries', async () => {
+    const { harness, find, text } = await render()
+    const [, onTheMap] = /: (\d+) países/.exec(text('map.count'))!
+    await harness.navigateByUrl('/t/glim')
+    await vi.waitFor(() => expect(find('cover.countries')).not.toBeNull())
+
+    expect(find('cover.countries')!.querySelector('dd')!.textContent!.trim()).toBe(onTheMap)
   })
 
   it('test_the_slider_asks_the_worker_for_nothing', async () => {

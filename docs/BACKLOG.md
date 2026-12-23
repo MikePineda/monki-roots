@@ -65,6 +65,6 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 The timeline: a filter of who was alive by grandparent.
 - 2026-12-23 The map: filter by grandparent.
 - 2026-12-23 The map: regions inside a country, once places say more than a country.
-- 2026-12-23 The map: one birth on another continent makes the first view the whole world. Try framing where nearly everybody was born and saying in words who is outside.
 - 2026-12-23 Serve static files with Brotli or gzip: the map would go from 181 to 65 kB, and the scripts gain as much.
 - 2026-12-23 Open the map at a country from the page of a person and from the country legend of the fan.
+- 2026-12-23 The map: the headline has two or three lines depending on the century. Chrome keeps the scroll in place, Safari does not: try it on an iPhone, and give the headline a fixed room if the slider moves.

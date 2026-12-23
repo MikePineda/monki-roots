@@ -6,6 +6,7 @@ import {
   input,
   output,
   resource,
+  signal,
   viewChild,
 } from '@angular/core'
 import { TranslocoPipe } from '@jsverse/transloco'
@@ -19,12 +20,13 @@ import {
   moveClass,
   type CountryClass,
 } from '../../domain/origins/country_class'
-import { bornIn, isGuess } from '../../domain/origins/origin_counts'
+import { bornIn, bornInAll, isGuess } from '../../domain/origins/origin_counts'
 import type { OriginsLayer } from '../../domain/origins/origins_address'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
+import { RtWorldMapCaptionComponent } from '../../shared/ui/world-map/world-map-caption.component'
 import {
   RtWorldMapLegendComponent,
   type MapLegendEntry,
@@ -34,6 +36,7 @@ import {
   type MapLine,
   type MapShade,
 } from '../../shared/ui/world-map/world-map.component'
+import { CountryTexts } from './country_texts'
 
 /** More lines than this hide the map; the table has them all. */
 export const DRAWN_MOVES = 12
@@ -48,6 +51,7 @@ const CLASSES = [1, 2, 3, 4] as const
     RtNoteComponent,
     RtStackComponent,
     RtWorldMapComponent,
+    RtWorldMapCaptionComponent,
     RtWorldMapLegendComponent,
     TranslocoPipe,
   ],
@@ -61,6 +65,8 @@ const CLASSES = [1, 2, 3, 4] as const
           [shades]="shades()"
           [lines]="lines()"
           [frame]="frame()"
+          [subject]="subject()"
+          [watched]="watched()"
           [selected]="selected()"
           [label]="'map.drawing' | transloco"
           [keysLabel]="'map.keys' | transloco"
@@ -69,7 +75,19 @@ const CLASSES = [1, 2, 3, 4] as const
           [fitLabel]="'map.fit' | transloco"
           [wholeLabel]="'map.whole' | transloco"
           (choose)="choose.emit($event)"
+          (outsideChange)="outside.set($event)"
         />
+        <rt-world-map-caption data-testid="map.outside" [text]="outsideText()">
+          <button
+            rt-button
+            type="button"
+            variant="text"
+            data-testid="map.seeWorld"
+            (click)="map()?.showWorld()"
+          >
+            {{ 'map.seeWorld' | transloco }}
+          </button>
+        </rt-world-map-caption>
         <rt-world-map-legend [label]="'map.legend' | transloco" [entries]="legend()" />
       </rt-stack>
     } @else if (world.error()) {
@@ -92,16 +110,20 @@ const CLASSES = [1, 2, 3, 4] as const
 })
 export class OriginsDrawing {
   private readonly texts = inject(PhraseTexts)
+  private readonly countryTexts = inject(CountryTexts)
   private readonly client = inject(WorldMapClient)
 
   readonly period = input.required<OriginsPeriod>()
-  /** The countries of the first view: those of every century, so that sliding moves nothing. */
+  /** The countries of the first view, and of the button that goes back to it. */
   readonly frame = input.required<readonly string[]>()
+  /** The map is framed again when this changes: never for a century. */
+  readonly subject = input.required<unknown>()
+  readonly viewerCountry = input.required<string | null>()
   readonly layer = input.required<OriginsLayer>()
   readonly selected = input.required<string | null>()
   readonly choose = output<string | null>()
 
-  private readonly map = viewChild(RtWorldMapComponent)
+  protected readonly map = viewChild(RtWorldMapComponent)
 
   protected readonly world = resource({ loader: () => this.client.load() })
 
@@ -132,6 +154,33 @@ export class OriginsDrawing {
           label: this.moves(weight),
         }))),
   ])
+
+  protected readonly outside = signal<readonly string[]>([])
+  protected readonly watched = computed(() => {
+    const [codes, own] = [
+      this.period().countries.map(({ countryCode }) => countryCode),
+      this.viewerCountry(),
+    ]
+    return own === null || codes.includes(own) ? codes : [...codes, own]
+  })
+  /** The country of the viewer goes first: it is the one they look for. */
+  protected readonly outsideText = computed(() => {
+    const [outside, own] = [new Set(this.outside()), this.viewerCountry()]
+    if (this.period().countries.length === 0) return ''
+    if (outside.size === 0) return this.texts.key('map.allInView')
+    const countries = this.period().countries.filter(({ countryCode }) => outside.has(countryCode))
+    const others = countries.filter(({ countryCode }) => countryCode !== own).length
+    const births = this.countryTexts.counted('map.birthCount', bornInAll(countries))
+    if (own === null || !outside.has(own)) {
+      return this.countryTexts.counted('map.outside', others, { births })
+    }
+    const country = this.countryTexts.name(own)
+    if (others > 0)
+      return this.countryTexts.counted('map.outsideOwnAnd', others, { births, country })
+    return countries.length === 0
+      ? this.texts.key('map.outsideOwnOnly', { country })
+      : this.texts.key('map.outsideOwn', { births, country })
+  })
 
   /** For a page that took away what had the focus. */
   focus(): void {

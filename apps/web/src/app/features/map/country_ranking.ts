@@ -53,7 +53,7 @@ const FIRST_COUNTRIES = 10
             @if (whole()) {
               {{ 'map.fewer' | transloco }}
             } @else {
-              {{ 'map.more' | transloco: { count: texts.number(countries().length) } }}
+              {{ 'map.more' | transloco }}
             }
           </button>
         </rt-stack>

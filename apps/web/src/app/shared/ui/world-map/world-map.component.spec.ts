@@ -123,6 +123,53 @@ describe('RtWorldMapComponent', () => {
     expect(chosen).toEqual([])
   })
 
+  it('test_changing_the_frame_moves_the_map_only_when_asked', async () => {
+    const { fixture, window, press } = await render()
+    const first = window()
+    fixture.componentRef.setInput('frame', ['CC'])
+    await fixture.whenStable()
+    expect(window()).toEqual(first)
+
+    await press('fit')
+    const second = window()
+    expect(second).not.toEqual(first)
+    fixture.componentRef.setInput('frame', ['AA'])
+    fixture.componentRef.setInput('subject', 'moves')
+    await fixture.whenStable()
+    expect(window()).not.toEqual(second)
+  })
+
+  it('test_the_map_tells_what_is_out_of_sight_when_it_stands_still', async () => {
+    const { fixture, press, pointer } = await render()
+    const told: (readonly string[])[] = []
+    fixture.componentInstance.outsideChange.subscribe((codes) => told.push(codes))
+    fixture.componentRef.setInput('watched', ['AA', 'CC'])
+    await fixture.whenStable()
+    expect(told.at(-1)).toEqual(['CC'])
+
+    await press('zoomIn')
+    const before = told.length
+    pointer('pointerdown', 1, 300, 100)
+    pointer('pointermove', 1, -2000, 100)
+    await fixture.whenStable()
+    expect(told).toHaveLength(before)
+    pointer('pointerup', 1, -2000, 100)
+    await fixture.whenStable()
+    expect(told.at(-1)).toEqual(['AA', 'CC'])
+    await press('whole')
+    expect(told.at(-1)).toEqual([])
+  })
+
+  it('test_a_line_is_ink_with_a_casing_and_never_the_colour_of_a_control', async () => {
+    const { host, find } = await render({ lines: [{ from: 'AA', to: 'BB', weight: 1 }] })
+    const line = find('[data-line]')!
+
+    expect(line.getAttribute('class')).toBe('stroke-ink-1')
+    expect(line.previousElementSibling!.getAttribute('class')).toBe('stroke-surface-0')
+    expect(host.querySelector('marker path')!.getAttribute('class')).toContain('fill-ink-1')
+    expect(host.querySelector('svg')!.innerHTML).not.toContain('accent')
+  })
+
   it('test_the_keyboard_moves_and_enlarges_the_map', async () => {
     const { fixture, find, window, press } = await render()
     const before = window()
