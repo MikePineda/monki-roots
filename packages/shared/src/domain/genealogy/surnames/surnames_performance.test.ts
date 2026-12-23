@@ -10,7 +10,11 @@ import { findSurname } from './find_surname.ts'
 import { surnamesByGeneration } from './surnames_by_generation.ts'
 
 const COUNT = 100_000
-const CPU_BUDGET_MS = 2000
+/**
+ * A laptop uses 50 to 320 ms alone and up to 830 ms while the whole gate shares its
+ * cores. A walk that became quadratic takes far longer than this.
+ */
+const CPU_BUDGET_MS = 4000
 
 const TREES: [name: string, make: () => TreeData][] = [
   [
