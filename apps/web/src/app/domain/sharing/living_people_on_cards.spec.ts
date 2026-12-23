@@ -225,8 +225,8 @@ describe('living people on a card', () => {
             const years = what.startsWith('timeline')
               ? [...numbers.years].filter((year) => !isOfTheCalendar(year))
               : numbers.years
-            // These say no distance, and a round one can be a year or a place of the fan.
-            const isWithoutDistance = /^(?:fan|timeline|ancestor|surname)/.test(what)
+            // These say no distance, and a round one can be a year, a place of the fan or a star.
+            const isWithoutDistance = /^(?:fan|sky|timeline|ancestor|surname)/.test(what)
             const distances = isWithoutDistance ? [] : numbers.distances
             expect(
               [...years, ...distances].filter((number) => tokens.has(number)),
@@ -247,7 +247,7 @@ describe('living people on a card', () => {
       }
       // The control: there were cards, and names on them.
       expect(checked).toBeGreaterThan(40)
-      for (const kind of ['fan', 'timeline', 'surname', 'surnames', 'ancestor', 'map']) {
+      for (const kind of ['fan', 'sky', 'timeline', 'surname', 'surnames', 'ancestor', 'map']) {
         expect([...kinds]).toContain(kind)
       }
       expect(withDeadNames).toBeGreaterThan(5)

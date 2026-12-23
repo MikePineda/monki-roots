@@ -10,6 +10,7 @@ import type {
   CardLine,
   CardNumbers,
   CardOrigins,
+  CardSky,
   CardSurname,
   CardSurnames,
   CardTimeline,
@@ -24,6 +25,9 @@ import type {
   PedigreeCollapse,
   PersonSheet,
   RelatedPerson,
+  SkyChart,
+  SkyPersonsPage,
+  StarView,
   SurnameCarriersPage,
   SurnameCount,
   SurnameGeneration,
@@ -101,6 +105,18 @@ export interface TreeQuestions {
   /** Some of those who carry a surname, nearest first; `null` when no ancestor does. */
   surnameCarriers: { asks: { key: string; page: number }; answer: SurnameCarriersPage | null }
   surnameGenerations: { asks: object; answer: SurnameGeneration[] }
+  /** Every known ancestor on one chart, without a name in it. */
+  sky: { asks: object; answer: SkyChart }
+  /** Who one of its stars is, by its place in the chart; `null` when there is no such star. */
+  skyStar: { asks: { star: number }; answer: StarView | null }
+  /**
+   * Some of the persons of a constellation, from a generation on and nearest first; 0 has the
+   * viewer, the parents and the grandparents. `page` counts from 0.
+   */
+  skyPersons: {
+    asks: { constellation: number; generation: number; page: number }
+    answer: SkyPersonsPage
+  }
   /**
    * What a card that leaves the app may say, as if the living were absent: a card is
    * made from these answers only, never from the ones a page shows.
@@ -112,6 +128,7 @@ export interface TreeQuestions {
   cardOrigins: { asks: object; answer: CardOrigins[] }
   /** The next ones are `null`, or empty, when a card has nothing to say. */
   cardFan: { asks: object; answer: CardFan | null }
+  cardSky: { asks: object; answer: CardSky | null }
   cardGenerations: { asks: object; answer: KnownGeneration[] }
   cardTimeline: { asks: TimelineAsks & { year: number }; answer: CardTimeline | null }
   /** `level` is one of `CARD_SURNAME_LEVELS`. */
@@ -150,11 +167,15 @@ const KINDS = {
   surnameRanking: true,
   surnameCarriers: true,
   surnameGenerations: true,
+  sky: true,
+  skyStar: true,
+  skyPersons: true,
   cardFacts: true,
   cardLine: true,
   cardNumbers: true,
   cardOrigins: true,
   cardFan: true,
+  cardSky: true,
   cardGenerations: true,
   cardTimeline: true,
   cardSurnames: true,

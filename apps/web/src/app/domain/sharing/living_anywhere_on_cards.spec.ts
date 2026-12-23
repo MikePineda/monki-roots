@@ -22,7 +22,7 @@ import { cardText, sayCard, type ShareCard } from './share_card'
 const SEEDS = Array.from({ length: 24 }, (_, at) => at + 1)
 const POLICIES: LivingPolicy[] = ['full', 'name_only', 'hidden']
 /** The cards that say which places of the family are recorded, and nothing about who fills them. */
-const OF_PLACES = ['fan', 'generations', 'known_ancestors_by_generation']
+const OF_PLACES = ['fan', 'sky', 'generations', 'known_ancestors_by_generation']
 
 const engineOf = (tree: TreeData, policy: LivingPolicy = 'full') =>
   new TreeQueryEngine(fictionalSnapshot(redactLiving(tree, policy)))
@@ -46,7 +46,7 @@ function everythingSent(engine: TreeQueryEngine, tree: TreeData, viewerId: strin
 /** What each card counts of ancestors and generations, without the years beside it. */
 function countsOfPlaces(cards: ReturnType<typeof everythingSent>): Map<string, string[]> {
   const patterns: [RegExp, RegExp][] = [
-    [/^(numbers|fan|known_ancestors_by_generation)$/, /\d[\d,]*/g],
+    [/^(numbers|fan|sky|known_ancestors_by_generation)$/, /\d[\d,]*/g],
     [/^(total line, |deepest_line_by_grandparent$)/, /\d[\d,]*(?= generaci)/g],
     [/^ancestors_reached_by_several_paths$/, /(?<=^Llego a )\d[\d,]*/g],
   ]
@@ -144,7 +144,7 @@ describe('a living person anywhere in the family', () => {
     for (const viewerId of firstGenerations(tree)) {
       const all = everythingSent(control, dead, viewerId)
       const expected = countsOfPlaces(all)
-      for (const what of ['numbers', 'fan', 'generations', 'total line, fathersFather']) {
+      for (const what of ['numbers', 'fan', 'sky', 'generations', 'total line, fathersFather']) {
         expect([...expected.keys()], 'control').toContain(what)
       }
       for (const policy of POLICIES) {

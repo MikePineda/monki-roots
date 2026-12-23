@@ -8,6 +8,7 @@ import { originsShareCard } from './origins_share_card'
 import { cardAlt, cardText, sayCard, type ShareCard } from './share_card'
 import { isShareFormat } from './share_format'
 import { coverAddress, shareMessage } from './share_message'
+import { skyShareCard } from './sky_share_card'
 import { surnameShareCard } from './surname_share_card'
 import { surnamesShareCard } from './surnames_share_card'
 import { timelineShareCard } from './timeline_share_card'
@@ -22,6 +23,22 @@ describe('cards with a drawing', () => {
     // The living count too, so it says nothing about who is not counted.
     expect(card.lines).toEqual(['Conozco a 3 de mis 254 antepasados en 7 generaciones.'])
     expect(card.drawing).toEqual({ kind: 'fan', generations: 7, known: [4, 5, 6] })
+  })
+
+  it('test_the_card_of_the_sky_counts_stars_and_names_nobody', () => {
+    const stars = {
+      ...{ x: Int16Array.of(0, -300, 300), y: Int16Array.of(0, 0, 0) },
+      ...{ hangsFrom: Int32Array.of(-1, 0, 0), magnitudes: Uint8Array.of(1, 1, 1) },
+    }
+    const card = said(skyShareCard({ ...stars, ancestors: 1284, generations: 68 }, 'es'))
+
+    expect(card.headline).toBe('Mi cielo')
+    expect(card.lines).toEqual([
+      'Mi cielo tiene 1,284 estrellas: un antepasado conocido en cada una, en 68 generaciones.',
+    ])
+    expect(card.drawing).toEqual({ kind: 'sky', ...stars })
+    const alone = said(skyShareCard({ ...stars, ancestors: 1, generations: 1 }, 'en'), 'en')
+    expect(alone.lines).toEqual(['My sky has 1 star: one known ancestor, in 1 generation.'])
   })
 
   it('test_the_generations_card_tells_the_one_where_most_are_known', () => {

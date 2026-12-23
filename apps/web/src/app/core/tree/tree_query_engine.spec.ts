@@ -439,6 +439,16 @@ describe('TreeQueryEngine', () => {
     expect(line?.persons.map(({ id }) => id).slice(0, 3)).toEqual(['root', 'mum', 'mumsDad'])
   })
 
+  it('test_the_star_chart_follows_the_viewer_and_the_legend_cutoff', () => {
+    const { ancestors, legendary } = ask('sky', {})
+    expect([ancestors, legendary]).toEqual([8, 1])
+    expect(ask('sky', {}, 'dad').ancestors).toBe(5)
+    expect(ask('skyStar', { star: 0 }, 'dad')?.person.id).toBe('dad')
+    expect(engine.answer({ kind: 'sky', viewerId: 'root', legendCutoffYear: 1000 }).legendary).toBe(
+      0
+    )
+  })
+
   it('test_a_link_cut_for_closing_a_cycle_is_not_a_relative', () => {
     const tree = fictionalFamily()
     tree.parentLinks.push({
