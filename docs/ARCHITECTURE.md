@@ -507,7 +507,9 @@ ViewerStorage ──┘                              └── this thread, when
   worker and ask for the passphrase; the tab that closed it deletes the copy.
   `OpenedTrees` listens too, so the list of `/` forgets it.
 - `SavedTrees` writes the copies one at a time per tree, and never one that was
-  asked for before a lock.
+  asked for before a lock. A part of a record (the cutoff, the index of the portraits) is
+  written with `SnapshotCache.update`, which reads and writes in one transaction, so two
+  tabs do not undo each other.
 - A page that the browser brings back from its back/forward cache
   (`ON_PAGE_RESTORED`) shows nothing of the tree until the server has answered.
 - `readTreeQuery` checks the type, length and range of every field of a question.
@@ -528,8 +530,12 @@ PortraitStore ─┬─ TreeStore  the tree on screen, when the server confirmed
 - The index lives in the record of the snapshot, so closing the tree, another version and a
   copy that cannot be read erase both at once. It counts only for the slug and the version
   it was read for.
-- An index that cannot be read is no error: the kept one stays, or there are no portraits,
-  and the next load asks again. A 404 takes the kept one away.
+- An index that cannot be read is no error on screen, and the next load asks again. Without
+  an answer the kept one stays; an answer without an index, whatever its status, takes it
+  away, because the server may have withdrawn somebody. A 504 without a `Date` is the
+  service worker's way to say that there is no network.
+- `hasAddress` leaves out the entries whose id breaks the rule of the pack
+  (`CONTRACTS.md`): in an address `..` would be another route.
 - **No image is stored by the app**: neither in IndexedDB nor by the service worker, whose
   configuration has no pattern of addresses. They are in the browser's HTTP cache only,
   which `Clear-Site-Data` empties when a tree is closed. `pwa.spec.ts` and J15 check it.

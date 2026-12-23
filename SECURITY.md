@@ -76,9 +76,18 @@ owner only, but not encrypted: protect the server, the volume and the backups.
 - A device keeps a copy of the tree to work offline, with the list of who has a portrait
   but no image. Changing the passphrase does not reach a device that stays offline.
 - A browser may reuse a portrait it has shown for up to a year, and its bytes stay on the
-  disk until the browser evicts them, which has no date. The server and the index stop
-  giving it at once, and the app asks only for what is in the index, but somebody with
-  that device can still find the image:
+  disk until the browser evicts them, which has no date. The server stops giving the image
+  and its place in the index at once, and the app shows only who is in the index it has.
+  That one is as old as the last time the device read it:
+  - **offline**, or when the tree itself could not be checked, the app goes on with the
+    index it kept, and can show an image that is still in the browser's cache;
+  - **when a tree is opened**, the kept index counts until the server answers about the
+    index. An answer without one, an error as well, takes the kept one off the screen and
+    off the device; no answer at all leaves it;
+  - **a tab that stays open** does not ask again until the tree is opened, unlocked or
+    brought back by the browser.
+
+  And somebody with that device can still find the image in the cache:
   - after a **stricter policy**, `--living-portraits=hidden`, a rollback, a new image or `tree:portraits --clear`;
   - after a **new passphrase**: nothing reaches that browser to empty its cache. While the
     old cookie is there, the browser can still open the image from its cache. A new unlock
