@@ -1,8 +1,6 @@
 import type { TreeSnapshot } from '@monkiroots/shared'
-import { LINE_END_LISTS } from '../../domain/line_ends/line_end_lists'
-import { GRANDPARENTS } from '../../domain/tree/grandparent_slot'
 import { TreeEngineError } from './tree_engine_error'
-import { isTreeQueryKind, type TreeQuery } from './tree_queries'
+import { readTreeQuery } from './tree_query_reader'
 import { TREE_WORKER_PROTOCOL, type TreeWorkerRequest } from './tree_worker_protocol'
 
 /** Answers a message without a usable id. The page counts from 1, so nobody waits for it. */
@@ -31,57 +29,9 @@ export function readTreeRequest(message: unknown): TreeWorkerRequest {
     return { protocol, id, type, snapshot: snapshot as unknown as TreeSnapshot }
   }
   if (type === 'query' && isPlainObject(query)) {
-    if (!isTreeQueryKind(query['kind'])) throw new TreeEngineError('E_UNKNOWN_QUERY')
-    const cutoff = query['legendCutoffYear']
-    const isCutoff = cutoff === undefined || Number.isSafeInteger(cutoff)
-    const centre = query['centreId']
-    const isCentre = centre === undefined || typeof centre === 'string'
-    const isAsked = asksForWhatItNeeds(query)
-    if (typeof query['viewerId'] === 'string' && isCutoff && isCentre && isAsked) {
-      return { protocol, id, type, query: query as unknown as TreeQuery }
-    }
+    return { protocol, id, type, query: readTreeQuery(query) }
   }
   throw new TreeEngineError('E_INVALID_REQUEST')
-}
-
-/** What picks a field by its name, a page, a year or a country may not be anything else. */
-function asksForWhatItNeeds(query: Fields): boolean {
-  const { list, branch, page, year, untilYear, countryCode, century } = query
-  switch (query['kind'] as TreeQuery['kind']) {
-    case 'lineEndsPage':
-      return (
-        (LINE_END_LISTS as readonly unknown[]).includes(list) &&
-        (branch === null || isGrandparent(branch)) &&
-        isPage(page)
-      )
-    case 'timeline':
-      return isYear(untilYear)
-    case 'aliveInYear':
-      return isYear(untilYear) && isYear(year) && isPage(page)
-    case 'lifeLine':
-      return isYear(untilYear) && isGrandparent(branch)
-    case 'bornInCountry':
-      return isCountryCode(countryCode) && (century === null || isYear(century)) && isPage(page)
-    default:
-      return true
-  }
-}
-
-function isGrandparent(value: unknown): boolean {
-  return (GRANDPARENTS as readonly unknown[]).includes(value)
-}
-
-function isPage(value: unknown): boolean {
-  return Number.isSafeInteger(value) && (value as number) >= 0
-}
-
-function isCountryCode(value: unknown): boolean {
-  return typeof value === 'string' && /^[A-Z]{2}$/.test(value)
-}
-
-/** There is no year 0, nor a century 0. */
-function isYear(value: unknown): boolean {
-  return Number.isSafeInteger(value) && value !== 0
 }
 
 /** By shape, not by `Object.prototype`: a message may come from another realm. */
