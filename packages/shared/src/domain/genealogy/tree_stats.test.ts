@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { smallPlaces } from '../../testing/small_event.ts'
 import { smallTree } from '../../testing/small_tree.ts'
 import { buildTreeGraph } from './tree_graph.ts'
 import { treeStats } from './tree_stats.ts'
@@ -88,4 +89,20 @@ test('test_tree_stats_count_distinct_countries', () => {
   assert.equal(distinctBirthCountries, 2)
   // `XA` is certain through somebody else.
   assert.equal(approximateBirthCountries, 1)
+})
+
+test('test_a_birth_out_of_its_time_names_no_country', () => {
+  const misplaced = buildTreeGraph(
+    smallTree(
+      {
+        me: { father: 'dad', mother: 'mum' },
+        dad: { born: bornIn(500, 'BR') },
+        mum: { born: bornIn(500, 'BR?') },
+      },
+      { places: smallPlaces('BR', 'BR?') }
+    )
+  )
+  const { distinctBirthCountries, approximateBirthCountries } = treeStats(misplaced, 'me')
+
+  assert.deepEqual([distinctBirthCountries, approximateBirthCountries], [0, 0])
 })

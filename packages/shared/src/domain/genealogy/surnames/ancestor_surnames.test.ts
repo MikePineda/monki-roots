@@ -163,3 +163,19 @@ test('test_surnames_that_look_the_same_are_one_whatever_invisible_character_they
   assert.deepEqual(others, [])
   assert.deepEqual([glim.surname, glim.key, glim.ancestors, glim.spellings], ['Glim', 'glim', 3, 1])
 })
+
+test('test_a_surname_comes_from_no_country_when_its_births_are_out_of_their_time', () => {
+  const placed = buildTreeGraph(
+    smallTree(
+      {
+        me: { father: 'f' },
+        f: { surname: 'Glim', father: 'ff', born: smallEvent('+1700', 'BR') },
+        ff: { surname: 'Glim', born: smallEvent('+0500', 'BR') },
+      },
+      { places: smallPlaces('BR') }
+    )
+  )
+  assert.deepEqual(ancestorSurnames(placed, 'me').surnames[0].countries, [
+    { countryCode: 'BR', ancestors: 1 },
+  ])
+})

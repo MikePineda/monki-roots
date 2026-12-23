@@ -61,3 +61,22 @@ test('test_a_fact_the_tree_cannot_answer_is_null', () => {
     null
   )
 })
+
+test('test_a_birth_or_a_death_out_of_its_time_moved_nobody', () => {
+  const factIn = (birth: [string, string], death: [string, string]) =>
+    bornAndDiedInDifferentCountries(
+      buildTreeGraph(
+        smallTree(
+          {
+            me: { father: 'old' },
+            old: { born: smallEvent(...birth), died: smallEvent(...death) },
+          },
+          { places: smallPlaces('BR', 'IT') }
+        )
+      ),
+      'me'
+    )
+  assert.equal(factIn(['+0500', 'BR'], ['+0550', 'IT']), null)
+  assert.equal(factIn(['+0500', 'IT'], ['+0550', 'BR']), null)
+  assert.equal(factIn(['+1500', 'IT'], ['+1550', 'BR'])?.count, 1)
+})

@@ -1,5 +1,6 @@
 import { greatCircleDistance } from '../../places/great_circle_distance.ts'
 import type { Coordinates } from '../../places/place_country.ts'
+import { eventPlace } from '../event_place.ts'
 import { NO_PERSON, personIndex } from '../tree_graph.ts'
 import type { Place, TreeGraph } from '../tree_graph.ts'
 import { factPerson } from './fact_person.ts'
@@ -22,9 +23,8 @@ export function farthestBirthplace(
   graph: TreeGraph,
   viewerId: string
 ): FarthestBirthplaceFact | null {
-  const { persons, placesById } = graph
-  const ownPlaceId = persons[personIndex(graph, viewerId)].birth?.placeId
-  const own = coordinatesOf(ownPlaceId ? (placesById.get(ownPlaceId) ?? null) : null)
+  const { persons } = graph
+  const own = coordinatesOf(eventPlace(graph, persons[personIndex(graph, viewerId)].birth))
   if (own === null) return null
   const distances = new Map<Place, number | null>()
   let farthest = NO_PERSON

@@ -1,6 +1,7 @@
 import { ancestorsInOrder } from '../ancestor_order.ts'
+import { eventPlace } from '../event_place.ts'
 import { personIndex } from '../tree_graph.ts'
-import type { LifeEvent, Place } from '../tree_graph.ts'
+import type { Place } from '../tree_graph.ts'
 import { isNameable } from './fact_person.ts'
 import { rememberLastViewer } from './last_viewer_memo.ts'
 
@@ -17,15 +18,13 @@ export interface ViewerAncestry {
   /** By graph position, for `deceased` only: signed years as recorded, `NaN` when there is none. */
   readonly birthYears: Float64Array
   readonly deathYears: Float64Array
-  /** The same for the places, `null` when the tree does not say. */
+  /** The same for the places (`eventPlace`), `null` when the tree does not say. */
   readonly birthPlaces: readonly (Place | null)[]
   readonly deathPlaces: readonly (Place | null)[]
 }
 
 export const viewerAncestry = rememberLastViewer((graph, viewerId): ViewerAncestry => {
-  const { persons, placesById } = graph
-  const placeOf = (event: LifeEvent | null) =>
-    event === null || event.placeId === null ? null : (placesById.get(event.placeId) ?? null)
+  const { persons } = graph
   const viewer = personIndex(graph, viewerId)
   const everybody = ancestorsInOrder(graph, viewer)
   const deceased = new Int32Array(everybody.length)
@@ -43,8 +42,8 @@ export const viewerAncestry = rememberLastViewer((graph, viewerId): ViewerAncest
     if (isNameable(person)) nameable[nameableCount++] = row
     birthYears[row] = person.birth?.year ?? Number.NaN
     deathYears[row] = person.death?.year ?? Number.NaN
-    birthPlaces[row] = placeOf(person.birth)
-    deathPlaces[row] = placeOf(person.death)
+    birthPlaces[row] = eventPlace(graph, person.birth)
+    deathPlaces[row] = eventPlace(graph, person.death)
   }
   return {
     viewer,

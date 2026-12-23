@@ -85,3 +85,15 @@ test('test_a_viewer_without_parents_has_no_ends', () => {
   const { ends, halfOpen } = lineEnds(buildTreeGraph(smallTree({ me: {} })), 'me')
   assert.deepEqual([ends, halfOpen], [[], []])
 })
+
+test('test_a_line_that_ends_in_a_place_out_of_its_time_ends_in_no_country', () => {
+  const countryOf = (formal: string) => {
+    const tree = smallTree(
+      { me: { father: 'old' }, old: { born: smallEvent(formal, 'BR') } },
+      { places: smallPlaces('BR') }
+    )
+    return lineEnds(buildTreeGraph(tree), 'me').ends[0].country
+  }
+  assert.equal(countryOf('+0500'), null)
+  assert.deepEqual(countryOf('+1500'), { countryCode: 'BR', approximate: false })
+})

@@ -37,3 +37,19 @@ test('test_a_fact_the_tree_cannot_answer_is_null', () => {
   assert.equal(factOf([]), null)
   assert.equal(factOf(['XE?', 'gone']), null)
 })
+
+test('test_a_birth_out_of_its_time_is_in_no_country_of_origin', () => {
+  const born = (formal: string) => smallEvent(formal, 'BR')
+  const graph = buildTreeGraph(
+    smallTree(
+      {
+        me: { father: 'dad' },
+        dad: { father: 'old', born: born('+1700') },
+        old: { born: born('+0500') },
+      },
+      { places: smallPlaces('BR') }
+    )
+  )
+  assert.deepEqual(countriesOfOrigin(graph, 'me')?.top, [{ countryCode: 'BR', ancestors: 1 }])
+  assert.equal(countriesOfOrigin(graph, 'dad'), null)
+})

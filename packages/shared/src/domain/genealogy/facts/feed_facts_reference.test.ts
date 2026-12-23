@@ -197,6 +197,8 @@ function factPerson({ id, displayName, living }: Person): FactPerson | null {
 
 function certainCountry(graph: TreeGraph, event: LifeEvent | null): string | null {
   const place = event?.placeId ? graph.placesById.get(event.placeId) : undefined
+  // Mexico is the only land of these trees that the records reached late.
+  if (place?.countryCode?.toUpperCase() === 'MX' && (event?.year ?? 1492) < 1492) return null
   return !place?.countryCode || place.approximate ? null : place.countryCode.toUpperCase()
 }
 

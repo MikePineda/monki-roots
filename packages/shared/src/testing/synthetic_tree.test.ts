@@ -4,6 +4,7 @@ import {
   ancestorGenerations,
   buildTreeGraph,
   cutCycles,
+  isPlacedOutOfItsTime,
   pedigreeCollapse,
   treeStats,
 } from '../index.ts'
@@ -136,4 +137,20 @@ test('test_two_surnames_change_the_surnames_and_nothing_else', () => {
   assert.ok(having((surname) => /(?:^| )de la /.test(surname)) > 50)
   assert.ok(having((surname) => surname !== '' && surname === surname.toUpperCase()) > 5)
   assert.ok(having((surname) => /^de .* \d+$/.test(surname)) > 100)
+})
+
+test('test_a_tree_can_have_an_ancestor_in_a_place_out_of_its_time', () => {
+  const options = { depth: 6, spineLength: 60, collapseRate: 0 }
+  const plain = syntheticTree(options)
+  const tree = syntheticTree({ ...options, placeOutOfItsTime: true })
+  const graph = buildTreeGraph(tree)
+  const misplaced = tree.persons.filter(({ birth }) => isPlacedOutOfItsTime(graph, birth))
+
+  assert.deepEqual(
+    misplaced.map(({ displayName }) => displayName),
+    ['Vexador Zandrobar']
+  )
+  assert.equal(tree.persons.length, plain.persons.length)
+  assert.deepEqual(tree.places.slice(0, -1), plain.places)
+  assert.throws(() => syntheticTree({ depth: 3, placeOutOfItsTime: true }), RangeError)
 })
