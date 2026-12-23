@@ -15,9 +15,12 @@ reproduce and the affected version (`GET /api/health` reports `version` and
   files and commits.
 - Every response asks search engines not to index it.
 - Every response carries a `Content-Security-Policy` whose only origin is
-  `'self'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and
-  `Cross-Origin-Opener-Policy: same-origin`. No page may be put in a frame. A
-  reverse proxy must keep them.
+  `'self'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
+  `Cross-Origin-Opener-Policy: same-origin` and
+  `Cross-Origin-Resource-Policy: same-origin`. No page may be put in a frame, and no
+  page of another origin may load an answer. A reverse proxy must keep them.
+- An address that does not exist is never repeated in the answer nor logged: it may
+  have the id of a person.
 - What comes from a tree or from the keyboard is data: it never becomes a
   template, a pattern or markup.
 - `GET /api/health` is public and exposes a status, a version and a commit,
@@ -40,7 +43,9 @@ reproduce and the affected version (`GET /api/health` reports `version` and
   everything.
 - No page dates a living person from their family: years come from one module,
   which has none for them.
-- Closing a tree erases it from the device and closes it in every open tab.
+- Closing a tree erases it from the device and closes it in every open tab. The answer
+  also tells the browser to empty its cache, where the portraits are; "Known gaps" says
+  when one can stay.
 - Without the passphrase, whoever knows a tree's address sees its name, and
   nothing that is in it.
 - Nothing is administered over HTTP. Trees are created, imported and changed with
@@ -49,10 +54,12 @@ reproduce and the affected version (`GET /api/health` reports `version` and
 Portraits follow the same rules on every request: without the cookie, or of somebody
 who may not be shown, the answer is the 404 of an unknown tree. A living person's is
 shown only under the `full` policy. Of each image the server checks the container and
-the headers: that it is one still WebP of a limited size, without EXIF, XMP or any part
-it does not know, so a photo does not carry where it was taken. It does **not** decode
-it, so it does not check the pixels, what a colour profile says, who is in the picture
-or that it belongs to that person. A damaged picture reaches the browser, which decodes
+the headers: that it is one still WebP of a limited size, without an EXIF, XMP, colour
+profile or animation chunk or any other it does not know, so the metadata that cameras
+and editors write, with the place of the photo, does not get in. It does **not** decode
+the image, so it cannot promise that nothing is hidden inside the data of the picture
+itself, and it does not check the pixels, who is in the picture or that it belongs to
+that person. A damaged picture reaches the browser, which decodes
 it like one of any site, always as `image/webp` and never sniffed.
 
 The database holds the **unredacted** import. Its files are readable by their
@@ -63,8 +70,20 @@ owner only, but not encrypted: protect the server, the volume and the backups.
 - A passphrase that leaves the family opens the tree until the owner changes it.
 - A device keeps a copy of the tree to work offline. Changing the passphrase does
   not reach a device that stays offline.
-- A browser may keep a portrait it has already shown for up to a year, also after a
-  stricter policy. The server and the index stop giving it at once.
+- A browser keeps a portrait it has shown for up to a year, or until it needs the room.
+  The server and the index stop giving it at once, and the app asks only for what is in
+  the index, but somebody with that device can still find the image in the cache of the
+  browser:
+  - after a **stricter policy**, a rollback, a new image or `tree:portraits --clear`;
+  - after a **new passphrase**, while the old cookie is still in the browser: nothing
+    reaches that browser to empty its cache;
+  - after **closing the tree**, only in a browser that ignores `Clear-Site-Data: "cache"`.
+    Chromium follows it since version 61 and Safari since 17; Firefox stopped in 94 and
+    is bringing it back. It also needs HTTPS or `localhost`.
+
+  Clearing the data of the site ends all three, and so does closing the tree in a
+  browser that follows the header.
+
 - The files of the portraits are not encrypted either, and hold the images of the living
   under any policy.
 - Closing a tree does not revoke its cookie on the server: a copy of the cookie

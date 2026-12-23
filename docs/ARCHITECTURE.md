@@ -32,8 +32,8 @@ compressed copies → static files → routes.
 Every answer (web app, files, API, errors, refusals before the middleware)
 carries `PROTECTIVE_HEADERS` (`app/domain/protective_headers.ts`): a
 `Content-Security-Policy` whose only origin is `'self'`, `nosniff`, no referrer,
-no opener and no frame. So the web app has no inline script, no inline event
-handler and nothing from another host: `inlineCritical` is off in `angular.json`
+no opener, no frame and no use by another origin. So the web app has no inline
+script, no inline event handler and nothing from another host: `inlineCritical` is off in `angular.json`
 because it writes a handler into `index.html`. Inline styles are allowed, Angular
 writes them, and so are `data:` and `blob:` images. `j11-content-policy.spec.ts`
 opens every page under it.
@@ -86,7 +86,8 @@ file at a time, `readWebpHeader` reads the container and never the pixels, and
 `PortraitPackReader` puts the two together with the id rule and the limits.
 `PortraitLoader` writes each new image under a temporary name while it reads, and
 accepts them all in the transaction that changes the rows. What no row names any more
-is deleted after the commit.
+is deleted after the commit. A file that is there already counts only when its content
+has the hash of its name.
 
 - The images are in `portraits/<tree id>/<sha256>.webp` next to the database
   (`config/portraits.ts`): one file for each content, however many people share it.
@@ -132,7 +133,9 @@ TreeLayout ── TreeGate ─┬─ TreeAccessClient   summary, unlock, lock
 - The passphrase lives in the field and in one request body.
 - **Closing asks the server first.** The cookie is out of the page's reach, so
   without an answer the tree stays open and the sheet says so. Then the saved
-  tree, its viewer and its place in the list are erased.
+  tree, its viewer and its place in the list are erased. The answer has
+  `Clear-Site-Data: "cache"`, for the portraits in the HTTP cache; `"storage"` would
+  take the service worker and every other tree away.
 - The list of `/` is this device's own: `localStorage`, `monkiroots:trees`,
   slug and name only, written when a tree is unlocked.
 - The summary's `legendCutoffYear` travels with every question to the worker
