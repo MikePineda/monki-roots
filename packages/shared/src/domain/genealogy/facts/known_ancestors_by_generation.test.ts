@@ -13,8 +13,8 @@ test('test_the_last_complete_and_the_first_sparse_generation_are_told', () => {
   const fact = factOf({ ...parents, dad: { father: 'a' }, a: { father: 'b' } })
   assert.deepEqual(fact, {
     kind: 'known_ancestors_by_generation',
-    lastComplete: { generation: 1, known: 2n, expected: 2n },
-    firstSparse: { generation: 2, known: 1n, expected: 4n },
+    lastComplete: { generation: 1, known: 2, expected: 2 },
+    firstSparse: { generation: 2, known: 1, expected: 4 },
   })
 })
 
@@ -27,14 +27,28 @@ test('test_somebody_reached_by_two_paths_fills_two_positions', () => {
   const both = { father: 'a', mother: 'b' }
   assert.deepEqual(factOf({ ...parents, dad: both, mum: both })?.lastComplete, {
     generation: 2,
-    known: 4n,
-    expected: 4n,
+    known: 4,
+    expected: 4,
+  })
+})
+
+test('test_the_scan_ends_at_generation_50', () => {
+  // Everybody's parents are the next two, so every position is filled.
+  const id = (n: number) => `n${n}`
+  const chain = Array.from({ length: 200 }, (_, n) => [
+    n === 0 ? 'me' : id(n),
+    { father: id(n + 1), mother: id(n + 2) },
+  ])
+  assert.deepEqual(factOf(Object.fromEntries(chain)), {
+    kind: 'known_ancestors_by_generation',
+    lastComplete: { generation: 50, known: 2 ** 50, expected: 2 ** 50 },
+    firstSparse: null,
   })
 })
 
 test('test_the_living_count_and_are_not_named', () => {
   const fact = factOf({ me: { father: 'Alive', mother: 'mum' }, Alive: { living: true } })
-  assert.equal(fact?.lastComplete?.known, 2n)
+  assert.equal(fact?.lastComplete?.known, 2)
   assert.doesNotMatch(String(Object.values(fact!.lastComplete!)), /Alive/)
 })
 

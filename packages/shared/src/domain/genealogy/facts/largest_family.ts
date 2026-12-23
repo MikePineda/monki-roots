@@ -11,7 +11,7 @@ export interface LargestFamilyFact {
   /** `null` when that parent is not recorded or has no name. One of them has. */
   father: FactPerson | null
   mother: FactPerson | null
-  /** Two at least. */
+  /** Deceased ones, two at least. */
   children: number
 }
 
@@ -24,8 +24,8 @@ interface Family {
 /**
  * The parents of an ancestor, or of the viewer, with the most recorded children
  * of the two together; a child with one known parent belongs to that parent
- * alone. Living parents do not count. Among equals the smallest id of the
- * father, then of the mother; a missing one goes first.
+ * alone. Neither living children nor living parents count. Among equals the
+ * smallest id of the father, then of the mother; a missing one goes first.
  */
 export function largestFamily(graph: TreeGraph, viewerId: string): LargestFamilyFact | null {
   const { persons, fatherOf, motherOf } = graph
@@ -40,7 +40,8 @@ export function largestFamily(graph: TreeGraph, viewerId: string): LargestFamily
     if (persons[father]?.living || persons[mother]?.living) continue
     families.set(keyOf(child), { father, mother, children: 0 })
   }
-  for (let child = 0; child < persons.length; child++) {
+  for (const [child, person] of persons.entries()) {
+    if (person.living) continue
     const family = families.get(keyOf(child))
     if (family !== undefined) family.children++
   }

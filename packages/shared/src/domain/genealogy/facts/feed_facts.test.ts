@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CpuBudget } from '../../../testing/cpu_budget.ts'
+import { smallEvent } from '../../../testing/small_event.ts'
 import { smallTree } from '../../../testing/small_tree.ts'
 import { syntheticTree } from '../../../testing/synthetic_tree.ts'
 import { buildTreeGraph, UnknownPersonError } from '../tree_graph.ts'
 import { feedFacts } from './feed_facts.ts'
+import type { Person, Place } from '../tree_graph.ts'
 import type { FeedFact } from './feed_facts.ts'
 import { treeFacts } from './tree_facts.ts'
 
-const RATES = { titledRate: 0.4, occupationRate: 0.15, otherNameRate: 0.3 }
+const RATES = { titledRate: 0.3, occupationRate: 0.14, otherNameRate: 0.38 }
 /** In the order of the feed. */
 const NEW_KINDS: FeedFact['kind'][] = [
   'youngest_parent',
@@ -26,6 +28,23 @@ const NEW_KINDS: FeedFact['kind'][] = [
   'farthest_birthplace',
   'most_common_surname',
 ]
+
+/** At the two ends of the Earth, in countries where nobody else was. */
+const BAIT_PLACES: Place[] = [
+  { id: 'XY', countryCode: 'XY', lat: 89, lng: 0 },
+  { id: 'XZ', countryCode: 'XZ', lat: -89, lng: 0 },
+].map((place) => ({
+  ...{ name: place.id, standardName: null, precision: 'point', approximate: false },
+  ...place,
+}))
+
+function blank(person: Person): Person {
+  return {
+    ...person,
+    ...{ givenName: '', surname: '', displayName: '', birth: null, death: null },
+    ...{ titles: [], occupations: [], otherNames: [] },
+  }
+}
 
 test('test_the_facts_of_the_cover_go_first_and_the_new_ones_keep_their_order', () => {
   const tree = syntheticTree({
@@ -53,9 +72,15 @@ test('test_feed_facts_never_name_a_living_person', () => {
       ...RATES,
     })
     const viewerId = tree.rootPersonId
+    tree.places.push(...BAIT_PLACES)
     // The living share texts that nobody else has, and dates and places that would win.
-    for (const person of tree.persons.filter(({ living, id }) => living && id !== viewerId)) {
+    for (const [at, person] of tree.persons
+      .filter(({ living, id }) => living && id !== viewerId)
+      .entries()) {
+      const birthYear = [900, 1100, 1180][at % 3]
       Object.assign(person, {
+        birth: smallEvent(`+${String(birthYear).padStart(4, '0')}-06-15`, 'XY'),
+        death: smallEvent(`+${birthYear + 110}-06-15`, 'XZ'),
         givenName: 'Alive',
         surname: 'Alive',
         displayName: `Alive ${person.id}`,
@@ -73,9 +98,32 @@ test('test_feed_facts_never_name_a_living_person', () => {
       typeof value === 'bigint' ? value.toString() : value
     )
     assert.doesNotMatch(text, /Alive/, `seed ${seed}`)
+    assert.doesNotMatch(text, /X[YZ]/, `seed ${seed}`)
     for (const id of livingIds) assert.ok(!text.includes(id), `seed ${seed}`)
+
+    // Not even a number depends on what is recorded about them.
+    const living = new Set(livingIds)
+    const persons = tree.persons.map((person) => (living.has(person.id) ? blank(person) : person))
+    assert.deepEqual(facts, feedFacts(buildTreeGraph({ ...tree, persons }), viewerId))
   }
   for (const kind of NEW_KINDS) assert.ok(told.has(kind), `${kind} was never told`)
+})
+
+test('test_feed_facts_survive_structured_clone', () => {
+  const tree = syntheticTree({ seed: 21, personCount: 5000, depth: 12, spineLength: 30, ...RATES })
+  const facts = feedFacts(buildTreeGraph(tree), tree.rootPersonId)
+
+  assert.deepEqual(structuredClone(facts), facts)
+  const bigints = facts.flatMap((fact) =>
+    Object.entries(fact).flatMap(([field, value]) =>
+      typeof value === 'bigint' ? [`${fact.kind}.${field}`] : []
+    )
+  )
+  assert.deepEqual(bigints, ['ancestors_reached_by_several_paths.pathCount'])
+  // Nothing but that one stops JSON, at any depth.
+  assert.doesNotThrow(() =>
+    JSON.stringify(facts.filter(({ kind }) => kind !== 'ancestors_reached_by_several_paths'))
+  )
 })
 
 test('test_an_empty_tree_tells_nothing_and_a_stranger_is_refused', () => {
@@ -97,5 +145,28 @@ test('test_the_feed_of_100_000_persons_stays_within_its_budget', (t) => {
 
   t.diagnostic(budget.report())
   assert.ok(facts.length > 10)
+  budget.assertKept()
+})
+
+test('test_the_feed_of_a_collapsed_chain_of_100_000_persons_stays_within_its_budget', (t) => {
+  // Everybody's parents are the next two: the paths to the last have 20,000 digits.
+  const count = 100_000
+  const id = (n: number) => `n${n}`
+  const persons = Object.fromEntries(
+    Array.from({ length: count }, (_, n) => [
+      id(n),
+      {
+        ...(n + 1 < count && { father: id(n + 1) }),
+        ...(n + 2 < count && { mother: id(n + 2) }),
+      },
+    ])
+  )
+  const graph = buildTreeGraph(smallTree(persons))
+  const budget = new CpuBudget(2000)
+
+  const facts = budget.measure('feed facts, collapsed', () => feedFacts(graph, id(0)))
+
+  t.diagnostic(budget.report())
+  assert.ok(facts.some(({ kind }) => kind === 'known_ancestors_by_generation'))
   budget.assertKept()
 })

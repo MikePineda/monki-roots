@@ -40,7 +40,7 @@ export interface SyntheticTreeOptions {
   titledRate?: number
   /** Share of the persons with an occupation. Default 0. */
   occupationRate?: number
-  /** Share of the persons with one more name. Default 0. */
+  /** Share of the persons with one to three more names. Default 0. */
   otherNameRate?: number
 }
 
@@ -381,13 +381,19 @@ class SyntheticTreeBuilder {
     const givenNames = gender === 'male' ? MALE_NAMES : FEMALE_NAMES
     // Hardly any repeats, as in a real tree: texts that repeat are sent once.
     const place = () => `${random.pick(PLACE_NAMES)} ${random.between(1, 999)}`
+    const title = () => `${random.pick(TITLES)} of ${place()}`
+    // Real ones are often long: a second title, or the title within the name.
+    const name = () => {
+      const names = `${random.pick(givenNames)} ${random.pick(givenNames)} ${random.pick(SURNAMES)}`
+      return random.chance(0.5) ? `${names} of ${place()}` : `${names}, ${title()}`
+    }
     return {
-      titles: random.chance(titledRate) ? [`${random.pick(TITLES)} of ${place()}`] : [],
+      titles: random.chance(titledRate)
+        ? [random.chance(0.5) ? title() : `${title()}, ${title()}`]
+        : [],
       occupations: random.chance(occupationRate) ? [random.pick(OCCUPATIONS)] : [],
       otherNames: random.chance(otherNameRate)
-        ? [
-            `${random.pick(givenNames)} ${random.pick(givenNames)} ${random.pick(SURNAMES)} of ${place()}`,
-          ]
+        ? Array.from({ length: random.between(1, 3) }, name)
         : [],
     }
   }
