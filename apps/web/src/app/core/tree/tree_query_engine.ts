@@ -14,6 +14,7 @@ import {
 } from '@monkiroots/shared'
 import { LineEndLists } from '../../domain/line_ends/line_end_lists'
 import { ViewerOrigins } from '../../domain/origins/viewer_origins'
+import { cardCast } from '../../domain/sharing/card_cast'
 import { TimelineLives } from '../../domain/timeline/timeline_lives'
 import { ancestorFan } from '../../domain/tree/ancestor_fan'
 import { ancestorLineView } from '../../domain/tree/ancestor_line_view'
@@ -130,6 +131,8 @@ export class TreeQueryEngine {
         return this.#originsOf(viewerId).summary()
       case 'bornInCountry':
         return this.#originsOf(viewerId).bornIn(query.countryCode, query.century, query.page)
+      case 'cardCast':
+        return cardCast(graph, this.#from(viewerId), this.#facts.treeName, query.personIds)
       default:
         // Does not compile when a kind has no case above.
         query satisfies never
