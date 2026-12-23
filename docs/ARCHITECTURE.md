@@ -33,12 +33,35 @@ Request order: container bindings → `X-Robots-Tag` → static files → routes
 | Folder      | May import                              | Holds                                   |
 | ----------- | --------------------------------------- | --------------------------------------- |
 | `domain`    | itself, `@monkiroots/shared`            | pure rules                              |
-| `core`      | `domain`                                | theme, language, API clients            |
+| `core`      | `domain`                                | theme, language, API clients, the tree  |
 | `shared/ui` | itself, Angular                         | `rt-*` components, the only styled code |
 | `layouts`   | all of the above                        | the shell                               |
 | `features`  | all of the above, never another feature | pages, lazy loaded                      |
 
 `/__kit` shows the ui-kit in both themes. It is routed in development only.
+
+### The tree on the device (`core/tree`, `domain/tree`)
+
+```
+SnapshotClient ─┐
+SnapshotCache ──┼─ TreeStore ── TreeEngineLoader ── tree.worker.ts ── TreeQueryEngine ── domain/tree
+ViewerStorage ──┘                              └── this thread, when there is no worker ─┘
+```
+
+- `TreeStore` is all a screen needs. `open(slug)` shows the saved copy at once
+  and asks the server for a newer one (`If-None-Match`). Questions
+  (`summary()`, `person(id)`, `search(text)`…) are resources that run again
+  when the viewer or the tree changes.
+- One worker holds one snapshot. A new version gets a new worker; the old one
+  ends when the new one can answer. Forgetting a tree is ending its worker.
+- `tree_worker_protocol.ts` is the only shape on the wire: plain values,
+  versioned, errors as codes that never quote the tree.
+- **A lock wipes.** A 404, or `treeLocked(slug)`, deletes the saved snapshot,
+  the worker and the viewer of that tree. A tree is written to IndexedDB
+  (`monkiroots`, one record per slug) and `localStorage`
+  (`monkiroots:viewer:<slug>`) and nowhere else: `tree_privacy.spec.ts`.
+- All of it loads lazily, and the genealogy code only inside the worker or its
+  fallback: `lazy_loading.spec.ts`.
 
 ## Genealogy (`packages/shared/src/domain/genealogy`)
 
