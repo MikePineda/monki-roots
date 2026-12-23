@@ -49,3 +49,43 @@ test('test_living_persons_and_reliability_cover_the_whole_tree', () => {
   assert.equal(stats.livingPersons, 2)
   assert.deepEqual(stats.byReliability, { documented: 1, unsourced: 4, legendary: 1 })
 })
+
+test('test_tree_stats_count_distinct_countries', () => {
+  const located = (id: string, countryCode: string | null, approximate = false) => ({
+    ...place(id, countryCode),
+    approximate,
+  })
+  const family = buildTreeGraph(
+    smallTree(
+      {
+        me: { father: 'dad', mother: 'mum', born: bornIn(2000, 'root') },
+        dad: { father: 'gramps', mother: 'gran', born: bornIn(1970, 'a') },
+        mum: { mother: 'nan', born: bornIn(1971, 'again') },
+        gramps: { born: bornIn(1940, 'b') },
+        gran: { born: bornIn(1941, 'aboutA') },
+        nan: { mother: 'elder', born: bornIn(1942, 'aboutC') },
+        elder: { born: bornIn(1900, 'nowhere') },
+        aunt: { father: 'gramps', born: bornIn(1972, 'aunt') },
+      },
+      {
+        places: [
+          located('root', 'XR'),
+          located('a', 'XA'),
+          located('again', 'XA'),
+          located('b', 'XB'),
+          located('aboutA', 'XA', true),
+          located('aboutC', 'XC', true),
+          located('nowhere', null),
+          located('aunt', 'XD'),
+        ],
+      }
+    )
+  )
+
+  const { distinctBirthCountries, approximateBirthCountries } = treeStats(family, 'me')
+
+  // Not those of the root and the aunt, who are no ancestors.
+  assert.equal(distinctBirthCountries, 2)
+  // `XA` is certain through somebody else.
+  assert.equal(approximateBirthCountries, 1)
+})

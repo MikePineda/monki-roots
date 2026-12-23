@@ -9,6 +9,7 @@ import type {
   Place,
   TreeData,
 } from './tree_graph.ts'
+import type { PlacePrecision } from '../places/place_precision.ts'
 
 export const SNAPSHOT_VERSION = 1
 
@@ -22,6 +23,7 @@ type PersonRef = number
 const GENDERS: readonly Gender[] = ['male', 'female', 'unknown']
 const ROLES: readonly ParentRole[] = ['father', 'mother', 'unknown']
 const LINEAGES: readonly ParentLineage[] = ['biological', 'adoptive', 'step', 'unknown']
+const PRECISIONS: readonly PlacePrecision[] = ['point', 'locality', 'region', 'country', 'unknown']
 
 /** The events that exist, one entry each; `row` says whose they are. */
 export interface SnapshotEvents {
@@ -69,6 +71,9 @@ export interface TreeSnapshot {
     lat: (number | null)[]
     lng: (number | null)[]
     countryCode: StringRef[]
+    /** Both came later: older snapshots do not have them, older readers ignore them. */
+    precision?: number[]
+    approximate?: (0 | 1)[]
   }
 }
 
@@ -140,6 +145,8 @@ export function encodeSnapshot(tree: TreeData, generatedAt: string): TreeSnapsho
       lat: places.map(({ lat }) => lat),
       lng: places.map(({ lng }) => lng),
       countryCode: places.map(({ countryCode }) => strings.ref(countryCode)),
+      precision: places.map(({ precision }) => PRECISIONS.indexOf(precision)),
+      approximate: places.map(({ approximate }) => (approximate ? 1 : 0)),
     },
   }
 }
@@ -193,6 +200,9 @@ export function decodeSnapshot(snapshot: TreeSnapshot): TreeData {
       lat: places.lat[row],
       lng: places.lng[row],
       countryCode: text(places.countryCode[row]),
+      // Unknown too when a later version added a code this one does not have.
+      precision: PRECISIONS[places.precision?.[row] ?? -1] ?? 'unknown',
+      approximate: places.approximate?.[row] === 1,
     })),
   }
 }

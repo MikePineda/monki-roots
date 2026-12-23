@@ -4,7 +4,7 @@ import { smallTree } from '../../testing/small_tree.ts'
 import { syntheticTree } from '../../testing/synthetic_tree.ts'
 import { redactLiving } from './living_redaction.ts'
 import { encodeSnapshot } from './snapshot_codec.ts'
-import type { LifeEvent, ParentLink } from './tree_graph.ts'
+import type { LifeEvent, ParentLink, Place } from './tree_graph.ts'
 
 const at = (year: number, placeId: string): LifeEvent => ({
   year,
@@ -12,7 +12,15 @@ const at = (year: number, placeId: string): LifeEvent => ({
   original: `in ${year}`,
   placeId,
 })
-const place = (id: string) => ({ id, name: `Town ${id}`, lat: 1, lng: 2, countryCode: 'XA' })
+const place = (id: string): Place => ({
+  id,
+  name: `Town ${id}`,
+  lat: 1,
+  lng: 2,
+  countryCode: 'XA',
+  precision: 'point',
+  approximate: false,
+})
 
 const tree = smallTree(
   {
@@ -142,6 +150,28 @@ for (const policy of ['name_only', 'hidden'] as const) {
     for (const { person1Id, person2Id, marriage } of redacted.couples) {
       if (living.has(person1Id) || living.has(person2Id)) assert.equal(marriage, null)
     }
+  })
+}
+
+for (const policy of ['name_only', 'hidden'] as const) {
+  test(`test_place_fields_never_outlive_a_redacted_place (${policy})`, () => {
+    const born = (placeId: string) => at(1900, placeId)
+    const family = smallTree(
+      { me: { living: true, born: born('home') }, elder: { born: born('old') } },
+      {
+        places: [
+          { ...place('home'), countryCode: 'XB', precision: 'region', approximate: true },
+          place('old'),
+        ],
+      }
+    )
+
+    const { places, strings } = encodeSnapshot(redactLiving(family, policy), 'now')
+
+    // One entry in every column, the ones added later included.
+    for (const [column, values] of Object.entries(places)) assert.equal(values.length, 1, column)
+    assert.deepEqual([places.precision, places.approximate], [[0], [0]])
+    assert.ok(!strings.includes('XB'))
   })
 }
 

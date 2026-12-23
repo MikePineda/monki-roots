@@ -6,7 +6,7 @@ import type { Reliability } from './reliability.ts'
 import { personIndex } from './tree_graph.ts'
 import type { TreeGraph } from './tree_graph.ts'
 
-/** The numbers on the cover. The first two look from the root, the rest cover the whole tree. */
+/** The numbers on the cover. Ancestors, generations and countries look from the root, the rest cover the whole tree. */
 export interface TreeStats {
   /** Different ancestors of the root, the root not included. */
   distinctAncestors: number
@@ -15,7 +15,10 @@ export interface TreeStats {
   earliest: { year: number; personId: string } | null
   /** Ignoring case and surrounding spaces; empty surnames do not count. */
   distinctSurnames: number
+  /** Countries of today in which an ancestor of the root was born, for certain. */
   distinctBirthCountries: number
+  /** Further ones that only approximate places name. Never counted above. */
+  approximateBirthCountries: number
   livingPersons: number
   byReliability: Record<Reliability, number>
 }
@@ -26,20 +29,28 @@ export function treeStats(
   cutoffYear: number = DEFAULT_LEGEND_CUTOFF_YEAR,
   generationYears: number = DEFAULT_GENERATION_YEARS
 ): TreeStats {
-  const { ancestors, max } = generationArrays(graph, personIndex(graph, rootId))
+  const root = personIndex(graph, rootId)
+  const { ancestors, max } = generationArrays(graph, root)
   let deepestGeneration = 0
-  for (const person of ancestors) deepestGeneration = Math.max(deepestGeneration, max[person])
+  const countries = new Set<string>()
+  const approximateCountries = new Set<string>()
+  for (const ancestor of ancestors) {
+    deepestGeneration = Math.max(deepestGeneration, max[ancestor])
+    if (ancestor === root) continue
+    const placeId = graph.persons[ancestor].birth?.placeId ?? null
+    const place = placeId === null ? undefined : graph.placesById.get(placeId)
+    if (!place?.countryCode) continue
+    const found = place.approximate ? approximateCountries : countries
+    found.add(place.countryCode.toUpperCase())
+  }
+  for (const country of countries) approximateCountries.delete(country)
 
   const surnames = new Set<string>()
-  const countries = new Set<string>()
   let livingPersons = 0
   let earliest: TreeStats['earliest'] = null
   for (const person of graph.persons) {
     const surname = person.surname.trim().toLowerCase()
     if (surname !== '') surnames.add(surname)
-    const placeId = person.birth?.placeId ?? null
-    const country = placeId === null ? null : graph.placesById.get(placeId)?.countryCode
-    if (country) countries.add(country.toUpperCase())
     if (person.living) livingPersons++
     const year = bestKnownYear(person)
     if (year === null) continue
@@ -62,6 +73,7 @@ export function treeStats(
     earliest,
     distinctSurnames: surnames.size,
     distinctBirthCountries: countries.size,
+    approximateBirthCountries: approximateCountries.size,
     livingPersons,
     byReliability,
   }

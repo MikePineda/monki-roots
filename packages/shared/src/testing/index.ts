@@ -1,7 +1,7 @@
 export { CpuBudget } from './cpu_budget.ts'
 export { SeededRandom } from './seeded_random.ts'
 export { smallTree } from './small_tree.ts'
-export type { SmallTreePerson } from './small_tree.ts'
+export type { SmallTreePerson, SmallTreePlace } from './small_tree.ts'
 export { syntheticImportDocument } from './synthetic_import_document.ts'
 export type { SyntheticImportOptions } from './synthetic_import_document.ts'
 export { syntheticTree } from './synthetic_tree.ts'
