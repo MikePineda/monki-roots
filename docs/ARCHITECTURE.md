@@ -419,7 +419,7 @@ TreeLayout ── ViewerNotice      "Más", SearchPage ── ViewerChoice
   root, `ViewerNotice` says so above every page and offers the way back.
 - `WayBack` goes back inside the app, or to the cover for somebody who opened
   a link. `ScrollReturn` waits for the content of a page before it restores
-  the scroll.
+  the scroll, and its patience only runs out while nothing is loading.
 
 ### The tree on the device (`core/tree`, `domain/tree`)
 

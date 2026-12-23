@@ -1,8 +1,9 @@
-import { DOCUMENT, DestroyRef, Injectable, inject } from '@angular/core'
+import { ApplicationRef, DOCUMENT, DestroyRef, Injectable, inject } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { Router, Scroll } from '@angular/router'
+import { NEVER, switchMap, timer } from 'rxjs'
 
-/** A page that takes longer to grow back stays where it is. */
+/** A page that is still too short this long after everything loaded stays where it is. */
 const PATIENCE_MS = 2000
 /** Whoever scrolls or types meanwhile decides. */
 const TOUCHES = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
@@ -15,6 +16,7 @@ const TOUCHES = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
 @Injectable({ providedIn: 'root' })
 export class ScrollReturn {
   private readonly window = inject(DOCUMENT).defaultView!
+  private readonly isStable = inject(ApplicationRef).isStable
   private stop: () => void = () => undefined
 
   constructor() {
@@ -39,10 +41,14 @@ export class ScrollReturn {
       this.stop()
     }
     const observer = new ResizeObserver(attempt)
-    const timer = window.setTimeout(() => this.stop(), PATIENCE_MS)
+    // On a slow phone the answers of the tree alone can take longer than any fixed time,
+    // so the clock only runs while nothing is loading.
+    const patience = this.isStable
+      .pipe(switchMap((isStable) => (isStable ? timer(PATIENCE_MS) : NEVER)))
+      .subscribe(() => this.stop())
     const stop = () => {
       observer.disconnect()
-      window.clearTimeout(timer)
+      patience.unsubscribe()
       for (const touch of TOUCHES) window.removeEventListener(touch, stop)
     }
     this.stop = stop

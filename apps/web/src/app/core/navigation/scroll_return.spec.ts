@@ -1,0 +1,106 @@
+import { PendingTasks } from '@angular/core'
+import { TestBed } from '@angular/core/testing'
+import { NavigationEnd, Router, Scroll } from '@angular/router'
+import { Subject } from 'rxjs'
+import { ScrollReturn } from './scroll_return'
+
+const SCREEN = 800
+
+describe('ScrollReturn', () => {
+  let events: Subject<unknown>
+  let resized: () => void
+  let watching: boolean
+  let height: number
+  const scrollTo = vi.fn()
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    scrollTo.mockClear()
+    events = new Subject()
+    watching = false
+    height = SCREEN
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized = () => {
+            if (watching) callback()
+          }
+        }
+        observe = () => (watching = true)
+        disconnect = () => (watching = false)
+      }
+    )
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(SCREEN)
+    vi.spyOn(window, 'scrollTo').mockImplementation(scrollTo)
+    vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockImplementation(() => height)
+    TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: { events } }] })
+    TestBed.inject(ScrollReturn)
+  })
+
+  afterEach(() => {
+    TestBed.resetTestingModule()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  const arriveAt = (top: number | null) =>
+    events.next(new Scroll(new NavigationEnd(2, '/', '/'), top === null ? null : [0, top], null))
+  const growTo = (total: number) => {
+    height = total
+    resized()
+  }
+  const wait = (milliseconds: number) => vi.advanceTimersByTimeAsync(milliseconds)
+
+  it('test_a_page_that_is_still_loading_is_waited_for_however_long_it_takes', async () => {
+    const loaded = TestBed.inject(PendingTasks).add()
+    arriveAt(3000)
+    await wait(10_000)
+    growTo(2000)
+    await wait(10_000)
+    expect(scrollTo).not.toHaveBeenCalled()
+
+    growTo(3000 + SCREEN)
+
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 3000)
+    loaded()
+  })
+
+  it('test_a_page_that_stays_short_with_everything_in_it_is_left_where_it_is', async () => {
+    const loaded = TestBed.inject(PendingTasks).add()
+    arriveAt(3000)
+    await wait(10_000)
+    loaded()
+    await wait(1900)
+    expect(watching).toBe(true)
+    await wait(200)
+
+    expect(watching).toBe(false)
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
+
+  it.each(['wheel', 'touchstart', 'pointerdown', 'keydown'])(
+    'test_whoever_moves_while_the_page_loads_decides: %s',
+    (touch) => {
+      const loaded = TestBed.inject(PendingTasks).add()
+      arriveAt(3000)
+      expect(watching).toBe(true)
+      window.dispatchEvent(new Event(touch))
+      growTo(3000 + SCREEN)
+      loaded()
+
+      expect(scrollTo).not.toHaveBeenCalled()
+    }
+  )
+
+  it('test_the_wait_of_one_page_does_not_reach_the_next_one', () => {
+    const loaded = TestBed.inject(PendingTasks).add()
+    arriveAt(3000)
+    arriveAt(null)
+    growTo(3000 + SCREEN)
+    loaded()
+
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
+})
