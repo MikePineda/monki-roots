@@ -81,6 +81,27 @@ describe('architecture', () => {
     )
   })
 
+  it('test_nested_markup_cannot_hide_a_style_from_the_rules', () => {
+    // Removing the inner comment once leaves the outer one, or a new tag, behind.
+    expect(hardcodedCopy('<!<!-- -->-- <p>x</p> -->Hidden')).toContain('Hidden')
+    for (const text of [
+      '<!-<!-- -->- note --><p>Shown</p>',
+      '<!--<!-- a -->--><p>Shown</p>',
+      '<<p>p>Shown</<p>p>',
+    ]) {
+      expect(hardcodedCopy(text).join(' '), text).not.toMatch(/<|-->|<!--/)
+      expect(hardcodedCopy(text).join(' '), text).toContain('Shown')
+    }
+    // Interpolation that holds markup, and markup that holds interpolation.
+    expect(hardcodedCopy("<p>{{ '<b>' }}Shown</p>")).toEqual(['Shown'])
+    expect(
+      styleViolations(feature('@Component({ template: `<<!-- -->style>p{}</style>` })'))
+    ).toEqual(['style element'])
+    expect(
+      styleViolations(feature('@Component({ template: `<p <!-- -->class="p-4"></p>` })'))
+    ).toEqual(['class attribute'])
+  })
+
   it('test_no_raw_colour_font_or_pixel_font_size_outside_the_token_file', () => {
     const files = ['src', 'public'].flatMap((folder) =>
       readdirSync(join(webRoot, folder), { recursive: true, encoding: 'utf8' })
