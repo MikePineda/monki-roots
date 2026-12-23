@@ -34,6 +34,14 @@ test('test_runtime_is_unprivileged_utc_production', () => {
   assert.match(runtime, /^CMD \["node", "entrypoint\.mjs"\]$/m)
 })
 
+test('test_the_image_and_the_e2e_run_compress_the_web_app_after_copying_it', () => {
+  for (const path of ['Dockerfile', 'scripts/e2e.sh']) {
+    assert.match(read(path), /cp -R [^\n]*\/public\/[^\n]*\n[^\n]*node ace static:compress/, path)
+  }
+  // At run time the app writes to /data only.
+  assert.doesNotMatch(runtime, /static:compress/)
+})
+
 test('test_healthcheck_uses_node_fetch_not_curl', () => {
   const healthcheck = /^HEALTHCHECK[^\n]*\\\n\s*(CMD .*)$/m.exec(runtime)?.[1] ?? ''
 

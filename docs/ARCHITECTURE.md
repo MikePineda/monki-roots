@@ -27,7 +27,7 @@ browser (PWA) ── HTTPS ── reverse proxy ── node: API + web app ─�
 ## API (`apps/api`)
 
 Request order: container bindings → `X-Robots-Tag` → protective headers →
-static files → routes.
+compressed copies → static files → routes.
 
 Every answer (web app, files, API, errors, refusals before the middleware)
 carries `PROTECTIVE_HEADERS` (`app/domain/protective_headers.ts`): a
@@ -48,6 +48,13 @@ opens every page under it.
   problems, never names of persons or whole places (`tree:import` lists the
   endings of places it does not know); an unexpected error shows its kind and stack only.
 - `static_cache_policy.ts` decides `Cache-Control` for every static file.
+- **Static files are compressed when the image is built.** `node ace static:compress`
+  writes a Brotli and a gzip copy of every text file from 1 kB up into
+  `public-compressed/<encoding>/`, next to `public/`, so the copies have no address and
+  nothing is written at run time. `compressed_files_middleware.ts` answers with the copy
+  that the request accepts, Brotli first; a file without one, a range and a precondition
+  get the file as it is. The decoded bytes are the file's own, which the service worker
+  checks.
 
 ### Importing a tree
 
@@ -298,9 +305,8 @@ MapPage ─┬─ TreeStore.origins        every century at once: countries, mov
 - The worker counts all the centuries once for each viewer (`ViewerOrigins`, over
   the core's `originsByCountry` and `migrations`). The slider asks it for nothing.
 - `scripts/build-world-map.mjs` writes `public/geo/world.json` from Natural Earth
-  1:50m: simplified, already projected and in whole units, 181 kB as it is and 65 kB
-  with gzip. The server does not compress files, so the raw size counts. The app
-  has no projection code: moving the map is one transform.
+  1:50m: simplified, already projected and in whole units, 181 kB as it is and
+  57 kB with Brotli. The app has no projection code: moving the map is one transform.
 - The file is no script on purpose. The service worker takes every script when it
   installs, and this file only once a map has been opened.
 - Four classes, each ten times the one before (`country_class.ts`). A linear scale

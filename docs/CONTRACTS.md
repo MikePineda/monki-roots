@@ -107,6 +107,9 @@ address that does not decode, no `Host`, not HTTP), 408 `E_REQUEST_TIMEOUT`, 413
 
 - `GET /robots.txt` disallows everything.
 - Any other GET outside `/api` that matches no file returns the web app shell.
+- Static text files from 1 kB up are sent with `Content-Encoding: br` or `gzip` when the
+  request accepts it, with `Vary: Accept-Encoding` and an `ETag` for each encoding. The
+  cache policy does not depend on the encoding. A range is always of the plain file.
 - Every response carries `X-Robots-Tag: noindex, nofollow`, those refusals
   included. A reverse proxy must add it to the errors it answers itself.
 - So does every response carry `Content-Security-Policy`, `X-Content-Type-Options:

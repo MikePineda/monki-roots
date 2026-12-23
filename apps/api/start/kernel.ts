@@ -18,6 +18,8 @@ server.use([
   // Before the static files, so index.html carries the headers too.
   () => import('#middleware/no_index_middleware'),
   () => import('#middleware/protective_headers_middleware'),
+  // The copies made with the image; what has none goes on to the next one.
+  () => import('#middleware/compressed_files_middleware'),
   // Serves build/public (the Angular build) with the PWA cache policy.
   () => import('@adonisjs/static/static_middleware'),
 ])

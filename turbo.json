@@ -5,7 +5,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["build/**", "!build/public/**", "dist/**"],
+      "outputs": ["build/**", "!build/public/**", "!build/public-compressed/**", "dist/**"],
       "env": ["NODE_ENV"]
     },
     "dev": {

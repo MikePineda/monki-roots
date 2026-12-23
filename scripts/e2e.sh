@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
 # End-to-end run against the real stack, from a clean slate every time:
-#   1. the web build copied into the API build (same layout as the image)
+#   1. the web build copied into the API build, with its compressed copies
+#      (same layout as the image)
 #   2. migrations on a throwaway SQLite file, and an invented family imported
 #      with the same commands an owner uses
 #   3. Playwright, whose webServers start the API on a free port, and the web
@@ -46,6 +47,7 @@ trap 'exit 143' TERM
 rm -rf "$API_BUILD/public"
 mkdir -p "$API_BUILD/public"
 cp -R "$WEB_DIST/." "$API_BUILD/public/"
+(cd "$API_BUILD" && node ace static:compress)
 node -p "require('./package.json').version" >"$API_BUILD/.app-version"
 
 set -a
