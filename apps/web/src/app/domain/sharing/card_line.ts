@@ -14,7 +14,7 @@ import { cardCast } from './card_cast'
 export interface CardLine {
   /** `null` for a grandparent who is alive or has no name: the relationship says who it is. */
   through: string | null
-  /** Who the line ends with; `null` without a name. */
+  /** Who the line ends with; `null` without a name, and when they are alive. */
   end: string | null
   /** Recorded for that person, never worked out from their family. */
   endYear: EstimatedYear | null
@@ -24,7 +24,10 @@ export interface CardLine {
   hasLegend: boolean
 }
 
-/** `null` without such a line, and when it ends with somebody alive. */
+/**
+ * `null` without such a line. One that ends with somebody alive is as long as any other,
+ * and tells no more of its end than one that ends with a person nobody named or dated.
+ */
 export function cardLine(
   { graph, reliability, legendCutoffYear }: AnnotatedTree,
   viewer: ViewerPerspective,
@@ -35,7 +38,6 @@ export function cardLine(
   if (line === undefined) return null
   const [grandparentId, endId] = [line.personIds[2], line.personIds.at(-1)!]
   const end = graph.persons[personIndex(graph, endId)]
-  if (end.living) return null
   const { people } = cardCast(graph, viewer, [grandparentId, endId])
   const nameOf = (id: string) => {
     const person = people.get(id)

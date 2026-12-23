@@ -420,13 +420,31 @@ the tree, and every place that no remaining event names.
 **A card never names, dates or places a living person, and never lets a stranger tell a
 living person from a dead or an unrecorded one.** So there are two ways of counting:
 
-- Whatever names, dates or places somebody (names, years, countries, surnames, facts, the
-  map, the timeline) is worked out as if the living were absent.
-- Whatever only says which places of the family are recorded (`cardFan`,
-  `cardGenerations`, the fact `known_ancestors_by_generation`) counts a living ancestor
-  exactly like a dead one, under every policy. Nothing else about them is used. A gap
-  would tell on them: a place can only have filled ones beyond it when its person is
-  recorded.
+- **By places**: whatever counts recorded ancestors or generations counts a living one
+  exactly like a dead one, under every policy, and uses nothing else about them. A gap
+  would tell on them, because a place can only have filled ones beyond it when its person
+  is recorded, and so would the difference between two cards.
+- **By the dead**: whatever names, dates or places somebody is worked out as if the living
+  were absent.
+
+| Number or drawing                                                       | Rule     |
+| ----------------------------------------------------------------------- | -------- |
+| Numbers: known ancestors and generations                                | places   |
+| Numbers: countries, surnames, oldest year                               | the dead |
+| Fan: filled places, "N de mis M", rings                                 | places   |
+| Generations: "N de M" of each one                                       | places   |
+| Longest line: how many generations                                      | places   |
+| Longest line: name and year of its end, name of the grandparent, legend | the dead |
+| Facts: known by generation, deepest line, ancestors of several paths    | places   |
+| Every other fact                                                        | the dead |
+| Ancestor (always somebody dead): kinship degree and number of paths     | places   |
+| Ancestor: name, years, country                                          | the dead |
+| Map, timeline, surnames, and the generations of one surname             | the dead |
+
+A line that ends with somebody alive reads like one that ends with a person without a name
+or a year. The documented line stops where the legend begins, so its length also follows
+the years of the dead. A filled place of the fan next to "no aparece aquí" on the card of
+the surnames is meant to stay ambiguous: alive, or without a recorded surname.
 
 The worker answers from a copy of the tree in which the living keep only their place, their
 links and their gender (`ViewerCards`), so an answer is the same under the three policies.

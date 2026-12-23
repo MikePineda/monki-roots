@@ -88,19 +88,21 @@ describe('a card is computed as if the living were absent', () => {
     ])
   })
 
-  it('test_the_numbers_count_the_dead_alone', () => {
+  it('test_the_numbers_count_every_recorded_ancestor_and_describe_the_dead_alone', () => {
     const engine = engineOf(
       family({ dad: { surname: 'Ocultez' }, grandma: { surname: 'Skrindle' } })
     )
     expect(engine.answer({ kind: 'cardNumbers', viewerId })).toEqual({
-      ...{ ancestors: 2, generations: 3, countries: 1, surnames: 2 },
+      ...{ ancestors: 5, generations: 3, countries: 1, surnames: 2 },
       oldestYear: { year: 1937, isEstimate: false },
     })
     const alone = engineOf(smallTree({ viewer: { father: 'dad' }, dad: { living: true } }))
-    expect(alone.answer({ kind: 'cardNumbers', viewerId }).ancestors).toBe(0)
+    expect(alone.answer({ kind: 'cardNumbers', viewerId })).toEqual({
+      ...{ ancestors: 1, generations: 1, countries: 0, surnames: 0, oldestYear: null },
+    })
   })
 
-  it('test_ancestors_of_several_paths_are_counted_among_the_dead', () => {
+  it('test_ancestors_of_several_paths_are_counted_alive_or_not', () => {
     const cousins = (living: boolean): Record<string, SmallTreePerson> => ({
       viewer: { father: 'dad', mother: 'mum', living: true },
       dad: { father: 'shared', mother: 'granny', living: true },
@@ -116,7 +118,7 @@ describe('a card is computed as if the living were absent', () => {
       return factOf(engine.answer({ kind: 'cardFacts', viewerId }).facts, kind)?.count
     }
     expect(count(false)).toBe(3)
-    expect(count(true)).toBe(2)
+    expect(count(true)).toBe(3)
   })
 
   it('test_somebody_living_counts_among_the_known_of_a_generation', () => {
@@ -141,7 +143,7 @@ describe('a card is computed as if the living were absent', () => {
     }
   })
 
-  it('test_the_deepest_line_is_not_told_when_it_ends_with_somebody_living', () => {
+  it('test_the_deepest_line_is_as_long_when_it_ends_with_somebody_living', () => {
     const kind = 'deepest_line_by_grandparent'
     const told = (living: boolean) =>
       factOf(
@@ -149,7 +151,7 @@ describe('a card is computed as if the living were absent', () => {
         kind
       )
     expect(told(false)).toMatchObject({ generations: 3, grandparent: null })
-    expect(told(true)).toBeUndefined()
+    expect(told(true)).toEqual(told(false))
   })
 })
 

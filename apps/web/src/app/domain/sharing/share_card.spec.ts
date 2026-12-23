@@ -113,14 +113,18 @@ describe('share cards', () => {
     expect(JSON.stringify(card)).not.toMatch(/Íñigo|Glimworth|1920|1990/)
   })
 
-  it('test_a_line_that_ends_with_somebody_living_has_no_card', () => {
+  it('test_a_line_that_ends_with_somebody_living_tells_only_its_length', () => {
     const tree = fictionalFamily()
     tree.persons.find(({ id }) => id === 'grandma')!.living = true
     const alive = new TreeQueryEngine(fictionalSnapshot(tree))
     const choice = { branch: 'fathersMother', ranking: 'total' } as const
 
     expect(engine.answer({ kind: 'cardLine', viewerId, ...choice })).not.toBeNull()
-    expect(alive.answer({ kind: 'cardLine', viewerId, ...choice })).toBeNull()
+    // As for a dead person of whom nobody recorded a name or a year.
+    const line = alive.answer({ kind: 'cardLine', viewerId, ...choice })!
+    const said = inWords(lineShareCard(line, choice, 'es'))
+    expect(said.figure).toBe('2')
+    expect(said.lines).toEqual(['Por mi abuela paterna, mi línea más larga tiene 2 generaciones.'])
   })
 
   it('test_the_tree_in_numbers_has_a_card', () => {

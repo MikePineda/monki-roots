@@ -1,29 +1,28 @@
-import { ancestorGenerations, personIndex, treeStats, type EstimatedYear } from '@monkiroots/shared'
+import { personIndex, treeStats, type EstimatedYear } from '@monkiroots/shared'
 import type { AnnotatedTree } from '../tree/annotated_tree'
 import { recordedYearOf } from '../tree/person_year'
 
-/** The tree in numbers, of the dead alone. */
+/** The tree in numbers. */
 export interface CardNumbers {
+  /** Every recorded one, alive or not: next to the fan, a smaller number would say how many are alive. */
   ancestors: number
   /** Up to the farthest of those ancestors. */
   generations: number
+  /** This and the rest are told by the dead alone. */
   countries: number
   surnames: number
   oldestYear: EstimatedYear | null
 }
 
-/** `graph` has nothing recorded about the living any more, so only people are left to count. */
+/** `graph` has nothing recorded about the living any more but their place. */
 export function cardNumbers({ graph }: AnnotatedTree, viewerId: string): CardNumbers {
-  const { distinctBirthCountries, distinctSurnames, earliest } = treeStats(graph, viewerId)
-  const personOf = (id: string) => graph.persons[personIndex(graph, id)]
-  const dead = [...ancestorGenerations(graph, viewerId)].filter(
-    ([id]) => id !== viewerId && !personOf(id).living
-  )
+  const stats = treeStats(graph, viewerId)
+  const { earliest } = stats
   return {
-    ancestors: dead.length,
-    generations: dead.reduce((most, [, { max }]) => Math.max(most, max), 0),
-    countries: distinctBirthCountries,
-    surnames: distinctSurnames,
-    oldestYear: earliest && recordedYearOf(personOf(earliest.personId)),
+    ancestors: stats.distinctAncestors,
+    generations: stats.deepestGeneration,
+    countries: stats.distinctBirthCountries,
+    surnames: stats.distinctSurnames,
+    oldestYear: earliest && recordedYearOf(graph.persons[personIndex(graph, earliest.personId)]),
   }
 }
