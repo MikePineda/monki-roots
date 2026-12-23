@@ -5,14 +5,16 @@ import { defineConfig, devices } from '@playwright/test'
  * E2E suite against the real stack: the production build of the API
  * (apps/api/build) serving the production build of the web app, on a
  * throwaway SQLite file. scripts/e2e.sh (`npm run e2e`) prepares it and
- * exports PORT and DB_PATH.
+ * exports PORT, KIT_PORT and DB_PATH. The kit page is in no production build:
+ * kit.spec.ts opens it on the web development server.
  */
-if (!process.env.PORT || !process.env.DB_PATH) {
+if (!process.env.PORT || !process.env.KIT_PORT || !process.env.DB_PATH) {
   throw new Error(
-    'Run the suite through scripts/e2e.sh (`npm run e2e`): PORT or DB_PATH is not set.'
+    'Run the suite through scripts/e2e.sh (`npm run e2e`): PORT, KIT_PORT or DB_PATH is not set.'
   )
 }
 const baseURL = `http://127.0.0.1:${process.env.PORT}`
+const kitURL = `http://127.0.0.1:${process.env.KIT_PORT}`
 
 /** E2E_WORKERS as Playwright takes it: a count, or a share such as "50%". */
 function workersFromEnv(value: string | undefined): number | string | undefined {
@@ -45,13 +47,26 @@ export default defineConfig({
       ? [{ name: 'mobile-webkit', use: { ...devices['iPhone 14'] } }]
       : []),
   ],
-  webServer: {
-    command: 'node bin/server.js',
-    cwd: fileURLToPath(new URL('../apps/api/build', import.meta.url)),
-    url: `${baseURL}/api/health`,
-    reuseExistingServer: false,
-    timeout: 60_000,
-    stdout: 'ignore',
-    stderr: 'pipe',
-  },
+  webServer: [
+    {
+      command: 'node bin/server.js',
+      cwd: fileURLToPath(new URL('../apps/api/build', import.meta.url)),
+      url: `${baseURL}/api/health`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+      stdout: 'ignore',
+      stderr: 'pipe',
+    },
+    {
+      command: `npx --no-install ng serve --host 127.0.0.1 --port ${process.env.KIT_PORT} --watch=false --live-reload=false`,
+      cwd: fileURLToPath(new URL('../apps/web', import.meta.url)),
+      // The Angular CLI prefers PORT, which is the API's here, over --port.
+      env: { PORT: process.env.KIT_PORT },
+      url: kitURL,
+      reuseExistingServer: false,
+      timeout: 120_000,
+      stdout: 'ignore',
+      stderr: 'pipe',
+    },
+  ],
 })
