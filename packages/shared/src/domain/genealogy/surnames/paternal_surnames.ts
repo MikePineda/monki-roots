@@ -2,7 +2,19 @@ import { NO_PERSON } from '../tree_graph.ts'
 import type { TreeGraph } from '../tree_graph.ts'
 import { recordedSurname, startsWithWords } from './recorded_surname.ts'
 import type { RecordedSurname } from './recorded_surname.ts'
-import { canEndSurname, isConjunction } from './surname_particles.ts'
+import {
+  fatherWordsInChildren,
+  motherWordsInChildren,
+  sharedSurnameWords,
+  wordsBeforeSurname,
+} from './surname_evidence.ts'
+
+/**
+ * Whose field tells where the paternal surname ends: the father's begins with it
+ * too; without his, the mother's surname comes after it, or the children carry
+ * it. `whole`: nobody's does, so the field counts as one surname.
+ */
+export type SurnameBasis = 'father' | 'mother' | 'children' | 'whole'
 
 /** Which part of each surname field is the one passed on, by graph position. */
 export interface PaternalSurnames {
@@ -10,8 +22,8 @@ export interface PaternalSurnames {
   readonly recorded: readonly (RecordedSurname | null)[]
   /** How many of its first words are the paternal surname; 0 without one. */
   readonly wordCounts: Int32Array
-  /** 1 when the father's own field has the same surname first. */
-  readonly fromFather: Uint8Array
+  /** `null` without a surname. With `father` his field has the same surname first. */
+  readonly bases: readonly (SurnameBasis | null)[]
   /** The paternal surname, folded; `null` without one. */
   readonly keys: readonly (string | null)[]
 }
@@ -25,52 +37,85 @@ export function paternalSurnames(graph: TreeGraph): PaternalSurnames {
   return answer
 }
 
-function read({ persons, fatherOf, topologicalOrder }: TreeGraph): PaternalSurnames {
-  const recorded = new Array<RecordedSurname | null>(persons.length).fill(null)
-  const wordCounts = new Int32Array(persons.length)
-  const fromFather = new Uint8Array(persons.length)
-  const keys = new Array<string | null>(persons.length).fill(null)
-  // A tree repeats its texts, and folding one is the slow part.
-  const byField = new Map<string, RecordedSurname | null>()
-
-  // From the top down: the father is final when the turn of the child comes.
-  for (let at = topologicalOrder.length - 1; at >= 0; at--) {
-    const row = topologicalOrder[at]
-    const field = persons[row].surname
-    let own = byField.get(field)
-    if (own === undefined) byField.set(field, (own = recordedSurname(field)))
-    if (own === null) continue
-    recorded[row] = own
-    wordCounts[row] = own.words.length
-    keys[row] = own.key
-
-    const father = fatherOf[row]
-    const fathers = father === NO_PERSON ? null : recorded[father]
-    if (fathers === null) continue
-    if (startsWithWords(own.keys, fathers.keys, wordCounts[father])) {
-      fromFather[row] = 1
-      wordCounts[row] = wordCounts[father]
-      keys[row] = keys[father]
-    } else if (fromFather[father] === 0) {
-      // His own field may hold two surnames that nobody could tell apart.
-      const shared = sharedSurnameWords(own.keys, fathers.keys)
-      if (shared === 0) continue
-      fromFather[row] = 1
-      wordCounts[row] = shared
-      keys[row] = own.keys.slice(0, shared).join(' ')
-    }
-  }
-  return { recorded, wordCounts, fromFather, keys }
+interface Split {
+  basis: SurnameBasis
+  words: number
 }
 
-/**
- * The first words that both fields share, when they can be a surname: "Glim Tarn"
- * and "Glim Fizz" share one, "de la Tarn" and "de la Fizz" or "Duke of Tarn" and
- * "Duke of Fizz" none.
- */
-function sharedSurnameWords(a: readonly string[], b: readonly string[]): number {
-  let count = 0
-  while (count < a.length && count < b.length && a[count] === b[count]) count++
-  while (count > 0 && isConjunction(a[count - 1])) count--
-  return count > 0 && canEndSurname(a[count - 1]) ? count : 0
+function read(graph: TreeGraph): PaternalSurnames {
+  const { persons, fatherOf, motherOf, topologicalOrder } = graph
+  const recorded = recordedSurnames(graph)
+  const wordCounts = new Int32Array(persons.length)
+  const bases = new Array<SurnameBasis | null>(persons.length).fill(null)
+  const keys = new Array<string | null>(persons.length).fill(null)
+
+  /**
+   * It asks for the answers of the parents only. Of children it reads the fields
+   * as recorded, so no answer ever waits for itself.
+   */
+  const split = (row: number, own: RecordedSurname): Split => {
+    const father = fatherOf[row]
+    const fathers = father === NO_PERSON ? null : recorded[father]
+    if (fathers !== null) {
+      if (startsWithWords(own.keys, fathers.keys, wordCounts[father])) {
+        return { basis: 'father', words: wordCounts[father] }
+      }
+      // His own field may hold two surnames that nobody could tell apart.
+      const shared = bases[father] === 'whole' ? sharedSurnameWords(own.keys, fathers.keys) : 0
+      return shared > 0
+        ? { basis: 'father', words: shared }
+        : { basis: 'whole', words: own.keys.length }
+    }
+    const mother = motherOf[row]
+    const mothers = mother === NO_PERSON ? null : recorded[mother]
+    if (mothers !== null) {
+      const words = wordsBeforeSurname(own.keys, mothers.keys.slice(0, wordCounts[mother]))
+      if (words > 0) return { basis: 'mother', words }
+    }
+    const words = wordsInChildren(graph, recorded, row, own)
+    return words > 0 ? { basis: 'children', words } : { basis: 'whole', words: own.keys.length }
+  }
+
+  // From the top down: both parents are final when the turn of the child comes.
+  for (let at = topologicalOrder.length - 1; at >= 0; at--) {
+    const row = topologicalOrder[at]
+    const own = recorded[row]
+    if (own === null) continue
+    const { basis, words } = split(row, own)
+    bases[row] = basis
+    wordCounts[row] = words
+    keys[row] = words === own.keys.length ? own.key : own.keys.slice(0, words).join(' ')
+  }
+  return { recorded, wordCounts, bases, keys }
+}
+
+function recordedSurnames({ persons }: TreeGraph): (RecordedSurname | null)[] {
+  // A tree repeats its texts, and folding one is the slow part.
+  const byField = new Map<string, RecordedSurname | null>()
+  return persons.map(({ surname }) => {
+    let recorded = byField.get(surname)
+    if (recorded === undefined) byField.set(surname, (recorded = recordedSurname(surname)))
+    return recorded
+  })
+}
+
+function wordsInChildren(
+  { childrenOf: { offsets, values }, fatherOf }: TreeGraph,
+  recorded: readonly (RecordedSurname | null)[],
+  row: number,
+  { keys }: RecordedSurname
+): number {
+  const ofFather: (readonly string[])[] = []
+  const ofMother: { field: readonly string[]; father: readonly string[] | null }[] = []
+  for (let at = offsets[row]; at < offsets[row + 1]; at++) {
+    const child = values[at]
+    const field = recorded[child]?.keys
+    if (field === undefined) continue
+    const father = fatherOf[child]
+    if (father === row) ofFather.push(field)
+    else ofMother.push({ field, father: recorded[father]?.keys ?? null })
+  }
+  return ofFather.length > 0
+    ? fatherWordsInChildren(keys, ofFather)
+    : motherWordsInChildren(keys, ofMother)
 }

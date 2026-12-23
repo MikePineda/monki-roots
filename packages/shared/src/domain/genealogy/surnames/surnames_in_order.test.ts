@@ -56,7 +56,8 @@ test('test_each_surname_names_who_carries_it_and_through_whom', () => {
     path: ['mother', 'father', 'father'],
     branch: 'mothersFather',
     ancestor: { personId: 'mff', name: 'mff Bemoor', generation: 3 },
-    ...{ surname: 'Bemoor', key: 'bemoor', basis: 'whole', repeats: null },
+    ...{ surname: 'Bemoor', key: 'bemoor', recorded: 'Bemoor', basis: 'children' },
+    repeats: null,
   })
   assert.equal(surnames![7].repeats, 0)
   assert.equal(surnamesInOrder(graph, 'me', 1).surnames![0].branch, null)

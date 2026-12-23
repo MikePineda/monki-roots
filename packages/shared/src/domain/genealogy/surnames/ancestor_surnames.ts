@@ -86,12 +86,12 @@ export function ancestorSurnames(
 /** Persons in the thread that starts at each one, by graph position. */
 function threadLengths(graph: TreeGraph): Int32Array {
   const { topologicalOrder, fatherOf } = graph
-  const { fromFather } = paternalSurnames(graph)
+  const { bases } = paternalSurnames(graph)
   const lengths = new Int32Array(fatherOf.length).fill(1)
   // From the top down: the father is final when the turn of the child comes.
   for (let at = topologicalOrder.length - 1; at >= 0; at--) {
     const row = topologicalOrder[at]
-    if (fromFather[row] === 1) lengths[row] = lengths[fatherOf[row]] + 1
+    if (bases[row] === 'father') lengths[row] = lengths[fatherOf[row]] + 1
   }
   return lengths
 }

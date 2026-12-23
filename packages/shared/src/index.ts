@@ -137,8 +137,8 @@ export { paternalSurname } from './domain/genealogy/surnames/paternal_surname.ts
 export type {
   MaternalSurname,
   PaternalSurname,
-  SurnameBasis,
 } from './domain/genealogy/surnames/paternal_surname.ts'
+export type { SurnameBasis } from './domain/genealogy/surnames/paternal_surnames.ts'
 export {
   LAST_LISTED_SURNAME_LEVEL,
   surnamesInOrder,

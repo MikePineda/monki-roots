@@ -1,17 +1,17 @@
 import { NO_PERSON, personIndex } from '../tree_graph.ts'
 import type { TreeGraph } from '../tree_graph.ts'
 import { paternalSurnames } from './paternal_surnames.ts'
+import type { SurnameBasis } from './paternal_surnames.ts'
 import { startsWithWords } from './recorded_surname.ts'
 import { canEndSurname, isConjunction } from './surname_particles.ts'
-
-/** `father`: his field begins with it too. `whole`: nothing tells where it ends, so it is all there is. */
-export type SurnameBasis = 'father' | 'whole'
 
 export interface PaternalSurname {
   /** As recorded for this person. */
   surname: string
   /** Folded: equal for spellings that differ in case, accents and spaces. Never shown. */
   key: string
+  /** The whole field, which may go on with another surname. */
+  recorded: string
   basis: SurnameBasis
   /** What comes after it; `null` when nothing does or nobody can tell. */
   maternal: MaternalSurname | null
@@ -24,16 +24,17 @@ export interface MaternalSurname {
   confirmed: boolean
 }
 
-/** The surname this person passes on; `null` without one. Only the father's splits a field in two. */
+/** The surname this person passes on; `null` without one. Only a relative's field splits it in two. */
 export function paternalSurname(graph: TreeGraph, personId: string): PaternalSurname | null {
   const row = personIndex(graph, personId)
-  const { recorded, wordCounts, fromFather, keys } = paternalSurnames(graph)
+  const { recorded, wordCounts, bases, keys } = paternalSurnames(graph)
   const own = recorded[row]
   if (own === null) return null
   return {
     surname: surnameOf(graph, row)!,
     key: keys[row]!,
-    basis: fromFather[row] === 1 ? 'father' : 'whole',
+    recorded: own.text,
+    basis: bases[row]!,
     maternal: maternalSurname(graph, row, own.words, own.keys, wordCounts[row]),
   }
 }
@@ -67,9 +68,9 @@ function maternalSurname(
 
 /** Whether these words are the person's paternal surname, or begin a field that nobody could split. */
 function carries(graph: TreeGraph, row: number, keys: readonly string[]): boolean {
-  const { recorded, wordCounts, fromFather } = paternalSurnames(graph)
+  const { recorded, wordCounts, bases } = paternalSurnames(graph)
   const own = row === NO_PERSON ? null : recorded[row]
   if (own === null || !startsWithWords(own.keys, keys)) return false
   if (wordCounts[row] === keys.length) return true
-  return fromFather[row] === 0 && canEndSurname(keys[keys.length - 1])
+  return bases[row] === 'whole' && canEndSurname(keys[keys.length - 1])
 }
