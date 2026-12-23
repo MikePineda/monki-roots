@@ -1,0 +1,92 @@
+import { test } from '@japa/runner'
+import { smallTree } from '@monkiroots/shared/testing'
+import { locatedPlace } from '#domain/tree_import/located_place'
+import { placeReport } from '#domain/tree_import/place_report'
+
+const bornIn = (placeId: string) => ({ year: 1700, formal: null, original: null, placeId })
+/** The name is the id. */
+const place = (name: string, lat: number | null = null) =>
+  locatedPlace({ id: name, name, lat, lng: lat })
+
+/** One person per place, all born there. */
+function treeOf(names: string[], livingIn: string[] = []) {
+  return smallTree(
+    Object.fromEntries(
+      [...names.map((name) => [name, false]), ...livingIn.map((name) => [name, true])].map(
+        ([name, living], index) => [
+          `p${index}`,
+          { born: bornIn(name as string), living: living as boolean },
+        ]
+      )
+    ),
+    { places: [...new Set([...names, ...livingIn])].map((name) => place(name)) }
+  )
+}
+
+test.group('Place report', () => {
+  test('test_places_are_counted_by_country_precision_and_match', ({ assert }) => {
+    const names = ['España', 'Jalisco', 'Villa Serena, Nueva España', 'Tarn Hollow']
+    const tree = treeOf(names)
+    tree.places.push(place('Villa Serena, Francia', 1), place('', 2))
+
+    const { unmatchedEndings, ...counts } = placeReport(tree)
+
+    assert.deepEqual(counts, {
+      total: 6,
+      withCountry: 4,
+      byPrecision: { point: 2, locality: 1, region: 1, country: 1, unknown: 1 },
+      byMatch: { country: 2, subdivision: 1, historic: 1, coordinates: 1, none: 1 },
+    })
+    assert.deepEqual(unmatchedEndings, [])
+  })
+
+  test('test_the_import_report_lists_unmatched_fragments_without_personal_text', ({ assert }) => {
+    const report = placeReport(
+      treeOf(
+        [
+          'Villa Serena, Bramasol',
+          'Vexmouth, BRAMASOL',
+          'Tarn Hollow, Bramasol',
+          'Quarzelia, Upper Fizz',
+          'Zandria, Upper Fizz',
+          // Whole texts, a text of one person, an address and a terminal command.
+          'Port Glimmer',
+          'Vexmouth, the house of Zorvan',
+          'Vexmouth, Glim Street 7',
+          'Zandria, Glim Street 7',
+          'Vexmouth, \u001b[31mred',
+          'Zandria, \u001b[31mred',
+          'Shared, Secretia',
+        ],
+        ['Shared, Secretia', 'The blue house, Secretia', 'The red house, Secretia']
+      )
+    )
+
+    assert.deepEqual(report.unmatchedEndings, [
+      { ending: 'Bramasol', places: 3 },
+      { ending: 'Upper Fizz', places: 2 },
+    ])
+  })
+
+  test('test_a_marriage_of_somebody_who_may_be_living_gives_no_fragment', ({ assert }) => {
+    const tree = smallTree(
+      { a: {}, b: { living: true } },
+      {
+        places: [place('X, Secretia'), place('Y, Secretia')],
+        couples: [
+          { person1Id: 'a', person2Id: 'b', marriage: bornIn('X, Secretia') },
+          { person1Id: 'a', person2Id: 'ghost', marriage: bornIn('Y, Secretia') },
+        ],
+      }
+    )
+
+    assert.deepEqual(placeReport(tree).unmatchedEndings, [])
+  })
+
+  test('test_at_most_twenty_fragments_are_listed', ({ assert }) => {
+    const letters = [...'abcdefghijklmnopqrstuvwxy']
+    const names = letters.flatMap((letter) => [`X, Bram${letter}`, `Y, Bram${letter}`])
+
+    assert.lengthOf(placeReport(treeOf(names)).unmatchedEndings, 20)
+  })
+})

@@ -1,4 +1,5 @@
 import type { BaseCommand } from '@adonisjs/core/ace'
+import type { PlaceReport } from '#domain/tree_import/place_report'
 import { TreeOperationError } from '#domain/tree_operation_error'
 
 /**
@@ -28,5 +29,19 @@ export async function reportingFailures(
 export function printWarningCounts(command: BaseCommand, counts: Record<string, number>): void {
   for (const [kind, count] of Object.entries(counts)) {
     command.logger.info(`warning ${kind}: ${count}`)
+  }
+}
+
+/** Counts, then the endings that no table knows, e.g. `unmatched ending: Bramasol (3 places)`. */
+export function printPlaceReport(command: BaseCommand, report: PlaceReport): void {
+  const line = (counts: Record<string, number>) =>
+    Object.entries(counts)
+      .map(([name, count]) => `${name} ${count}`)
+      .join(', ')
+  command.logger.info(`places: ${report.total} (${report.withCountry} with a country)`)
+  command.logger.info(`places by precision: ${line(report.byPrecision)}`)
+  command.logger.info(`places by match: ${line(report.byMatch)}`)
+  for (const { ending, places } of report.unmatchedEndings) {
+    command.logger.info(`unmatched ending: ${ending} (${places} places)`)
   }
 }

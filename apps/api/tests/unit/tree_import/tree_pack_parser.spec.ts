@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import { encodeSnapshot } from '@monkiroots/shared'
 import type { TreeSnapshot } from '@monkiroots/shared'
-import { syntheticTree } from '@monkiroots/shared/testing'
+import { smallTree, syntheticTree } from '@monkiroots/shared/testing'
 import { parseTreeSource } from '#domain/tree_import/parse_tree_source'
 import { TreePackParser } from '#domain/tree_import/tree_pack_parser'
 
@@ -20,6 +20,26 @@ test.group('Tree pack parser', () => {
     assert.equal(parsed.format, 'tree_pack')
     assert.equal(parsed.exportedAt, NOW)
     assert.deepEqual(parsed.tree, tree)
+  })
+
+  test('test_an_older_pack_gets_the_countries_it_lacks', ({ assert }) => {
+    const pack = encodeSnapshot(
+      smallTree(
+        { a: {} },
+        {
+          places: [
+            { id: 'p', name: 'Villa Serena, España', lat: null, lng: null, countryCode: null },
+          ],
+        }
+      ),
+      NOW
+    )
+    delete pack.places.precision
+    delete pack.places.approximate
+
+    assert.containsSubset(parseTreeSource(pack).tree.places, [
+      { id: 'p', countryCode: 'ES', precision: 'locality', approximate: false },
+    ])
   })
 
   test('test_a_pack_of_another_version_is_rejected', ({ assert }) => {
@@ -41,6 +61,9 @@ test.group('Tree pack parser', () => {
       damaged((pack) => (pack.links.role[0] = 9)),
       damaged((pack) => (pack.strings[0] = null)),
       damaged((pack) => (pack.places.lat[0] = 'north')),
+      damaged((pack) => (pack.places.precision[0] = 5)),
+      damaged((pack) => pack.places.approximate.pop()),
+      damaged((pack) => delete pack.places.precision),
     ])
     .run(({ assert }, pack) => {
       assert.throws(() => parseTreeSource(pack), 'The tree pack is damaged')

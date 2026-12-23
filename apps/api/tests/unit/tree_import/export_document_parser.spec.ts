@@ -116,7 +116,17 @@ test.group('Export document parser', () => {
     )
     assert.lengthOf(tree.parentLinks, 1)
     assert.isEmpty(tree.couples)
-    assert.deepEqual(tree.places, [{ id: 'p', name: 'X', lat: null, lng: null, countryCode: null }])
+    assert.deepEqual(tree.places, [
+      {
+        id: 'p',
+        name: 'X',
+        lat: null,
+        lng: null,
+        countryCode: null,
+        precision: 'unknown',
+        approximate: false,
+      },
+    ])
   })
 
   test('test_a_person_is_living_unless_the_document_says_no', ({ assert }) => {
@@ -315,7 +325,46 @@ test.group('Export document parser', () => {
       tree.places.find(({ id }) => id === tree.persons[row].birth?.placeId)
     assert.equal(placeOf(0)?.name, 'Vexmouth, the blue house')
     assert.containsSubset(placeOf(1), { name: 'Vexmouth', lat: 1, lng: 2 })
-    assert.deepEqual(placeOf(2), { id: 'p1', name: '', lat: 1, lng: 2, countryCode: null })
+    assert.deepEqual(placeOf(2), {
+      id: 'p1',
+      name: '',
+      lat: 1,
+      lng: 2,
+      countryCode: null,
+      precision: 'point',
+      approximate: false,
+    })
+  })
+
+  test('test_an_imported_place_carries_country_and_precision', ({ assert }) => {
+    const birth = (place: unknown) => [{ type: `${GEDCOMX}Birth`, place }]
+    const { tree } = parse(
+      documentOf({
+        persons: [
+          { id: 'a', living: false, facts: birth({ description: '#listed' }) },
+          { id: 'b', living: false, facts: birth({ original: 'of Wessex, England' }) },
+          {
+            id: 'c',
+            living: false,
+            facts: birth({ original: 'Nueva España', description: '#nameless' }),
+          },
+        ],
+        places: [
+          { id: 'listed', names: [{ value: 'Villa Serena, Jalisco, México' }] },
+          { id: 'nameless', latitude: 1, longitude: 2 },
+        ],
+      })
+    )
+
+    const placeOf = (row: number) => {
+      const { countryCode, precision, approximate } = tree.places.find(
+        ({ id }) => id === tree.persons[row].birth?.placeId
+      )!
+      return [countryCode, precision, approximate]
+    }
+    assert.deepEqual(placeOf(0), ['MX', 'locality', false])
+    assert.deepEqual(placeOf(1), ['GB', 'locality', true])
+    assert.deepEqual(placeOf(2), ['MX', 'point', true])
   })
 
   test('test_too_many_persons_are_rejected', ({ assert }) => {
