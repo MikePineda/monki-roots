@@ -36,6 +36,7 @@ export const ICON_NAMES = [
   'scroll-text',
   'search',
   'share-2',
+  'star',
   'sun',
   'table',
   'target',
