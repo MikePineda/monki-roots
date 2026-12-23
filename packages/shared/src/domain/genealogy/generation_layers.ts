@@ -15,14 +15,17 @@ export interface GenerationLayer {
  * reached at several distances counts in each of those generations.
  */
 export function generationLayers(graph: TreeGraph, root: number): GenerationLayer[] {
-  const layers: GenerationLayer[] = []
+  return [...climbGenerations(graph, root)]
+}
+
+/** The same layers one by one, for whoever may stop before the top. */
+export function* climbGenerations(graph: TreeGraph, root: number): Generator<GenerationLayer> {
   let current = [root]
   let counts: bigint[] = [1n]
   const slotOf = new Int32Array(graph.persons.length)
   const layerOf = new Int32Array(graph.persons.length).fill(-1)
 
-  while (current.length > 0) {
-    const generation = layers.length
+  for (let generation = 0; current.length > 0; generation++) {
     const above: number[] = []
     const aboveCounts: bigint[] = []
     let filledPositions = 0n
@@ -39,9 +42,8 @@ export function generationLayers(graph: TreeGraph, root: number): GenerationLaye
         aboveCounts.push(counts[slot])
       }
     }
-    layers.push({ generation, filledPositions, distinctPersons: current.length })
+    yield { generation, filledPositions, distinctPersons: current.length }
     current = above
     counts = aboveCounts
   }
-  return layers
 }
