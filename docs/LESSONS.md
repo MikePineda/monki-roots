@@ -23,3 +23,4 @@ One dated line per thing that did not work as written.
 - 2026-12-23 Revoking cookies with a counter fails after a restore: it counts up to the revoked value again. `passphrase_generation` is random.
 - 2026-12-23 A `umask 077` for every ace command would also cover `node ace build`, and the image runs that build as another user. `bin/console.ts` skips it there.
 - 2026-12-23 Node answers a missing `Host`, an unknown `Expect` and bytes it cannot parse before any middleware. `createNodeHttpServer` answers them instead.
+- 2026-12-23 A time budget on the clock fails when the other workspaces' tests share the cores. `CpuBudget` measures CPU time, which waiting does not spend.

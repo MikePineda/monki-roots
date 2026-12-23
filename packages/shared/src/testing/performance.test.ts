@@ -13,22 +13,17 @@ import {
   redactLiving,
   treeStats,
 } from '../index.ts'
+import { CpuBudget } from './cpu_budget.ts'
 import { syntheticTree } from './synthetic_tree.ts'
 
-/** Far above what a laptop needs (see the diagnostics), so a busy CI runner does not fail. */
-const BUDGET_MS = 10_000
+/**
+ * About ten times what a laptop uses (see the diagnostics), so a slower processor
+ * passes and a step that became quadratic does not.
+ */
+const CPU_BUDGET_MS = 10_000
 
 test('test_a_tree_of_100_000_persons_is_indexed_and_measured_within_seconds', (t) => {
-  let total = 0
-  const timed = <T>(name: string, work: () => T): T => {
-    const start = performance.now()
-    const result = work()
-    const elapsed = performance.now() - start
-    total += elapsed
-    t.diagnostic(`${name}: ${elapsed.toFixed(0)} ms`)
-    return result
-  }
-
+  const budget = new CpuBudget(CPU_BUDGET_MS)
   const tree = syntheticTree({
     personCount: 100_000,
     depth: 150,
@@ -37,23 +32,26 @@ test('test_a_tree_of_100_000_persons_is_indexed_and_measured_within_seconds', (t
     cycles: 3,
   })
   const root = tree.rootPersonId
-  const graph = timed('index, three cycles cut', () => buildTreeGraph(tree))
-  const lines = timed('longest lines, total', () => longestLines(graph, root, { limit: 20 }))
-  timed('longest lines, documented', () =>
+  const graph = budget.measure('index, three cycles cut', () => buildTreeGraph(tree))
+  const lines = budget.measure('longest lines, total', () =>
+    longestLines(graph, root, { limit: 20 })
+  )
+  budget.measure('longest lines, documented', () =>
     longestLines(graph, root, { limit: 20, ranking: 'documented' })
   )
-  const counts = timed('path counts', () => countAncestorPaths(graph, root))
-  const stats = timed('tree stats', () => treeStats(graph, root))
-  const collapse = timed('pedigree collapse', () => pedigreeCollapse(graph, root))
-  timed('completeness', () => completeness(graph, root))
+  const counts = budget.measure('path counts', () => countAncestorPaths(graph, root))
+  const stats = budget.measure('tree stats', () => treeStats(graph, root))
+  const collapse = budget.measure('pedigree collapse', () => pedigreeCollapse(graph, root))
+  budget.measure('completeness', () => completeness(graph, root))
   const lastId = lines.overall[0].personIds.at(-1)!
-  const paths = timed('example paths', () => exampleAncestorPaths(graph, root, lastId, 10))
-  timed('kinship', () => kinshipBetween(graph, root, tree.persons.at(-1)!.id))
-  const snapshot = timed('redact and encode', () =>
+  const paths = budget.measure('example paths', () => exampleAncestorPaths(graph, root, lastId, 10))
+  budget.measure('kinship', () => kinshipBetween(graph, root, tree.persons.at(-1)!.id))
+  const snapshot = budget.measure('redact and encode', () =>
     encodeSnapshot(redactLiving(tree, 'name_only'), 'now')
   )
-  timed('decode', () => decodeSnapshot(snapshot))
+  budget.measure('decode', () => decodeSnapshot(snapshot))
 
+  t.diagnostic(budget.report())
   let mostPaths = 0n
   for (const count of counts.values()) if (count > mostPaths) mostPaths = count
   t.diagnostic(
@@ -66,5 +64,5 @@ test('test_a_tree_of_100_000_persons_is_indexed_and_measured_within_seconds', (t
   assert.ok(lines.overall[0].generations >= 300)
   assert.ok(mostPaths > BigInt(Number.MAX_SAFE_INTEGER))
   assert.equal(paths.length, 10)
-  assert.ok(total < BUDGET_MS, `took ${total.toFixed(0)} ms`)
+  budget.assertKept()
 })

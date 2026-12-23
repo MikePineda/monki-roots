@@ -1,3 +1,4 @@
+export { CpuBudget } from './cpu_budget.ts'
 export { SeededRandom } from './seeded_random.ts'
 export { smallTree } from './small_tree.ts'
 export type { SmallTreePerson } from './small_tree.ts'
