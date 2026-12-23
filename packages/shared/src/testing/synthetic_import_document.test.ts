@@ -144,6 +144,19 @@ test('test_an_export_without_the_details_pass_has_only_persons_and_preferred_par
   assert.deepEqual(bare.persons[0].names, [{ nameForms: [{ fullText: 'Zelpha Glimworth' }] }])
 })
 
+test('test_sources_are_exported_only_when_asked_for', () => {
+  const sourced = smallTree({ some: { sources: 2 }, none: { sources: 0 }, uncounted: {} })
+  const sourcesOf = (options?: { sources: boolean }) =>
+    syntheticImportDocument(sourced, options).persons.map(({ sources }) => sources)
+  assert.deepEqual(sourcesOf(), [undefined, undefined, undefined])
+  assert.deepEqual(sourcesOf({ sources: true }), [
+    [{ id: 'some-source-1' }, { id: 'some-source-2' }],
+    [],
+    undefined,
+  ])
+  assert.ok(!('sources' in syntheticImportDocument(sourced).persons[0]))
+})
+
 test('test_the_document_is_plain_json', () => {
   const large = syntheticImportDocument(syntheticTree({ cycles: 1, spineLength: 90 }))
   assert.deepEqual(JSON.parse(JSON.stringify(large)), large)

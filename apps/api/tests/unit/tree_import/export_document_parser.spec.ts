@@ -51,6 +51,17 @@ test.group('Export document parser', () => {
     assert.equal(parsed.exportedAt, '2001-01-01T00:00:00.000Z')
   })
 
+  test('test_the_sources_of_a_synthetic_export_are_counted', ({ assert }) => {
+    const tree = syntheticTree({ personCount: 100 })
+
+    const parsed = parse(syntheticImportDocument(tree, { sources: true }))
+
+    assert.deepEqual(
+      parsed.tree.persons.map(({ sourceCount }) => sourceCount),
+      tree.persons.map(({ sourceCount }) => sourceCount)
+    )
+  })
+
   test('test_import_without_the_details_pass_keeps_ancestors', ({ assert }) => {
     const tree = syntheticTree({ personCount: 200 })
 
