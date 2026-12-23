@@ -15,8 +15,20 @@ test.group('Static cache policy', () => {
       'i18n/es.json',
       '/i18n/en.json',
       'i18n\\es.json',
+      'content/history/es.json',
+      '/content/history/en.json',
+      'content\\history\\es.json',
     ])
     .run(({ assert }, file) => assert.deepEqual(cacheHeadersFor(file), NO_CACHE))
+
+  test('test_content_files_are_never_cached', ({ assert }) => {
+    // Neither a name that looks hashed nor the depth of the folder matters.
+    for (const file of ['content/index.json', 'content/history/chapter-SKJHZDS5.json']) {
+      assert.deepEqual(cacheHeadersFor(file), NO_CACHE)
+    }
+    // Only the folder at the root of the public directory.
+    assert.deepEqual(cacheHeadersFor('icons/content/a.svg'), SHORT_LIVED)
+  })
 
   test('test_hashed_file_{$self}_is_immutable')
     .with([

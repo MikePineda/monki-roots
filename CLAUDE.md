@@ -106,8 +106,9 @@ in `e2e/` once.
 - **The final Docker stage must stay named `runtime`**: deployments pass
   `--target`.
 - **PWA files are never cached**: `index.html`, the service worker and its
-  manifest, `manifest.webmanifest` and `/i18n/*` get `no-cache`
-  (`static_cache_policy.ts`), or installed apps stay on an old build.
+  manifest, `manifest.webmanifest`, `/i18n/*` and `/content/**` get
+  `no-cache` (`static_cache_policy.ts`), or installed apps stay on an old
+  build or old content.
 - **`better-sqlite3` ships its binaries**: its install script is denied in
   `allowScripts` on purpose (it would compile from source).
 - **Turbo drops unknown variables**: a new flag for a task goes into its

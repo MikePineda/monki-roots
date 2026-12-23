@@ -4,13 +4,17 @@
  *
  * The PWA trap this guards against: if a browser or a CDN caches the service
  * worker, its manifest or index.html, installed apps stay pinned to an old
- * build. Those files always revalidate; content-hashed bundles are cached
+ * build. Those files always revalidate, and so do the catalogs (`i18n/`) and
+ * the texts (`content/`), or an app keeps old content; content-hashed bundles are cached
  * forever.
  */
 
 const NO_CACHE = { 'Cache-Control': 'no-cache', 'CDN-Cache-Control': 'no-store' }
 const IMMUTABLE = { 'Cache-Control': 'public, max-age=31536000, immutable' }
 const SHORT_LIVED = { 'Cache-Control': 'public, max-age=3600' }
+
+/** Folders the web app loads on demand under names that never change. */
+const REVALIDATED_FOLDER = /^(?:i18n|content)\//
 
 /** Files that decide which build a client runs. */
 const ALWAYS_REVALIDATE = new Set([
@@ -52,7 +56,7 @@ export function cacheHeadersFor(relativePath: string): Record<string, string> {
   const path = relativePath.replaceAll('\\', '/').replace(/^\/+/, '')
   const fileName = path.split('/').at(-1) ?? path
 
-  if (ALWAYS_REVALIDATE.has(fileName) || path.startsWith('i18n/')) {
+  if (ALWAYS_REVALIDATE.has(fileName) || REVALIDATED_FOLDER.test(path)) {
     return { ...NO_CACHE }
   }
   if (BUNDLER_FOLDER.test(path) && (ASSET_HASH.test(fileName) || CHUNK_HASH.test(fileName))) {
