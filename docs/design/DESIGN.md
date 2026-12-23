@@ -390,6 +390,18 @@ The world on paper, from edge to edge: hairline meridians, land in `surface-1`, 
 - Lines and dots keep their width at any scale. 48px buttons in the corners: whole world, back to the first view, out and in. One finger scrolls the page until it is enlarged.
 - `rt-world-map-legend` says every class and width in words.
 
+### rt-star-chart
+
+The whole known ancestry on one engraved sky, on a canvas: the pole in the middle, a ring for each generation, a star for each person.
+
+- Ink only: `ink-1` for the stars, `ink-2` for the rim, `hairline` for the rings, `hairline-strong` for the lines from child to parent, `ink-3` dashed for the limits between constellations. No branch colours: the constellation has its name.
+- A star says how near somebody is by its size, in five steps. They grow much less than the sky when it is enlarged. A legendary person is an outline in `ink-2`; while the star is too small to have a hole it is a paler grain, in `ink-3`. Somebody reached by several paths has a bar through the star, and the page says it in a sentence.
+- Rings and lines get thinner where they crowd: rings go in steps of 1, 2, 5, 10, 20, 50 with 9 px between them, and those with 24 px say their generation, in `type-caption` on the free seam at the top.
+- The name of a constellation is in `type-label`, beyond most of its stars, on a halo of `surface-0`; what tells it apart is under it in `type-caption`, `ink-2`. Names never touch: the larger constellation goes first and the rest appear when the sky is enlarged.
+- `accent` is for the selected star alone: a ring of 3 px with a halo.
+- One finger scrolls the page until the sky is enlarged, and from then on moves the sky. Two fingers, a double tap or the buttons enlarge it, up to 64 times. A corner button shows the whole sky. Nothing twinkles or moves by itself, so `prefers-reduced-motion` has nothing to turn off.
+- `rt-star-legend` says every mark in words. The page has the same persons in a list, by constellation.
+
 ### rt-ranked-bar
 
 A row of a ranking that is not about people: name, number and a bar against the largest. The whole row is a button. Selected has wash, line and check.
@@ -446,6 +458,7 @@ Something of the tree as an image for the family (`rt-share-card`), drawn on the
   | Generations, up to 10    | The best known one in `ink-1`, the others in `ramp-3`                      | rows of 48 to 92px                       |
   | Ledger, 2 to 16 surnames | Libre Caslon 500, a hairline under each; two columns from 9                | 52px down to 24                          |
   | Steps to an ancestor     | A line on its side with a node for each generation                         | 72px high                                |
+  | Sky                      | A star for each recorded ancestor, all of them drawn alike, never hollow   | a circle, as large as the words leave it |
 
 - **A stranger cannot tell the living.** A card never names, dates or places a living person, and never shows which one is alive. In a fan and in a list of generations their place is filled like any other recorded one, so there is no gap to read; such a card has no line about who is counted. A line says "Por mi abuelo paterno" whether he lives or not, without his name. The surname of somebody alive reads "no aparece aquí" in `ink-2`, the same as an unknown one.
 - **A worked out year is said.** When the timeline has any, its second line is "Cuando falta una fecha, la calculo." No card says that the living are left out, except the largest family.
