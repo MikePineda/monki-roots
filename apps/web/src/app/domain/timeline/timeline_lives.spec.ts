@@ -193,8 +193,9 @@ describe('TimelineLives', () => {
     const tree = syntheticTree({
       ...{ seed: 5, personCount: 100_000, depth: 40, collapseRate: 0.2, spineLength: 150 },
     })
-    // Each round reads the tree anew. The cheapest one is the cost of the code; the others
-    // also pay for what else the machine is doing.
+    // Each round reads the tree anew. Every one has to keep the budget, not only the cheapest
+    // or the middle one: what is slow the first time only, as a reader meets it, is slow in
+    // one round of five. The dearest took under 600 and 170 ms with 36 busy loops beside it.
     const times = cpuMsInTurns(5, () => {
       const annotated = annotateTree(tree)
       let lives: TimelineLives
@@ -211,12 +212,13 @@ describe('TimelineLives', () => {
       }
     })
     const report = Object.entries(times)
-      .map(([name, [ms]]) => `${name}: ${ms.toFixed(0)} ms`)
+      .map(([name, all]) => `${name}: ${all.map((ms) => ms.toFixed(0)).join(' ')} ms`)
       .join(', ')
     console.info(`100,000 persons: ${report}`)
 
-    expect(times['open'][0], report).toBeLessThanOrEqual(1500)
-    expect(times['slide over 100 years and read a page'][0], report).toBeLessThanOrEqual(600)
-    // The time on the clock is no part of the budget: this only stops a test that hangs.
+    expect(times['open'].at(-1), report).toBeLessThanOrEqual(1500)
+    expect(times['slide over 100 years and read a page'].at(-1), report).toBeLessThanOrEqual(600)
+    // The time on the clock is no part of the budget, and was what failed on a busy machine:
+    // this only stops a test that hangs.
   }, 60_000)
 })
