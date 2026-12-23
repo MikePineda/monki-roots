@@ -1,6 +1,6 @@
 import { LAST_CALENDAR_YEAR } from '@monkiroots/shared'
 import { LINE_END_LISTS } from '../../domain/line_ends/line_end_lists'
-import { CARD_SURNAME_LEVELS } from '../../domain/sharing/card_surnames'
+import { CARD_SURNAME_LEVELS } from '../../domain/sharing/card_surname_level'
 import { SURNAME_LEVELS } from '../../domain/surnames/surname_order'
 import { MAX_FAN_GENERATIONS } from '../../domain/tree/ancestor_fan'
 import { GRANDPARENTS } from '../../domain/tree/grandparent_slot'

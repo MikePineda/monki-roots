@@ -222,9 +222,9 @@ describe('cards with a drawing are computed as if the living were absent', () =>
     expect(listed(1)).toBeNull()
     expect(listed(3)?.surnames.filter((one) => one !== null)).toEqual(['Ocultez'])
     expect(open('latente')).toBeNull()
-    // One person without an exact year is nothing to tell.
+    // One person without a year is nothing to tell.
     expect(open('ocultez')).toBeNull()
-    expect(open('skrindle')).toBeNull()
+    expect(open('skrindle')).toMatchObject({ generations: 1, earliestYear: { year: 1937 } })
   })
 
   it('test_an_open_surname_counts_its_longest_line_among_the_dead', () => {

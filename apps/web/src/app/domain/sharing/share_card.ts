@@ -15,7 +15,7 @@ export interface ShareCard {
   headline: CardText
   /** Its number, for the eye: a line below says it too. */
   figure: CardText | null
-  /** Between the headline and the lines, in the place of the figure. */
+  /** Between the headline and the lines; it takes the place of the figure. */
   drawing?: CardDrawing
   /** One to three. The parts of a line are written with a point between them. */
   lines: readonly (readonly CardText[])[]

@@ -9,7 +9,7 @@ import type {
 import { AppUpdater } from '../app_update/app_updater'
 import { CLOCK } from '../clock'
 import { EntryText } from '../navigation/entry_text'
-import { cardSurnameLevel } from '../../domain/sharing/card_surnames'
+import { cardSurnameLevel } from '../../domain/sharing/card_surname_level'
 import { viewerFrom } from '../../domain/tree/viewer_choice'
 import { SavedTrees } from './saved_trees'
 import { SnapshotClient } from './snapshot.client'

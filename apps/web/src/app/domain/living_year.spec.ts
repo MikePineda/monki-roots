@@ -15,7 +15,7 @@ import type {
   SurnameThreadView,
 } from '../core/tree/tree_view_models'
 import type { HistoryEvent } from './history/history_event'
-import { CARD_SURNAME_LEVELS } from './sharing/card_surnames'
+import { CARD_SURNAME_LEVELS } from './sharing/card_surname_level'
 import { SURNAME_LEVELS } from './surnames/surname_order'
 import { threadRows } from './thread/thread_rows'
 import type { AncestorFan } from './tree/ancestor_fan'
