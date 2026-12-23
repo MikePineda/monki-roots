@@ -26,3 +26,68 @@ production a 5xx always says `E_INTERNAL_SERVER_ERROR` and nothing else.
 - `GET /robots.txt` disallows everything.
 - Any other GET outside `/api` that matches no file returns the web app shell.
 - Every response carries `X-Robots-Tag: noindex, nofollow`.
+
+## Genealogy domain (`@monkiroots/shared`)
+
+Pure functions in `packages/shared/src/domain/genealogy`, one concept per file.
+The API and the web app import them and never write them again.
+
+- `TreeData` is a tree as plain lists. `buildTreeGraph(tree)` indexes it once;
+  every calculation takes that `TreeGraph` and the id of the person to look from.
+- Ancestry follows **preferred** parent links, at most one father and one
+  mother. The rest are in `graph.alternateParentLinks`. Links that close a
+  cycle are left out and listed in `graph.cycleWarnings`.
+- Years are signed: 50 BCE is `-50`. There is no year 0 and no `Date`.
+- Path counts and pedigree positions are `bigint`. JSON cannot carry them.
+- An unknown person id throws `UnknownPersonError`.
+
+| Function                                              | Answers                                                                                                       |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `parseGedcomxDate`, `yearFromText`, `resolveYear`     | formal date, year in a typed date, formal first and typed as fallback                                         |
+| `cutCycles`                                           | links without cycles and one warning per cut link                                                             |
+| `ancestorGenerations`                                 | nearest and farthest generation of each ancestor (root 0)                                                     |
+| `countAncestorPaths`, `exampleAncestorPaths`          | number of paths to each ancestor; some of them, shortest first                                                |
+| `ancestorBranches`                                    | grandparents each ancestor descends through, as `GRANDPARENT_BRANCH` bits (0 for the root and a plain parent) |
+| `ahnentafel…`, `fatherNumber`, `ancestorAtAhnentafel` | number ↔ path, generation, side, person in a position                                                         |
+| `longestLines`                                        | top lines overall and per grandparent; ranking `total` or `documented` (stops before the first legendary)     |
+| `classifyReliability`                                 | `documented`, `unsourced` or `legendary` (cutoff 1500 by default). Living persons are never legendary         |
+| `pedigreeCollapse`, `completeness`                    | repeated ancestors, positions against persons per generation, where the tree ends                             |
+| `kinshipBetween`, `kinshipFrom`                       | the relationship as a value; `kinshipFrom(graph, root)` prepares the root once for many persons               |
+| `kinshipLabel`                                        | that value in `es` or `en` with the person's gender                                                           |
+| `ageAtDeath`, `parentAgesAtBirth`, `isAliveInYear`    | `null` when the years cannot tell                                                                             |
+| `treeStats`                                           | cover numbers: ancestors and depth from the root, everything else over the whole tree                         |
+
+### Snapshot, version 1
+
+`encodeSnapshot(tree, generatedAt)` gives a `TreeSnapshot`, plain JSON;
+`decodeSnapshot` gives the same tree back and throws
+`UnsupportedSnapshotVersionError` for any other `v`.
+
+- One array per field; the same position is the same person, link, couple or place.
+- `strings` holds repeated texts once. A reference of `-1` is `null`.
+- Links and couples name a person by row; `-1 - n` is an id without a row, in `strings[n]`.
+- Events list only those that exist; `row` says whose they are.
+- Codes for gender, role and lineage are positions in lists that only grow. Any other change is a new `v`.
+
+**The encoder does not redact.** Call `redactLiving(tree, policy)` first:
+
+| Policy      | A living person keeps                                                       |
+| ----------- | --------------------------------------------------------------------------- |
+| `full`      | everything                                                                  |
+| `name_only` | id, names, gender, links                                                    |
+| `hidden`    | id, gender, links; the names are empty and the UI shows its own placeholder |
+
+The last two also remove the marriage event when a partner is living or not in
+the tree, and every place that no remaining event names.
+
+### Import document
+
+`TreeImportDocument` types the export file the API reads. An export without
+the details pass has only `persons` and `preferredParents`. `parent1` is the
+father, `parent2` the mother; either may be missing.
+
+### Test data
+
+`@monkiroots/shared/testing` is for tests only: `smallTree` (a tree by hand),
+`syntheticTree` (seeded, any size, with every difficulty) and
+`syntheticImportDocument` (the same tree as an import document).
