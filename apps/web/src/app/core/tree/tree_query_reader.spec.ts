@@ -1,0 +1,104 @@
+import { fictionalSnapshot } from '../../../testing/fictional-family'
+import type { TreeQuery, TreeQueryKind } from './tree_queries'
+import { TreeRequestHandler } from './tree_request_handler'
+import { TREE_WORKER_PROTOCOL } from './tree_worker_protocol'
+
+const untilYear = 2026
+/** A good question of every kind. */
+const GOOD: { [K in TreeQueryKind]: Omit<TreeQuery<K>, 'kind' | 'viewerId'> } = {
+  summary: {},
+  facts: {},
+  feedFacts: {},
+  grandparentReach: {},
+  longestLines: { ranking: 'total', limit: 3 },
+  person: { personId: 'dad' },
+  search: { text: 'a', limit: 31 },
+  nearest: { limit: 5 },
+  persons: { personIds: ['dad', 'nobody'] },
+  surnames: { like: null, limit: 5 },
+  viewer: {},
+  completeness: {},
+  pedigreeCollapse: {},
+  ancestorFan: { generations: 7, centreId: 'dad' },
+  lineEnds: {},
+  lineEndsPage: { list: 'ends', branch: null, page: 0 },
+  timeline: { untilYear },
+  aliveInYear: { untilYear, year: 1650, page: 0 },
+  lifeLine: { untilYear, branch: 'fathersFather' },
+  origins: {},
+  bornInCountry: { countryCode: 'ES', century: 17, page: 0 },
+}
+
+const TOO_LONG = 'x'.repeat(1001)
+const BAD_ID = [undefined, null, 7, '', TOO_LONG, ['dad'], { length: 1 }]
+const BAD_COUNT = [undefined, null, '5', 0, -1, 1.5, NaN, Infinity, 1001, 2 ** 53]
+const BAD_PAGE = [undefined, null, '0', -1, 0.5, NaN, Infinity, 2 ** 53]
+const BAD_YEAR = [undefined, null, '1650', 0, 1650.5, NaN, Infinity, 10_000, -10_000]
+const BAD_BRANCH = [undefined, 'constructor', 1, ['fathersFather']]
+
+/** For each field of each question, what may not be in it. */
+const BAD: Partial<Record<TreeQueryKind, Record<string, readonly unknown[]>>> = {
+  longestLines: { ranking: [undefined, null, 'constructor', 1], limit: BAD_COUNT },
+  person: { personId: BAD_ID },
+  search: { text: [undefined, null, 7, TOO_LONG, ['a']], limit: BAD_COUNT },
+  nearest: { limit: BAD_COUNT },
+  persons: {
+    personIds: [
+      undefined,
+      null,
+      'dad',
+      { length: 0 },
+      ['dad', 7],
+      [TOO_LONG],
+      Array(1001).fill('a'),
+    ],
+  },
+  surnames: { like: [undefined, 7, TOO_LONG, ['a']], limit: BAD_COUNT },
+  ancestorFan: {
+    generations: [undefined, null, '7', -1, 0.5, NaN, Infinity, 13],
+    centreId: BAD_ID.slice(1),
+  },
+  lineEndsPage: { list: [undefined, null, 'toString'], branch: BAD_BRANCH, page: BAD_PAGE },
+  timeline: { untilYear: BAD_YEAR },
+  aliveInYear: { untilYear: BAD_YEAR, year: BAD_YEAR, page: BAD_PAGE },
+  lifeLine: { untilYear: BAD_YEAR, branch: [null, ...BAD_BRANCH] },
+  bornInCountry: {
+    countryCode: [undefined, null, 'es', 'ESP', 7, ['ES']],
+    century: [undefined, '17', 0, 1.5, 101, -101],
+    page: BAD_PAGE,
+  },
+}
+
+describe('questions at the boundary of the worker', () => {
+  const kinds = Object.keys(GOOD) as TreeQueryKind[]
+  const handler = new TreeRequestHandler()
+  const send = (message: object) =>
+    handler.handle(structuredClone({ protocol: TREE_WORKER_PROTOCOL, id: 1, ...message }))
+  const ask = (query: object) => send({ type: 'query', query: { viewerId: 'root', ...query } })
+
+  beforeAll(() => void send({ type: 'load', snapshot: fictionalSnapshot() }))
+
+  it.each(kinds)('test_a_good_question_is_answered: %s', (kind) => {
+    expect(ask({ kind, ...GOOD[kind] })).toMatchObject({ ok: true })
+    expect(ask({ kind, ...GOOD[kind], legendCutoffYear: 1500 })).toMatchObject({ ok: true })
+  })
+
+  it.each(kinds)('test_a_bad_field_is_an_invalid_request: %s', (kind) => {
+    const fields = {
+      viewerId: BAD_ID,
+      legendCutoffYear: BAD_YEAR.slice(1),
+      ...BAD[kind],
+    }
+    // Every field of the question has its bad values here.
+    expect(Object.keys(fields)).toEqual(expect.arrayContaining(Object.keys(GOOD[kind])))
+
+    for (const [field, values] of Object.entries(fields)) {
+      for (const value of values) {
+        expect(ask({ kind, ...GOOD[kind], [field]: value }), `${field}: ${String(value)}`).toEqual({
+          ...{ protocol: TREE_WORKER_PROTOCOL, id: 1, ok: false },
+          code: 'E_INVALID_REQUEST',
+        })
+      }
+    }
+  })
+})

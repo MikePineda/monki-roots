@@ -1,0 +1,90 @@
+import { LAST_CALENDAR_YEAR } from '@monkiroots/shared'
+import { LINE_END_LISTS } from '../../domain/line_ends/line_end_lists'
+import { MAX_FAN_GENERATIONS } from '../../domain/tree/ancestor_fan'
+import { GRANDPARENTS } from '../../domain/tree/grandparent_slot'
+import { TreeEngineError } from './tree_engine_error'
+import {
+  isTreeQueryKind,
+  type TreeQuery,
+  type TreeQueryInput,
+  type TreeQueryKind,
+} from './tree_queries'
+
+/** Far more than any page asks for, and nothing to work on for long. */
+const MAX_PERSONS_ASKED = 1000
+const MAX_TEXT_LENGTH = 1000
+
+type Check = (value: unknown) => boolean
+
+const isText: Check = (value) => typeof value === 'string' && value.length <= MAX_TEXT_LENGTH
+const isId: Check = (value) => isText(value) && value !== ''
+const isIdList: Check = (value) =>
+  Array.isArray(value) && value.length <= MAX_PERSONS_ASKED && value.every(isId)
+const isLimit = wholeNumber(1, MAX_PERSONS_ASKED)
+const isPage = wholeNumber(0, Number.MAX_SAFE_INTEGER)
+/** There is no year 0, nor a century 0. */
+const isYear = butNotZero(wholeNumber(-LAST_CALENDAR_YEAR, LAST_CALENDAR_YEAR))
+const isCentury = butNotZero(wholeNumber(-100, 100))
+const isCountryCode: Check = (value) => typeof value === 'string' && /^[A-Z]{2}$/.test(value)
+const isGrandparent = oneOf(GRANDPARENTS)
+
+/** One check for every field of every question: a new one does not compile without its own. */
+const FIELDS: { [K in TreeQueryKind]: Record<keyof TreeQueryInput<K>, Check> } = {
+  summary: {},
+  facts: {},
+  feedFacts: {},
+  grandparentReach: {},
+  longestLines: { ranking: oneOf(['total', 'documented']), limit: isLimit },
+  person: { personId: isId },
+  search: { text: isText, limit: isLimit },
+  nearest: { limit: isLimit },
+  persons: { personIds: isIdList },
+  surnames: { like: orNull(isText), limit: isLimit },
+  viewer: {},
+  completeness: {},
+  pedigreeCollapse: {},
+  ancestorFan: { generations: wholeNumber(0, MAX_FAN_GENERATIONS), centreId: orMissing(isId) },
+  lineEnds: {},
+  lineEndsPage: { list: oneOf(LINE_END_LISTS), branch: orNull(isGrandparent), page: isPage },
+  timeline: { untilYear: isYear },
+  aliveInYear: { untilYear: isYear, year: isYear, page: isPage },
+  lifeLine: { untilYear: isYear, branch: isGrandparent },
+  origins: {},
+  bornInCountry: { countryCode: isCountryCode, century: orNull(isCentury), page: isPage },
+}
+
+/** Checks the type, the length and the range of every field. Throws a `TreeEngineError`. */
+export function readTreeQuery(query: Readonly<Record<string, unknown>>): TreeQuery {
+  const kind = query['kind']
+  if (!isTreeQueryKind(kind)) throw new TreeEngineError('E_UNKNOWN_QUERY')
+  const checks: [string, Check][] = [
+    ['viewerId', isId],
+    ['legendCutoffYear', orMissing(isYear)],
+    ...Object.entries<Check>(FIELDS[kind]),
+  ]
+  if (!checks.every(([field, isGood]) => isGood(query[field]))) {
+    throw new TreeEngineError('E_INVALID_REQUEST')
+  }
+  return query as unknown as TreeQuery
+}
+
+function wholeNumber(from: number, to: number): Check {
+  return (value) =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= from && value <= to
+}
+
+function butNotZero(isGood: Check): Check {
+  return (value) => value !== 0 && isGood(value)
+}
+
+function oneOf(values: readonly unknown[]): Check {
+  return (value) => values.includes(value)
+}
+
+function orNull(isGood: Check): Check {
+  return (value) => value === null || isGood(value)
+}
+
+function orMissing(isGood: Check): Check {
+  return (value) => value === undefined || isGood(value)
+}
