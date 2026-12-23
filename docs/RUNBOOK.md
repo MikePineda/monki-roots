@@ -98,6 +98,18 @@ the tree opens sooner on a slow connection, and more historic places have a
 country. Pack the original export again and import it to get both. Until then the
 old snapshot is served as it is. The import prints the `served bytes`.
 
+An app installed before that upgrade cannot open the new snapshot, and nothing
+tells its owner to update. So keep this order:
+
+1. Deploy, and import nothing yet. The new app reads the old snapshot too.
+2. Let the devices load the new build: open the app with a connection, wait a
+   moment, then close it and open it again. Ask the family to do the same, or
+   give them a few days.
+3. Import. A device that missed step 2 shows its saved copy, or that the tree
+   could not be opened, until it is opened with a connection and then once more.
+
+`tree:policy` rebuilds what is served as well, so it goes after step 2 too.
+
 Both commands print how many persons have each, how many facts of other kinds
 were left out, and a warning when the export says it is not complete. Read them
 when you pack: a pack does not carry the last two.
@@ -189,6 +201,7 @@ Repeat this drill on a spare volume now and then, and record it here.
 | `/api/health` says `degraded` | the volume: mounted, writable by uid 1000, disk not full                 |
 | `SQLITE_BUSY` in the log      | another process writes: a second container (never), or a long `tree:*`   |
 | `E_DAMAGED_DATABASE`          | `db:snapshot` found broken pages: restore the newest copy that verifies  |
+| `E_UNREADABLE_SNAPSHOT`       | a bug: the snapshot made cannot be read back. Nothing was stored         |
 | `E_TREE_CHANGED`              | two `tree:*` commands ran at once: run it again                          |
 | Everybody gets 429            | behind a proxy all visitors share one address; see `TRUSTED_PROXY`       |
 | Old web app after a deploy    | a CDN caching `ngsw.json` or `index.html`; both are sent with `no-cache` |
