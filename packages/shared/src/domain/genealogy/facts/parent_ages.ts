@@ -1,15 +1,11 @@
-import type { DatePoint } from '../gedcomx_date.ts'
 import { compareText } from '../ranked_counts.ts'
+import { NO_PERSON } from '../tree_graph.ts'
 import type { TreeGraph } from '../tree_graph.ts'
-import { deceasedAncestors } from './deceased_ancestors.ts'
-import { exactDate, yearsOfAge } from './exact_date.ts'
 import { factPerson } from './fact_person.ts'
 import type { FactPerson } from './fact_person.ts'
 import { hasSources } from './has_sources.ts'
-
-/** Outside of these a date is most likely wrong. */
-const YOUNGEST_AGE = 14
-const OLDEST_AGE = 80
+import { parentAgePairs } from './parent_age_pairs.ts'
+import type { ParentAgePairs } from './parent_age_pairs.ts'
 
 /** An ancestor on the day one of their children was born. */
 export interface ParentAge {
@@ -23,60 +19,59 @@ export interface ParentAge {
   documented: boolean
 }
 
-/** The last answer for each graph, which never changes: three facts ask the same. */
-const lastAnswers = new WeakMap<TreeGraph, { viewerId: string; ages: readonly ParentAge[] }>()
-
-/**
- * Every child of an ancestor, brothers and sisters of ancestors included, when
- * both births are exact. The age would tell the birth of a living child, so the
- * children are deceased as well.
- */
-export function parentAges(graph: TreeGraph, viewerId: string): readonly ParentAge[] {
-  const last = lastAnswers.get(graph)
-  if (last?.viewerId === viewerId) return last.ages
-  const ages = readParentAges(graph, viewerId)
-  lastAnswers.set(graph, { viewerId, ages })
-  return ages
+/** Every pair of `parentAgePairs` in full. */
+export function parentAges(graph: TreeGraph, viewerId: string): ParentAge[] {
+  const pairs = parentAgePairs(graph, viewerId)
+  return Array.from(pairs.ages, (_, at) => parentAgeAt(graph, pairs, at))
 }
 
-function readParentAges(graph: TreeGraph, viewerId: string): ParentAge[] {
-  const { persons, childrenOf } = graph
-  const ages: ParentAge[] = []
-  // Most persons are asked for three times: as a parent, and by both of their own.
-  const births = new Map<number, DatePoint | null>()
-  const birthOf = (row: number) => {
-    let birth = births.get(row)
-    if (birth === undefined) births.set(row, (birth = exactDate(persons[row].birth)))
-    return birth
-  }
-  for (const row of deceasedAncestors(graph, viewerId)) {
-    const parent = factPerson(persons[row])
-    const parentBirth = birthOf(row)
-    if (parent === null || parentBirth === null) continue
-    const isParentDocumented = hasSources(persons[row])
-    for (let at = childrenOf.offsets[row]; at < childrenOf.offsets[row + 1]; at++) {
-      const child = factPerson(persons[childrenOf.values[at]])
-      const birth = birthOf(childrenOf.values[at])
-      if (child === null || birth === null) continue
-      const age = yearsOfAge(parentBirth, birth)
-      if (age >= YOUNGEST_AGE && age <= OLDEST_AGE) {
-        const documented = isParentDocumented && hasSources(persons[childrenOf.values[at]])
-        ages.push({ parent, child, age, year: birth.year, documented })
-      }
+/**
+ * The one with the lowest or the highest age, documented pairs first: a record is
+ * a wrong date more often than not, so the others only count when there is no
+ * documented one. Among equals the smallest id of the parent, then of the child.
+ */
+export function recordParentAge(
+  graph: TreeGraph,
+  viewerId: string,
+  record: 'lowest' | 'highest'
+): ParentAge | null {
+  const { persons } = graph
+  const pairs = parentAgePairs(graph, viewerId)
+  const { parents, children, ages } = pairs
+  const direction = record === 'highest' ? 1 : -1
+  let best = NO_PERSON
+  let isBestDocumented = false
+  for (let at = 0; at < ages.length; at++) {
+    const lead = best === NO_PERSON ? 1 : (ages[at] - ages[best]) * direction
+    // Whether it is documented no longer matters, and asking is the slow part.
+    if (lead < 0 && isBestDocumented) continue
+    const documented = isDocumented(graph, pairs, at)
+    if (documented !== isBestDocumented && best !== NO_PERSON) {
+      if (!documented) continue
+    } else if (lead < 0) {
+      continue
+    } else if (lead === 0) {
+      const order =
+        compareText(persons[parents[at]].id, persons[parents[best]].id) ||
+        compareText(persons[children[at]].id, persons[children[best]].id)
+      if (order >= 0) continue
     }
+    best = at
+    isBestDocumented = documented
   }
-  return ages
+  return best === NO_PERSON ? null : parentAgeAt(graph, pairs, best)
 }
 
-/**
- * Puts documented pairs first: a record is a wrong date more often than not, so
- * the others only count when there is no documented one.
- */
-export function compareDocumented(a: ParentAge, b: ParentAge): number {
-  return Number(b.documented) - Number(a.documented)
+function parentAgeAt(graph: TreeGraph, pairs: ParentAgePairs, at: number): ParentAge {
+  return {
+    parent: factPerson(graph.persons[pairs.parents[at]])!,
+    child: factPerson(graph.persons[pairs.children[at]])!,
+    age: pairs.ages[at],
+    year: pairs.years[at],
+    documented: isDocumented(graph, pairs, at),
+  }
 }
 
-/** Settles a tie: the smallest id of the parent, then of the child. */
-export function compareParentAndChild(a: ParentAge, b: ParentAge): number {
-  return compareText(a.parent.id, b.parent.id) || compareText(a.child.id, b.child.id)
+function isDocumented({ persons }: TreeGraph, { parents, children }: ParentAgePairs, at: number) {
+  return hasSources(persons[parents[at]]) && hasSources(persons[children[at]])
 }

@@ -1,6 +1,6 @@
 import type { TreeGraph } from '../tree_graph.ts'
-import { deceasedAncestors } from './deceased_ancestors.ts'
 import { FoldedTally } from './folded_tally.ts'
+import { viewerAncestry } from './viewer_ancestry.ts'
 
 export interface MostCommonOccupationFact {
   kind: 'most_common_occupation'
@@ -15,7 +15,8 @@ export function mostCommonOccupation(
   viewerId: string
 ): MostCommonOccupationFact | null {
   const tally = new FoldedTally()
-  for (const row of deceasedAncestors(graph, viewerId)) {
+  const { deceased } = viewerAncestry(graph, viewerId)
+  for (const row of deceased) {
     tally.add(graph.persons[row].occupations ?? [])
   }
   const most = tally.mostShared()

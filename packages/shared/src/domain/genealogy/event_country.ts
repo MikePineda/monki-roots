@@ -1,4 +1,4 @@
-import type { LifeEvent, TreeGraph } from './tree_graph.ts'
+import type { LifeEvent, Place, TreeGraph } from './tree_graph.ts'
 
 export interface EventCountry {
   /** ISO 3166-1 alpha-2 in capitals. */
@@ -17,6 +17,11 @@ export function eventCountry(graph: TreeGraph, event: LifeEvent | null): EventCo
 
 /** The same, only when there is no doubt about it. */
 export function certainCountry(graph: TreeGraph, event: LifeEvent | null): string | null {
-  const country = eventCountry(graph, event)
-  return country === null || country.approximate ? null : country.countryCode
+  const placeId = event?.placeId ?? null
+  return placeId === null ? null : certainCountryOfPlace(graph.placesById.get(placeId))
+}
+
+/** The certain country of a place that is already at hand. */
+export function certainCountryOfPlace(place: Place | null | undefined): string | null {
+  return !place?.countryCode || place.approximate ? null : place.countryCode.toUpperCase()
 }

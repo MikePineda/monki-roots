@@ -6,8 +6,12 @@ export interface FactPerson {
   name: string
 }
 
+/** Whether a fact may name the person: not the living, nor whoever the tree has no name for. */
+export function isNameable({ displayName, living }: Person): boolean {
+  return !living && displayName.trim() !== ''
+}
+
 /** `null` for the living and for whoever the tree has no name for. */
-export function factPerson({ id, displayName, living }: Person): FactPerson | null {
-  const name = displayName.trim()
-  return living || name === '' ? null : { id, name }
+export function factPerson(person: Person): FactPerson | null {
+  return isNameable(person) ? { id: person.id, name: person.displayName.trim() } : null
 }

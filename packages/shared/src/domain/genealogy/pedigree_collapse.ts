@@ -30,22 +30,26 @@ export interface MostRepeatedAncestor extends RepeatedAncestor {
 /**
  * The same as `pedigreeCollapse` answers, in one pass that forgets each count
  * once both parents have it: in a collapsed tree they have thousands of digits.
+ * Whoever has the `ancestorsInOrder` of the root at hand can pass them.
  */
 export function mostRepeatedAncestor(
   graph: TreeGraph,
-  rootId: string
+  rootId: string,
+  ancestors: Int32Array = ancestorsInOrder(graph, personIndex(graph, rootId))
 ): MostRepeatedAncestor | null {
   const { persons, fatherOf, motherOf } = graph
   const root = personIndex(graph, rootId)
-  const waiting = new Map<number, bigint>([[root, 1n]])
+  const waiting = new Array<bigint>(persons.length).fill(0n)
+  waiting[root] = 1n
   let repeatedAncestors = 0
   let most: RepeatedAncestor | null = null
-  for (const person of ancestorsInOrder(graph, root)) {
-    const pathCount = waiting.get(person)!
-    waiting.delete(person)
-    for (const parent of [fatherOf[person], motherOf[person]]) {
-      if (parent !== NO_PERSON) waiting.set(parent, (waiting.get(parent) ?? 0n) + pathCount)
-    }
+  for (const person of ancestors) {
+    const pathCount = waiting[person]
+    waiting[person] = 0n
+    const father = fatherOf[person]
+    const mother = motherOf[person]
+    if (father !== NO_PERSON) waiting[father] += pathCount
+    if (mother !== NO_PERSON) waiting[mother] += pathCount
     if (pathCount < 2n) continue
     repeatedAncestors++
     const { id } = persons[person]

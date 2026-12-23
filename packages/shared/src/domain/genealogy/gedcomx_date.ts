@@ -16,8 +16,7 @@ export interface GedcomxDate {
   range: { from: DatePoint | null; to: DatePoint | null } | null
 }
 
-/** `+1836`, `-0050`, `+1836-04`, `+1836-04-03`, with an optional time that is ignored. */
-const DATE_POINT = /^([+-])(\d{4})(?:-(\d{2})(?:-(\d{2})(?:T[\d:.+\-Z]+)?)?)?$/
+const TIME = /^T[\d:.+\-Z]+$/
 const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 /** Reads a GEDCOM X formal date; `null` for anything else. */
@@ -41,16 +40,39 @@ export function parseGedcomxDate(formal: string): GedcomxDate | null {
   return { year: start.year, month: null, day: null, approximate, range: { from, to } }
 }
 
-function parseDatePoint(text: string): DatePoint | null {
-  const match = DATE_POINT.exec(text)
-  if (match === null) return null
-  const year = Number(match[2]) * (match[1] === '-' ? -1 : 1)
-  const month = match[3] === undefined ? null : Number(match[3])
-  const day = match[4] === undefined ? null : Number(match[4])
-  if (year === 0) return null
-  if (month !== null && (month < 1 || month > 12)) return null
-  if (day !== null && (day < 1 || day > DAYS_IN_MONTH[month! - 1])) return null
-  return { year, month, day }
+/**
+ * Reads one date, without "about", range or spaces around: `+1836`, `-0050`,
+ * `+1836-04`, `+1836-04-03`, with an optional time that is ignored. `null` for
+ * anything else. A tree has a hundred thousand of them, so no pattern is matched.
+ */
+export function parseDatePoint(text: string): DatePoint | null {
+  const { length } = text
+  const isBeforeChrist = text.startsWith('-')
+  if (!isBeforeChrist && !text.startsWith('+')) return null
+  const year = digitsAt(text, 1, 4)
+  if (year === null || year === 0) return null
+  const signed = isBeforeChrist ? -year : year
+  if (length === 5) return { year: signed, month: null, day: null }
+
+  const month = text[5] === '-' ? digitsAt(text, 6, 2) : null
+  if (month === null || month < 1 || month > 12) return null
+  if (length === 8) return { year: signed, month, day: null }
+
+  const day = text[8] === '-' ? digitsAt(text, 9, 2) : null
+  if (day === null || day < 1 || day > DAYS_IN_MONTH[month - 1]) return null
+  return length === 11 || TIME.test(text.slice(11)) ? { year: signed, month, day } : null
+}
+
+/** The number that exactly those characters write; `null` when one is no digit or is missing. */
+function digitsAt(text: string, start: number, count: number): number | null {
+  let number = 0
+  for (let at = start; at < start + count; at++) {
+    const digit = text.charCodeAt(at) - 48
+    // Also when the text ends before, which gives `NaN`.
+    if (!(digit >= 0 && digit <= 9)) return null
+    number = number * 10 + digit
+  }
+  return number
 }
 
 function isAfter(a: DatePoint, b: DatePoint): boolean {

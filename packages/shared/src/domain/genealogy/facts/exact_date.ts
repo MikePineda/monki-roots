@@ -1,4 +1,4 @@
-import { parseGedcomxDate } from '../gedcomx_date.ts'
+import { parseDatePoint } from '../gedcomx_date.ts'
 import type { DatePoint } from '../gedcomx_date.ts'
 import { yearsBetween } from '../lifespan.ts'
 import type { LifeEvent } from '../tree_graph.ts'
@@ -9,9 +9,8 @@ import type { LifeEvent } from '../tree_graph.ts'
  * nothing tells whether its writer had doubts.
  */
 export function exactDate(event: LifeEvent | null): DatePoint | null {
-  const date = event?.formal ? parseGedcomxDate(event.formal) : null
-  if (date === null || date.approximate || date.range !== null) return null
-  return { year: date.year, month: date.month, day: date.day }
+  // Neither "about" (`A+1700`) nor a range (`+1700/+1710`) reads as one plain date.
+  return event?.formal ? parseDatePoint(event.formal.trim()) : null
 }
 
 /** Whole years from one date to another. With years alone it can be one too many. */

@@ -1,8 +1,8 @@
 import { centuryOf } from '../century.ts'
 import { countOne } from '../ranked_counts.ts'
 import type { TreeGraph } from '../tree_graph.ts'
-import { deceasedAncestors } from './deceased_ancestors.ts'
 import { firstInOrder } from './first_in_order.ts'
+import { viewerAncestry } from './viewer_ancestry.ts'
 
 export interface CenturyWithMostAncestorsFact {
   kind: 'century_with_most_ancestors'
@@ -19,11 +19,12 @@ export function centuryWithMostAncestors(
   graph: TreeGraph,
   viewerId: string
 ): CenturyWithMostAncestorsFact | null {
+  const { deceased, birthYears } = viewerAncestry(graph, viewerId)
   const centuries = new Map<number, number>()
   let datedAncestors = 0
-  for (const row of deceasedAncestors(graph, viewerId)) {
-    const year = graph.persons[row].birth?.year ?? null
-    if (year === null) continue
+  for (const row of deceased) {
+    const year = birthYears[row]
+    if (Number.isNaN(year)) continue
     datedAncestors++
     countOne(centuries, centuryOf(year))
   }

@@ -1,6 +1,6 @@
-import { ancestorsInOrder } from '../ancestor_order.ts'
-import { personIndex } from '../tree_graph.ts'
 import type { TreeGraph } from '../tree_graph.ts'
+import { givenNameGroups } from './given_name_groups.ts'
+import { LeadingCount } from './leading_count.ts'
 
 export interface MostRepeatedGivenNameFact {
   kind: 'most_repeated_given_name'
@@ -17,29 +17,13 @@ export function mostRepeatedGivenName(
   graph: TreeGraph,
   viewerId: string
 ): MostRepeatedGivenNameFact | null {
-  const viewer = personIndex(graph, viewerId)
-  const names = new Map<string, { givenName: string; count: number }>()
-  for (const row of ancestorsInOrder(graph, viewer)) {
-    const person = graph.persons[row]
-    const givenName = person.givenName.trim().replace(/\s+/g, ' ')
-    if (row === viewer || person.living || givenName === '') continue
-    const key = givenName.toLowerCase()
-    const known = names.get(key)
-    if (known) known.count++
-    else names.set(key, { givenName, count: 1 })
-  }
-
-  let winner: [string, { givenName: string; count: number }] | null = null
-  for (const entry of names) {
-    const [key, { count }] = entry
-    if (count < 2) continue
-    if (
-      winner === null ||
-      count > winner[1].count ||
-      (count === winner[1].count && key < winner[0])
-    ) {
-      winner = entry
-    }
-  }
-  return winner && { kind: 'most_repeated_given_name', ...winner[1] }
+  const { names, counts } = givenNameGroups(graph, viewerId)
+  const tidy = names.map((name) => name.trim().replace(/\s+/g, ' '))
+  const keys = tidy.map((name) => name.toLowerCase())
+  const totals = new LeadingCount()
+  for (const [at, key] of keys.entries()) if (key !== '') totals.add(key, counts[at])
+  if (totals.leader === null || totals.count < 2) return null
+  // Written as whoever comes first among the ancestors, children before their parents.
+  const givenName = tidy[keys.indexOf(totals.leader)]
+  return { kind: 'most_repeated_given_name', givenName, count: totals.count }
 }

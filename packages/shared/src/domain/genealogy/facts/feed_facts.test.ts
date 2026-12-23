@@ -170,3 +170,45 @@ test('test_the_feed_of_a_collapsed_chain_of_100_000_persons_stays_within_its_bud
   assert.ok(facts.some(({ kind }) => kind === 'known_ancestors_by_generation'))
   budget.assertKept()
 })
+
+/** Processor time of the whole process in milliseconds, the middle one of nine runs. */
+function medianCpuMs(work: () => void): number {
+  const times = Array.from({ length: 9 }, () => {
+    const start = process.cpuUsage()
+    work()
+    const { user, system } = process.cpuUsage(start)
+    return (user + system) / 1000
+  })
+  return times.sort((a, b) => a - b)[4]
+}
+
+/**
+ * Twice what a laptop needs, which is 81 to 91 passes. It was 470 to 590 when each
+ * generator walked the tree on its own. A slower processor is slower at both, so
+ * unlike the budgets in milliseconds it says little about the machine.
+ */
+const MOST_PASSES = 180
+
+test('test_the_feed_costs_no_more_than_a_few_passes_over_the_tree', (t) => {
+  const tree = syntheticTree({
+    ...{ personCount: 100_000, depth: 150, spineLength: 600, collapseRate: 0.3 },
+    ...RATES,
+  })
+  const graph = buildTreeGraph(tree)
+  let years = 0
+  // One pass is too short to measure.
+  const passes = 20
+  const passMs =
+    medianCpuMs(() => {
+      for (let pass = 0; pass < passes; pass++) {
+        for (const { birth } of tree.persons) years += birth?.year ?? 0
+      }
+    }) / passes
+  // A graph of its own each time, or the facts would remember the answers.
+  const feedMs = medianCpuMs(() => feedFacts({ ...graph }, tree.rootPersonId))
+
+  const report = `${(feedMs / passMs).toFixed(0)} passes: ${feedMs.toFixed(0)} ms of ${passMs.toFixed(2)} ms each`
+  t.diagnostic(report)
+  assert.notEqual(years, 0)
+  assert.ok(feedMs <= passMs * MOST_PASSES, report)
+})

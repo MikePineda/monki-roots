@@ -1,6 +1,6 @@
 import { centuryOf } from '../century.ts'
 import type { TreeGraph } from '../tree_graph.ts'
-import { parentAges } from './parent_ages.ts'
+import { parentAgePairs } from './parent_age_pairs.ts'
 
 /** With fewer births, one of them decides the average. */
 const MIN_BIRTHS = 5
@@ -23,15 +23,18 @@ export function parentAgeByCentury(
   graph: TreeGraph,
   viewerId: string
 ): ParentAgeByCenturyFact | null {
-  const totals = new Map<number, { years: number; births: number }>()
-  for (const { age, year } of parentAges(graph, viewerId)) {
+  const totals = new Map<number, { sum: number; births: number }>()
+  const { ages, years } = parentAgePairs(graph, viewerId)
+  for (const [at, year] of years.entries()) {
     const century = centuryOf(year)
-    const total = totals.get(century) ?? { years: 0, births: 0 }
-    totals.set(century, { years: total.years + age, births: total.births + 1 })
+    let total = totals.get(century)
+    if (total === undefined) totals.set(century, (total = { sum: 0, births: 0 }))
+    total.sum += ages[at]
+    total.births++
   }
   const centuries = [...totals]
     .filter(([, { births }]) => births >= MIN_BIRTHS)
     .sort(([a], [b]) => a - b)
-    .map(([century, { years, births }]) => ({ century, averageAge: years / births, births }))
+    .map(([century, { sum, births }]) => ({ century, averageAge: sum / births, births }))
   return centuries.length === 0 ? null : { kind: 'parent_age_by_century', centuries }
 }
