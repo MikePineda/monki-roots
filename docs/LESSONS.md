@@ -64,3 +64,5 @@ One dated line per thing that did not work as written.
 - 2026-12-23 "The last name wins" read `Slovakia, Czechoslovakia` as Czechia. People write the country of today and the old one side by side, and the old one says less.
 - 2026-12-23 The purity test looks for `new Date`, so a class whose name starts with `Date` fails it.
 - 2026-12-23 A privacy test that looks for a text in the payload sees nothing when the format writes dates as numbers. It must look at the decoded tree as well.
+- 2026-12-23 A `z-index` inside a page competes with the bottom bar: names lifted over the rule of `rt-life-bars` were painted on the bar too. The component wraps its layers in `isolate`.
+- 2026-12-23 A slider emits faster than Safari accepts changes of the address (100 in 30 seconds), and the address then comes back behind the finger. `TimelinePage` writes it when the finger rests and ignores what it says until then.

@@ -46,6 +46,14 @@ describe('RtTextFieldComponent', () => {
     expect(fixture.componentInstance.value()).toBe('río manso')
   })
 
+  it('test_a_field_can_carry_the_button_that_sends_its_form', async () => {
+    const { host, field } = await render({ submitLabel: 'Ir', numeric: true })
+    const button = host.querySelector('button')!
+
+    expect([button.type, button.textContent.trim()]).toEqual(['submit', 'Ir'])
+    expect([field.inputMode, field.getAttribute('enterkeyhint')]).toEqual(['numeric', 'go'])
+  })
+
   it('test_a_search_field_can_be_emptied_and_keeps_the_focus', async () => {
     const { fixture, host, field } = await render({ kind: 'search', clearLabel: 'Borrar' })
     expect(field.type).toBe('search')

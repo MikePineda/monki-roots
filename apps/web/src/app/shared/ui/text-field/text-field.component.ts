@@ -41,7 +41,8 @@ let created = 0
           autocomplete() ?? (secret() ? 'current-password' : searching() ? 'off' : null)
         "
         [attr.autocapitalize]="secret() ? 'none' : null"
-        [attr.enterkeyhint]="searching() ? 'search' : null"
+        [attr.inputmode]="numeric() ? 'numeric' : null"
+        [attr.enterkeyhint]="searching() ? 'search' : submitLabel() ? 'go' : null"
         [attr.autocorrect]="secret() || searching() ? 'off' : null"
         [attr.spellcheck]="secret() || searching() ? 'false' : null"
         [attr.aria-invalid]="error() && errorKind() === 'value' ? 'true' : null"
@@ -71,6 +72,14 @@ let created = 0
           (click)="revealed.set(!revealed())"
         >
           <rt-icon [name]="revealed() ? 'eye-off' : 'eye'" />
+        </button>
+      }
+      @if (submitLabel()) {
+        <button
+          type="submit"
+          class="type-body-strong ring-inside min-h-(--button) min-w-(--target) shrink-0 cursor-pointer px-4 text-accent hover:text-accent-hover active:text-accent-pressed"
+        >
+          {{ submitLabel() }}
         </button>
       }
     </div>
@@ -112,6 +121,11 @@ export class RtTextFieldComponent {
   readonly hideLabel = input<string>()
   /** Accessible name of the button that empties a search. */
   readonly clearLabel = input<string>()
+
+  /** Adds a button that sends the form around the field. */
+  readonly submitLabel = input<string>()
+  /** Only digits are expected: a phone shows its number keys. */
+  readonly numeric = input(false)
 
   protected readonly id = `rt-text-field-${++created}`
   protected readonly hintId = `${this.id}-hint`

@@ -16,6 +16,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 "Datos curiosos": every fact the tree can tell, each with a link to the page behind it.
 - 2026-12-23 "Dónde se corta": the persons whose parents nobody recorded, and what is known of each generation.
 - 2026-12-23 Snapshot version 2, half the size on a real-shaped tree; records prefer documented persons; more historic places.
+- 2026-12-23 "Línea del tiempo": who was alive in any year, how many ancestors in each period, and one line life by life.
 
 ## Next
 
@@ -59,3 +60,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 The page of a person says "a million" for a huge count of paths; it can use `numberInWords` like the facts.
 - 2026-12-23 The fan: remember the last colour on the device, and share it as an image without the names of the living.
 - 2026-12-23 Web: on an unsupported snapshot version, look for an app update and reload. Today an app installed before version 2 only says that the tree could not be opened (`docs/CONTRACTS.md`, version 2).
+- 2026-12-23 `lifeSpans` in the core calls a recorded "about 1650" exact, and also a doubt that was only typed ("abt 1650"); `TimelineLives` corrects both with `recordedAbout`.
+- 2026-12-23 Move `TimelineLives` (lives by year, periods, the counts by grandparent, the viewer's own life) and the scale without a year 0 (`domain/timeline`) to `packages/shared`.
+- 2026-12-23 Open the timeline from other pages at a year: from a fact, from an event of the thread, from the page of a person.
+- 2026-12-23 The timeline: a filter of who was alive by grandparent.

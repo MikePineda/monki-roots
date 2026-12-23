@@ -320,6 +320,18 @@ An ink rule, what the fact is about, its number, and a sentence that says it who
 
 Bars that are each a part of their own whole: "43 de 128 sextos abuelos" written above, ink on `surface-2`. For values on one scale use `rt-bar-chart`.
 
+### rt-year-slider
+
+A year in hero type, a native slider over the whole range, and four step buttons. The thumb is a rectangle of cut paper; the area that listens is 48px tall. The slider says the year in words, "50 a. C." included.
+
+### rt-period-bars
+
+One stacked bar for each stretch of time, on one scale, the latest first. Each row is a button. The four branch colours in their order, then ink for those of no single one, 1px of paper in between. The legend has every marker with its name. Selected has wash, line and weight.
+
+### rt-life-bars
+
+One life in each row, on one axis, the past on the left. The bar is in the colour of its branch: solid where the year is recorded, an empty dashed outline where it is worked out, hatched for a legendary person. An ink rule marks the chosen year; the text of a row covers it. A life without years has a row and no bar.
+
 ### rt-person-chip
 
 Marker, name, optional years. Selected: accent-soft, accent edge and a 3px accent line. Legendary: dashed edge and italic name.

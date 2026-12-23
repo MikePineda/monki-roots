@@ -421,6 +421,22 @@ describe('TreeQueryEngine', () => {
     expect(row('dad', 1000).trust).toBe('uncounted')
   })
 
+  it('test_the_timeline_follows_the_viewer_the_present_year_and_the_legend_cutoff', () => {
+    const alive = (viewerId: string, untilYear: number, legendCutoffYear?: number) =>
+      engine.answer<'aliveInYear'>({
+        ...{ kind: 'aliveInYear', viewerId, untilYear, legendCutoffYear, year: 2005, page: 0 },
+      })
+    const until = (untilYear: number) => ask('timeline', { untilYear }).range?.to
+
+    expect([until(2026), until(2030), until(2026)]).toEqual([2026, 2030, 2026])
+    expect(alive('root', 2026).rows.map(({ id }) => id)).toEqual(['dad', 'mum'])
+    expect(alive('dad', 2026).total).toBe(0)
+    expect(alive('root', 2004).total).toBe(0)
+    expect(alive('root', 2026, 1960).rows.map(({ legendary }) => legendary)).toEqual([true, true])
+    const line = ask('lifeLine', { untilYear: 2026, branch: 'mothersFather' })
+    expect(line?.persons.map(({ id }) => id).slice(0, 3)).toEqual(['root', 'mum', 'mumsDad'])
+  })
+
   it('test_a_link_cut_for_closing_a_cycle_is_not_a_relative', () => {
     const tree = fictionalFamily()
     tree.parentLinks.push({

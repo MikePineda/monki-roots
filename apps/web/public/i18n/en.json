@@ -654,6 +654,85 @@
     "emptyTitle": "Your tree ends with you",
     "emptyText": "Nobody has written down yet who your parents are. If you know, tell whoever looks after the tree so they can add them."
   },
+  "timeline": {
+    "title": "Timeline",
+    "detail": "Who was alive in each year",
+    "loading": "Placing your family in time…",
+    "who": "Who was alive in…?",
+    "year": "Year",
+    "steps": "Move the year",
+    "earlier": {
+      "one": "{{count}} year earlier",
+      "other": "{{count}} years earlier"
+    },
+    "later": {
+      "one": "{{count}} year later",
+      "other": "{{count}} years later"
+    },
+    "sameYear": "that same year",
+    "write": "Or write a year",
+    "writeHint": "For years before the common era add BCE: 50 BCE",
+    "go": "Go",
+    "wrongYear": "Write a year between {{from}} and {{to}}. There is no year 0.",
+    "moments": "Or jump to a moment",
+    "nobody": "We know of no ancestor of yours who was alive in {{year}}.",
+    "alive": {
+      "one": "In {{year}}, {{count}} of your ancestors was alive.",
+      "other": "In {{year}}, {{count}} of your ancestors were alive."
+    },
+    "onlyThrough": "Only through {{name}}",
+    "noneShared": "You reach nobody through more than one grandparent that year.",
+    "shared": {
+      "one": "You reach {{count}} more through more than one grandparent.",
+      "other": "You reach {{count}} others through more than one grandparent."
+    },
+    "parents": {
+      "one": "And {{count}} is one of your parents.",
+      "other": "And {{count}} are your parents."
+    },
+    "events": "What was going on in the world",
+    "age": {
+      "one": "{{count}} year old",
+      "other": "{{count}} years old"
+    },
+    "about": "about {{age}}",
+    "part": "People {{from}} to {{to}} who were alive in {{year}}",
+    "estimates": "When a date is missing we work it out: a life of 60 years, or 30 years before their children. That is why we sometimes say “about” or “c.”.",
+    "undated": {
+      "one": "{{count}} ancestor is missing here: they have no date we can use.",
+      "other": "{{count}} ancestors are missing here: they have no date we can use."
+    },
+    "century": "{{century}} century",
+    "periods": {
+      "title": "Your ancestors through the centuries",
+      "help": "Tap a period to see who was alive then.",
+      "finding": "Most known ancestors: {{period}}, with {{count}}",
+      "measure": "Ancestors who were alive at some point of each period. Whoever lived in two periods counts in both.",
+      "period": "Period",
+      "split": "By grandparent",
+      "total": "In all",
+      "others": "Through several, or your parents",
+      "othersShort": "several or parents",
+      "nobody": "nobody",
+      "see": "See who was alive in {{year}}"
+    },
+    "line": {
+      "title": "One line, life by life",
+      "help": "The longest thread of each grandparent. Tap somebody to see who they are.",
+      "start": "The line begins here",
+      "recorded": "Recorded date",
+      "estimated": "Worked out or doubtful date",
+      "legendary": "Legend",
+      "rule": "The chosen year: {{year}}",
+      "outside": "{{year}} is outside this chart",
+      "measure": "Years of life of {{count}} people, from you back",
+      "whole": "See the whole line ({{count}})",
+      "nearest": "See only the nearest {{count}}",
+      "cut": "You see {{count}} of the {{total}} people of this line."
+    },
+    "emptyTitle": "There are no dates yet",
+    "emptyText": "Nobody has written down when your ancestors lived. If you know a year, tell whoever looks after the tree so they can add it."
+  },
   "kit": {
     "title": "Components",
     "type": "Typography",
@@ -749,6 +828,9 @@
     "fan": "Fan",
     "facts": "Curious fact",
     "shares": "Parts of a whole",
-    "rowsGoOn": "A list that goes on"
+    "rowsGoOn": "A list that goes on",
+    "year": "Choosing a year",
+    "periods": "Periods",
+    "lives": "Lives"
   }
 }

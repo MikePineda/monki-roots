@@ -42,6 +42,9 @@ import { RtTextDirective, TEXT_STYLES } from '../../shared/ui/text/text.directiv
 import { RtEventNoteComponent } from '../../shared/ui/thread/event-note.component'
 import { RtThreadRowComponent } from '../../shared/ui/thread/thread-row.component'
 import { RtThreadComponent } from '../../shared/ui/thread/thread.component'
+import { RtLifeBarsComponent, type LifeBar } from '../../shared/ui/life-bars/life-bars.component'
+import { RtPeriodBarsComponent } from '../../shared/ui/period-bars/period-bars.component'
+import { RtYearSliderComponent } from '../../shared/ui/year-slider/year-slider.component'
 import { RtDisclosureComponent } from '../../shared/ui/disclosure/disclosure.component'
 import { RtPersonHeaderComponent } from '../../shared/ui/person-header/person-header.component'
 import { RtSectionComponent } from '../../shared/ui/section/section.component'
@@ -93,6 +96,9 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtThreadComponent,
     RtThreadRowComponent,
     RtDisclosureComponent,
+    RtLifeBarsComponent,
+    RtPeriodBarsComponent,
+    RtYearSliderComponent,
     RtPersonHeaderComponent,
     RtSectionComponent,
     RtStickyComponent,
@@ -674,6 +680,64 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
             </rt-stack>
 
             <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.year' | transloco }}</h4>
+              <rt-year-slider
+                [label]="'timeline.year' | transloco"
+                [min]="1100"
+                [max]="2026"
+                [position]="year()"
+                [text]="'' + year()"
+                minText="c. 1100"
+                maxText="2026"
+                [stepsLabel]="'timeline.steps' | transloco"
+                [steps]="[
+                  {
+                    years: -25,
+                    label: '−25',
+                    name: ('timeline.earlier.other' | transloco: { count: 25 }),
+                  },
+                  { years: 1, label: '+1', name: ('timeline.later.one' | transloco: { count: 1 }) },
+                ]"
+                (positionChange)="year.set($event)"
+              />
+              <h4 rtText="caption">{{ 'kit.periods' | transloco }}</h4>
+              <rt-period-bars
+                selected="1701"
+                [label]="'kit.periods' | transloco"
+                [bars]="periods"
+                [legend]="[
+                  { slot: 1, label: branches[0].name },
+                  { slot: 2, label: branches[1].name },
+                  { slot: null, label: ('timeline.periods.others' | transloco) },
+                ]"
+              />
+              <rt-chart-frame
+                [level]="5"
+                [heading]="'kit.lives' | transloco"
+                [measure]="'timeline.line.measure' | transloco: { count: 4 }"
+                [viewLabel]="'kit.chart.view' | transloco"
+                [chartLabel]="'kit.chart.chart' | transloco"
+                [tableLabel]="'kit.chart.table' | transloco"
+              >
+                <rt-life-bars
+                  rtChartView
+                  [label]="'kit.lives' | transloco"
+                  [bars]="lives"
+                  [branch]="1"
+                  [marks]="[{ at: 0.5, label: '1700' }]"
+                  [rule]="0.62"
+                  [legend]="{
+                    recorded: ('timeline.line.recorded' | transloco),
+                    estimated: ('timeline.line.estimated' | transloco),
+                    legendary: ('timeline.line.legendary' | transloco),
+                    rule: ('timeline.line.rule' | transloco: { year: '1748' }),
+                  }"
+                />
+                <p rtChartTable rtText="body">{{ person }}</p>
+              </rt-chart-frame>
+            </rt-stack>
+
+            <rt-stack gap="sm">
               <h4 rtText="caption">{{ 'kit.fan' | transloco }}</h4>
               <rt-fan
                 [attr.data-testid]="'kit.' + theme + '.fan'"
@@ -775,6 +839,25 @@ export default class KitPage {
     { slot: 3, name: 'Fermín' },
     { slot: 4, name: 'Clotilde' },
   ]
+  protected readonly year = signal(1712)
+  protected readonly periods = [
+    { id: '1801', label: '1801–1850', text: '40', values: [24, 12, 4] },
+    { id: '1701', label: '1701–1750', text: '96', values: [50, 30, 16] },
+    { id: '1501', label: '1501–1550', text: '3', values: [3, 0, 0] },
+  ].map(({ values, ...period }) => ({
+    ...period,
+    description: values.join(' · '),
+    parts: ([1, 2, null] as const).map((slot, at) => ({ slot, value: values[at] })),
+  }))
+  protected readonly lives: LifeBar[] = [
+    { id: 'a', name: this.person, start: 0.7, end: 0.95, guess: [false, false] },
+    { id: 'b', name: this.longName, start: 0.5, end: 0.7, guess: [false, true] },
+    { id: 'c', name: 'Ginés Montefrío', start: 0.35, end: 0.55, guess: [true, true] },
+    { id: 'd', name: 'Orsavio de Monteniebla', start: 0, end: 0.2, guess: [true, false] },
+  ].map(({ id, name, start, end, guess }) => ({
+    ...{ id, name, detail: '1712–1780', link: '/__kit', legendary: id === 'd' },
+    life: { start, end, startIsEstimate: guess[0], endIsEstimate: guess[1] },
+  }))
   protected readonly lines = [
     { name: 'Orsavio de Monteniebla', count: 68, year: '50\u00a0a.\u00a0C.', legendary: true },
     { name: 'Ginés Montefrío', count: 19, year: '1430', legendary: false },
