@@ -41,9 +41,17 @@ export function isTreePackShape(value: unknown): boolean {
       place: isTextOrNull,
     })
 
+  // Packs made before these columns have none of them.
+  const texts = [persons?.titles, persons?.occupations, persons?.otherNames]
+  const hasTexts = (column: unknown) =>
+    hasColumns(column, lengthOf(asRecord(column)?.row), {
+      row: (row) => isWithin(row, 0, personCount),
+      text: isText,
+    })
+
   const places = asRecord(pack.places)
   const placeCount = lengthOf(places?.id)
-  // Packs made before these columns have none of them.
+  // The same goes for these.
   const isOlder = [places?.precision, places?.approximate, places?.standardName].every(
     (column) => column === undefined
   )
@@ -61,6 +69,7 @@ export function isTreePackShape(value: unknown): boolean {
     }) &&
     hasEvents(persons?.birth, personCount) &&
     hasEvents(persons?.death, personCount) &&
+    (texts.every((column) => column === undefined) || texts.every(hasTexts)) &&
     hasColumns(pack.links, lengthOf(asRecord(pack.links)?.child), {
       child: isPerson,
       parent: isPerson,

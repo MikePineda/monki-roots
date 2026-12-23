@@ -150,7 +150,11 @@ test.group('Tree snapshot', (group) => {
   test('test_snapshot_never_carries_dates_or_places_of_living_persons ({$self})')
     .with(['name_only', 'hidden'] as const)
     .run(async ({ assert }, policy) => {
-      const data = syntheticTree({ personCount: 500, livingGenerations: 3, placeCount: 5000 })
+      const rates = { titledRate: 1, occupationRate: 1, otherNameRate: 1 }
+      const data = syntheticTree({
+        ...{ personCount: 500, livingGenerations: 3, placeCount: 5000 },
+        ...rates,
+      })
       const tree = await importedTree(data, policy === 'hidden' ? 'hidden' : undefined)
 
       const snapshot = await served(tree)
@@ -169,6 +173,9 @@ test.group('Tree snapshot', (group) => {
           birth: null,
           death: null,
           sourceCount: null,
+          titles: [],
+          occupations: [],
+          otherNames: [],
           ...(policy === 'hidden'
             ? { displayName: '', givenName: '', surname: '' }
             : { displayName, givenName, surname }),

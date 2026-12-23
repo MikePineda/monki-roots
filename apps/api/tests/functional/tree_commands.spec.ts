@@ -154,6 +154,33 @@ test.group('Tree commands', (group) => {
     assert.include(list.output, '300')
   })
 
+  test('test_import_and_pack_print_the_person_details_as_counts', async ({ assert }) => {
+    const data = syntheticTree({ titledRate: 1, occupationRate: 1, otherNameRate: 1 })
+    const document = syntheticImportDocument(data)
+    const secret = { type: 'data:,Secretia', value: 'Secretia' }
+    document.persons[0].facts!.push(secret, { ...secret, type: 'http://example.com/LifeSketch' })
+    const path = await files.write({ ...document, complete: false })
+    const tree = await TreeFactory.create()
+
+    const packed = await run(TreePack, [path, `--out=${join(files.folder, 'a.tree.json.gz')}`])
+    const imported = await run(ImportTree, [tree.slug, path])
+
+    for (const { exitCode, output } of [packed, imported]) {
+      assert.equal(exitCode, 0)
+      assert.include(output, 'persons with a title: 300')
+      assert.include(output, 'persons with an occupation: 300')
+      assert.include(output, 'persons with other names: 300')
+      assert.include(output, 'dropped facts: custom 1, LifeSketch 1')
+      assert.include(output, 'not complete')
+      const { titles, occupations, otherNames } = data.persons[0]
+      for (const text of ['Secretia', ...titles!, ...occupations!, ...otherNames!]) {
+        assert.notInclude(output, text)
+      }
+    }
+    const { warningsJson } = await TreeImport.query().firstOrFail()
+    assert.deepEqual(JSON.parse(warningsJson), { counts: {}, warnings: [] })
+  })
+
   test('test_tree_list_marks_trees_that_need_a_fresh_import', async ({ assert }) => {
     const [stale, fresh, empty] = await TreeFactory.createMany(3)
     await files.import(stale, syntheticTree())

@@ -63,8 +63,14 @@ export interface ImportNameForm {
 }
 
 export interface ImportFact {
-  /** `http://gedcomx.org/Birth`, `…/Death`, `…/Marriage` and others. */
+  /**
+   * `http://gedcomx.org/Birth`, `…/Death`, `…/Marriage` and others. Titles of
+   * nobility, occupations and the kinds that are only counted are told by the last
+   * segment, whatever comes before it. Custom types start with `data:,`.
+   */
   type: string
+  /** The text of a title, an occupation and other facts that are no event. */
+  value?: string
   /** The fact to use when there are several of its type. */
   primary?: boolean
   date?: { original?: string; formal?: string; normalized?: ImportNormalizedText[] }

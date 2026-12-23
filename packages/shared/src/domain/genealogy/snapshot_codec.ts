@@ -34,6 +34,12 @@ export interface SnapshotEvents {
   place: StringRef[]
 }
 
+/** Texts of which a person may have none or several, one entry each, in their order. */
+export interface SnapshotTexts {
+  row: number[]
+  text: StringRef[]
+}
+
 /**
  * The wire format between the API and the web app: one array per field, the
  * same position in each array being the same person, link, couple or place.
@@ -56,6 +62,10 @@ export interface TreeSnapshot {
     sourceCount: (number | null)[]
     birth: SnapshotEvents
     death: SnapshotEvents
+    /** These came later: older snapshots do not have them, older readers ignore them. */
+    titles?: SnapshotTexts
+    occupations?: SnapshotTexts
+    otherNames?: SnapshotTexts
   }
   links: {
     child: PersonRef[]
@@ -124,6 +134,18 @@ export function encodeSnapshot(tree: TreeData, generatedAt: string): TreeSnapsho
         persons.map(({ death }) => death),
         strings
       ),
+      titles: encodeTexts(
+        persons.map(({ titles }) => titles),
+        strings
+      ),
+      occupations: encodeTexts(
+        persons.map(({ occupations }) => occupations),
+        strings
+      ),
+      otherNames: encodeTexts(
+        persons.map(({ otherNames }) => otherNames),
+        strings
+      ),
     },
     links: {
       child: parentLinks.map(({ childId }) => personRef(childId)),
@@ -164,6 +186,9 @@ export function decodeSnapshot(snapshot: TreeSnapshot): TreeData {
   const personId = (ref: PersonRef) => (ref < 0 ? strings[-1 - ref] : persons.id[ref])
   const births = decodeEvents(persons.birth, persons.id.length, text)
   const deaths = decodeEvents(persons.death, persons.id.length, text)
+  const titles = decodeTexts(persons.titles, persons.id.length, strings)
+  const occupations = decodeTexts(persons.occupations, persons.id.length, strings)
+  const otherNames = decodeTexts(persons.otherNames, persons.id.length, strings)
   const marriages = decodeEvents(couples.marriage, couples.person1.length, text)
 
   return {
@@ -182,6 +207,9 @@ export function decodeSnapshot(snapshot: TreeSnapshot): TreeData {
         birth: births[row],
         death: deaths[row],
         sourceCount: persons.sourceCount[row],
+        titles: titles[row],
+        occupations: occupations[row],
+        otherNames: otherNames[row],
       }
     }),
     parentLinks: links.child.map((child, row): ParentLink => ({
@@ -240,6 +268,44 @@ function encodeEvents(events: readonly (LifeEvent | null)[], strings: StringTabl
     columns.place.push(strings.ref(event.placeId))
   }
   return columns
+}
+
+function encodeTexts(
+  lists: readonly (readonly string[] | undefined)[],
+  strings: StringTable
+): SnapshotTexts {
+  const columns: SnapshotTexts = { row: [], text: [] }
+  for (const [row, texts] of lists.entries()) {
+    for (const text of texts ?? []) {
+      columns.row.push(row)
+      columns.text.push(strings.ref(text))
+    }
+  }
+  return columns
+}
+
+/** Shared by everybody who has none: a tree may have a hundred thousand of them. */
+const NO_TEXTS: readonly string[] = Object.freeze([])
+
+function decodeTexts(
+  columns: SnapshotTexts | undefined,
+  count: number,
+  strings: readonly string[]
+): (readonly string[])[] {
+  const lists = new Array<readonly string[]>(count).fill(NO_TEXTS)
+  const own = new Map<number, string[]>()
+  for (const [at, row] of (columns?.row ?? []).entries()) {
+    const text = strings[columns!.text[at]]
+    const texts = own.get(row)
+    if (texts !== undefined) {
+      texts.push(text)
+      continue
+    }
+    const first = [text]
+    own.set(row, first)
+    lists[row] = first
+  }
+  return lists
 }
 
 function decodeEvents(

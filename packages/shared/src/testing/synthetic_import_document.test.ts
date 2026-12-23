@@ -65,6 +65,21 @@ test('test_a_person_is_exported_with_names_facts_and_display', () => {
   })
 })
 
+test('test_titles_occupations_and_other_names_are_exported', () => {
+  const noble = smallTree({
+    me: { titles: ['Duke of Fizz'], occupations: ['Cloud tamer'], otherNames: ['Zorvan the Vast'] },
+  })
+  const [person] = syntheticImportDocument(noble).persons
+  assert.deepEqual(person.facts, [
+    { type: 'http://example.com/v1/TitleOfNobility', value: 'Duke of Fizz' },
+    { type: 'http://gedcomx.org/Occupation', value: 'Cloud tamer' },
+  ])
+  assert.deepEqual(person.names?.[1], {
+    type: 'http://gedcomx.org/AlsoKnownAs',
+    nameForms: [{ fullText: 'Zorvan the Vast' }],
+  })
+})
+
 test('test_preferred_parents_and_every_parent_set_are_exported', () => {
   const preferred = {
     child: { resourceId: 'me' },

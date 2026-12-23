@@ -1,6 +1,12 @@
 import { args, BaseCommand } from '@adonisjs/core/ace'
 import type { CommandOptions } from '@adonisjs/core/types/ace'
-import { printPlaceReport, printWarningCounts, reportingFailures } from '#services/command_output'
+import {
+  printPersonDetailReport,
+  printPlaceReport,
+  printWarningCounts,
+  reportingFailures,
+  warnIfIncomplete,
+} from '#services/command_output'
 import { TreeImporter } from '#services/tree_importer'
 
 export default class ImportTree extends BaseCommand {
@@ -28,8 +34,10 @@ export default class ImportTree extends BaseCommand {
       this.logger.info(`ancestors: ${stats.distinctAncestors}`)
       this.logger.info(`generations: ${stats.deepestGeneration}`)
       this.logger.info(`stored bytes: ${report.sourceBytes}, served bytes: ${report.servedBytes}`)
+      printPersonDetailReport(this, report.details)
       printPlaceReport(this, report.places)
       printWarningCounts(this, report.warningCounts)
+      warnIfIncomplete(this, report.isComplete)
       this.logger.success(`Imported. Serving version ${report.version}.`)
     })
   }

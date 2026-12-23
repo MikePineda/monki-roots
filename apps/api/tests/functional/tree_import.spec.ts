@@ -16,6 +16,7 @@ import { PARSER_VERSION } from '#domain/tree_import/parser_version'
 import Snapshot from '#models/snapshot'
 import type Tree from '#models/tree'
 import TreeImport from '#models/tree_import'
+import { prepareSnapshot } from '#services/snapshot_publisher'
 import { SnapshotRollback } from '#services/snapshot_rollback'
 import { TreeImporter } from '#services/tree_importer'
 import { writeTreePack } from '#services/tree_pack_writer'
@@ -399,6 +400,22 @@ test.group('Tree import', (group) => {
     assert.include(error.message, 'UNIQUE')
     assert.notInclude(error.message, slug)
   })
+
+  test('test_served_bytes_stay_within_budget_with_the_new_columns', async ({ assert }) => {
+    const size = { personCount: 20_000, depth: 30, spineLength: 120, placeCount: 2000 }
+    const rates = { titledRate: 0.4, occupationRate: 0.15, otherNameRate: 0.3 }
+    const bytesOf = async (data: TreeData) => {
+      const { payloadBr } = await prepareSnapshot(data, 'name_only', new Date(0))
+      return payloadBr.length
+    }
+
+    const before = await bytesOf(syntheticTree(size))
+    const after = await bytesOf(syntheticTree({ ...size, ...rates }))
+
+    if (process.env.REPORT_IMPORT) console.log('served bytes', before, after, after / before)
+    assert.isAbove(after, before)
+    assert.isAtMost(after / before, 1.3)
+  }).timeout(60_000)
 
   test('test_twenty_thousand_persons_import_within_the_budget', async ({ assert }) => {
     const tree = await TreeFactory.create()

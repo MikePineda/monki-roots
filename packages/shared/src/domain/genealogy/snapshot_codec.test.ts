@@ -82,6 +82,37 @@ test('test_an_older_snapshot_still_decodes', () => {
   assert.deepEqual(decodeSnapshot(older), { ...tree, places })
 })
 
+const detailed = smallTree({
+  me: { titles: ['Duke of Fizz', 'Count of Tarn'], otherNames: ['Zorvan the Vast'] },
+  dad: {},
+  mum: { titles: ['Duke of Fizz'], occupations: ['Cloud tamer'] },
+})
+
+test('test_titles_occupations_and_other_names_survive_the_round_trip', () => {
+  assert.deepEqual(overTheWire(detailed), detailed)
+  const { strings } = encodeSnapshot(detailed, 'now')
+  assert.equal(strings.filter((text) => text === 'Duke of Fizz').length, 1)
+})
+
+test('test_older_snapshots_decode_with_empty_lists', () => {
+  const older = encodeSnapshot(detailed, 'then')
+  delete older.persons.titles
+  delete older.persons.occupations
+  delete older.persons.otherNames
+
+  assert.equal(older.v, 1)
+  for (const { titles, occupations, otherNames } of decodeSnapshot(older).persons) {
+    assert.deepEqual([titles, occupations, otherNames], [[], [], []])
+  }
+})
+
+test('test_a_person_built_without_the_lists_encodes_like_one_with_empty_lists', () => {
+  const bare = smallTree({ me: {} })
+  const { titles, occupations, otherNames, ...person } = bare.persons[0]
+  assert.deepEqual([titles, occupations, otherNames], [[], [], []])
+  assert.deepEqual(encodeSnapshot({ ...bare, persons: [person] }, ''), encodeSnapshot(bare, ''))
+})
+
 test('test_a_precision_from_a_later_version_reads_as_unknown', () => {
   const later = encodeSnapshot(syntheticTree({ personCount: 5 }), 'later')
   later.places.precision![0] = 99

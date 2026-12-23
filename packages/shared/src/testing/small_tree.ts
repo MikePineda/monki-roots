@@ -20,6 +20,9 @@ export interface SmallTreePerson {
   sources?: number | null
   givenName?: string
   surname?: string
+  titles?: string[]
+  occupations?: string[]
+  otherNames?: string[]
 }
 
 /** How well the place is known may be left out: a point with coordinates, else unknown. */
@@ -62,6 +65,9 @@ export function smallTree(
       birth: lifeEvent(person.born),
       death: lifeEvent(person.died),
       sourceCount: person.sources ?? null,
+      titles: person.titles ?? [],
+      occupations: person.occupations ?? [],
+      otherNames: person.otherNames ?? [],
     }
   })
   return {

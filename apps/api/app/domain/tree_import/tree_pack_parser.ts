@@ -32,6 +32,8 @@ export class TreePackParser implements TreeSourceParser {
       tree: withLocatedPlaces(pack),
       exportedAt: pack.generatedAt,
       skipped: {},
+      droppedFacts: {},
+      isComplete: true,
     }
   }
 }

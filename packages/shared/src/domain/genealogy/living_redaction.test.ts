@@ -86,6 +86,9 @@ test('test_name_only_keeps_names_gender_and_links_of_living_persons', () => {
     birth: null,
     death: null,
     sourceCount: null,
+    titles: [],
+    occupations: [],
+    otherNames: [],
   })
   assert.deepEqual(redacted.parentLinks, withoutLineage(tree.parentLinks))
 })
@@ -102,6 +105,9 @@ test('test_hidden_empties_the_names_and_keeps_id_gender_and_links', () => {
     birth: null,
     death: null,
     sourceCount: null,
+    titles: [],
+    occupations: [],
+    otherNames: [],
   })
   assert.deepEqual(redacted.parentLinks, withoutLineage(tree.parentLinks))
 })
@@ -174,6 +180,33 @@ for (const policy of ['name_only', 'hidden'] as const) {
     assert.deepEqual([places.precision, places.approximate], [[0], [0]])
     assert.ok(!strings.includes('XB'))
     assert.doesNotMatch(JSON.stringify([places, strings]), /home/)
+  })
+}
+
+for (const policy of ['full', 'name_only', 'hidden'] as const) {
+  test(`test_a_living_person_carries_no_titles_occupations_or_other_names (${policy})`, () => {
+    const texts = (name: string) => ({
+      titles: [`Duke ${name}`],
+      occupations: [`Baker ${name}`],
+      otherNames: [`Quimbo ${name}`],
+    })
+    const family = smallTree({
+      me: { father: 'dad', living: true, ...texts('Alive') },
+      dad: texts('Gone'),
+    })
+
+    const redacted = redactLiving(family, policy)
+
+    const lists = redacted.persons.map((person) => [
+      person.titles,
+      person.occupations,
+      person.otherNames,
+    ])
+    const told = (name: string) => Object.values(texts(name))
+    assert.deepEqual(lists, [policy === 'full' ? told('Alive') : [[], [], []], told('Gone')])
+    const wire = JSON.stringify(encodeSnapshot(redacted, 'now'))
+    assert.equal(/Alive/.test(wire), policy === 'full')
+    assert.match(wire, /Duke Gone/)
   })
 }
 

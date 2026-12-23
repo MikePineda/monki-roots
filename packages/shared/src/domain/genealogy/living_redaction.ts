@@ -64,5 +64,8 @@ function redactPerson(person: Person, policy: Exclude<LivingPolicy, 'full'>): Pe
     birth: null,
     death: null,
     sourceCount: null,
+    titles: [],
+    occupations: [],
+    otherNames: [],
   }
 }
