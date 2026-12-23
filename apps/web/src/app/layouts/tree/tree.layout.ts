@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   untracked,
 } from '@angular/core'
@@ -184,9 +185,10 @@ export default class TreeLayout {
   /** From the address. */
   readonly slug = input.required<string>()
 
-  protected readonly more = signal(false)
-  /** A tree that closes by itself takes its sheet with it. */
-  protected readonly moreIsOpen = computed(() => this.more() && this.gate.screen() === 'tree')
+  private readonly treeIsShown = computed(() => this.gate.screen() === 'tree')
+  /** Closed again whenever the tree comes or goes: the sheet leaves with it and cannot say so. */
+  protected readonly more = linkedSignal({ source: this.treeIsShown, computation: () => false })
+  protected readonly moreIsOpen = computed(() => this.more() && this.treeIsShown())
   protected readonly home = computed(() => treePath(this.slug()))
   protected readonly thread = computed(() => `${this.home()}/${THREAD_PATH}`)
   protected readonly fan = computed(() => fanPath(this.slug()))

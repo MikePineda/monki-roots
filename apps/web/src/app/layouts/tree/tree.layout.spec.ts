@@ -576,6 +576,24 @@ describe('TreeLayout', () => {
       expect(localStorage.getItem(OPENED_TREES_KEY)).toBeNull()
     })
 
+    it('test_the_sheet_is_closed_after_the_tree_is_closed_and_unlocked_again', async () => {
+      const { harness, appears, enter, id, find } = await openMore()
+      // As in a browser, the saved copy goes after the screen has changed.
+      const remove = cache.delete.bind(cache)
+      vi.spyOn(cache, 'delete').mockImplementation(async (slug) => {
+        await appears('unlock.name')
+        await remove(slug)
+      })
+      id('more.close')!.click()
+      await appears('unlock.name')
+      await enter(PASSPHRASE)
+      await appears('cover.ancestors')
+      await harness.fixture.whenStable()
+
+      expect(find('dialog')?.hasAttribute('open') ?? false).toBe(false)
+      expect(id('nav.more')!.getAttribute('aria-expanded')).toBe('false')
+    })
+
     it('test_a_tree_that_could_not_be_closed_says_so', async () => {
       const { id, find } = await openMore()
       server.online = false
