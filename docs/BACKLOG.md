@@ -8,6 +8,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Tree tables, import of the GEDCOM X JSON export, `node ace tree:*` commands.
 - 2026-12-23 Passphrase gate per tree with rate limiting.
 - 2026-12-23 Database snapshots: `db:snapshot`, `db:verify-snapshot`, and the steps to restore one.
+- 2026-12-23 Country and precision of each place at import, from its text.
 - 2026-12-23 Unlock screen, cover with the fact of the day, bottom bar and "Más" sheet.
 
 ## Next
@@ -29,5 +30,8 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Let `tree:policy` tighten a tree whose import is outdated without publishing it (stop serving it instead); today the owner imports the export again first.
 - 2026-12-23 Language and theme on the unlock screen; today they are on `/` and in "Más".
 - 2026-12-23 "Cambiar" in "Más": choose who looks at the tree (`TreeStore.chooseViewer`).
-- 2026-12-23 Work out the country of each place at import (`PlaceCatalog` always stores `null`); until then the cover has no countries for an imported export document.
+- 2026-12-23 Country of a place that has coordinates and no usable text (`placeCountry` leaves it `null`): needs country polygons, so it belongs to the map package.
+- 2026-12-23 `placeCountry`: `region` instead of `locality` when all that precedes the country is a subdivision (`Jalisco, México`).
+- 2026-12-23 `placeCountry`: postal abbreviations of the United States (`Dallas, TX`), provinces of other countries, and texts without commas.
+- 2026-12-23 Say on the cover how many more countries are approximate (`approximateBirthCountries`).
 - 2026-12-23 Move the server status from `/` to a page about the app.

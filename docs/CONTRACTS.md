@@ -120,7 +120,7 @@ The API and the web app import them and never write them again.
 | `kinshipBetween`, `kinshipFrom`                       | the relationship as a value; `kinshipFrom(graph, root)` prepares the root once for many persons               |
 | `kinshipLabel`                                        | that value in `es` or `en` with the person's gender                                                           |
 | `ageAtDeath`, `parentAgesAtBirth`, `isAliveInYear`    | `null` when the years cannot tell                                                                             |
-| `treeStats`                                           | cover numbers: ancestors and depth from the root, everything else over the whole tree                         |
+| `treeStats`                                           | cover numbers: ancestors, depth and birth countries from the root, everything else over the whole tree        |
 
 ### Rules
 
@@ -149,6 +149,45 @@ are never legendary.
 `.er` (`3.er abuelo`, `21.er abuelo`), except those that end in 11 (`11.º`).
 Every other masculine is `.º`, every feminine `.ª`.
 
+**Birth countries.** `treeStats` counts those of the root's ancestors, the root
+not included. `distinctBirthCountries` has the certain ones only;
+`approximateBirthCountries` counts the further ones that only `approximate`
+places name, so the two add up to all of them.
+
+### Places (`domain/places`)
+
+`placeCountry(text, coordinates?)` gives
+`{ countryCode, precision, approximate, matched }`: the country of today for a
+typed place. The tables are in the repository and the country names come from
+`Intl`; nothing is downloaded.
+
+- The text is read by its commas. The first part from the right that a table
+  knows decides: a country, a first-level subdivision, then a historic polity.
+  Case, accents, punctuation, articles and designations (`Reino de`,
+  `State of`) do not matter. England, Scotland, Wales and Northern Ireland are
+  subdivisions of `GB`.
+- `precision`: `point` with coordinates. Otherwise `locality` when something
+  comes before the part that decided, `country` or `region` when nothing does,
+  and `unknown` when nothing matched. So `Jalisco, México` is a `locality`.
+- `approximate`: the text has a doubt anywhere (`of`, `near`, `cerca de`,
+  `prob.`, `?`, brackets, `unknown`), the polity covered several countries of
+  today, an unknown name follows the part that decided, or an ambiguous name
+  took its default. A capital `De` belongs to the name (`De Soto`).
+- A polity that no single country can stand for (Roman Empire, Gaul, Hispania,
+  Austria-Hungary, Soviet Union…) matches nothing. A province before it decides.
+- Coordinates never give a country: without a known name `countryCode` is
+  `null` and `matched` is `coordinates`.
+
+**Ambiguous names** (`ambiguous_names.ts`) take the country of another part
+when it is one of their candidates. Without one:
+
+| Name                                                                                                                             | Alone                                              |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| León, Córdoba, Guadalajara, Santiago, Toledo, Valencia, Cartagena, Mérida, Durango, Granada, Santander, Limburg, Brabant, Ulster | unknown                                            |
+| Georgia                                                                                                                          | `GE`, approximate; `US` next to a county or a city |
+| Galicia, La Rioja                                                                                                                | `ES`, approximate                                  |
+| Guadalupe, San Bartolomé, San Martín, Santa Elena, Santa Lucía                                                                   | the island, approximate                            |
+
 ### Snapshot, version 1
 
 `encodeSnapshot(tree, generatedAt)` gives a `TreeSnapshot`, plain JSON;
@@ -159,7 +198,9 @@ Every other masculine is `.º`, every feminine `.ª`.
 - `strings` holds repeated texts once. A reference of `-1` is `null`.
 - Links and couples name a person by row; `-1 - n` is an id without a row, in `strings[n]`.
 - Events list only those that exist; `row` says whose they are.
-- Codes for gender, role and lineage are positions in lists that only grow. Any other change is a new `v`.
+- Codes for gender, role, lineage and precision are positions in lists that only grow.
+- A new column is allowed within a version when older readers can ignore it and newer ones have a default without it. Any other change is a new `v`.
+- `places.precision` and `places.approximate` were added that way. Without them a place reads as `unknown` and not approximate.
 
 **`encodeSnapshot` never redacts.** Callers must run `redactLiving(tree, policy)` first:
 
@@ -198,7 +239,15 @@ How the API reads it:
 - A listed place is named by its own `names` only. A fact that points at a
   nameless one and has a text gets a place of its own, with that text and the
   same coordinates. A place that a fact only typed has no coordinates.
-- A change in any of these rules adds one to `PARSER_VERSION`, so importing the
+- Every place, listed or typed, gets its country and precision from its own name
+  and coordinates (`placeCountry`). A pack brings them; one made before they
+  existed gets them at import.
+- The report of an import counts its places: total, with a country, by precision
+  and by match. It also lists up to 20 endings (the last of several parts) that
+  no table knows. An ending is listed when at least 2 places have it, it has
+  letters only, and those places belong to events of the deceased and to none of
+  somebody who is or may be living. It is printed, never stored.
+- A change in any of these rules, or in the tables of `domain/places`, adds one to `PARSER_VERSION`, so importing the
   same file again is not answered `unchanged`. `imports.parser_version` keeps
   the one that read each file, 1 for those from before the column;
   `tree:policy` and `tree:rollback` publish nothing that an older one read.

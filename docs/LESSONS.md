@@ -34,3 +34,5 @@ One dated line per thing that did not work as written.
 - 2026-12-23 WebKit drops a `Secure` cookie over plain http, even from 127.0.0.1; Chrome keeps it. `e2e/fixtures.ts` takes the attribute off for WebKit.
 - 2026-12-23 `tabular-nums` also widens the points and spaces of "50 a. C." in the display face. Only plain numbers get it.
 - 2026-12-23 A pattern that looks for tags is wrong for some spelling (`<STYLE>`, `</style >`, `title=">"`), and CodeQL blocks it even in a test. The architecture rules ask Angular's parser, `DOMParser` and the TypeScript compiler (`src/testing/template-markup.ts`, `typescript-source.ts`).
+- 2026-12-23 `Intl.DisplayNames` calls Grenada "Granada" in Spanish, and Guadeloupe, Saint Martin, Saint Helena and Saint Lucia by the names of countless towns. Those names are in `ambiguous_names.ts`, which goes before the country table.
+- 2026-12-23 `Intl.DisplayNames` answers in the default language for one it does not know. `country_names.ts` asks `supportedLocalesOf` first.
