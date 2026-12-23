@@ -8,6 +8,7 @@ import {
   inject,
   input,
   linkedSignal,
+  resource,
   signal,
   untracked,
   viewChild,
@@ -17,7 +18,7 @@ import { TranslocoPipe } from '@jsverse/transloco'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { lastValue } from '../../core/last_value'
 import { TreeStore } from '../../core/tree/tree.store'
-import type { OriginsPeriod } from '../../core/tree/tree_view_models'
+import { WorldMapClient } from '../../core/world/world_map.client'
 import { whenFree } from '../../core/when_free'
 import { centuryText } from '../../domain/century'
 import { nineInTenBirths } from '../../domain/origins/first_view'
@@ -29,6 +30,7 @@ import {
   type OriginsLook,
 } from '../../domain/origins/origins_address'
 import { periodOf } from '../../domain/origins/origins_period'
+import { countryCountPhrase, originsHeadline } from '../../domain/origins/origins_headline'
 import { originsShareCard } from '../../domain/sharing/origins_share_card'
 import { BackButton } from '../../layouts/people/back_button'
 import { ShareButton } from '../../layouts/sharing/share_button'
@@ -333,56 +335,34 @@ export default class MapPage {
     { value: 'moves' as const, label: this.texts.key('map.layer.moves') },
   ])
 
-  protected readonly sentence = computed(() => this.headline('map', this.period()))
-
-  /** `card.map` has it in the voice of whoever sends it. */
-  private headline(
-    texts: 'map' | 'card.map',
-    period: Pick<OriginsPeriod, 'century' | 'countries'> | undefined
-  ): string {
-    if (!period) return ''
-    const count = bornInAll(period.countries)
-    const countries = this.countriesText(period.countries)
-    if (period.century === null)
-      return this.countryTexts.counted(`${texts}.born`, count, { countries })
-    const century = centuryText(period.century, this.texts.language())
-    return count === 0
-      ? this.texts.key('map.nobody', { century })
-      : this.countryTexts.counted(`${texts}.bornThen`, count, { countries, century })
-  }
+  protected readonly sentence = computed(() => {
+    const period = this.period()
+    return period ? this.texts.say(originsHeadline('map', period, this.texts.language())) : ''
+  })
 
   private readonly tellable = this.store.cardOrigins()
+  /** For the card, which draws it also when the page shows the tables. */
+  private readonly worldClient = inject(WorldMapClient)
+  private readonly world = resource({ loader: () => this.worldClient.load() })
   /**
    * What the headline says, of the dead alone: the page may count more. A century
    * where none of them was born is nothing to send.
    */
   protected readonly shareable = computed(() => {
     if (!this.origins.hasValue() || !this.tellable.hasValue()) return null
+    // Without the file of the world the card says the same without a map.
+    if (this.world.isLoading()) return null
     const period = this.tellable.value().find(({ century }) => century === this.chosenCentury())
     if (!period || bornInAll(period.countries) === 0) return null
+    const language = this.texts.language()
     return originsShareCard({
-      countries: this.countryCount(period.countries),
-      sentence: this.headline('card.map', period),
+      countries: countryCountPhrase(period.countries, language),
+      sentence: originsHeadline('card.map', period, language),
+      ...(this.world.hasValue() && {
+        map: { world: this.world.value(), origins: period.countries },
+      }),
     })
   })
-
-  /** Certain ones, as the cover counts them, and those that are only a guess apart. */
-  private countriesText(countries: OriginsPeriod['countries']): string {
-    const guesses = countries.filter(isGuess).length
-    const text = this.countryCount(countries)
-    return guesses === 0 || guesses === countries.length
-      ? text
-      : this.countryTexts.counted('map.andGuesses', guesses, { countries: text })
-  }
-
-  /** The certain ones; the guesses when there is nothing else. */
-  private countryCount(countries: OriginsPeriod['countries']): string {
-    const guesses = countries.filter(isGuess).length
-    const certain = countries.length - guesses
-    return certain === 0
-      ? this.countryTexts.counted('map.guessedCountries', guesses)
-      : this.countryTexts.counted('map.countries', certain)
-  }
 
   protected readonly largestMove = computed(() => {
     const move = this.period()?.moves.at(0)

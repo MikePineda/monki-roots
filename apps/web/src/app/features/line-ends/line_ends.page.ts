@@ -14,8 +14,10 @@ import {
 import { easiestBranch } from '../../domain/line_ends/easiest_branch'
 import { numberText } from '../../domain/number_text'
 import { pluralKey } from '../../domain/plural_key'
+import { generationsShareCard } from '../../domain/sharing/generations_share_card'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
 import { BackButton } from '../../layouts/people/back_button'
+import { ShareButton } from '../../layouts/sharing/share_button'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
@@ -50,6 +52,7 @@ import { LineEndsSection } from './line_ends_section'
     RtStatGroupComponent,
     RtStatTileComponent,
     RtTextDirective,
+    ShareButton,
     TranslocoPipe,
   ],
   providers: [PhraseTexts],
@@ -73,6 +76,11 @@ import { LineEndsSection } from './line_ends_section'
         <h1 rtText="display">{{ 'lineEnds.title' | transloco }}</h1>
         @if (hasParents()) {
           <p rtText="lead" data-testid="lineEnds.summary">{{ sentence() }}</p>
+          @if (shareable(); as card) {
+            <rt-stack direction="row">
+              <app-share-button data-testid="lineEnds.share" [card]="card" />
+            </rt-stack>
+          }
           <dl rt-stat-group [even]="true">
             @for (tile of tiles(); track tile.slot) {
               <div
@@ -199,6 +207,12 @@ export default class LineEndsPage {
     const ends = this.summary()?.ends ?? 0
     return this.counted('lineEnds.summary', ends)
   })
+  private readonly tellable = this.store.cardGenerations()
+  protected readonly shareable = computed(() =>
+    this.tellable.hasValue()
+      ? generationsShareCard(this.tellable.value(), this.texts.language())
+      : null
+  )
   protected readonly tiles = computed(() =>
     this.grandparents().map(({ branch, known, ends, nearestGeneration }) => {
       return {

@@ -14,6 +14,7 @@ import { TreeStore } from '../../core/tree/tree.store'
 import type { PersonSheet } from '../../core/tree/tree_view_models'
 import { numberText } from '../../domain/number_text'
 import { pluralKey } from '../../domain/plural_key'
+import { ancestorShareCard } from '../../domain/sharing/ancestor_share_card'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
 import { kinshipSentence } from '../../domain/tree/kinship_phrase'
 import { personYears } from '../../domain/tree/person_line'
@@ -23,6 +24,7 @@ import { withinRange } from '../../domain/timeline/starting_year'
 import { countryName } from '../../domain/fan/country_name'
 import { yearText } from '../../domain/year_text'
 import { BackButton } from '../../layouts/people/back_button'
+import { ShareButton } from '../../layouts/sharing/share_button'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtLegendMarkerComponent } from '../../shared/ui/legend-marker/legend-marker.component'
 import { RtListComponent } from '../../shared/ui/list/list.component'
@@ -50,6 +52,7 @@ import { PersonPaths } from './person_paths'
     RtPersonHeaderComponent,
     RtRunningHeadComponent,
     RtStackComponent,
+    ShareButton,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -101,6 +104,11 @@ import { PersonPaths } from './person_paths'
           />
         }
       </rt-person-header>
+      @if (shareable(); as card) {
+        <rt-stack direction="row">
+          <app-share-button data-testid="person.share" [card]="card" />
+        </rt-stack>
+      }
       @if (sheet().kinship.value.kind === 'ancestor' && sheet().examplePaths.length > 0) {
         <app-person-paths
           [sheet]="sheet()"
@@ -167,6 +175,17 @@ export class PersonView {
   readonly sheet = input.required<PersonSheet>()
   readonly selectedPath = input.required<number | null>()
   readonly choosePath = output<number | null>()
+
+  private readonly tellable = this.store.cardAncestor(() =>
+    this.sheet().living || this.sheet().kinship.value.kind !== 'ancestor'
+      ? undefined
+      : this.sheet().id
+  )
+  /** An ancestor who died; for anybody else there is nothing to press. */
+  protected readonly shareable = computed(() => {
+    const ancestor = this.tellable.hasValue() ? this.tellable.value() : null
+    return ancestor && ancestorShareCard(ancestor, this.language())
+  })
 
   protected readonly legendary = computed(() => this.sheet().reliability === 'legendary')
   private readonly branch = computed(() => this.sheet().pathGrandparents.at(0)?.branch ?? null)

@@ -12,12 +12,14 @@ import { TranslocoPipe } from '@jsverse/transloco'
 import { lastValue } from '../../core/last_value'
 import { TreeStore } from '../../core/tree/tree.store'
 import { treeEngineErrorCode } from '../../core/tree/tree_engine_error'
+import { fanShareCard } from '../../domain/sharing/fan_share_card'
 import { FAN_PATH, fanPath, personPath } from '../../domain/address/tree_path'
 import { fanQuery, readFanAddress, type FanChoice } from '../../domain/fan/fan_address'
 import { fanColouring } from '../../domain/fan/fan_colouring'
 import { ancestorPlaces, fanPlaces } from '../../domain/fan/fan_places'
 import { CENTRE, stepFrom, type FanStep } from '../../domain/fan/fan_position'
 import { initials, shortNames } from '../../domain/fan/short_name'
+import { ShareButton } from '../../layouts/sharing/share_button'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { FAN_GENERATIONS } from '../../shared/ui/fan/fan-geometry'
@@ -64,6 +66,7 @@ const RINGS_WITH_TEXT = 4
     RtStackComponent,
     RtTextDirective,
     RtViewerRowComponent,
+    ShareButton,
     TranslocoPipe,
   ],
   providers: [FanTexts],
@@ -178,6 +181,11 @@ const RINGS_WITH_TEXT = 4
                 | transloco: { known: texts.count(known()), total: texts.count(total) }
             }}
           </p>
+          @if (shareable(); as card) {
+            <rt-stack direction="row">
+              <app-share-button data-testid="fan.share" [card]="card" />
+            </rt-stack>
+          }
           @if (choice().look === 'table') {
             <app-fan-table
               [places]="places()"
@@ -252,6 +260,13 @@ export default class FanPage {
   protected readonly isTheirs = computed(() => this.centre()?.person.id === this.store.viewer())
   protected readonly known = computed(() => ancestorPlaces(this.places()).length)
   protected readonly total = 2 ** (FAN_GENERATIONS + 1) - 2
+
+  private readonly tellable = this.store.cardFan()
+  /** The viewer's own fan: a card speaks in the first person, and around somebody else it cannot. */
+  protected readonly shareable = computed(() => {
+    const fan = this.isTheirs() && this.tellable.hasValue() ? this.tellable.value() : null
+    return fan && fanShareCard(fan, this.texts.language())
+  })
 
   /** An address can ask for a place where nobody is known any more. */
   protected readonly selected = computed(() => this.byPosition().get(this.choice().place ?? 0))

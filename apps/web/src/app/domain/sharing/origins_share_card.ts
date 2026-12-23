@@ -4,7 +4,7 @@ import { nineInTenBirths } from '../origins/first_view'
 import { bornIn, isGuess } from '../origins/origin_counts'
 import type { WorldMap } from '../origins/world_map'
 import type { CardShade } from './card_drawing'
-import type { ShareCard } from './share_card'
+import type { CardText, ShareCard } from './share_card'
 
 /**
  * The headline of the map, for all the centuries or for one: countries and counts,
@@ -15,8 +15,8 @@ export function originsShareCard({
   sentence,
   map,
 }: {
-  countries: string
-  sentence: string
+  countries: CardText
+  sentence: CardText
   map?: { world: WorldMap; origins: readonly CountryCount[] }
 }): ShareCard {
   const headline = { key: 'map.title', params: {} }

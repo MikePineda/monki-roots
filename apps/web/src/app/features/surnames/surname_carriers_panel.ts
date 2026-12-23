@@ -10,7 +10,9 @@ import {
 import { TranslocoPipe } from '@jsverse/transloco'
 import { lastValue } from '../../core/last_value'
 import { TreeStore } from '../../core/tree/tree.store'
+import { surnameShareCard } from '../../domain/sharing/surname_share_card'
 import { SURNAME_PAGE } from '../../domain/surnames/surname_page_size'
+import { ShareButton } from '../../layouts/sharing/share_button'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtPanelComponent } from '../../shared/ui/panel/panel.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
@@ -29,6 +31,7 @@ const SPELLINGS_SHOWN = 10
     RtPanelComponent,
     RtStackComponent,
     RtTextDirective,
+    ShareButton,
     SurnameCarriersPart,
     TranslocoPipe,
   ],
@@ -48,6 +51,11 @@ const SPELLINGS_SHOWN = 10
         </button>
         <rt-stack gap="sm">
           <p rtText="body" aria-live="polite" data-testid="surnames.carrierCount">{{ count() }}</p>
+          @if (shareable(); as card) {
+            <rt-stack direction="row">
+              <app-share-button data-testid="surnames.shareOne" [card]="card" />
+            </rt-stack>
+          }
           <p rtText="label" data-testid="surnames.spellings">{{ spellings() }}</p>
           <rt-stack gap="none">
             @for (part of parts(); track part.page) {
@@ -80,7 +88,15 @@ export class SurnameCarriersPanel {
   readonly pagesChange = output<number>()
   readonly dismiss = output<void>()
 
-  private readonly answer = inject(TreeStore).surnameCarriers(() => ({ key: this.key(), page: 0 }))
+  private readonly store = inject(TreeStore)
+  private readonly tellable = this.store.cardSurname(() => this.key())
+  /** Nothing for a surname that only the living carry. */
+  protected readonly shareable = computed(() => {
+    const surname = this.tellable.hasValue() ? this.tellable.value() : null
+    return surname && surnameShareCard(surname, this.texts.phrases.language())
+  })
+
+  private readonly answer = this.store.surnameCarriers(() => ({ key: this.key(), page: 0 }))
   protected readonly shown = lastValue(this.answer)
   /** The page the button just opened; none on arrival. */
   protected readonly asked = linkedSignal<string, number | null>({

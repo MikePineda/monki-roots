@@ -1,4 +1,4 @@
-import { kinshipLabel, type KinshipLocale, type TreeGraph } from '@monkiroots/shared'
+import { kinshipLabel, shownText, type KinshipLocale, type TreeGraph } from '@monkiroots/shared'
 import type { ViewerPerspective } from '../tree/viewer_perspective'
 
 /** How a card may call a person. Only for the dead does it hold a name. */
@@ -46,7 +46,8 @@ function cardPerson(
 ): CardPerson | null {
   const { displayName, gender, living } = persons[row]
   if (!living) {
-    const name = displayName.trim()
+    // Nothing invisible: an override of the direction would turn the sender's words around.
+    const name = shownText(displayName)
     return name === '' ? null : { as: 'named', name }
   }
   const kinship = viewer.kinshipOf(row)

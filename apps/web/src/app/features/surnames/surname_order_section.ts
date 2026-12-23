@@ -9,12 +9,15 @@ import {
 } from '@angular/core'
 import { RouterLink } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
+import { lastValue } from '../../core/last_value'
 import { DeviceSharing } from '../../core/sharing/device_sharing'
 import { TreeStore } from '../../core/tree/tree.store'
 import type { SurnameLevel, SurnameOrder } from '../../core/tree/tree_view_models'
 import { personPath } from '../../domain/address/tree_path'
+import { surnamesShareCard } from '../../domain/sharing/surnames_share_card'
 import { SURNAME_LEVELS, type OrderedSurname } from '../../domain/surnames/surname_order'
 import { surnamesLine } from '../../domain/surnames/surnames_line'
+import { ShareButton } from '../../layouts/sharing/share_button'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtListComponent } from '../../shared/ui/list/list.component'
 import { RtNumberedRowComponent } from '../../shared/ui/numbered-row/numbered-row.component'
@@ -22,6 +25,7 @@ import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtPanelComponent } from '../../shared/ui/panel/panel.component'
 import { RtSectionComponent } from '../../shared/ui/section/section.component'
 import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/segmented-control.component'
+import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { SurnameTexts } from './surname_texts'
 
@@ -37,13 +41,20 @@ import { SurnameTexts } from './surname_texts'
     RtPanelComponent,
     RtSectionComponent,
     RtSegmentedControlComponent,
+    RtStackComponent,
     RtTextDirective,
+    ShareButton,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <rt-section [heading]="'surnames.order.title' | transloco">
       <p rtText="lead" aria-live="polite" data-testid="surnames.orderSummary">{{ summary() }}</p>
+      @if (shareable(); as card) {
+        <rt-stack direction="row">
+          <app-share-button data-testid="surnames.share" [card]="card" />
+        </rt-stack>
+      }
       <rt-segmented-control
         testId="surnames.level"
         [label]="'surnames.order.choose' | transloco"
@@ -156,6 +167,13 @@ export class SurnameOrderSection {
     })
   })
   protected readonly line = computed(() => surnamesLine(this.order().surnames))
+  private readonly tellable = this.store.cardSurnames(() => this.order().level)
+  private readonly lastTellable = lastValue(this.tellable)
+  /** Of the dead alone. The one before stays while the next list is on its way. */
+  protected readonly shareable = computed(() => {
+    const surnames = this.lastTellable()
+    return surnames ? surnamesShareCard(surnames, this.texts.phrases.language()) : null
+  })
   protected readonly rows = computed(() =>
     this.order().surnames.map((entry, position) => this.row(entry, position))
   )

@@ -221,8 +221,10 @@ describe('sharing a card', () => {
     await press('send')
     await press('copyMessage')
     const address = `${location.origin}/t/glimworth`
-    const { files: _, ...rest } = share.mock.calls[0][0]
-    expect(rest).toEqual({ text: `${es.share.message}\n${address}` })
+    expect(share.mock.calls[0][0]).toEqual({
+      files: [expect.any(File)],
+      text: `${es.share.message}\n${address}`,
+    })
     expect(writeText).toHaveBeenLastCalledWith(`${es.share.message}\n${address}`)
 
     await press('copy')

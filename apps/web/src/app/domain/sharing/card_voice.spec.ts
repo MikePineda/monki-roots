@@ -98,7 +98,12 @@ function everyCard(language: Language): ShareCard[] {
   const ask = <K extends TreeQueryKind>(kind: K, input: TreeQueryInput<K>) =>
     engine.answer<K>({ ...input, kind, viewerId } as unknown as TreeQuery<K>)
   const timeline = ask('cardTimeline', { year: 1950, untilYear: 2026 })!
-  const surname = { surname: 'Vexlantis', generations: 7, earliestYear: 1743, isLastDated: true }
+  const surname = {
+    surname: 'Vexlantis',
+    generations: 7,
+    earliestYear: { year: 1743, isEstimate: false, event: 'birth' as const },
+    isLastDated: true,
+  }
   const ancestor = ask('cardAncestor', { personId: 'founder' })!
   const drawn = [
     fanShareCard(ask('cardFan', {})!, language),
@@ -140,8 +145,8 @@ describe('the voice of a card', () => {
     expect(cards.length).toBeGreaterThan(80)
     for (const card of cards) {
       const said = sayCard(card, (text) => catalogText(text, language))
-      // The words of a drawing are in the last two.
-      const { drawing: _, ...texts } = said
+      // The words of its drawing are in the last two.
+      const texts = { ...said, drawing: [] }
       for (const text of [...Object.values(texts).flat(), cardAlt(said), cardText(said)]) {
         expect(strangeWords(text ?? '', language), text ?? '').toEqual([])
       }
