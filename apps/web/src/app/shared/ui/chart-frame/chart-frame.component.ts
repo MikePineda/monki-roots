@@ -40,6 +40,9 @@ let created = 0
       >
         {{ heading() }}
       </div>
+      @if (lead()) {
+        <p class="type-label wrap-anywhere text-ink-2" data-lead>{{ lead() }}</p>
+      }
       <rt-segmented-control [label]="viewLabel()" [options]="views()" [(value)]="view" />
       @if (view() === 'chart') {
         <ng-content select="[rtChartView]" />
@@ -53,6 +56,8 @@ let created = 0
 export class RtChartFrameComponent implements AfterContentInit {
   /** The finding, not the name of the chart. */
   readonly heading = input.required<string>()
+  /** What one mark says, under the title, when it takes a sentence to read the drawing. */
+  readonly lead = input<string>()
   /** What the numbers count. */
   readonly measure = input.required<string>()
   /** Name of the switch, and of its two views. */

@@ -329,6 +329,7 @@ describe('SurnamesPage', () => {
     expect(spokenText(section.querySelector('[role="heading"]'))).toContain(
       'Todavía conocemos muy pocos apellidos'
     )
+    expect(spokenText(section.querySelector('[data-lead]'))).toContain('Cada barra es la parte')
     expect(text('surnames.richest')).toBe(
       'La generación con más apellidos distintos es la 3: tiene 5.'
     )

@@ -48,6 +48,7 @@ import { SurnameTexts } from './surname_texts'
         data-testid="surnames.generations"
         [level]="3"
         [heading]="conclusion()"
+        [lead]="'surnames.generations.lead' | transloco"
         [measure]="'surnames.generations.measure' | transloco"
         [viewLabel]="'fan.view' | transloco"
         [chartLabel]="'fan.chart' | transloco"
