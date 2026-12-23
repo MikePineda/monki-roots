@@ -13,6 +13,8 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 "El hilo": the longest line of each grandparent, with the legendary line and events of the time.
 - 2026-12-23 The page of a person, the search by name, and "¿Quién soy?" ("Cambiar" in "Más").
 - 2026-12-23 "Abanico": seven generations around anybody, in five colours, with a table of the same people.
+- 2026-12-23 "Datos curiosos": every fact the tree can tell, each with a link to the page behind it.
+- 2026-12-23 "Dónde se corta": the persons whose parents nobody recorded, and what is known of each generation.
 
 ## Next
 
@@ -34,7 +36,6 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Country of a place that has coordinates and no usable text (`placeCountry` leaves it `null`): needs country polygons, so it belongs to the map package.
 - 2026-12-23 Life sketches on the page of a person: the export has them (`LifeSketch`, long texts) and the import only counts them.
 - 2026-12-23 The longest marriage as a fact, once couples are imported with their dates.
-- 2026-12-23 A feed of facts in the web app, with `feedFacts`.
 - 2026-12-23 `placeCountry`: postal abbreviations of the United States (`Dallas, TX`), provinces of other countries, and texts without commas.
 - 2026-12-23 Say on the cover how many more countries are approximate (`approximateBirthCountries`).
 - 2026-12-23 Move the server status from `/` to a page about the app.
@@ -50,4 +51,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Tap a person of the thread to open their page.
 - 2026-12-23 `pedigreeCollapse` climbs every generation and keeps every path count: on a collapsed chain of 100,000 persons its time and memory grow out of hand. `mostRepeatedAncestor` and `LAST_COUNTED_GENERATION` avoid it for the facts.
 - 2026-12-23 Move the facts of a fan person (`domain/tree/ancestor_fan.ts`: country, age, known ancestors), `uniqueGrandparent` and `countryName` (`domain/fan`) to `packages/shared`.
+- 2026-12-23 Move `knownGenerations` (`domain/line_ends`) to `packages/shared`, on top of `climbGenerations`, which is not exported today.
+- 2026-12-23 `lineEnds` in the core takes a recorded "about 1650" for an exact year; `LineEndLists` corrects it with `datedYear`.
+- 2026-12-23 The page of a person says "a million" for a huge count of paths; it can use `numberInWords` like the facts.
 - 2026-12-23 The fan: remember the last colour on the device, and share it as an image without the names of the living.

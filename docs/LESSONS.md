@@ -55,3 +55,4 @@ One dated line per thing that did not work as written.
 - 2026-12-23 A flag that swallows the click after a drag also swallows the next click of a screen reader, which comes without a pointer. `rt-fan` clears it as soon as the drag ends.
 - 2026-12-23 Two dashed lines on top of each other look solid. Each gap of the fan draws only the sides that no neighbour draws.
 - 2026-12-23 axe multiplies the opacity of the ancestors of an open `<dialog>`, although the browser paints it in the top layer. Dim what is next to a sheet, not what contains it.
+- 2026-12-23 `Intl` compact notation stops at 10^12 (2^63 is "9,223,372 billones") and writes "1 mil millones". `number_in_words.ts` has one text for each power of a thousand, up to 10^27.
