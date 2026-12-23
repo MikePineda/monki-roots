@@ -68,9 +68,15 @@ read which way up they are. Keep `portraits.tar`, because `db:snapshot` does not
 images.
 
 Those of living persons are not shown, unless the tree has `--living=full` or you turn them
-on: `node ace tree:policy <slug> --living-portraits=shown` (`hidden` turns them off again).
+on (`hidden` turns them off again):
+
+```bash
+docker compose exec app node ace tree:policy <slug> --living-portraits=shown
+```
+
 Everybody who knows the passphrase then sees their face next to their name, and a browser
-can keep an image it has seen after you turn it off (`SECURITY.md`).
+can keep an image it has seen after you turn it off (`SECURITY.md`). Under `--living=hidden`
+nobody living is shown, whatever this setting says.
 
 ## Reach it from your phone
 

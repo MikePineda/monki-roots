@@ -188,6 +188,11 @@ version of the app read the import they would publish: it may hold what a later
 one learned to leave out. Nothing changes. Import the export again (from a fresh
 pack), then run them. `tree:list` marks the trees that serve such an import.
 
+After a rollback to a snapshot that shows less about the living than the policy of the tree,
+`tree:policy --legend-cutoff=<year>` answers `E_STRICTER_SNAPSHOT_SERVED` and changes
+nothing, because the new version would show them again. Add `--living=<policy>` to say what
+to serve. `--living-portraits` alone publishes nothing, so it always works.
+
 ## Back up
 
 ```bash
