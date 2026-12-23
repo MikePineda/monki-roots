@@ -55,6 +55,14 @@ describe('PWA', () => {
     )
   })
 
+  it('test_service_worker_keeps_the_history_catalogs_once_they_are_used', () => {
+    const group = worker.assetGroups.find(({ resources }) =>
+      resources.files.includes('/content/**/*.json')
+    )
+
+    expect(group?.installMode).toBe('lazy')
+  })
+
   it('test_fonts_are_self_hosted_with_their_licences', () => {
     const urls = [...read('src/tokens.css').matchAll(/url\('([^']+)'\)/g)].map((match) => match[1])
 

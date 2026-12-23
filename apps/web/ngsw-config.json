@@ -24,7 +24,7 @@
       "installMode": "lazy",
       "updateMode": "prefetch",
       "resources": {
-        "files": ["/**/*.(svg|png|webp|avif|woff2)"]
+        "files": ["/content/**/*.json", "/**/*.(svg|png|webp|avif|woff2)"]
       }
     }
   ]
