@@ -13,6 +13,7 @@ export default defineConfig({
     () => import('@adonisjs/core/providers/vinejs_provider'),
     () => import('@adonisjs/lucid/database_provider'),
     () => import('@adonisjs/static/static_provider'),
+    () => import('#providers/app_provider'),
   ],
 
   preloads: [() => import('#start/routes'), () => import('#start/kernel')],
@@ -30,9 +31,5 @@ export default defineConfig({
   },
 
   /** Copied to the build folder by `node ace build`. */
-  metaFiles: [
-    { pattern: 'public/**', reloadServer: false },
-    // Keeps the migrations folder in the build while it holds no migration.
-    { pattern: 'database/migrations/.gitkeep', reloadServer: false },
-  ],
+  metaFiles: [{ pattern: 'public/**', reloadServer: false }],
 })
