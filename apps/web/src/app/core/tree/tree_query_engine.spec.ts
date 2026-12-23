@@ -1,4 +1,4 @@
-import { smallTree, syntheticTree } from '@monkiroots/shared/testing'
+import { CpuBudget, cpuMsInTurns, smallTree, syntheticTree } from '@monkiroots/shared/testing'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
 import type { TreeQuery, TreeQueryInput, TreeQueryKind } from './tree_queries'
 import { TreeQueryEngine } from './tree_query_engine'
@@ -321,14 +321,16 @@ describe('TreeQueryEngine', () => {
       persons[`m${at}`] = { ...parents, gender: 'male' }
       persons[`f${at}`] = { ...parents, gender: 'female' }
     }
-    const start = performance.now()
-    const { pathCount, examplePaths } = new TreeQueryEngine(
-      fictionalSnapshot(smallTree(persons))
-    ).answer<'person'>({ kind: 'person', viewerId: 'm0', personId: 'm40' })
+    const budget = new CpuBudget(500)
+    const { pathCount, examplePaths } = budget.measure('2^40 paths', () =>
+      new TreeQueryEngine(fictionalSnapshot(smallTree(persons))).answer<'person'>({
+        ...{ kind: 'person', viewerId: 'm0', personId: 'm40' },
+      })
+    )
 
     expect(pathCount).toBe(2n ** 39n)
     expect(examplePaths).toHaveLength(5)
-    expect(performance.now() - start).toBeLessThan(500)
+    budget.assertKept()
   })
 
   it('test_the_fan_puts_each_ancestor_in_its_ahnentafel_position', () => {
@@ -484,23 +486,22 @@ describe('TreeQueryEngine', () => {
       collapseRate: 0.3,
     })
     const snapshot = fictionalSnapshot(tree)
-    const timed = (work: () => unknown) => {
-      const start = performance.now()
-      work()
-      return performance.now() - start
-    }
     let large!: TreeQueryEngine
-    const build = timed(() => (large = new TreeQueryEngine(snapshot)))
+    const { build } = cpuMsInTurns(1, () => ({
+      build: () => (large = new TreeQueryEngine(snapshot)),
+    }))
     const find = (text: string) =>
       large.answer<'search'>({ kind: 'search', viewerId: tree.rootPersonId, text, limit: 20 })
-    const warmUp = timed(() => find('z'))
-    // The best of several runs: the budget is about the code, not a busy machine.
-    const times = ['glim', 'zorvan t', 'rell', 'o', 'nobody here'].map((text) =>
-      Math.min(...Array.from({ length: 5 }, () => timed(() => find(text))))
-    )
+    const { warmUp } = cpuMsInTurns(1, () => ({ warmUp: () => find('z') }))
+    // Time of the processor, and the searches take turns: one busy moment of the machine
+    // cannot fall on every run of the same search.
+    const texts = ['glim', 'zorvan t', 'rell', 'o', 'nobody here']
+    const times = Object.values(
+      cpuMsInTurns(5, () => Object.fromEntries(texts.map((text) => [text, () => find(text)])))
+    ).map(([cheapest]) => cheapest)
 
     console.info(
-      `100,000 persons: index ${build.toFixed(0)} ms, first search ${warmUp.toFixed(0)} ms, ` +
+      `100,000 persons: index ${build[0].toFixed(0)} ms, first search ${warmUp[0].toFixed(0)} ms, ` +
         `searches ${times.map((time) => time.toFixed(1)).join(', ')} ms`
     )
     expect(find('glim')).toHaveLength(20)
