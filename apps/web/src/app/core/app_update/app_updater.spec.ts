@@ -23,12 +23,17 @@ describe('AppUpdater', () => {
     activateUpdate: vi.fn(async () => isBehind),
   })
 
+  const control = (controller: object | null) =>
+    vi.stubGlobal('navigator', { serviceWorker: { controller } })
+
   beforeEach(() => {
+    control({})
     sessionStorage.clear()
     reload.mockClear()
   })
   afterEach(() => {
     vi.useRealTimers()
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
 
@@ -76,14 +81,38 @@ describe('AppUpdater', () => {
     expect(reload).not.toHaveBeenCalled()
   })
 
-  it('test_a_service_worker_that_never_answers_is_not_waited_for', async () => {
-    vi.useFakeTimers()
-    const updater = visit({ ...worker(true, true), checkForUpdate: () => new Promise(vi.fn()) })
-    const updated = updater.update()
-    expect(updater.status()).toBe('updating')
-    await vi.advanceTimersByTimeAsync(30_000)
-    await updated
+  it('test_without_a_controlling_service_worker_the_page_says_so_at_once', () => {
+    control(null)
+    const sw = worker(true, true)
+    const updater = visit(sw)
+    void updater.update()
 
     expect(updater.status()).toBe('unavailable')
+    expect(sw.checkForUpdate).not.toHaveBeenCalled()
+  })
+
+  it('test_a_slow_update_check_gives_way_after_five_seconds', async () => {
+    vi.useFakeTimers()
+    const updater = visit({ ...worker(true, true), checkForUpdate: () => new Promise(vi.fn()) })
+    void updater.update()
+    await vi.advanceTimersByTimeAsync(4_999)
+    expect(updater.status()).toBe('updating')
+    await vi.advanceTimersByTimeAsync(1)
+
+    expect(updater.status()).toBe('unavailable')
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('test_an_update_that_arrives_late_still_reloads_and_only_once', async () => {
+    vi.useFakeTimers()
+    const checkForUpdate = () => new Promise<boolean>((done) => setTimeout(() => done(true), 8_000))
+    const updater = visit({ ...worker(true, true), checkForUpdate })
+    void updater.update()
+    await vi.advanceTimersByTimeAsync(6_000)
+    // Somebody opens another page meanwhile, and the tree is asked for again.
+    void updater.update()
+    await vi.advanceTimersByTimeAsync(20_000)
+
+    expect(reload).toHaveBeenCalledTimes(1)
   })
 })
