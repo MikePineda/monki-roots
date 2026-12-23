@@ -1,9 +1,9 @@
 import { ApplicationRef, DOCUMENT, DestroyRef, Injectable, inject } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { Router, Scroll } from '@angular/router'
-import { NEVER, switchMap, timer } from 'rxjs'
+import { NEVER, switchMap, tap, timer } from 'rxjs'
 
-/** A page that is still too short this long after everything loaded stays where it is. */
+/** How long after everything loaded a page may still grow into its place. */
 const PATIENCE_MS = 2000
 /** Whoever scrolls or types meanwhile decides. */
 const TOUCHES = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
@@ -44,7 +44,14 @@ export class ScrollReturn {
     // On a slow phone the answers of the tree alone can take longer than any fixed time,
     // so the clock only runs while nothing is loading.
     const patience = this.isStable
-      .pipe(switchMap((isStable) => (isStable ? timer(PATIENCE_MS) : NEVER)))
+      .pipe(
+        tap((isStable) => {
+          // A page can also come back shorter, as when a font arrived meanwhile: the browser
+          // then goes as near as it can, which is the foot of the page.
+          if (isStable) window.scrollTo(0, top)
+        }),
+        switchMap((isStable) => (isStable ? timer(PATIENCE_MS) : NEVER))
+      )
       .subscribe(() => this.stop())
     const stop = () => {
       observer.disconnect()
