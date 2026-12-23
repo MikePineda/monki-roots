@@ -19,4 +19,14 @@ describe('readPortraitEntries', () => {
   ])('test_what_is_no_index_is_refused_whole: %s', (_, body) => {
     expect(readPortraitEntries(body)).toBeNull()
   })
+
+  it('test_an_entry_that_can_have_no_address_is_left_out_and_the_others_stand', () => {
+    const bad = ['', '.', '..', '../unlock', 'a\\b', '\ud800'].map((personId) => ({
+      ...entry,
+      personId,
+    }))
+    const versions = ['', '../x', '\ud800'].map((version) => ({ ...entry, version }))
+
+    expect(readPortraitEntries({ portraits: [...bad, entry, ...versions] })).toEqual([entry])
+  })
 })
