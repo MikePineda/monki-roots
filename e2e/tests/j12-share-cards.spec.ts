@@ -99,6 +99,18 @@ async function savedImage(page: Page) {
   return { name: download.suggestedFilename(), file: await readFile(await download.path()) }
 }
 
+/**
+ * Opens a page and waits until it has read who has a portrait, which it does once and after
+ * the tree is on screen. A card that read it again would be told.
+ */
+async function openAndSettle(page: Page, path: string) {
+  const index = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === `${FAMILY.api}/portraits`
+  )
+  await page.goto(path)
+  await index
+}
+
 async function openCard(page: Page) {
   await page.goto(FACTS)
   await share(page).click()
@@ -111,7 +123,7 @@ test.describe('J12 cards to share', () => {
   test('test_a_relative_sends_a_fact_to_the_family', async ({ page }) => {
     const violations = await violationsOf(page)
     await deviceSharing(page, true)
-    await page.goto(FACTS)
+    await openAndSettle(page, FACTS)
     await expect(share(page)).toBeVisible()
     const requests = tellingRequests(page)
 
@@ -152,7 +164,7 @@ test.describe('J12 cards to share', () => {
   test('test_a_fan_goes_to_a_story_with_a_text_and_a_link', async ({ page }) => {
     const violations = await violationsOf(page)
     await deviceSharing(page, true)
-    await page.goto(`${FAMILY.path}/abanico`)
+    await openAndSettle(page, `${FAMILY.path}/abanico`)
     const action = page.getByTestId('fan.share').getByRole('button')
     await expect(action).toBeVisible()
     const requests = tellingRequests(page)
@@ -204,7 +216,7 @@ test.describe('J12 cards to share', () => {
   test('test_my_tree_goes_in_five_cards', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 })
     await deviceSharing(page, true)
-    await page.goto(FAMILY.path)
+    await openAndSettle(page, FAMILY.path)
     await expect(page.getByTestId('cover.shareSet')).toHaveText('Mi árbol en 5 tarjetas')
     const requests = tellingRequests(page)
     await page.getByTestId('cover.shareSet').click()
@@ -224,7 +236,7 @@ test.describe('J12 cards to share', () => {
   })
 
   test('test_a_request_that_tells_something_would_be_noticed', async ({ page }) => {
-    await page.goto(FACTS)
+    await openAndSettle(page, FACTS)
     await expect(share(page)).toBeVisible()
     const requests = tellingRequests(page)
     const { origin } = new URL(page.url())
