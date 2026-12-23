@@ -32,8 +32,8 @@ interface NamedCountry {
 }
 
 interface Decision extends NamedCountry {
-  /** How many parts come before the one that decided. */
-  preceding: number
+  /** The parts before the one that decided. */
+  preceding: readonly PlacePart[]
 }
 
 /**
@@ -53,21 +53,36 @@ export function placeCountry(text: string, coordinates?: Coordinates | null): Pl
       matched: isPoint ? 'coordinates' : 'none',
     }
   }
-  const { countryCode, matched, approximate, preceding } = decision
-  const widest = matched === 'country' ? 'country' : 'region'
+  const { countryCode, matched, approximate } = decision
   return {
     countryCode,
-    precision: isPoint ? 'point' : preceding > 0 ? 'locality' : widest,
+    precision: isPoint ? 'point' : precisionOf(decision),
     approximate: hedged || approximate,
     matched,
   }
+}
+
+function precisionOf({ matched, countryCode, preceding }: Decision): PlacePrecision {
+  if (preceding.length === 0) return matched === 'country' ? 'country' : 'region'
+  if (matched !== 'country') return 'locality'
+  // The same name twice is a town and its state: `Puebla, Puebla, México`.
+  const names = new Set(preceding.map((part) => part.spellings.at(-1)!.name))
+  const areRegions = preceding.every((part) => isSubdivisionOf(part, countryCode))
+  return areRegions && names.size === preceding.length ? 'region' : 'locality'
+}
+
+function isSubdivisionOf(part: PlacePart, countryCode: string): boolean {
+  const found = lookUp(part)
+  if (found === null) return false
+  if ('candidates' in found) return found.regionOf?.includes(countryCode) ?? false
+  return found.matched === 'subdivision' && found.countryCode === countryCode
 }
 
 function decide(text: string, parts: readonly PlacePart[]): Decision | null {
   // A few countries have a comma in their own name.
   const whole = parts.length > 1 ? COUNTRY_NAMES.get(foldPlaceName(text)) : undefined
   if (whole !== undefined) {
-    return { countryCode: whole, matched: 'country', approximate: false, preceding: 0 }
+    return { countryCode: whole, matched: 'country', approximate: false, preceding: [] }
   }
   for (let at = parts.length - 1; at >= 0; at--) {
     const found = lookUp(parts[at])
@@ -76,7 +91,7 @@ function decide(text: string, parts: readonly PlacePart[]): Decision | null {
     const named = 'candidates' in found ? disambiguate(found, parts, at, isLast) : found
     if (named === null) continue
     // An unknown name to the right may belong to somewhere else.
-    return { ...named, approximate: named.approximate || !isLast, preceding: at }
+    return { ...named, approximate: named.approximate || !isLast, preceding: parts.slice(0, at) }
   }
   return null
 }

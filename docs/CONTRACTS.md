@@ -168,7 +168,10 @@ typed place. The tables are in the repository and the country names come from
   subdivisions of `GB`.
 - `precision`: `point` with coordinates. Otherwise `locality` when something
   comes before the part that decided, `country` or `region` when nothing does,
-  and `unknown` when nothing matched. So `Jalisco, México` is a `locality`.
+  and `unknown` when nothing matched. Before a country, known subdivisions of it
+  make a `region`: `Jalisco, México`. The same one twice is a town and its state,
+  so `Puebla, Puebla, México` is a `locality`, and so is a name that may be a
+  town (`Durango, México`).
 - `approximate`: the text has a doubt anywhere (`of`, `near`, `cerca de`,
   `prob.`, `?`, brackets, `unknown`), the polity covered several countries of
   today, an unknown name follows the part that decided, or an ambiguous name
