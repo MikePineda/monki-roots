@@ -143,6 +143,11 @@ The API and the web app import them and never write them again.
 | `lineEnds`                                            | ancestors without recorded parents, those with only one, and totals per grandparent                           |
 | `treeFacts`, `feedFacts`                              | true sentences as values: those of the cover, and those plus the ones for a feed                              |
 | `treeStats`                                           | cover numbers: ancestors, depth and birth countries from the root, everything else over the whole tree        |
+| `paternalSurname`                                     | the surname a person passes on, and the mother's part when the father's splits the field                      |
+| `surnamesInOrder`                                     | the 2^g surnames of one generation in the traditional order, and their counts                                 |
+| `surnameThread`, `surnameThreadsOfGrandparents`       | how far back a surname goes from father to father, and why it stops                                           |
+| `ancestorSurnames`, `findSurname`                     | the surnames of the ancestors, ranked and in pages; those that contain a text                                 |
+| `surnamesByGeneration`                                | known ancestors, different surnames and the most frequent ones of each generation                             |
 
 ### Rules
 
@@ -203,6 +208,28 @@ alphabetical order wins; each generator says which.
 - A text shared by fewer than two ancestors is never "the most common".
 - "Known N of 2^g" counts positions of the pedigree: somebody reached by two
   paths fills two. It looks at 50 generations at most, so its numbers are exact.
+
+**Surnames** (`surnames/`). A field may hold two surnames, and only the father
+tells where the first one ends:
+
+- `basis: 'father'`: the field begins with his paternal surname. When nothing
+  tells where his ends either, it is the words both fields begin with, unless
+  the last of them is a particle: "Glim Tarn" and "Glim Fizz" share "Glim",
+  "de la Tarn" and "de la Fizz" nothing.
+- `basis: 'whole'`: no father, a father without a surname or with another one.
+  The whole field counts as one surname, although it may be two. This is so for
+  the last person of many lines.
+- Spellings that differ in case, accents or spaces are one surname (`foldText`);
+  a doubled letter makes another. The `key` is folded and never shown.
+- Texts are cut and cleaned like the titles of an import. A field without a
+  letter is no surname.
+- A thread counts its first person: `generations` is 1 for a surname that the
+  father does not carry. `earliest` is its last person, `earliestDated` the
+  farthest one with an exact year (`exactDate`, birth before death).
+- An ancestor counts once, in the nearest generation, however many paths lead
+  to them. `surnamesInOrder` counts positions instead, as `bigint`, and lists
+  them up to level 10; `surnames` is `null` when nobody is known there.
+- The living count like everybody else: call `redactLiving` first.
 
 **Centuries** are signed and there is no century 0: 1801 to 1900 is 19, 100 to 1
 BCE is -1.
@@ -429,7 +456,8 @@ How the API reads it:
 ### Test data
 
 `@monkiroots/shared/testing` is for tests only: `smallTree` (a tree by hand),
-`syntheticTree` (seeded, any size, with every difficulty; `realShape: true` for
+`syntheticTree` (seeded, any size, with every difficulty; `twoSurnames: true` for
+surnames in the Hispanic tradition; `realShape: true` for
 the counts, the ids and the variety of texts of a large import),
 `syntheticImportDocument` (the same tree as an import document; `sources: true` to
 list the sources each person has) and `placesByPosition` (a tree as version 2

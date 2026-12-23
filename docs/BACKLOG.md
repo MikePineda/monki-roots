@@ -18,6 +18,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Snapshot version 2, half the size on a real-shaped tree; records prefer documented persons; more historic places.
 - 2026-12-23 "Línea del tiempo": who was alive in any year, how many ancestors in each period, and one line life by life.
 - 2026-12-23 Second security review: blanks in one pass, no year for the living, closing in every tab, protective headers, a limit of generations.
+- 2026-12-23 The surnames core: your surnames in order, how far each one goes, the ranking and the search. No page yet.
 
 ## Next
 
@@ -69,3 +70,6 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 The map: the headline has two or three lines depending on the century. Chrome keeps the scroll in place, Safari does not: try it on an iPhone, and give the headline a fixed room if the slider moves.
 - 2026-12-23 Closing a tree does not revoke the cookie on the server (stateless by design): a copy taken before still works until the passphrase changes.
 - 2026-12-23 An audit of the dependencies for known vulnerabilities in CI, and the headers of the deployed site in the smoke test.
+- 2026-12-23 `storedText` of the API and `shownText` of the surnames clean a text in the same way; keep one in `packages/shared`.
+- 2026-12-23 The import stores given names, surnames and display names as they come, without the cuts it applies to titles.
+- 2026-12-23 The last person of a line keeps both surnames as one, because no father splits them. Their child could tell, when all their children agree.
