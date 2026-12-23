@@ -40,6 +40,19 @@ Request order: container bindings → `X-Robots-Tag` → static files → routes
 
 `/__kit` shows the ui-kit in both themes. It is routed in development only.
 
+## Genealogy (`packages/shared/src/domain/genealogy`)
+
+The tree is a graph: a person is stored once and reached by many paths. Real
+trees have more paths than a double can count, so nothing walks paths or
+recurses on depth. `buildTreeGraph` puts persons in an order where children
+come before their parents (typed arrays, cycles cut), and each calculation is
+one pass over the ancestors in that order. `slow_reference.test.ts` compares
+every algorithm with plain path enumeration on hundreds of small random trees;
+`performance.test.ts` runs them on 100,000 persons.
+
+Import: parse → `cutCycles` → store. Read: `redactLiving` → `encodeSnapshot` →
+wire → `decodeSnapshot` → `buildTreeGraph` in the browser.
+
 ## Tests
 
 | Layer      | Tool               | Where                                        |
