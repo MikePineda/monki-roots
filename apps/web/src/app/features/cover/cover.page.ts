@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core'
-import type { GrandparentBranch } from '@monkiroots/shared'
 import { TranslocoPipe, translateObjectSignal } from '@jsverse/transloco'
 import { CLOCK } from '../../core/clock'
 import { LanguageService } from '../../core/i18n/language.service'
@@ -8,9 +7,9 @@ import { numberText } from '../../domain/number_text'
 import { pluralKey } from '../../domain/plural_key'
 import { calendarDay, factOfTheDay } from '../../domain/tree/fact_of_the_day'
 import { factPhrase } from '../../domain/tree/fact_phrase'
+import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
 import { yearText } from '../../domain/year_text'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
-import type { BranchSlot } from '../../shared/ui/branch/branch'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { RtIconComponent } from '../../shared/ui/icon/icon.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
@@ -21,13 +20,6 @@ import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtStatGroupComponent } from '../../shared/ui/stat-tile/stat-group.component'
 import { RtStatTileComponent } from '../../shared/ui/stat-tile/stat-tile.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
-
-const SLOTS: Record<GrandparentBranch, BranchSlot> = {
-  fathersFather: 1,
-  fathersMother: 2,
-  mothersFather: 3,
-  mothersMother: 4,
-}
 
 interface Tile {
   id: string
@@ -187,7 +179,7 @@ export default class CoverPage {
   /** Named by the relation when the server hides who the grandparent is. */
   protected readonly branches = computed(() =>
     this.grandparents().map(({ branch, givenName, generations }) => ({
-      slot: SLOTS[branch],
+      slot: GRANDPARENT_SLOTS[branch],
       name: givenName || String(this.relations()[branch]),
       reach: generations / this.longestReach(),
     }))
