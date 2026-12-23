@@ -355,6 +355,27 @@ typed place. The tables are in the repository and the country names come from
 - Coordinates never give a country: without a known name `countryCode` is
   `null` and `matched` is `coordinates`.
 
+**Out of its time** (`genealogy/out_of_its_time.ts`). A standardised place can be a
+namesake on another continent. An event in a land before the records of the old world
+could reach it has a doubtful place:
+
+| Land of today                                                                               | First year |
+| ------------------------------------------------------------------------------------------- | ---------- |
+| North, Central and South America and the Caribbean (region 019 of UN M49), except Greenland | 1492       |
+| Australia                                                                                   | 1606       |
+| New Zealand                                                                                 | 1642       |
+
+- Every other land is right at any year, and an event without a year is not judged.
+- It is judged for each event when it is read, never stored: one place can be right for a
+  person of 1700 and wrong for one of 500. So a tree imported before the rule needs no new
+  import, and `countryCode` of a `Place` in a snapshot is still what the import read.
+- `eventPlace(graph, event)` is the only way from an event to its place. Out of its time it
+  gives the written `name` alone: no country, coordinates nor `standardName`. `eventCountry`,
+  `certainCountry` and every fact, count, map, colour and card read it from there.
+  `isPlacedOutOfItsTime` says why. A test fails when another file reads `placesById`.
+- The app shows the written text in full, also when it names the wrong country, with the
+  mark right after it: "… · lugar dudoso" (`writtenPlacePhrase`).
+
 **Ambiguous names** (`ambiguous_names.ts`) take the country of another part
 when it is one of their candidates. Without one:
 
@@ -610,7 +631,8 @@ How the API reads it:
   existed gets them at import.
 - The report of an import counts its places: total, with a country, by precision
   and by match, and those without a country that are too broad for one
-  (`isTooBroadPlace`). It also lists up to 20 endings (the last of several parts) that
+  (`isTooBroadPlace`); and its events out of the time of their country, which `tree:pack`
+  prints as well. It also lists up to 20 endings (the last of several parts) that
   no table knows, without the too broad ones. An ending is listed when at least 2 places have it, it has
   letters only, and those places belong to events of the deceased and to none of
   somebody who is or may be living. It is printed, never stored.
@@ -631,7 +653,8 @@ How the API reads it:
 
 `@monkiroots/shared/testing` is for tests only: `smallTree` (a tree by hand),
 `syntheticTree` (seeded, any size, with every difficulty; `twoSurnames: true` for
-surnames in the Hispanic tradition; `realShape: true` for
+surnames in the Hispanic tradition; `placeOutOfItsTime: true` for an ancestor of the year
+500 in a place of Brazil; `realShape: true` for
 the counts, the ids and the variety of texts of a large import),
 `syntheticImportDocument` (the same tree as an import document; `sources: true` to
 list the sources each person has) and `placesByPosition` (a tree as version 2
