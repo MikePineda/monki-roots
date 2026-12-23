@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@monkiroots/api": "*",
+    "@monkiroots/shared": "*",
     "@monkiroots/web": "*"
   },
   "devDependencies": {

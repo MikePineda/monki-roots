@@ -3,7 +3,8 @@
 #
 # End-to-end run against the real stack, from a clean slate every time:
 #   1. the web build copied into the API build (same layout as the image)
-#   2. migrations on a throwaway SQLite file
+#   2. migrations on a throwaway SQLite file, and an invented family imported
+#      with the same commands an owner uses
 #   3. Playwright, whose webServers start the API on a free port, and the web
 #      development server on another: /__kit exists in development only
 # Prefer `npm run e2e` from the repo root: turbo builds everything first.
@@ -59,6 +60,14 @@ export DB_PATH="$RUN_DIR/monki-roots.sqlite"
 
 echo "e2e: migrating a throwaway database"
 (cd "$API_BUILD" && node ace migration:run --force)
+
+echo "e2e: importing an invented family"
+root_person_id="$(node e2e/write-tree-document.mjs "$RUN_DIR/family.json")"
+(
+  cd "$API_BUILD"
+  node ace tree:create "$E2E_TREE_SLUG" --name="$E2E_TREE_NAME" --root="$root_person_id"
+  node ace tree:import "$E2E_TREE_SLUG" "$RUN_DIR/family.json"
+)
 
 echo "e2e: running Playwright on port $PORT"
 (cd e2e && npx --no-install playwright test "$@")
