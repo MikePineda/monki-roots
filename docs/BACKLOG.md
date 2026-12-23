@@ -17,6 +17,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 "Dónde se corta": the persons whose parents nobody recorded, and what is known of each generation.
 - 2026-12-23 Snapshot version 2, half the size on a real-shaped tree; records prefer documented persons; more historic places.
 - 2026-12-23 "Línea del tiempo": who was alive in any year, how many ancestors in each period, and one line life by life.
+- 2026-12-23 Second security review: blanks in one pass, no year for the living, closing in every tab, protective headers, a limit of generations.
 
 ## Next
 
@@ -27,11 +28,9 @@ One line per idea, dated. Work packages are cut from here.
 ## Later
 
 - 2026-12-23 Trust the client address of proxies other than Cloudflare.
-- 2026-12-23 Content-Security-Policy, report-only first. `theme-boot.js` is already an external file.
 - 2026-12-23 Make the `e2e` job a required check once the first journeys are stable.
 - 2026-12-23 Keep the ui-kit page chunk out of the production bundle (it is unreachable, about 1 kB).
 - 2026-12-23 Bump Node by hand (`.nvmrc` and both image tags in one commit) when a 24.x patch lands; Dependabot ignores the `node` image.
-- 2026-12-23 Tell the other open tabs when a tree is locked (`BroadcastChannel`); today each one finds out at its next request.
 - 2026-12-23 Refresh the tree when the network comes back or the app returns to the foreground (`TreeStore.refresh`).
 - 2026-12-23 Let `tree:policy` tighten a tree whose import is outdated without publishing it (stop serving it instead); today the owner imports the export again first.
 - 2026-12-23 Language and theme on the unlock screen; today they are on `/` and in "Más".
@@ -68,3 +67,5 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Serve static files with Brotli or gzip: the map would go from 181 to 65 kB, and the scripts gain as much.
 - 2026-12-23 Open the map at a country from the page of a person and from the country legend of the fan.
 - 2026-12-23 The map: the headline has two or three lines depending on the century. Chrome keeps the scroll in place, Safari does not: try it on an iPhone, and give the headline a fixed room if the slider moves.
+- 2026-12-23 Closing a tree does not revoke the cookie on the server (stateless by design): a copy taken before still works until the passphrase changes.
+- 2026-12-23 An audit of the dependencies for known vulnerabilities in CI, and the headers of the deployed site in the smoke test.
