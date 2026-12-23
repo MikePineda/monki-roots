@@ -1,5 +1,6 @@
 import { generationArrays } from './generations.ts'
 import { DEFAULT_GENERATION_YEARS } from './estimated_year.ts'
+import { eventCountry } from './event_country.ts'
 import { bestKnownYear } from './known_year.ts'
 import { DEFAULT_LEGEND_CUTOFF_YEAR, reliabilityArray } from './reliability.ts'
 import type { Reliability } from './reliability.ts'
@@ -37,11 +38,10 @@ export function treeStats(
   for (const ancestor of ancestors) {
     deepestGeneration = Math.max(deepestGeneration, max[ancestor])
     if (ancestor === root) continue
-    const placeId = graph.persons[ancestor].birth?.placeId ?? null
-    const place = placeId === null ? undefined : graph.placesById.get(placeId)
-    if (!place?.countryCode) continue
-    const found = place.approximate ? approximateCountries : countries
-    found.add(place.countryCode.toUpperCase())
+    const country = eventCountry(graph, graph.persons[ancestor].birth)
+    if (country === null) continue
+    const found = country.approximate ? approximateCountries : countries
+    found.add(country.countryCode)
   }
   for (const country of countries) approximateCountries.delete(country)
 

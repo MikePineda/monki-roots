@@ -22,22 +22,25 @@ export interface PedigreeCollapse {
   generations: GenerationCollapse[]
 }
 
-export function pedigreeCollapse(graph: TreeGraph, rootId: string): PedigreeCollapse {
-  const root = personIndex(graph, rootId)
-  const ancestors = ancestorsInOrder(graph, root)
+/** Ancestors reached by more than one path, most paths first, then by id. */
+export function repeatedAncestorsOf(graph: TreeGraph, rootId: string): RepeatedAncestor[] {
+  const ancestors = ancestorsInOrder(graph, personIndex(graph, rootId))
   const counts = pathCountArray(graph, ancestors)
   const repeatedAncestors: RepeatedAncestor[] = []
   for (const person of ancestors) {
     if (counts[person] < 2n) continue
     repeatedAncestors.push({ personId: graph.persons[person].id, pathCount: counts[person] })
   }
-  repeatedAncestors.sort((a, b) => {
+  return repeatedAncestors.sort((a, b) => {
     if (a.pathCount !== b.pathCount) return a.pathCount > b.pathCount ? -1 : 1
     return a.personId < b.personId ? -1 : 1
   })
+}
+
+export function pedigreeCollapse(graph: TreeGraph, rootId: string): PedigreeCollapse {
   return {
-    repeatedAncestors,
-    generations: generationLayers(graph, root).map((layer) => ({
+    repeatedAncestors: repeatedAncestorsOf(graph, rootId),
+    generations: generationLayers(graph, personIndex(graph, rootId)).map((layer) => ({
       ...layer,
       possiblePositions: 1n << BigInt(layer.generation),
     })),

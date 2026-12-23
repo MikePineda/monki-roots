@@ -1,6 +1,6 @@
 import { personIndex } from '../tree_graph.ts'
 import type { TreeGraph } from '../tree_graph.ts'
-import { pedigreeCollapse } from '../pedigree_collapse.ts'
+import { repeatedAncestorsOf } from '../pedigree_collapse.ts'
 import { factPerson } from './fact_person.ts'
 import type { FactPerson } from './fact_person.ts'
 
@@ -18,7 +18,7 @@ export function ancestorsReachedBySeveralPaths(
   graph: TreeGraph,
   viewerId: string
 ): AncestorsReachedBySeveralPathsFact | null {
-  const { repeatedAncestors } = pedigreeCollapse(graph, viewerId)
+  const repeatedAncestors = repeatedAncestorsOf(graph, viewerId)
   if (repeatedAncestors.length === 0) return null
   const [{ personId, pathCount }] = repeatedAncestors
   const person = factPerson(graph.persons[personIndex(graph, personId)])
