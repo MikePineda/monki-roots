@@ -17,6 +17,7 @@ export const TreeFactory = Factory.define(Tree, async () => ({
   passphraseVersion: 1,
   passphraseGeneration: newPassphraseGeneration(),
   livingPolicy: 'name_only' as const,
+  livingPortraitsShown: false,
   legendCutoffYear: 1500,
   currentSnapshotId: null,
 }))
