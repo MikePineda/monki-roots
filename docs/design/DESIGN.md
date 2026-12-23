@@ -412,7 +412,7 @@ A double rule where the line passes 1500 or loses its dates: "Aquí empieza la l
 
 ### rt-chart-frame
 
-The finding as a title, a chart/table switch, the marks, and the name of the measure.
+The finding as a title, a chart/table switch, the marks, and the name of the measure. The title states what the marks draw, never another fact. When a mark takes a sentence to read, that sentence goes under the title.
 
 ## Share cards
 
