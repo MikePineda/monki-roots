@@ -141,7 +141,7 @@ describe('FanPage', () => {
     expect(printed()).toEqual([
       ...['Zorvan2', 'Zorvan3', 'Zorvan4', 'Zorvan5', 'Zorvan6', 'Zorvan7', 'Tú'],
     ])
-    expect(text('fan.known')).toContain('Conocemos 254 de los 254 lugares')
+    expect(text('fan.known')).toContain('Conocemos a 254 de los 254 antepasados')
     expect(host.querySelector('svg[role="img"]')!.getAttribute('aria-label')).toContain(
       'La vista de tabla tiene los mismos datos.'
     )
