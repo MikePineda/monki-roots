@@ -41,6 +41,27 @@ function everythingSent(engine: TreeQueryEngine, tree: TreeData, viewerId: strin
   return new Map(cards.map(([what, card]) => [what, sent(card)]))
 }
 
+/** What each card counts of ancestors and generations, without the years beside it. */
+function countsOfPlaces(cards: ReturnType<typeof everythingSent>): Map<string, string[]> {
+  const patterns: [RegExp, RegExp][] = [
+    [/^(numbers|fan|known_ancestors_by_generation)$/, /\d[\d,]*/g],
+    [/^(total line, |deepest_line_by_grandparent$)/, /\d[\d,]*(?= generaci)/g],
+    [/^ancestors_reached_by_several_paths$/, /(?<=^Llego a )\d[\d,]*/g],
+  ]
+  const counts = new Map<string, string[]>()
+  for (const [what, card] of cards) {
+    if (card?.drawing?.kind === 'generations') {
+      counts.set(
+        what,
+        card.drawing.rows.map(({ count }) => count)
+      )
+    }
+    const pattern = patterns.find(([kind]) => kind.test(what))?.[1]
+    if (pattern && card) counts.set(what, card.words.lines[0].match(pattern) ?? [])
+  }
+  return counts
+}
+
 describe('a living person anywhere in the family', () => {
   it('test_these_families_have_the_cases_that_give_somebody_away', () => {
     const found = {
@@ -82,6 +103,29 @@ describe('a living person anywhere in the family', () => {
       }
     }
     expect(control.answer({ kind: 'cardFan', viewerId: tree.rootPersonId })).not.toBeNull()
+  })
+
+  it.each(SEEDS)('test_no_two_cards_together_tell_how_many_are_alive: tree %i', (seed) => {
+    const tree = mixedFamily(seed)
+    const dead = structuredClone(tree)
+    for (const person of dead.persons) person.living = false
+    const control = engineOf(dead)
+    for (const viewerId of firstGenerations(tree)) {
+      const expected = countsOfPlaces(everythingSent(control, dead, viewerId))
+      for (const what of ['numbers', 'fan', 'generations', 'total line, fathersFather']) {
+        expect([...expected.keys()], 'control').toContain(what)
+      }
+      for (const policy of POLICIES) {
+        const counts = countsOfPlaces(everythingSent(engineOf(tree, policy), tree, viewerId))
+        // Every count alike, so also the difference between any two of them.
+        for (const [what, numbers] of counts) expect(numbers, what).toEqual(expected.get(what))
+        for (const what of expected.keys()) {
+          // This one names somebody, so it is missing when they are alive.
+          if (what !== 'ancestors_reached_by_several_paths')
+            expect([...counts.keys()]).toContain(what)
+        }
+      }
+    }
   })
 
   it.each(SEEDS)('test_what_is_recorded_of_the_living_changes_no_card: tree %i', (seed) => {
