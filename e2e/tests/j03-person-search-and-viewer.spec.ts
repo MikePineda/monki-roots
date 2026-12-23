@@ -7,6 +7,7 @@ import {
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
+import { expectWholeThread, openThread } from '../thread.ts'
 
 const SEARCH = `${FAMILY.path}/buscar`
 const WHO = `${FAMILY.path}/quien-soy`
@@ -18,9 +19,7 @@ const ancestors = (page: Page) => page.getByTestId('cover.ancestors').locator('d
 
 /** The last person of the longest thread: legendary, with a path to fold. */
 async function openOldest(page: Page) {
-  await page.goto(`${FAMILY.path}/hilo`)
-  // The events of the time come last and make the page longer.
-  await expect(page.getByTestId('thread.event').first()).toBeAttached()
+  await openThread(page)
   await page.getByTestId('thread.person').last().getByRole('link').click()
   await expect(page.getByTestId('person.family')).toBeVisible()
 }
@@ -176,6 +175,8 @@ test.describe('J03 a person, the search and who am I', () => {
       await openOldest(page)
       await page.getByTestId('back').click()
 
+      // The page is long enough for that place only when all of it is there again.
+      await expectWholeThread(page)
       await expect(page.getByTestId('thread.person').last()).toBeInViewport()
     })
 
