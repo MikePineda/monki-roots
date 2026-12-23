@@ -173,7 +173,7 @@ Principles, in priority order:
 
 Two devices carry the atlas idea. The **neatline** is the black-and-white scale border of an old map, used only around the river drawing. The **river** draws the tree as a basin: you are the mouth and your four grandparents are the tributaries.
 
-**Voice.** Spanish (Mexico) by default, English second. Sentence case, "tú", short sentences, no exclamation marks. Years before the common era are "50 a. C." / "50 BC", with non-breaking spaces. Uncertain years take "hacia" / "about". Large numbers use a comma for thousands ("1,284").
+**Voice.** Spanish (Mexico) by default, English second. Sentence case, "tú", short sentences, no exclamation marks. Years before the common era are "50 a. C." / "50 BCE", with non-breaking spaces. Uncertain years take "c.". Large numbers use a comma for thousands ("1,284").
 
 ## Colors
 
@@ -329,7 +329,7 @@ One person per row, from you upwards. The century ruler counts rows, not years. 
 
 ### rt-legendary-line
 
-A double rule where the line passes 1500 or loses its dates: "Aquí empieza la leyenda", plus the reason. After it: no ruler fill, dashed ruler and thread, hollow nodes, italic names in `ink-2`, and "hacia" before years. The text stays at full size and above 7:1.
+A double rule where the line passes 1500 or loses its dates: "Aquí empieza la leyenda", plus the reason. After it: no ruler fill, dashed ruler and thread, hollow nodes, italic names in `ink-2`, and "c." before uncertain years. The text stays at full size and above 7:1.
 
 ### rt-chart-frame
 
