@@ -21,3 +21,9 @@ body:json {
 assert {
   res.status: eq 204
 }
+
+tests {
+  test("empties the cache of the browser and nothing else", function () {
+    expect(res.getHeader("clear-site-data")).to.equal('"cache"');
+  });
+}
