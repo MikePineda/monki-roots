@@ -129,7 +129,8 @@
     },
     "factTitle": "Fact of the day",
     "anotherFact": "Another fact",
-    "seeMap": "See the map"
+    "seeMap": "See the map",
+    "seeSurnames": "See them"
   },
   "fact": {
     "oldestAncestor": "The oldest year among your ancestors is {{year}}, and it belongs to {{name}}.",
@@ -487,7 +488,7 @@
       "map": "See the countries on the map",
       "centuries": "See the centuries in the fan",
       "name": "Search for people called {{text}}",
-      "surname": "Search for the surname {{text}}",
+      "surname": "See the surname {{text}}",
       "lineEnds": "See where each line ends"
     },
     "oldestAncestor": {
@@ -892,6 +893,152 @@
     "seeWorld": "See the world",
     "allInView": "Every country with births is in view."
   },
+  "surnames": {
+    "title": "Surnames",
+    "detail": "Who each one comes from and how far it goes",
+    "loading": "Gathering your family’s surnames…",
+    "emptyTitle": "We do not know your parents yet",
+    "emptyText": "Surnames come from them. If you know who they are, tell whoever looks after the tree so they can add them.",
+    "partFailed": "We could not get this part.",
+    "order": {
+      "title": "Your surnames",
+      "choose": "How many surnames",
+      "summary": "{{known}}; {{different}}.",
+      "summaryShort": "{{known}}.",
+      "none": "We do not know any of your {{total}} surnames in that generation yet.",
+      "known": {
+        "all": "You know your {{total}} surnames",
+        "some": "You know {{known}} of your {{total}} surnames"
+      },
+      "different": {
+        "all": "all of them are different",
+        "same": "it is the same surname repeated",
+        "some": "{{count}} are different"
+      },
+      "gaps": "The gaps are an invitation: ask your family who they were.",
+      "recite": "Your surnames in order",
+      "copy": "Copy",
+      "copied": "Surnames copied.",
+      "copyFailed": "We could not copy the surnames.",
+      "list": "Your {{total}} surnames in the traditional order",
+      "missing": {
+        "person": "We do not know who this was",
+        "surname": "No surname written down",
+        "living": "Living relative, surname not shown"
+      },
+      "repeated": "Repeated",
+      "recorded": "recorded as {{text}}"
+    },
+    "threads": {
+      "title": "How far back each surname goes",
+      "longest": {
+        "one": "None goes past {{count}} generation yet. The first on the list is {{surname}}.",
+        "other": "The one that goes back the farthest is {{surname}}: {{count}} generations from father to child."
+      },
+      "none": "We do not know any surname we can follow yet.",
+      "owner": {
+        "viewer": "Yours",
+        "fathersFather": "Your father’s father’s",
+        "fathersMother": "Your father’s mother’s",
+        "mothersFather": "Your mother’s father’s",
+        "mothersMother": "Your mother’s mother’s"
+      },
+      "missing": {
+        "person": "We do not know who this was, so there is no surname to follow.",
+        "surname": "Nobody has written down their surname.",
+        "living": "This is a living relative and their surname is not in the tree."
+      },
+      "dated": {
+        "one": "Goes back to {{year}}: we only know {{count}} generation.",
+        "other": "Goes back to {{year}}: {{count}} generations from father to child."
+      },
+      "partlyDated": {
+        "one": "We only know {{count}} generation; the earliest date is {{year}}.",
+        "other": "{{count}} generations from father to child. The earliest date we have is {{year}}; further up there are no dates."
+      },
+      "undated": {
+        "one": "We only know {{count}} generation, without a date.",
+        "other": "{{count}} generations from father to child, without a date."
+      },
+      "spellings": "Along the way it was also written: {{list}}.",
+      "stop": {
+        "no_father": "It stops at {{name}}: nobody has written down who their father was.",
+        "cycle_cut": "It stops at {{name}}: the father on record also appears as their descendant, and he cannot be both.",
+        "father_without_surname": "It stops at {{name}}: their father, {{father}}, has no surname written down.",
+        "living_father": "It stops at {{name}}: their father is a living relative and his surname is not in the tree.",
+        "other_surname": "It stops at {{name}}: their father, {{father}}, had another surname, {{surname}}."
+      },
+      "chain": {
+        "one": "See the person on this line",
+        "other": "See the {{count}} people on this line"
+      },
+      "chainLabel": "Line of the surname {{surname}}"
+    },
+    "ranking": {
+      "title": "The surnames of your ancestors",
+      "distinct": {
+        "one": "Among your ancestors there is {{count}} different surname.",
+        "other": "Among your ancestors there are {{count}} different surnames."
+      },
+      "single": {
+        "one": "{{count}} is carried by a single ancestor.",
+        "other": "{{count}} are carried by a single ancestor each."
+      },
+      "without": {
+        "one": "We do not know the surname of {{count}} ancestor.",
+        "other": "We do not know the surname of {{count}} ancestors."
+      },
+      "search": "Search for a surname",
+      "clear": "Clear the text",
+      "found": {
+        "one": "{{count}} surname with “{{text}}”.",
+        "other": "{{count}} surnames with “{{text}}”."
+      },
+      "notFound": "None of your ancestors has a surname with “{{text}}”.",
+      "order": "From the one most ancestors carry to the one fewest do. Tap one to see who they are.",
+      "nearest": "from generation {{generation}}",
+      "nearestThrough": "from generation {{generation}}, through {{names}}",
+      "century": "{{century}} century",
+      "centuries": "{{from}} to {{to}} century",
+      "undated": "no dates",
+      "thread": {
+        "one": "{{count}} generation in a row",
+        "other": "{{count}} generations in a row"
+      },
+      "part": "Surnames {{from}} to {{to}}"
+    },
+    "carriers": {
+      "title": "Who carries {{surname}}",
+      "close": "Close",
+      "count": {
+        "one": "{{count}} ancestor.",
+        "other": "{{count}} ancestors, from the closest to the farthest."
+      },
+      "spellings": {
+        "one": "Always written the same way.",
+        "other": "Written in {{count}} ways: {{list}}."
+      },
+      "spellingsMore": "Written in {{count}} ways; the most common: {{list}}.",
+      "written": "written {{surname}}",
+      "part": "People {{from}} to {{to}} with this surname"
+    },
+    "generations": {
+      "title": "Surnames by generation",
+      "blur": "In generation {{generation}} surnames are already a crowd: {{unshared}} of {{count}} ancestors carry one that nobody else in that generation shares.",
+      "closest": "In no generation are nearly all surnames different. Generation {{generation}} comes closest: {{unshared}} of {{count}} ancestors carry one that nobody else shares.",
+      "few": "We still know too few surnames in each generation to see where they become a crowd.",
+      "finding": "The generation with the most different surnames is number {{generation}}: {{count}}",
+      "bar": "Gen. {{generation}} · {{known}} known, {{named}} with a surname, {{distinct}} different, {{unshared}} not shared",
+      "measure": "The bar is the part of those with a surname who share it with nobody in their generation. We call it a crowd when they are 8 in 10, among 20 or more. Each ancestor counts once, in their nearest generation.",
+      "generation": "Gen.",
+      "known": "Known",
+      "named": "With a surname",
+      "distinct": "Different",
+      "unshared": "Not shared",
+      "all": "See the {{count}} generations",
+      "less": "See fewer generations"
+    }
+  },
   "share": {
     "action": "Share",
     "about": "Share: {{what}}",
@@ -1176,6 +1323,7 @@
     "ranking": "Countries in order",
     "shareCard": "Card to share",
     "shareFigure": "71 years",
-    "shareLong": "By the dates in the tree, none of your ancestors had a child at an older age than {{name}}: about 71 years old when {{child}} was born, in 1712."
+    "shareLong": "By the dates in the tree, none of your ancestors had a child at an older age than {{name}}: about 71 years old when {{child}} was born, in 1712.",
+    "numbered": "Numbered list"
   }
 }

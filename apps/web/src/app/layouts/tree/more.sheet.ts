@@ -7,6 +7,7 @@ import {
   FACTS_PATH,
   LINE_ENDS_PATH,
   MAP_PATH,
+  SURNAMES_PATH,
   TIMELINE_PATH,
   treePath,
 } from '../../domain/address/tree_path'
@@ -56,6 +57,17 @@ type Closing = 'idle' | 'closing' | 'offline' | 'failed'
               [routerLink]="links().facts"
               [heading]="'facts.title' | transloco"
               [detail]="'facts.detail' | transloco"
+              (click)="open.set(false)"
+            ></a>
+          </li>
+          <li>
+            <a
+              rt-list-row
+              icon="scroll-text"
+              data-testid="more.surnames"
+              [routerLink]="links().surnames"
+              [heading]="'surnames.title' | transloco"
+              [detail]="'surnames.detail' | transloco"
               (click)="open.set(false)"
             ></a>
           </li>
@@ -132,6 +144,7 @@ export class MoreSheet {
       facts: `${tree}/${FACTS_PATH}`,
       lineEnds: `${tree}/${LINE_ENDS_PATH}`,
       map: `${tree}/${MAP_PATH}`,
+      surnames: `${tree}/${SURNAMES_PATH}`,
       timeline: `${tree}/${TIMELINE_PATH}`,
     }
   })

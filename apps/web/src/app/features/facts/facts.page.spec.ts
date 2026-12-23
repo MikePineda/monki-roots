@@ -164,21 +164,32 @@ describe('FactsPage', () => {
     }
   })
 
-  it('test_a_name_is_searched_without_writing_it_in_the_address', async () => {
-    const tree = syntheticTree({ seed: 21, personCount: 1500, depth: 12, spineLength: 30 })
-    const { card, find } = await render(tree)
-    const link = card('most_common_surname')!.querySelector('a')!
-    expect(link.getAttribute('href')).toBe('/t/glim/buscar')
-    const surname = /apellido (.+)$/.exec(link.textContent!.trim())![1]
-    link.click()
+  it.each([
+    ['most_repeated_given_name', /llaman (.+)$/, 'buscar', 'search.field'],
+    ['most_common_surname', /apellido (.+)$/, 'apellidos', 'surnames.field'],
+  ] as const)(
+    'test_a_name_is_searched_without_writing_it_in_the_address: %s',
+    async (id, words, page, field) => {
+      const tree = syntheticTree({ seed: 21, personCount: 1500, depth: 12, spineLength: 30 })
+      const { card, find } = await render(tree)
+      const link = card(id)!.querySelector('a')!
+      expect(link.getAttribute('href')).toBe(`/t/glim/${page}`)
+      const name = words.exec(link.textContent!.trim())![1]
+      link.click()
 
-    await vi.waitFor(() => expect(find('search.field')).not.toBeNull())
-    await vi.waitFor(() =>
-      expect(find('search.field')!.querySelector('input')!.value).toBe(surname)
-    )
-    expect(TestBed.inject(Router).url).toBe('/t/glim/buscar')
-    expect(TestBed.inject(Location).path()).toBe('/t/glim/buscar')
-  })
+      await vi.waitFor(() => expect(find(field)).not.toBeNull())
+      await vi.waitFor(() => expect(find(field)!.querySelector('input')!.value).toBe(name))
+      expect(TestBed.inject(Router).url).toBe(`/t/glim/${page}`)
+      expect(TestBed.inject(Location).path()).toBe(`/t/glim/${page}`)
+      // The list of the surnames is far down its page.
+      if (id === 'most_common_surname') {
+        await vi.waitFor(() =>
+          expect(document.activeElement?.getAttribute('data-testid')).toBe('surnames.found')
+        )
+        expect(find('surnames.found')!.textContent).toContain(`«${name}»`)
+      }
+    }
+  )
 
   it('test_the_feed_changes_with_the_language', async () => {
     const { host, settle } = await render()

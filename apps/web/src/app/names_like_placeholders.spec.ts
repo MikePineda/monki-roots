@@ -19,6 +19,7 @@ const PAGES: [name: string, address: string, part: string, typed?: string][] = [
   ['person', '/persona/founder', 'person.header'],
   ['fan', '/abanico?look=table', 'fan.table'],
   ['line ends', '/donde-se-corta', 'lineEnds.halfOpen'],
+  ['surnames', '/apellidos', 'surnames.inOrder'],
   ['search', '/buscar', 'people.person', 'zed'],
   ['who', '/quien-soy', 'who.person', 'zed'],
 ]

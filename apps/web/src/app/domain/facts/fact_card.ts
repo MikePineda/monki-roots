@@ -14,6 +14,7 @@ import {
   toLineEnds,
   toPerson,
   toSearch,
+  toSurname,
   toThread,
   type FactDestination,
 } from './fact_destination'
@@ -106,7 +107,7 @@ function tell(fact: FeedFact, slug: string, language: Language, call: CallPerson
         name: 'repeatedName',
         figure: number(fact.count),
         sentence: factPhrase(fact, language),
-        destination: toSearch(slug, 'name', fact.givenName),
+        destination: toSearch(slug, fact.givenName),
       }
     case 'ancestors_reached_by_several_paths':
       return {
@@ -301,7 +302,7 @@ function tell(fact: FeedFact, slug: string, language: Language, call: CallPerson
         sentence: phrase('facts.surname.text', {
           ...{ count: number(fact.count), surname: fact.surname },
         }),
-        destination: toSearch(slug, 'surname', fact.surname),
+        destination: toSurname(slug, fact.surname),
       }
     default:
       // Does not compile when a kind has no words above. At run time the worker

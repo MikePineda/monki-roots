@@ -13,7 +13,13 @@ import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
 import { factShareCards } from '../../domain/sharing/fact_share_card'
 import { numbersShareCard } from '../../domain/sharing/numbers_share_card'
 import type { ShareCard } from '../../domain/sharing/share_card'
-import { FACTS_PATH, MAP_PATH, personPath, treePath } from '../../domain/address/tree_path'
+import {
+  FACTS_PATH,
+  MAP_PATH,
+  personPath,
+  SURNAMES_PATH,
+  treePath,
+} from '../../domain/address/tree_path'
 import { yearText } from '../../domain/year_text'
 import { ShareButton } from '../../layouts/sharing/share_button'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
@@ -97,6 +103,10 @@ interface Tile {
                 @if (tile.id === 'countries') {
                   <a rt-stat-link data-testid="cover.map" [routerLink]="mapLink()">{{
                     'cover.seeMap' | transloco
+                  }}</a>
+                } @else if (tile.id === 'surnames') {
+                  <a rt-stat-link data-testid="cover.seeSurnames" [routerLink]="surnamesLink()">{{
+                    'cover.seeSurnames' | transloco
                   }}</a>
                 }
               </div>
@@ -246,6 +256,9 @@ export default class CoverPage {
     () => `${treePath(this.store.slug() ?? '')}/${FACTS_PATH}`
   )
   protected readonly mapLink = computed(() => `${treePath(this.store.slug() ?? '')}/${MAP_PATH}`)
+  protected readonly surnamesLink = computed(
+    () => `${treePath(this.store.slug() ?? '')}/${SURNAMES_PATH}`
+  )
   protected readonly factCount = computed(() =>
     this.facts.hasValue() ? this.facts.value().length : 0
   )
