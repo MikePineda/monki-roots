@@ -159,7 +159,8 @@ export function encodeSnapshot(tree: TreeData, generatedAt: string): TreeSnapsho
  * Gives back the tree that was encoded, from any version. In version 2 the id of
  * a place is its position. Throws nothing but `UnsupportedSnapshotVersionError`:
  * for another version, for anything damaged in version 2, and for a version 1
- * that cannot be read. Version 1 is not checked value by value.
+ * that cannot be read. Version 1 is not checked value by value, but every person
+ * needs one in each column, and only an exact 0 says that somebody is not living.
  */
 export function decodeSnapshot(snapshot: TreeSnapshot | CompactSnapshot): TreeData {
   // The value comes from the network or from a cache, whatever its type says.
@@ -174,8 +175,21 @@ export function decodeSnapshot(snapshot: TreeSnapshot | CompactSnapshot): TreeDa
   }
 }
 
+/** Those with a value for every person. */
+const PERSON_COLUMNS = [
+  'givenName',
+  'surname',
+  'displayName',
+  'gender',
+  'living',
+  'sourceCount',
+] as const
+
 function decodeFirstVersion(snapshot: TreeSnapshot): TreeData {
   const { strings, persons, links, couples, places } = snapshot
+  for (const column of PERSON_COLUMNS) {
+    if (persons[column].length < persons.id.length) throw new RangeError(`${column} is too short`)
+  }
   const text = (ref: StringRef) => (ref === -1 ? null : strings[ref])
   const personId = (ref: PersonRef) => (ref < 0 ? strings[-1 - ref] : persons.id[ref])
   const births = decodeEvents(persons.birth, persons.id.length, text)
@@ -197,7 +211,8 @@ function decodeFirstVersion(snapshot: TreeSnapshot): TreeData {
         surname,
         displayName: persons.displayName[row] ?? usualDisplayName(givenName, surname),
         gender: GENDERS[persons.gender[row]],
-        living: persons.living[row] === 1,
+        // A damaged value hides somebody rather than show somebody alive.
+        living: persons.living[row] !== 0,
         birth: births[row],
         death: deaths[row],
         sourceCount: persons.sourceCount[row],
