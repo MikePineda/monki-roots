@@ -19,8 +19,9 @@ export default class TreeList extends BaseCommand {
       }
       const table = this.ui
         .table()
-        .head(['Slug', 'Name', 'Persons', 'Version', 'Snapshot of', 'Import'])
-      for (const { slug, name, personCount, version, snapshotAt, parserVersion } of trees) {
+        .head(['Slug', 'Name', 'Persons', 'Version', 'Snapshot of', 'Import', 'Portraits'])
+      for (const tree of trees) {
+        const { slug, name, personCount, version, snapshotAt, parserVersion, portraitCount } = tree
         table.row([
           slug,
           name,
@@ -28,6 +29,7 @@ export default class TreeList extends BaseCommand {
           String(version ?? '-'),
           snapshotAt ?? '-',
           parserVersion === null ? '-' : isOutdatedImport(parserVersion) ? 'import again' : 'ok',
+          String(portraitCount),
         ])
       }
       table.render()

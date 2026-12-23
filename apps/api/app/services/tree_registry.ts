@@ -16,6 +16,7 @@ export interface TreeListEntry {
   snapshotAt: string | null
   /** The `PARSER_VERSION` that read the import behind it. */
   parserVersion: number | null
+  portraitCount: number
 }
 
 /** The trees of this instance and the passphrase of each. */
@@ -69,5 +70,12 @@ export class TreeRegistry {
       .select('trees.slug', 'trees.name', 'snapshots.version')
       .select({ personCount: 'snapshots.person_count', snapshotAt: 'snapshots.created_at' })
       .select({ parserVersion: 'imports.parser_version' })
+      .select(
+        db
+          .from('portraits')
+          .whereColumn('portraits.tree_id', 'trees.id')
+          .count('*')
+          .as('portraitCount')
+      )
   }
 }

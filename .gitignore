@@ -17,6 +17,7 @@ docs/internal/
 *.gedcom
 *.gedx
 *.json.gz
+*.tar
 fs-export-*
 *.sqlite
 *.sqlite-wal
