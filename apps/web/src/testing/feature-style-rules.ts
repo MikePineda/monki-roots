@@ -32,6 +32,21 @@ export function templatesOf({ path, text }: AppSource): string[] {
 }
 
 /**
+ * Replaces until nothing is left to replace: taking a piece out can join what
+ * was around it into a new one, as in `<!<!-- -->-- … -->`.
+ */
+function replaceUntilStable(text: string, pattern: RegExp, replacement: string): string {
+  let before: string
+  do {
+    before = text
+    text = text.replace(pattern, replacement)
+  } while (text !== before)
+  return text
+}
+
+const withoutComments = (template: string) => replaceUntilStable(template, /<!--[\s\S]*?-->/g, '')
+
+/**
  * "Features never style": what a feature or layout does that only the ui-kit
  * may do. Features compose rt-* components, the layout primitives and plain
  * semantic elements, so a redesign touches tokens and shared/ui only.
@@ -44,7 +59,8 @@ export function styleViolations(source: AppSource): string[] {
       found.push('host class or style')
     }
   }
-  for (const template of templatesOf(source)) {
+  // With and without comments, so that a comment can neither hide nor split a style.
+  for (const template of templatesOf(source).flatMap((text) => [text, withoutComments(text)])) {
     if (/\s(?:class|\[class[^\]]*\]|\[ngClass\]|\[attr\.class\])\s*=/.test(template)) {
       found.push('class attribute')
     }
@@ -55,7 +71,7 @@ export function styleViolations(source: AppSource): string[] {
     if (RAW_BUTTON.test(template)) found.push('raw button')
     if (/<(?:input|select|textarea|svg|img)\b/.test(template)) found.push('raw control or image')
   }
-  return found
+  return [...new Set(found)]
 }
 
 /** Text a person would read that is written in the template instead of a catalog. */
@@ -63,10 +79,8 @@ export function hardcodedCopy(template: string): string[] {
   const attributes = [
     ...template.matchAll(/\s(?:aria-label|title|alt|placeholder|heading|label)="([^"]+)"/g),
   ].map((match) => match[1])
-  const texts = template
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/\{\{[\s\S]*?\}\}/g, '')
-    .replace(/<(?:"[^"]*"|'[^']*'|[^'">])*>/g, '\n')
+  const withoutBindings = replaceUntilStable(withoutComments(template), /\{\{[\s\S]*?\}\}/g, '')
+  const texts = replaceUntilStable(withoutBindings, /<(?:"[^"]*"|'[^']*'|[^'">])*>/g, '\n')
     // Control flow: `@if (…) {`, `} @else {`, `@for (…; track …) {`.
     .replace(/@(?:else\s+if|if|for|switch|case|let)\b[^\n{]*\{?/g, '')
     .replace(/@(?:else|empty|default|defer|placeholder|loading|error)\b/g, '')
