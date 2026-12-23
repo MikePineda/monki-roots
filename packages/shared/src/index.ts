@@ -1,2 +1,107 @@
 export { API_PREFIX } from './api_prefix.ts'
 export type { DegradedHealthReport, HealthReport } from './health.ts'
+export type {
+  ImportChildAndParents,
+  ImportFact,
+  ImportMeta,
+  ImportName,
+  ImportNameForm,
+  ImportParents,
+  ImportPerson,
+  ImportPlace,
+  ImportReference,
+  ImportRelationship,
+  TreeImportDocument,
+} from './tree_import_document.ts'
+
+export {
+  AHNENTAFEL_ROOT,
+  ahnentafelGeneration,
+  ahnentafelSide,
+  ahnentafelToPath,
+  ancestorAtAhnentafel,
+  childNumber,
+  fatherNumber,
+  motherNumber,
+  pathToAhnentafel,
+} from './domain/genealogy/ahnentafel.ts'
+export type { ParentStep } from './domain/genealogy/ahnentafel.ts'
+export {
+  ancestorBranches,
+  countAncestorPaths,
+  exampleAncestorPaths,
+  GRANDPARENT_BRANCH,
+  GRANDPARENT_BRANCH_NAMES,
+} from './domain/genealogy/ancestor_paths.ts'
+export type { GrandparentBranch, GrandparentBranches } from './domain/genealogy/ancestor_paths.ts'
+export { completeness } from './domain/genealogy/completeness.ts'
+export type {
+  Completeness,
+  GenerationCompleteness,
+  TreeEnd,
+} from './domain/genealogy/completeness.ts'
+export { cutCycles } from './domain/genealogy/cycle_detection.ts'
+export type { CycleCutResult, CycleWarning } from './domain/genealogy/cycle_detection.ts'
+export { parseGedcomxDate, resolveYear, yearFromText } from './domain/genealogy/gedcomx_date.ts'
+export type { DatePoint, GedcomxDate } from './domain/genealogy/gedcomx_date.ts'
+export { ancestorGenerations } from './domain/genealogy/generations.ts'
+export type { GenerationSpan } from './domain/genealogy/generations.ts'
+export { kinshipBetween, kinshipFrom } from './domain/genealogy/kinship.ts'
+export type { AncestorSide, Kinship } from './domain/genealogy/kinship.ts'
+export { kinshipLabel } from './domain/genealogy/kinship_label.ts'
+export type { KinshipLocale } from './domain/genealogy/kinship_label.ts'
+export {
+  ageAtDeath,
+  bestKnownYear,
+  isAliveInYear,
+  LONGEST_ASSUMED_LIFE,
+  parentAgeAtBirth,
+  parentAgesAtBirth,
+  yearsBetween,
+} from './domain/genealogy/lifespan.ts'
+export { redactLiving } from './domain/genealogy/living_redaction.ts'
+export type { LivingPolicy } from './domain/genealogy/living_redaction.ts'
+export { longestLines } from './domain/genealogy/longest_lines.ts'
+export type {
+  AncestorLine,
+  LineRanking,
+  LongestLines,
+  LongestLinesOptions,
+} from './domain/genealogy/longest_lines.ts'
+export { pedigreeCollapse } from './domain/genealogy/pedigree_collapse.ts'
+export type {
+  GenerationCollapse,
+  PedigreeCollapse,
+  RepeatedAncestor,
+} from './domain/genealogy/pedigree_collapse.ts'
+export { classifyReliability, DEFAULT_LEGEND_CUTOFF_YEAR } from './domain/genealogy/reliability.ts'
+export type { Reliability } from './domain/genealogy/reliability.ts'
+export {
+  decodeSnapshot,
+  encodeSnapshot,
+  SNAPSHOT_VERSION,
+  UnsupportedSnapshotVersionError,
+} from './domain/genealogy/snapshot_codec.ts'
+export type { SnapshotEvents, TreeSnapshot } from './domain/genealogy/snapshot_codec.ts'
+export {
+  buildTreeGraph,
+  DuplicatePersonError,
+  NO_PERSON,
+  personIndex,
+  UnknownPersonError,
+} from './domain/genealogy/tree_graph.ts'
+export type {
+  Couple,
+  Gender,
+  GroupedIndexes,
+  LifeEvent,
+  ParentLineage,
+  ParentLink,
+  ParentRole,
+  Person,
+  Place,
+  TreeData,
+  TreeGraph,
+} from './domain/genealogy/tree_graph.ts'
+export { treeStats } from './domain/genealogy/tree_stats.ts'
+export type { TreeStats } from './domain/genealogy/tree_stats.ts'

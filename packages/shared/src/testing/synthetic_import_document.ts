@@ -1,0 +1,136 @@
+import { ancestorGenerations } from '../domain/genealogy/generations.ts'
+import { buildTreeGraph } from '../domain/genealogy/tree_graph.ts'
+import type {
+  LifeEvent,
+  ParentLink,
+  Person,
+  Place,
+  TreeData,
+} from '../domain/genealogy/tree_graph.ts'
+import type {
+  ImportFact,
+  ImportParents,
+  ImportPerson,
+  TreeImportDocument,
+} from '../tree_import_document.ts'
+
+export interface SyntheticImportOptions {
+  /** Default a fixed date, so the document is deterministic. */
+  exportedAt?: string
+  /** False for an export with only persons and preferred parents. Default true. */
+  detailsPass?: boolean
+}
+
+const GEDCOMX = 'http://gedcomx.org/'
+const GENDER_TYPES = { male: 'Male', female: 'Female', unknown: 'Unknown' }
+
+/** The same tree as the export document the API imports. Source counts have no place in it. */
+export function syntheticImportDocument(
+  tree: TreeData,
+  options: SyntheticImportOptions = {}
+): TreeImportDocument {
+  const { exportedAt = '2001-01-01T00:00:00.000Z', detailsPass = true } = options
+  const placeNames = new Map(tree.places.map(({ id, name }) => [id, name]))
+  const preferred = parentSets(tree.parentLinks.filter((link) => link.preferred))
+  const alternates = parentSets(tree.parentLinks.filter((link) => !link.preferred))
+  const generations = ancestorGenerations(buildTreeGraph(tree), tree.rootPersonId)
+  let deepestGeneration = 0
+  for (const { max } of generations.values()) deepestGeneration = Math.max(deepestGeneration, max)
+
+  return {
+    format: 'gedcomx-fs-export',
+    version: 1,
+    exportedAt,
+    rootPersonId: tree.rootPersonId,
+    complete: true,
+    persons: tree.persons.map((person) => importPerson(person, placeNames, detailsPass)),
+    preferredParents: preferred,
+    ...(detailsPass && {
+      childAndParentsRelationships: [...preferred, ...alternates].map((parents, index) => ({
+        id: `R${index + 1}`,
+        ...parents,
+      })),
+      relationships: tree.couples.map(({ person1Id, person2Id, marriage }, index) => ({
+        id: `C${index + 1}`,
+        type: `${GEDCOMX}Couple`,
+        person1: { resourceId: person1Id },
+        person2: { resourceId: person2Id },
+        facts: importFacts('Marriage', marriage, placeNames),
+      })),
+      places: tree.places.map(importPlace),
+    }),
+    meta: {
+      ancestorCount: generations.size - 1,
+      personCount: tree.persons.length,
+      deepestGeneration,
+      detailsPass,
+      skipped: [],
+      queuedLeft: 0,
+    },
+  }
+}
+
+function importPerson(
+  person: Person,
+  placeNames: ReadonlyMap<string, string>,
+  detailsPass: boolean
+): ImportPerson {
+  const { birth, death } = person
+  const parts = [
+    { type: `${GEDCOMX}Given`, value: person.givenName },
+    { type: `${GEDCOMX}Surname`, value: person.surname },
+  ]
+  const lastYear = person.living ? 'Living' : (death?.year ?? '')
+  return {
+    id: person.id,
+    living: person.living,
+    gender: { type: `${GEDCOMX}${GENDER_TYPES[person.gender]}` },
+    names: [{ nameForms: [{ fullText: person.displayName, ...(detailsPass && { parts }) }] }],
+    ...(detailsPass && {
+      facts: [
+        ...importFacts('Birth', birth, placeNames),
+        ...importFacts('Death', death, placeNames),
+      ],
+    }),
+    display: { name: person.displayName, lifespan: `${birth?.year ?? ''}-${lastYear}` },
+  }
+}
+
+function importFacts(
+  type: string,
+  event: LifeEvent | null,
+  placeNames: ReadonlyMap<string, string>
+): ImportFact[] {
+  if (event === null) return []
+  const { formal, original, placeId } = event
+  const fact: ImportFact = { type: `${GEDCOMX}${type}` }
+  if (formal !== null || original !== null) {
+    fact.date = { ...(original !== null && { original }), ...(formal !== null && { formal }) }
+  }
+  if (placeId !== null) {
+    const name = placeNames.get(placeId)
+    fact.place = { ...(name !== undefined && { original: name }), description: `#${placeId}` }
+  }
+  return [fact]
+}
+
+function importPlace({ id, name, lat, lng }: Place) {
+  return {
+    id,
+    ...(lat !== null && { latitude: lat }),
+    ...(lng !== null && { longitude: lng }),
+    names: [{ value: name }],
+  }
+}
+
+/** One record per child: `parent1` the father, `parent2` the mother. */
+function parentSets(links: readonly ParentLink[]): ImportParents[] {
+  const sets = new Map<string, ImportParents>()
+  for (const { childId, parentId, role } of links) {
+    const parents = sets.get(childId) ?? { child: { resourceId: childId } }
+    sets.set(childId, parents)
+    const isFirst = role === 'father' || (role === 'unknown' && parents.parent1 === undefined)
+    parents[isFirst ? 'parent1' : 'parent2'] = { resourceId: parentId }
+  }
+  return [...sets.values()]
+}

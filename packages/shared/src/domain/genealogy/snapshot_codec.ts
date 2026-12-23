@@ -1,0 +1,247 @@
+import type {
+  Couple,
+  Gender,
+  LifeEvent,
+  ParentLineage,
+  ParentLink,
+  ParentRole,
+  Person,
+  Place,
+  TreeData,
+} from './tree_graph.ts'
+
+export const SNAPSHOT_VERSION = 1
+
+/** Position in `strings`, or -1 for `null`. */
+type StringRef = number
+
+/** Row in `persons`; `-1 - n` names an id that has no row and is string `n`. */
+type PersonRef = number
+
+/** Codes are positions in these lists: only ever append to them. */
+const GENDERS: readonly Gender[] = ['male', 'female', 'unknown']
+const ROLES: readonly ParentRole[] = ['father', 'mother', 'unknown']
+const LINEAGES: readonly ParentLineage[] = ['biological', 'adoptive', 'step', 'unknown']
+
+/** The events that exist, one entry each; `row` says whose they are. */
+export interface SnapshotEvents {
+  row: number[]
+  year: (number | null)[]
+  formal: StringRef[]
+  original: StringRef[]
+  place: StringRef[]
+}
+
+/**
+ * The wire format between the API and the web app: one array per field, the
+ * same position in each array being the same person, link, couple or place.
+ */
+export interface TreeSnapshot {
+  v: typeof SNAPSHOT_VERSION
+  treeName: string
+  rootPersonId: string
+  generatedAt: string
+  /** Every text that tends to repeat, once. */
+  strings: string[]
+  persons: {
+    id: string[]
+    givenName: StringRef[]
+    surname: StringRef[]
+    /** `null` when it is the given name, a space and the surname. */
+    displayName: (string | null)[]
+    gender: number[]
+    living: (0 | 1)[]
+    sourceCount: (number | null)[]
+    birth: SnapshotEvents
+    death: SnapshotEvents
+  }
+  links: {
+    child: PersonRef[]
+    parent: PersonRef[]
+    role: number[]
+    lineage: number[]
+    preferred: (0 | 1)[]
+  }
+  couples: { person1: PersonRef[]; person2: PersonRef[]; marriage: SnapshotEvents }
+  places: {
+    id: string[]
+    name: string[]
+    lat: (number | null)[]
+    lng: (number | null)[]
+    countryCode: StringRef[]
+  }
+}
+
+export class UnsupportedSnapshotVersionError extends Error {
+  readonly code = 'E_UNSUPPORTED_SNAPSHOT_VERSION'
+  /** The version found, or `undefined` when the value is no snapshot at all. */
+  readonly version: unknown
+
+  constructor(version: unknown) {
+    super(`This build reads snapshot version ${SNAPSHOT_VERSION} only`)
+    this.name = 'UnsupportedSnapshotVersionError'
+    this.version = version
+  }
+}
+
+/** Encodes the tree as it is: apply `redactLiving` first. */
+export function encodeSnapshot(tree: TreeData, generatedAt: string): TreeSnapshot {
+  const strings = new StringTable()
+  const rowOf = new Map<string, number>()
+  for (const [row, { id }] of tree.persons.entries()) rowOf.set(id, row)
+  const personRef = (id: string): PersonRef => rowOf.get(id) ?? -1 - strings.ref(id)
+  const { persons, parentLinks, couples, places } = tree
+
+  return {
+    v: SNAPSHOT_VERSION,
+    treeName: tree.name,
+    rootPersonId: tree.rootPersonId,
+    generatedAt,
+    strings: strings.values,
+    persons: {
+      id: persons.map(({ id }) => id),
+      givenName: persons.map(({ givenName }) => strings.ref(givenName)),
+      surname: persons.map(({ surname }) => strings.ref(surname)),
+      displayName: persons.map((person) =>
+        person.displayName === usualDisplayName(person.givenName, person.surname)
+          ? null
+          : person.displayName
+      ),
+      gender: persons.map(({ gender }) => GENDERS.indexOf(gender)),
+      living: persons.map(({ living }) => (living ? 1 : 0)),
+      sourceCount: persons.map(({ sourceCount }) => sourceCount),
+      birth: encodeEvents(
+        persons.map(({ birth }) => birth),
+        strings
+      ),
+      death: encodeEvents(
+        persons.map(({ death }) => death),
+        strings
+      ),
+    },
+    links: {
+      child: parentLinks.map(({ childId }) => personRef(childId)),
+      parent: parentLinks.map(({ parentId }) => personRef(parentId)),
+      role: parentLinks.map(({ role }) => ROLES.indexOf(role)),
+      lineage: parentLinks.map(({ lineage }) => LINEAGES.indexOf(lineage)),
+      preferred: parentLinks.map(({ preferred }) => (preferred ? 1 : 0)),
+    },
+    couples: {
+      person1: couples.map(({ person1Id }) => personRef(person1Id)),
+      person2: couples.map(({ person2Id }) => personRef(person2Id)),
+      marriage: encodeEvents(
+        couples.map(({ marriage }) => marriage),
+        strings
+      ),
+    },
+    places: {
+      id: places.map(({ id }) => id),
+      name: places.map(({ name }) => name),
+      lat: places.map(({ lat }) => lat),
+      lng: places.map(({ lng }) => lng),
+      countryCode: places.map(({ countryCode }) => strings.ref(countryCode)),
+    },
+  }
+}
+
+/** Gives back the tree that was encoded. Throws `UnsupportedSnapshotVersionError`. */
+export function decodeSnapshot(snapshot: TreeSnapshot): TreeData {
+  // The value comes from the network or from a cache, whatever its type says.
+  const version = (snapshot as { v?: unknown } | null | undefined)?.v
+  if (version !== SNAPSHOT_VERSION) throw new UnsupportedSnapshotVersionError(version)
+
+  const { strings, persons, links, couples, places } = snapshot
+  const text = (ref: StringRef) => (ref === -1 ? null : strings[ref])
+  const personId = (ref: PersonRef) => (ref < 0 ? strings[-1 - ref] : persons.id[ref])
+  const births = decodeEvents(persons.birth, persons.id.length, text)
+  const deaths = decodeEvents(persons.death, persons.id.length, text)
+  const marriages = decodeEvents(couples.marriage, couples.person1.length, text)
+
+  return {
+    name: snapshot.treeName,
+    rootPersonId: snapshot.rootPersonId,
+    persons: persons.id.map((id, row): Person => {
+      const givenName = strings[persons.givenName[row]]
+      const surname = strings[persons.surname[row]]
+      return {
+        id,
+        givenName,
+        surname,
+        displayName: persons.displayName[row] ?? usualDisplayName(givenName, surname),
+        gender: GENDERS[persons.gender[row]],
+        living: persons.living[row] === 1,
+        birth: births[row],
+        death: deaths[row],
+        sourceCount: persons.sourceCount[row],
+      }
+    }),
+    parentLinks: links.child.map((child, row): ParentLink => ({
+      childId: personId(child),
+      parentId: personId(links.parent[row]),
+      role: ROLES[links.role[row]],
+      lineage: LINEAGES[links.lineage[row]],
+      preferred: links.preferred[row] === 1,
+    })),
+    couples: couples.person1.map((person1, row): Couple => ({
+      person1Id: personId(person1),
+      person2Id: personId(couples.person2[row]),
+      marriage: marriages[row],
+    })),
+    places: places.id.map((id, row): Place => ({
+      id,
+      name: places.name[row],
+      lat: places.lat[row],
+      lng: places.lng[row],
+      countryCode: text(places.countryCode[row]),
+    })),
+  }
+}
+
+function usualDisplayName(givenName: string, surname: string): string {
+  return `${givenName} ${surname}`
+}
+
+class StringTable {
+  readonly values: string[] = []
+  readonly #refs = new Map<string, number>()
+
+  ref(value: string | null): StringRef {
+    if (value === null) return -1
+    let ref = this.#refs.get(value)
+    if (ref === undefined) {
+      ref = this.values.push(value) - 1
+      this.#refs.set(value, ref)
+    }
+    return ref
+  }
+}
+
+function encodeEvents(events: readonly (LifeEvent | null)[], strings: StringTable): SnapshotEvents {
+  const columns: SnapshotEvents = { row: [], year: [], formal: [], original: [], place: [] }
+  for (const [row, event] of events.entries()) {
+    if (event === null) continue
+    columns.row.push(row)
+    columns.year.push(event.year)
+    columns.formal.push(strings.ref(event.formal))
+    columns.original.push(strings.ref(event.original))
+    columns.place.push(strings.ref(event.placeId))
+  }
+  return columns
+}
+
+function decodeEvents(
+  columns: SnapshotEvents,
+  count: number,
+  text: (ref: StringRef) => string | null
+): (LifeEvent | null)[] {
+  const events = new Array<LifeEvent | null>(count).fill(null)
+  for (const [at, row] of columns.row.entries()) {
+    events[row] = {
+      year: columns.year[at],
+      formal: text(columns.formal[at]),
+      original: text(columns.original[at]),
+      placeId: text(columns.place[at]),
+    }
+  }
+  return events
+}
