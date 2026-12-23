@@ -124,6 +124,11 @@ export class TimelineLives {
     })
   }
 
+  /** Whether any of the years is worked out and not recorded. */
+  get hasEstimates(): boolean {
+    return this.#rows.some((row) => row.fromIsEstimate || row.toIsEstimate)
+  }
+
   summary(): TimelineSummary {
     const rows = this.#rows
     const ancestors = ancestorGenerations(this.tree.graph, this.viewerId).size - 1

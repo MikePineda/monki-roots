@@ -230,8 +230,8 @@ page ── TreeStore.cardFacts, cardLine, cardNumbers, cardOrigins, cardFan, ca
   The worker answers the questions of the cards from a copy where the living keep
   only their place in the family and their gender (`treeForCards`), so no year,
   place, distance or count on a card comes from them. A card never uses the answer
-  a page shows, and its figure can be smaller than the page's. Only counts of recorded
-  ancestors and generations take the living like the dead, because a gap or a difference
+  a page shows, and its figure can be smaller than the page's. Only the timeline
+  and the counts of recorded ancestors and generations take the living like the dead, because a gap or a difference
   between two cards would tell on them (the list is in `CONTRACTS.md`).
 - **A card never names a living person, nor puts a word in their place.** `cardCast` and
   `nameOnCard` are the only source of names. A kinship word where a dead person has a name

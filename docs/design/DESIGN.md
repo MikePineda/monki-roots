@@ -448,7 +448,7 @@ Something of the tree as an image for the family (`rt-share-card`), drawn on the
   | Steps to an ancestor     | A line on its side with a node for each generation                         | 72px high                                |
 
 - **A stranger cannot tell the living.** A card never names, dates or places a living person, and never shows which one is alive. In a fan and in a list of generations their place is filled like any other recorded one, so there is no gap to read; such a card has no line about who is counted. A line says "Por mi abuelo paterno" whether he lives or not, without his name. The surname of somebody alive reads "no aparece aquí" in `ink-2`, the same as an unknown one.
-- **A count that differs from the page's says why.** When somebody alive today could be in one of the bars of a timeline, the second line is "Solo cuento a quienes ya no están."
+- **A worked out year is said.** When the timeline has any, its second line is "Cuando falta una fecha, la calculo." No card says that the living are left out, except the largest family.
 - **Legend stays legend.** A surname that goes back beyond the cutoff has the line "El último tramo ya es leyenda.", an estimate keeps its "c.", and a year of death says "al menos".
 - **Only what the page says now.** While the next answer is on its way there is no button, never the card of the year, list or viewer before.
 - **The accent is not on a card**, for the same reason as the mark is not red.

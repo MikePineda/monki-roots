@@ -35,6 +35,12 @@ export function treeForCards(tree: TreeData): AnnotatedTree {
   return annotateTree(redactLiving(tree, 'hidden'))
 }
 
+/** The same places and links, all of them of the dead. Only for `treeForCards`: it has no data of the living. */
+function withNobodyAlive(tree: AnnotatedTree): AnnotatedTree {
+  const persons = tree.graph.persons.map((one) => (one.living ? { ...one, living: false } : one))
+  return { ...tree, graph: { ...tree.graph, persons } }
+}
+
 /**
  * Everything the cards of one viewer may say. What names, dates or places somebody is
  * worked out as if the living were unrecorded; where only recorded places are counted,
@@ -85,13 +91,19 @@ export class ViewerCards {
     return this.#tellsOfTheDead ? cardGenerations(this.tree, this.viewerId) : []
   }
 
+  /**
+   * Whoever is alive counts like a dead person without dates, whose years are worked out
+   * from their relatives: with fewer in a bar than in the fan, somebody would be missing.
+   */
   timeline({ year, untilYear }: { year: number; untilYear: number }): CardTimeline | null {
+    if (!this.#tellsOfTheDead) return null
     if (this.#timeline?.lives.untilYear !== untilYear) {
-      const lives = new TimelineLives(this.tree, this.viewerId, untilYear)
+      const lives = new TimelineLives(withNobodyAlive(this.tree), this.viewerId, untilYear)
       this.#timeline = { lives, summary: lives.summary() }
     }
     const { lives, summary } = this.#timeline
-    return cardTimeline(summary, { year, untilYear, alive: lives.aliveIn(year, 0).total })
+    const { hasEstimates } = lives
+    return cardTimeline(summary, { year, hasEstimates, alive: lives.aliveIn(year, 0).total })
   }
 
   surnames(level: SurnameLevel): CardSurnames | null {

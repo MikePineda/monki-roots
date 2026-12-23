@@ -8,7 +8,7 @@ import type { ShareCard } from './share_card'
 
 /** Who was alive in one year, among the periods around it. */
 export function timelineShareCard(
-  { year, alive, periodYears, periods, isRecent }: CardTimeline,
+  { year, alive, periodYears, periods, hasEstimates }: CardTimeline,
   language: Language
 ): ShareCard {
   const tallest = Math.max(1, ...periods.map(({ total }) => total))
@@ -34,7 +34,7 @@ export function timelineShareCard(
           },
         },
       ],
-      ...(isRecent ? [[{ key: 'card.deadOnly', params: {} }]] : []),
+      ...(hasEstimates ? [[{ key: 'card.years.estimates', params: {} }]] : []),
     ],
   }
 }
