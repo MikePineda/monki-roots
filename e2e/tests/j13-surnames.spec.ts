@@ -102,6 +102,24 @@ test.describe('J13 the surnames', () => {
     }
   }
 
+  test('test_no_heading_of_the_table_is_cut_in_the_middle_of_a_word', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await openSurnames(page, '?look=table')
+    const headings = page.getByTestId('surnames.generations').locator('thead th')
+    await expect(headings).toHaveCount(5)
+    await page.evaluate(() => document.fonts.ready)
+
+    // Each is one word, so a second line would be a cut.
+    const lines = await headings.evaluateAll((all) =>
+      all.map((heading) => {
+        const words = document.createRange()
+        words.selectNodeContents(heading)
+        return new Set([...words.getClientRects()].map(({ top }) => Math.round(top))).size
+      })
+    )
+    expect(lines).toEqual([1, 1, 1, 1, 1])
+  })
+
   test('test_the_surnames_at_200_percent_still_fit', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     for (const { name, open } of VIEWS) {

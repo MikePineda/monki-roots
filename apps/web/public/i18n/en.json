@@ -1028,13 +1028,13 @@
       "closest": "In no generation are nearly all surnames different. Generation {{generation}} comes closest: {{unshared}} of {{count}} ancestors carry one that nobody else shares.",
       "few": "We still know too few surnames in each generation to see where they become a crowd.",
       "finding": "The generation with the most different surnames is number {{generation}}: {{count}}",
-      "bar": "Gen. {{generation}} · {{known}} known, {{named}} with a surname, {{distinct}} different, {{unshared}} not shared",
-      "measure": "The bar is the part of those with a surname who share it with nobody in their generation. We call it a crowd when they are 8 in 10, among 20 or more. Each ancestor counts once, in their nearest generation.",
+      "bar": "Gen. {{generation}} · {{known}} known, {{named}} with a surname, {{distinct}} different, {{unshared}} unique",
+      "measure": "The bar is the part of the recorded surnames that are unique: nobody else in that generation has it. We call it a crowd when they are 8 in 10, among 20 or more. Each ancestor counts once, in their nearest generation.",
       "generation": "Gen.",
-      "known": "Known",
-      "named": "With a surname",
+      "known": "Total",
+      "named": "Surname",
       "distinct": "Different",
-      "unshared": "Not shared",
+      "unshared": "Unique",
       "all": "See the {{count}} generations",
       "less": "See fewer generations"
     }

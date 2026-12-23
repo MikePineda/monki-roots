@@ -326,9 +326,9 @@ describe('SurnamesPage', () => {
     const section = find('surnames.generations')!
     const bars = [...section.querySelectorAll('rt-share-bars li')].map((bar) => spokenText(bar))
     expect(bars).toEqual([
-      'Gen. 1 · 2 conocidos, 2 con apellido, 2 distintos, 2 sin compartir',
-      'Gen. 2 · 4 conocidos, 4 con apellido, 4 distintos, 4 sin compartir',
-      'Gen. 3 · 7 conocidos, 6 con apellido, 5 distintos, 4 sin compartir',
+      'Gen. 1 · 2 conocidos, 2 con apellido, 2 distintos, 2 únicos',
+      'Gen. 2 · 4 conocidos, 4 con apellido, 4 distintos, 4 únicos',
+      'Gen. 3 · 7 conocidos, 6 con apellido, 5 distintos, 4 únicos',
     ])
     expect(text('surnames.blur')).toContain('Todavía conocemos muy pocos apellidos')
     await press([...section.querySelectorAll('button')].at(-1)!)
