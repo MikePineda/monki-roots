@@ -9,6 +9,11 @@ import type { SpanningTree } from './spanning_tree'
 
 /** Great-grandparents: the eight branches a family can still tell apart. */
 const HEADS_GENERATION = 3
+/** A few long lines go on beyond the rest, and a name can be among them. */
+const NEARLY_ALL = 0.95
+/** From those stars to the middle of the name, and the farthest a name can be: inside the rim. */
+const NAME_GAP = 0.12
+const FARTHEST_NAME = 0.86
 
 /** The constellation of each star, from 1 on; `NO_CONSTELLATION` for the nearest ones. */
 export function constellationOfStars({ hangsFrom, generations }: SpanningTree): Uint8Array {
@@ -26,7 +31,7 @@ export function constellationOfStars({ hangsFrom, generations }: SpanningTree): 
 export function constellations(
   { graph }: AnnotatedTree,
   { rows, hangsFrom, generations, severalPaths }: SpanningTree,
-  { x, y }: Pick<SkyLayout, 'x' | 'y'>,
+  { x, y, angle }: Pick<SkyLayout, 'x' | 'y' | 'angle'>,
   constellationOf: Uint8Array,
   isHollow: Uint8Array
 ): Constellation[] {
@@ -52,18 +57,25 @@ export function constellations(
     own.deepest = generations[star]
     own.legendary += isHollow[star]
     own.severalPaths += severalPaths[star]
-    own.x += x[star]
-    own.y += y[star]
     const year = deceasedYear(person)
     if (year !== null && (own.oldest === null || year.year < own.oldest.year)) {
       own.oldest = { year: year.year, isEstimate: year.isEstimate }
     }
   }
+  const seen = found.map(() => 0)
+  for (let star = 0; star < rows.length; star++) {
+    const at = constellationOf[star] - 1
+    if (at < 0 || ++seen[at] !== Math.ceil(found[at].stars * NEARLY_ALL)) continue
+    const edge = Math.hypot(x[star], y[star])
+    // Stars that reach the rim leave the room on their other side.
+    const radius = edge + NAME_GAP > FARTHEST_NAME ? edge - NAME_GAP : edge + NAME_GAP
+    const middle = angle[constellationOf.indexOf(at + 1)]
+    found[at].x = -Math.sin(middle) * radius
+    found[at].y = -Math.cos(middle) * radius
+  }
   return found.map((one, at) => ({
     ...one,
     isShared: keys[at] !== null && keys.indexOf(keys[at]) !== keys.lastIndexOf(keys[at]),
-    x: one.x / one.stars,
-    y: one.y / one.stars,
   }))
 }
 

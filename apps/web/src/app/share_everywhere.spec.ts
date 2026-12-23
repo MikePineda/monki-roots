@@ -35,6 +35,7 @@ const ACTIONS: [address: string, action: string, said: RegExp][] = [
   ['/linea-del-tiempo?year=1930', 'timeline.share', /^En 1930 vivían \d+ de mis antepasados\.$/],
   ['/donde-se-corta', 'lineEnds.share', /^Conozco a \d+ de mis \d+ /],
   ['/apellidos', 'surnames.share', /en el orden de siempre/],
+  ['/carta-celeste', 'sky.share', /estrella/],
   ['/persona/grandpa', 'person.share', /^Íñigo Glimworth$/],
 ]
 
@@ -122,6 +123,7 @@ describe('sharing from every section', () => {
       ['/mapa', 'map.count'],
       ['/linea-del-tiempo', 'timeline.count'],
       ['/apellidos', 'surnames.orderSummary'],
+      ['/carta-celeste', 'sky.stars'],
       ['/persona/grandpa', 'person.header'],
     ]) {
       const { host, appears, settled } = await visit(address, living)
@@ -142,6 +144,7 @@ describe('sharing from every section', () => {
     for (const [address, action] of [
       ['/abanico', 'fan.share'],
       ['/donde-se-corta', 'lineEnds.share'],
+      ['/carta-celeste', 'sky.share'],
     ]) {
       const cards: unknown[] = []
       for (const tree of [fictionalFamily(), living]) {

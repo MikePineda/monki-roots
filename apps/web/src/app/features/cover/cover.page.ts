@@ -17,6 +17,7 @@ import {
   FACTS_PATH,
   MAP_PATH,
   personPath,
+  STAR_CHART_PATH,
   SURNAMES_PATH,
   treePath,
 } from '../../domain/address/tree_path'
@@ -102,7 +103,11 @@ interface Tile {
                 [value]="tile.value"
                 [label]="tile.label | transloco"
               >
-                @if (tile.id === 'countries') {
+                @if (tile.id === 'generations') {
+                  <a rt-stat-link data-testid="cover.seeSky" [routerLink]="skyLink()">{{
+                    'cover.seeSky' | transloco
+                  }}</a>
+                } @else if (tile.id === 'countries') {
                   <a rt-stat-link data-testid="cover.map" [routerLink]="mapLink()">{{
                     'cover.seeMap' | transloco
                   }}</a>
@@ -261,6 +266,9 @@ export default class CoverPage {
   protected readonly mapLink = computed(() => `${treePath(this.store.slug() ?? '')}/${MAP_PATH}`)
   protected readonly surnamesLink = computed(
     () => `${treePath(this.store.slug() ?? '')}/${SURNAMES_PATH}`
+  )
+  protected readonly skyLink = computed(
+    () => `${treePath(this.store.slug() ?? '')}/${STAR_CHART_PATH}`
   )
   protected readonly factCount = computed(() =>
     this.facts.hasValue() ? this.facts.value().length : 0

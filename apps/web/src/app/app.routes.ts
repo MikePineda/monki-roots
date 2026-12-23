@@ -13,6 +13,8 @@ import {
   PERSON_PATH_IN_ENGLISH,
   SEARCH_PATH,
   SEARCH_PATH_IN_ENGLISH,
+  STAR_CHART_PATH,
+  STAR_CHART_PATH_IN_ENGLISH,
   SURNAMES_PATH,
   SURNAMES_PATH_IN_ENGLISH,
   TIMELINE_PATH,
@@ -120,6 +122,12 @@ export function appRoutes(devMode: boolean): Routes {
           loadComponent: () => import('./features/surnames/surnames.page'),
         },
         { path: SURNAMES_PATH_IN_ENGLISH, redirectTo: SURNAMES_PATH },
+        {
+          path: STAR_CHART_PATH,
+          data: { view: 'sky.title' },
+          loadComponent: () => import('./features/sky/sky.page'),
+        },
+        { path: STAR_CHART_PATH_IN_ENGLISH, redirectTo: STAR_CHART_PATH },
         {
           path: WHO_PATH,
           data: { view: 'who.title' },

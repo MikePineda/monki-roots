@@ -1,0 +1,262 @@
+import { TestBed } from '@angular/core/testing'
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router'
+import { RouterTestingHarness } from '@angular/router/testing'
+import { redactLiving, type TreeData } from '@monkiroots/shared'
+import { smallTree, syntheticTree } from '@monkiroots/shared/testing'
+import { collapsedFamily, eightSurnames } from '../../../testing/families-of-the-sky'
+import { installFakeCanvas, removeFakeCanvas } from '../../../testing/fake-canvas'
+import { installFakeDialog } from '../../../testing/fake-dialog'
+import { FakeTreeServer } from '../../../testing/fake-tree-server'
+import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
+import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
+import { i18nTesting } from '../../../testing/i18n-testing'
+import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
+import { spokenText } from '../../../testing/spoken-text'
+import { appRoutes } from '../../app.routes'
+import { LanguageService } from '../../core/i18n/language.service'
+import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
+import type { TreeQueryKind } from '../../core/tree/tree_queries'
+import { TreeStore } from '../../core/tree/tree.store'
+import { WorkerTreeEngine } from '../../core/tree/worker_tree_engine'
+
+/** The eight great-grandparents, and two of them carry the same surname. */
+function twoOfTheSameSurname(): TreeData {
+  const tree = eightSurnames()
+  for (const id of ['p8', 'p10']) tree.persons.find((one) => one.id === id)!.surname = 'Glim'
+  tree.persons.find((one) => one.id === 'p9')!.surname = ''
+  return tree
+}
+
+describe('SkyPage', () => {
+  let server: FakeTreeServer
+  let words: string[]
+
+  async function render(tree: TreeData = fictionalFamily(), address = '') {
+    server.snapshot = fictionalSnapshot(tree)
+    TestBed.resetTestingModule()
+    TestBed.configureTestingModule({
+      imports: [i18nTesting()],
+      providers: [
+        provideRouter(
+          appRoutes(false).map((route) =>
+            route.path === 't/:slug' ? { ...route, loadComponent: undefined } : route
+          ),
+          withComponentInputBinding()
+        ),
+        { provide: SNAPSHOT_CACHE, useValue: new MemorySnapshotCache() },
+      ],
+    })
+    const store = TestBed.inject(TreeStore)
+    await store.open('glim')
+    const harness = await RouterTestingHarness.create()
+    const host = harness.fixture.nativeElement as HTMLElement
+    await harness.navigateByUrl(`/t/glim/carta-celeste${address}`)
+    const all = (id: string) => [...host.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)]
+    const find = (id: string) => all(id).at(0) ?? null
+    const text = (id: string) => spokenText(find(id))
+    const settle = () => harness.fixture.whenStable()
+    const appears = async (id: string) => {
+      await vi.waitFor(() => expect(find(id), id).not.toBeNull())
+      await settle()
+    }
+    const press = async (element: HTMLElement) => {
+      element.click()
+      await settle()
+    }
+    /** On the pole, which is in the middle. */
+    const tapYourself = async () => {
+      host
+        .querySelector('[data-star-stage]')!
+        .dispatchEvent(new MouseEvent('click', { clientX: 195, clientY: 195, bubbles: true }))
+      await appears('sky.panel')
+    }
+    const url = () => TestBed.inject(Router).url
+    await vi.waitFor(() => {
+      const shown = ['summary', 'empty', 'failed'].some((id) => find(`sky.${id}`))
+      if (!shown) throw new Error('still loading')
+    })
+    await settle()
+    return { harness, store, host, all, find, text, settle, appears, press, tapYourself, url }
+  }
+
+  beforeEach(() => {
+    localStorage.clear()
+    installFakeDialog()
+    const { strokes } = installFakeCanvas()
+    words = []
+    vi.spyOn(strokes, 'push').mockImplementation((...drawn) => {
+      words.push(...drawn.flatMap((stroke) => stroke.text ?? []))
+      return drawn.length
+    })
+    server = new FakeTreeServer()
+    server.unlocked = true
+    vi.stubGlobal('Worker', FakeTreeWorker)
+    vi.spyOn(globalThis, 'fetch').mockImplementation(server.fetch)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    removeFakeCanvas()
+  })
+
+  it('test_the_page_says_how_many_stars_there_are_and_how_far', async () => {
+    const { text, find, host } = await render(eightSurnames())
+
+    expect(text('sky.summary')).toBe(
+      '14 antepasados conocidos, cada uno una sola estrella. ' +
+        'El más lejano está a 3 generaciones de ti, por el camino más corto.'
+    )
+    expect(find('sky.several')).toBeNull()
+    expect(host.querySelector('canvas[role="img"]')!.getAttribute('aria-label')).toContain(
+      'La vista de tabla tiene los mismos datos.'
+    )
+  })
+
+  it('test_who_is_reached_by_several_paths_is_told_in_words', async () => {
+    const { text, all } = await render(collapsedFamily())
+
+    expect(text('sky.several')).toMatch(/^A \d+ personas llegas por varios caminos\. Cada una/)
+    expect(all('stars.legend').map(spokenText)).toContain('Por varios caminos')
+  })
+
+  it('test_the_constellations_carry_the_surname_of_their_head', async () => {
+    await render(eightSurnames())
+    await vi.waitFor(() => expect(words).toContain('Glim'))
+    expect(words).toContain('Wob')
+  })
+
+  it('test_two_constellations_with_one_surname_are_told_apart', async () => {
+    const { all } = await render(twoOfTheSameSurname(), '?look=table')
+    const headings = all('sky.group').map((group) =>
+      spokenText(group.querySelector('.type-body-strong'))
+    )
+
+    expect(headings.slice(0, 5)).toEqual([
+      'Tú, tus papás y tus abuelos',
+      'Glim: bisabuelo por tu abuelo paterno',
+      'Sin apellido: bisabuela por tu abuelo paterno',
+      'Glim: bisabuelo por tu abuela paterna',
+      'Vex',
+    ])
+    expect(new Set(headings).size).toBe(9)
+  })
+
+  it('test_a_tap_opens_the_person_and_the_steps_go_from_star_to_star', async () => {
+    const { tapYourself, text, find, press, url, host } = await render()
+    await tapYourself()
+    expect(text('sky.panel')).toContain('Eres tú.')
+    expect((find('sky.step.child') as HTMLButtonElement).disabled).toBe(true)
+
+    await press(find('sky.step.father')!)
+    await vi.waitFor(() => expect(text('sky.panel')).toContain('Krellan Glimworth'))
+    expect(text('sky.step.child')).toBe('Tú')
+    await press(find('sky.step.father')!)
+    await vi.waitFor(() => expect(text('sky.panel')).toContain('Es tu abuelo paterno.'))
+    expect(text('sky.panel')).toContain('1920–1990 · Port Glimmer')
+    expect(text('sky.step.child')).toBe('Hacia ti')
+    expect(find('sky.person')!.getAttribute('href')).toBe('/t/glim/persona/grandpa')
+    // The star stays in the page.
+    expect(url()).toBe('/t/glim/carta-celeste')
+
+    await press(find('fan.close')!)
+    expect(find('sky.panel')).toBeNull()
+    expect(host.querySelector('[data-selected-at]')).toBeNull()
+  })
+
+  it('test_another_viewer_is_another_sky', async () => {
+    const { store, tapYourself, text, find, settle } = await render(eightSurnames())
+    await tapYourself()
+    expect(store.chooseViewer('p2')).toBe(true)
+    await vi.waitFor(() => expect(text('sky.summary')).toContain('6 antepasados'))
+    await settle()
+
+    expect(find('sky.panel')).toBeNull()
+  })
+
+  it('test_the_table_opens_one_constellation_at_a_time', async () => {
+    const { all, text, press, url, appears } = await render(eightSurnames(), '?look=table')
+    expect(all('sky.group').map(spokenText).slice(0, 2)).toEqual([
+      'Tú, tus papás y tus abuelos 7 personas',
+      'Glim 1 persona · hasta la generación 3 · sin fechas',
+    ])
+
+    await press(all('sky.group')[0])
+    await appears('sky.row')
+    expect(all('sky.row')).toHaveLength(7)
+    await press(all('sky.group')[1])
+    await vi.waitFor(() => expect(all('sky.row')).toHaveLength(1))
+    expect(text('sky.row')).toContain('Gen. 3 · tu bisabuelo')
+    expect(url()).toBe('/t/glim/carta-celeste?look=table&open=1')
+
+    await press(all('sky.group')[1])
+    expect(all('sky.row')).toEqual([])
+    expect(url()).toBe('/t/glim/carta-celeste?look=table')
+  })
+
+  it('test_thousands_of_persons_are_read_in_pages_from_any_generation', async () => {
+    const tree = syntheticTree({ seed: 4, personCount: 3000, depth: 20, spineLength: 60 })
+    const { all, find, press, url, host, text, appears } = await render(tree, '?look=table')
+    const counts = all('sky.group').map((group) =>
+      Number(/([\d,]+) persona/.exec(spokenText(group))![1].replace(',', ''))
+    )
+    const largest = counts.indexOf(Math.max(...counts))
+    await press(all('sky.group')[largest])
+    await vi.waitFor(() => expect(all('sky.row')).toHaveLength(25))
+    await press(find('sky.more')!)
+    await vi.waitFor(() => expect(all('sky.row')).toHaveLength(50))
+    expect(url()).toContain('pages=2')
+
+    const slider = host.querySelector<HTMLInputElement>('input[type="range"]')!
+    slider.value = '9'
+    slider.dispatchEvent(new Event('input'))
+    await vi.waitFor(() => expect(url()).toContain(`open=${largest}&from=9`))
+    expect(url()).not.toContain('pages')
+    await vi.waitFor(() => expect(text('sky.row')).toMatch(/Gen\. 9 /))
+    await appears('sky.count')
+    expect(host.textContent).toContain('Desde la generación 9')
+  })
+
+  it('test_the_living_have_no_years_in_either_view', async () => {
+    const tree = fictionalFamily()
+    tree.persons.find(({ id }) => id === 'dad')!.living = true
+    for (const policy of ['full', 'hidden'] as const) {
+      const page = await render(redactLiving(tree, policy), '?look=table&open=0')
+      await page.appears('sky.row')
+      const row = page.all('sky.row').find((one) => one.getAttribute('href')!.endsWith('/dad'))
+      expect(spokenText(row!)).not.toMatch(/\b(1[5-9]|20)\d\d\b/)
+    }
+  })
+
+  it('test_a_viewer_without_known_parents_has_an_honest_page', async () => {
+    const { text, find } = await render(smallTree({ root: {} }))
+
+    expect(text('sky.empty')).toContain('Todavía no conocemos a tus papás')
+    expect(find('sky.stars')).toBeNull()
+    expect(find('sky.view')).toBeNull()
+  })
+
+  it('test_a_failed_sky_can_be_tried_again', async () => {
+    const ask = WorkerTreeEngine.prototype.ask as (query: object) => Promise<never>
+    const failing = vi.spyOn(WorkerTreeEngine.prototype, 'ask').mockImplementation(function (
+      this: WorkerTreeEngine,
+      query: { kind: TreeQueryKind }
+    ) {
+      return query.kind === 'sky' ? Promise.reject(new Error('broken')) : ask.call(this, query)
+    })
+    const { find, host, press, appears } = await render()
+    expect(find('sky.failed')).not.toBeNull()
+
+    failing.mockRestore()
+    await press(host.querySelector('button')!)
+    await appears('sky.stars')
+  })
+
+  it('test_the_page_speaks_english', async () => {
+    const { text, settle } = await render(eightSurnames())
+    TestBed.inject(LanguageService).choose('en')
+    await vi.waitFor(() => expect(text('sky.summary')).toContain('14 known ancestors'))
+    await settle()
+    expect(text('sky.summary')).toContain('3 generations away')
+  })
+})
