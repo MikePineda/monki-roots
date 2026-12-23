@@ -1,4 +1,11 @@
-import { personIndex, treeStats, type TreeSnapshot, type TreeStats } from '@monkiroots/shared'
+import {
+  datedYear,
+  personIndex,
+  treeStats,
+  type EstimatedYear,
+  type TreeSnapshot,
+  type TreeStats,
+} from '@monkiroots/shared'
 import type { AnnotatedTree } from './annotated_tree'
 import { personRef, type PersonRef } from './person_ref'
 
@@ -18,23 +25,27 @@ export interface TreeSummary {
   stats: TreeStats
   /** The person behind `stats.earliest`. */
   earliest: PersonRef | null
+  /** The year of `stats.earliest`; an estimate when its date was written as "about". */
+  earliestYear: EstimatedYear | null
 }
 
 export function treeSummary(
-  { graph }: AnnotatedTree,
+  { graph, legendCutoffYear }: AnnotatedTree,
   { v, treeName, rootPersonId, generatedAt }: SnapshotFacts,
   viewerId: string
 ): TreeSummary {
-  const refOf = (id: string) => personRef(graph.persons[personIndex(graph, id)])
-  const stats = treeStats(graph, viewerId)
+  const personOf = (id: string) => graph.persons[personIndex(graph, id)]
+  const stats = treeStats(graph, viewerId, legendCutoffYear)
+  const earliest = stats.earliest === null ? null : personOf(stats.earliest.personId)
   return {
     treeName,
     personCount: graph.persons.length,
     rootPersonId,
     generatedAt,
     snapshotVersion: v,
-    viewer: refOf(viewerId),
+    viewer: personRef(personOf(viewerId)),
     stats,
-    earliest: stats.earliest === null ? null : refOf(stats.earliest.personId),
+    earliest: earliest && personRef(earliest),
+    earliestYear: earliest && datedYear(earliest),
   }
 }

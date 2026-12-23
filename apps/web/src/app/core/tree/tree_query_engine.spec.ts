@@ -61,6 +61,52 @@ describe('TreeQueryEngine', () => {
     expect(ask('search', { text: 'feldrin', limit: 1 })[0].year).toEqual(estimate)
   })
 
+  it('test_the_earliest_year_of_the_summary_says_whether_it_is_approximate', () => {
+    const tree = fictionalFamily()
+    const born = tree.persons.find(({ id }) => id === 'myth')!.birth!
+    expect(ask('summary', {}).earliestYear).toEqual({ year: 1100, isEstimate: false })
+
+    born.formal = 'A+1100'
+    const { earliestYear } = new TreeQueryEngine(fictionalSnapshot(tree)).answer<'summary'>({
+      kind: 'summary',
+      viewerId: 'root',
+    })
+
+    expect(earliestYear).toEqual({ year: 1100, isEstimate: true })
+  })
+
+  it('test_reliability_follows_the_cutoff_of_the_tree', () => {
+    const tree = new TreeQueryEngine(fictionalSnapshot())
+    const legendary = (legendCutoffYear?: number) =>
+      tree.answer<'summary'>({ kind: 'summary', viewerId: 'root', legendCutoffYear }).stats
+        .byReliability.legendary
+    const documented = (legendCutoffYear: number) =>
+      tree.answer<'longestLines'>({
+        ...{ kind: 'longestLines', viewerId: 'root', legendCutoffYear },
+        ...{ ranking: 'documented', limit: 1 },
+      }).overall[0]
+
+    expect([legendary(), legendary(1000), legendary(1900), legendary()]).toEqual([1, 0, 3, 1])
+    expect(documented(1000)).toMatchObject({ generations: 5, legendStartsAt: null })
+    expect(documented(1900).generations).toBe(2)
+  })
+
+  it('test_facts_look_from_the_viewer', () => {
+    const kinds = (viewerId: string) => ask('facts', {}, viewerId).map(({ kind }) => kind)
+
+    expect(kinds('root')).toContain('ancestors_reached_by_several_paths')
+    expect(kinds('dad')).not.toContain('ancestors_reached_by_several_paths')
+    expect(kinds('myth')).toEqual([])
+  })
+
+  it('test_grandparents_come_with_how_far_the_tree_goes_through_them', () => {
+    expect(ask('grandparentReach', {})).toEqual([
+      { branch: 'fathersFather', givenName: 'Íñigo', generations: 5 },
+      { branch: 'fathersMother', givenName: 'Brisella', generations: 2 },
+      { branch: 'mothersFather', givenName: 'Yortu', generations: 5 },
+    ])
+  })
+
   it('test_the_person_sheet_describes_the_family', () => {
     const sheet = ask('person', { personId: 'dad' })
 

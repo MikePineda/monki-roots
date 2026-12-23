@@ -1,16 +1,23 @@
 import {
   completeness,
+  DEFAULT_LEGEND_CUTOFF_YEAR,
   decodeSnapshot,
   longestLines,
   pedigreeCollapse,
   personIndex,
+  treeFacts,
   type AncestorLine,
   type TreeSnapshot,
 } from '@monkiroots/shared'
 import { ancestorFan } from '../../domain/tree/ancestor_fan'
 import { ancestorLineView } from '../../domain/tree/ancestor_line_view'
-import { annotateTree, type AnnotatedTree } from '../../domain/tree/annotated_tree'
+import {
+  annotateTree,
+  withLegendCutoff,
+  type AnnotatedTree,
+} from '../../domain/tree/annotated_tree'
 import { FamilyRecords } from '../../domain/tree/family_records'
+import { grandparentReach } from '../../domain/tree/grandparent_reach'
 import { buildNameIndex, searchNames, type NameIndex } from '../../domain/tree/name_search'
 import { personBrief, type PersonBrief } from '../../domain/tree/person_brief'
 import { personSheet } from '../../domain/tree/person_sheet'
@@ -25,7 +32,7 @@ import type { LongestLinesView, TreeAnswer, TreeQuery, TreeQueryKind } from './t
  */
 export class TreeQueryEngine {
   readonly #facts: SnapshotFacts
-  readonly #tree: AnnotatedTree
+  #tree: AnnotatedTree
   readonly #names: NameIndex
   #family: FamilyRecords | null = null
   #viewer: ViewerPerspective | null = null
@@ -46,11 +53,17 @@ export class TreeQueryEngine {
 
   /** A `switch`, never a lookup by name: `kind` comes from a message. */
   #answer(query: TreeQuery): TreeAnswer<TreeQueryKind> {
+    const { viewerId, legendCutoffYear = DEFAULT_LEGEND_CUTOFF_YEAR } = query
+    // Kept until a question comes with another one: it is the same for a whole tree.
+    this.#tree = withLegendCutoff(this.#tree, legendCutoffYear)
     const { graph } = this.#tree
-    const { viewerId } = query
     switch (query.kind) {
       case 'summary':
         return treeSummary(this.#tree, this.#facts, viewerId)
+      case 'facts':
+        return treeFacts(graph, viewerId)
+      case 'grandparentReach':
+        return grandparentReach(graph, viewerId)
       case 'longestLines':
         return this.#longestLines(viewerId, query.ranking, query.limit)
       case 'person':
@@ -83,7 +96,11 @@ export class TreeQueryEngine {
     ranking: TreeQuery<'longestLines'>['ranking'],
     limit: number
   ): LongestLinesView {
-    const lines = longestLines(this.#tree.graph, viewerId, { ranking, limit })
+    const lines = longestLines(this.#tree.graph, viewerId, {
+      ranking,
+      limit,
+      cutoffYear: this.#tree.legendCutoffYear,
+    })
     const views = (list: AncestorLine[]) => list.map((line) => ancestorLineView(this.#tree, line))
     const { fathersFather, fathersMother, mothersFather, mothersMother } = lines.byGrandparent
     return {

@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, resource, signal, type Resource } from '@angular/core'
-import type { LineRanking, TreeSnapshot } from '@monkiroots/shared'
+import type { LineRanking, TreeFact, TreeSnapshot } from '@monkiroots/shared'
 import { viewerFrom } from '../../domain/tree/viewer_choice'
 import { SnapshotClient } from './snapshot.client'
 import { SNAPSHOT_CACHE } from './snapshot_cache'
@@ -15,6 +15,7 @@ import type {
 import type {
   AncestorFan,
   Completeness,
+  GrandparentReach,
   PedigreeCollapse,
   PersonBrief,
   PersonSheet,
@@ -24,6 +25,9 @@ import { ViewerStorage } from './viewer.storage'
 
 /** `ready` also covers a saved tree that could not be checked: see `fromCache`. */
 export type TreeState = 'idle' | 'loading' | 'ready' | 'locked' | 'offline_without_cache' | 'failed'
+
+/** Why the server could not be asked about a saved tree that is on screen. */
+export type StaleReason = 'offline' | 'failed'
 
 interface ShownTree {
   engine: TreeEngine
@@ -55,6 +59,8 @@ export class TreeStore {
   private readonly currentSlug = signal<string | null>(null)
   private readonly tree = signal<ShownTree | null>(null)
   private readonly chosenViewer = signal<string | null>(null)
+  private readonly stale = signal<StaleReason | null>(null)
+  private readonly legendCutoffs = signal<ReadonlyMap<string, number>>(new Map())
   private readonly engine = computed(() => this.tree()?.engine ?? null)
 
   /** The load in progress. Aborting it makes everything it still does void. */
@@ -73,6 +79,12 @@ export class TreeStore {
   /** True until the server confirms or replaces the saved copy. */
   readonly fromCache = computed(() => this.tree()?.fromCache ?? false)
 
+  /** Set while a saved copy is on screen and the last try to check it failed. */
+  readonly staleReason = computed(() => (this.fromCache() ? this.stale() : null))
+
+  /** Persons from before this year are legendary; `undefined` until the API or the saved copy tells. */
+  readonly legendCutoffYear = computed(() => this.legendCutoffs().get(this.slug() ?? ''))
+
   /** "Who am I?": the chosen person, else the root of the tree. */
   readonly viewer = computed(() => {
     const tree = this.tree()
@@ -90,9 +102,29 @@ export class TreeStore {
     if (slug !== null) await this.open(slug)
   }
 
+  /** Starts the current tree over, worker included, after it could not answer. */
+  async restart(): Promise<void> {
+    const slug = this.slug()
+    if (slug === null) return
+    this.clear()
+    await this.start(slug)
+  }
+
   /** The API has just unlocked this tree: an answer from before does not count. */
   treeUnlocked(slug: string): Promise<void> {
     return this.start(slug)
+  }
+
+  /** The cutoff the API tells with the tree; saved with the copy for when there is no network. */
+  async useLegendCutoff(slug: string, year: number): Promise<void> {
+    if (this.legendCutoffs().get(slug) === year) return
+    this.setLegendCutoff(slug, year)
+    const saved = await this.cache.read(slug)
+    // Still wanted: a lock in between has wiped the copy.
+    if (saved === null || saved.legendCutoffYear === year) return
+    if (this.legendCutoffs().get(slug) === year) {
+      await this.cache.save({ ...saved, legendCutoffYear: year })
+    }
   }
 
   /** The tree was locked: wipes the saved copy, the loaded tree and the viewer. */
@@ -104,6 +136,7 @@ export class TreeStore {
       this.currentState.set('locked')
     }
     this.viewers.delete(slug)
+    this.setLegendCutoff(slug, undefined)
     await this.cache.delete(slug)
   }
 
@@ -118,6 +151,15 @@ export class TreeStore {
 
   summary(): Resource<TreeSummary | undefined> {
     return this.ask('summary', () => ({}))
+  }
+
+  /** What the tree can tell about itself, for "the fact of the day". */
+  facts(): Resource<TreeFact[] | undefined> {
+    return this.ask('facts', () => ({}))
+  }
+
+  grandparentReach(): Resource<GrandparentReach[] | undefined> {
+    return this.ask('grandparentReach', () => ({}))
   }
 
   longestLines(
@@ -161,7 +203,9 @@ export class TreeStore {
         const viewerId = this.viewer()
         const asked = input()
         if (engine === null || viewerId === null || asked === undefined) return undefined
-        return { engine, query: { ...asked, kind, viewerId } as unknown as TreeQuery<K> }
+        const legendCutoffYear = this.legendCutoffYear()
+        const query = { ...asked, kind, viewerId, legendCutoffYear } as unknown as TreeQuery<K>
+        return { engine, query }
       },
       loader: ({ params }) => params.engine.ask(params.query),
     }).asReadonly()
@@ -170,6 +214,7 @@ export class TreeStore {
   private start(slug: string): Promise<void> {
     this.visit?.abort()
     this.visit = new AbortController()
+    this.stale.set(null)
     const done = this.load(slug, this.visit.signal).finally(() => {
       if (this.opening?.done === done) this.opening = null
     })
@@ -208,6 +253,9 @@ export class TreeStore {
 
     const saved = await this.cache.read(slug)
     if (saved === null || signal.aborted) return
+    if (saved.legendCutoffYear !== undefined && this.legendCutoffYear() === undefined) {
+      this.setLegendCutoff(slug, saved.legendCutoffYear)
+    }
     const shown = await this.show(saved.snapshot, saved.etag, true, signal)
     // Written by another version of the app: of no use, and its ETag would bring a 304.
     if (!shown && !signal.aborted) await this.cache.delete(slug)
@@ -223,7 +271,11 @@ export class TreeStore {
     if (signal.aborted) return
     if (!shown) return this.giveUp('failed')
     const savedAt = new Date().toISOString()
-    await this.cache.save({ slug, etag, version: snapshot.v, savedAt, snapshot })
+    const legendCutoffYear = this.legendCutoffYear()
+    await this.cache.save({
+      ...{ slug, etag, version: snapshot.v, savedAt, snapshot },
+      ...(legendCutoffYear !== undefined && { legendCutoffYear }),
+    })
   }
 
   /** The old tree stays on screen until the new one is ready to answer. */
@@ -254,6 +306,16 @@ export class TreeStore {
   /** A tree on screen stays there: only a lock takes it away. */
   private giveUp(state: 'offline_without_cache' | 'failed'): void {
     if (this.tree() === null) this.currentState.set(state)
+    else this.stale.set(state === 'failed' ? 'failed' : 'offline')
+  }
+
+  private setLegendCutoff(slug: string, year: number | undefined): void {
+    this.legendCutoffs.update((known) => {
+      const cutoffs = new Map(known)
+      if (year === undefined) cutoffs.delete(slug)
+      else cutoffs.set(slug, year)
+      return cutoffs
+    })
   }
 
   private clear(): void {

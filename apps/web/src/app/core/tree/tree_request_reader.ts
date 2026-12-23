@@ -30,7 +30,9 @@ export function readTreeRequest(message: unknown): TreeWorkerRequest {
   }
   if (type === 'query' && isPlainObject(query)) {
     if (!isTreeQueryKind(query['kind'])) throw new TreeEngineError('E_UNKNOWN_QUERY')
-    if (typeof query['viewerId'] === 'string') {
+    const cutoff = query['legendCutoffYear']
+    const isCutoff = cutoff === undefined || Number.isSafeInteger(cutoff)
+    if (typeof query['viewerId'] === 'string' && isCutoff) {
       return { protocol, id, type, query: query as unknown as TreeQuery }
     }
   }
