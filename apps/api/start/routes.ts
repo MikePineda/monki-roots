@@ -9,11 +9,15 @@
 */
 
 import router from '@adonisjs/core/services/router'
-import { API_PREFIX } from '@monkiroots/shared'
+import { API_PREFIX, API_V1_PREFIX } from '@monkiroots/shared'
+import { middleware } from '#start/kernel'
 
 const HealthController = () => import('#controllers/health_controller')
 const RobotsController = () => import('#controllers/robots_controller')
 const SpaController = () => import('#controllers/spa_controller')
+const TreeLocksController = () => import('#controllers/tree_locks_controller')
+const TreesController = () => import('#controllers/trees_controller')
+const TreeSnapshotsController = () => import('#controllers/tree_snapshots_controller')
 
 router
   .group(() => {
@@ -21,6 +25,20 @@ router
     router.get('health', [HealthController, 'show']).as('health.show')
   })
   .prefix(API_PREFIX)
+
+router
+  .group(() => {
+    router.get('/', [TreesController, 'show']).as('show')
+    router.get('snapshot', [TreeSnapshotsController, 'show']).as('snapshot')
+    router
+      .group(() => {
+        router.post('unlock', [TreeLocksController, 'unlock']).as('unlock')
+        router.post('lock', [TreeLocksController, 'lock']).as('lock')
+      })
+      .use(middleware.sameSiteJson())
+  })
+  .prefix(`${API_V1_PREFIX}/trees/:slug`)
+  .as('trees')
 
 router.get('robots.txt', [RobotsController, 'show']).as('robots.show')
 
