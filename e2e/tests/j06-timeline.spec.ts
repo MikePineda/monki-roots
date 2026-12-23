@@ -114,21 +114,21 @@ test.describe('J06 the timeline', () => {
     await expect(page).toHaveURL(/year=-1$/)
   })
 
+  // One test for each view: the page is long, and axe reads all of it.
   for (const language of LANGUAGES) {
     for (const theme of THEMES) {
-      test(`test_the_timeline_fits_and_is_accessible_${language}_${theme}`, async ({ page }) => {
-        await page.setViewportSize({ width: 360, height: 740 })
-        await prefer(page, language, theme)
-        for (const { name, open } of VIEWS) {
-          await test.step(name, async () => {
-            await open(page)
-            await expect(page.locator('html')).toHaveAttribute('lang', language)
-            await expectNoOverflow(page, name)
-            await expectLargeTargets(page)
-            await expectNoSeriousViolations(page)
-          })
-        }
-      })
+      for (const { name, open } of VIEWS) {
+        const spec = `test_the_timeline_fits_and_is_accessible_${language}_${theme}: ${name}`
+        test(spec, async ({ page }) => {
+          await page.setViewportSize({ width: 360, height: 740 })
+          await prefer(page, language, theme)
+          await open(page)
+          await expect(page.locator('html')).toHaveAttribute('lang', language)
+          await expectNoOverflow(page, name)
+          await expectLargeTargets(page)
+          await expectNoSeriousViolations(page)
+        })
+      }
     }
   }
 
