@@ -46,7 +46,15 @@ test('test_a_cycle_of_two_is_cut_at_the_link_that_returns_to_its_start', () => {
   const all = links('b>a', 'a>b')
   assert.deepEqual(cutCycles(all), {
     links: [all[1]],
-    warnings: [{ kind: 'cycle_cut', reason: 'back_edge', cycle: ['b', 'a'], cutLink: all[0] }],
+    warnings: [
+      {
+        kind: 'cycle_cut',
+        reason: 'back_edge',
+        cycleLength: 2,
+        sampleIds: ['b', 'a'],
+        cutLink: all[0],
+      },
+    ],
   })
 })
 
@@ -58,7 +66,8 @@ test('test_a_cycle_of_five_is_cut_at_the_link_that_returns_to_its_start', () => 
     {
       kind: 'cycle_cut',
       reason: 'back_edge',
-      cycle: ['c', 'a', 'd', 'e', 'b'],
+      cycleLength: 5,
+      sampleIds: ['c', 'a', 'd', 'e', 'b'],
       cutLink: all[3],
     },
   ])
@@ -84,8 +93,8 @@ test('test_fathers_are_visited_before_mothers', () => {
 test('test_a_person_who_is_their_own_parent_is_a_cycle_of_one', () => {
   const { warnings } = cutCycles(links('a>a', 'a>b'))
   assert.deepEqual(
-    warnings.map(({ cycle }) => cycle),
-    [['a']]
+    warnings.map(({ cycleLength, sampleIds }) => ({ cycleLength, sampleIds })),
+    [{ cycleLength: 1, sampleIds: ['a'] }]
   )
 })
 
@@ -103,7 +112,8 @@ test('test_the_chronologically_impossible_link_is_cut_instead_of_the_back_edge',
     {
       kind: 'cycle_cut',
       reason: 'impossible_dates',
-      cycle: ['dad', 'gramps'],
+      cycleLength: 2,
+      sampleIds: ['dad', 'gramps'],
       cutLink: all[1],
     },
   ])
@@ -220,6 +230,9 @@ test('test_a_cycle_of_fifty_thousand_does_not_overflow_the_stack', () => {
     links(...Array.from({ length: count }, (_, n) => `${id(n)}>${id(n + 1)}`))
   )
   assert.equal(warnings.length, 1)
-  assert.equal(warnings[0].cycle.length, count)
+  assert.equal(warnings[0].cycleLength, count)
+  // Enough to look at; the whole cycle would make every warning as long as the tree.
+  const { childId } = warnings[0].cutLink
+  assert.deepEqual(warnings[0].sampleIds, [childId, ...[0, 1, 2, 3, 4, 5, 6].map(id)])
   assert.equal(warnings[0].cutLink.parentId, id(0))
 })

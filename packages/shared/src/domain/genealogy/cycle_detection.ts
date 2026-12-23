@@ -12,8 +12,13 @@ export type CycleCutReason =
 export interface CycleWarning {
   kind: 'cycle_cut'
   reason: CycleCutReason
-  /** The cycle: the child of the cut link first, then each parent up to the one that closes it. */
-  cycle: string[]
+  /** How many persons form the cycle. */
+  cycleLength: number
+  /**
+   * The child of the cut link, then each parent, up to `MAX_SAMPLE_IDS`. Never
+   * the whole cycle: thousands of nested ones would fill the memory.
+   */
+  sampleIds: string[]
   cutLink: ParentLink
 }
 
@@ -39,6 +44,8 @@ interface LinkNetwork {
   rows: Int32Array
   parentOfRow: Int32Array
 }
+
+const MAX_SAMPLE_IDS = 8
 
 const NOT_VISITED = -2
 const FINISHED = -1
@@ -74,27 +81,35 @@ export function cutCycles(
   /** The link that the path takes upwards from `node`. */
   const rowTaken = (node: number) => rows[nextRow[node] - 1]
 
-  const cutOneOf = (cycle: readonly number[]) => {
-    let at = cycle.length - 1
+  /** The cycle is the path from `start` to its end. Read in place: it can be very long. */
+  const cutCycleFrom = (start: number) => {
+    const cycleLength = path.length - start
+    const nodeAt = (index: number) => path[start + (index % cycleLength)]
+    let at = cycleLength - 1
     let worst: number | null = null
-    for (const [index, child] of cycle.entries()) {
-      const gap = yearsParentIsYounger(years, child, cycle[(index + 1) % cycle.length])
+    for (let index = 0; index < cycleLength; index++) {
+      const child = nodeAt(index)
+      const gap = yearsParentIsYounger(years, child, nodeAt(index + 1))
       if (gap === null || gap < 0) continue
-      if (worst === null || gap > worst || (gap === worst && child < cycle[at])) {
+      if (worst === null || gap > worst || (gap === worst && child < nodeAt(at))) {
         worst = gap
         at = index
       }
     }
-    const row = rowTaken(cycle[at])
+    const row = rowTaken(nodeAt(at))
     isCut[row] = 1
     warnings.push({
       kind: 'cycle_cut',
       reason: worst === null ? 'back_edge' : 'impossible_dates',
-      cycle: [...cycle.slice(at), ...cycle.slice(0, at)].map((node) => ids[node]),
+      cycleLength,
+      sampleIds: Array.from(
+        { length: Math.min(cycleLength, MAX_SAMPLE_IDS) },
+        (_, step) => ids[nodeAt(at + step)]
+      ),
       cutLink: links[row],
     })
     // Whoever was reached through the cut link may still be reached another way.
-    const last = position[cycle[at]]
+    const last = start + at
     while (path.length - 1 > last) position[path.pop()!] = NOT_VISITED
   }
 
@@ -112,7 +127,7 @@ export function cutCycles(
       const parent = parentOfRow[row]
       if (isCut[row] === 1 || position[parent] === FINISHED) continue
       if (position[parent] === NOT_VISITED) enter(parent)
-      else cutOneOf(path.slice(position[parent]))
+      else cutCycleFrom(position[parent])
     }
   }
 

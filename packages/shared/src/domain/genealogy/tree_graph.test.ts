@@ -94,8 +94,8 @@ test('test_a_graph_with_a_cycle_is_cut_from_the_root_up_and_carries_the_warning'
   assert.deepEqual(parentsOf(graph, 'a'), [null, null])
   assert.equal(graph.topologicalOrder.length, 3)
   assert.deepEqual(
-    graph.cycleWarnings.map(({ cycle, reason }) => ({ cycle, reason })),
-    [{ cycle: ['a', 'b'], reason: 'back_edge' }]
+    graph.cycleWarnings.map(({ sampleIds, reason }) => ({ sampleIds, reason })),
+    [{ sampleIds: ['a', 'b'], reason: 'back_edge' }]
   )
 })
 
