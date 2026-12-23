@@ -11,6 +11,8 @@ import type {
 } from './tree_view_models'
 
 export interface LongestLinesView {
+  /** The year the answer calls legend: persons from before it are legendary. */
+  legendCutoffYear: number
   /** Longest first. */
   overall: AncestorLineView[]
   /** Empty when that grandparent is unknown or out of the ranking. */

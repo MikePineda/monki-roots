@@ -7,6 +7,7 @@
 export type { Completeness, PedigreeCollapse } from '@monkiroots/shared'
 export type { AncestorFan } from '../../domain/tree/ancestor_fan'
 export type { AncestorLineView } from '../../domain/tree/ancestor_line_view'
+export type { LinePersonView } from '../../domain/tree/line_person_view'
 export type { GrandparentReach } from '../../domain/tree/grandparent_reach'
 export type { LifeEventView } from '../../domain/tree/life_event_view'
 export type { PersonBrief } from '../../domain/tree/person_brief'

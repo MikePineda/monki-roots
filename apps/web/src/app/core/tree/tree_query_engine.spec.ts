@@ -50,6 +50,54 @@ describe('TreeQueryEngine', () => {
     expect(documented).toMatchObject({ generations: 4, legendStartsAt: null })
   })
 
+  it('test_a_person_of_a_line_comes_with_their_dates_and_place_in_that_line', () => {
+    const tree = fictionalFamily()
+    tree.persons.find(({ id }) => id === 'myth')!.birth!.formal = 'A+1100'
+    const { byGrandparent, legendCutoffYear } = new TreeQueryEngine(
+      fictionalSnapshot(tree)
+    ).answer<'longestLines'>({
+      ...{ kind: 'longestLines', viewerId: 'root', legendCutoffYear: 1400 },
+      ...{ ranking: 'total', limit: 1 },
+    })
+    const persons = byGrandparent.fathersFather[0].persons
+
+    expect(legendCutoffYear).toBe(1400)
+    expect(persons.map(({ kinship }) => kinship.es)).toEqual([
+      'tú',
+      'padre',
+      'abuelo',
+      'bisabuelo',
+      'tatarabuelo',
+      'chozno',
+    ])
+    expect(persons[4].kinship.en).toBe('2nd great-grandfather')
+    expect(persons[2]).toMatchObject({
+      birth: { year: 1920, isEstimate: false },
+      death: { year: 1990, isEstimate: false },
+      birthPlace: 'Port Glimmer',
+      birthCountry: 'XA',
+    })
+    expect(persons[4]).toMatchObject({ birth: null, death: null, birthCountry: null })
+    expect(persons[5].birth).toEqual({ year: 1100, isEstimate: true })
+  })
+
+  it('test_the_kinship_in_a_line_counts_the_steps_of_that_line', () => {
+    const tree = fictionalFamily()
+    // Also the father of `grandma`, one generation nearer than through `undated`.
+    tree.parentLinks.push({
+      childId: 'grandma',
+      parentId: 'myth',
+      role: 'father',
+      lineage: 'biological',
+      preferred: true,
+    })
+    const [line] = new TreeQueryEngine(fictionalSnapshot(tree)).answer<'longestLines'>({
+      ...{ kind: 'longestLines', viewerId: 'root', ranking: 'total', limit: 1 },
+    }).overall
+
+    expect(line.persons[5]).toMatchObject({ id: 'myth', kinship: { es: 'chozno' } })
+  })
+
   it('test_estimated_years_are_flagged_in_view_models', () => {
     const [{ persons }] = ask('longestLines', { ranking: 'total', limit: 1 }).overall
     const estimate = { year: 1860, isEstimate: true }
