@@ -48,9 +48,9 @@ updates:
     schedule:
       interval: weekly
     ignore:
-      # The runtime image follows the Node LTS major in .nvmrc (24): bump by hand.
+      # The Node image must equal .nvmrc exactly (test_node_images_match_nvmrc),
+      # and Dependabot cannot move .nvmrc: bump both by hand, in one commit.
       - dependency-name: node
-        update-types: ['version-update:semver-major']
     commit-message:
       prefix: build
     groups:
