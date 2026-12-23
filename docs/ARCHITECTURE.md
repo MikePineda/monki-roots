@@ -198,34 +198,42 @@ FactsPage ─┬─ TreeStore.feedFacts   every fact the tree can tell, from the
 ### Cards to share
 
 ```
-page ── TreeStore.cardCast(ids)        who may be named, decided in the worker
-  └── domain/sharing ── card_cast, fact_people, fact_share_card, line_…, numbers_…, origins_share_card
+page ── TreeStore.cardFacts, cardLine, cardNumbers, cardOrigins
+  │       └── worker: ViewerCards ── the tree without the living ── card_facts, card_line, card_numbers, card_cast
+  └── domain/sharing ── fact_share_card, line_…, numbers_…, origins_share_card
         └── app-share-button ── CardSharing (the open card, in words) ── app-share-sheet
               ├── rt-share-card ── share-card-layout (pure) → share-card-painter → PNG
               └── DeviceSharing   share sheet, download, clipboard
 ```
 
 - Whatever can describe itself as a `ShareCard` can be shared: a heading, a
-  figure, one or two lines and the name of the tree. Image, alternative text and
+  figure and one or two lines. Image, alternative text and
   copied text are made from the same words.
 - **A card speaks for its sender**, in the first person: "your grandfather" would be
   false for whoever reads it in the chat. The model is the page's; only the key of
   the sentence changes, `facts.x` to `card.facts.x`. A new sentence of a fact needs
   its twin there, and `card_voice.spec.ts` fails without it.
-- **A card never names a living person.** `cardCast` is the only source of names
-  for a card. For somebody alive it has a relationship ("mi abuela") and no name.
-  `factShareCard` uses it where the sentence stays true and tells nothing private
-  (parents of the largest family, somebody reached by several paths, the
-  grandparent of a line). Any other fact about somebody alive, or whom the cast
-  does not know, has no card, and its button is absent. So has "born on your
-  day" while the viewer lives, because it tells their birthday.
-- The name of the tree is left out when it holds the given name of somebody
-  alive, looks like an address, or cannot be checked because the living are
-  hidden. A surname alone stays: it names a family.
+- **A card is computed as if the living were absent**, whatever the tree's policy.
+  The worker answers the questions of the cards from a copy where the living keep
+  only their place in the family and their gender (`treeForCards`), so no year,
+  place, distance or count on a card comes from them. A card never uses the answer
+  a page shows, and its figure can be smaller than the page's. Generations are
+  steps, not persons, but a line that ends with somebody alive has no card.
+- **A card never names a living person.** `cardCast` is the only source of names.
+  Of the living only an ancestor by blood has a word ("mi abuela"); for anybody
+  else there is no card. "Born on my day" and "the farthest birthplace" need the
+  birth of the viewer, so they have none while the viewer lives.
+- A year on a card is recorded for that very person (`recordedYearOf`), never
+  estimated from the family. Without one the line speaks of generations.
+- A card does not carry the name of the tree: it can name somebody alive or be an
+  address, and no rule tells for sure. The footer is a text of the catalogs.
+- The open sheet closes when the version of the tree, the viewer or the screen
+  changes, also when the tree is closed in another tab (`TreeLayout`).
 - Nothing is uploaded or asked for. Only the image is handed to the share sheet,
   without a title or a text, and its file name is the same for every card.
 - Colours come from the tokens, read on a light element of the page. The two
-  families are loaded before the first stroke.
+  families are loaded before the first stroke. After 3 seconds without them the
+  sheet says that there is no image, and the text can still be copied.
 
 ### Where it ends (`/t/:slug/donde-se-corta`)
 

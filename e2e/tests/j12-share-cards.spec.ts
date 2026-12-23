@@ -9,6 +9,7 @@ import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { readPng } from '../png.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
+import { violationsOf } from '../violations.ts'
 
 const FACTS = `${FAMILY.path}/datos`
 
@@ -52,10 +53,11 @@ async function openCard(page: Page) {
   await expect(preview(page)).toBeVisible()
 }
 
-test.describe('J09 cards to share', () => {
+test.describe('J12 cards to share', () => {
   test.use({ storageState: UNLOCKED_STATE })
 
   test('test_a_relative_sends_a_fact_to_the_family', async ({ page }) => {
+    const violations = await violationsOf(page)
     await deviceSharing(page, true)
     // The page asks once for its icons, late on a first visit: the service worker holds the request.
     const icons = page.waitForResponse(/\/sprite\/icons\.svg$/)
@@ -72,7 +74,7 @@ test.describe('J09 cards to share', () => {
     await share(page).click()
     await expect(preview(page)).toBeVisible()
     const alt = (await preview(page).getAttribute('alt'))!
-    expect(alt).toContain('Del árbol de la familia')
+    expect(alt).toContain('Del árbol de mi familia')
 
     // A dismissed share says nothing and changes nothing.
     await page.getByTestId('share.send').click()
@@ -94,6 +96,9 @@ test.describe('J09 cards to share', () => {
     expect(`${text} ${alt}`).not.toMatch(/https?:|127\.0\.0\.1|\/t\//)
 
     expect(requests).toEqual([])
+    // Neither the preview, the share nor the download needs more than the policy gives.
+    expect(await preview(page).evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1080)
+    expect(violations).toEqual([])
     await page.keyboard.press('Escape')
     await expect(sheet(page)).toBeHidden()
     await expect(share(page)).toBeFocused()
