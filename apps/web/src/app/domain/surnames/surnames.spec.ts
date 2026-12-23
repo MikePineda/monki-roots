@@ -1,5 +1,10 @@
 import { redactLiving, type TreeData } from '@monkiroots/shared'
-import { smallTree } from '@monkiroots/shared/testing'
+import {
+  smallEvent,
+  smallPlaces,
+  smallTree,
+  type SmallTreePerson,
+} from '@monkiroots/shared/testing'
 import { fictionalFamily } from '../../../testing/fictional-family'
 import { annotateTree } from '../tree/annotated_tree'
 import { surnameCarriersPage } from './surname_carriers_page'
@@ -77,6 +82,65 @@ describe('the surnames of a viewer', () => {
       from: 19,
       to: 20,
     })
+  })
+
+  it('test_the_country_of_a_surname_is_that_of_its_dead', () => {
+    const born = (formal: string, country: string) => smallEvent(formal, country)
+    const countriesOf = (living: boolean) => {
+      const family = smallTree(
+        {
+          me: { father: 'dad', mother: 'mum' },
+          dad: { surname: 'Glim', father: 'grandpa', living, born: born('+1960', 'XA') },
+          mum: { surname: 'Tarn', living, born: born('+1961', 'XA') },
+          grandpa: { surname: 'Glim', father: 'founder', living, born: born('+1931', 'XA') },
+          founder: { surname: 'Glim', father: 'first', born: born('+1890', 'XB') },
+          first: { surname: 'Glim', born: born('+1850', 'XC?') },
+        },
+        { places: smallPlaces('XA', 'XB', 'XC?') }
+      )
+      const { rows } = surnameRanking(annotateTree(family), 'me', null, 0)
+      return rows.map(({ surname, countryCode }) => [surname, countryCode])
+    }
+
+    expect(countriesOf(true)).toEqual([
+      ['Glim', 'XB'],
+      ['Tarn', null],
+    ])
+    expect(countriesOf(false)).toEqual([
+      ['Glim', 'XA'],
+      ['Tarn', 'XA'],
+    ])
+  })
+
+  it('test_a_thread_says_whether_its_year_is_a_guess_or_a_death', () => {
+    const first = (person: SmallTreePerson) =>
+      surnameThreads(
+        annotateTree(
+          smallTree({ me: { surname: 'Glim', father: 'dad' }, dad: { surname: 'Glim', ...person } })
+        ),
+        'me'
+      )[0].earliestYear
+
+    expect(first({ born: smallEvent('A+1650') })).toMatchObject({ year: 1650, isEstimate: true })
+    expect(first({ born: smallEvent('/+1650') })).toMatchObject({ year: 1650, isEstimate: true })
+    expect(first({ born: 1650 })).toEqual({ year: 1650, isEstimate: false, event: 'birth' })
+    expect(first({ died: 1650 })).toEqual({ year: 1650, isEstimate: false, event: 'death' })
+  })
+
+  it('test_no_name_can_turn_a_sentence_around', () => {
+    const family = smallTree({
+      me: { surname: 'Glim', father: 'dad' },
+      dad: { surname: 'Glim', father: 'other' },
+      other: { surname: 'Tarn' },
+    })
+    for (const person of family.persons) person.displayName = 'A\u202eB\u200bC'
+    const tree = annotateTree(family)
+    const [own] = surnameThreads(tree, 'me')
+
+    expect(own.steps.map(({ name }) => name)).toEqual(['ABC', 'ABC'])
+    expect(own.stop?.father?.name).toBe('ABC')
+    expect(surnameOrder(tree, 'me', 1).surnames[0].person?.name).toBe('ABC')
+    expect(surnameCarriersPage(tree, 'me', 'glim', 0)?.rows[0].name).toBe('ABC')
   })
 
   it('test_a_surname_nobody_has_is_not_shortened_to_its_particles', () => {

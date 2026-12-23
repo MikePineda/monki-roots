@@ -952,6 +952,10 @@
         "one": "Llega a {{year}}: solo conocemos {{count}} generación.",
         "other": "Llega a {{year}}: {{count}} generaciones de padre a hijo."
       },
+      "datedByDeath": {
+        "one": "Llega al menos a {{year}}: solo conocemos {{count}} generación.",
+        "other": "Llega al menos a {{year}}: {{count}} generaciones de padre a hijo."
+      },
       "partlyDated": {
         "one": "Solo conocemos {{count}} generación; la fecha más antigua es {{year}}.",
         "other": "Son {{count}} generaciones de padre a hijo. La fecha más antigua que tenemos es {{year}}; más arriba siguen sin fecha."

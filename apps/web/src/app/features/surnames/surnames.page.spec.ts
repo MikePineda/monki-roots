@@ -3,7 +3,12 @@ import { TestBed } from '@angular/core/testing'
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router'
 import { RouterTestingHarness } from '@angular/router/testing'
 import { redactLiving, type TreeData } from '@monkiroots/shared'
-import { smallTree, syntheticTree, type SmallTreePerson } from '@monkiroots/shared/testing'
+import {
+  smallEvent,
+  smallTree,
+  syntheticTree,
+  type SmallTreePerson,
+} from '@monkiroots/shared/testing'
 import { FakeTreeServer } from '../../../testing/fake-tree-server'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
@@ -40,6 +45,17 @@ function manySurnames(): TreeData {
   for (let at = 0; at < 60; at++) {
     const letters = [...String(at).padStart(2, '0')].map((digit) => 'bcdfghjklm'[Number(digit)])
     persons[`p${at}`] = { father: `p${at + 1}`, surname: `Zo${letters[0]}u${letters[1]}ix` }
+  }
+  return smallTree(persons)
+}
+
+/** 30 persons with one surname, and 40 with one of their own above them. */
+function manyCarriers(): TreeData {
+  const persons: Record<string, SmallTreePerson> = {}
+  for (let at = 0; at < 71; at++) {
+    const letters = [...String(at).padStart(2, '0')].map((digit) => 'bcdfhjklmn'[Number(digit)])
+    const surname = at <= 30 ? 'Glim' : `Zo${letters[0]}u${letters[1]}ix`
+    persons[`p${at}`] = { father: `p${at + 1}`, surname }
   }
   return smallTree(persons)
 }
@@ -297,6 +313,87 @@ describe('SurnamesPage', () => {
     )
     await harness.fixture.whenStable()
     expect(find('surnames.panel')).toBeNull()
+  })
+
+  it('test_another_search_closes_the_open_surname_and_starts_from_the_first_page', async () => {
+    const { all, type, press, find, url } = await render(manyCarriers(), '?look=table')
+    await press('surnames.more')
+    await vi.waitFor(() => expect(all('surnames.ranked')).toHaveLength(41))
+    await press('surnames.ranked')
+    await vi.waitFor(() => expect(find('surnames.morePeople')).not.toBeNull())
+    await press('surnames.morePeople')
+    await vi.waitFor(() => expect(all('surnames.carrier')).toHaveLength(30))
+    expect(url()).toBe('/t/glim/apellidos?look=table&pages=2&people=2')
+
+    // The open surname is among the results too.
+    type('g')
+    await vi.waitFor(() => expect(all('surnames.ranked')).toHaveLength(1))
+    await vi.waitFor(() => expect(url()).toBe('/t/glim/apellidos?look=table'))
+    expect(all('surnames.ranked')[0].textContent).toContain('Glim')
+    expect(find('surnames.panel')).toBeNull()
+  })
+
+  it('test_another_surname_opens_from_its_first_page_of_persons', async () => {
+    const { all, press, find, url } = await render(manyCarriers())
+    await press('surnames.ranked')
+    await vi.waitFor(() => expect(find('surnames.morePeople')).not.toBeNull())
+    await press('surnames.morePeople')
+    expect(url()).toBe('/t/glim/apellidos?people=2')
+    await press(all('surnames.ranked')[1])
+
+    expect(url()).toBe('/t/glim/apellidos')
+    expect(all('surnames.ranked')[1].getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('test_each_entry_of_the_history_has_its_own_search', async () => {
+    const { harness, type, text, press, find } = await render(fictionalFamily(), '?count=16')
+    TestBed.inject(Router).setUpLocationChangeListener()
+    const field = () => find('surnames.field')!.querySelector('input')!.value
+    type('vexlan')
+    await vi.waitFor(() => expect(text('surnames.found')).toContain('«vexlan»'))
+    await press('surnames.ranked')
+    await vi.waitFor(() => expect(find('surnames.panel')).not.toBeNull())
+
+    // As "Más" does, and the page is the same component.
+    await harness.navigateByUrl('/t/glim/apellidos')
+    expect(field()).toBe('')
+    expect(find('surnames.panel')).toBeNull()
+    type('skrin')
+    await vi.waitFor(() => expect(text('surnames.found')).toContain('«skrin»'))
+
+    TestBed.inject(Location).back()
+    await vi.waitFor(() => expect(field()).toBe('vexlan'))
+    await vi.waitFor(() => expect(text('surnames.found')).toContain('«vexlan»'))
+    await vi.waitFor(() => expect(find('surnames.panel')).not.toBeNull())
+    await press('surnames.level.4')
+    expect(JSON.stringify(TestBed.inject(Location).getState())).toMatch(/vexlan.*vexlantis/)
+  })
+
+  it('test_a_carrier_says_another_spelling_and_a_thread_an_uncertain_year', async () => {
+    const { all, text, texts, press } = await render(
+      smallTree({
+        root: { father: 'f', mother: 'm', surname: 'Glím', living: true },
+        f: { father: 'ff', surname: 'Glím' },
+        ff: { father: 'fff', surname: 'Glím', born: smallEvent('/+1650') },
+        fff: { surname: 'GLIM' },
+        m: { father: 'mf', surname: 'Tarn' },
+        mf: { surname: 'Tarn', died: 1700 },
+      })
+    )
+    expect(texts('surnames.threadReach').slice(0, 1)).toEqual([
+      'Son 4 generaciones de padre a hijo. La fecha más antigua que tenemos es c. 1650; más arriba siguen sin fecha.',
+    ])
+    expect(texts('surnames.threadReach')).toContain(
+      'Llega al menos a 1700: solo conocemos 1 generación.'
+    )
+    await press('surnames.ranked')
+    await vi.waitFor(() => expect(all('surnames.carrier')).toHaveLength(3))
+    expect(text('surnames.spellings')).toBe('Escrito de 2 formas: Glím, GLIM.')
+    const rows = texts('surnames.carrier')
+    expect(rows[0]).not.toContain('escrito')
+    expect(rows[2]).toContain('escrito GLIM')
+    await press(all('surnames.ranked')[1])
+    await vi.waitFor(() => expect(texts('surnames.carrier').join()).toContain('m. 1700'))
   })
 
   it.each(['hidden', 'name_only', 'full'] as const)(

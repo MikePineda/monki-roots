@@ -78,3 +78,5 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 A share card for "my eight surnames", made only of the surnames of dead ancestors (`ViewerCards`), with the gaps left out.
 - 2026-12-23 `person-year-rules.ts` should also refuse, in the web app, the years of the core's answers about surnames (`year`, `earliest`, `earliestDated`, `centuries`): they count the living. Today only `living_year.spec.ts` and the specs of `domain/surnames` notice.
 - 2026-12-23 Open the page of the surnames at one from the page of a person.
+- 2026-12-24 Strip direction and other invisible control characters from names at import and in `personRef`: only the page of the surnames does (`shownText`), and a right-to-left override in a name can turn a sentence of the others around.
+- 2026-12-24 `recordedYearOf` calls a year exact that was typed as "abt 1650", "before 1650" or a range: where a line ends, the cover and the cards say it without "c.". `deceasedYear` of the surnames asks `recordedAbout`.

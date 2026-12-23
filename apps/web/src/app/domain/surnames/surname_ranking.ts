@@ -1,20 +1,18 @@
 import {
   ancestorSurnames,
   canEndSurname,
-  centuryOf,
   matchingSurnames,
-  personIndex,
-  surnameCarriers,
   type AncestorSurname,
   type AncestorSurnames,
   type GrandparentBranch,
+  type TreeGraph,
 } from '@monkiroots/shared'
 import type { AnnotatedTree } from '../tree/annotated_tree'
 import { foldName } from '../tree/folded_name'
-import { recordedYearOfTheDeceased } from '../tree/person_year'
+import { originsOfASurname, type OriginsOfASurname } from './origins_of_a_surname'
 import { SURNAME_PAGE } from './surname_page_size'
 
-export interface RankedSurname {
+export interface RankedSurname extends OriginsOfASurname {
   /** The most frequent spelling. */
   surname: string
   /** Asks for its carriers. Never shown, and never in an address: it is the surname. */
@@ -23,10 +21,6 @@ export interface RankedSurname {
   nearestGeneration: number
   /** Grandparents through whom its nearest carriers are reached; none for a parent. */
   nearestBranches: GrandparentBranch[]
-  /** Of the recorded years of the dead who carried it. */
-  centuries: { from: number; to: number } | null
-  /** Where most of them were born, as far as the tree is certain. */
-  countryCode: string | null
   /** Its longest thread from father to child, in persons. */
   longestThread: number
 }
@@ -53,7 +47,7 @@ export function surnameRanking(
   const options = { limit: SURNAME_PAGE, offset: page * SURNAME_PAGE }
   const first = ancestorSurnames(graph, viewerId, { limit: 1 })
   const answer = { totals: first.totals, most: first.surnames.at(0)?.ancestors ?? 0 }
-  const rows = (surnames: AncestorSurname[]) => surnames.map((one) => ranked(tree, viewerId, one))
+  const rows = (surnames: AncestorSurname[]) => surnames.map((one) => ranked(graph, viewerId, one))
   if (text === null) {
     const { surnames } = ancestorSurnames(graph, viewerId, options)
     return { ...answer, text, total: first.totals.distinct, rows: rows(surnames) }
@@ -70,30 +64,11 @@ export function surnameRanking(
   return { ...answer, text, total: 0, rows: [] }
 }
 
-function ranked(tree: AnnotatedTree, viewerId: string, one: AncestorSurname): RankedSurname {
+function ranked(graph: TreeGraph, viewerId: string, one: AncestorSurname): RankedSurname {
   const { surname, key, ancestors, nearestGeneration, nearestBranches } = one
   return {
     ...{ surname, key, ancestors, nearestGeneration, nearestBranches },
-    centuries: centuriesOf(tree, viewerId, one),
-    countryCode: one.countries.at(0)?.countryCode ?? null,
+    ...originsOfASurname(graph, viewerId, key),
     longestThread: one.longestThread.generations,
   }
-}
-
-/** The core counts the years of the living too, when the snapshot has them. */
-function centuriesOf(
-  { graph }: AnnotatedTree,
-  viewerId: string,
-  { key, ancestors }: AncestorSurname
-): RankedSurname['centuries'] {
-  const { carriers } = surnameCarriers(graph, viewerId, key, { limit: ancestors })!
-  const centuries = carriers.flatMap(({ personId }) => {
-    const year = recordedYearOfTheDeceased(graph.persons[personIndex(graph, personId)])
-    return year === null ? [] : [centuryOf(year.year)]
-  })
-  if (centuries.length === 0) return null
-  return centuries.reduce(
-    ({ from, to }, century) => ({ from: Math.min(from, century), to: Math.max(to, century) }),
-    { from: Infinity, to: -Infinity }
-  )
 }

@@ -92,8 +92,14 @@ describe('the years of the living', () => {
     for (const kind of ['aliveInYear', 'ancestorFan', 'bornInCountry', 'lifeLine', 'person']) {
       expect(told).toContain(kind)
     }
-    // The surnames date only the dead, also when the server sends the years of the living.
-    expect(told).not.toContain('surname')
+    // The surnames date and place only the dead, also when the server sends all about the living.
+    for (let seed = 1; seed <= 10; seed++) {
+      const found = [...everythingSaidAboutTheLiving(seed, 'full', new Set())]
+      expect(
+        found.filter((what) => what.startsWith('surname')),
+        `seed ${seed}`
+      ).toEqual([])
+    }
   })
 })
 
@@ -199,7 +205,9 @@ function* everythingSaidAboutTheLiving(
         yield `${kind}: ${field}`
     }
     yield* datedPlacesOfTheFan(fan)
-    yield* yearsOfNobodyDead({ surnameThreads, surnameRanking, surnameCarriers })
+    yield* yearsAndPlacesOfNobodyDead(tree, {
+      ...{ surnameThreads, surnameRanking, surnameCarriers },
+    })
     // The facts have no `living`: whoever they name with a date may not be.
     const facts = JSON.stringify([feedFacts, answers.facts], (_, value: unknown) =>
       typeof value === 'bigint' ? String(value) : value
@@ -234,16 +242,26 @@ interface SurnameAnswers {
   surnameCarriers: (SurnameCarriersPage | null)[]
 }
 
-/** A thread and a surname of the ranking have a year without a person: somebody dead has to have it. */
-function* yearsOfNobodyDead(answers: SurnameAnswers): Generator<string> {
+/** A thread and a surname have years and a country without a person: somebody dead has to have them. */
+function* yearsAndPlacesOfNobodyDead(tree: TreeData, answers: SurnameAnswers): Generator<string> {
+  const countryOf = new Map(tree.places.map(({ id, countryCode }) => [id, countryCode]))
+  const birthplaceOf = new Map(
+    tree.persons
+      .filter(({ living }) => !living)
+      .map(({ id, birth }) => [id, countryOf.get(birth?.placeId ?? '')])
+  )
   for (const { steps, earliestYear } of answers.surnameThreads) {
     const dated = steps.filter(({ living, year }) => !living && year !== null)
     if (earliestYear !== null && dated.at(-1)?.year?.year !== earliestYear.year)
       yield 'surnameThreads: earliestYear'
   }
-  for (const { key, centuries } of answers.surnameRanking.flatMap(({ rows }) => rows)) {
-    if (centuries === null) continue
+  for (const { key, centuries, countryCode } of answers.surnameRanking.flatMap(
+    ({ rows }) => rows
+  )) {
     const carriers = answers.surnameCarriers.flatMap((page) => (page?.key === key ? page.rows : []))
+    if (countryCode !== null && !carriers.some(({ id }) => birthplaceOf.get(id) === countryCode))
+      yield 'surnameRanking: country'
+    if (centuries === null) continue
     const known = carriers.flatMap(({ living, year }) =>
       living || year === null ? [] : [centuryOf(year.year)]
     )

@@ -3,14 +3,15 @@ import {
   personIndex,
   surnameThread,
   surnameThreadsOfGrandparents,
-  type EstimatedYear,
   type GrandparentBranch,
   type SurnameThread,
   type SurnameThreadEnd,
 } from '@monkiroots/shared'
 import type { AnnotatedTree } from '../tree/annotated_tree'
-import { personRef, type PersonRef } from '../tree/person_ref'
+import type { PersonRef } from '../tree/person_ref'
+import type { DeceasedYear } from './deceased_year'
 import { missingSurname, type MissingSurname } from './missing_surname'
+import { shownPersonRef } from './shown_person_ref'
 import { surnamePerson, type SurnamePerson } from './surname_person'
 
 /** Whose surname it is: the viewer's own, or one of the grandparents'. */
@@ -35,7 +36,7 @@ export interface SurnameThreadView {
   /** From the owner up, father to father. Empty without a surname. */
   steps: SurnamePerson[]
   /** Of the farthest one with a recorded year, never of somebody living. */
-  earliestYear: EstimatedYear | null
+  earliestYear: DeceasedYear | null
   /** `false` when persons without a year come after that one. */
   isLastDated: boolean
   stop: ThreadStop | null
@@ -91,5 +92,5 @@ function stopAt(tree: AnnotatedTree, end: SurnameThreadEnd): ThreadStop {
 }
 
 function refTo({ graph }: AnnotatedTree, personId: string): PersonRef {
-  return personRef(graph.persons[personIndex(graph, personId)])
+  return shownPersonRef(graph.persons[personIndex(graph, personId)])
 }

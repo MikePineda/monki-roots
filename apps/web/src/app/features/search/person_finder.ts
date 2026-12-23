@@ -132,7 +132,7 @@ export class PersonFinder {
   /** What was here when this entry of the history was left. */
   private readonly restored = readSearchText(this.entry.read())
   protected readonly text = signal(this.restored)
-  protected readonly asked = settledText(this.text, this.restored)
+  protected readonly asked = settledText(this.text, () => this.restored)
 
   protected readonly results = this.store.search(this.asked, PERSONS_SHOWN + 1)
   /** The last answer and its text, kept until the next one is here. */
