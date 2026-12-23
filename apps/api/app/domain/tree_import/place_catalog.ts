@@ -1,4 +1,6 @@
 import type { Place } from '@monkiroots/shared'
+import { locatedPlace } from '#domain/tree_import/located_place'
+import type { WrittenPlace } from '#domain/tree_import/located_place'
 import { countSkipped } from '#domain/tree_import/skipped_entries'
 import type { SkippedEntries } from '#domain/tree_import/skipped_entries'
 import { asList, asRecord, asText } from '#domain/tree_import/untrusted_value'
@@ -24,12 +26,11 @@ export class PlaceCatalog {
         .map((value) => asText(asRecord(value)?.value))
         .find((value) => value !== null)
       const located = isDegrees(record.latitude, 90) && isDegrees(record.longitude, 180)
-      this.#places.set(id, {
+      this.#add({
         id,
         name: name ?? '',
         lat: located ? (record.latitude as number) : null,
         lng: located ? (record.longitude as number) : null,
-        countryCode: null,
       })
     }
   }
@@ -56,17 +57,19 @@ export class PlaceCatalog {
     let id: string
     do id = `fact:${++this.#ownPlaces}`
     while (this.#places.has(id))
-    this.#places.set(id, { id, name, lat, lng, countryCode: null })
+    this.#add({ id, name, lat, lng })
     return id
   }
 
   /** Shared by everybody who typed the same text, so it tells nothing of one of them. */
   #typedPlace(name: string): string {
     const id = `typed:${name}`
-    if (!this.#places.has(id)) {
-      this.#places.set(id, { id, name, lat: null, lng: null, countryCode: null })
-    }
+    if (!this.#places.has(id)) this.#add({ id, name, lat: null, lng: null })
     return id
+  }
+
+  #add(place: WrittenPlace): void {
+    this.#places.set(place.id, locatedPlace(place))
   }
 }
 

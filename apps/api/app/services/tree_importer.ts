@@ -9,6 +9,7 @@ import TreeImport from '#models/tree_import'
 import type Tree from '#models/tree'
 import { buildImport } from '#domain/tree_import/build_import'
 import { warningsToStore } from '#domain/tree_import/import_warning'
+import type { PlaceReport } from '#domain/tree_import/place_report'
 import { PARSER_VERSION } from '#domain/tree_import/parser_version'
 import { parseTreeSource } from '#domain/tree_import/parse_tree_source'
 import type { SourceFormat } from '#domain/tree_import/tree_source_parser'
@@ -29,6 +30,7 @@ export type ImportReport =
       format: SourceFormat
       personCount: number
       stats: TreeStats
+      places: PlaceReport
       warningCounts: Record<string, number>
       sourceBytes: number
       servedBytes: number
@@ -87,6 +89,7 @@ export class TreeImporter {
       format: source.format,
       personCount: built.tree.persons.length,
       stats: built.stats,
+      places: built.places,
       warningCounts: warnings.counts,
       sourceBytes: stored.bytes.length,
       servedBytes: prepared.payloadBr.length,

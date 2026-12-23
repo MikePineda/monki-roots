@@ -2,6 +2,8 @@ import { buildTreeGraph, DuplicatePersonError, treeStats } from '@monkiroots/sha
 import type { CycleWarning, TreeData, TreeGraph, TreeStats } from '@monkiroots/shared'
 import { TreeOperationError } from '#domain/tree_operation_error'
 import type { ImportWarning } from '#domain/tree_import/import_warning'
+import { placeReport } from '#domain/tree_import/place_report'
+import type { PlaceReport } from '#domain/tree_import/place_report'
 import type { SkippedEntries, SkippedEntryKind } from '#domain/tree_import/skipped_entries'
 
 export interface BuildImportOptions {
@@ -18,6 +20,7 @@ export interface BuiltImport {
   tree: TreeData
   stats: TreeStats
   warnings: ImportWarning[]
+  places: PlaceReport
 }
 
 /** Turns a parsed source into the tree to store. */
@@ -31,6 +34,7 @@ export function buildImport(source: TreeData, options: BuildImportOptions): Buil
     tree: graph.tree,
     stats: treeStats(graph, rootPersonId, legendCutoffYear),
     warnings: [...cycleWarnings, ...skippedWarnings(skipped), ...danglingWarnings(graph)],
+    places: placeReport(graph.tree),
   }
 }
 

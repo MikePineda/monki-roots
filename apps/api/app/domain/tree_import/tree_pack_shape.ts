@@ -41,6 +41,10 @@ export function isTreePackShape(value: unknown): boolean {
       place: isTextOrNull,
     })
 
+  const places = asRecord(pack.places)
+  const placeCount = lengthOf(places?.id)
+  // Packs made before these columns have neither.
+  const isOlder = places?.precision === undefined && places?.approximate === undefined
   const couples = asRecord(pack.couples)
   const coupleCount = lengthOf(couples?.person1)
   return (
@@ -64,12 +68,13 @@ export function isTreePackShape(value: unknown): boolean {
     }) &&
     hasColumns(couples, coupleCount, { person1: isPerson, person2: isPerson }) &&
     hasEvents(couples?.marriage, coupleCount) &&
-    hasColumns(pack.places, lengthOf(asRecord(pack.places)?.id), {
+    hasColumns(places, placeCount, {
       id: isString,
       name: isString,
       lat: isDegrees,
       lng: isDegrees,
       countryCode: isTextOrNull,
+      ...(!isOlder && { precision: isCode(5), approximate: isCode(2) }),
     })
   )
 }

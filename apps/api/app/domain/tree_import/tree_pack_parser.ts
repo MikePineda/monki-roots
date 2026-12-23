@@ -1,6 +1,7 @@
 import { decodeSnapshot, SNAPSHOT_VERSION } from '@monkiroots/shared'
-import type { TreeSnapshot } from '@monkiroots/shared'
+import type { TreeData, TreeSnapshot } from '@monkiroots/shared'
 import { TreeOperationError } from '#domain/tree_operation_error'
+import { locatedPlace } from '#domain/tree_import/located_place'
 import { assertPersonLimit } from '#domain/tree_import/person_limit'
 import { isTreePackShape } from '#domain/tree_import/tree_pack_shape'
 import { DEFAULT_PARSE_LIMITS } from '#domain/tree_import/tree_source_parser'
@@ -28,9 +29,17 @@ export class TreePackParser implements TreeSourceParser {
     const pack = document as TreeSnapshot
     return {
       format: 'tree_pack',
-      tree: decodeSnapshot(pack),
+      tree: withLocatedPlaces(pack),
       exportedAt: pack.generatedAt,
       skipped: {},
     }
   }
+}
+
+/** A pack made before places had a precision has no countries either. */
+function withLocatedPlaces(pack: TreeSnapshot): TreeData {
+  const tree = decodeSnapshot(pack)
+  return pack.places.precision === undefined
+    ? { ...tree, places: tree.places.map(locatedPlace) }
+    : tree
 }
