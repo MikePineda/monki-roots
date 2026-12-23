@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
+import router from '@adonisjs/core/services/router'
 import db from '@adonisjs/lucid/services/db'
 import { syntheticTree } from '@monkiroots/shared/testing'
 import { FACTORY_PASSPHRASE, TreeFactory } from '#database/factories/tree_factory'
@@ -8,14 +9,27 @@ import { withUnlocked } from '#domain/unlocked_trees'
 import type { UnlockedTree } from '#domain/unlocked_trees'
 import { Clock } from '#services/clock'
 import { newPassphraseGeneration } from '#services/passphrase_generation'
+import { PortraitLoader } from '#services/portrait_loader'
 import { TreeRegistry } from '#services/tree_registry'
 import { UNLOCK_COOKIE } from '#services/unlock_cookie'
 import env from '#start/env'
 import { unsetEnv } from '#tests/support/unset_env'
 import { encryptUnlocked, rawGet, unlockCookieFor } from '#tests/support/raw_http'
+import { portraitPack } from '#tests/support/tar_archive'
+import { PortraitFolder } from '#tests/support/portrait_folder'
 import { TreeFiles } from '#tests/support/tree_files'
+import { losslessWebp } from '#tests/support/webp_image'
 
 const WRONG = 'not the passphrase'
+/** Every route with a slug in its address, by name. */
+const ISOLATED_ROUTES = [
+  'show',
+  'snapshot',
+  'portraits.index',
+  'portraits.show',
+  'unlock',
+  'lock',
+] as const
 const NO_INDEX = 'noindex, nofollow'
 const url = (slug: string, action = '') => `/api/v1/trees/${slug}${action && `/${action}`}`
 
@@ -27,15 +41,18 @@ async function snapshotStatus(slug: string, cookie: string): Promise<number> {
 test.group('Tree unlock', (group) => {
   const clock = { now: 0 }
   let files: TreeFiles
+  let folder: PortraitFolder
 
   group.each.setup(async () => {
     clock.now = 0
     const limiter = new UnlockLimiter(() => clock.now)
     app.container.swap(UnlockLimiter, () => limiter)
     files = await TreeFiles.create()
+    folder = await PortraitFolder.create()
     return async () => {
       app.container.restore(UnlockLimiter)
       await files.remove()
+      await folder.remove()
     }
   })
 
@@ -265,7 +282,7 @@ test.group('Tree unlock', (group) => {
     })
 
   test('test_unlocking_one_tree_never_opens_another ({$self})')
-    .with(['show', 'snapshot', 'unlock', 'lock'])
+    .with([...ISOLATED_ROUTES])
     .run(async ({ client, assert }, route) => {
       const [mine, other] = await TreeFactory.createMany(2)
       await files.import(mine, syntheticTree())
@@ -280,6 +297,15 @@ test.group('Tree unlock', (group) => {
       } else if (route === 'snapshot') {
         assert.equal(await snapshotStatus(mine.slug, cookie), 200)
         assert.equal(await snapshotStatus(other.slug, cookie), 404)
+      } else if (route === 'portraits.index' || route === 'portraits.show') {
+        const loader = await app.container.make(PortraitLoader)
+        const pack = await files.write(portraitPack({ S000100: losslessWebp() }), '.tar')
+        for (const { slug } of [mine, other]) await loader.load(slug, pack)
+        const path = route === 'portraits.index' ? 'portraits' : 'portraits/S000100'
+        const ofMine = await rawGet(url(mine.slug, path), { cookie })
+        const ofOther = await rawGet(url(other.slug, path), { cookie })
+        assert.equal(ofMine.status, 200)
+        assert.equal(ofOther.status, 404)
       } else if (route === 'unlock') {
         const response = await client
           .post(url(other.slug, 'unlock'))
@@ -299,6 +325,18 @@ test.group('Tree unlock', (group) => {
         assert.equal(await snapshotStatus(other.slug, after), 404)
       }
     })
+
+  test('test_every_route_of_a_tree_is_checked_for_isolation', ({ assert }) => {
+    const routes = Object.values(router.toJSON())
+      .flat()
+      .filter(({ pattern }) => pattern.includes(':slug'))
+
+    // A new route goes into the list above, together with its case in the test.
+    assert.sameMembers(
+      routes.map(({ name }) => name),
+      ISOLATED_ROUTES.map((name) => `trees.${name}`)
+    )
+  })
 
   test('test_several_trees_are_unlocked_at_once_and_locked_one_by_one', async ({
     client,

@@ -7,6 +7,8 @@ import { PROTECTIVE_HEADERS } from '#domain/protective_headers'
 /** Requests that are refused before any middleware runs. */
 const REFUSALS = {
   400: { code: 'E_BAD_REQUEST', message: 'The request is malformed' },
+  /** The answer of `TreeApiError`, for a portrait whose address does not decode. */
+  404: { code: 'E_TREE_NOT_FOUND', message: 'There is no such tree' },
   408: { code: 'E_REQUEST_TIMEOUT', message: 'The request took too long' },
   413: { code: 'E_PAYLOAD_TOO_LARGE', message: 'The request is too large' },
   417: { code: 'E_EXPECTATION_FAILED', message: 'The expectation is not supported' },

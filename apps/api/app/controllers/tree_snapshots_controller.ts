@@ -1,16 +1,15 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import Snapshot from '#models/snapshot'
-import Tree from '#models/tree'
 import { matchesEtag } from '#domain/etag_match'
 import { TreeApiError } from '#exceptions/tree_api_error'
 import { decompressPayload } from '#services/payload_compression'
-import { UnlockCookie } from '#services/unlock_cookie'
+import { UnlockedSnapshot } from '#services/unlocked_snapshot'
 
 /** Serves the redacted snapshot as it was stored. */
 @inject()
 export default class TreeSnapshotsController {
-  constructor(private readonly cookie: UnlockCookie) {}
+  constructor(private readonly unlocked: UnlockedSnapshot) {}
 
   /**
    * Unknown, locked and empty trees get the same answer, headers included.
@@ -20,11 +19,11 @@ export default class TreeSnapshotsController {
     const { request, response } = ctx
     response.header('Vary', 'Cookie, Accept-Encoding')
     response.header('Cache-Control', 'no-store')
-    const served = await this.#servedTo(ctx)
+    const served = await this.unlocked.find(ctx)
     if (served === null) throw new TreeApiError('E_TREE_NOT_FOUND')
 
     const isBrotli = request.encoding(['br', 'identity']) === 'br'
-    const { id, treeId, version, payloadSha256 } = served
+    const { id, treeId, version, payloadSha256 } = served.snapshot
     const etag = `"${treeId}-${version}-${payloadSha256}${isBrotli ? '-br' : ''}"`
     response.header('Cache-Control', 'private, no-cache')
     response.header('ETag', etag)
@@ -37,15 +36,5 @@ export default class TreeSnapshotsController {
     response.header('Content-Type', 'application/json')
     if (isBrotli) response.header('Content-Encoding', 'br')
     response.send(isBrotli ? payloadBr : await decompressPayload(payloadBr))
-  }
-
-  /** Without the payload, which a revalidation does not need. */
-  async #servedTo(ctx: HttpContext): Promise<Snapshot | null> {
-    const tree = await Tree.findBy('slug', ctx.params.slug)
-    if (tree === null || tree.currentSnapshotId === null || !this.cookie.has(ctx, tree)) return null
-    return Snapshot.query()
-      .where('id', tree.currentSnapshotId)
-      .select('id', 'tree_id', 'version', 'payload_sha256')
-      .first()
   }
 }
