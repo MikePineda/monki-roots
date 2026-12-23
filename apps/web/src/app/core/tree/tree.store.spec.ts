@@ -1,0 +1,362 @@
+import { type Resource } from '@angular/core'
+import { TestBed } from '@angular/core/testing'
+import type { TreeData, TreeSnapshot } from '@monkiroots/shared'
+import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
+import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
+import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
+import { SNAPSHOT_CACHE } from './snapshot_cache'
+import type { TreeEngine } from './tree_engine'
+import { TreeEngineLoader } from './tree_engine.loader'
+import { TreeStore } from './tree.store'
+import { viewerStorageKey } from './viewer.storage'
+
+/** The same family after somebody added an ancestor; `without` leaves a person out. */
+function newerFamily(without?: string): TreeData {
+  const tree = fictionalFamily()
+  tree.persons.push({ ...tree.persons[tree.persons.length - 1], id: 'newcomer' })
+  tree.persons = tree.persons.filter(({ id }) => id !== without)
+  return tree
+}
+
+describe('TreeStore', () => {
+  let cache: MemorySnapshotCache
+  let served: () => Response | Promise<Response>
+  let requests: Headers[]
+
+  const serve = (snapshot: TreeSnapshot, etag: string) => {
+    served = () =>
+      requests.at(-1)?.get('If-None-Match') === etag
+        ? new Response(null, { status: 304 })
+        : new Response(JSON.stringify(snapshot), { status: 200, headers: { ETag: etag } })
+  }
+  const offline = () => (served = () => Promise.reject(new TypeError('fetch failed')))
+  const locked = () => (served = () => new Response(null, { status: 404 }))
+
+  /** A page load on the same device. */
+  const visit = (loader?: Pick<TreeEngineLoader, 'load'>) => {
+    TestBed.resetTestingModule()
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: SNAPSHOT_CACHE, useValue: cache },
+        ...(loader ? [{ provide: TreeEngineLoader, useValue: loader }] : []),
+      ],
+    })
+    return TestBed.inject(TreeStore)
+  }
+  const visitAndOpen = async (slug = 'family') => {
+    const store = visit()
+    await store.open(slug)
+    return store
+  }
+  const asked = <T>(question: () => Resource<T>) => TestBed.runInInjectionContext(question)
+  const value = async <T>(answer: Resource<T | undefined>) => {
+    TestBed.tick()
+    await vi.waitFor(() => expect(answer.isLoading()).toBe(false))
+    return answer.value() as T
+  }
+
+  beforeEach(() => {
+    localStorage.clear()
+    cache = new MemorySnapshotCache()
+    requests = []
+    FakeTreeWorker.started.length = 0
+    vi.stubGlobal('Worker', FakeTreeWorker)
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_, init) => {
+      requests.push(new Headers(init?.headers))
+      return served()
+    })
+    serve(fictionalSnapshot(), '"one"')
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('test_a_fresh_snapshot_is_cached_and_reused_offline', async () => {
+    const first = visit()
+    expect(first.state()).toBe('idle')
+    const opened = first.open('family')
+    expect(first.state()).toBe('loading')
+    await opened
+
+    expect([first.state(), first.version(), first.fromCache()]).toEqual(['ready', '"one"', false])
+    expect(cache.entries.get('family')).toMatchObject({ slug: 'family', etag: '"one"', version: 1 })
+
+    offline()
+    const second = await visitAndOpen()
+    expect([second.state(), second.version(), second.fromCache()]).toEqual(['ready', '"one"', true])
+    expect((await value(asked(() => second.summary()))).personCount).toBe(12)
+  })
+
+  it('test_the_cached_tree_shows_before_the_server_answers', async () => {
+    await visitAndOpen()
+    let answer!: (response: Response) => void
+    served = () => new Promise((resolve) => (answer = resolve))
+    const store = visit()
+    const opened = store.open('family')
+    await vi.waitFor(() => expect(store.state()).toBe('ready'))
+
+    expect(store.fromCache()).toBe(true)
+    await vi.waitFor(() => expect(requests).toHaveLength(2))
+    answer(new Response(null, { status: 304 }))
+    await opened
+    expect(store.fromCache()).toBe(false)
+  })
+
+  it('test_not_modified_keeps_the_cached_tree', async () => {
+    await visitAndOpen()
+    const saved = cache.entries.get('family')
+    const store = await visitAndOpen()
+
+    expect(requests.map((headers) => headers.get('If-None-Match'))).toEqual([null, '"one"'])
+    expect([store.state(), store.version(), store.fromCache()]).toEqual(['ready', '"one"', false])
+    expect(cache.entries.get('family')).toBe(saved)
+    expect(FakeTreeWorker.started).toHaveLength(2)
+  })
+
+  it('test_without_network_and_cache_the_state_says_so', async () => {
+    offline()
+    const store = await visitAndOpen()
+    expect(store.state()).toBe('offline_without_cache')
+
+    served = () => new Response(null, { status: 500 })
+    await store.refresh()
+    expect(store.state()).toBe('failed')
+
+    serve(fictionalSnapshot(), '"one"')
+    await store.refresh()
+    expect(store.state()).toBe('ready')
+    served = () => new Response(null, { status: 500 })
+    await store.refresh()
+    expect(store.state()).toBe('ready')
+  })
+
+  it('test_a_404_wipes_the_cache_the_viewer_and_the_worker_state', async () => {
+    const first = await visitAndOpen()
+    first.chooseViewer('dad')
+    const store = await visitAndOpen()
+    expect(store.viewer()).toBe('dad')
+
+    locked()
+    await store.refresh()
+
+    expect([store.state(), store.version(), store.viewer()]).toEqual(['locked', null, null])
+    expect(cache.entries.size).toBe(0)
+    expect(localStorage.getItem(viewerStorageKey('family'))).toBeNull()
+    expect(FakeTreeWorker.started.at(-1)?.terminated).toBe(true)
+
+    offline()
+    expect((await visitAndOpen()).state()).toBe('offline_without_cache')
+  })
+
+  it('test_locking_a_tree_forgets_it_on_this_device', async () => {
+    await visitAndOpen('other')
+    const store = await visitAndOpen()
+    store.chooseViewer('dad')
+    const summary = asked(() => store.summary())
+    await value(summary)
+
+    await store.treeLocked('family')
+
+    expect([store.state(), store.viewer()]).toEqual(['locked', null])
+    expect(summary.value()).toBeUndefined()
+    expect([...cache.entries.keys()]).toEqual(['other'])
+    expect(localStorage).toHaveLength(0)
+    expect(FakeTreeWorker.started.at(-1)?.terminated).toBe(true)
+
+    await store.treeLocked('other')
+    expect(cache.entries.size).toBe(0)
+  })
+
+  it('test_locking_during_a_download_keeps_nothing_of_it', async () => {
+    let answer!: (response: Response) => void
+    served = () => new Promise((resolve) => (answer = resolve))
+    const store = visit()
+    const opened = store.open('family')
+    await vi.waitFor(() => expect(requests).toHaveLength(1))
+
+    await store.treeLocked('family')
+    answer(new Response(JSON.stringify(fictionalSnapshot()), { status: 200 }))
+    await opened
+
+    expect(store.state()).toBe('locked')
+    expect(cache.entries.size).toBe(0)
+  })
+
+  it('test_an_unlocked_tree_loads_even_while_an_older_request_is_pending', async () => {
+    const answers: ((response: Response) => void)[] = []
+    served = () => new Promise((resolve) => answers.push(resolve))
+    const store = visit()
+    const before = store.open('family')
+    expect(store.open('family')).toBe(before)
+    await vi.waitFor(() => expect(answers).toHaveLength(1))
+    const after = store.treeUnlocked('family')
+    await vi.waitFor(() => expect(answers).toHaveLength(2))
+
+    answers[1](new Response(JSON.stringify(fictionalSnapshot()), { status: 200 }))
+    await after
+    answers[0](new Response(null, { status: 404 }))
+    await before
+
+    expect(store.state()).toBe('ready')
+    expect(cache.entries.size).toBe(1)
+  })
+
+  it('test_a_new_snapshot_version_replaces_the_tree_without_reload', async () => {
+    const store = await visitAndOpen()
+    const summary = asked(() => store.summary())
+    expect((await value(summary)).personCount).toBe(12)
+
+    serve(fictionalSnapshot(newerFamily()), '"two"')
+    await store.refresh()
+
+    expect((await value(summary)).personCount).toBe(13)
+    expect(store.version()).toBe('"two"')
+    expect(cache.entries.get('family')?.etag).toBe('"two"')
+    expect(FakeTreeWorker.started.map(({ terminated }) => terminated)).toEqual([true, false])
+  })
+
+  it('test_a_saved_tree_of_another_format_is_dropped_and_downloaded_again', async () => {
+    await visitAndOpen()
+    const saved = cache.entries.get('family')!
+    cache.entries.set('family', {
+      ...saved,
+      version: 99,
+      snapshot: { ...saved.snapshot, v: 99 } as unknown as TreeSnapshot,
+    })
+    const store = await visitAndOpen()
+
+    expect(requests.at(-1)?.has('If-None-Match')).toBe(false)
+    expect(store.state()).toBe('ready')
+    expect(cache.entries.get('family')?.version).toBe(1)
+  })
+
+  it('test_opening_another_tree_leaves_the_first_one', async () => {
+    const store = await visitAndOpen()
+    await store.open('other')
+
+    expect([store.slug(), store.state()]).toEqual(['other', 'ready'])
+    expect(FakeTreeWorker.started.map(({ terminated }) => terminated)).toEqual([true, false])
+    expect([...cache.entries.keys()]).toEqual(['family', 'other'])
+  })
+
+  it('test_the_viewer_defaults_to_the_root_person', async () => {
+    const store = visit()
+    expect(store.viewer()).toBeNull()
+    await store.open('family')
+
+    expect(store.viewer()).toBe('root')
+    expect(store.chooseViewer('nobody')).toBe(false)
+    expect(store.viewer()).toBe('root')
+    expect(localStorage).toHaveLength(0)
+  })
+
+  it('test_the_viewer_is_remembered_per_tree', async () => {
+    const first = await visitAndOpen()
+    expect(first.chooseViewer('dad')).toBe(true)
+    await first.open('other')
+    expect(first.viewer()).toBe('root')
+    first.chooseViewer('mum')
+
+    expect((await visitAndOpen()).viewer()).toBe('dad')
+    expect((await visitAndOpen('other')).viewer()).toBe('mum')
+  })
+
+  it('test_a_viewer_missing_from_the_new_snapshot_falls_back_to_the_root', async () => {
+    const store = await visitAndOpen()
+    store.chooseViewer('brother')
+    serve(fictionalSnapshot(newerFamily('brother')), '"two"')
+    await store.refresh()
+
+    expect(store.viewer()).toBe('root')
+    expect((await value(asked(() => store.summary()))).viewer.id).toBe('root')
+  })
+
+  it('test_changing_the_viewer_recomputes_kinship_and_longest_lines', async () => {
+    const store = await visitAndOpen()
+    const sheet = asked(() => store.person(() => 'grandpa'))
+    const lines = asked(() => store.longestLines(() => ({ ranking: 'total', limit: 1 })))
+    expect((await value(sheet)).kinship.label.en).toBe('grandfather')
+    expect((await value(lines)).overall[0].generations).toBe(5)
+
+    store.chooseViewer('dad')
+
+    expect((await value(sheet)).kinship.label.en).toBe('father')
+    expect((await value(lines)).overall[0].generations).toBe(4)
+  })
+
+  it('test_a_slow_old_answer_never_overwrites_a_newer_one', async () => {
+    const pending: { viewerId: string; answer: (value: unknown) => void }[] = []
+    const engine: TreeEngine = {
+      ask: ({ viewerId }) =>
+        new Promise((resolve) =>
+          pending.push({ viewerId, answer: resolve as (value: unknown) => void })
+        ),
+      close: () => undefined,
+    }
+    const store = visit({ load: async () => engine })
+    await store.open('family')
+    const summary = asked(() => store.summary())
+    TestBed.tick()
+    await vi.waitFor(() => expect(pending).toHaveLength(1))
+    store.chooseViewer('dad')
+    TestBed.tick()
+    await vi.waitFor(() => expect(pending).toHaveLength(2))
+
+    const [older, newer] = pending
+    newer.answer(newer.viewerId)
+    await vi.waitFor(() => expect(summary.value()).toBe('dad'))
+    older.answer(older.viewerId)
+    await new Promise((resolve) => setTimeout(resolve))
+
+    expect(summary.value()).toBe('dad')
+  })
+
+  it('test_questions_without_input_stay_idle', async () => {
+    const store = await visitAndOpen()
+    const search = asked(() => store.search(() => ' '))
+    const person = asked(() => store.person(() => undefined))
+    TestBed.tick()
+
+    expect([search.status(), person.status()]).toEqual(['idle', 'idle'])
+  })
+
+  it('test_blocked_local_storage_keeps_the_viewer_for_this_visit', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+    const store = await visitAndOpen()
+    store.chooseViewer('dad')
+
+    expect(store.viewer()).toBe('dad')
+  })
+
+  it('test_bigint_never_reaches_json', async () => {
+    const hasBigint = (thing: unknown): boolean =>
+      typeof thing === 'bigint' ||
+      (typeof thing === 'object' && thing !== null && Object.values(thing).some(hasBigint))
+    const written = vi.spyOn(JSON, 'stringify')
+    const store = await visitAndOpen()
+    store.chooseViewer('dad')
+    store.chooseViewer('root')
+    const answers = [
+      await value(asked(() => store.summary())),
+      await value(asked(() => store.longestLines(() => ({ ranking: 'documented', limit: 2 })))),
+      await value(asked(() => store.person(() => 'founder'))),
+      await value(asked(() => store.search(() => 'vex'))),
+      await value(asked(() => store.completeness())),
+      await value(asked(() => store.pedigreeCollapse())),
+      await value(asked(() => store.ancestorFan(() => 3))),
+    ]
+    const arguments_ = written.mock.calls.map(([thing]) => thing)
+    written.mockRestore()
+
+    expect(answers.map(hasBigint)).toEqual([false, false, true, false, true, true, false])
+    expect(arguments_.filter(hasBigint)).toEqual([])
+    expect([...cache.entries.values()].some(hasBigint)).toBe(false)
+  })
+})

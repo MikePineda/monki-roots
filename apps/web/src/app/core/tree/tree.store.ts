@@ -1,0 +1,264 @@
+import { Injectable, computed, inject, resource, signal, type Resource } from '@angular/core'
+import type { LineRanking, TreeSnapshot } from '@monkiroots/shared'
+import { viewerFrom } from '../../domain/tree/viewer_choice'
+import { SnapshotClient } from './snapshot.client'
+import { SNAPSHOT_CACHE } from './snapshot_cache'
+import type { TreeEngine } from './tree_engine'
+import { TreeEngineLoader } from './tree_engine.loader'
+import type {
+  LongestLinesView,
+  TreeAnswer,
+  TreeQuery,
+  TreeQueryInput,
+  TreeQueryKind,
+} from './tree_queries'
+import type {
+  AncestorFan,
+  Completeness,
+  PedigreeCollapse,
+  PersonBrief,
+  PersonSheet,
+  TreeSummary,
+} from './tree_view_models'
+import { ViewerStorage } from './viewer.storage'
+
+/** `ready` also covers a saved tree that could not be checked: see `fromCache`. */
+export type TreeState = 'idle' | 'loading' | 'ready' | 'locked' | 'offline_without_cache' | 'failed'
+
+interface ShownTree {
+  engine: TreeEngine
+  etag: string | null
+  generatedAt: string
+  rootPersonId: string
+  personIds: readonly string[]
+  fromCache: boolean
+}
+
+/**
+ * The tree on screen and who looks at it. It shows the saved copy at once,
+ * asks the server for a newer one, and swaps it in without a reload. When the
+ * server or the user locks the tree, nothing of it stays on this device.
+ *
+ * Questions (`summary`, `person`…) return a resource. Call them where
+ * `inject()` works, such as a component field: the resource lives as long as
+ * the component, runs again when the viewer, the tree or its input changes,
+ * and drops answers that arrive late.
+ */
+@Injectable({ providedIn: 'root' })
+export class TreeStore {
+  private readonly client = inject(SnapshotClient)
+  private readonly cache = inject(SNAPSHOT_CACHE)
+  private readonly loader = inject(TreeEngineLoader)
+  private readonly viewers = inject(ViewerStorage)
+
+  private readonly currentState = signal<TreeState>('idle')
+  private readonly currentSlug = signal<string | null>(null)
+  private readonly tree = signal<ShownTree | null>(null)
+  private readonly chosenViewer = signal<string | null>(null)
+  private readonly engine = computed(() => this.tree()?.engine ?? null)
+
+  /** The load in progress. Aborting it makes everything it still does void. */
+  private visit: AbortController | null = null
+  private opening: { slug: string; done: Promise<void> } | null = null
+
+  readonly state = this.currentState.asReadonly()
+  readonly slug = this.currentSlug.asReadonly()
+
+  /** Changes when the content of the tree does: the ETag, or the date without one. */
+  readonly version = computed(() => {
+    const tree = this.tree()
+    return tree && (tree.etag ?? tree.generatedAt)
+  })
+
+  /** True until the server confirms or replaces the saved copy. */
+  readonly fromCache = computed(() => this.tree()?.fromCache ?? false)
+
+  /** "Who am I?": the chosen person, else the root of the tree. */
+  readonly viewer = computed(() => {
+    const tree = this.tree()
+    return tree && viewerFrom(this.chosenViewer(), tree)
+  })
+
+  /** Shows a tree. For the one already on screen it only looks for a newer version. */
+  open(slug: string): Promise<void> {
+    return this.opening?.slug === slug ? this.opening.done : this.start(slug)
+  }
+
+  /** Looks for a newer version of the current tree, or tries again after a failure. */
+  async refresh(): Promise<void> {
+    const slug = this.slug()
+    if (slug !== null) await this.open(slug)
+  }
+
+  /** The API has just unlocked this tree: an answer from before does not count. */
+  treeUnlocked(slug: string): Promise<void> {
+    return this.start(slug)
+  }
+
+  /** The tree was locked: wipes the saved copy, the loaded tree and the viewer. */
+  async treeLocked(slug: string): Promise<void> {
+    if (slug === this.slug()) {
+      this.visit?.abort()
+      this.opening = null
+      this.clear()
+      this.currentState.set('locked')
+    }
+    this.viewers.delete(slug)
+    await this.cache.delete(slug)
+  }
+
+  /** False, and no change, when the tree has nobody with that id. */
+  chooseViewer(personId: string): boolean {
+    const slug = this.slug()
+    if (slug === null || !this.tree()?.personIds.includes(personId)) return false
+    this.chosenViewer.set(personId)
+    this.viewers.write(slug, personId)
+    return true
+  }
+
+  summary(): Resource<TreeSummary | undefined> {
+    return this.ask('summary', () => ({}))
+  }
+
+  longestLines(
+    options: () => { ranking: LineRanking; limit: number }
+  ): Resource<LongestLinesView | undefined> {
+    return this.ask('longestLines', options)
+  }
+
+  /** Idle while there is no id. */
+  person(personId: () => string | undefined): Resource<PersonSheet | undefined> {
+    return this.ask('person', () => {
+      const id = personId()
+      return id === undefined ? undefined : { personId: id }
+    })
+  }
+
+  /** Idle while there is no text. */
+  search(text: () => string, limit = 20): Resource<PersonBrief[] | undefined> {
+    return this.ask('search', () => (text().trim() === '' ? undefined : { text: text(), limit }))
+  }
+
+  completeness(): Resource<Completeness | undefined> {
+    return this.ask('completeness', () => ({}))
+  }
+
+  pedigreeCollapse(): Resource<PedigreeCollapse | undefined> {
+    return this.ask('pedigreeCollapse', () => ({}))
+  }
+
+  ancestorFan(generations: () => number): Resource<AncestorFan | undefined> {
+    return this.ask('ancestorFan', () => ({ generations: generations() }))
+  }
+
+  private ask<K extends TreeQueryKind>(
+    kind: K,
+    input: () => TreeQueryInput<K> | undefined
+  ): Resource<TreeAnswer<K> | undefined> {
+    return resource({
+      params: () => {
+        const engine = this.engine()
+        const viewerId = this.viewer()
+        const asked = input()
+        if (engine === null || viewerId === null || asked === undefined) return undefined
+        return { engine, query: { ...asked, kind, viewerId } as unknown as TreeQuery<K> }
+      },
+      loader: ({ params }) => params.engine.ask(params.query),
+    }).asReadonly()
+  }
+
+  private start(slug: string): Promise<void> {
+    this.visit?.abort()
+    this.visit = new AbortController()
+    const done = this.load(slug, this.visit.signal).finally(() => {
+      if (this.opening?.done === done) this.opening = null
+    })
+    this.opening = { slug, done }
+    return done
+  }
+
+  private async load(slug: string, signal: AbortSignal): Promise<void> {
+    if (slug !== this.slug() || this.tree() === null) {
+      await this.showSaved(slug, signal)
+      if (signal.aborted) return
+    }
+
+    const result = await this.client.fetch(slug, this.tree()?.etag ?? null, signal)
+    if (signal.aborted) return
+    switch (result.kind) {
+      case 'locked':
+        return this.treeLocked(slug)
+      case 'not_modified':
+        this.tree.update((tree) => tree && { ...tree, fromCache: false })
+        return
+      case 'fresh':
+        return this.showFresh(slug, result.snapshot, result.etag, signal)
+      case 'offline':
+        return this.giveUp('offline_without_cache')
+      case 'failed':
+        return this.giveUp('failed')
+    }
+  }
+
+  private async showSaved(slug: string, signal: AbortSignal): Promise<void> {
+    this.clear()
+    this.currentSlug.set(slug)
+    this.currentState.set('loading')
+    this.chosenViewer.set(this.viewers.read(slug))
+
+    const saved = await this.cache.read(slug)
+    if (saved === null || signal.aborted) return
+    const shown = await this.show(saved.snapshot, saved.etag, true, signal)
+    // Written by another version of the app: of no use, and its ETag would bring a 304.
+    if (!shown && !signal.aborted) await this.cache.delete(slug)
+  }
+
+  private async showFresh(
+    slug: string,
+    snapshot: TreeSnapshot,
+    etag: string | null,
+    signal: AbortSignal
+  ): Promise<void> {
+    const shown = await this.show(snapshot, etag, false, signal)
+    if (signal.aborted) return
+    if (!shown) return this.giveUp('failed')
+    const savedAt = new Date().toISOString()
+    await this.cache.save({ slug, etag, version: snapshot.v, savedAt, snapshot })
+  }
+
+  /** The old tree stays on screen until the new one is ready to answer. */
+  private async show(
+    snapshot: TreeSnapshot,
+    etag: string | null,
+    fromCache: boolean,
+    signal: AbortSignal
+  ): Promise<boolean> {
+    let engine: TreeEngine
+    try {
+      engine = await this.loader.load(snapshot)
+    } catch {
+      return false
+    }
+    if (signal.aborted) {
+      engine.close()
+      return false
+    }
+    const previous = this.engine()
+    const { generatedAt, rootPersonId, persons } = snapshot
+    this.tree.set({ engine, etag, generatedAt, rootPersonId, personIds: persons.id, fromCache })
+    this.currentState.set('ready')
+    previous?.close()
+    return true
+  }
+
+  /** A tree on screen stays there: only a lock takes it away. */
+  private giveUp(state: 'offline_without_cache' | 'failed'): void {
+    if (this.tree() === null) this.currentState.set(state)
+  }
+
+  private clear(): void {
+    this.engine()?.close()
+    this.tree.set(null)
+    this.chosenViewer.set(null)
+  }
+}
