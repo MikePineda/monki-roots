@@ -43,7 +43,7 @@ opens every page under it.
 - `/api/*` answers JSON, errors included (`{ code, message }`). Any other GET
   that matches no file gets `index.html`.
 - `commands`: `tree:create`, `tree:passphrase`, `tree:policy`, `tree:pack`,
-  `tree:import`, `tree:rollback`, `tree:list`, `db:snapshot`,
+  `tree:import`, `tree:rollback`, `tree:list`, `tree:portraits`, `db:snapshot`,
   `db:verify-snapshot`. They print counts and kinds of
   problems, never names of persons or whole places (`tree:import` lists the
   endings of places it does not know); an unexpected error shows its kind and stack only.
@@ -68,6 +68,7 @@ compression and the transaction.
 | `trees`     | slug, name, root person, passphrase hash and version, policies, the snapshot served now        |
 | `imports`   | one file each: hash, counts, warnings and the **unredacted** tree (private, no route reads it) |
 | `snapshots` | what is served: redacted, brotli, one version number per tree                                  |
+| `portraits` | who has which image: person id, hash, size. The images are files                               |
 
 The last 5 imports of a tree stay, with their snapshots. A policy change makes a
 new version from the stored source. A rollback never serves a version that
@@ -77,6 +78,25 @@ compressed, 768 MB of JSON, 1,000,000 persons, 1,000 generations in one line
 (`refuseTooManyGenerations`, after the cycles are cut), 20,000 cuts of cycles
 (`cycle_limit.ts`). `cutCyclesOnce` makes the cuts of the core's `cutCycles` without
 reading each cycle whole, so the time grows with the tree and not with its cycles.
+
+### Portraits
+
+`app/domain/portrait_pack`, pure: `TarReader` takes the archive in parts and gives one
+file at a time, `readWebpHeader` reads the container and never the pixels, and
+`PortraitPackReader` puts the two together with the id rule and the limits.
+`PortraitLoader` writes each new image under a temporary name while it reads, and
+accepts them all in the transaction that changes the rows. What no row names any more
+is deleted after the commit.
+
+- The images are in `portraits/<tree id>/<sha256>.webp` next to the database
+  (`config/portraits.ts`): one file for each content, however many people share it.
+- **They belong to the tree, not to an import.** A new import and a rollback keep them;
+  who is shown depends on the snapshot being served.
+- `mayShowPortrait` is the only rule about who may be shown, and `ShownPortraits` asks
+  it on every request. `ServedPersons` keeps in memory who is in the last four snapshots
+  and who is living, by the hash of the snapshot, because reading one of 35,000 persons
+  takes about 50 ms. It never keeps a decision.
+- Folders of source code cannot be called `portraits`: `.gitignore` leaves them out.
 
 ### Backing up the database
 

@@ -46,6 +46,15 @@ reproduce and the affected version (`GET /api/health` reports `version` and
 - Nothing is administered over HTTP. Trees are created, imported and changed with
   commands on the server.
 
+Portraits follow the same rules on every request: without the cookie, or of somebody
+who may not be shown, the answer is the 404 of an unknown tree. A living person's is
+shown only under the `full` policy. Of each image the server checks the container and
+the headers: that it is one still WebP of a limited size, without EXIF, XMP or any part
+it does not know, so a photo does not carry where it was taken. It does **not** decode
+it, so it does not check the pixels, what a colour profile says, who is in the picture
+or that it belongs to that person. A damaged picture reaches the browser, which decodes
+it like one of any site, always as `image/webp` and never sniffed.
+
 The database holds the **unredacted** import. Its files are readable by their
 owner only, but not encrypted: protect the server, the volume and the backups.
 
@@ -54,6 +63,10 @@ owner only, but not encrypted: protect the server, the volume and the backups.
 - A passphrase that leaves the family opens the tree until the owner changes it.
 - A device keeps a copy of the tree to work offline. Changing the passphrase does
   not reach a device that stays offline.
+- A browser may keep a portrait it has already shown for up to a year, also after a
+  stricter policy. The server and the index stop giving it at once.
+- The files of the portraits are not encrypted either, and hold the images of the living
+  under any policy.
 - Closing a tree does not revoke its cookie on the server: a copy of the cookie
   taken before works until the passphrase changes.
 - A page can rewrite only the history entry it is on. After a tree is closed, a

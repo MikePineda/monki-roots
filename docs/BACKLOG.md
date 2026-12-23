@@ -23,6 +23,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Delivery: scripts, styles and data files travel with Brotli or gzip, and the smoke checks read the protective headers.
 - 2026-12-24 The page of a person and the thread, finished: siblings, a header that stays while they scroll, "Ir a ti", and links from a person to their year and their country.
 - 2026-12-24 Sharing from every section: cards with the fan, the map, a year, the generations, the surnames or an ancestor, for a chat or a story, with a text, an optional link, and five at once from the cover.
+- 2026-12-24 Portraits, the server side: `tree:portraits` loads a pack, and two routes serve the images under the redaction of the tree. No page yet.
 
 ## Next
 
@@ -83,3 +84,6 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 `shownText` strips variation selectors, so a surname written with one loses the exact form its family uses.
 - 2026-12-24 Share cards: a dead relative who is no ancestor (a great-uncle, a wife) has no card, because `CardAncestor` speaks of a line of descent. Give them one with their kinship and no line.
 - 2026-12-24 Share cards: the text of a message is one sentence for every card; let the sender edit it in the sheet.
+- 2026-12-24 The index of 20,000 portraits is 1.4 MB of JSON, sent as it is: compress it, or write it in columns like the snapshot.
+- 2026-12-24 No command removes a tree. The one that does must delete `portraits/<tree id>` too; the rows go by themselves.
+- 2026-12-24 A command that makes a portrait pack from a folder of images, and says which file breaks a rule. It runs on the owner's machine, so it may name files.
