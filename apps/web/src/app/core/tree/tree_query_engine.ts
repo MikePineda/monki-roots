@@ -12,6 +12,7 @@ import {
   type TreeSnapshot,
   type TreeData,
 } from '@monkiroots/shared'
+import { ViewerJourney } from '../../domain/journey/viewer_journey'
 import { LineEndLists } from '../../domain/line_ends/line_end_lists'
 import { ViewerOrigins } from '../../domain/origins/viewer_origins'
 import { treeForCards, ViewerCards } from '../../domain/sharing/viewer_cards'
@@ -66,6 +67,7 @@ export class TreeQueryEngine {
   #origins: ViewerOrigins | null = null
   #sky: ViewerSky | null = null
   #cards: ViewerCards | null = null
+  #journey: ViewerJourney | null = null
 
   /** Throws the errors of `readSnapshot`, and `UnknownPersonError` for a tree without its root. */
   constructor(snapshot: TreeSnapshot) {
@@ -181,6 +183,12 @@ export class TreeQueryEngine {
         return this.#cardsOf(viewerId).surname(query.key)
       case 'cardAncestor':
         return this.#cardsOf(viewerId).ancestor(query.personId)
+      case 'journey':
+        return this.#journeyOf(viewerId).journey(query)
+      case 'journeyStep':
+        return this.#journeyOf(viewerId).step(query, query.generation)
+      case 'journeyPersons':
+        return this.#journeyOf(viewerId).persons(query, query)
       default:
         // Does not compile when a kind has no case above.
         query satisfies never
@@ -266,6 +274,14 @@ export class TreeQueryEngine {
       this.#cards = new ViewerCards(tree, viewerId)
     }
     return this.#cards
+  }
+
+  /** Kept like the line ends: a step only reads the table. */
+  #journeyOf(viewerId: string): ViewerJourney {
+    if (this.#journey?.viewerId !== viewerId || this.#journey.tree !== this.#tree) {
+      this.#journey = new ViewerJourney(this.#tree, viewerId)
+    }
+    return this.#journey
   }
 
   /** The last viewer is kept: screens ask many things from the same one. */

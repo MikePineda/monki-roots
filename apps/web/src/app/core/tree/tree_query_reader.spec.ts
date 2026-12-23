@@ -46,6 +46,12 @@ const GOOD: { [K in TreeQueryKind]: Omit<TreeQuery<K>, 'kind' | 'viewerId'> } = 
   cardSurnames: { level: 3 },
   cardSurname: { key: 'glimworth' },
   cardAncestor: { personId: 'dad' },
+  journey: { branch: null, follow: null },
+  journeyStep: { branch: 'fathersFather', follow: null, generation: 2 },
+  journeyPersons: {
+    ...{ branch: null, follow: { countryCode: 'XA', from: 2 } },
+    ...{ generation: 2, countryCode: 'XA', page: 0 },
+  },
 }
 
 const TOO_LONG = 'x'.repeat(1001)
@@ -54,6 +60,15 @@ const BAD_COUNT = [undefined, null, '5', 0, -1, 1.5, NaN, Infinity, 1001, 2 ** 5
 const BAD_PAGE = [undefined, null, '0', -1, 0.5, NaN, Infinity, 2 ** 53]
 const BAD_YEAR = [undefined, null, '1650', 0, 1650.5, NaN, Infinity, 10_000, -10_000]
 const BAD_BRANCH = [undefined, 'constructor', 1, ['fathersFather']]
+const BAD_CODE = [undefined, null, 'es', 'ESP', 7, ['ES']]
+const BAD_FILTER = {
+  branch: BAD_BRANCH,
+  follow: [
+    ...[undefined, 'ES', 3, [], {}, { countryCode: 'ES' }, { from: 3 }],
+    ...BAD_CODE.map((countryCode) => ({ countryCode, from: 3 })),
+    ...BAD_PAGE.map((from) => ({ countryCode: 'ES', from })),
+  ],
+}
 
 /** For each field of each question, what may not be in it. */
 const BAD: Partial<Record<TreeQueryKind, Record<string, readonly unknown[]>>> = {
@@ -104,6 +119,12 @@ const BAD: Partial<Record<TreeQueryKind, Record<string, readonly unknown[]>>> = 
   cardSurnames: { level: [undefined, null, '3', 0, 5, 6, 1.5, NaN, Infinity] },
   cardSurname: { key: BAD_ID },
   cardAncestor: { personId: BAD_ID },
+  journey: BAD_FILTER,
+  journeyStep: { ...BAD_FILTER, generation: BAD_PAGE },
+  journeyPersons: {
+    ...BAD_FILTER,
+    ...{ generation: BAD_PAGE, countryCode: BAD_CODE, page: BAD_PAGE },
+  },
 }
 
 describe('questions at the boundary of the worker', () => {

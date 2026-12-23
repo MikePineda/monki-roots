@@ -16,6 +16,10 @@ import type {
   CardTimeline,
   Completeness,
   GrandparentReach,
+  Journey,
+  JourneyFilter,
+  JourneyPersonsPage,
+  JourneyStep,
   KnownGeneration,
   LifeLine,
   LineEndList,
@@ -135,6 +139,15 @@ export interface TreeQuestions {
   cardSurnames: { asks: { level: SurnameLevel }; answer: CardSurnames | null }
   cardSurname: { asks: { key: string }; answer: CardSurname | null }
   cardAncestor: { asks: { personId: string }; answer: CardAncestor | null }
+  /** Every generation back from the viewer: how many, when, where, and what is new in each. */
+  journey: { asks: JourneyFilter; answer: Journey }
+  /** What the map of one of its steps draws, by its generation. */
+  journeyStep: { asks: JourneyFilter & { generation: number }; answer: JourneyStep }
+  /** Some of the persons of a step who were born in a country. `page` counts from 0. */
+  journeyPersons: {
+    asks: JourneyFilter & { generation: number; countryCode: string; page: number }
+    answer: JourneyPersonsPage
+  }
 }
 
 export type TreeQueryKind = keyof TreeQuestions
@@ -181,6 +194,9 @@ const KINDS = {
   cardSurnames: true,
   cardSurname: true,
   cardAncestor: true,
+  journey: true,
+  journeyStep: true,
+  journeyPersons: true,
 } satisfies Record<TreeQueryKind, true>
 
 const KNOWN_KINDS: ReadonlySet<unknown> = new Set(Object.keys(KINDS))

@@ -98,6 +98,29 @@ describe('dispatch of tree questions', () => {
     expect(structuredClone(response)).toMatchObject({ id: 2, ok: true, answer })
   })
 
+  it('test_the_questions_of_the_journey_are_answered_across_the_boundary', () => {
+    const filter = { branch: null, follow: null }
+    const send = (asked: object) =>
+      structuredClone(
+        loaded().handle(
+          structuredClone({
+            ...{ protocol: TREE_WORKER_PROTOCOL, id: 2, type: 'query' },
+            query: { viewerId: 'root', ...filter, ...asked },
+          })
+        )
+      )
+    expect(send({ kind: 'journey' })).toMatchObject({
+      ok: true,
+      answer: { filter, countryCodes: ['XA'], rows: [{ known: 2, located: 1 }, {}, {}, {}, {}] },
+    })
+    expect(send({ kind: 'journeyStep', generation: 1 })).toMatchObject({
+      answer: { places: [{ lat: 10, lng: 20, count: 1 }], routes: [] },
+    })
+    expect(
+      send({ kind: 'journeyPersons', generation: 1, countryCode: 'XA', page: 0 })
+    ).toMatchObject({ answer: { total: 1, rows: [{ id: 'dad', place: 'Port Glimmer' }] } })
+  })
+
   it.each([
     [{ kind: 'sky' }, { ancestors: 8, deepest: 5, constellations: [{ surname: 'Vexlantis' }] }],
     [
