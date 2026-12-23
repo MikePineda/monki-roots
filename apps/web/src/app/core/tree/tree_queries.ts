@@ -4,6 +4,7 @@ import type {
   AncestorFan,
   AncestorLineView,
   BirthsPage,
+  CardCast,
   Completeness,
   GrandparentReach,
   LifeLine,
@@ -76,6 +77,8 @@ export interface TreeQuestions {
     asks: { countryCode: string; century: number | null; page: number }
     answer: BirthsPage
   }
+  /** What a card that leaves the app may call these persons, and the tree. */
+  cardCast: { asks: { personIds: readonly string[] }; answer: CardCast }
 }
 
 export type TreeQueryKind = keyof TreeQuestions
@@ -103,6 +106,7 @@ const KINDS = {
   lifeLine: true,
   origins: true,
   bornInCountry: true,
+  cardCast: true,
 } satisfies Record<TreeQueryKind, true>
 
 const KNOWN_KINDS: ReadonlySet<unknown> = new Set(Object.keys(KINDS))
