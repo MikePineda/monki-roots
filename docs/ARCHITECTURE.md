@@ -158,7 +158,11 @@ ThreadPage ─┬─ TreeStore.grandparentReach, longestLines   from the worker
   `history_catalogs.spec.ts`.
 - Every row is in the page, also with 150 generations (about 2,000 elements):
   no windowing, so find in page and screen readers see the whole line.
-- Every row leads to the page of its person.
+- Every row leads to the page of its person. The events and the separator lead nowhere.
+- `rt-running-head` names the generation at the top of the view. On every scroll it
+  measures a few rows by halves, and sets a signal only when the answer changes. The
+  person page has the same one with the name. While it is there, `scroll-padding-top`
+  (`styles.css`) keeps what gets the focus out from under it.
 
 ### The fan (`/t/:slug/abanico`)
 
@@ -374,8 +378,12 @@ TreeLayout ── ViewerNotice      "Más", SearchPage ── ViewerChoice
   `LifeEvent` goes (`src/testing/life-event-rules.ts`): read its year with
   `recordedYear` or `eventYear`, and never pass it as a wider type. A new kind of
   question does not compile until `living_year.spec.ts` asks it.
+- A living sibling has a name and the word "living" on the page (`sibling_row.ts`), also
+  when the snapshot dates them: beside dated siblings anything else would place them.
+- The links to the timeline and the map (`birth_moment.ts`) carry the recorded year of
+  birth and the country code, and do not exist for the living.
 - A person has at most `EXAMPLE_PATHS` paths written out, the shortest first;
-  `pathCount` is the exact number, and above a million the page says so.
+  `pathCount` is the exact number, and above a million the page says it in words.
 - About a living person the page shows what the snapshot carries, never a year
   estimated from their family.
 - "No sources" and "the export did not count them" are two sentences.
