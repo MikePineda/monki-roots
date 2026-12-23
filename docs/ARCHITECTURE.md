@@ -26,7 +26,17 @@ browser (PWA) ── HTTPS ── reverse proxy ── node: API + web app ─�
 
 ## API (`apps/api`)
 
-Request order: container bindings → `X-Robots-Tag` → static files → routes.
+Request order: container bindings → `X-Robots-Tag` → protective headers →
+static files → routes.
+
+Every answer (web app, files, API, errors, refusals before the middleware)
+carries `PROTECTIVE_HEADERS` (`app/domain/protective_headers.ts`): a
+`Content-Security-Policy` whose only origin is `'self'`, `nosniff`, no referrer,
+no opener and no frame. So the web app has no inline script, no inline event
+handler and nothing from another host: `inlineCritical` is off in `angular.json`
+because it writes a handler into `index.html`. Inline styles are allowed, Angular
+writes them, and so are `data:` and `blob:` images. `j11-content-policy.spec.ts`
+opens every page under it.
 
 - `start/env_schema.ts`: every environment variable, validated at boot.
 - `app/domain`: pure rules. `app/services`: I/O. `app/controllers`: HTTP only.
@@ -56,7 +66,8 @@ The last 5 imports of a tree stay, with their snapshots. A policy change makes a
 new version from the stored source. A rollback never serves a version that
 shows more about living persons than the current policy. Neither publishes an
 import that an older `PARSER_VERSION` read. Limits: 64 MB
-compressed, 768 MB of JSON, 1,000,000 persons.
+compressed, 768 MB of JSON, 1,000,000 persons, 1,000 generations in one line
+(`refuseTooManyGenerations`, after the cycles are cut).
 
 ### Backing up the database
 
@@ -278,6 +289,8 @@ TreeLayout ── ViewerNotice      "Más", SearchPage ── ViewerChoice
   and one without children "appears as the partner of".
 - `ViewerKinship` gives the answers of the core's `kinshipFrom`, fast enough
   for thirty rows at every letter. A spec compares both for whole trees.
+- `domain/tree/person_year.ts` is the only place that takes a year from a person,
+  and it has none for the living; `architecture.spec.ts` fails for any other.
 - A person has at most `EXAMPLE_PATHS` paths written out, the shortest first;
   `pathCount` is the exact number, and above a million the page says so.
 - About a living person the page shows what the snapshot carries, never a year
@@ -285,6 +298,8 @@ TreeLayout ── ViewerNotice      "Más", SearchPage ── ViewerChoice
 - "No sources" and "the export did not count them" are two sentences.
 - What is typed in a search lives in the state of its history entry
   (`EntryText`): going back restores it, a reload or a new visit starts empty.
+  Closing the tree voids it: a page can rewrite only the entry it is on, so the
+  ones behind are emptied when somebody goes back to them.
   Results stay until the next ones arrive.
 - The persons looked at lately are in the memory of `TreeStore` only.
 - `chooseViewer` changes every question at once. While the viewer is not the
@@ -319,6 +334,14 @@ ViewerStorage ──┘                              └── this thread, when
   the worker and the viewer of that tree. A tree is written to IndexedDB
   (`monkiroots`, one record per slug) and `localStorage`
   (`monkiroots:viewer:<slug>`) and nowhere else: `tree_privacy.spec.ts`.
+- **In every tab.** `TreeLockChannel` (a `BroadcastChannel`) carries the slug of
+  the closed tree. The other tabs stop their requests, drop the tree and its
+  worker and ask for the passphrase; the tab that closed it deletes the copy.
+- `SavedTrees` writes the copies one at a time per tree, and never one that was
+  asked for before a lock.
+- A page that the browser brings back from its back/forward cache
+  (`ON_PAGE_RESTORED`) shows nothing of the tree until the server has answered.
+- `readTreeQuery` checks the type, length and range of every field of a question.
 - All of it loads lazily, and the genealogy code only inside the worker or its
   fallback: `lazy_loading.spec.ts`.
 

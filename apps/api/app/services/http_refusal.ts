@@ -2,6 +2,7 @@ import { STATUS_CODES } from 'node:http'
 import type { ServerResponse } from 'node:http'
 import type { Duplex } from 'node:stream'
 import type { ApiErrorBody } from '@monkiroots/shared'
+import { PROTECTIVE_HEADERS } from '#domain/protective_headers'
 
 /** Requests that are refused before any middleware runs. */
 const REFUSALS = {
@@ -17,6 +18,7 @@ export type RefusalStatus = keyof typeof REFUSALS
 function contentOf(status: RefusalStatus) {
   const body = JSON.stringify(REFUSALS[status])
   const headers = {
+    ...PROTECTIVE_HEADERS,
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': String(Buffer.byteLength(body)),
     'Cache-Control': 'no-store',
