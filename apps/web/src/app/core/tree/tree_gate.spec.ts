@@ -3,18 +3,37 @@ import type { TreeSummary } from '@monkiroots/shared'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { FakeTreeServer, PASSPHRASE } from '../../../testing/fake-tree-server'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
+import { FakeBrowserTabs } from '../../../testing/fake-tree-lock-channel'
+import { ON_PAGE_RESTORED } from '../navigation/page_restored'
 import { OpenedTrees } from '../opened_trees/opened_trees'
 import { SNAPSHOT_CACHE } from './snapshot_cache'
 import { TreeGate } from './tree_gate'
+import { TREE_LOCK_CHANNEL, type TreeLockChannel } from './tree_lock_channel'
 import { TreeStore } from './tree.store'
 
 describe('TreeGate', () => {
   let server: FakeTreeServer
   let cache: MemorySnapshotCache
+  let otherTab: TreeLockChannel
+  let restorePage: () => void
 
   const visit = () => {
     TestBed.resetTestingModule()
-    TestBed.configureTestingModule({ providers: [{ provide: SNAPSHOT_CACHE, useValue: cache }] })
+    const tabs = new FakeBrowserTabs()
+    otherTab = tabs.newTab()
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: SNAPSHOT_CACHE, useValue: cache },
+        { provide: TREE_LOCK_CHANNEL, useValue: tabs.newTab() },
+        {
+          provide: ON_PAGE_RESTORED,
+          useValue: (restored: () => void) => {
+            restorePage = restored
+            return () => undefined
+          },
+        },
+      ],
+    })
     return TestBed.inject(TreeGate)
   }
   const visitAndOpen = async (slug = 'glim') => {
@@ -135,5 +154,43 @@ describe('TreeGate', () => {
 
     expect(gate.screen()).toBe('unlock')
     expect(TestBed.inject(OpenedTrees).list()).toEqual([])
+  })
+
+  it('test_a_tree_closed_in_another_tab_asks_for_the_passphrase_here', async () => {
+    server.unlocked = true
+    const gate = await visitAndOpen()
+    expect(gate.screen()).toBe('tree')
+
+    otherTab.announce('other')
+    expect(gate.screen()).toBe('tree')
+    otherTab.announce('glim')
+
+    expect(gate.screen()).toBe('unlock')
+    expect(gate.treeName()).toBe('Familia Glimworth')
+    expect(TestBed.inject(OpenedTrees).list()).toEqual([])
+  })
+
+  it('test_a_tree_closed_elsewhere_before_its_name_is_known_asks_again', async () => {
+    server.unlocked = true
+    const gate = visit()
+    server.nextSummary = new Promise(() => undefined)
+    void gate.open('glim')
+    await vi.waitFor(() => expect(server.nextSummary).toBeNull())
+    server.unlocked = false
+    otherTab.announce('glim')
+
+    await settled(gate, 'unlock')
+    expect(gate.treeName()).toBe('Familia Glimworth')
+  })
+
+  it('test_a_restored_page_shows_nothing_until_the_server_says_so', async () => {
+    server.unlocked = true
+    const gate = await visitAndOpen()
+    server.unlocked = false
+    restorePage()
+
+    expect(gate.screen()).toBe('loading')
+    await settled(gate, 'unlock')
+    expect(cache.entries.size).toBe(0)
   })
 })

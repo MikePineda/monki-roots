@@ -8,9 +8,10 @@ import type {
 } from '@monkiroots/shared'
 import { AppUpdater } from '../app_update/app_updater'
 import { CLOCK } from '../clock'
+import { EntryText } from '../navigation/entry_text'
 import { viewerFrom } from '../../domain/tree/viewer_choice'
+import { SavedTrees } from './saved_trees'
 import { SnapshotClient } from './snapshot.client'
-import { SNAPSHOT_CACHE } from './snapshot_cache'
 import type { TreeEngine } from './tree_engine'
 import { treeEngineErrorCode } from './tree_engine_error'
 import { TreeEngineLoader } from './tree_engine.loader'
@@ -39,6 +40,7 @@ import type {
   TreeSummary,
   TreeViewer,
 } from './tree_view_models'
+import { TREE_LOCK_CHANNEL } from './tree_lock_channel'
 import { ViewerStorage } from './viewer.storage'
 
 /** `ready` also covers a saved tree that could not be checked: see `fromCache`. */
@@ -70,7 +72,8 @@ interface ShownTree {
 /**
  * The tree on screen and who looks at it. It shows the saved copy at once,
  * asks the server for a newer one, and swaps it in without a reload. When the
- * server or the user locks the tree, nothing of it stays on this device.
+ * server or the user locks the tree, nothing of it stays on this device nor
+ * on the screen of any other tab.
  *
  * Questions (`summary`, `person`…) return a resource. Call them where
  * `inject()` works, such as a component field: the resource lives as long as
@@ -80,11 +83,13 @@ interface ShownTree {
 @Injectable({ providedIn: 'root' })
 export class TreeStore {
   private readonly client = inject(SnapshotClient)
-  private readonly cache = inject(SNAPSHOT_CACHE)
+  private readonly saved = inject(SavedTrees)
   private readonly loader = inject(TreeEngineLoader)
   private readonly viewers = inject(ViewerStorage)
   private readonly clock = inject(CLOCK)
   private readonly updater = inject(AppUpdater)
+  private readonly typed = inject(EntryText)
+  private readonly otherTabs = inject(TREE_LOCK_CHANNEL)
 
   private readonly currentState = signal<TreeState>('idle')
   private readonly currentSlug = signal<string | null>(null)
@@ -137,6 +142,13 @@ export class TreeStore {
     return tree !== null && this.viewer() !== tree.rootPersonId
   })
 
+  constructor() {
+    this.otherTabs.listen((slug) => {
+      this.forget(slug)
+      void this.saved.lockedElsewhere(slug)
+    })
+  }
+
   /** Shows a tree. For the one already on screen it only looks for a newer version. */
   open(slug: string): Promise<void> {
     return this.opening?.slug === slug ? this.opening.done : this.start(slug)
@@ -146,6 +158,17 @@ export class TreeStore {
   async refresh(): Promise<void> {
     const slug = this.slug()
     if (slug !== null) await this.open(slug)
+  }
+
+  /**
+   * The browser brought this page back as it was left, and the tree may have
+   * been closed since: nothing of it is shown until the server has answered.
+   */
+  async recheck(): Promise<void> {
+    const slug = this.slug()
+    if (slug === null) return
+    this.startOver(slug)
+    await this.start(slug, (signal) => this.loadUnseen(slug, signal))
   }
 
   /** Starts the current tree over, worker included, after it could not answer. */
@@ -165,25 +188,13 @@ export class TreeStore {
   async useLegendCutoff(slug: string, year: number): Promise<void> {
     if (this.legendCutoffs().get(slug) === year) return
     this.setLegendCutoff(slug, year)
-    const saved = await this.cache.read(slug)
-    // Still wanted: a lock in between has wiped the copy.
-    if (saved === null || saved.legendCutoffYear === year) return
-    if (this.legendCutoffs().get(slug) === year) {
-      await this.cache.save({ ...saved, legendCutoffYear: year })
-    }
+    await this.saved.saveLegendCutoff(slug, year)
   }
 
-  /** The tree was locked: wipes the saved copy, the loaded tree and the viewer. */
+  /** The tree was locked: wipes the saved copy, the loaded tree and the viewer, in every tab. */
   async treeLocked(slug: string): Promise<void> {
-    if (slug === this.slug()) {
-      this.visit?.abort()
-      this.opening = null
-      this.clear()
-      this.currentState.set('locked')
-    }
-    this.viewers.delete(slug)
-    this.setLegendCutoff(slug, undefined)
-    await this.cache.delete(slug)
+    this.otherTabs.announce(slug)
+    await this.wipe(slug)
   }
 
   /** False, and no change, when the tree has nobody with that id. */
@@ -352,12 +363,33 @@ export class TreeStore {
     }).asReadonly()
   }
 
-  private start(slug: string): Promise<void> {
+  private async wipe(slug: string): Promise<void> {
+    this.forget(slug)
+    this.viewers.delete(slug)
+    await this.saved.locked(slug)
+  }
+
+  /** What this tab has in memory of a tree that was locked, and what still comes. */
+  private forget(slug: string): void {
+    if (slug === this.slug()) {
+      this.visit?.abort()
+      this.opening = null
+      this.clear()
+      this.currentState.set('locked')
+    }
+    this.setLegendCutoff(slug, undefined)
+    this.typed.forget(slug)
+  }
+
+  private start(
+    slug: string,
+    load = (signal: AbortSignal) => this.load(slug, signal)
+  ): Promise<void> {
     this.visit?.abort()
     this.visit = new AbortController()
     this.stale.set(null)
     this.tooOld.set(false)
-    const done = this.load(slug, this.visit.signal).finally(() => {
+    const done = load(this.visit.signal).finally(() => {
       if (this.opening?.done === done) this.opening = null
     })
     this.opening = { slug, done }
@@ -374,7 +406,8 @@ export class TreeStore {
     if (signal.aborted) return
     switch (result.kind) {
       case 'locked':
-        return this.treeLocked(slug)
+        // Without a tree on screen another tab may have unlocked it a moment ago.
+        return this.tree() === null ? this.wipe(slug) : this.treeLocked(slug)
       case 'not_modified':
         this.tree.update((tree) => tree && { ...tree, fromCache: false })
         return
@@ -387,20 +420,49 @@ export class TreeStore {
     }
   }
 
-  private async showSaved(slug: string, signal: AbortSignal): Promise<void> {
+  /** Like `load`, but the saved copy waits for what the server says. */
+  private async loadUnseen(slug: string, signal: AbortSignal): Promise<void> {
+    const saved = await this.saved.read(slug)
+    if (signal.aborted) return
+    const result = await this.client.fetch(slug, saved?.etag ?? null, signal)
+    if (signal.aborted) return
+    if (result.kind === 'locked') return this.wipe(slug)
+    if (result.kind === 'fresh') {
+      return this.showFresh(slug, result.snapshot, result.etag, signal)
+    }
+    if (saved !== null) {
+      const isCurrent = result.kind === 'not_modified'
+      const shown = await this.show(saved.snapshot, saved.etag, !isCurrent, signal)
+      if (signal.aborted) return
+      if (shown !== 'shown') {
+        await this.saved.discard(slug)
+        if (signal.aborted) return
+        // Its ETag brought a 304: ask again without one.
+        if (isCurrent) return this.load(slug, signal)
+      }
+      if (isCurrent) return
+    }
+    this.giveUp(result.kind === 'offline' ? 'offline_without_cache' : 'failed')
+  }
+
+  private startOver(slug: string): void {
     this.clear()
     this.currentSlug.set(slug)
     this.currentState.set('loading')
     this.chosenViewer.set(this.viewers.read(slug))
+  }
 
-    const saved = await this.cache.read(slug)
+  private async showSaved(slug: string, signal: AbortSignal): Promise<void> {
+    this.startOver(slug)
+
+    const saved = await this.saved.read(slug)
     if (saved === null || signal.aborted) return
     if (saved.legendCutoffYear !== undefined && this.legendCutoffYear() === undefined) {
       this.setLegendCutoff(slug, saved.legendCutoffYear)
     }
     const shown = await this.show(saved.snapshot, saved.etag, true, signal)
     // Written by another version of the app: of no use, and its ETag would bring a 304.
-    if (shown !== 'shown' && !signal.aborted) await this.cache.delete(slug)
+    if (shown !== 'shown' && !signal.aborted) await this.saved.discard(slug)
   }
 
   private async showFresh(
@@ -415,7 +477,7 @@ export class TreeStore {
     if (shown === 'failed') return this.giveUp('failed')
     const savedAt = new Date().toISOString()
     const legendCutoffYear = this.legendCutoffYear()
-    await this.cache.save({
+    await this.saved.save({
       ...{ slug, etag, version: snapshot.v, savedAt, snapshot },
       ...(legendCutoffYear !== undefined && { legendCutoffYear }),
     })

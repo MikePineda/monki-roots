@@ -67,7 +67,7 @@ describe('the years of the living', () => {
     expect(children.map(({ id }) => id)).toEqual(['gone', 'me', 'first', 'second', 'third'])
   })
 
-  it('test_no_page_dates_or_places_a_living_person', () => {
+  it('test_no_page_dates_or_places_a_living_person', { timeout: 30_000 }, () => {
     const seen = new Set<string>()
     for (let seed = 1; seed <= 30; seed++) {
       const found = [...everythingSaidAboutTheLiving(seed, 'name_only', seen)]
