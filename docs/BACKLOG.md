@@ -20,6 +20,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Second security review: blanks in one pass, no year for the living, closing in every tab, protective headers, a limit of generations.
 - 2026-12-23 The surnames core: your surnames in order, how far each one goes, the ranking and the search. No page yet.
 - 2026-12-23 Cards to share: a fact, the longest line, the tree in numbers or the map's headline as an image, without the names of the living. Records without sources say so.
+- 2026-12-23 Delivery: scripts, styles and data files travel with Brotli or gzip, and the smoke checks read the protective headers.
 
 ## Next
 
@@ -42,7 +43,6 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 `placeCountry`: postal abbreviations of the United States (`Dallas, TX`), provinces of other countries, and texts without commas.
 - 2026-12-23 Say on the cover how many more countries are approximate (`approximateBirthCountries`).
 - 2026-12-23 Move the server status from `/` to a page about the app.
-- 2026-12-23 Serve `/content/*` with `no-cache`, like `/i18n/*` (`static_cache_policy.ts`); until then `HistoryClient` asks for it on every load.
 - 2026-12-23 Move the view of a person on a line (kinship by its steps, "about" dates as estimates) and the region of a place to `packages/shared`.
 - 2026-12-23 The thread: a quiet header that stays while scrolling, "Generación 13 de 68" with "Ir a ti".
 - 2026-12-23 Move `ViewerKinship` (the fast `kinshipFrom`), the tie of a partner and the grandparent of a path (`domain/tree`) to `packages/shared`.
@@ -65,11 +65,9 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 The timeline: a filter of who was alive by grandparent.
 - 2026-12-23 The map: filter by grandparent.
 - 2026-12-23 The map: regions inside a country, once places say more than a country.
-- 2026-12-23 Serve static files with Brotli or gzip: the map would go from 181 to 65 kB, and the scripts gain as much.
 - 2026-12-23 Open the map at a country from the page of a person and from the country legend of the fan.
 - 2026-12-23 The map: the headline has two or three lines depending on the century. Chrome keeps the scroll in place, Safari does not: try it on an iPhone, and give the headline a fixed room if the slider moves.
 - 2026-12-23 Closing a tree does not revoke the cookie on the server (stateless by design): a copy taken before still works until the passphrase changes.
-- 2026-12-23 An audit of the dependencies for known vulnerabilities in CI, and the headers of the deployed site in the smoke test.
 - 2026-12-23 `storedText` of the API and `shownText` of the surnames clean a text in the same way; keep one in `packages/shared`.
 - 2026-12-23 The import stores given names, surnames and display names as they come, without the cuts it applies to titles.
 - 2026-12-23 `cutCycles` in `packages/shared` still takes the square of the number of nested cycles. The import no longer uses it, and what is served has no cycles; move `cycle_cutter.ts` and `worst_link_on_path.ts` of the API there and keep one.

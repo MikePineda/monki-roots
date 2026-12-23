@@ -96,6 +96,19 @@ test('test_ci_runs_the_same_gate_as_a_laptop', () => {
   assert.match(job('image-arm64'), /scripts\/ci\/image-smoke\.sh/)
 })
 
+test('test_known_vulnerabilities_are_looked_for_without_blocking_merges', () => {
+  const scanner = read('.github/workflows/osv-scanner.yml')
+
+  assert.match(scanner, /^ {2}pull_request:$/m)
+  assert.match(scanner, /^ {4}- cron:/m)
+  assert.doesNotMatch(scanner, /secrets\./)
+  assert.match(
+    job('ci'),
+    /continue-on-error: true\n\s+run: npm audit --omit=dev --audit-level=high/
+  )
+  assert.ok(!requiredChecks().some((name) => /osv|audit/.test(name)))
+})
+
 test('test_no_database_service_anywhere', () => {
   for (const path of ['.github/workflows/ci.yml', 'compose.yaml', 'scripts/cloud-setup.sh']) {
     assert.doesNotMatch(read(path), /postgres|mysql|redis|minio/i, path)
