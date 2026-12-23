@@ -16,8 +16,9 @@ const NOBODY: ReadonlyMap<string, PortraitImage> = new Map()
 /**
  * Who has a portrait in the tree on screen, and where it is. The index is read when the
  * server confirms the tree and kept with the saved copy, so both say the same offline and
- * go away together. The server decides who may be shown; an index that cannot be read is
- * no error, there are just no portraits until the next load.
+ * go away together. The server decides who may be shown: without an answer the kept index
+ * stands, but once it answers without an index there are no portraits, here or on the
+ * device, until one is read. That is no error on screen.
  */
 @Injectable({ providedIn: 'root' })
 export class PortraitStore {
@@ -79,7 +80,7 @@ export class PortraitStore {
         this.answered.set({ slug, version, entries: [], etag: null })
         return this.saved.savePortraits(slug, version, null)
       case 'not_modified':
-      case 'failed':
+      case 'offline':
         // What is kept, if anything, still stands.
         return
     }

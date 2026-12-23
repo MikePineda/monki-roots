@@ -1,3 +1,4 @@
+import type { Provider } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import type { PortraitEntry } from '@monkiroots/shared'
 import { FakeBrowserTabs } from '../../../testing/fake-tree-lock-channel'
@@ -6,6 +7,8 @@ import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { SNAPSHOT_CACHE } from '../tree/snapshot_cache'
+import type { TreeEngine } from '../tree/tree_engine'
+import { TreeEngineLoader } from '../tree/tree_engine.loader'
 import { TREE_LOCK_CHANNEL, type TreeLockChannel } from '../tree/tree_lock_channel'
 import { TreeStore } from '../tree/tree.store'
 import { PortraitStore } from './portrait.store'
@@ -29,7 +32,7 @@ describe('PortraitStore', () => {
   let instead: (() => Promise<Response>) | null
 
   /** A page load on the same device. */
-  const visit = async () => {
+  const visit = async (providers: Provider[] = []) => {
     const tabs = new FakeBrowserTabs()
     otherTab = tabs.newTab()
     TestBed.resetTestingModule()
@@ -37,6 +40,7 @@ describe('PortraitStore', () => {
       providers: [
         { provide: SNAPSHOT_CACHE, useValue: cache },
         { provide: TREE_LOCK_CHANNEL, useValue: tabs.newTab() },
+        ...providers,
       ],
     })
     const trees = TestBed.inject(TreeStore)
@@ -135,12 +139,13 @@ describe('PortraitStore', () => {
   })
 
   it.each([
-    ['no network', () => Promise.reject(new TypeError('fetch failed'))],
-    ['a server error', async () => new Response(null, { status: 500 })],
-    ['another answer', async () => new Response('<!doctype html>')],
+    ['no network', () => Promise.reject(new TypeError('fetch failed')), true],
+    ['the service worker without a network', async () => new Response('', { status: 504 }), true],
+    ['a server error', async () => new Response(null, { status: 500 }), false],
+    ['another answer', async () => new Response('<!doctype html>'), false],
   ])(
     'test_an_index_that_fails_is_no_error_and_is_tried_on_the_next_load: %s',
-    async (_, answer) => {
+    async (_, answer, keeps) => {
       instead = answer
       const { trees, src } = await visit()
       expect([trees.state(), trees.staleReason(), src('dad')]).toEqual(['ready', null, undefined])
@@ -150,20 +155,30 @@ describe('PortraitStore', () => {
 
       instead = null
       expect((await visit()).src('dad')).toBe(address('dad'))
-      // With an index at hand a failure changes nothing.
+      // Only without an answer does the kept index stand: the server may have withdrawn it.
+      server.portraits = [entry('grandpa')]
       instead = answer
-      expect((await visit()).src('dad')).toBe(address('dad'))
+      const later = await visit()
+      expect(later.src('dad')).toBe(keeps ? address('dad') : undefined)
+      expect(cache.entries.get('glim')?.portraits !== undefined).toBe(keeps)
+
+      instead = null
+      await later.trees.refresh()
+      await settle()
+      expect([later.src('dad'), later.src('grandpa')]).toEqual([undefined, address('grandpa')])
     }
   )
 
   it('test_a_tree_without_portraits_makes_one_request_and_writes_nothing', async () => {
     server.portraits = []
     const saved = vi.spyOn(cache, 'save')
+    const written = vi.spyOn(cache.entries, 'set')
     const { src } = await visit()
 
     expect([asked(), src('dad')]).toEqual([1, undefined])
     // The tree itself.
     expect(saved).toHaveBeenCalledTimes(1)
+    expect(written).toHaveBeenCalledTimes(1)
   })
 
   it('test_an_index_the_server_refuses_takes_the_kept_one_away', async () => {
@@ -215,11 +230,12 @@ describe('PortraitStore', () => {
   )
 
   it('test_an_index_that_is_being_written_when_the_tree_closes_is_erased', async () => {
-    const save = cache.save.bind(cache)
+    const update = cache.update.bind(cache)
     let write: (() => void) | undefined
-    vi.spyOn(cache, 'save').mockImplementation(async (saved) => {
-      if (saved.portraits) await new Promise<void>((resolve) => (write = resolve))
-      await save(saved)
+    vi.spyOn(cache, 'update').mockImplementation(async (slug, change) => {
+      await update(slug, change)
+      const isIndex = cache.entries.get(slug)?.portraits !== undefined
+      if (isIndex) await new Promise<void>((resolve) => (write = resolve))
     })
     const { trees } = await visit()
     expect(write).toBeDefined()
@@ -248,6 +264,54 @@ describe('PortraitStore', () => {
     await settle()
     expect([src('dad'), src('mum')]).toEqual([undefined, address('mum')])
     expect(cache.entries.get('glim')).toMatchObject({ etag: '"2"', portraits: { etag: '"x"' } })
+  })
+
+  it('test_a_new_version_does_not_take_the_kept_index_of_the_copy_it_replaces', async () => {
+    await visit()
+    const { trees, src } = await visit()
+    server.snapshotVersion = 2
+    server.snapshot = fictionalSnapshot(fictionalFamily(), '2026-02-02T00:00:00Z')
+    instead = () => Promise.reject(new TypeError('fetch failed'))
+    await trees.refresh()
+    await settle()
+
+    expect([trees.version(), src('dad')]).toEqual(['"2"', undefined])
+  })
+
+  it('test_a_late_answer_about_the_version_before_does_not_replace_the_new_index', async () => {
+    const answers: ((response: Response) => void)[] = []
+    instead = () => new Promise((resolve) => answers.push(resolve))
+    const { trees, src } = await visit()
+    server.snapshotVersion = 2
+    server.snapshot = fictionalSnapshot(fictionalFamily(), '2026-02-02T00:00:00Z')
+    await trees.refresh()
+    await settle()
+    answers[1](new Response(JSON.stringify({ portraits: [entry('mum')] })))
+    await settle()
+    answers[0](new Response(JSON.stringify({ portraits: [entry('dad')] })))
+    await settle()
+
+    expect([src('mum'), src('dad')]).toEqual([address('mum'), undefined])
+  })
+
+  it('test_another_tree_with_the_same_version_does_not_take_the_index', async () => {
+    // Ready at once: before the store has seen that there was no tree in between.
+    const engine: TreeEngine = { ask: () => new Promise(() => undefined), close: () => undefined }
+    const load = async () => engine
+    const { trees, src } = await visit([{ provide: TreeEngineLoader, useValue: { load } }])
+    expect(src('dad')).toBe(address('dad'))
+    cache.entries.set('other', {
+      ...cache.entries.get('glim')!,
+      ...{ slug: 'other', portraits: undefined },
+    })
+    let shown: unknown[] = []
+    vi.mocked(fetch).mockImplementation(async () => {
+      shown = [trees.slug(), trees.version(), src('dad')]
+      throw new TypeError('fetch failed')
+    })
+    await trees.open('other')
+
+    expect(shown).toEqual(['other', '"1"', undefined])
   })
 
   it('test_an_index_of_the_version_before_is_never_kept_with_the_new_tree', async () => {
