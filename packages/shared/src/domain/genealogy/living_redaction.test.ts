@@ -15,6 +15,7 @@ const at = (year: number, placeId: string): LifeEvent => ({
 const place = (id: string): Place => ({
   id,
   name: `Town ${id}`,
+  standardName: `Town ${id}, Quarzelia`,
   lat: 1,
   lng: 2,
   countryCode: 'XA',
@@ -172,6 +173,7 @@ for (const policy of ['name_only', 'hidden'] as const) {
     for (const [column, values] of Object.entries(places)) assert.equal(values.length, 1, column)
     assert.deepEqual([places.precision, places.approximate], [[0], [0]])
     assert.ok(!strings.includes('XB'))
+    assert.doesNotMatch(JSON.stringify([places, strings]), /home/)
   })
 }
 

@@ -23,8 +23,8 @@ export interface SmallTreePerson {
 }
 
 /** How well the place is known may be left out: a point with coordinates, else unknown. */
-export type SmallTreePlace = Omit<Place, 'precision' | 'approximate'> &
-  Partial<Pick<Place, 'precision' | 'approximate'>>
+export type SmallTreePlace = Omit<Place, LaterPlaceField> & Partial<Pick<Place, LaterPlaceField>>
+type LaterPlaceField = 'standardName' | 'precision' | 'approximate'
 
 /**
  * Builds a tree by hand for a test. The first person is the root. A parent who
@@ -71,6 +71,7 @@ export function smallTree(
     parentLinks: [...parentLinks, ...(extra.links ?? [])],
     couples: extra.couples ?? [],
     places: (extra.places ?? []).map((place) => ({
+      standardName: null,
       precision: place.lat === null ? 'unknown' : 'point',
       approximate: false,
       ...place,

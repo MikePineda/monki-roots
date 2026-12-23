@@ -47,7 +47,10 @@ export interface Couple {
 
 export interface Place {
   id: string
+  /** As the family typed it, or as the file lists it. */
   name: string
+  /** The standardised text the file has next to a typed one. It decides the country. */
+  standardName: string | null
   lat: number | null
   lng: number | null
   /** ISO 3166-1 alpha-2 of the country it lies in today. */

@@ -32,18 +32,33 @@ export interface ImportPerson {
   facts?: ImportFact[]
   display?: { name?: string; lifespan?: string }
   /** Only their number is read. Missing when nobody collected them. */
-  sources?: unknown[]
+  sources?: ImportSource[]
+}
+
+export interface ImportSource {
+  id?: string
+  description?: string
+  descriptionId?: string
+}
+
+/** A text the exporting service standardised. */
+export interface ImportNormalizedText {
+  lang?: string
+  value: string
 }
 
 export interface ImportName {
+  /** `http://gedcomx.org/BirthName`, `…/AlsoKnownAs`, `…/Nickname` or `…/MarriedName`. */
+  type?: string
   /** The name to show when there are several. */
   preferred?: boolean
   nameForms: ImportNameForm[]
 }
 
 export interface ImportNameForm {
+  lang?: string
   fullText?: string
-  /** Types `http://gedcomx.org/Given` and `…/Surname`. */
+  /** Types `http://gedcomx.org/Given` and `…/Surname` are read; `…/Prefix` and `…/Suffix` are not. */
   parts?: { type: string; value: string }[]
 }
 
@@ -52,9 +67,12 @@ export interface ImportFact {
   type: string
   /** The fact to use when there are several of its type. */
   primary?: boolean
-  date?: { original?: string; formal?: string }
-  /** `description` is `#` and the id of an entry of `places`. */
-  place?: { original?: string; description?: string }
+  date?: { original?: string; formal?: string; normalized?: ImportNormalizedText[] }
+  /**
+   * `description` is `#` and the id of an entry of `places`, which is often not
+   * there. The first of `normalized` tells the country better than `original`.
+   */
+  place?: { original?: string; description?: string; normalized?: ImportNormalizedText[] }
 }
 
 /** `parent1` is the father and `parent2` the mother; either may be missing. */
