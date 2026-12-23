@@ -227,7 +227,7 @@ describe('TreeLayout', () => {
     const items = [...id('nav')!.querySelectorAll('a, button')]
 
     expect(items.map((item) => item.textContent?.trim())).toEqual([
-      ...['Inicio', 'El hilo', 'Buscar', 'Más'],
+      ...['Inicio', 'El hilo', 'Abanico', 'Buscar', 'Más'],
     ])
     expect(items[0].getAttribute('href')).toBe('/t/glim')
     expect(items[0].getAttribute('aria-current')).toBe('page')
@@ -352,6 +352,19 @@ describe('TreeLayout', () => {
       host.querySelectorAll<HTMLElement>('[data-testid="person.through"]')[1].click()
       await vi.waitFor(() => expect(TestBed.inject(Router).url).toContain('?path=2'))
       look()
+      await harness.navigateByUrl('/t/glim/abanico?colour=country')
+      await appears('fan.chart')
+      host
+        .querySelector('[data-position="4"]')!
+        .dispatchEvent(new Event('click', { bubbles: true }))
+      await appears('fan.panel')
+      look()
+      id('fan.recentre')!.click()
+      await appears('fan.centre')
+      look()
+      id('fan.view.table')!.click()
+      await appears('fan.table')
+      look()
       addresses.push(
         ...writes.flatMap(({ mock }) => mock.calls.map(([path, query]) => `${path}?${query ?? ''}`))
       )
@@ -366,6 +379,7 @@ describe('TreeLayout', () => {
       expect(words).toContain('quimbo')
       const seen = foldName(decodeURIComponent([...new Set(addresses)].join(' ')))
       expect(seen).toContain('persona founder path 2')
+      expect(seen).toContain('abanico grandpa colour country')
       expect(words.filter((word) => seen.includes(word))).toEqual([])
     })
 
@@ -378,6 +392,7 @@ describe('TreeLayout', () => {
       for (const [address, seen] of [
         ['', 'cover.tree'],
         ['/hilo', 'thread.line'],
+        ['/abanico/dad?place=2', 'fan.panel'],
         ['/buscar', 'search.field'],
         ['/quien-soy', 'who.person'],
       ]) {
@@ -392,9 +407,14 @@ describe('TreeLayout', () => {
       }
 
       expect(titles).toEqual(
-        ['Persona', 'Tu árbol en números', 'El hilo más largo', 'Buscar', '¿Quién soy?'].map(
-          (view) => `${view} · Familia Glimworth`
-        )
+        [
+          'Persona',
+          'Tu árbol en números',
+          'El hilo más largo',
+          'Abanico',
+          'Buscar',
+          '¿Quién soy?',
+        ].map((view) => `${view} · Familia Glimworth`)
       )
       await harness.navigateByUrl('/')
       expect(document.title).toBe('monki-roots')
@@ -403,6 +423,8 @@ describe('TreeLayout', () => {
 
   it.each([
     ['/t/glim/person/dad', '/t/glim/persona/dad'],
+    ['/t/glim/fan?colour=century', '/t/glim/abanico?colour=century'],
+    ['/t/glim/fan/dad', '/t/glim/abanico/dad'],
     ['/t/glim/search', '/t/glim/buscar'],
     ['/t/glim/who-am-i', '/t/glim/quien-soy'],
   ])('test_the_english_address_leads_to_the_same_page: %s', async (english, spanish) => {

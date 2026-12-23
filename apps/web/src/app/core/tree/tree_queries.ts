@@ -38,7 +38,8 @@ export interface TreeQuestions {
   viewer: { asks: object; answer: TreeViewer }
   completeness: { asks: object; answer: Completeness }
   pedigreeCollapse: { asks: object; answer: PedigreeCollapse }
-  ancestorFan: { asks: { generations: number }; answer: AncestorFan }
+  /** Around the viewer, or around `centreId`; what each person is to the viewer in both cases. */
+  ancestorFan: { asks: { generations: number; centreId?: string }; answer: AncestorFan }
 }
 
 export type TreeQueryKind = keyof TreeQuestions

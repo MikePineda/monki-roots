@@ -19,8 +19,11 @@ const GAPS: Record<StackGap, string> = { none: 'gap-0', sm: 'gap-2', md: 'gap-4'
 export class RtStackComponent {
   readonly direction = input<StackDirection>('column')
   readonly gap = input<StackGap>('md')
+  /** Behind an `<rt-sheet>` that is next to it, inside the page; `rt-page` has its own. */
+  readonly dimmed = input(false)
 
   protected readonly classes = computed(
-    () => `flex ${DIRECTIONS[this.direction()]} ${GAPS[this.gap()]}`
+    () =>
+      `flex ${DIRECTIONS[this.direction()]} ${GAPS[this.gap()]} ${this.dimmed() ? 'opacity-40' : ''}`
   )
 }

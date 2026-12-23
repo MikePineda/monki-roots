@@ -50,3 +50,8 @@ One dated line per thing that did not work as written.
 - 2026-12-23 `text.search(/[^/#]*$/)` tries again from every character: a type of 1 MB took minutes. Regular expressions that end in `$` do not read text from a file; `lastIndexOf` does.
 - 2026-12-23 `[...text].slice(0, 120)` on a value of 5 MB used 400 MB. Cut to a bound in code units before any other step, and join the result anew: a slice keeps the whole text alive.
 - 2026-12-23 A privacy test whose living persons have nothing worth telling passes with any code. `feed_facts_living.test.ts` also makes them deceased and checks that every fact changes.
+- 2026-12-23 With `withComponentInputBinding` the `data` of a route wins over a query parameter of the same name. `?view=table` never arrived, because `data.view` is the title: the fan uses `look`.
+- 2026-12-23 `position: sticky` stops at the edges of the parent. A sticky panel inside the host element of its own component never moves: `rt-fan-dock` goes directly in the page.
+- 2026-12-23 A flag that swallows the click after a drag also swallows the next click of a screen reader, which comes without a pointer. `rt-fan` clears it as soon as the drag ends.
+- 2026-12-23 Two dashed lines on top of each other look solid. Each gap of the fan draws only the sides that no neighbour draws.
+- 2026-12-23 axe multiplies the opacity of the ancestors of an open `<dialog>`, although the browser paints it in the top layer. Dim what is next to a sheet, not what contains it.

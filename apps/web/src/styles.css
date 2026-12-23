@@ -34,6 +34,13 @@
   --color-century-4: var(--century-4);
   --color-century-5: var(--century-5);
   --color-century-6: var(--century-6);
+  --color-ramp-1: var(--ramp-1);
+  --color-ramp-2: var(--ramp-2);
+  --color-ramp-3: var(--ramp-3);
+  --color-ramp-4: var(--ramp-4);
+  --color-ramp-5: var(--ramp-5);
+  --color-ramp-6: var(--ramp-6);
+  --color-on-ramp-3: var(--on-ramp-3);
 
   --spacing: var(--space-1);
 
@@ -95,6 +102,12 @@
   }
   .type-caption {
     font: var(--type-caption);
+  }
+  .type-fan {
+    font: var(--type-fan);
+  }
+  .type-fan-centre {
+    font: var(--type-fan-centre);
   }
 }
 

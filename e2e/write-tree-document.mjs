@@ -17,5 +17,11 @@ const tree = syntheticTree({
   collapseRate: 0,
   rootBirthYear: 1990,
 })
+// The import reads the country from the text of a place; some say none, and some are a guess.
+const COUNTRIES = ['México', 'México', 'España', null]
+for (const [at, place] of tree.places.entries()) {
+  const country = COUNTRIES[at % COUNTRIES.length]
+  if (country) place.name = `${at % 5 === 1 ? 'cerca de ' : ''}${place.name}, ${country}`
+}
 writeFileSync(process.argv[2], JSON.stringify(syntheticImportDocument(tree)))
 console.log(tree.rootPersonId)
