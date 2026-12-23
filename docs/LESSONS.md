@@ -40,6 +40,7 @@ One dated line per thing that did not work as written.
 - 2026-12-23 Pull-request checks never see the commits GitHub writes on a rebase merge (the merging account becomes the committer, under its profile name). Look at the run on `main` after the first merge.
 - 2026-12-23 An Angular listener that returns `false` calls `preventDefault`. `(keydown.enter)="isSearch() && field.blur()"` stopped the passphrase form from being sent with Enter; a listener calls a method that returns nothing.
 - 2026-12-23 The core's `kinshipFrom` takes up to 9 ms for each person who is not an ancestor in a tree of 100,000: thirty search results would miss the 30 ms budget. `ViewerKinship` stops climbing as soon as nothing nearer can be found.
-- 2026-12-23 `debounced` keeps its old value while it waits, and its first one is the empty text: used directly, a text from the address blinked through the empty state. `PersonFinder.asked` keeps the last text that was settled.
+- 2026-12-23 `debounced` keeps its old value while it waits, and its first one is the empty text: used directly, a restored text blinked through the empty state. `PersonFinder.asked` keeps the last text that was settled.
 - 2026-12-23 `scrollPositionRestoration` restores before a lazy answer has made the page long enough, and stays at the top. `ScrollReturn` waits for the content.
 - 2026-12-23 A `sourceCount` of `null` means nobody counted, not zero. Saying "no documents" for it would be a lie.
+- 2026-12-23 `history.state` survives a reload, and the router hands it to its first navigation. `EntryText` ignores and clears it when there is no navigation before.

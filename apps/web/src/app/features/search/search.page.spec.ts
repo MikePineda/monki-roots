@@ -1,3 +1,4 @@
+import { Location } from '@angular/common'
 import { TestBed } from '@angular/core/testing'
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router'
 import { RouterTestingHarness } from '@angular/router/testing'
@@ -15,7 +16,7 @@ import { TreeStore } from '../../core/tree/tree.store'
 describe('search and who am I', () => {
   let server: FakeTreeServer
 
-  async function visit(address: string, tree: TreeData = fictionalFamily()) {
+  async function visit(address: string, tree: TreeData = fictionalFamily(), state = {}) {
     server.snapshot = fictionalSnapshot(tree)
     TestBed.resetTestingModule()
     TestBed.configureTestingModule({
@@ -49,7 +50,7 @@ describe('search and who am I', () => {
     }
     const people = () => all('people.person').map(text)
     const url = () => TestBed.inject(Router).url
-    await harness.navigateByUrl(`/t/glim/${address}`)
+    await TestBed.inject(Router).navigateByUrl(`/t/glim/${address}`, { state })
     await harness.fixture.whenStable()
     return { harness, store, host, all, find, text, appears, field, type, people, url }
   }
@@ -81,25 +82,62 @@ describe('search and who am I', () => {
     expect(text(find('search.count'))).toBe('2 personas, de la más cercana a la más lejana')
   })
 
-  it('test_the_query_lives_in_the_address', async () => {
-    const { harness, type, field, people, url } = await visit('buscar?q=tavrik')
-    expect(field().value).toBe('tavrik')
+  it.each(['buscar', 'quien-soy'])(
+    'test_the_query_never_appears_in_the_address: %s',
+    async (address) => {
+      const { type, url, text, find } = await visit(address)
+      type('zorvan')
+      await vi.waitFor(() => expect(text(find('search.count'))).toBe('1 persona'))
+      await vi.waitFor(() =>
+        expect(JSON.stringify(TestBed.inject(Location).getState())).toContain('zorvan')
+      )
+
+      const location = TestBed.inject(Location)
+      expect(url()).toBe(`/t/glim/${address}`)
+      expect(location.path(true)).toBe(`/t/glim/${address}`)
+
+      type('')
+      await vi.waitFor(() =>
+        expect(JSON.stringify(TestBed.inject(Location).getState())).not.toContain('zorvan')
+      )
+      expect(location.path(true)).toBe(`/t/glim/${address}`)
+    }
+  )
+
+  it('test_going_back_restores_the_query_and_the_results', async () => {
+    const { harness, type, field, people, url, find } = await visit('buscar')
+    type('zorvan')
+    await vi.waitFor(() =>
+      expect(people()).toEqual(['Zorvan Tarnablix n. 1100 · tu chozno · leyenda'])
+    )
+    await harness.navigateByUrl('/t/glim')
+    expect(field()).toBeNull()
+    TestBed.inject(Router).setUpLocationChangeListener()
+    TestBed.inject(Location).back()
+
+    await vi.waitFor(() => expect(field()?.value).toBe('zorvan'))
+    expect(url()).toBe('/t/glim/buscar')
     await vi.waitFor(() => expect(people()).toHaveLength(1))
 
-    type('zorvan')
-    await vi.waitFor(() => expect(url()).toBe('/t/glim/buscar?q=zorvan'))
-    await vi.waitFor(() =>
-      expect(people()[0]).toBe('Zorvan Tarnablix n. 1100 · tu chozno · leyenda')
-    )
-    type('')
-    await vi.waitFor(() => expect(url()).toBe('/t/glim/buscar'))
-    await harness.navigateByUrl('/t/glim/buscar?q=mum&q=dad')
+    // Coming again is not going back.
+    await harness.navigateByUrl('/t/glim')
+    await harness.navigateByUrl('/t/glim/buscar')
     await harness.fixture.whenStable()
     expect(field().value).toBe('')
+    expect(find('search.none')).toBeNull()
+  })
+
+  it('test_a_reload_starts_with_an_empty_query', async () => {
+    // The browser keeps the state of the entry through a reload.
+    const { field } = await visit('buscar', fictionalFamily(), { searchText: 'zorvan' })
+
+    expect(field().value).toBe('')
+    expect(JSON.stringify(TestBed.inject(Location).getState())).not.toContain('zorvan')
   })
 
   it('test_results_stay_until_the_next_ones_are_here', async () => {
-    const { harness, type, people, find } = await visit('buscar?q=glim')
+    const { harness, type, people, find } = await visit('buscar')
+    type('glim')
     await vi.waitFor(() => expect(people()).toHaveLength(5))
     const seen: number[] = []
     const watcher = new MutationObserver(() => seen.push(people().length))
@@ -136,7 +174,8 @@ describe('search and who am I', () => {
   })
 
   it('test_no_results_offer_the_closest_surnames', async () => {
-    const { find, appears, text, all, type, people } = await visit('buscar?q=Glinworth')
+    const { find, appears, text, all, type, people } = await visit('buscar')
+    type('Glinworth')
     await appears('search.none')
 
     expect(text(find('search.none'))).toContain('Nadie se llama «Glinworth»')
@@ -151,7 +190,8 @@ describe('search and who am I', () => {
     const persons = Object.fromEntries(
       Array.from({ length: 40 }, (_, at) => [`p${at}`, { surname: 'Vexlantis' }])
     )
-    const { people, find, text } = await visit('buscar?q=vex', smallTree(persons))
+    const { type, people, find, text } = await visit('buscar', smallTree(persons))
+    type('vex')
     await vi.waitFor(() => expect(people()).toHaveLength(30))
 
     expect(text(find('search.count'))).toContain('Las 30 personas más cercanas a ti')

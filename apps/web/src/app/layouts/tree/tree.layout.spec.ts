@@ -1,7 +1,9 @@
+import { Location } from '@angular/common'
 import { TestBed } from '@angular/core/testing'
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router'
 import { RouterTestingHarness } from '@angular/router/testing'
 import { FakeTreeServer, PASSPHRASE } from '../../../testing/fake-tree-server'
+import { fictionalFamily } from '../../../testing/fictional-family'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { installFakeDialog } from '../../../testing/fake-dialog'
 import { i18nTesting } from '../../../testing/i18n-testing'
@@ -12,6 +14,7 @@ import { CLOCK } from '../../core/clock'
 import { OPENED_TREES_KEY } from '../../core/opened_trees/opened_trees'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
 import { TreeStore } from '../../core/tree/tree.store'
+import { foldName } from '../../domain/tree/folded_name'
 
 describe('TreeLayout', () => {
   let server: FakeTreeServer
@@ -258,6 +261,11 @@ describe('TreeLayout', () => {
   describe('the viewer', () => {
     const number = (tile: HTMLElement | null) => tile?.querySelector('dd')?.textContent?.trim()
     const shows = spokenText
+    const search = (host: HTMLElement, text: string) => {
+      const field = host.querySelector<HTMLInputElement>('[data-testid="search.field"] input')!
+      field.value = text
+      field.dispatchEvent(new Event('input'))
+    }
 
     it('test_choosing_a_viewer_recalculates_every_view', async () => {
       server.unlocked = true
@@ -279,9 +287,10 @@ describe('TreeLayout', () => {
       await harness.navigateByUrl('/t/glim/persona/grandpa')
       await appears('person.header')
       expect(shows(id('person.header'))).toContain('Es tu padre.')
-      await harness.navigateByUrl('/t/glim/buscar?q=zelpha')
-      await appears('people.person')
-      expect(shows(id('people.person'))).toContain('tu hija')
+      await harness.navigateByUrl('/t/glim/buscar')
+      await appears('search.field')
+      search(host, 'zelpha')
+      await vi.waitFor(() => expect(shows(id('people.person'))).toContain('tu hija'))
 
       // Kept on this device, for this tree.
       const later = await visit('/t/glim')
@@ -309,20 +318,75 @@ describe('TreeLayout', () => {
       expect(id('viewer.notice')).toBeNull()
     })
 
+    it('test_no_address_carries_typed_text_or_names', async () => {
+      server.unlocked = true
+      const { harness, host, appears, id } = await visit()
+      const location = TestBed.inject(Location)
+      const addresses: string[] = []
+      const writes = [vi.spyOn(location, 'go'), vi.spyOn(location, 'replaceState')]
+      const look = () => {
+        addresses.push(TestBed.inject(Router).url, location.path(true))
+        for (const link of host.querySelectorAll('a')) addresses.push(link.getAttribute('href')!)
+      }
+      await appears('cover.fact')
+      look()
+      await harness.navigateByUrl('/t/glim/hilo')
+      await appears('thread.line')
+      id('thread.ranking.documented')!.click()
+      await harness.fixture.whenStable()
+      look()
+      for (const [page, result] of [
+        ['buscar', 'people.person'],
+        ['quien-soy', 'who.person'],
+      ]) {
+        await harness.navigateByUrl(`/t/glim/${page}`)
+        await appears('search.field')
+        search(host, 'quimbo')
+        await vi.waitFor(() => expect(shows(id('search.count'))).toBe('1 persona'))
+        await appears(result)
+        await vi.waitFor(() => expect(JSON.stringify(location.getState())).toContain('quimbo'))
+        look()
+      }
+      await harness.navigateByUrl('/t/glim/persona/founder')
+      await appears('person.through')
+      host.querySelectorAll<HTMLElement>('[data-testid="person.through"]')[1].click()
+      await vi.waitFor(() => expect(TestBed.inject(Router).url).toContain('?path=2'))
+      look()
+      addresses.push(
+        ...writes.flatMap(({ mock }) => mock.calls.map(([path, query]) => `${path}?${query ?? ''}`))
+      )
+
+      const { persons, places } = fictionalFamily()
+      const words = [
+        ...persons.flatMap(({ givenName, surname }) => [givenName, surname]),
+        ...places.map(({ name }) => name),
+      ]
+        .flatMap((text) => foldName(text).split(' '))
+        .filter((word) => word !== '')
+      expect(words).toContain('quimbo')
+      const seen = foldName(decodeURIComponent([...new Set(addresses)].join(' ')))
+      expect(seen).toContain('persona founder path 2')
+      expect(words.filter((word) => seen.includes(word))).toEqual([])
+    })
+
     it('test_the_tab_title_never_names_a_person', async () => {
       server.unlocked = true
       document.title = 'monki-roots'
-      const { harness, appears } = await visit('/t/glim/persona/dad')
+      const { harness, host, appears } = await visit('/t/glim/persona/dad')
       await appears('person.header')
       const titles = [document.title]
       for (const [address, seen] of [
         ['', 'cover.tree'],
         ['/hilo', 'thread.line'],
-        ['/buscar?q=krellan', 'people.person'],
+        ['/buscar', 'search.field'],
         ['/quien-soy', 'who.person'],
       ]) {
         await harness.navigateByUrl(`/t/glim${address}`)
         await appears(seen)
+        if (seen === 'search.field') {
+          search(host, 'krellan')
+          await appears('people.person')
+        }
         await harness.fixture.whenStable()
         titles.push(document.title)
       }
@@ -339,7 +403,7 @@ describe('TreeLayout', () => {
 
   it.each([
     ['/t/glim/person/dad', '/t/glim/persona/dad'],
-    ['/t/glim/search?q=dad', '/t/glim/buscar?q=dad'],
+    ['/t/glim/search', '/t/glim/buscar'],
     ['/t/glim/who-am-i', '/t/glim/quien-soy'],
   ])('test_the_english_address_leads_to_the_same_page: %s', async (english, spanish) => {
     await visit(english)

@@ -45,14 +45,16 @@ const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
   {
     name: 'results',
     open: async (page) => {
-      await page.goto(`${SEARCH}?q=zandrobar`)
+      await page.goto(SEARCH)
+      await field(page).fill('zandrobar')
       await expect(people(page).first()).toBeVisible()
     },
   },
   {
     name: 'no results',
     open: async (page) => {
-      await page.goto(`${SEARCH}?q=zandrobbar`)
+      await page.goto(SEARCH)
+      await field(page).fill('zandrobbar')
       await expect(page.getByTestId('search.surname').first()).toBeVisible()
     },
   },
@@ -76,7 +78,11 @@ test.describe('J03 a person, the search and who am I', () => {
     await field(page).pressSequentially('YORTÚ zandro')
     await expect(people(page).first()).toContainText('Yortu Zandrobar')
     await expect(people(page).first()).toContainText('tu abuelo')
-    await expect(page).toHaveURL(/\/buscar\?q=/)
+    // What is typed stays with this entry of the history, out of every address.
+    const typed = () => page.evaluate(() => JSON.stringify(history.state))
+    await expect.poll(typed).toContain('YORTÚ zandro')
+    expect(new URL(page.url()).pathname).toBe(SEARCH)
+    expect(new URL(page.url()).search).toBe('')
     await people(page).first().click()
 
     await expect(page.getByTestId('person.header')).toContainText('Es tu abuelo paterno.')
@@ -84,6 +90,8 @@ test.describe('J03 a person, the search and who am I', () => {
     await expect(page).toHaveTitle(`Persona · ${FAMILY.name}`)
     await page.getByTestId('back').click()
     await expect(field(page)).toHaveValue('YORTÚ zandro')
+    await expect(people(page).first()).toContainText('Yortu Zandrobar')
+    expect(new URL(page.url()).search).toBe('')
     await people(page).first().click()
 
     await page.getByTestId('person.seeAs').click()
@@ -110,6 +118,22 @@ test.describe('J03 a person, the search and who am I', () => {
 
       await people(page).nth(9).scrollIntoViewIfNeeded()
       await expect(field(page)).toBeInViewport()
+    })
+
+    test('test_going_back_returns_to_the_same_results_and_a_reload_does_not', async ({ page }) => {
+      await page.goto(SEARCH)
+      await field(page).fill('zandrobar')
+      const result = people(page).nth(20)
+      await result.scrollIntoViewIfNeeded()
+      await result.click()
+      await page.getByTestId('back').click()
+      await expect(field(page)).toHaveValue('zandrobar')
+      await expect(result).toBeInViewport()
+
+      await page.reload()
+      await expect(page.getByTestId('search.surname').first()).toBeVisible()
+      await expect(field(page)).toHaveValue('')
+      await expect(page).toHaveURL(new RegExp(`${SEARCH}$`))
     })
 
     test('test_somebody_else_is_chosen_from_more', async ({ page }) => {
