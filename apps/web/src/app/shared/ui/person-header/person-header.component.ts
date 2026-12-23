@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core'
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core'
 import type { BranchSlot } from '../branch/branch'
 import { RtBranchMarkerComponent } from '../branch/branch-marker.component'
 
@@ -14,7 +22,9 @@ import { RtBranchMarkerComponent } from '../branch/branch-marker.component'
   host: { class: 'flex flex-col gap-4' },
   template: `
     <div class="wrap-anywhere">
-      <div [class]="nameClasses()" role="heading" [attr.aria-level]="level()">{{ name() }}</div>
+      <div #title [class]="nameClasses()" role="heading" [attr.aria-level]="level()">
+        {{ name() }}
+      </div>
       @for (line of lines(); track $index) {
         <p class="type-year mt-1 text-ink-2">{{ line }}</p>
       }
@@ -43,7 +53,15 @@ export class RtPersonHeaderComponent {
   /** Heading level, so it fits the outline of its page. */
   readonly level = input(1)
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement
+  private readonly title = viewChild<ElementRef<HTMLElement>>('title')
+
   protected readonly nameClasses = computed(
     () => `type-display text-balance ${this.legendary() ? 'text-ink-2 italic' : 'text-ink-1'}`
   )
+
+  /** Where the name is on the screen, for an `rt-running-head`. */
+  box(): DOMRect {
+    return (this.title()?.nativeElement ?? this.host).getBoundingClientRect()
+  }
 }

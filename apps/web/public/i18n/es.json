@@ -201,6 +201,8 @@
     "died": "m. {{year}}",
     "around": "{{year}}",
     "undated": "sin fechas",
+    "position": "Generación {{generation}} de {{count}}",
+    "toYou": "Ir a ti",
     "legendTitle": "Aquí empieza la leyenda",
     "legendText": "De aquí hacia atrás todo es de antes de {{year}}: los nombres pueden venir de crónicas y no podemos asegurarlos.",
     "emptyTitle": "Todavía no conocemos a tus abuelos",
@@ -277,8 +279,8 @@
     "hideSteps": "Ver menos",
     "paths": "Llegas a {{name}} por {{count}} caminos",
     "pathsHidden": "Llegas a esta persona por {{count}} caminos",
-    "countlessPaths": "Llegas a {{name}} por más de un millón de caminos",
-    "countlessPathsHidden": "Llegas a esta persona por más de un millón de caminos",
+    "countlessPaths": "Llegas a {{name}} por {{count}} de caminos",
+    "countlessPathsHidden": "Llegas a esta persona por {{count}} de caminos",
     "pathsWhy": "Aparece varias veces porque algunos de sus descendientes tuvieron hijos entre sí.",
     "pathsShown": "Aquí están los {{count}} más cortos.",
     "through": {
@@ -302,6 +304,9 @@
     },
     "family": "Su familia",
     "parents": "Sus papás",
+    "siblings": "Sus hermanos ({{count}})",
+    "alive": "vive",
+    "halfSibling": "{{kinship}}",
     "children": "Sus hijos",
     "coParents": "Tuvo hijos con",
     "partners": "Aparece como pareja de",
@@ -315,7 +320,9 @@
     "unknownTitle": "Esta persona no está en el árbol",
     "unknownText": "Puede que el enlace esté incompleto o que alguien la haya quitado. Búscala por su nombre.",
     "stepParent": "por crianza",
-    "seeFan": "Ver su abanico"
+    "seeFan": "Ver su abanico",
+    "seeTimeline": "Ver su año en la línea del tiempo",
+    "seeMap": "Ver su país en el mapa"
   },
   "search": {
     "title": "Buscar",

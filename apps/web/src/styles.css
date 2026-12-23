@@ -201,6 +201,11 @@
     overflow: hidden;
   }
 
+  /* A running head is over the top of the page: what gets the focus stops below it. */
+  html:has(rt-running-head[data-shown]) {
+    scroll-padding-top: calc(var(--row) + env(safe-area-inset-top) + var(--space-2));
+  }
+
   button,
   a {
     touch-action: manipulation;

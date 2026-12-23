@@ -1,0 +1,121 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DOCUMENT,
+  DestroyRef,
+  ElementRef,
+  afterRenderEffect,
+  inject,
+  input,
+  model,
+  signal,
+  viewChild,
+} from '@angular/core'
+
+/** Something the running head can find on the screen: a heading, or a row of a long list. */
+export interface OnScreen {
+  box(): DOMRect
+}
+
+/**
+ * The line at the top of the screen that says where the reader is, as the
+ * running head of a book does, with one action: a `<button rt-button>`, or
+ * one with `rtRunningHeadBack` before the text. It comes once `after` has
+ * scrolled away and goes when it returns.
+ *
+ * `position` is the first of `passes` that starts below it, so it never covers the
+ * row it names. It is plain text, not a live region: it changes with every
+ * row, and a screen reader already reads the rows.
+ */
+@Component({
+  selector: 'rt-running-head',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  // No box of its own: it takes no room, nor a gap, in the page.
+  host: { 'class': 'contents', '[attr.data-shown]': 'shown() ? "" : null' },
+  template: `
+    @if (shown() || still()) {
+      <div
+        #bar
+        [class]="
+          'border-b border-hairline-strong bg-surface-0 ' +
+          (still()
+            ? ''
+            : 'fixed inset-x-0 top-0 z-10 mx-auto w-full max-w-(--container-max) px-4 pt-[env(safe-area-inset-top)]')
+        "
+      >
+        <div class="flex min-h-(--row) items-center gap-3">
+          <ng-content select="[rtRunningHeadBack]" />
+          <!-- The whole text is in the page: here a long name ends after two lines. -->
+          <p class="min-w-0 flex-1">
+            <span [class]="'line-clamp-2 wrap-anywhere ' + textClasses()">{{ text() }}</span>
+          </p>
+          <ng-content />
+        </div>
+      </div>
+    }
+  `,
+})
+export class RtRunningHeadComponent {
+  readonly text = input.required<string>()
+  /** A name is set in the serif, a place in a list in the sans. */
+  readonly kind = input<'name' | 'legendary' | 'place'>('place')
+  /** It comes when this has scrolled away. */
+  readonly after = input<OnScreen>()
+  /** The rows it runs over, from the top. */
+  readonly passes = input<readonly OnScreen[]>([])
+  /** Which of them is at the top of the view. */
+  readonly position = model(0)
+  /** Always there and in its place, as the kit shows it. */
+  readonly still = input(false)
+
+  protected readonly shown = signal(false)
+  private readonly bar = viewChild<ElementRef<HTMLElement>>('bar')
+
+  constructor() {
+    const view = inject(DOCUMENT).defaultView!
+    const measure = () => this.measure()
+    view.addEventListener('scroll', measure, { passive: true })
+    view.addEventListener('resize', measure)
+    // The page also grows without a scroll: what loads late, or a larger text.
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    observer?.observe(view.document.body)
+    inject(DestroyRef).onDestroy(() => {
+      view.removeEventListener('scroll', measure)
+      view.removeEventListener('resize', measure)
+      observer?.disconnect()
+    })
+    // Other rows, or the bar just came: its height decides which row is below it.
+    afterRenderEffect(measure)
+  }
+
+  protected textClasses(): string {
+    return {
+      name: 'type-name text-ink-1',
+      legendary: 'type-name-legendary text-ink-2',
+      place: 'type-body-strong text-ink-1 tabular-nums',
+    }[this.kind()]
+  }
+
+  private measure(): void {
+    const after = this.after()
+    const passes = this.passes()
+    const bar = this.bar()
+    const isShown = after !== undefined && after.box().bottom < 0
+    this.shown.set(isShown)
+    if (isShown && passes.length > 0) {
+      const edge = bar?.nativeElement.getBoundingClientRect().bottom ?? 0
+      this.position.set(firstBelow(passes, edge))
+    }
+  }
+}
+
+/** By halves, because a line has hundreds of rows and this runs on every scroll. The last one at the end. */
+function firstBelow(rows: readonly OnScreen[], edge: number): number {
+  let [from, to] = [0, rows.length - 1]
+  while (from < to) {
+    const middle = (from + to) >> 1
+    if (rows[middle].box().top >= edge) to = middle
+    else from = middle + 1
+  }
+  return from
+}

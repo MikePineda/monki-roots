@@ -406,6 +406,10 @@ A row that opens what comes right after it: marker, sentence, quiet detail, chev
 
 A part of a page under an ink rule with its title. A strip that stays at the top while the page scrolls under it, for the search field.
 
+### rt-running-head
+
+Where the reader is, at the top of a page that scrolls: "Generación 13 de 68" with "Ir a ti" over the thread, the name with "Volver" over a person. One row on `surface-0` with a `hairline-strong` edge, one action in accent. It comes without motion once the heading (over the thread, your own row) has left the screen, and goes when it returns. It names the first row below itself, never one it covers. It is plain text: a screen reader hears nothing while it changes. It is the one place where a name may be cut, after two lines, because the whole one is the heading of the page.
+
 ### rt-legendary-line
 
 A double rule where the line passes 1500 or loses its dates: "Aquí empieza la leyenda", plus the reason. After it: no ruler fill, dashed ruler and thread, hollow nodes, italic names in `ink-2`, and "c." before uncertain years. The text stays at full size and above 7:1.

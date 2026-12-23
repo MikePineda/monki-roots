@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core'
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { WayBack } from '../../core/navigation/way_back'
 import { TreeStore } from '../../core/tree/tree.store'
@@ -14,7 +14,13 @@ import { RtStackComponent } from '../../shared/ui/stack/stack.component'
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <rt-stack direction="row">
-      <button rt-button type="button" variant="text" data-testid="back" (click)="goBack()">
+      <button
+        rt-button
+        type="button"
+        variant="text"
+        [attr.data-testid]="testId()"
+        (click)="goBack()"
+      >
         <rt-icon name="arrow-left" />
         {{ 'person.goBack' | transloco }}
       </button>
@@ -22,6 +28,9 @@ import { RtStackComponent } from '../../shared/ui/stack/stack.component'
   `,
 })
 export class BackButton {
+  /** Another one when the page has two. */
+  readonly testId = input('back')
+
   private readonly wayBack = inject(WayBack)
   private readonly store = inject(TreeStore)
 

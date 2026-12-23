@@ -201,6 +201,8 @@
     "died": "d. {{year}}",
     "around": "{{year}}",
     "undated": "no dates",
+    "position": "Generation {{generation}} of {{count}}",
+    "toYou": "Go to you",
     "legendTitle": "Here the legend begins",
     "legendText": "From here back everything is from before {{year}}: the names may come from chronicles and we cannot vouch for them.",
     "emptyTitle": "We do not know your grandparents yet",
@@ -277,8 +279,8 @@
     "hideSteps": "Show less",
     "paths": "You reach {{name}} by {{count}} paths",
     "pathsHidden": "You reach this person by {{count}} paths",
-    "countlessPaths": "You reach {{name}} by more than a million paths",
-    "countlessPathsHidden": "You reach this person by more than a million paths",
+    "countlessPaths": "You reach {{name}} by {{count}} paths",
+    "countlessPathsHidden": "You reach this person by {{count}} paths",
     "pathsWhy": "They appear several times because some of their descendants had children with each other.",
     "pathsShown": "These are the {{count}} shortest.",
     "through": {
@@ -302,6 +304,9 @@
     },
     "family": "Their family",
     "parents": "Their parents",
+    "siblings": "Their siblings ({{count}})",
+    "alive": "living",
+    "halfSibling": "{{kinship}}",
     "children": "Their children",
     "coParents": "Had children with",
     "partners": "Appears as the partner of",
@@ -315,7 +320,9 @@
     "unknownTitle": "This person is not in the tree",
     "unknownText": "The link may be incomplete, or somebody may have removed them. Look for them by name.",
     "stepParent": "step-family",
-    "seeFan": "See their fan"
+    "seeFan": "See their fan",
+    "seeTimeline": "See their year on the timeline",
+    "seeMap": "See their country on the map"
   },
   "search": {
     "title": "Search",

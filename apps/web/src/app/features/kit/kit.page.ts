@@ -63,6 +63,7 @@ import { RtShareCardComponent } from '../../shared/ui/share-card/share-card.comp
 import { RtDisclosureComponent } from '../../shared/ui/disclosure/disclosure.component'
 import { RtPersonHeaderComponent } from '../../shared/ui/person-header/person-header.component'
 import { RtSectionComponent } from '../../shared/ui/section/section.component'
+import { RtRunningHeadComponent } from '../../shared/ui/running-head/running-head.component'
 import { RtStickyComponent } from '../../shared/ui/sticky/sticky.component'
 import { RtViewerRowComponent } from '../../shared/ui/viewer-row/viewer-row.component'
 import { RtThreadGapComponent } from '../../shared/ui/thread/thread-gap.component'
@@ -97,6 +98,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtPersonChipComponent,
     RtRankedLineComponent,
     RtRiverComponent,
+    RtRunningHeadComponent,
     RtSegmentedControlComponent,
     RtShareBarsComponent,
     RtSheetComponent,
@@ -569,6 +571,14 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
 
             <rt-stack gap="sm">
               <h4 rtText="caption">{{ 'kit.thread' | transloco }}</h4>
+              <rt-running-head
+                [still]="true"
+                [text]="'thread.position' | transloco: { generation: 13, count: 68 }"
+              >
+                <button rt-button type="button" variant="text">
+                  {{ 'thread.toYou' | transloco }}
+                </button>
+              </rt-running-head>
               <ol rt-thread [label]="'kit.thread' | transloco">
                 <li
                   rt-thread-row
@@ -616,6 +626,12 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
 
             <rt-stack>
               <h4 rtText="caption">{{ 'kit.personPage' | transloco }}</h4>
+              <rt-running-head kind="name" [still]="true" [text]="longName">
+                <button rt-button rtRunningHeadBack type="button" variant="text">
+                  <rt-icon name="arrow-left" />
+                  {{ 'person.goBack' | transloco }}
+                </button>
+              </rt-running-head>
               <rt-person-header
                 [level]="5"
                 [name]="person"
