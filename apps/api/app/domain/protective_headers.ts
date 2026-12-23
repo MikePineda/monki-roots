@@ -26,4 +26,7 @@ export const PROTECTIVE_HEADERS = {
   // The address of a page says which tree and which person it is.
   'Referrer-Policy': 'no-referrer',
   'Cross-Origin-Opener-Policy': 'same-origin',
+  // Or a page of a sibling subdomain, which sends the cookie, could tell by an
+  // `<img>` whether somebody has a portrait.
+  'Cross-Origin-Resource-Policy': 'same-origin',
 } as const
