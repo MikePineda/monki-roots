@@ -5,7 +5,7 @@
 #   1. the web build copied into the API build, with its compressed copies
 #      (same layout as the image)
 #   2. migrations on a throwaway SQLite file, and an invented family imported
-#      with the same commands an owner uses
+#      with the same commands an owner uses, with patterns as portraits
 #   3. Playwright, whose webServers start the API on a free port, and the web
 #      development server on another: /__kit exists in development only
 # Prefer `npm run e2e` from the repo root: turbo builds everything first.
@@ -70,6 +70,9 @@ root_person_id="$(node e2e/write-tree-document.mjs "$RUN_DIR/family.json")"
   node ace tree:create "$E2E_TREE_SLUG" --name="$E2E_TREE_NAME" --root="$root_person_id"
   node ace tree:import "$E2E_TREE_SLUG" "$RUN_DIR/family.json"
 )
+echo "e2e: loading patterns in place of portraits"
+node e2e/write-portrait-pack.mjs "$RUN_DIR/family.json" "$RUN_DIR/portraits.tar"
+(cd "$API_BUILD" && node ace tree:portraits "$E2E_TREE_SLUG" "$RUN_DIR/portraits.tar")
 braces_root_id="$(node e2e/write-braces-document.mjs "$RUN_DIR/braces.json")"
 (
   cd "$API_BUILD"
