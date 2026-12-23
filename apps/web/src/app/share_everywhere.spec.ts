@@ -13,7 +13,9 @@ import { MemorySnapshotCache } from '../testing/memory-snapshot-cache'
 import { appRoutes } from './app.routes'
 import { CardSharing } from './core/sharing/card_sharing'
 import { SNAPSHOT_CACHE } from './core/tree/snapshot_cache'
+import type { TreeQueryKind } from './core/tree/tree_queries'
 import { TreeStore } from './core/tree/tree.store'
+import { WorkerTreeEngine } from './core/tree/worker_tree_engine'
 import { WorldMapClient } from './core/world/world_map.client'
 import type { WorldMap } from './domain/origins/world_map'
 
@@ -196,6 +198,63 @@ describe('sharing from every section', () => {
       expect(host.textContent).toContain('Skrindle')
 
       expect(find('share.open')).toBeNull()
+    })
+
+    /** The next answers of one kind wait until they are let go. */
+    function hold(kind: TreeQueryKind): () => void {
+      let release: () => void = () => undefined
+      const released = new Promise<void>((resolve) => (release = resolve))
+      const ask = WorkerTreeEngine.prototype.ask as (query: object) => Promise<never>
+      vi.spyOn(WorkerTreeEngine.prototype, 'ask').mockImplementation(async function (
+        this: WorkerTreeEngine,
+        query: { kind: TreeQueryKind }
+      ) {
+        if (query.kind === kind) await released
+        return ask.call(this, query)
+      })
+      return release
+    }
+
+    it('test_the_card_of_a_year_waits_for_the_count_on_the_page', async () => {
+      const { find, appears, settled, harness } = await visit(
+        '/linea-del-tiempo?year=1990',
+        parents(false)
+      )
+      await appears('timeline.share')
+      const release = hold('aliveInYear')
+      const count = find('timeline.count')!.textContent
+      void harness.navigateByUrl('/t/glim/linea-del-tiempo?year=1980')
+      await vi.waitFor(() =>
+        expect(document.querySelector<HTMLInputElement>('input[type="range"]')!.value).toBe('1980')
+      )
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      harness.fixture.detectChanges()
+
+      // The card of 1980 is here, and the page still counts who was alive in 1990.
+      expect(find('timeline.count')!.textContent).toBe(count)
+      expect(find('share.open')).toBeNull()
+      release()
+      await settled()
+      await appears('timeline.share')
+    })
+
+    it('test_the_card_of_the_surnames_waits_for_the_list_on_the_page', async () => {
+      const { find, appears, settled, harness } = await visit('/apellidos?count=2')
+      await appears('surnames.share')
+      const release = hold('surnameOrder')
+      const summary = find('surnames.orderSummary')!.textContent
+      void harness.navigateByUrl('/t/glim/apellidos?count=4')
+      await vi.waitFor(() => {
+        harness.fixture.detectChanges()
+        expect(find('surnames.level.4')!.getAttribute('aria-pressed')).toBe('true')
+      })
+
+      // Four are chosen, and the list of two is still on screen.
+      expect(find('surnames.orderSummary')!.textContent).toBe(summary)
+      expect(find('share.open')).toBeNull()
+      release()
+      await settled()
+      await appears('surnames.share')
     })
 
     it('test_another_year_never_sends_the_card_of_the_one_before', async () => {
