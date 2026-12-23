@@ -11,11 +11,56 @@ import {
 import { mayShowPortrait } from '#domain/portrait_visibility'
 import { LIVING_POLICIES } from '#domain/living_policies'
 
+const IN_SNAPSHOT = { dead: false, living: true, absent: undefined }
+const everyPolicy = LIVING_POLICIES.flatMap((tree) =>
+  LIVING_POLICIES.flatMap((snapshot) =>
+    (['on', 'off'] as const).map((setting) => ({ tree, snapshot, setting }))
+  )
+)
+
+/** A living person who is in the snapshot: the only one the policies and the setting decide on. */
+const LIVING_IN_THE_SNAPSHOT = [
+  { tree: 'full', snapshot: 'full', off: 'shown', on: 'shown' },
+  { tree: 'full', snapshot: 'name_only', off: 'not_shown', on: 'shown' },
+  { tree: 'name_only', snapshot: 'full', off: 'not_shown', on: 'shown' },
+  { tree: 'name_only', snapshot: 'name_only', off: 'not_shown', on: 'shown' },
+  // Nobody living is told about under `hidden`, whatever the setting says.
+  { tree: 'full', snapshot: 'hidden', off: 'not_shown', on: 'not_shown' },
+  { tree: 'name_only', snapshot: 'hidden', off: 'not_shown', on: 'not_shown' },
+  { tree: 'hidden', snapshot: 'full', off: 'not_shown', on: 'not_shown' },
+  { tree: 'hidden', snapshot: 'name_only', off: 'not_shown', on: 'not_shown' },
+  { tree: 'hidden', snapshot: 'hidden', off: 'not_shown', on: 'not_shown' },
+] as const
+
+test.group('Who has a portrait that may be shown', () => {
+  test(
+    'test_{who}_person_is_{answer}_with_policy_{tree}_a_snapshot_made_under_{snapshot}_and_the_setting_{setting}'
+  )
+    .with([
+      ...everyPolicy.map((given) => ({ who: 'dead' as const, ...given, answer: 'shown' })),
+      ...everyPolicy.map((given) => ({ who: 'absent' as const, ...given, answer: 'not_shown' })),
+      ...LIVING_IN_THE_SNAPSHOT.flatMap(({ tree, snapshot, ...answers }) =>
+        (['on', 'off'] as const).map((setting) => ({
+          who: 'living' as const,
+          tree,
+          snapshot,
+          setting,
+          answer: answers[setting] as string,
+        }))
+      ),
+    ])
+    .run(({ assert }, { who, tree, snapshot, setting, answer }) => {
+      const conditions = { tree, snapshot, livingPortraitsShown: setting === 'on' }
+
+      assert.equal(mayShowPortrait(IN_SNAPSHOT[who], conditions), answer === 'shown')
+    })
+})
+
 test.group('Portrait rules', () => {
   test('test_only_two_full_policies_show_somebody_living', ({ assert }) => {
     for (const tree of LIVING_POLICIES) {
       for (const snapshot of LIVING_POLICIES) {
-        const policies = { tree, snapshot }
+        const policies = { tree, snapshot, livingPortraitsShown: false }
         assert.isTrue(mayShowPortrait(false, policies))
         assert.isFalse(mayShowPortrait(undefined, policies))
         assert.equal(mayShowPortrait(true, policies), tree === 'full' && snapshot === 'full')

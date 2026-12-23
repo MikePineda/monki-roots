@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import { rm } from 'node:fs/promises'
 import app from '@adonisjs/core/services/app'
+import db from '@adonisjs/lucid/services/db'
 import type { PortraitIndex, TreeData } from '@monkiroots/shared'
 import { smallTree } from '@monkiroots/shared/testing'
 import { TreeFactory } from '#database/factories/tree_factory'
@@ -329,6 +330,134 @@ test.group('Tree portraits', (group) => {
     await rollback.run(tree.slug)
 
     assert.deepEqual(await shown(tree), ['elder'])
+  })
+
+  test('test_the_setting_shows_the_living_and_turning_it_off_hides_them_at_once', async ({
+    assert,
+  }) => {
+    const tree = await treeOf(FAMILY)
+    await load(tree, { young: YOUNG, elder: OLD })
+    const versioned = `${imageUrl(tree, 'young')}?v=${versionOf(YOUNG)}`
+    const changer = await app.container.make(TreePolicyChanger)
+    assert.deepEqual(await shown(tree), ['elder'])
+    const never = comparable(await get(tree, imageUrl(tree, 'stranger')))
+    assert.deepEqual(comparable(await get(tree, versioned)), never)
+
+    await changer.change(tree.slug, { livingPortraitsShown: true })
+
+    const image = await get(tree, versioned)
+    assert.equal(image.status, 200)
+    assert.isTrue(image.body.equals(YOUNG))
+    assert.equal(image.headers['cache-control'], 'private, max-age=31536000, immutable')
+    const index = await get(tree, indexUrl(tree))
+    assert.deepEqual(JSON.parse(index.body.toString()), {
+      portraits: [
+        { personId: 'elder', version: versionOf(OLD), width: 20, height: 1 },
+        { personId: 'young', version: versionOf(YOUNG), width: 10, height: 1 },
+      ],
+    })
+
+    await changer.change(tree.slug, { livingPortraitsShown: false })
+
+    const revalidated = { 'if-none-match': image.headers.etag! }
+    assert.deepEqual(comparable(await get(tree, versioned, revalidated)), never)
+    const later = await get(tree, indexUrl(tree), { 'if-none-match': index.headers.etag! })
+    assert.equal(later.status, 200)
+    assert.deepEqual(await shown(tree), ['elder'])
+  })
+
+  test('test_a_setting_that_another_process_writes_counts_on_the_next_request', async ({
+    assert,
+  }) => {
+    const tree = await treeOf(FAMILY)
+    await load(tree, { young: YOUNG })
+    // Past the models and the services of this process: only the file changes.
+    const write = (value: number) =>
+      db.rawQuery('update trees set living_portraits_shown = ? where id = ?', [value, tree.id])
+
+    for (const [value, people, status] of [
+      [1, ['young'], 200],
+      [0, [], 404],
+      [1, ['young'], 200],
+    ] as const) {
+      await write(value)
+      assert.deepEqual(await shown(tree), people)
+      const image = await get(tree, imageUrl(tree, 'young'))
+      assert.equal(image.status, status)
+    }
+  })
+
+  test('test_the_setting_shows_nobody_living_under_hidden', async ({ assert }) => {
+    const tree = await treeOf(FAMILY, 'hidden')
+    await tree.merge({ livingPortraitsShown: true }).save()
+    await load(tree, { young: YOUNG, elder: OLD })
+
+    assert.deepEqual(await shown(tree), ['elder'])
+    const living = comparable(await get(tree, imageUrl(tree, 'young')))
+    assert.equal(living.status, 404)
+    assert.deepEqual(living, comparable(await get(tree, imageUrl(tree, 'stranger'))))
+  })
+
+  test('test_a_rollback_to_a_hidden_snapshot_hides_the_living_despite_the_setting', async ({
+    assert,
+  }) => {
+    const tree = await treeOf(FAMILY, 'hidden')
+    const changer = await app.container.make(TreePolicyChanger)
+    await changer.change(tree.slug, { livingPolicy: 'name_only', livingPortraitsShown: true })
+    await load(tree, { young: YOUNG, elder: OLD })
+    assert.deepEqual(await shown(tree), ['elder', 'young'])
+
+    const rollback = await app.container.make(SnapshotRollback)
+    await rollback.run(tree.slug)
+
+    assert.deepEqual(await shown(tree), ['elder'])
+    const living = comparable(await get(tree, imageUrl(tree, 'young')))
+    assert.deepEqual(living, comparable(await get(tree, imageUrl(tree, 'stranger'))))
+  })
+
+  test('test_with_the_setting_on_everything_else_still_answers_like_an_unknown_tree', async ({
+    assert,
+  }) => {
+    const tree = await treeOf(FAMILY)
+    await tree.merge({ livingPortraitsShown: true }).save()
+    await load(tree, { young: YOUNG, elder: OLD })
+    const unknown = comparable(await rawGet('/api/v1/trees/nobody/portraits'))
+    assert.equal(unknown.status, 404)
+
+    for (const answer of [
+      await rawGet(indexUrl(tree)),
+      await rawGet(imageUrl(tree, 'young')),
+      await rawGet(`${imageUrl(tree, 'young')}?v=${versionOf(YOUNG)}`, { 'if-none-match': '*' }),
+      await get(tree, imageUrl(tree, 'plain')),
+      await get(tree, imageUrl(tree, 'stranger')),
+      await get(tree, imageUrl(tree, '.malformed')),
+    ]) {
+      assert.deepEqual(comparable(answer), unknown)
+    }
+  })
+
+  test('test_the_setting_changes_nothing_but_the_portraits', async ({ assert }) => {
+    const tree = await treeOf(FAMILY)
+    await load(tree, { young: YOUNG, elder: OLD })
+    const changer = await app.container.make(TreePolicyChanger)
+    const others = async () => [
+      comparable(await get(tree, `/api/v1/trees/${tree.slug}`)),
+      comparable(await get(tree, `/api/v1/trees/${tree.slug}/snapshot`)),
+      comparable(
+        await get(tree, `/api/v1/trees/${tree.slug}/snapshot`, { 'accept-encoding': 'br' })
+      ),
+      comparable(await rawGet(`/api/v1/trees/${tree.slug}`)),
+    ]
+    const before = await others()
+    assert.deepEqual(
+      before.map(({ status }) => status),
+      [200, 200, 200, 200]
+    )
+
+    await changer.change(tree.slug, { livingPortraitsShown: true })
+
+    assert.deepEqual(await shown(tree), ['elder', 'young'])
+    assert.deepEqual(await others(), before)
   })
 
   test('test_a_portrait_whose_file_is_lost_is_404', async ({ assert }) => {
