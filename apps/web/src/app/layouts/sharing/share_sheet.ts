@@ -4,7 +4,6 @@ import {
   DOCUMENT,
   DestroyRef,
   computed,
-  effect,
   inject,
   input,
   linkedSignal,
@@ -264,9 +263,6 @@ export class ShareSheet {
     inject(DestroyRef).onDestroy(() => {
       this.sharing.close()
       this.device.forgetSaved()
-    })
-    effect(() => {
-      if (this.sharing.card() === null) this.device.forgetSaved()
     })
   }
 

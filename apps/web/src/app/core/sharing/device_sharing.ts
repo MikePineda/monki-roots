@@ -49,7 +49,7 @@ export class DeviceSharing {
     )
   }
 
-  /** Nothing of a tree stays readable in this tab once its sheet is gone. */
+  /** Nothing of a tree stays readable in this tab once the tree closes. */
   forgetSaved(): void {
     for (const address of [...this.saved.keys()]) this.forget(address)
   }
