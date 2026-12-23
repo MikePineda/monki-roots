@@ -25,6 +25,7 @@ import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtPanelComponent } from '../../shared/ui/panel/panel.component'
 import { RtPersonChipComponent } from '../../shared/ui/person-chip/person-chip.component'
 import { type RiverBranch, RtRiverComponent } from '../../shared/ui/river/river.component'
+import { RtPortraitComponent } from '../../shared/ui/portrait/portrait.component'
 import { RtRankedLineComponent } from '../../shared/ui/ranked-line/ranked-line.component'
 import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/segmented-control.component'
 import {
@@ -101,6 +102,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtNumberedRowComponent,
     RtPanelComponent,
     RtPersonChipComponent,
+    RtPortraitComponent,
     RtRankedLineComponent,
     RtRiverComponent,
     RtRunningHeadComponent,
@@ -655,6 +657,36 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
             </rt-stack>
 
             <rt-stack>
+              <h4 rtText="caption">{{ 'kit.portraits' | transloco }}</h4>
+              <rt-stack direction="row">
+                @for (size of portraitSizes; track size) {
+                  <rt-portrait alt="" [size]="size" [source]="portrait" />
+                }
+              </rt-stack>
+              <ul rt-list>
+                @for (portrait of [portrait, undefined]; track $index) {
+                  <li>
+                    <button
+                      rt-list-row
+                      type="button"
+                      kind="person"
+                      detail="1712–1780"
+                      [heading]="person"
+                      [portrait]="portrait"
+                    ></button>
+                  </li>
+                }
+              </ul>
+              <rt-person-header
+                [level]="5"
+                [name]="person"
+                [lines]="['1712–1780']"
+                [portrait]="portrait"
+                [portraitAlt]="'person.portrait' | transloco: { name: person }"
+              />
+            </rt-stack>
+
+            <rt-stack>
               <h4 rtText="caption">{{ 'kit.personPage' | transloco }}</h4>
               <rt-running-head kind="name" [still]="true" [text]="longName">
                 <button rt-button rtRunningHeadBack type="button" variant="text">
@@ -1017,6 +1049,9 @@ export default class KitPage {
   protected readonly person = 'Aldara Montefrío'
   protected readonly longName = 'Benigno Valdeluna de la Peñaluz y Monteniebla'
   protected readonly surname = 'Glimworth'
+  protected readonly portraitSizes = ['small', 'medium', 'large', 'full'] as const
+  /** The icon of the app: no face belongs in the code. */
+  protected readonly portrait = { src: '/icons/icon-512.png', width: 512, height: 512 }
   protected readonly branches: BranchRef[] = [
     { slot: 1, name: 'Aurelio' },
     { slot: 2, name: 'Ofelia' },

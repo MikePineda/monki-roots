@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import type { BranchSlot } from '../branch/branch'
 import { RtBranchMarkerComponent } from '../branch/branch-marker.component'
 import { RtIconComponent } from '../icon/icon.component'
+import { RtPortraitComponent, type PortraitSource } from '../portrait/portrait.component'
 
 /**
  * Who is selected in an `rt-fan`, inside an `rt-fan-dock`. The content is what can be done: the steps to their
@@ -9,7 +10,7 @@ import { RtIconComponent } from '../icon/icon.component'
  */
 @Component({
   selector: 'rt-fan-panel',
-  imports: [RtBranchMarkerComponent, RtIconComponent],
+  imports: [RtBranchMarkerComponent, RtIconComponent, RtPortraitComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     'class':
@@ -35,6 +36,9 @@ import { RtIconComponent } from '../icon/icon.component'
           <p class="type-year text-ink-2">{{ line }}</p>
         }
       </div>
+      @if (portrait(); as portrait) {
+        <rt-portrait class="mt-1" size="medium" alt="" [source]="portrait" />
+      }
       <button
         type="button"
         data-testid="fan.close"
@@ -58,6 +62,7 @@ export class RtFanPanelComponent {
   readonly name = input.required<string>()
   /** Years and place, what they are to the reader, the value of the colour. */
   readonly lines = input<readonly string[]>([])
+  readonly portrait = input<PortraitSource>()
   readonly closeLabel = input.required<string>()
   readonly branch = input<BranchSlot | null>(null)
   /** Past the legendary line: the name in italics. */

@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { provideRouter } from '@angular/router'
 import { RtLegendMarkerComponent } from '../legend-marker/legend-marker.component'
+import type { PortraitSource } from '../portrait/portrait.component'
 import { RtEventNoteComponent } from './event-note.component'
 import { RtThreadComponent } from './thread.component'
 import { RtThreadGapComponent } from './thread-gap.component'
@@ -22,6 +23,7 @@ import { RtThreadRowComponent } from './thread-row.component'
         [branch]="1"
         [century]="2"
         [link]="link()"
+        [portrait]="portrait()"
       ></li>
       <li
         rt-thread-row
@@ -41,6 +43,7 @@ import { RtThreadRowComponent } from './thread-row.component'
 })
 class Probe {
   readonly link = signal<string | undefined>(undefined)
+  readonly portrait = signal<PortraitSource | undefined>(undefined)
 }
 
 describe('RtThreadComponent', () => {
@@ -51,6 +54,21 @@ describe('RtThreadComponent', () => {
     const host = fixture.nativeElement as HTMLElement
     return { fixture, host, rows: [...host.querySelectorAll('li')] }
   }
+
+  it('test_a_portrait_changes_neither_the_edge_of_the_text_nor_what_the_row_says', async () => {
+    const { fixture, rows } = await render()
+    const text = () => rows[0].querySelector('.type-name')!
+    const before = { indent: text().parentElement!.className, said: rows[0].textContent }
+    fixture.componentInstance.portrait.set({ src: '/faces/one.webp', width: 400, height: 500 })
+    await fixture.whenStable()
+
+    const image = rows[0].querySelector('img')!
+    expect(image.getAttribute('alt')).toBe('')
+    expect(image.closest('rt-portrait')!.className).toContain('--portrait-small')
+    expect(text().parentElement!.className).toBe(before.indent)
+    expect(rows[0].textContent).toBe(before.said)
+    expect(rows[1].querySelector('img')).toBeNull()
+  })
 
   it('test_a_thread_is_a_named_list_with_one_item_per_person', async () => {
     const { host, rows } = await render()

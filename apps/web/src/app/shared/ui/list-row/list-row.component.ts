@@ -10,6 +10,7 @@ import type { BranchRef } from '../branch/branch'
 import { RtBranchMarkerComponent } from '../branch/branch-marker.component'
 import type { IconName } from '../icon/icon-names'
 import { RtIconComponent } from '../icon/icon.component'
+import { RtPortraitComponent, type PortraitSource } from '../portrait/portrait.component'
 
 export type ListRowKind = 'person' | 'destination'
 
@@ -21,7 +22,7 @@ export type ListRowKind = 'person' | 'destination'
  */
 @Component({
   selector: '[rt-list-row]',
-  imports: [RtBranchMarkerComponent, RtIconComponent],
+  imports: [RtBranchMarkerComponent, RtIconComponent, RtPortraitComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class]': 'classes()', '[attr.aria-pressed]': 'selected()' },
   template: `
@@ -40,6 +41,10 @@ export type ListRowKind = 'person' | 'destination'
         <span class="type-label block font-semibold wrap-anywhere text-ink-1">{{ note() }}</span>
       }
     </span>
+    @if (portrait(); as portrait) {
+      <!-- Half of the padding of the row, so it stays as tall as the others. -->
+      <rt-portrait class="-my-1" size="small" alt="" [source]="portrait" />
+    }
     @if (trailing()) {
       <span class="type-year shrink-0 whitespace-nowrap text-ink-1">{{ trailing() }}</span>
     }
@@ -58,6 +63,11 @@ export class RtListRowComponent {
   readonly detail = input<string>()
   /** A third line that has to be noticed. */
   readonly note = input<string>()
+  /**
+   * The person of the row. It stands after the text, so names begin at the same edge and
+   * chevrons end at the same one in rows with and without it.
+   */
+  readonly portrait = input<PortraitSource>()
   /** A value at the end of the row. */
   readonly trailing = input<string>()
   readonly icon = input<IconName>()
