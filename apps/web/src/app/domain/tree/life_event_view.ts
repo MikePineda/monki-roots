@@ -1,5 +1,6 @@
 import type { EstimatedYear, LifeEvent, Place, TreeGraph } from '@monkiroots/shared'
 import { eventYear } from './event_year'
+import { recordedYear } from './person_year'
 
 /** An event with its place resolved. */
 export interface LifeEventView {
@@ -15,7 +16,7 @@ export interface LifeEventView {
 
 export function lifeEventView(graph: TreeGraph, event: LifeEvent | null): LifeEventView | null {
   if (event === null) return null
-  const { year, formal, original, placeId } = event
+  const { formal, original, placeId } = event
   const place = placeId === null ? null : (graph.placesById.get(placeId) ?? null)
-  return { year, dated: eventYear(event), formal, original, place }
+  return { year: recordedYear(event), dated: eventYear(event), formal, original, place }
 }

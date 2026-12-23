@@ -7,6 +7,7 @@ import {
   templatesOf,
   tokenViolations,
 } from '../testing/feature-style-rules'
+import { lifeEventViolations } from '../testing/life-event-rules'
 import { yearViolations } from '../testing/person-year-rules'
 import { readTypeScript } from '../testing/typescript-source'
 
@@ -262,9 +263,25 @@ describe('architecture', () => {
       .toEqual([])
   })
 
+  it('test_the_year_of_an_event_is_read_in_one_place', { timeout: 120_000 }, () => {
+    const found = [...lifeEventViolations(sources)]
+
+    expect(found.length).toBeGreaterThan(50)
+    // Whoever is here: `recordedYear` and `eventYear` give the year of an event.
+    expect(found.filter(([, violations]) => violations.length > 0)).toEqual([])
+  })
+
   it.each([
     ["import { estimatedYears as years } from '@monkiroots/shared'", 'estimatedYears'],
     ["export { bestKnownYear } from '@monkiroots/shared'", 'bestKnownYear'],
+    [
+      "import * as core from '@monkiroots/shared'\nconst y = core.estimatedYears(graph)",
+      'estimatedYears',
+    ],
+    ["const { estimatedYear: y } = await import('@monkiroots/shared')", 'estimatedYear'],
+    ["import('@monkiroots/shared').then((core) => core.bestKnownYear(p))", 'bestKnownYear'],
+    ["const y = core['datedYear'](person)", 'datedYear'],
+    ["import { yearFromText } from '@monkiroots/shared'", 'yearFromText'],
     ['const y = person.birth?.year', 'year of a birth or a death'],
     ['const y = graph.persons[row].death!.year', 'year of a birth or a death'],
     ['const y = (birth ?? death)?.year', 'year of a birth or a death'],

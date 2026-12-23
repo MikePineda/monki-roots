@@ -1,4 +1,5 @@
 import { parseGedcomxDate, type LifeEvent } from '@monkiroots/shared'
+import { recordedYear } from '../tree/person_year'
 
 /** How people write that they are not sure of a date, in Spanish and in English. */
 const DOUBT =
@@ -9,7 +10,7 @@ const ERA =
 
 /** Whether the year of an event is a guess of whoever recorded it: "about", or a range. */
 export function recordedAbout(event: LifeEvent | null): boolean {
-  if (event === null || event.year === null) return false
+  if (event === null || recordedYear(event) === null) return false
   if (event.formal !== null) {
     const date = parseGedcomxDate(event.formal)
     if (date !== null) return date.approximate || date.range !== null

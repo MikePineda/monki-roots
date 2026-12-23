@@ -1,22 +1,34 @@
 import ts from 'typescript'
 import type { AppSource } from './app-sources'
 
-/** Functions of the core that date a person, the living ones included. */
-const YEAR_FUNCTIONS = ['estimatedYear', 'estimatedYears', 'bestKnownYear', 'datedYear']
-
-/** Files that may: the rule itself, and the reader of a single event. */
+/** Files that may date a person: the one place, and the reader of a single event. */
 export const YEAR_FILES = ['domain/tree/person_year.ts', 'domain/tree/event_year.ts']
 
-/** Every place where a file dates a person without `domain/tree/person_year.ts`. */
+/**
+ * Functions of the core that date a person, the living ones included, and those
+ * that read a year from the text of a date. With the files that may name them.
+ */
+const YEAR_FUNCTIONS = new Map<string, readonly string[]>([
+  ...['estimatedYear', 'estimatedYears', 'bestKnownYear', 'datedYear', 'resolveYear'].map(
+    (name) => [name, YEAR_FILES] as const
+  ),
+  ['yearFromText', YEAR_FILES],
+  ['parseGedcomxDate', [...YEAR_FILES, 'domain/timeline/recorded_about.ts']],
+])
+
+/**
+ * Every place where a file dates a person without `domain/tree/person_year.ts`,
+ * as far as its words tell. `life-event-rules.ts` follows the values themselves.
+ */
 export function yearViolations({ path, text }: AppSource): string[] {
-  if (YEAR_FILES.includes(path)) return []
   const found: string[] = []
   const visit = (node: ts.Node): void => {
-    if (ts.isImportSpecifier(node) || ts.isExportSpecifier(node)) {
-      const name = (node.propertyName ?? node.name).text
-      if (YEAR_FUNCTIONS.includes(name)) found.push(name)
+    // Any name at all: a namespace, `import()` and a key reach the same function.
+    if (ts.isIdentifier(node) || ts.isStringLiteralLike(node)) {
+      const mayUse = YEAR_FUNCTIONS.get(node.text)
+      if (mayUse !== undefined && !mayUse.includes(path)) found.push(node.text)
     }
-    if (readsAYear(node)) found.push('year of a birth or a death')
+    if (!YEAR_FILES.includes(path) && readsAYear(node)) found.push('year of a birth or a death')
     ts.forEachChild(node, visit)
   }
   visit(ts.createSourceFile('source.ts', text, ts.ScriptTarget.Latest, true))
