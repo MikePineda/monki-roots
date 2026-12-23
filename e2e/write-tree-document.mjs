@@ -18,6 +18,8 @@ const tree = syntheticTree({
   rootBirthYear: 1990,
   // Surnames change down the lines, are written in several ways and are missing here and there.
   twoSurnames: true,
+  // A kingdom of the year 500 that the export takes for a town of Brazil.
+  placeOutOfItsTime: true,
 })
 // The import reads the country from the text of a place; some say none, and some are a guess.
 const COUNTRIES = ['México', 'México', 'España', null]
@@ -30,6 +32,8 @@ const ELSEWHERE = {
   18: (town) => `${town}, Malta`,
 }
 for (const [at, place] of tree.places.entries()) {
+  // It says where it is already.
+  if (place.standardName !== null) continue
   const country = COUNTRIES[at % COUNTRIES.length]
   const elsewhere = ELSEWHERE[at]
   if (elsewhere) place.name = elsewhere(place.name)
