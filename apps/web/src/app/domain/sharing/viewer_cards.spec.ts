@@ -5,9 +5,12 @@ import {
   syntheticTree,
   type SmallTreePerson,
 } from '@monkiroots/shared/testing'
+import { catalogText } from '../../../testing/catalog-text'
 import { fictionalSnapshot } from '../../../testing/fictional-family'
 import { TreeQueryEngine } from '../../core/tree/tree_query_engine'
 import { bornInAll } from '../origins/origin_counts'
+import { sayCard } from './share_card'
+import { timelineShareCard } from './timeline_share_card'
 
 const born = (year: number, placeId: string) => ({ year, formal: null, original: null, placeId })
 const PLACES = [
@@ -218,6 +221,25 @@ describe('cards with a drawing are computed as if the living were absent', () =>
       // Not by their own year, which the page does use under `full`.
       expect(card({ living: true, born: 1955 }, policy)).toEqual(unrecorded)
     }
+  })
+
+  it('test_the_timeline_card_says_that_years_are_worked_out_only_when_one_is', () => {
+    const linesWith = (gf: SmallTreePerson) => {
+      const tree = smallTree({
+        viewer: { father: 'dad' },
+        dad: { father: 'gf', born: 1930, died: 2001 },
+        gf,
+      })
+      const asked = { viewerId, year: 1940, untilYear: 2026 }
+      const card = engineOf(tree).answer({ kind: 'cardTimeline', ...asked })!
+      return sayCard(timelineShareCard(card, 'es'), (text) => catalogText(text, 'es')).lines
+    }
+    const alive = 'En 1940 vivían 2 de mis antepasados.'
+    const estimates = 'Cuando falta una fecha, la calculo.'
+
+    expect(linesWith({ born: 1900, died: 1970 })).toEqual([alive])
+    expect(linesWith({ died: 1970 }), 'one birth is missing').toEqual([alive, estimates])
+    expect(linesWith({ born: 1900 }), 'one death is missing').toEqual([alive, estimates])
   })
 
   it('test_a_timeline_card_needs_somebody_who_died', () => {
