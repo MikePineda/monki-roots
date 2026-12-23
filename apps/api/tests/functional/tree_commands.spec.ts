@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -6,6 +7,7 @@ import { Writable } from 'node:stream'
 import { Logger } from '@adonisjs/core/logger'
 import { Secret } from '@adonisjs/core/helpers'
 import ace from '@adonisjs/core/services/ace'
+import app from '@adonisjs/core/services/app'
 import hash from '@adonisjs/core/services/hash'
 import type { TreeData } from '@monkiroots/shared'
 import { syntheticImportDocument, syntheticTree } from '@monkiroots/shared/testing'
@@ -169,6 +171,20 @@ test.group('Tree commands', (group) => {
     assert.include(output, 'Packed 300 persons')
     assert.equal((await stat(out)).mode & 0o777, 0o600)
     assert.isUndefined(TreePack.options.startApp)
+  })
+
+  test('test_pack_runs_without_any_environment', async ({ assert }) => {
+    const out = join(files.folder, 'family.tree.json.gz')
+    const path = await files.export(syntheticTree())
+
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      ['ace.js', 'tree:pack', path, `--out=${out}`],
+      { cwd: app.makePath(), env: { PATH: process.env.PATH }, encoding: 'utf8' }
+    )
+
+    assert.equal(status, 0, stderr)
+    assert.isTrue(existsSync(out))
   })
 
   test('test_commands_and_logs_never_print_person_names', async ({ assert }) => {
