@@ -11,6 +11,7 @@ export type TreeOperationErrorCode =
   | 'E_UNKNOWN_TREE'
   | 'E_TREE_CHANGED'
   | 'E_NO_PREVIOUS_SNAPSHOT'
+  | 'E_OUTDATED_IMPORT'
   | 'E_UNREADABLE_FILE'
   | 'E_FILE_TOO_LARGE'
   | 'E_NOT_JSON'

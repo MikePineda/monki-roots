@@ -191,7 +191,9 @@ How the API reads it:
   nameless one and has a text gets a place of its own, with that text and the
   same coordinates. A place that a fact only typed has no coordinates.
 - A change in any of these rules adds one to `PARSER_VERSION`, so importing the
-  same file again is not answered `unchanged`.
+  same file again is not answered `unchanged`. `imports.parser_version` keeps
+  the one that read each file, 1 for those from before the column;
+  `tree:policy` and `tree:rollback` publish nothing that an older one read.
 - `imports.warnings_json` is `{ counts, warnings }`: every problem counted, at
   most 1,000 of each kind kept.
 - The root is the one given to `tree:create`, whatever the document says.

@@ -25,4 +25,3 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-23 Bump Node by hand (`.nvmrc` and both image tags in one commit) when a 24.x patch lands; Dependabot ignores the `node` image.
 - 2026-12-23 Tell the other open tabs when a tree is locked (`BroadcastChannel`); today each one finds out at its next request.
 - 2026-12-23 Refresh the tree when the network comes back or the app returns to the foreground (`TreeStore.refresh`).
-- 2026-12-23 Refuse `tree:rollback` and `tree:policy` on an import that an older `PARSER_VERSION` read; today the owner imports it again.

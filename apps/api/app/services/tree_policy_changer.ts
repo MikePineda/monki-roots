@@ -5,6 +5,7 @@ import type { LivingPolicy, TreeSnapshot } from '@monkiroots/shared'
 import Snapshot from '#models/snapshot'
 import TreeImport from '#models/tree_import'
 import { requireLegendCutoffYear } from '#domain/tree_details'
+import { requireCurrentImport } from '#domain/tree_import/outdated_import'
 import { Clock } from '#services/clock'
 import { decompressJson } from '#services/payload_compression'
 import { prepareSnapshot, publishSnapshot } from '#services/snapshot_publisher'
@@ -44,7 +45,8 @@ export class TreePolicyChanger {
       .where('id', tree.currentSnapshotId)
       .select('import_id')
       .firstOrFail()
-    const { sourcePayload } = await TreeImport.findOrFail(importId)
+    const { sourcePayload, parserVersion } = await TreeImport.findOrFail(importId)
+    requireCurrentImport(parserVersion)
     const source = decodeSnapshot((await decompressJson(sourcePayload)) as TreeSnapshot)
     const stats = treeStats(buildTreeGraph(source), source.rootPersonId, legendCutoffYear)
     const prepared = await prepareSnapshot(source, policy.livingPolicy, this.clock.now())

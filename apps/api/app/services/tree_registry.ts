@@ -14,6 +14,8 @@ export interface TreeListEntry {
   version: number | null
   /** When the served snapshot was made. */
   snapshotAt: string | null
+  /** The `PARSER_VERSION` that read the import behind it. */
+  parserVersion: number | null
 }
 
 /** The trees of this instance and the passphrase of each. */
@@ -62,8 +64,10 @@ export class TreeRegistry {
     return db
       .from('trees')
       .leftJoin('snapshots', 'snapshots.id', 'trees.current_snapshot_id')
+      .leftJoin('imports', 'imports.id', 'snapshots.import_id')
       .orderBy('trees.slug')
       .select('trees.slug', 'trees.name', 'snapshots.version')
       .select({ personCount: 'snapshots.person_count', snapshotAt: 'snapshots.created_at' })
+      .select({ parserVersion: 'imports.parser_version' })
   }
 }
