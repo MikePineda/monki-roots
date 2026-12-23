@@ -134,7 +134,10 @@ export function buildTreeGraph(tree: TreeData): TreeGraph {
   let cycleWarnings: CycleWarning[] = []
   // A short order means some persons wait forever for each other: a cycle.
   if (topologicalOrder.length < persons.length) {
-    const { links, warnings } = cutCycles(chosen.followed.map(({ link }) => link))
+    const { links, warnings } = cutCycles(
+      chosen.followed.map(({ link }) => link),
+      { rootId: tree.rootPersonId, persons }
+    )
     const kept = new Set(links)
     cycleWarnings = warnings
     parents = parentArrays(

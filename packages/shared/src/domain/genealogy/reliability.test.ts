@@ -29,25 +29,43 @@ test('test_the_death_year_decides_when_the_birth_year_is_missing', () => {
   assert.equal(reliabilityOf({ me: { died: 1600 } }).me, 'unsourced')
 })
 
-test('test_an_undated_person_below_only_undated_or_legendary_ancestors_is_legendary', () => {
+test('test_an_undated_great_grandmother_of_a_dated_person_is_not_legendary', () => {
   const result = reliabilityOf({
-    me: { born: 1900, father: 'a' },
-    a: { father: 'b', mother: 'c', sources: 3 },
-    b: { born: -50 },
+    me: { born: 1950, mother: 'mum' },
+    mum: { mother: 'gran' },
+    gran: { mother: 'greatGran' },
+    greatGran: { sources: 2 },
   })
-  assert.deepEqual(result, { me: 'unsourced', a: 'legendary', b: 'legendary', c: 'legendary' })
+  assert.equal(result.greatGran, 'documented')
+  assert.equal(result.gran, 'unsourced')
 })
 
-test('test_an_undated_person_with_a_historical_ancestor_is_not_legendary', () => {
+test('test_an_undated_ancestor_above_a_medieval_line_is_legendary', () => {
+  const result = reliabilityOf({
+    me: { born: 1520, father: 'a' },
+    a: { father: 'b', sources: 3 },
+    b: { sources: 3 },
+  })
+  assert.deepEqual(result, { me: 'unsourced', a: 'legendary', b: 'legendary' })
+})
+
+test('test_an_undated_person_with_no_dated_descendants_is_unsourced_not_legendary', () => {
   const result = reliabilityOf({
     me: { father: 'a' },
-    a: { mother: 'b', sources: 1 },
-    b: { father: 'c' },
-    c: { born: 1600 },
+    a: { father: 'b', sources: 1 },
+    b: { born: -50 },
   })
-  assert.deepEqual(result, { me: 'unsourced', a: 'documented', b: 'unsourced', c: 'unsourced' })
+  assert.deepEqual(result, { me: 'unsourced', a: 'documented', b: 'legendary' })
+})
+
+test('test_the_years_per_generation_move_the_estimate_across_the_cutoff', () => {
+  const graph = buildTreeGraph(smallTree({ me: { born: 1525, father: 'a' } }))
+  assert.equal(classifyReliability(graph).get('a'), 'legendary')
+  assert.equal(classifyReliability(graph, 1500, 25).get('a'), 'unsourced')
 })
 
 test('test_a_living_person_without_dates_is_never_legendary', () => {
   assert.equal(reliabilityOf({ me: { living: true } }).me, 'unsourced')
+  const { a } = reliabilityOf({ me: { born: 1500, father: 'a' }, a: { living: true } })
+  assert.equal(a, 'unsourced')
 })

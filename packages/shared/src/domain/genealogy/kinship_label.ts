@@ -54,6 +54,12 @@ function spanishOrdinal(value: number, gender: KnownGender): string {
   return `${value}.${byGender(gender, 'º', 'ª')}`
 }
 
+/** 3.er abuelo, 21.er abuelo, but 11.º abuelo and 3.ª abuela: primero and tercero lose their o. */
+function ordinalBeforeNoun(value: number, gender: KnownGender): string {
+  const isShortened = gender === 'male' && [1, 3].includes(value % 10) && value % 100 !== 11
+  return isShortened ? `${value}.er` : spanishOrdinal(value, gender)
+}
+
 function spanishSpouse(gender: Gender): string {
   return gender === 'unknown' ? 'cónyuge' : byGender(gender, 'esposo', 'esposa')
 }
@@ -64,7 +70,7 @@ function spanishAncestor(generations: number, gender: KnownGender): string {
   const prefix = ['', 'bis', 'tatar'][generations - 2]
   if (prefix !== undefined) return `${prefix}abuel${ending}`
   if (generations === 5) return `chozn${ending}`
-  return `${spanishOrdinal(generations - 1, gender)} abuel${ending}`
+  return `${ordinalBeforeNoun(generations - 1, gender)} abuel${ending}`
 }
 
 /** "Chozno" also names a descendant in dictionaries; the ordinal avoids the clash. */
@@ -73,7 +79,7 @@ function spanishDescendant(generations: number, gender: KnownGender): string {
   if (generations === 1) return `hij${ending}`
   const prefix = ['', 'bis', 'tatara'][generations - 2]
   if (prefix !== undefined) return `${prefix}niet${ending}`
-  return `${spanishOrdinal(generations - 1, gender)} niet${ending}`
+  return `${ordinalBeforeNoun(generations - 1, gender)} niet${ending}`
 }
 
 function spanishAuntOrUncle(generations: number, gender: KnownGender): string {
@@ -82,7 +88,7 @@ function spanishAuntOrUncle(generations: number, gender: KnownGender): string {
   const ending = byGender(gender, 'o', 'a')
   if (generations === 2) return `${base} abuel${ending}`
   if (generations === 3) return `${base} bisabuel${ending}`
-  return `${base} ${spanishOrdinal(generations - 1, gender)} abuel${ending}`
+  return `${base} ${ordinalBeforeNoun(generations - 1, gender)} abuel${ending}`
 }
 
 function spanishNieceOrNephew(generations: number, gender: KnownGender): string {
@@ -91,7 +97,7 @@ function spanishNieceOrNephew(generations: number, gender: KnownGender): string 
   if (generations === 1) return base
   if (generations === 2) return `${base} niet${ending}`
   if (generations === 3) return `${base} bisniet${ending}`
-  return `${base} ${spanishOrdinal(generations - 1, gender)} niet${ending}`
+  return `${base} ${ordinalBeforeNoun(generations - 1, gender)} niet${ending}`
 }
 
 function spanishCousin(up: number, down: number, gender: KnownGender): string {

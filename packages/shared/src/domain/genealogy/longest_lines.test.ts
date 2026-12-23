@@ -43,6 +43,21 @@ test('test_the_documented_ranking_stops_before_the_first_legendary_person', () =
   assert.deepEqual(ids(byGrandparent.mothersFather), ['me mum mf mf1'])
 })
 
+test('test_the_documented_ranking_climbs_through_undated_ancestors_until_their_estimate_is_legendary', () => {
+  const undated = {
+    me: { father: 'a', born: 1600 },
+    a: { father: 'b' },
+    b: { father: 'c' },
+    c: { father: 'd' },
+    d: {},
+  }
+  // Estimates: 1570, 1540, 1510 and 1480.
+  assert.deepEqual(ids(linesOf(undated, { ranking: 'documented' }).overall), ['me a b c'])
+  assert.deepEqual(ids(linesOf(undated, { ranking: 'documented', generationYears: 20 }).overall), [
+    'me a b c d',
+  ])
+})
+
 test('test_the_documented_ranking_has_no_line_through_a_legendary_grandparent', () => {
   const { byGrandparent } = linesOf(family, { ranking: 'documented', cutoffYear: 1850 })
   assert.deepEqual(byGrandparent.fathersFather, [])

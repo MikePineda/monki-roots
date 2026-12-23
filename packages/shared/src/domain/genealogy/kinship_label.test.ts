@@ -39,6 +39,33 @@ test('test_the_spanish_ordinal_is_always_the_generation_minus_one', () => {
   assert.equal(es(ancestor(201), 'female'), '200.ª abuela')
 })
 
+for (const [ordinal, he, she] of [
+  [11, '11.º', '11.ª'],
+  [13, '13.er', '13.ª'],
+  [21, '21.er', '21.ª'],
+  [23, '23.er', '23.ª'],
+  [101, '101.er', '101.ª'],
+  [111, '111.º', '111.ª'],
+  [113, '113.er', '113.ª'],
+] as const) {
+  test(`test_spanish_ordinal_${ordinal}_is_${he}_before_abuelo_and_${she}_before_abuela`, () => {
+    assert.equal(es(ancestor(ordinal + 1)), `${he} abuelo`)
+    assert.equal(es(ancestor(ordinal + 1), 'female'), `${she} abuela`)
+    assert.equal(es(auntOrUncle(ordinal + 1)), `tío ${he} abuelo`)
+    assert.equal(es(auntOrUncle(ordinal + 1), 'female'), `tía ${she} abuela`)
+  })
+}
+
+test('test_spanish_ordinal_3_is_shortened_before_abuelo_and_not_before_abuela', () => {
+  assert.equal(es(auntOrUncle(4)), 'tío 3.er abuelo')
+  assert.equal(es(auntOrUncle(4), 'female'), 'tía 3.ª abuela')
+})
+
+test('test_a_spanish_ordinal_after_the_noun_is_not_shortened', () => {
+  assert.equal(es(other(4, 4)), 'primo 3.º')
+  assert.equal(es(descendant(14)), '13.er nieto')
+})
+
 for (const [generations, name, he, she] of [
   [1, 'one', 'father', 'mother'],
   [2, 'two', 'grandfather', 'grandmother'],
@@ -77,7 +104,7 @@ for (const [generations, he, she] of [
   [1, 'tío', 'tía'],
   [2, 'tío abuelo', 'tía abuela'],
   [3, 'tío bisabuelo', 'tía bisabuela'],
-  [4, 'tío 3.º abuelo', 'tía 3.ª abuela'],
+  [4, 'tío 3.er abuelo', 'tía 3.ª abuela'],
   [9, 'tío 8.º abuelo', 'tía 8.ª abuela'],
 ] as const) {
   test(`test_sibling_of_a_generation_${generations}_ancestor_is_${he.replaceAll(' ', '_')}_in_spanish`, () => {

@@ -116,15 +116,20 @@ class SlowTree {
     return second === 'father' ? GRANDPARENT_BRANCH.mothersFather : GRANDPARENT_BRANCH.mothersMother
   }
 
+  estimate(id: string): number | null {
+    const known = this.year(id)
+    if (known !== null) return known
+    const children = this.tree.parentLinks.filter(({ parentId }) => parentId === id)
+    const years = children
+      .map(({ childId }) => this.estimate(childId))
+      .filter((year) => year !== null)
+    return years.length === 0 ? null : Math.min(...years) - 30
+  }
+
   reliability(id: string): Reliability {
     const { living, sourceCount } = this.person(id)
-    const isVague = (other: string) => {
-      const year = this.year(other)
-      return year === null || year < CUTOFF
-    }
-    const year = this.year(id)
-    const legendary = year === null ? this.ancestors(id).every(isVague) : year < CUTOFF
-    if (legendary && !living) return 'legendary'
+    const year = this.estimate(id)
+    if (!living && year !== null && year < CUTOFF) return 'legendary'
     return sourceCount ? 'documented' : 'unsourced'
   }
 }
@@ -382,47 +387,84 @@ test('test_every_random_tree_survives_the_snapshot', () => {
   })
 })
 
-test('test_cycles_are_cut_exactly_at_the_smallest_child_of_every_enumerated_cycle', () => {
-  for (let seed = 1; seed <= TREES; seed++) {
+test('test_cycles_are_cut_like_a_search_that_starts_over_after_every_cut', () => {
+  const ROLES = ['father', 'mother', 'unknown'] as const
+  const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
+  for (let seed = 1; seed <= 2000; seed++) {
     const random = new SeededRandom(seed)
-    const count = random.between(2, 7)
-    const links = Array.from({ length: random.between(1, 12) }, (): ParentLink => ({
-      childId: `p${random.between(1, count)}`,
-      parentId: `p${random.between(1, count)}`,
-      role: 'unknown',
+    const ids = Array.from({ length: random.between(2, 9) }, (_, at) => `p${at + 1}`)
+    const links = Array.from({ length: random.between(1, 16) }, (): ParentLink => ({
+      childId: random.pick(ids),
+      parentId: random.pick(ids),
+      role: random.pick(ROLES),
       lineage: 'unknown',
       preferred: true,
     }))
+    const { persons } = smallTree(
+      Object.fromEntries(
+        ids.map((id) => [id, { born: random.chance(0.5) ? random.between(1600, 1640) : undefined }])
+      )
+    )
+    const year = (id: string) =>
+      persons.find((person) => person.id === id)!.birth?.year ?? Number.NaN
+    const rootId = random.chance(0.5) ? random.pick(ids) : undefined
 
-    // Walk every simple cycle that starts at its own smallest person.
-    const expected = new Set<ParentLink>()
-    const shortest = new Map<ParentLink, number>()
-    const walk = (start: string, first: ParentLink | null, at: string, seen: string[]) => {
-      for (const link of links) {
-        if (link.childId !== at || link.parentId < start) continue
-        if (link.parentId === start) {
-          const cut = first ?? link
-          expected.add(cut)
-          shortest.set(cut, Math.min(shortest.get(cut) ?? Infinity, seen.length))
-        } else if (!seen.includes(link.parentId)) {
-          walk(start, first ?? link, link.parentId, [...seen, link.parentId])
+    /** The first cycle that a plain recursive search runs into, as its links. */
+    const firstCycle = (remaining: ParentLink[]): ParentLink[] | null => {
+      const finished = new Set<string>()
+      const climb = (id: string, path: ParentLink[]): ParentLink[] | null => {
+        const parents = remaining
+          .filter(({ childId }) => childId === id)
+          .sort(
+            (a, b) =>
+              ROLES.indexOf(a.role) - ROLES.indexOf(b.role) || byText(a.parentId, b.parentId)
+          )
+        for (const link of parents) {
+          const longer = [...path, link]
+          const start = longer.findIndex(({ childId }) => childId === link.parentId)
+          if (start !== -1) return longer.slice(start)
+          const found = finished.has(link.parentId) ? null : climb(link.parentId, longer)
+          if (found) return found
         }
+        finished.add(id)
+        return null
       }
+      for (const id of rootId ? [rootId, ...ids] : ids) {
+        const found = finished.has(id) ? null : climb(id, [])
+        if (found) return found
+      }
+      return null
     }
-    for (let person = 1; person <= count; person++)
-      walk(`p${person}`, null, `p${person}`, [`p${person}`])
 
-    const { links: kept, warnings } = cutCycles(links)
-    assert.deepEqual(new Set(warnings.map(({ cutLink }) => cutLink)), expected, `seed ${seed}`)
+    let remaining = links
+    const expected = new Map<ParentLink, string>()
+    for (let cycle = firstCycle(remaining); cycle; cycle = firstCycle(remaining)) {
+      const gap = (link: ParentLink) => year(link.parentId) - year(link.childId)
+      const [worst] = cycle
+        .filter((link) => gap(link) >= 0)
+        .sort((a, b) => gap(b) - gap(a) || byText(a.childId, b.childId))
+      const cut = worst ?? cycle.at(-1)!
+      expected.set(cut, worst ? 'impossible_dates' : 'back_edge')
+      remaining = remaining.filter((link) => link !== cut)
+    }
+
+    const result = cutCycles(links, { rootId, persons })
+    assert.deepEqual(result.links, remaining, `seed ${seed}`)
     assert.deepEqual(
-      kept,
-      links.filter((link) => !expected.has(link)),
+      new Map(result.warnings.map(({ cutLink, reason }) => [cutLink, reason])),
+      expected,
       `seed ${seed}`
     )
-    for (const { cycle, cutLink } of warnings) {
-      assert.equal(cycle.length, shortest.get(cutLink), `seed ${seed}`)
+    for (const { cycle, cutLink } of result.warnings) {
       assert.equal(cycle[0], cutLink.childId)
+      assert.equal(cycle[1 % cycle.length], cutLink.parentId)
+      assert.ok(
+        cycle.every((childId, at) =>
+          links.some(
+            (link) => link.childId === childId && link.parentId === cycle[(at + 1) % cycle.length]
+          )
+        )
+      )
     }
-    assert.deepEqual(cutCycles(kept).warnings, [], `seed ${seed}`)
   }
 })
