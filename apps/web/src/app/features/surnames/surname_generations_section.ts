@@ -10,6 +10,7 @@ import {
 import { TranslocoPipe } from '@jsverse/transloco'
 import type { SurnameGeneration } from '../../core/tree/tree_view_models'
 import { surnameBlur, unsharedPart } from '../../domain/surnames/surname_blur'
+import { surnameGenerationsShown } from '../../domain/surnames/surname_generations_shown'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import {
   RtChartFrameComponent,
@@ -23,9 +24,6 @@ import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTableComponent } from '../../shared/ui/table/table.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { SurnameTexts } from './surname_texts'
-
-/** The generations a family can still name; the ones above are one tap away. */
-const GENERATIONS_SHOWN = 12
 
 /** How many surnames there are in each generation, and where they become a blur. */
 @Component({
@@ -45,11 +43,11 @@ const GENERATIONS_SHOWN = 12
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <rt-section [heading]="'surnames.generations.title' | transloco">
-      <p rtText="lead" data-testid="surnames.blur">{{ sentence() }}</p>
+      <p rtText="lead" data-testid="surnames.richest">{{ richest() }}</p>
       <rt-chart-frame
         data-testid="surnames.generations"
         [level]="3"
-        [heading]="finding()"
+        [heading]="conclusion()"
         [measure]="'surnames.generations.measure' | transloco"
         [viewLabel]="'fan.view' | transloco"
         [chartLabel]="'fan.chart' | transloco"
@@ -80,7 +78,7 @@ const GENERATIONS_SHOWN = 12
           </tbody>
         </table>
       </rt-chart-frame>
-      @if (rows().length > limit) {
+      @if (rows().length > limit()) {
         <rt-stack direction="row">
           <button
             rt-button
@@ -108,7 +106,7 @@ export class SurnameGenerationsSection {
   readonly generations = input.required<readonly SurnameGeneration[]>()
   readonly look = model.required<ChartView>()
 
-  protected readonly limit = GENERATIONS_SHOWN
+  protected readonly limit = computed(() => surnameGenerationsShown(this.generations()))
   protected readonly isWhole = signal(false)
 
   protected readonly rows = computed(() =>
@@ -117,20 +115,21 @@ export class SurnameGenerationsSection {
       const named = this.texts.number(row.withSurname)
       const distinct = this.texts.number(row.distinct)
       const unshared = this.texts.number(row.unshared)
-      const params = { known, named, distinct, unshared }
       return {
-        ...{ id: row.generation, share: unsharedPart(row), ...params },
+        ...{ id: row.generation, share: unsharedPart(row) },
+        ...{ known, named, distinct, unshared },
         label: this.texts.key('surnames.generations.bar', {
           generation: this.texts.number(row.generation),
-          ...params,
+          ...{ unshared, named },
         }),
       }
     })
   )
   protected readonly shown = computed(() =>
-    this.isWhole() ? this.rows() : this.rows().slice(0, GENERATIONS_SHOWN)
+    this.isWhole() ? this.rows() : this.rows().slice(0, this.limit())
   )
-  protected readonly sentence = computed(() => {
+  /** What the bars show, which is what the chart is called. */
+  protected readonly conclusion = computed(() => {
     const found = surnameBlur(this.generations())
     if (found === null) return this.texts.key('surnames.generations.few')
     const { generation, unshared, withSurname } = found.generation
@@ -140,13 +139,13 @@ export class SurnameGenerationsSection {
       count: this.texts.number(withSurname),
     })
   })
-  protected readonly finding = computed(() => {
-    const richest = this.generations().reduce((best, one) =>
+  protected readonly richest = computed(() => {
+    const most = this.generations().reduce((best, one) =>
       one.distinct > best.distinct ? one : best
     )
-    return this.texts.key('surnames.generations.finding', {
-      generation: this.texts.number(richest.generation),
-      count: this.texts.number(richest.distinct),
+    return this.texts.key('surnames.generations.richest', {
+      generation: this.texts.number(most.generation),
+      count: this.texts.number(most.distinct),
     })
   })
 }

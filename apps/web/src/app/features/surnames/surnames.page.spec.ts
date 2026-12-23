@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing'
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router'
 import { RouterTestingHarness } from '@angular/router/testing'
 import { redactLiving, type TreeData } from '@monkiroots/shared'
-import { smallTree, type SmallTreePerson } from '@monkiroots/shared/testing'
+import { smallTree, syntheticTree, type SmallTreePerson } from '@monkiroots/shared/testing'
 import { FakeTreeServer } from '../../../testing/fake-tree-server'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
@@ -325,20 +325,50 @@ describe('SurnamesPage', () => {
     const { host, find, press, url, text } = await render(eightSurnames())
     const section = find('surnames.generations')!
     const bars = [...section.querySelectorAll('rt-share-bars li')].map((bar) => spokenText(bar))
-    expect(bars).toEqual([
-      'Gen. 1 · 2 conocidos, 2 con apellido, 2 distintos, 2 únicos',
-      'Gen. 2 · 4 conocidos, 4 con apellido, 4 distintos, 4 únicos',
-      'Gen. 3 · 7 conocidos, 6 con apellido, 5 distintos, 4 únicos',
-    ])
-    expect(text('surnames.blur')).toContain('Todavía conocemos muy pocos apellidos')
+    expect(bars).toEqual(['Gen. 1 · 2 de 2', 'Gen. 2 · 4 de 4', 'Gen. 3 · 4 de 6'])
+    expect(spokenText(section.querySelector('[role="heading"]'))).toContain(
+      'Todavía conocemos muy pocos apellidos'
+    )
+    expect(text('surnames.richest')).toBe(
+      'La generación con más apellidos distintos es la 3: tiene 5.'
+    )
     await press([...section.querySelectorAll('button')].at(-1)!)
 
     await vi.waitFor(() => expect(host.querySelectorAll('tbody tr')).toHaveLength(3))
     const numbers = [...host.querySelectorAll('tbody tr')].map((row) =>
       [...row.children].map((cell) => cell.textContent.trim())
     )
-    expect(numbers).toEqual(bars.map((bar) => bar.match(/\d+/g)))
+    expect(numbers).toEqual([
+      ['1', '2', '2', '2', '2'],
+      ['2', '4', '4', '4', '4'],
+      ['3', '7', '6', '5', '4'],
+    ])
+    expect(bars.map((bar) => bar.match(/\d+/g))).toEqual(
+      numbers.map(([generation, , named, , unshared]) => [generation, unshared, named])
+    )
     expect(url()).toBe('/t/glim/apellidos?look=table')
+  })
+
+  it('test_a_tree_of_120_generations_shows_the_first_ones_until_it_is_asked_for_all', async () => {
+    const tree = syntheticTree({
+      ...{ seed: 3, personCount: 1500, depth: 10, spineLength: 120, collapseRate: 0 },
+      twoSurnames: true,
+    })
+    const { host, find, press } = await render(tree, '?look=table')
+    const rows = () => host.querySelectorAll('tbody tr').length
+    const more = () => find('surnames.allGenerations')!
+    const first = rows()
+    expect(first).toBeGreaterThanOrEqual(12)
+    expect(first).toBeLessThanOrEqual(30)
+    expect(spokenText(more())).toBe('Ver las 120 generaciones')
+    expect(more().getAttribute('aria-expanded')).toBe('false')
+    const [chart] = find('surnames.generations')!.querySelectorAll('button')
+    await press(chart)
+    expect(host.querySelectorAll('rt-share-bars li')).toHaveLength(first)
+
+    await press(more())
+    expect(host.querySelectorAll('rt-share-bars li')).toHaveLength(120)
+    expect(more().getAttribute('aria-expanded')).toBe('true')
   })
 
   it('test_a_viewer_without_parents_reads_an_invitation', async () => {
