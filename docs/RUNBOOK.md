@@ -206,4 +206,5 @@ Repeat this drill on a spare volume now and then, and record it here.
 | `E_TOO_MANY_CYCLES`           | over 20,000 links make somebody their own ancestor: fix the source       |
 | `E_TREE_CHANGED`              | two `tree:*` commands ran at once: run it again                          |
 | Everybody gets 429            | behind a proxy all visitors share one address; see `TRUSTED_PROXY`       |
+| Scripts arrive uncompressed   | the proxy: it must pass on `Accept-Encoding`; the image has the copies   |
 | Old web app after a deploy    | a CDN caching `ngsw.json` or `index.html`; both are sent with `no-cache` |

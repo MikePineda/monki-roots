@@ -16,9 +16,14 @@ export interface RawResponse {
 }
 
 /** A request whose answer is not decompressed: what is really on the wire. */
-export function rawGet(path: string, headers: Record<string, string> = {}): Promise<RawResponse> {
+export function rawGet(
+  path: string,
+  headers: Record<string, string> = {},
+  method = 'GET'
+): Promise<RawResponse> {
   return new Promise((resolve, reject) => {
-    request({ host: env.get('HOST'), port: env.get('PORT'), path, headers }, (response) => {
+    const target = { host: env.get('HOST'), port: env.get('PORT'), path, headers, method }
+    request(target, (response) => {
       const chunks: Buffer[] = []
       response.on('data', (chunk: Buffer) => chunks.push(chunk))
       response.on('error', reject)

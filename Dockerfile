@@ -34,8 +34,8 @@ COPY e2e/package.json e2e/
 RUN npm ci --no-audit --no-fund
 
 ########################################################################
-# build: shared -> web -> api, then the version file and the web app in the
-# API's public folder.
+# build: shared -> web -> api, then the version file, the web app in the API's
+# public folder and its Brotli and gzip copies next to it.
 ########################################################################
 FROM deps AS build
 COPY apps ./apps
@@ -48,7 +48,8 @@ RUN npm run build -w @monkiroots/shared \
  && npm run build -w @monkiroots/api
 RUN node -p "require('./package.json').version" > apps/api/build/.app-version \
  && mkdir -p apps/api/build/public \
- && cp -R apps/web/dist/web/browser/. apps/api/build/public/
+ && cp -R apps/web/dist/web/browser/. apps/api/build/public/ \
+ && (cd apps/api/build && node ace static:compress)
 
 ########################################################################
 # prod-deps: runtime dependencies only, in the workspace layout, so

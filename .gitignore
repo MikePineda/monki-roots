@@ -32,6 +32,7 @@ portraits/
 node_modules/
 dist/
 build/
+public-compressed/
 .turbo/
 .angular/
 coverage/
