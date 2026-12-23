@@ -89,10 +89,10 @@ test.describe('J02 the longest thread', () => {
     })
 
     test('test_back_from_a_person_returns_to_the_same_place_of_the_same_line', async ({ page }) => {
-      await openThread(page, '?grandparent=1&line=2')
+      await openThread(page, '?grandparent=1&ranking=documented')
       const heading = await page.getByTestId('thread.heading').textContent()
-      const row = persons(page).nth(24)
-      await toTop(page, 24)
+      const row = persons(page).nth(14)
+      await toTop(page, 14)
       const scrolled = () => page.evaluate(() => Math.round(scrollY))
       const before = await scrolled()
       expect(before).toBeGreaterThan(1000)
@@ -102,7 +102,7 @@ test.describe('J02 the longest thread', () => {
 
       await page.goBack()
       await expect(page.getByTestId('thread.heading')).toHaveText(heading!)
-      await expect(page).toHaveURL(/\/hilo\?grandparent=1&line=2$/)
+      await expect(page).toHaveURL(/\/hilo\?grandparent=1&ranking=documented$/)
       await expect.poll(async () => Math.abs((await scrolled()) - before)).toBeLessThanOrEqual(2)
       await expect(row).toBeInViewport()
     })
