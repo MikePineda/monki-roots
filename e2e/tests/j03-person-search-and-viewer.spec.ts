@@ -13,6 +13,7 @@ const WHO = `${FAMILY.path}/quien-soy`
 
 const field = (page: Page) => page.getByTestId('search.field').locator('input')
 const people = (page: Page) => page.getByTestId('people.person')
+const siblings = (page: Page) => page.getByTestId('person.siblings').getByRole('link')
 const ancestors = (page: Page) => page.getByTestId('cover.ancestors').locator('dd')
 
 /** The last person of the longest thread: legendary, with a path to fold. */
@@ -24,9 +25,32 @@ async function openOldest(page: Page) {
   await expect(page.getByTestId('person.family')).toBeVisible()
 }
 
+/** The father of the viewer, who has siblings in the invented family. */
+async function openFather(page: Page) {
+  await page.goto(`${FAMILY.path}/hilo`)
+  await expect(page.getByTestId('thread.event').first()).toBeAttached()
+  await page.getByTestId('thread.person').nth(1).getByRole('link').click()
+  await expect(siblings(page).first()).toBeVisible()
+}
+
+async function scrollPastTheName(page: Page) {
+  await page
+    .getByTestId('person.header')
+    .evaluate((header) => scrollBy(0, header.getBoundingClientRect().bottom))
+  await expect(page.getByTestId('person.backAgain')).toBeVisible()
+}
+
 /** Every new page, and what has to be on it before it is looked at. */
 const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
   { name: 'person', open: openOldest },
+  { name: 'person with siblings', open: openFather },
+  {
+    name: 'person with the header',
+    open: async (page) => {
+      await openFather(page)
+      await scrollPastTheName(page)
+    },
+  },
   {
     name: 'unknown person',
     open: async (page) => {
@@ -154,6 +178,41 @@ test.describe('J03 a person, the search and who am I', () => {
       await page.getByTestId('back').click()
 
       await expect(page.getByTestId('thread.person').last()).toBeInViewport()
+    })
+
+    test('test_a_sibling_opens_their_page_and_the_name_stays_while_it_scrolls', async ({
+      page,
+    }) => {
+      await openFather(page)
+      await expect(page.getByTestId('person.siblings').getByRole('heading')).toHaveText(
+        `Sus hermanos (${await siblings(page).count()})`
+      )
+      const father = page.url()
+      const name = await siblings(page).first().locator('.type-name').innerText()
+      await siblings(page).first().click()
+      const heading = page.getByTestId('person.header').getByRole('heading')
+      await expect(heading).toHaveText(name)
+      await expect(page.getByTestId('person.backAgain')).toHaveCount(0)
+
+      await scrollPastTheName(page)
+      await expect(page.getByTestId('person.runningHead')).toContainText(name)
+      await expect(page).toHaveTitle(`Persona · ${FAMILY.name}`)
+      await page.getByTestId('person.backAgain').click()
+      await expect(page).toHaveURL(father)
+    })
+
+    test('test_a_person_leads_to_their_year_and_their_country', async ({ page }) => {
+      await openFather(page)
+      const person = page.url()
+      await page.getByTestId('person.timeline').click()
+      await expect(page).toHaveURL(/\/linea-del-tiempo\?year=\d{4}$/)
+      const year = new URL(page.url()).searchParams.get('year')!
+      await expect(page.getByTestId('timeline.count')).toContainText(year)
+
+      await page.goto(person)
+      await page.getByTestId('person.map').click()
+      await expect(page).toHaveURL(/\/mapa\?country=[A-Z]{2}$/)
+      await expect(page.getByTestId('map.panel')).toBeVisible()
     })
 
     for (const language of LANGUAGES) {
