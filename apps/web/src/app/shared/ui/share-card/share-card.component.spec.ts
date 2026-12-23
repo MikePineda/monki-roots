@@ -86,4 +86,25 @@ describe('RtShareCardComponent', () => {
 
     expect(alone.join('')).toBe('1,284')
   })
+
+  it('test_a_story_is_a_taller_image', async () => {
+    const { fixture, host } = await render()
+    const sizeOf = () =>
+      ['width', 'height'].map((side) => host.querySelector('img')?.getAttribute(side))
+    expect(sizeOf()).toEqual(['1080', '1350'])
+
+    fixture.componentRef.setInput('format', 'story')
+    await fixture.whenStable()
+    expect(sizeOf()).toEqual(['1080', '1920'])
+  })
+
+  it('test_a_drawing_uses_the_inks_of_the_paper_and_never_the_accent', async () => {
+    document.documentElement.dataset['theme'] = 'dark'
+    await render({ ...CONTENT, figure: null, drawing: { kind: 'fan', generations: 5, known: [2] } })
+    const colours = canvas.strokes.map(({ colour }) => colour)
+
+    expect(colours.length).toBeGreaterThan(62)
+    for (const colour of colours)
+      expect(colour).toMatch(/^light var\(--(ink|hairline|surface|ramp)/)
+  })
 })

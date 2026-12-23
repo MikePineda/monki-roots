@@ -21,13 +21,21 @@ export function installFakeCanvas(): { strokes: Stroke[]; fontsAsked: string[] }
     fillText: (text: string) => strokes.push({ text, font: pen.font, colour: pen.fillStyle }),
     beginPath: () => undefined,
     ellipse: () => undefined,
-    fill: () => undefined,
+    fill: (shape?: object) => shape && strokes.push({ font: '', colour: pen.fillStyle }),
+    ...Object.fromEntries(
+      ['rect', 'moveTo', 'lineTo', 'clip', 'save', 'restore', 'translate', 'scale'].map((name) => [
+        name,
+        () => undefined,
+      ])
+    ),
     stroke: () => strokes.push({ font: '', colour: pen.strokeStyle }),
   }
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(pen as never)
   vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) =>
     done(new Blob(['png'], { type: 'image/png' }))
   )
+  // jsdom has no paths either.
+  vi.stubGlobal('Path2D', class {})
   Object.defineProperty(document, 'fonts', {
     configurable: true,
     value: {
@@ -55,6 +63,7 @@ export function installFakeCanvas(): { strokes: Stroke[]; fontsAsked: string[] }
 
 /** Undoes what `vi.restoreAllMocks` does not know of. */
 export function removeFakeCanvas(): void {
+  Reflect.deleteProperty(globalThis, 'Path2D')
   Reflect.deleteProperty(document, 'fonts')
   Reflect.deleteProperty(URL, 'createObjectURL')
   Reflect.deleteProperty(URL, 'revokeObjectURL')

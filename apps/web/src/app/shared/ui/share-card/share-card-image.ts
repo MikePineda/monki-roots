@@ -1,10 +1,12 @@
+import { drawnTexts } from './share-card-drawing'
 import {
-  CARD_HEIGHT,
+  CARD_FORMATS,
   CARD_WIDTH,
   layoutShareCard,
-  type CardFont,
+  type CardFormat,
   type ShareCardContent,
 } from './share-card-layout'
+import type { CardFont } from './share-card-marks'
 import {
   canvasFont,
   paintShareCard,
@@ -30,21 +32,26 @@ const FACES: CardFont[] = [
  * font, when the fonts take too long, and when the text does not fit. A canvas writes
  * nothing about the reader or the device; Safari adds the size and the colour space as EXIF.
  */
-export async function shareCardImage(page: Document, content: ShareCardContent): Promise<Blob> {
+export async function shareCardImage(
+  page: Document,
+  content: ShareCardContent,
+  format: CardFormat = 'post'
+): Promise<Blob> {
   const { fonts } = page
   const paper = readPaper(page)
   const said = [
     ...[content.headline, content.figure, ...content.lines],
+    ...(content.drawing ? drawnTexts(content.drawing) : []),
     ...[content.origin, '0123456789'],
   ].join(' ')
   await soonEnough(loadFaces(fonts, paper, said))
 
   const canvas = page.createElement('canvas')
   canvas.width = CARD_WIDTH
-  canvas.height = CARD_HEIGHT
+  canvas.height = CARD_FORMATS[format].height
   const pen = canvas.getContext('2d')
   if (pen === null) throw new Error('This browser cannot draw')
-  const layout = layoutShareCard(content, textMeasure(pen, paper))
+  const layout = layoutShareCard(content, textMeasure(pen, paper), format)
   if (layout === null) throw new Error('The text does not fit on a card')
   paintShareCard(pen, layout, paper)
   return new Promise((resolve, reject) =>

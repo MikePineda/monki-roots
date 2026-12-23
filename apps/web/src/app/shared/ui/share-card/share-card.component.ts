@@ -11,11 +11,16 @@ import {
 } from '@angular/core'
 import { RtNoteComponent } from '../note/note.component'
 import { shareCardImage } from './share-card-image'
-import type { ShareCardContent } from './share-card-layout'
+import {
+  CARD_FORMATS,
+  CARD_WIDTH,
+  type CardFormat,
+  type ShareCardContent,
+} from './share-card-layout'
 
 /**
- * A card to share, as the image that will arrive: 1080 by 1350, always on
- * paper, also in the dark theme. `image` is that very file.
+ * A card to share, as the image that will arrive: 1080 by 1350 or, for a
+ * story, by 1920. Always on paper, also in the dark theme. `image` is that very file.
  */
 @Component({
   selector: 'rt-share-card',
@@ -26,8 +31,8 @@ import type { ShareCardContent } from './share-card-layout'
     @if (address(); as address) {
       <img
         class="mx-auto block h-[42dvh] min-h-48 w-auto max-w-full border border-hairline object-contain"
-        width="1080"
-        height="1350"
+        [attr.width]="width"
+        [attr.height]="height()"
         [src]="address"
         [alt]="alt()"
       />
@@ -35,7 +40,8 @@ import type { ShareCardContent } from './share-card-layout'
       <rt-note icon="circle-alert" data-failed [text]="failedLabel()" />
     } @else {
       <div
-        class="type-label mx-auto flex aspect-4/5 h-[42dvh] min-h-48 items-center justify-center border border-hairline bg-surface-2 p-4 text-center text-ink-2"
+        [style.aspect-ratio]="width + ' / ' + height()"
+        class="type-label mx-auto flex h-[42dvh] min-h-48 items-center justify-center border border-hairline bg-surface-2 p-4 text-center text-ink-2"
       >
         {{ loadingLabel() }}
       </div>
@@ -44,15 +50,18 @@ import type { ShareCardContent } from './share-card-layout'
 })
 export class RtShareCardComponent {
   readonly content = input.required<ShareCardContent>()
+  readonly format = input<CardFormat>('post')
   /** The whole text of the card. */
   readonly alt = input.required<string>()
   readonly loadingLabel = input.required<string>()
   readonly failedLabel = input.required<string>()
 
   private readonly page = inject(DOCUMENT)
+  protected readonly width = CARD_WIDTH
+  protected readonly height = computed(() => CARD_FORMATS[this.format()].height)
   protected readonly drawing = resource({
-    params: () => this.content(),
-    loader: ({ params }) => shareCardImage(this.page, params),
+    params: () => ({ content: this.content(), format: this.format() }),
+    loader: ({ params }) => shareCardImage(this.page, params.content, params.format),
   })
   /** The file, once it is drawn. */
   readonly image = computed(() => (this.drawing.hasValue() ? this.drawing.value() : null))

@@ -3,9 +3,10 @@ import type {
   CardFont,
   CardLayout,
   CardRun,
+  CardShape,
   CardTone,
   MeasureText,
-} from './share-card-layout'
+} from './share-card-marks'
 
 /** The tokens of the paper theme that a card uses, as the browser resolves them. */
 export interface CardPaper {
@@ -14,16 +15,36 @@ export interface CardPaper {
   families: Record<CardFace, string>
 }
 
-type Pen = Pick<
+export type Pen = Pick<
   CanvasRenderingContext2D,
   'font' | 'fillStyle' | 'strokeStyle' | 'lineWidth' | 'textBaseline' | 'textAlign'
 > &
   Pick<
     CanvasRenderingContext2D,
-    'fillRect' | 'fillText' | 'measureText' | 'beginPath' | 'ellipse' | 'fill' | 'stroke'
+    | 'fillRect'
+    | 'fillText'
+    | 'measureText'
+    | 'beginPath'
+    | 'ellipse'
+    | 'rect'
+    | 'moveTo'
+    | 'lineTo'
+    | 'clip'
+    | 'fill'
+    | 'stroke'
+    | 'save'
+    | 'restore'
+    | 'translate'
+    | 'scale'
   >
 
-const TONES = ['surface-0', 'ink-1', 'ink-2', 'hairline'] as const satisfies readonly CardTone[]
+const TONES = [
+  ...['surface-0', 'surface-2', 'ink-1', 'ink-2', 'hairline'],
+  ...['ramp-1', 'ramp-2', 'ramp-3', 'ramp-4', 'ramp-6'],
+] as CardTone[]
+
+/** Pixels between the lines of a hatch. */
+const HATCH_STEP = 11
 
 /**
  * Reads the tokens on paper, whatever the theme of the page: a set of cards looks like one.
@@ -71,8 +92,9 @@ export function paintShareCard(pen: Pen, layout: CardLayout, paper: CardPaper): 
     pen.fillStyle = paper.colours[tone]
     pen.fillRect(x, y, width, height)
   }
-  pen.fillStyle = pen.strokeStyle = paper.colours['ink-1']
-  for (const { x, y, radius, line } of layout.rings) {
+  for (const shape of layout.shapes) paintShape(pen, shape, paper)
+  for (const { x, y, radius, line, tone = 'ink-1' } of layout.rings) {
+    pen.fillStyle = pen.strokeStyle = paper.colours[tone]
     pen.beginPath()
     pen.ellipse(x, y, radius, radius, 0, 0, 2 * Math.PI)
     if (line === null) pen.fill()
@@ -82,6 +104,50 @@ export function paintShareCard(pen: Pen, layout: CardLayout, paper: CardPaper): 
     }
   }
   for (const run of layout.runs) paintRun(pen, run, paper)
+}
+
+function paintShape(
+  pen: Pen,
+  { path, x, y, scale, clip, fill, hatch, line }: CardShape,
+  { colours }: CardPaper
+): void {
+  const shape = new Path2D(path)
+  pen.save()
+  if (clip) {
+    pen.beginPath()
+    pen.rect(clip.x, clip.y, clip.width, clip.height)
+    pen.clip()
+  }
+  if (hatch && clip) {
+    pen.save()
+    pen.translate(x, y)
+    pen.scale(scale, scale)
+    pen.clip(shape)
+    // Back to pixels of the card: the hatch is the same in every country.
+    pen.scale(1 / scale, 1 / scale)
+    pen.translate(-x, -y)
+    pen.beginPath()
+    for (let from = clip.x - clip.height; from < clip.x + clip.width; from += HATCH_STEP) {
+      pen.moveTo(from, clip.y + clip.height)
+      pen.lineTo(from + clip.height, clip.y)
+    }
+    pen.strokeStyle = colours[hatch]
+    pen.lineWidth = 3
+    pen.stroke()
+    pen.restore()
+  }
+  pen.translate(x, y)
+  pen.scale(scale, scale)
+  if (fill) {
+    pen.fillStyle = colours[fill]
+    pen.fill(shape)
+  }
+  if (line) {
+    pen.strokeStyle = colours[line.tone]
+    pen.lineWidth = line.width / scale
+    pen.stroke(shape)
+  }
+  pen.restore()
 }
 
 function paintRun(pen: Pen, run: CardRun, paper: CardPaper): void {
