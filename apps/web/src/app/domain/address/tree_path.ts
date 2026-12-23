@@ -20,6 +20,9 @@ export const TIMELINE_PATH_IN_ENGLISH = 'timeline'
 /** Where the ancestors were born. */
 export const MAP_PATH = 'mapa'
 export const MAP_PATH_IN_ENGLISH = 'map'
+/** The surnames of the viewer and of their ancestors. */
+export const SURNAMES_PATH = 'apellidos'
+export const SURNAMES_PATH_IN_ENGLISH = 'surnames'
 export const WHO_PATH = 'quien-soy'
 export const WHO_PATH_IN_ENGLISH = 'who-am-i'
 

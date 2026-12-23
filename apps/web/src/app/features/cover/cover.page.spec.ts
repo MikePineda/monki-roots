@@ -107,6 +107,12 @@ describe('CoverPage', () => {
     expect(seen).toContain('/t/glim/persona/myth')
   })
 
+  it('test_the_figure_of_the_surnames_leads_to_their_page', async () => {
+    const { find } = await render()
+
+    expect(find('cover.seeSurnames')?.getAttribute('href')).toBe('/t/glim/apellidos')
+  })
+
   it('test_the_fact_of_the_day_leads_to_all_of_them', async () => {
     const { find } = await render()
 

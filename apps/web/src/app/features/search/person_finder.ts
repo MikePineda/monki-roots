@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  debounced,
   effect,
   inject,
   input,
@@ -19,6 +18,7 @@ import { numberText } from '../../domain/number_text'
 import { pluralKey } from '../../domain/plural_key'
 import { readSearchText } from '../../domain/tree/search_text'
 import { PersonList } from '../../layouts/people/person_list'
+import { settledText } from '../../layouts/search/settled_text'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
@@ -29,8 +29,6 @@ import { RtTextFieldComponent } from '../../shared/ui/text-field/text-field.comp
 import { PersonChooser } from './person_chooser'
 import { SurnameChips } from './surname_chips'
 
-/** Long enough to skip the letters of a fast typist, short enough to feel immediate. */
-const PAUSE_MS = 120
 const PERSONS_SHOWN = 30
 const SIMILAR_SURNAMES = 4
 
@@ -134,21 +132,7 @@ export class PersonFinder {
   /** What was here when this entry of the history was left. */
   private readonly restored = readSearchText(this.entry.read())
   protected readonly text = signal(this.restored)
-  private readonly pause = debounced(this.text, PAUSE_MS)
-
-  /**
-   * The text of the results. What is typed counts after a pause; until
-   * then the one before stays.
-   */
-  protected readonly asked = linkedSignal<{ text: string; isSettled: boolean }, string>({
-    source: () => {
-      const text = readSearchText(this.text())
-      const isPaused = this.pause.hasValue() && this.pause.value() === this.text()
-      return { text, isSettled: text === '' || isPaused }
-    },
-    computation: ({ text, isSettled }, previous) =>
-      isSettled ? text : (previous?.value ?? this.restored),
-  }).asReadonly()
+  protected readonly asked = settledText(this.text, this.restored)
 
   protected readonly results = this.store.search(this.asked, PERSONS_SHOWN + 1)
   /** The last answer and its text, kept until the next one is here. */

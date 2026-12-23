@@ -13,6 +13,8 @@ import {
   PERSON_PATH_IN_ENGLISH,
   SEARCH_PATH,
   SEARCH_PATH_IN_ENGLISH,
+  SURNAMES_PATH,
+  SURNAMES_PATH_IN_ENGLISH,
   TIMELINE_PATH,
   TIMELINE_PATH_IN_ENGLISH,
   WHO_PATH,
@@ -112,6 +114,12 @@ export function appRoutes(devMode: boolean): Routes {
           loadComponent: () => import('./features/map/map.page'),
         },
         { path: MAP_PATH_IN_ENGLISH, redirectTo: MAP_PATH },
+        {
+          path: SURNAMES_PATH,
+          data: { view: 'surnames.title' },
+          loadComponent: () => import('./features/surnames/surnames.page'),
+        },
+        { path: SURNAMES_PATH_IN_ENGLISH, redirectTo: SURNAMES_PATH },
         {
           path: WHO_PATH,
           data: { view: 'who.title' },

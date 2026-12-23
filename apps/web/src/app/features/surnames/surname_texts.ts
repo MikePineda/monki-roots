@@ -1,0 +1,74 @@
+import { Injectable, computed, inject } from '@angular/core'
+import type { GrandparentBranch } from '@monkiroots/shared'
+import { PhraseTexts } from '../../core/i18n/phrase_texts'
+import { lastValue } from '../../core/last_value'
+import { TreeStore } from '../../core/tree/tree.store'
+import type { NestedPhrase } from '../../domain/phrase'
+import { numberText } from '../../domain/number_text'
+import { pluralKey } from '../../domain/plural_key'
+import type { SurnamePerson } from '../../domain/surnames/surname_person'
+import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
+import type { PersonRef } from '../../domain/tree/person_ref'
+import { yearText } from '../../domain/year_text'
+import type { BranchRef } from '../../shared/ui/branch/branch'
+
+/** What this page says of persons, grandparents and numbers, in the language of the app. */
+@Injectable()
+export class SurnameTexts {
+  readonly phrases = inject(PhraseTexts)
+  private readonly reach = lastValue(inject(TreeStore).grandparentReach())
+  private readonly givenNames = computed(
+    () => new Map(this.reach()?.map(({ branch, givenName }) => [branch, givenName]))
+  )
+
+  key(key: string, params: NestedPhrase['params'] = {}): string {
+    return this.phrases.key(key, params)
+  }
+
+  /** "12 antepasados": a key with `.one` and `.other`. */
+  counted(key: string, count: number, params: Record<string, string> = {}): string {
+    return this.key(pluralKey(key, count, this.phrases.language()), {
+      count: this.number(count),
+      ...params,
+    })
+  }
+
+  number(value: number): string {
+    return numberText(value, this.phrases.language())
+  }
+
+  /** Never empty: the server can hide who is living, and somebody may have no name. */
+  person({ name, living }: Pick<PersonRef, 'name' | 'living'>): string {
+    return name.trim() || this.key(living ? 'thread.living' : 'thread.unnamed')
+  }
+
+  /** By their relation when nobody recorded who they are, or the server hides it. */
+  grandparent(branch: GrandparentBranch): string {
+    return this.givenNames().get(branch) || this.key(`cover.grandparent.${branch}`)
+  }
+
+  branch(branch: GrandparentBranch | null): BranchRef | undefined {
+    return branch === null
+      ? undefined
+      : { slot: GRANDPARENT_SLOTS[branch], name: this.grandparent(branch) }
+  }
+
+  /** "Gen. 3 · tu bisabuelo · 1812"; of somebody living, that they are and no year. */
+  details({ generation, kinship, year, living, legendary }: SurnamePerson): string[] {
+    const language = this.phrases.language()
+    return [
+      generation === 0
+        ? this.key('thread.you')
+        : this.key('thread.step', {
+            generation: this.number(generation),
+            kinship: kinship[language],
+          }),
+      living
+        ? this.key('lineEnds.alive')
+        : year === null
+          ? this.key('thread.undated')
+          : yearText(year, language),
+      ...(legendary ? [this.key('person.legendary')] : []),
+    ]
+  }
+}

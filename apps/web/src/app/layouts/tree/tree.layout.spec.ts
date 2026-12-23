@@ -448,6 +448,20 @@ describe('TreeLayout', () => {
         await vi.waitFor(() => expect(JSON.stringify(location.getState())).toContain('quimbo'))
         look()
       }
+      await harness.navigateByUrl('/t/glim/apellidos')
+      await appears('surnames.ranked')
+      id('surnames.level.16')!.click()
+      const typed = id('surnames.field')!.querySelector('input')!
+      typed.value = 'vexlan'
+      typed.dispatchEvent(new Event('input'))
+      await vi.waitFor(() => expect(shows(id('surnames.found'))).toContain('1 apellido'))
+      await vi.waitFor(() =>
+        expect(host.querySelectorAll('[data-testid="surnames.ranked"]')).toHaveLength(1)
+      )
+      id('surnames.ranked')!.click()
+      await appears('surnames.carrier')
+      await vi.waitFor(() => expect(JSON.stringify(location.getState())).toContain('vexlantis'))
+      look()
       await harness.navigateByUrl('/t/glim/persona/founder')
       await appears('person.through')
       host.querySelectorAll<HTMLElement>('[data-testid="person.through"]')[1].click()
@@ -506,6 +520,7 @@ describe('TreeLayout', () => {
       expect(seen).toContain('abanico grandpa colour country')
       expect(seen).toContain('donde se corta grandparent 3')
       expect(seen).toContain('linea del tiempo year 1890 grandparent 3')
+      expect(seen).toContain('apellidos count 16')
       expect(seen).toMatch(/mapa century 20 country [a-z]{2}/)
       expect(words.filter((word) => seen.includes(word))).toEqual([])
     })
@@ -527,6 +542,7 @@ describe('TreeLayout', () => {
         ['/donde-se-corta?grandparent=1', 'lineEnds.ends'],
         ['/linea-del-tiempo?year=1890', 'timeline.line'],
         ['/mapa?country=MX', 'map.births'],
+        ['/apellidos?count=16', 'surnames.ranked'],
       ]) {
         await harness.navigateByUrl(`/t/glim${address}`)
         await appears(seen)
@@ -550,6 +566,7 @@ describe('TreeLayout', () => {
           'Dónde se corta',
           'Línea del tiempo',
           'Mapa de orígenes',
+          'Apellidos',
         ].map((view) => `${view} · Familia Glimworth`)
       )
       await harness.navigateByUrl('/')
@@ -567,6 +584,7 @@ describe('TreeLayout', () => {
     ['/t/glim/line-ends?grandparent=2', '/t/glim/donde-se-corta?grandparent=2'],
     ['/t/glim/timeline?year=1650', '/t/glim/linea-del-tiempo?year=1650'],
     ['/t/glim/map?century=11&country=FR', '/t/glim/mapa?century=11&country=FR'],
+    ['/t/glim/surnames?count=16', '/t/glim/apellidos?count=16'],
   ])('test_the_english_address_leads_to_the_same_page: %s', async (english, spanish) => {
     await visit(english)
 
@@ -611,6 +629,7 @@ describe('TreeLayout', () => {
       ['lineEnds', 'lineEnds.summary', '/t/glim/donde-se-corta'],
       ['timeline', 'timeline.count', '/t/glim/linea-del-tiempo'],
       ['map', 'map.count', '/t/glim/mapa'],
+      ['surnames', 'surnames.totals', '/t/glim/apellidos'],
     ])('test_the_sheet_leads_to_the_views_outside_the_bar: %s', async (view, seen, address) => {
       const { harness, appears, id, find } = await openMore()
       id(`more.${view}`)!.click()

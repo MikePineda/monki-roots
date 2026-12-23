@@ -129,7 +129,8 @@
     },
     "factTitle": "Dato del día",
     "anotherFact": "Otro dato",
-    "seeMap": "Ver el mapa"
+    "seeMap": "Ver el mapa",
+    "seeSurnames": "Ver apellidos"
   },
   "fact": {
     "oldestAncestor": "El año más antiguo entre tus antepasados es {{year}}, el de {{name}}.",
@@ -487,7 +488,7 @@
       "map": "Ver los países en el mapa",
       "centuries": "Ver los siglos en el abanico",
       "name": "Buscar a quienes se llaman {{text}}",
-      "surname": "Buscar el apellido {{text}}",
+      "surname": "Ver el apellido {{text}}",
       "lineEnds": "Ver dónde se corta cada línea"
     },
     "oldestAncestor": {
@@ -892,6 +893,152 @@
     "seeWorld": "Ver el mundo",
     "allInView": "Todos los países con nacimientos están a la vista."
   },
+  "surnames": {
+    "title": "Apellidos",
+    "detail": "De quién viene cada uno y hasta dónde llega",
+    "loading": "Reuniendo los apellidos de tu familia…",
+    "emptyTitle": "Todavía no conocemos a tus papás",
+    "emptyText": "Los apellidos vienen de ellos. Si sabes quiénes son, cuéntaselo a quien cuida el árbol para que los agregue.",
+    "partFailed": "No pudimos traer esta parte.",
+    "order": {
+      "title": "Tus apellidos",
+      "choose": "Cuántos apellidos",
+      "summary": "{{known}}; {{different}}.",
+      "summaryShort": "{{known}}.",
+      "none": "Todavía no conocemos ninguno de tus {{total}} apellidos de esa generación.",
+      "known": {
+        "all": "Conoces tus {{total}} apellidos",
+        "some": "Conoces {{known}} de tus {{total}} apellidos"
+      },
+      "different": {
+        "all": "todos son distintos",
+        "same": "es el mismo apellido repetido",
+        "some": "{{count}} son distintos"
+      },
+      "gaps": "Los huecos son una invitación: pregunta en tu familia quiénes fueron.",
+      "recite": "Tus apellidos en orden",
+      "copy": "Copiar",
+      "copied": "Apellidos copiados.",
+      "copyFailed": "No pudimos copiar los apellidos.",
+      "list": "Tus {{total}} apellidos en el orden tradicional",
+      "missing": {
+        "person": "No sabemos quién fue",
+        "surname": "Sin apellido anotado",
+        "living": "Familiar vivo, sin su apellido"
+      },
+      "repeated": "Se repite",
+      "recorded": "anotado como {{text}}"
+    },
+    "threads": {
+      "title": "Hasta dónde llega cada apellido",
+      "longest": {
+        "one": "Por ahora ninguno pasa de {{count}} generación. El primero de la lista es {{surname}}.",
+        "other": "El que más lejos llega es {{surname}}: {{count}} generaciones de padre a hijo."
+      },
+      "none": "Todavía no conocemos ningún apellido que podamos seguir.",
+      "owner": {
+        "viewer": "El tuyo",
+        "fathersFather": "El de tu abuelo paterno",
+        "fathersMother": "El de tu abuela paterna",
+        "mothersFather": "El de tu abuelo materno",
+        "mothersMother": "El de tu abuela materna"
+      },
+      "missing": {
+        "person": "No sabemos quién fue, así que no hay apellido que seguir.",
+        "surname": "Nadie ha anotado su apellido.",
+        "living": "Es un familiar vivo y su apellido no aparece en el árbol."
+      },
+      "dated": {
+        "one": "Llega a {{year}}: solo conocemos {{count}} generación.",
+        "other": "Llega a {{year}}: {{count}} generaciones de padre a hijo."
+      },
+      "partlyDated": {
+        "one": "Solo conocemos {{count}} generación; la fecha más antigua es {{year}}.",
+        "other": "Son {{count}} generaciones de padre a hijo. La fecha más antigua que tenemos es {{year}}; más arriba siguen sin fecha."
+      },
+      "undated": {
+        "one": "Solo conocemos {{count}} generación, sin fecha.",
+        "other": "Son {{count}} generaciones de padre a hijo, sin fecha."
+      },
+      "spellings": "En el camino también se escribió: {{list}}.",
+      "stop": {
+        "no_father": "Se detiene en {{name}}: nadie ha anotado quién fue su papá.",
+        "cycle_cut": "Se detiene en {{name}}: el papá que está anotado también aparece como su descendiente, y no puede ser las dos cosas.",
+        "father_without_surname": "Se detiene en {{name}}: su papá, {{father}}, no tiene apellido anotado.",
+        "living_father": "Se detiene en {{name}}: su papá es un familiar vivo y su apellido no aparece en el árbol.",
+        "other_surname": "Se detiene en {{name}}: su papá, {{father}}, llevaba otro apellido, {{surname}}."
+      },
+      "chain": {
+        "one": "Ver a la persona de esta línea",
+        "other": "Ver a las {{count}} personas de esta línea"
+      },
+      "chainLabel": "Línea del apellido {{surname}}"
+    },
+    "ranking": {
+      "title": "Los apellidos de tus antepasados",
+      "distinct": {
+        "one": "Entre tus antepasados hay {{count}} apellido distinto.",
+        "other": "Entre tus antepasados hay {{count}} apellidos distintos."
+      },
+      "single": {
+        "one": "{{count}} lo lleva un solo antepasado.",
+        "other": "{{count}} los lleva un solo antepasado cada uno."
+      },
+      "without": {
+        "one": "De {{count}} antepasado no sabemos el apellido.",
+        "other": "De {{count}} antepasados no sabemos el apellido."
+      },
+      "search": "Buscar un apellido",
+      "clear": "Borrar lo escrito",
+      "found": {
+        "one": "{{count}} apellido con «{{text}}».",
+        "other": "{{count}} apellidos con «{{text}}»."
+      },
+      "notFound": "Ninguno de tus antepasados lleva un apellido con «{{text}}».",
+      "order": "Del que más antepasados llevan al que menos. Toca uno para ver quiénes son.",
+      "nearest": "desde la generación {{generation}}",
+      "nearestThrough": "desde la generación {{generation}}, por {{names}}",
+      "century": "siglo {{century}}",
+      "centuries": "siglos {{from}} a {{to}}",
+      "undated": "sin fechas",
+      "thread": {
+        "one": "{{count}} generación seguida",
+        "other": "{{count}} generaciones seguidas"
+      },
+      "part": "Apellidos {{from}} a {{to}}"
+    },
+    "carriers": {
+      "title": "Quiénes llevan {{surname}}",
+      "close": "Cerrar",
+      "count": {
+        "one": "{{count}} antepasado.",
+        "other": "{{count}} antepasados, del más cercano al más lejano."
+      },
+      "spellings": {
+        "one": "Escrito siempre igual.",
+        "other": "Escrito de {{count}} formas: {{list}}."
+      },
+      "spellingsMore": "Escrito de {{count}} formas; las más comunes: {{list}}.",
+      "written": "escrito {{surname}}",
+      "part": "Personas {{from}} a {{to}} con este apellido"
+    },
+    "generations": {
+      "title": "Apellidos por generación",
+      "blur": "En la generación {{generation}} los apellidos ya son una multitud: {{unshared}} de {{count}} antepasados llevan uno que nadie más de esa generación comparte.",
+      "closest": "En ninguna generación los apellidos llegan a ser casi todos distintos. La que más se acerca es la {{generation}}: {{unshared}} de {{count}} antepasados llevan uno que nadie más comparte.",
+      "few": "Todavía conocemos muy pocos apellidos en cada generación para ver dónde se vuelven una multitud.",
+      "finding": "La generación con más apellidos distintos es la {{generation}}: {{count}}",
+      "bar": "Gen. {{generation}} · {{known}} conocidos, {{named}} con apellido, {{distinct}} distintos, {{unshared}} sin compartir",
+      "measure": "La barra es la parte de quienes tienen apellido que no lo comparte con nadie de su generación. Hablamos de multitud cuando son 8 de cada 10, entre 20 o más. Cada antepasado cuenta una vez, en su generación más cercana.",
+      "generation": "Gen.",
+      "known": "Conocidos",
+      "named": "Con apellido",
+      "distinct": "Distintos",
+      "unshared": "Sin compartir",
+      "all": "Ver las {{count}} generaciones",
+      "less": "Ver menos generaciones"
+    }
+  },
   "share": {
     "action": "Compartir",
     "about": "Compartir: {{what}}",
@@ -1176,6 +1323,7 @@
     "ranking": "Países en orden",
     "shareCard": "Tarjeta para compartir",
     "shareFigure": "71 años",
-    "shareLong": "Según las fechas del árbol, ninguno de tus antepasados tuvo un hijo a mayor edad que {{name}}: tenía alrededor de 71 años cuando nació {{child}}, en 1712."
+    "shareLong": "Según las fechas del árbol, ninguno de tus antepasados tuvo un hijo a mayor edad que {{name}}: tenía alrededor de 71 años cuando nació {{child}}, en 1712.",
+    "numbered": "Lista numerada"
   }
 }

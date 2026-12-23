@@ -5,6 +5,7 @@ import {
   MAP_PATH,
   personPath,
   SEARCH_PATH,
+  SURNAMES_PATH,
   treePath,
 } from '../address/tree_path'
 import { fanQuery, type FanColour, type FanQuery } from '../fan/fan_address'
@@ -51,8 +52,15 @@ export function toFan(
   })
 }
 
-export function toSearch(slug: string, what: 'name' | 'surname', text: string): FactDestination {
-  return to(what, `${treePath(slug)}/${SEARCH_PATH}`, { params: { text }, searchText: text })
+export function toSearch(slug: string, text: string): FactDestination {
+  return to('name', `${treePath(slug)}/${SEARCH_PATH}`, { params: { text }, searchText: text })
+}
+
+/** The page of the surnames, looking for one. */
+export function toSurname(slug: string, surname: string): FactDestination {
+  return to('surname', `${treePath(slug)}/${SURNAMES_PATH}`, {
+    ...{ params: { text: surname }, searchText: surname },
+  })
 }
 
 export function toMap(slug: string): FactDestination {

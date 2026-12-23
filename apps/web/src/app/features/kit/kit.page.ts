@@ -20,6 +20,7 @@ import { RtLegendMarkerComponent } from '../../shared/ui/legend-marker/legend-ma
 import { RtListComponent } from '../../shared/ui/list/list.component'
 import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
+import { RtNumberedRowComponent } from '../../shared/ui/numbered-row/numbered-row.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtPanelComponent } from '../../shared/ui/panel/panel.component'
 import { RtPersonChipComponent } from '../../shared/ui/person-chip/person-chip.component'
@@ -91,6 +92,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtListRowComponent,
     RtLoadingStateComponent,
     RtNoteComponent,
+    RtNumberedRowComponent,
     RtPanelComponent,
     RtPersonChipComponent,
     RtRankedLineComponent,
@@ -789,6 +791,29 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 [note]="'map.onlyGuess' | transloco"
                 (click)="mapCountry.set('MT')"
               ></button>
+              <h4 rtText="caption">{{ 'kit.numbered' | transloco }}</h4>
+              <ol rt-list [attr.aria-label]="'kit.numbered' | transloco">
+                <li>
+                  <a
+                    rt-numbered-row
+                    routerLink="."
+                    number="1"
+                    [heading]="surname"
+                    [detail]="'kit.row.aldara' | transloco"
+                    [remark]="'surnames.order.recorded' | transloco: { text: surname + ' Tarn' }"
+                    [mark]="'surnames.order.repeated' | transloco"
+                    [branch]="branches[0]"
+                  ></a>
+                </li>
+                <li>
+                  <div
+                    rt-numbered-row
+                    number="2"
+                    [missing]="true"
+                    [heading]="'surnames.order.missing.person' | transloco"
+                  ></div>
+                </li>
+              </ol>
               <h4 rtText="caption">{{ 'kit.periods' | transloco }}</h4>
               <rt-period-bars
                 selected="1701"
@@ -923,6 +948,7 @@ export default class KitPage {
   // Every person here is invented.
   protected readonly person = 'Aldara Montefrío'
   protected readonly longName = 'Benigno Valdeluna de la Peñaluz y Monteniebla'
+  protected readonly surname = 'Glimworth'
   protected readonly branches: BranchRef[] = [
     { slot: 1, name: 'Aurelio' },
     { slot: 2, name: 'Ofelia' },
