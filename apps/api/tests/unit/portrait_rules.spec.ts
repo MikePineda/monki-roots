@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import { isPortraitAddress } from '#domain/portrait_address'
 import { portraitChanges } from '#domain/portrait_changes'
 import {
+  abandonedBefore,
   partialPortraitName,
   portraitFileName,
   uselessPortraitFiles,
@@ -34,7 +35,12 @@ test.group('Portrait rules', () => {
       { personId: 'new', sha256: 'n' },
     ]
     const named = new Set(['same', 'other', 'new', 'skipped'])
-    const merged = { stored: [packed[2]], replaced: [packed[1]], unchanged: 1, removed: [] }
+    const merged = {
+      stored: [packed[2]],
+      replaced: [packed[1]],
+      unchanged: [packed[0]],
+      removed: [],
+    }
 
     assert.deepEqual(portraitChanges(current, packed, { named, prune: false }), merged)
     assert.deepEqual(portraitChanges(current, packed, { named, prune: true }), {
@@ -56,7 +62,7 @@ test.group('Portrait rules', () => {
       `${unused}.webp.bak`,
     ]
 
-    assert.deepEqual(uselessPortraitFiles(names, new Set([used]), now), [
+    assert.deepEqual(uselessPortraitFiles(names, new Set([used]), abandonedBefore(now)), [
       portraitFileName(unused),
       abandoned,
     ])
