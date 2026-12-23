@@ -8,15 +8,17 @@ export interface WebpOptions {
   height?: number
   /** Makes the bytes of one image different from another's. */
   seed?: number
+  /** Of zeros after the picture, to make the file heavier. */
+  filler?: number
 }
 
 /** A real 1 x 1 image by default. With options only its header is true. */
-export function losslessWebp({ width = 1, height = 1, seed = 0 }: WebpOptions = {}): Buffer {
-  return webpFile(losslessChunk({ width, height, seed }))
+export function losslessWebp(options: WebpOptions = {}): Buffer {
+  return webpFile(losslessChunk(options))
 }
 
-function losslessChunk({ width = 1, height = 1, seed = 0 }: WebpOptions): Buffer {
-  const data = Buffer.concat([Buffer.from(PIXEL), seedBytes(seed)])
+function losslessChunk({ width = 1, height = 1, seed = 0, filler = 0 }: WebpOptions): Buffer {
+  const data = Buffer.concat([Buffer.from(PIXEL), seedBytes(seed), Buffer.alloc(filler)])
   // The alpha bit (28) of the pixel stays.
   data.writeUInt32LE(((1 << 28) | ((height - 1) << 14) | (width - 1)) >>> 0, 1)
   return webpChunk('VP8L', data)
@@ -30,15 +32,21 @@ function seedBytes(seed: number): Buffer {
 }
 
 /** The header of a lossy key frame and no picture. */
-export function lossyWebp({ width = 1, height = 1 }: WebpOptions = {}): Buffer {
+export function lossyWebp(options: WebpOptions = {}): Buffer {
+  return webpFile(lossyChunk(options))
+}
+
+function lossyChunk({ width = 1, height = 1 }: WebpOptions): Buffer {
   const data = Buffer.from([0x10, 0, 0, 0x9d, 0x01, 0x2a, 0, 0, 0, 0])
   data.writeUInt16LE(width, 6)
   data.writeUInt16LE(height, 8)
-  return webpFile(webpChunk('VP8 ', data))
+  return webpChunk('VP8 ', data)
 }
 
 export interface ExtendedOptions extends WebpOptions {
   flags?: number
+  /** The picture is lossy, as beside an alpha chunk. */
+  lossy?: boolean
   /** Chunks between the header and the picture. */
   before?: Buffer[]
   after?: Buffer[]
@@ -53,7 +61,8 @@ export function extendedWebp(options: ExtendedOptions = {}): Buffer {
   header[0] = flags
   header.writeUIntLE(canvas.width - 1, 4, 3)
   header.writeUIntLE(canvas.height - 1, 7, 3)
-  return webpFile(webpChunk('VP8X', header), ...before, losslessChunk(options), ...after)
+  const picture = options.lossy ? lossyChunk(options) : losslessChunk(options)
+  return webpFile(webpChunk('VP8X', header), ...before, picture, ...after)
 }
 
 export function webpChunk(type: string, data: Uint8Array): Buffer {

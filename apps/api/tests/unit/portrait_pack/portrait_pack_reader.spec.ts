@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import { DEFAULT_PACK_LIMITS, PortraitPackReader } from '#domain/portrait_pack/portrait_pack_reader'
 import { isPortraitPersonId } from '#domain/portrait_pack/portrait_person_id'
 import { portraitPack, tarArchive } from '#tests/support/tar_archive'
-import { extendedWebp, losslessWebp, webpChunk } from '#tests/support/webp_image'
+import { losslessWebp } from '#tests/support/webp_image'
 
 const image = losslessWebp()
 
@@ -24,8 +24,7 @@ test.group('Portrait pack reader', () => {
   })
 
   test('test_an_image_larger_than_the_limits_is_refused', ({ assert }) => {
-    const heavy = (bytes: number) =>
-      extendedWebp({ before: [webpChunk('ICCP', Buffer.alloc(bytes - extendedWebp().length - 8))] })
+    const heavy = (bytes: number) => losslessWebp({ filler: bytes - losslessWebp().length })
     assert.lengthOf(heavy(300_000), 300_000)
 
     assert.lengthOf(read(portraitPack({ S1: heavy(300_000) })), 1)
