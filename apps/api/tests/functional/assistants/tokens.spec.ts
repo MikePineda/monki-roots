@@ -235,9 +235,10 @@ test.group('Assistants: tokens', (group) => {
 
     assert.equal(await statusOf(client, connection.accessToken), 401)
     await answers(refresh(client, connection), 400)
+    // The year alone did it.
+    await table.assertHas('oauth_grants', { tree_id: tree.id, revoked_at: null })
     const { output } = await run(TreeConnections, tree.slug)
     assert.match(output, /ended/)
-    await table.assertHas('oauth_grants', { tree_id: tree.id, revoked_at: null })
   })
 
   test('test_refreshing_is_for_the_client_of_the_token_and_for_this_server', async ({ client }) => {
@@ -410,6 +411,44 @@ test.group('Assistants: tokens', (group) => {
     assert.match(output, /ended/)
   })
 
+  test('test_time_ends_a_connection_like_any_other_way: {0}')
+    .with([
+      ['a year', 365 * DAY, 'a client registers'],
+      ['sixty days without use', 60 * DAY, 'a client registers'],
+      // Nobody else has to come by for the list to be right.
+      ['sixty days without use', 60 * DAY, 'the owner looks'],
+    ] as const)
+    .run(async ({ db: table, assert, client }, [how, lifetime, touch]) => {
+      const start = time.now
+      let connection: Pair = await connect(client, tree)
+      const [{ id }] = await db.from('oauth_grants').select('id')
+      connection = pairOf(await answers(refresh(client, connection), 200), connection).body
+      if (how === 'a year') {
+        for (let days = 50; days < 365; days += 50) {
+          time.now = start + days * DAY
+          connection = pairOf(await answers(refresh(client, connection), 200), connection).body
+        }
+      }
+      time.now = start + lifetime - 1
+      await registerClient(client)
+      await table.assertHas('oauth_grants', { id, revoked_at: null })
+
+      time.now = start + lifetime + 1
+      if (touch === 'a client registers') await registerClient(client)
+      const { output } = await run(TreeConnections, tree.slug)
+
+      assert.match(output, new RegExp(`${id}.*ended`))
+      await table.assertHas('oauth_grants', { id, revoked_at: time.now })
+      await table.assertCount('oauth_tokens', 0)
+      await table.assertCount('oauth_used_refresh_tokens', 0)
+      time.now += 30 * DAY
+      await registerClient(client)
+      await table.assertHas('oauth_grants', { id })
+      time.now += 1
+      await registerClient(client)
+      await table.assertMissing('oauth_grants', { id })
+    })
+
   test('test_ending_a_connection_deletes_its_tokens_and_no_others: {$self}')
     .with(['a replay', 'the client', 'the owner', 'all', 'a passphrase', 'one too many'] as const)
     .run(async ({ db: table, assert, client }, how) => {
@@ -446,14 +485,18 @@ test.group('Assistants: tokens', (group) => {
     })
 
   test('test_the_salt_goes_when_nobody_may_ask_again: {$self}')
-    .with(['another client gets tokens', 'its own call'] as const)
+    .with(['another client gets tokens', 'its own call', 'the owner looks'] as const)
     .run(async ({ assert, client }, touch) => {
       const connection = await connect(client, tree)
       const next = pairOf(await answers(refresh(client, connection), 200), connection).body
       const salts = () => db.from('oauth_used_refresh_tokens').whereNotNull('salt')
       const other = await TreeFactory.merge({ assistantsAllowed: true }).create()
-      const act = () =>
-        touch === 'its own call' ? statusOf(client, next.accessToken) : connect(client, other)
+      const act = () => {
+        if (touch === 'the owner looks') return run(TreeConnections, tree.slug)
+        return touch === 'its own call'
+          ? statusOf(client, next.accessToken)
+          : connect(client, other)
+      }
 
       time.now += 10 * SECOND - 1
       await act()
