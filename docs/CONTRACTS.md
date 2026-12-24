@@ -97,9 +97,11 @@ Every address is made from `APP_URL`, never from the request.
 
 ### Routes
 
-`authorize` sets the cookie `monkiroots_asking` (15 minutes, `HttpOnly`, `SameSite=Lax`, path
-`/api`) and the consent routes read it, with that of the unlocked trees. No other one reads or
-sets a cookie. All say `no-store`. A
+`authorize` puts the question in the encrypted cookie `__Host-monkiroots_asking` (15 minutes,
+`Secure`, `HttpOnly`, `SameSite=Lax`, path `/`; without the prefix when `APP_URL` is plain http, on a
+laptop). It holds the unanswered questions of that browser, the newest 10. The consent routes
+read it, with that of the unlocked trees, and an answer takes its question out. No other one
+reads or sets a cookie. All say `no-store`. A
 pinned test lists those that write without the same-site check of the POST routes above.
 
 | Method      | Route                                         | Answer                                                                                               |
@@ -120,7 +122,8 @@ pinned test lists those that write without the same-site check of the POST route
 access token is 401 with the `WWW-Authenticate` that names the metadata; a batch is 400;
 over 120 calls a minute from one connection is 429 with `Retry-After`; GET and DELETE are 405. Only `initialize`, `ping`, `server/discover`, `tools/list` and `tools/call` are served:
 any other request gets the JSON-RPC error -32601, and an unknown notification 202 and nothing
-else. After 30 s any answer is given up with 504. A body over 64 KB
+else. After 30 s any answer is given up with 504: a call that still waits for its turn is then
+dropped, and so is that of whoever hung up. One that runs keeps its slot until it ends, 60 s at most. A body over 64 KB
 is 413, here and on the OAuth routes.
 
 **Consent.** Only the browser that was sent to `authorize` may see, approve or deny its question:
@@ -148,18 +151,33 @@ gets a plain page. A mistake from an `unknown` client gets that page too.
 | An access token          | 1 hour                                                                           |
 | A connection             | a year from the consent, however much it is used; then the person is asked again |
 | A refresh token          | 60 days, replaced at every use                                                   |
-| A repeated refresh       | see below                                                                        |
+| A repeated refresh       | 10 seconds, see below                                                            |
 | A client nobody approved | 24 hours, 5,000 at most (the oldest goes, never one with a question waiting)     |
-| Rows of tokens           | 2,000 per connection, the newest                                                 |
+| Refreshes                | 60 in an hour and 20,000 in all; one more ends the connection                    |
 | Connections of a tree    | 10; one more ends the one that was used longest ago                              |
 
 **Refreshing.** `client_id` is required, here and to revoke, and has to be that of the token. A
-refresh token works once and gives one pair. The same token again within 60 s, while the
+refresh token works once and gives one pair. The same token again within 10 s, while the
 refresh token of that pair is still unused, gets **the same pair** and nothing new is made: a
-lost answer. Later, or once that pair has refreshed, it is a theft and ends the connection. So
-a connection has one chain of tokens, and whoever copies a token collides with its owner at the
-next refresh. Only hashes are stored: the pair is worked out again from the used token and
-`APP_KEY`.
+lost answer, or two refreshes at once. Later, or once that pair has refreshed, it is a theft and
+ends the connection, however long after. A refresh token that nobody used in 60 days is
+only invalid. So a connection has one chain of tokens.
+
+What the 10 s allow: somebody with a copied refresh token who repeats it within 10 s of its owner,
+every time, gets the owner's own tokens and is not noticed until the year ends. They get
+no chain of their own, and the first time that they come later, the connection ends. A retry is
+also accepted when the new access token was already used, because two refreshes of an honest
+client at once look like that.
+
+**What is kept.** A used refresh token is never forgotten while its connection lives: its hash, the
+connection, when, and the salt of the last one. Instead of forgetting, a connection that
+refreshes too much ends. An access token lasts an hour, so a client that is used day and night
+makes 8,760 rows in a year, about 1.6 MB with the indexes; 20,000 take 3.6 MB.
+
+**How the pair is made.** Only hashes are stored. The pair is worked out from the used token,
+`APP_KEY` and a random salt in the row of that token, which is erased once the pair refreshes. So the
+key and an old token do not give the later ones. With another `APP_KEY` the tokens go on
+working, and only a retry that falls across the change ends its connection.
 
 Per address and minute: register 300, authorize 120, token 600, consent 120, `/mcp` 1,200.
 Codes, tokens and questions are kept as SHA-256 only. There is no scheduler: what is over is
