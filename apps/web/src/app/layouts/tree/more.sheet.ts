@@ -6,6 +6,7 @@ import { TreeStore } from '../../core/tree/tree.store'
 import {
   FACTS_PATH,
   JOURNEY_PATH,
+  FAMILY_TREE_PATH,
   LINE_ENDS_PATH,
   MAP_PATH,
   STAR_CHART_PATH,
@@ -51,6 +52,17 @@ type Closing = 'idle' | 'closing' | 'offline' | 'failed'
     >
       <rt-stack gap="lg">
         <ul rt-list [attr.aria-label]="'more.views' | transloco">
+          <li>
+            <a
+              rt-list-row
+              icon="users"
+              data-testid="more.familyTree"
+              [routerLink]="links().familyTree"
+              [heading]="'familyTree.title' | transloco"
+              [detail]="'familyTree.detail' | transloco"
+              (click)="open.set(false)"
+            ></a>
+          </li>
           <li>
             <a
               rt-list-row
@@ -166,6 +178,7 @@ export class MoreSheet {
     const tree = treePath(this.store.slug() ?? '')
     return {
       facts: `${tree}/${FACTS_PATH}`,
+      familyTree: `${tree}/${FAMILY_TREE_PATH}`,
       lineEnds: `${tree}/${LINE_ENDS_PATH}`,
       map: `${tree}/${MAP_PATH}`,
       sky: `${tree}/${STAR_CHART_PATH}`,

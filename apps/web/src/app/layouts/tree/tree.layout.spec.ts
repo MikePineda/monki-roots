@@ -567,6 +567,14 @@ describe('TreeLayout', () => {
       await appears('journey.person')
       id('journey.follow')!.click()
       await appears('journey.clear.follow')
+      await harness.navigateByUrl('/t/glim/arbol?gen=2')
+      await appears('familyTree.chart')
+      host.querySelector<HTMLElement>('[data-mark="4+"]')!.click()
+      await vi.waitFor(() => expect(TestBed.inject(Router).url).toContain('open=4'))
+      host.querySelector<HTMLElement>('[data-mark="4"]')!.click()
+      await appears('familyTree.focus')
+      id('familyTree.view.table')!.click()
+      await appears('familyTree.table')
       look()
       addresses.push(
         ...writes.flatMap(({ mock }) => mock.calls.map(([path, query]) => `${path}?${query ?? ''}`))
@@ -590,6 +598,7 @@ describe('TreeLayout', () => {
       expect(seen).toMatch(
         /viaje step 2 grandparent 1 river size country [a-z]{2} follow [a-z]{2} from 2/
       )
+      expect(seen).toContain('arbol gen 2 focus grandpa look table')
       expect(seen).toMatch(/mapa century 20 country [a-z]{2}/)
       expect(words.filter((word) => seen.includes(word))).toEqual([])
     })
@@ -614,6 +623,7 @@ describe('TreeLayout', () => {
         ['/apellidos?count=16', 'surnames.ranked'],
         ['/carta-celeste', 'sky.stars'],
         ['/viaje?step=2&country=MX', 'journey.sentence'],
+        ['/arbol?focus=dad', 'familyTree.chart'],
       ]) {
         await harness.navigateByUrl(`/t/glim${address}`)
         await appears(seen)
@@ -640,6 +650,7 @@ describe('TreeLayout', () => {
           'Apellidos',
           'Carta celeste',
           'El viaje',
+          'El árbol',
         ].map((view) => `${view} · Familia Glimworth`)
       )
       await harness.navigateByUrl('/')
@@ -660,6 +671,7 @@ describe('TreeLayout', () => {
     ['/t/glim/surnames?count=16', '/t/glim/apellidos?count=16'],
     ['/t/glim/star-chart?look=table', '/t/glim/carta-celeste?look=table'],
     ['/t/glim/journey?step=3', '/t/glim/viaje?step=3'],
+    ['/t/glim/tree?gen=2', '/t/glim/arbol?gen=2'],
   ])('test_the_english_address_leads_to_the_same_page: %s', async (english, spanish) => {
     await visit(english)
 
@@ -707,6 +719,7 @@ describe('TreeLayout', () => {
       ['surnames', 'surnames.totals', '/t/glim/apellidos'],
       ['sky', 'sky.stars', '/t/glim/carta-celeste'],
       ['journey', 'journey.sentence', '/t/glim/viaje'],
+      ['familyTree', 'familyTree.chart', '/t/glim/arbol'],
     ])('test_the_sheet_leads_to_the_views_outside_the_bar: %s', async (view, seen, address) => {
       const { harness, appears, id, find } = await openMore()
       id(`more.${view}`)!.click()
