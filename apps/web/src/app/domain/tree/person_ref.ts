@@ -1,14 +1,2 @@
-import type { Gender, Person } from '@monkiroots/shared'
-
-/** Enough to name a person and link to them. */
-export interface PersonRef {
-  id: string
-  /** Empty when the server hides the names of living persons: show a placeholder. */
-  name: string
-  gender: Gender
-  living: boolean
-}
-
-export function personRef({ id, displayName, gender, living }: Person): PersonRef {
-  return { id, name: displayName, gender, living }
-}
+export { personRef } from '@monkiroots/shared'
+export type { PersonRef } from '@monkiroots/shared'

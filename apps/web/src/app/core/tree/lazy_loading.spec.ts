@@ -63,7 +63,7 @@ describe('lazy loading of the tree', () => {
     expect(page.shared).toEqual(['API_PREFIX'])
     expect(page.files).not.toContain('core/tree/tree_query_engine.ts')
     expect(worker.files).toContain('core/tree/tree_query_engine.ts')
-    expect(worker.shared).toContain('buildTreeGraph')
+    expect(worker.shared).toContain('annotateTree')
   })
 
   it('test_the_worker_is_created_in_the_form_the_bundler_recognises', () => {
