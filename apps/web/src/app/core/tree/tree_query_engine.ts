@@ -13,7 +13,8 @@ import {
   type TreeData,
 } from '@monkiroots/shared'
 import { ViewerJourney } from '../../domain/journey/viewer_journey'
-import { familyTree } from '../../domain/family_tree/family_tree'
+import { AncestorHomes } from '../../domain/family_tree/ancestor_homes'
+import { familyTree, familyTreeBranches } from '../../domain/family_tree/family_tree'
 import { generationsAbove } from '../../domain/family_tree/generations_above'
 import { LineEndLists } from '../../domain/line_ends/line_end_lists'
 import { ViewerOrigins } from '../../domain/origins/viewer_origins'
@@ -70,6 +71,8 @@ export class TreeQueryEngine {
   #sky: ViewerSky | null = null
   /** Of everybody, whoever looks: the graph is always the same. */
   #generationsAbove: Int32Array | null = null
+  /** Of the last focus: it answers for one drawing at a time, step after step. */
+  #homes: AncestorHomes | null = null
   #cards: ViewerCards | null = null
   #journey: ViewerJourney | null = null
 
@@ -166,8 +169,9 @@ export class TreeQueryEngine {
       case 'skyPersons':
         return this.#skyOf(viewerId).persons(query)
       case 'familyTree':
-        this.#generationsAbove ??= generationsAbove(graph)
-        return familyTree(this.#tree, this.#from(viewerId), this.#generationsAbove, query)
+        return familyTree(...this.#familyTreeOf(viewerId, query.focusId), query)
+      case 'familyTreeBranches':
+        return familyTreeBranches(...this.#familyTreeOf(viewerId, query.focusId), query)
       case 'cardFacts':
         return this.#cardsOf(viewerId).facts()
       case 'cardLine':
@@ -297,6 +301,15 @@ export class TreeQueryEngine {
       this.#viewer = new ViewerPerspective(this.#tree.graph, viewerId)
     }
     return this.#viewer
+  }
+
+  /** What every question about the family tree around somebody needs. */
+  #familyTreeOf(viewerId: string, focusId: string) {
+    const { graph } = this.#tree
+    const [viewer, focus] = [this.#from(viewerId), personIndex(graph, focusId)]
+    const above = (this.#generationsAbove ??= generationsAbove(graph))
+    if (this.#homes?.focus !== focus) this.#homes = new AncestorHomes(graph, focus)
+    return [this.#tree, viewer, above, this.#homes] as const
   }
 }
 

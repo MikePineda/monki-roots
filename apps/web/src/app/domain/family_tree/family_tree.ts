@@ -1,13 +1,17 @@
-import { NO_PERSON, paternalSurname, personIndex, type TreeGraph } from '@monkiroots/shared'
+import { NO_PERSON, paternalSurname, type TreeGraph } from '@monkiroots/shared'
 import type { AnnotatedTree } from '../tree/annotated_tree'
 import { eldestFirst } from '../tree/eldest_first'
 import { coParentRows } from '../tree/kinship_view'
 import { relatedPerson, type RelatedPerson } from '../tree/related_person'
 import type { ViewerPerspective } from '../tree/viewer_perspective'
+import type { AncestorHomes, ParentStep } from './ancestor_homes'
 import { placeOfSteps, stepsOf, type PlaceNumber } from './tree_opening'
 
 export const LEAST_TREE_GENERATIONS = 3
-/** At most 8,191 persons, however complete the tree is. The count doubles each time. */
+/**
+ * Drawn before anybody moves over the tree. At most 8,191 persons, however complete it is:
+ * the count doubles each time. The rest opens as one moves (`tree_growth.ts`).
+ */
 export const MOST_TREE_GENERATIONS = 12
 /** What one more step along a line brings. */
 export const GENERATIONS_PER_STEP = 10
@@ -24,16 +28,23 @@ export interface FamilyTreePerson extends RelatedPerson {
   children: number
   /** Parents of another record, which ancestry does not follow. */
   otherParents: number
+  /**
+   * The steps along the longest line above them, 0 to a father and 1 to a mother, to the last
+   * one whose parents one more step along the line shows. Empty at the end of a line, and
+   * where it goes on at a place of its own.
+   */
+  climb: string
 }
 
 /**
  * What stands in a place above the focus:
- * - `person`: somebody known.
+ * - `person`: somebody known, in the one place where they are drawn in full (`AncestorHomes`).
+ * - `reference`: somebody known whose place is another one. Nobody stands above it.
  * - `unknown`: the parent whom nobody recorded, beside the one who is known.
  * - `end`: nobody recorded either parent.
  * - `more`: the parents are known and not drawn.
  */
-export type FamilyTreePlaceKind = 'person' | 'unknown' | 'end' | 'more'
+export type FamilyTreePlaceKind = 'person' | 'reference' | 'unknown' | 'end' | 'more'
 
 export interface FamilyTreePlace {
   kind: FamilyTreePlaceKind
@@ -47,8 +58,34 @@ export interface FamilyTreePlace {
   child: number
   /** Where they are in `persons`, or `NO_ONE`. */
   person: number
-  /** Of a `more`: the place to open for one more step along the longest line above it. */
-  leads: PlaceNumber | null
+  /** Of a `reference`: the place where they are drawn in full. */
+  home: PlaceNumber | null
+}
+
+/** A parent, with the place where they are drawn in full when it is not this one. */
+export interface GrownParent {
+  kind: 'person' | 'reference' | 'unknown'
+  number: PlaceNumber
+  /** Where they are in `persons`, or `NO_ONE`. */
+  person: number
+  home: PlaceNumber | null
+}
+
+/** What goes on top of a drawing that is already there. */
+export interface FamilyTreeBranches {
+  /** Both parents of each child, the father first. A child comes before its own parents. */
+  families: { child: PlaceNumber; parents: GrownParent[] }[]
+  persons: FamilyTreePerson[]
+}
+
+export interface FamilyTreeBranchesAsks {
+  focusId: string
+  /** The places whose parents are asked for, with those above them. */
+  from: readonly PlaceNumber[]
+  /** Above each of those. */
+  generations: number
+  /** Everybody on the way to this place too, with the other parent of each; `null` for none. */
+  to: PlaceNumber | null
 }
 
 export interface FamilyTree {
@@ -70,16 +107,17 @@ export interface FamilyTreeAsks {
   open: readonly PlaceNumber[]
 }
 
-/** Works on what is drawn alone: the depth and the size of the tree cost nothing. */
+/** Works on what is drawn alone: the depth and the size of the tree cost next to nothing. */
 export function familyTree(
   tree: AnnotatedTree,
   viewer: ViewerPerspective,
   above: Int32Array,
-  { focusId, generations, open }: FamilyTreeAsks
+  homes: AncestorHomes,
+  { generations, open }: Omit<FamilyTreeAsks, 'focusId'>
 ): FamilyTree {
   const { graph } = tree
-  const focus = personIndex(graph, focusId)
-  const people = new People(tree, viewer, above)
+  const { focus } = homes
+  const people = new People(tree, viewer, above, homes)
   const opened = open.map(stepsOf)
   const isOpen = (steps: string) => opened.some((one) => one.startsWith(steps))
 
@@ -88,52 +126,116 @@ export function familyTree(
   const rows = [focus]
   places.push({
     ...{ kind: 'person', number: placeOfSteps(''), generation: 0, side: null, child: NO_ONE },
-    ...{ person: people.at(focus), leads: null },
+    ...{ person: people.ancestor(focus), home: null },
   })
   // The list grows while it is read: a line of any length needs no recursion.
   for (let at = 0; at < places.length; at++) {
     const { kind, generation, number } = places[at]
     if (kind !== 'person') continue
-    const parents = [graph.fatherOf[rows[at]], graph.motherOf[rows[at]]]
-    const isEnd = parents.every((row) => row === NO_PERSON)
+    const isEnd = above[rows[at]] === 0
     if (isEnd || (generation >= generations && !isOpen(steps[at]))) {
       places.push({
         ...{ kind: isEnd ? 'end' : 'more', number, generation: generation + 1, side: null },
-        ...{ child: at, person: NO_ONE },
-        leads: isEnd ? null : placeOfSteps(steps[at] + longestLine(graph, above, rows[at])),
+        ...{ child: at, person: NO_ONE, home: null },
       })
       rows.push(NO_PERSON)
       steps.push('')
       continue
     }
-    for (const [step, side] of (['father', 'mother'] as const).entries()) {
-      const row = parents[step]
-      const path = `${steps[at]}${step}`
-      places.push({
-        kind: row === NO_PERSON ? 'unknown' : 'person',
-        ...{ number: placeOfSteps(path), generation: generation + 1, side, child: at },
-        ...{ person: row === NO_PERSON ? NO_ONE : people.at(row), leads: null },
-      })
-      rows.push(row)
-      steps.push(path)
+    for (const step of STEPS) {
+      const parent = parentAt(graph, homes, people, { row: rows[at], steps: steps[at] }, step)
+      const side = step === 0 ? 'father' : 'mother'
+      places.push({ ...parent.place, generation: generation + 1, side, child: at })
+      rows.push(parent.row)
+      steps.push(parent.steps)
     }
   }
 
   return { slots: places, ...familyBelow(graph, focus, people), persons: people.list }
 }
 
+/** The next generations above some places, or the way to one. It costs what it answers. */
+export function familyTreeBranches(
+  tree: AnnotatedTree,
+  viewer: ViewerPerspective,
+  above: Int32Array,
+  homes: AncestorHomes,
+  { from, generations, to }: Omit<FamilyTreeBranchesAsks, 'focusId'>
+): FamilyTreeBranches {
+  const people = new People(tree, viewer, above, homes)
+  const families = new Map<string, FamilyTreeBranches['families'][number]>()
+  const open = (child: Standing): Standing[] => {
+    const parents = STEPS.map((step) => parentAt(tree.graph, homes, people, child, step))
+    const places = parents.map(({ place }) => place)
+    families.set(child.steps, { child: placeOfSteps(child.steps), parents: places })
+    return parents.filter(({ place }) => place.kind === 'person')
+  }
+  for (const place of from) {
+    const steps = stepsOf(place)
+    const row = homes.rowAt(steps)
+    let edge: Standing[] = row === null ? [] : [{ row, steps }]
+    for (let up = 0; up < generations; up++) {
+      edge = edge.filter(({ row }) => above[row] > 0).flatMap(open)
+    }
+  }
+  const way = to === null ? '' : stepsOf(to)
+  for (let at = 0; at < way.length; at++) {
+    const steps = way.slice(0, at)
+    const row = homes.rowAt(steps)
+    if (row === null || above[row] === 0) break
+    open({ row, steps })
+  }
+  return { families: [...families.values()], persons: people.list }
+}
+
+const STEPS: readonly ParentStep[] = [0, 1]
+
+/** Somebody drawn in full, and the way to them. */
+interface Standing {
+  row: number
+  steps: string
+}
+
+/** One parent of somebody: there in full too, a reference to where they are, or a gap. */
+function parentAt(
+  { fatherOf, motherOf }: TreeGraph,
+  homes: AncestorHomes,
+  people: People,
+  child: Standing,
+  step: ParentStep
+): Standing & { place: GrownParent } {
+  const row = (step === 0 ? fatherOf : motherOf)[child.row]
+  const steps = `${child.steps}${step}`
+  const number = placeOfSteps(steps)
+  if (row === NO_PERSON) {
+    return { row, steps, place: { kind: 'unknown', number, person: NO_ONE, home: null } }
+  }
+  const person = people.ancestor(row)
+  if (homes.isHome(child.row, step)) {
+    return { row, steps, place: { kind: 'person', number, person, home: null } }
+  }
+  const home = placeOfSteps(homes.stepsTo(row)!)
+  return { row, steps, place: { kind: 'reference', number, person, home } }
+}
+
 /**
- * The steps along the longest line above somebody whose parents are known, so that those of
- * the last one are as many generations up as one step brings.
+ * The steps along the longest line above an ancestor, so that the parents of the last one are
+ * as many generations up as one step brings. It stops where the line goes on at another place.
  */
-function longestLine({ fatherOf, motherOf }: TreeGraph, above: Int32Array, from: number): string {
+function longestLine(
+  { fatherOf, motherOf }: TreeGraph,
+  above: Int32Array,
+  homes: AncestorHomes,
+  from: number
+): string {
   let [steps, row] = ['', from]
-  while (steps.length < GENERATIONS_PER_STEP - 1) {
-    const [father, mother] = [fatherOf[row], motherOf[row]]
-    const isByFather = father !== NO_PERSON && above[father] === above[row] - 1
-    row = isByFather ? father : mother
-    if (above[row] === 0) break
-    steps += isByFather ? '0' : '1'
+  while (steps.length < GENERATIONS_PER_STEP - 1 && above[row] > 0) {
+    const father = fatherOf[row]
+    const step = father !== NO_PERSON && above[father] === above[row] - 1 ? 0 : 1
+    const next = step === 0 ? father : motherOf[row]
+    if (above[next] === 0 || !homes.isHome(row, step)) break
+    steps += step
+    row = next
   }
   return steps
 }
@@ -177,10 +279,17 @@ class People {
   constructor(
     private readonly tree: AnnotatedTree,
     private readonly viewer: ViewerPerspective,
-    private readonly above: Int32Array
+    private readonly above: Int32Array,
+    private readonly homes: AncestorHomes
   ) {}
 
-  at(row: number): number {
+  /** Somebody above the focus, or the focus. */
+  ancestor(row: number): number {
+    const { graph } = this.tree
+    return this.at(row, () => longestLine(graph, this.above, this.homes, row))
+  }
+
+  at(row: number, climb = () => ''): number {
     const known = this.#places.get(row)
     if (known !== undefined) return known
     const { graph } = this.tree
@@ -195,7 +304,7 @@ class People {
       ...relatedPerson(this.tree, this.viewer, row),
       surname: paternalSurname(graph, id)?.surname ?? null,
       ...{ givenName, above: this.above[row], children: childRows(graph, row).length },
-      otherParents: new Set(others).size,
+      ...{ otherParents: new Set(others).size, climb: climb() },
     })
     this.#places.set(row, place - 1)
     return place - 1

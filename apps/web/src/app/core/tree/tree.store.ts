@@ -40,6 +40,7 @@ import type {
   CardTimeline,
   Completeness,
   FamilyTree,
+  FamilyTreeBranches,
   GrandparentReach,
   Journey,
   JourneyFilter,
@@ -434,6 +435,13 @@ export class TreeStore {
     options: () => TreeQueryInput<'familyTree'> | undefined
   ): Resource<FamilyTree | undefined> {
     return this.ask('familyTree', options)
+  }
+
+  /** The next generations of some of its branches. Idle while none opens. */
+  familyTreeBranches(
+    options: () => TreeQueryInput<'familyTreeBranches'> | undefined
+  ): Resource<FamilyTreeBranches | undefined> {
+    return this.ask('familyTreeBranches', options)
   }
 
   /** What a card may tell as facts, and what it may call the persons in them. */

@@ -6,7 +6,11 @@
  */
 export type { Completeness, PedigreeCollapse } from '@monkiroots/shared'
 export type { AncestorFan, FanPerson } from '../../domain/tree/ancestor_fan'
-export type { FamilyTree, FamilyTreePerson } from '../../domain/family_tree/family_tree'
+export type {
+  FamilyTree,
+  FamilyTreeBranches,
+  FamilyTreePerson,
+} from '../../domain/family_tree/family_tree'
 export type {
   LineEndBranch,
   LineEndList,
