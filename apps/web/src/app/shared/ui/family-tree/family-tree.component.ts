@@ -28,6 +28,7 @@ import {
   isPressable,
   nearestPerson,
   placed,
+  personsInView,
   treeSight,
   type PlacedMark,
   type TreeSight,
@@ -239,7 +240,7 @@ interface Pressed {
               class="type-caption absolute left-[max(--spacing(1),env(safe-area-inset-left))] -translate-y-1/2 border-b border-hairline bg-surface-0 px-1 whitespace-nowrap text-ink-2 tabular-nums"
               [attr.data-generation]="one.generation"
               [style.top.px]="one.y"
-              >{{ rulerLabel()(one.generation) }}</span
+              >{{ one.text }}</span
             >
           }
         </div>
@@ -354,8 +355,8 @@ export class RtFamilyTreeComponent {
 
   /** Of the button that opens the next generations. */
   readonly growLabel = input.required<string>()
-  /** "Gen. 12 · s. XVI", beside each generation. */
-  readonly rulerLabel = input<(generation: number) => string>(String)
+  /** "Gen. 12 · s. XVI", beside each generation, with whoever of it is in view. */
+  readonly rulerLabel = input<(generation: number, inView: readonly TreeMark[]) => string>(String)
   /** What is on its way for this drawing. */
   readonly busy = input(false)
   /** Why nothing more opens, in place of how much there is above. */
@@ -521,7 +522,18 @@ export class RtFamilyTreeComponent {
     return { ...sight, cards: this.slots.of(sight.cards) }
   })
   protected readonly hasMoved = computed(() => this.own() !== null)
-  protected readonly ruler = computed(() => rulerMarks(this.layout(), this.zoomed(), this.sight()))
+  private readonly generations = computed(() =>
+    rulerMarks(this.layout(), this.zoomed(), this.sight())
+  )
+  /** What is beside each generation says something of whoever of it is in view right now. */
+  protected readonly ruler = computed(() => {
+    const [mounted, { x, y, zoom }, say] = [this.mounted(), this.view(), this.rulerLabel()]
+    const { width, height, top } = this.trail() === null ? this.stageBox() : this.farBox()
+    const box = { left: -x, right: width - x, top: top - y, bottom: height - y }
+    return this.generations().map(({ generation, y }) => {
+      return { generation, y, text: say(generation, personsInView(mounted, generation, zoom, box)) }
+    })
+  })
   protected readonly rulerShift = computed(() => `translateY(${Math.round(this.view().y)}px)`)
   protected readonly canGrow = computed(() =>
     this.drawing().ancestors.some(({ kind }) => kind === 'more')

@@ -11,7 +11,8 @@ const LABELS = {
   ...{ wholeLabel: 'Whole', focusLabel: 'Focus', zoomInLabel: 'In', zoomOutLabel: 'Out' },
   ...{ trailLabel: 'The way back', growLabel: 'Open more' },
   higherLabel: (count: number) => `${count} above`,
-  rulerLabel: (generation: number) => `Gen. ${generation}`,
+  rulerLabel: (generation: number, inView: readonly TreeMark[]) =>
+    `Gen. ${generation}: ${inView.map(({ id }) => id).join()}`,
   generationLabel: (generation: number) => `Generation ${generation}`,
 }
 
@@ -823,12 +824,37 @@ describe('RtFamilyTree', () => {
           generation: +one.dataset['generation']!,
           text: one.textContent.trim(),
         }))
-      expect(ruler()[0]).toEqual({ generation: 1, text: 'Gen. 1' })
+      expect(ruler()[0]).toEqual({ generation: 1, text: 'Gen. 1: 2' })
       await drag(page, 0, 3000)
       const high = ruler().map(({ generation }) => generation)
       expect(Math.min(...high)).toBeGreaterThan(1)
       await page.button('toFocus')
       expect(ruler()).toEqual([])
+    })
+
+    it('test_a_generation_is_named_by_whoever_of_it_is_in_view_while_a_finger_moves', async () => {
+      const page = await render(fullFamily(3), { zoom: 100, x: 195, y: 500 })
+      const layout = treeLayout(fullFamily(3), 1)
+      const third = () =>
+        page.host.querySelector('[data-generation="2"]')!.textContent.trim().split(': ')[1]
+      const inView = () => {
+        const [left, top, zoom] = page.place()
+        return ['4', '5', '6', '7'].filter((id) => {
+          const { x, y, width, height } = placed(layout, layout.byId.get(id)!, zoom)
+          return left + x + width / 2 >= 0 && left + x - width / 2 <= 390 && top + y - height <= 560
+        })
+      }
+      page.pointer('pointerdown', 200, 200)
+      const seen = new Set<string>()
+      for (const x of [200, 120, 40, -40, -120, -200]) {
+        page.pointer('pointermove', x, 200)
+        await page.settle()
+        expect(third()).toBe(inView().join())
+        seen.add(third())
+      }
+      page.pointer('pointerup', -200, 200)
+
+      expect(seen.size).toBeGreaterThan(2)
     })
   })
 

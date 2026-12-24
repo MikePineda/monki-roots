@@ -2,7 +2,14 @@ import { cpuMsInTurns } from '@monkiroots/shared/testing'
 import { deepFamily, drawnFamily, fullFamily, treeMark } from '../../../../testing/drawn-family'
 import { treeLayout, type TreeBox } from './family-tree-layout'
 import type { TreeDrawing } from './family-tree-marks'
-import { isPressable, nearestPerson, placed, treeSight, type PlacedMark } from './family-tree-sight'
+import {
+  isPressable,
+  nearestPerson,
+  personsInView,
+  placed,
+  treeSight,
+  type PlacedMark,
+} from './family-tree-sight'
 import { wholeWindow } from './family-tree-window'
 
 const ALL: TreeBox = { left: -1e9, right: 1e9, top: -1e9, bottom: 1e9 }
@@ -276,6 +283,42 @@ describe('what is in sight of the family tree', () => {
     expect(nearestPerson(layout, 170, { x: 9000, y: 0 })!.distance).toBeGreaterThan(1000)
   })
 
+  it('test_whoever_has_a_part_in_view_is_there_by_generation_and_a_reference_is_not', () => {
+    const drawing = drawnFamily(['1', '2', '3', '4', '5?', '6', '7=4', '4+'])
+    const layout = treeLayout(drawing, 1)
+    for (const zoom of [170, 60, 9]) {
+      const seen = treeSight(layout, zoom, ALL)
+      const ids = (generation: number, box: TreeBox) =>
+        personsInView(seen, generation, zoom, box).map(({ id }) => id)
+      const { x, y, width, height } = placed(layout, layout.byId.get('4')!, zoom)
+      const [right, top] = [x + width / 2, y - height]
+
+      expect([0, 1, 2, 3].map((generation) => ids(generation, ALL))).toEqual([
+        [],
+        ['2', '3'],
+        ['4', '6'],
+        [],
+      ])
+      expect(ids(2, { ...ALL, right })).toEqual(['4'])
+      expect(ids(2, { ...ALL, left: right + 1 })).toEqual(['6'])
+      expect(ids(2, { ...ALL, bottom: top - 1 })).toEqual([])
+      expect(ids(2, { ...ALL, top: y + 1 })).toEqual([])
+    }
+  })
+
+  it('test_who_is_in_view_of_thousands_costs_a_small_part_of_a_step_of_a_pan', () => {
+    const layout = treeLayout({ ...fullFamily(11), start: 6 }, 1)
+    const { zoom } = wholeWindow(layout, { width: 390, height: 580, top: 0 })
+    const seen = treeSight(layout, zoom, ALL)
+    const rows = Array.from({ length: 11 }, (_, at) => at + 1)
+    const inView = () => rows.flatMap((row) => personsInView(seen, row, zoom, ALL))
+    expect(inView()).toHaveLength(4094)
+    const { all } = cpuMsInTurns(9, () => ({ all: inView }))
+
+    console.info(`persons in view: 4,094 in ${all[0].toFixed(2)} ms`)
+    expect(all[0], all.join(', ')).toBeLessThan(IN_VIEW_BUDGET_MS)
+  })
+
   it('test_a_pinch_at_the_deepest_setting_fits_in_a_frame', () => {
     const [twelve, line] = [treeLayout(fullFamily(12), 1), treeLayout(deepFamily(280), 1)]
     const whole = wholeWindow(twelve, { width: 390, height: 580, top: 0 }).zoom
@@ -296,3 +339,4 @@ describe('what is in sight of the family tree', () => {
 })
 
 const PINCH_BUDGET_MS = 16
+const IN_VIEW_BUDGET_MS = 2

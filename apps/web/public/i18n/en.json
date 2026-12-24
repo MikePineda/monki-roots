@@ -1654,6 +1654,7 @@
     "full": "That is a lot of people. Go nearer to a branch.",
     "ruler": "Gen. {{generation}}",
     "rulerCentury": "Gen. {{generation}} · {{century}} c.",
+    "rulerCenturies": "Gen. {{generation}} · {{from}}–{{to}} c.",
     "earlierRows": "Show the ones before: from {{from}} on",
     "referenceRow": "Already in the tree"
   },

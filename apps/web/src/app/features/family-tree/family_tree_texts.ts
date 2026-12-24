@@ -10,7 +10,7 @@ import type { NestedPhrase } from '../../domain/phrase'
 import { pluralKey } from '../../domain/plural_key'
 import { shortKinship } from '../../domain/tree/kinship_phrase'
 import { personYears } from '../../domain/tree/person_line'
-import type { TreeDrawing } from '../../shared/ui/family-tree/family-tree-marks'
+import type { TreeDrawing, TreeMark } from '../../shared/ui/family-tree/family-tree-marks'
 import { EdgeMark, PersonMark, ReferenceMark } from './family_tree_marks'
 
 /** After the number of a place, for what stands above it. */
@@ -78,15 +78,19 @@ export class FamilyTreeTexts {
     return this.key(`familyTree.unknownOf.${place.side ?? 'both'}`, { name })
   }
 
-  /** What is beside each generation: "Gen. 12 · s. XVI". */
-  ruler(tree: FamilyTree): (generation: number) => string {
-    const centuries = birthCenturies(tree)
-    return (generation) => {
-      const century = centuries.get(generation)
+  /** Beside a generation, by whoever of it is in view: "Gen. 12 · s. XVI", "Gen. 12 · s. XVI–XVII". */
+  ruler(tree: FamilyTree): (generation: number, inView: readonly TreeMark[]) => string {
+    const persons = new Map(tree.persons.map((person) => [person.id, person]))
+    return (generation, inView) => {
+      const span = birthCenturies(inView.map(({ key }) => persons.get(key)!))
       const at = { generation: String(generation) }
-      if (century === undefined) return this.key('familyTree.ruler', at)
-      const text = centuryText(century, this.phrases.language())
-      return this.key('familyTree.rulerCentury', { ...at, century: text })
+      if (span === null) return this.key('familyTree.ruler', at)
+      const [from, to] = [span.from, span.to].map((century) =>
+        centuryText(century, this.phrases.language())
+      )
+      return from === to
+        ? this.key('familyTree.rulerCentury', { ...at, century: to })
+        : this.key('familyTree.rulerCenturies', { ...at, from, to })
     }
   }
 
