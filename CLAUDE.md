@@ -114,4 +114,7 @@ in `e2e/` once.
 - **Turbo drops unknown variables**: a new flag for a task goes into its
   `passThroughEnv` in `turbo.json`.
 - **Production installs need `--omit=optional`** as well as `--omit=dev`.
+- **A wait is not an assertion.** Time limits only end a test that hangs, and
+  live in one place per suite (`time-limits.ts`, `playwright.config.ts`). What
+  has to be fast asserts a CPU budget on the cheapest round (`cpuMsInTurns`).
 - More, with dates: `docs/LESSONS.md`.
