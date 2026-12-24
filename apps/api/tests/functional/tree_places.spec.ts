@@ -326,6 +326,7 @@ test.group('Corrections of places', (group) => {
         return
       }
       assert.isUndefined(births.me)
+      assert.isNull(persons.find(({ id }) => id === 'me')?.birth ?? null)
       assert.notMatch(text, /"AD"|Nestling/)
       // The very same bytes as with a file that says nothing of that place.
       const without = CORRECTIONS.corrections.filter(({ country }) => country !== 'AD')

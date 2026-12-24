@@ -36,18 +36,24 @@ describe('a place that the owner corrected', () => {
     expect(persons.at(-1)?.birthPlace).toEqual(LOCATED)
   })
 
-  it('test_the_thread_does_not_take_the_history_of_the_written_land', () => {
-    const lines = engine.answer({ kind: 'longestLines', viewerId, ranking: 'total', limit: 1 })
-    const [line] = lines.overall
-    expect(line.persons.map(({ birthCountry }) => birthCountry)).toEqual(['IT', 'IT', 'BR', 'GE'])
-
+  it('test_the_thread_has_the_country_and_no_history_of_the_written_land', () => {
     const history: HistoryEvent[] = [
-      { id: 'there', year: 800, region: 'americas', title: 'Something there' },
-      { id: 'later', year: 1720, region: 'americas', title: 'Something later' },
+      { id: 'there', year: 1720, region: 'americas', title: 'Something there' },
     ]
-    const told = threadRows(line, history, 'es').map(({ event }) => event?.title)
-    expect(told).toContain('Something later')
-    expect(told).not.toContain('Something there')
+    const threadOf = (tree: TreeData) => {
+      const asked = { viewerId, ranking: 'total', limit: 1 } as const
+      const [line] = engineOf(tree).answer({ kind: 'longestLines', ...asked }).overall
+      const told = threadRows(line, history, 'es').flatMap(({ event }) => event?.title ?? [])
+      return { told, countries: line.persons.map(({ birthCountry }) => birthCountry) }
+    }
+    // The written name of a country ends the place, and history has no region for Georgia.
+    const tree = correctedFamily('GE')
+    expect(threadOf(tree)).toEqual({
+      ...{ told: ['Something there'], countries: ['IT', 'IT', 'BR', 'GE'] },
+    })
+    const recent = tree.persons.find(({ id }) => id === 'recent')!
+    Object.assign(recent.birth!, { correctedCountry: 'GE' })
+    expect(threadOf(tree)).toEqual({ told: [], countries: ['IT', 'IT', 'GE', 'GE'] })
   })
 
   it('test_the_map_and_its_list_count_the_birth_there', () => {
