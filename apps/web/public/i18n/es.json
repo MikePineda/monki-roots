@@ -1684,5 +1684,9 @@
     "loadFailed": "Revisa tu conexión y vuelve a intentar.",
     "goneTitle": "Esta solicitud ya no sirve",
     "gone": "Venció, ya se respondió o empezó en otro navegador. Empieza de nuevo desde el asistente."
+  },
+  "stage": {
+    "enter": "Ver en pantalla completa",
+    "leave": "Salir de la pantalla completa"
   }
 }

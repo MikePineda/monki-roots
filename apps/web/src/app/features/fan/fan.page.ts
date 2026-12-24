@@ -31,6 +31,7 @@ import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-s
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/segmented-control.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
+import { RtStageFrameComponent } from '../../shared/ui/stage-frame/stage-frame.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { RtViewerRowComponent } from '../../shared/ui/viewer-row/viewer-row.component'
 import { FanColourSheet } from './fan_colour_sheet'
@@ -64,6 +65,7 @@ const RINGS_WITH_TEXT = 4
     RtNoteComponent,
     RtSegmentedControlComponent,
     RtStackComponent,
+    RtStageFrameComponent,
     RtTextDirective,
     RtViewerRowComponent,
     ShareButton,
@@ -140,34 +142,39 @@ const RINGS_WITH_TEXT = 4
             (click)="colours.set(true)"
           ></button>
           @if (choice().look === 'chart') {
-            <rt-fan
-              data-testid="fan.chart"
-              [sectors]="sectors()"
-              [centre]="centreText()"
-              [selected]="selected()?.position ?? null"
-              [label]="'fan.chartLabel' | transloco: { name: centreName() }"
-              [keysLabel]="'fan.keys' | transloco"
-              [zoomInLabel]="'fan.zoomIn' | transloco"
-              [zoomOutLabel]="'fan.zoomOut' | transloco"
-              [resetLabel]="'fan.zoomReset' | transloco"
-              (choose)="choose({ place: $event })"
-              (move)="walk($event)"
-              (enter)="openPerson()"
-            />
-            @if (selected(); as place) {
-              <rt-fan-dock>
-                <app-fan-selection
-                  [place]="place"
-                  [places]="byPosition()"
-                  [viewerId]="store.viewer()"
-                  [value]="value()"
-                  [link]="personLink(place.person.id)"
-                  (walk)="walk($event)"
-                  (recentre)="recentre(place.person.id)"
-                  (dismiss)="dismiss()"
-                />
-              </rt-fan-dock>
-            }
+            <rt-stage-frame
+              [enterLabel]="'stage.enter' | transloco"
+              [leaveLabel]="'stage.leave' | transloco"
+            >
+              <rt-fan
+                data-testid="fan.chart"
+                [sectors]="sectors()"
+                [centre]="centreText()"
+                [selected]="selected()?.position ?? null"
+                [label]="'fan.chartLabel' | transloco: { name: centreName() }"
+                [keysLabel]="'fan.keys' | transloco"
+                [zoomInLabel]="'fan.zoomIn' | transloco"
+                [zoomOutLabel]="'fan.zoomOut' | transloco"
+                [resetLabel]="'fan.zoomReset' | transloco"
+                (choose)="choose({ place: $event })"
+                (move)="walk($event)"
+                (enter)="openPerson()"
+              />
+              @if (selected(); as place) {
+                <rt-fan-dock>
+                  <app-fan-selection
+                    [place]="place"
+                    [places]="byPosition()"
+                    [viewerId]="store.viewer()"
+                    [value]="value()"
+                    [link]="personLink(place.person.id)"
+                    (walk)="walk($event)"
+                    (recentre)="recentre(place.person.id)"
+                    (dismiss)="dismiss()"
+                  />
+                </rt-fan-dock>
+              }
+            </rt-stage-frame>
           }
           <rt-fan-legend
             data-testid="fan.legend"
@@ -218,6 +225,7 @@ export default class FanPage {
   protected readonly texts = inject(FanTexts)
   private readonly router = inject(Router)
   private readonly chart = viewChild(RtFanComponent)
+  private readonly frame = viewChild(RtStageFrameComponent)
 
   // From the address: see `fan_address.ts`.
   readonly personId = input<string>()
@@ -350,6 +358,8 @@ export default class FanPage {
     const isHome = personId === null || personId === this.store.viewer()
     void this.router.navigate(['/t', this.slug(), FAN_PATH, ...(isHome ? [] : [personId])], {
       queryParams: fanQuery({ ...this.choice(), place: null, country: 0 }),
+      // Over the whole screen one step back leaves the mode, whoever is in the middle.
+      replaceUrl: this.frame()?.isWhole() ?? false,
     })
   }
 

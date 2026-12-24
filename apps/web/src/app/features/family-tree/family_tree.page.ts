@@ -5,6 +5,7 @@ import {
   inject,
   input,
   linkedSignal,
+  viewChild,
 } from '@angular/core'
 import { Router, RouterLink } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
@@ -33,6 +34,7 @@ import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-s
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/segmented-control.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
+import { RtStageFrameComponent } from '../../shared/ui/stage-frame/stage-frame.component'
 import { RtStepperComponent } from '../../shared/ui/stepper/stepper.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { RtViewerRowComponent } from '../../shared/ui/viewer-row/viewer-row.component'
@@ -60,6 +62,7 @@ import { OtherParentsSheet } from './other_parents_sheet'
     RtNoteComponent,
     RtSegmentedControlComponent,
     RtStackComponent,
+    RtStageFrameComponent,
     RtStepperComponent,
     RtTextDirective,
     RtViewerRowComponent,
@@ -117,22 +120,27 @@ import { OtherParentsSheet } from './other_parents_sheet'
             (valueChange)="choose({ look: $event })"
           />
           @if (choice().look === 'chart') {
-            <rt-family-tree
-              data-testid="familyTree.chart"
-              [drawing]="drawing()"
-              [window]="window()"
-              [label]="'familyTree.chartLabel' | transloco: { name: texts.name(centre()!) }"
-              [keysLabel]="'familyTree.keys' | transloco"
-              [openLabel]="'fan.seePerson' | transloco"
-              [beyondLabel]="texts.beyond"
-              [wholeLabel]="'familyTree.whole' | transloco"
-              [focusLabel]="'familyTree.toFocus' | transloco"
-              [zoomInLabel]="'fan.zoomIn' | transloco"
-              [zoomOutLabel]="'fan.zoomOut' | transloco"
-              (choose)="press($event)"
-              (act)="showParents($event.mark.key)"
-              (windowChange)="keep($event)"
-            />
+            <rt-stage-frame
+              [enterLabel]="'stage.enter' | transloco"
+              [leaveLabel]="'stage.leave' | transloco"
+            >
+              <rt-family-tree
+                data-testid="familyTree.chart"
+                [drawing]="drawing()"
+                [window]="window()"
+                [label]="'familyTree.chartLabel' | transloco: { name: texts.name(centre()!) }"
+                [keysLabel]="'familyTree.keys' | transloco"
+                [openLabel]="'fan.seePerson' | transloco"
+                [beyondLabel]="texts.beyond"
+                [wholeLabel]="'familyTree.whole' | transloco"
+                [focusLabel]="'familyTree.toFocus' | transloco"
+                [zoomInLabel]="'fan.zoomIn' | transloco"
+                [zoomOutLabel]="'fan.zoomOut' | transloco"
+                (choose)="press($event)"
+                (act)="showParents($event.mark.key)"
+                (windowChange)="keep($event)"
+              />
+            </rt-stage-frame>
           }
         }
         <!-- Below the drawing, which stays where it is while the focus changes. -->
@@ -209,6 +217,8 @@ export default class FamilyTreePage {
   protected readonly texts = inject(FamilyTreeTexts)
   private readonly router = inject(Router)
   private readonly windows = inject(FamilyTreeWindows)
+
+  private readonly frame = viewChild(RtStageFrameComponent)
 
   protected readonly mostGenerations = MOST_TREE_GENERATIONS
 
@@ -293,6 +303,8 @@ export default class FamilyTreePage {
     void this.router.navigate([], {
       queryParams: familyTreeQuery({ ...this.choice(), focus, open: [] }),
       queryParamsHandling: 'merge',
+      // Over the whole screen one step back leaves the mode, whoever is in the middle.
+      replaceUrl: this.frame()?.isWhole() ?? false,
       scroll: 'manual',
     })
   }

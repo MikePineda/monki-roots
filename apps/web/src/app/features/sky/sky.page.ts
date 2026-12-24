@@ -23,6 +23,7 @@ import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-s
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/segmented-control.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
+import { RtStageFrameComponent } from '../../shared/ui/stage-frame/stage-frame.component'
 import { RtStarChartComponent } from '../../shared/ui/star-chart/star-chart.component'
 import {
   RtStarLegendComponent,
@@ -48,6 +49,7 @@ import { StarSelection } from './star_selection'
     RtNoteComponent,
     RtSegmentedControlComponent,
     RtStackComponent,
+    RtStageFrameComponent,
     RtStarChartComponent,
     RtStarLegendComponent,
     RtTextDirective,
@@ -94,28 +96,33 @@ import { StarSelection } from './star_selection'
             (valueChange)="choose({ look: $event })"
           />
           @if (choice().look === 'chart') {
-            <rt-star-chart
-              data-testid="sky.stars"
-              [sky]="chart"
-              [names]="names()"
-              [selected]="selected()"
-              [label]="'sky.chartLabel' | transloco"
-              [keysLabel]="'sky.keys' | transloco"
-              [zoomInLabel]="'fan.zoomIn' | transloco"
-              [zoomOutLabel]="'fan.zoomOut' | transloco"
-              [wholeLabel]="'sky.whole' | transloco"
-              (choose)="selected.set($event)"
-            />
-            @if (star(); as star) {
-              <rt-fan-dock>
-                <app-star-selection
-                  [star]="star"
-                  [slug]="store.slug() ?? ''"
-                  (walk)="selected.set($event)"
-                  (dismiss)="dismiss()"
-                />
-              </rt-fan-dock>
-            }
+            <rt-stage-frame
+              [enterLabel]="'stage.enter' | transloco"
+              [leaveLabel]="'stage.leave' | transloco"
+            >
+              <rt-star-chart
+                data-testid="sky.stars"
+                [sky]="chart"
+                [names]="names()"
+                [selected]="selected()"
+                [label]="'sky.chartLabel' | transloco"
+                [keysLabel]="'sky.keys' | transloco"
+                [zoomInLabel]="'fan.zoomIn' | transloco"
+                [zoomOutLabel]="'fan.zoomOut' | transloco"
+                [wholeLabel]="'sky.whole' | transloco"
+                (choose)="selected.set($event)"
+              />
+              @if (star(); as star) {
+                <rt-fan-dock>
+                  <app-star-selection
+                    [star]="star"
+                    [slug]="store.slug() ?? ''"
+                    (walk)="selected.set($event)"
+                    (dismiss)="dismiss()"
+                  />
+                </rt-fan-dock>
+              }
+            </rt-stage-frame>
             <rt-star-legend [label]="'sky.legend' | transloco" [entries]="legend()" />
             <p rtText="label">{{ 'sky.help' | transloco }}</p>
           }

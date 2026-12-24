@@ -1684,5 +1684,9 @@
     "loadFailed": "Check your connection and try again.",
     "goneTitle": "This request is no longer valid",
     "gone": "It ran out, was answered already or began in another browser. Start again from the assistant."
+  },
+  "stage": {
+    "enter": "View full screen",
+    "leave": "Leave full screen"
   }
 }

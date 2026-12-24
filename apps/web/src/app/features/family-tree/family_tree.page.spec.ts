@@ -256,6 +256,32 @@ describe('FamilyTreePage', () => {
     expect(label('c kid')).not.toBe('')
   })
 
+  it('test_the_whole_screen_keeps_the_tree_and_back_returns_to_the_page_with_it', async () => {
+    const { host, card, press, find, window, focusIs, url, text, label } = await render()
+    await press(find('zoomIn'))
+    const before = window()
+    const button = (id: string) => host.querySelector<HTMLElement>(`[data-testid="stage.${id}"]`)
+    history.pushState(null, '')
+    const length = history.length
+    await press(button('enter'))
+    expect([window(), url()]).toEqual([before, HOME])
+    expect(find('chart')!.closest('rt-stage-frame')!.hasAttribute('data-whole')).toBe(true)
+    // The table is in the page: leaving is the way to it.
+    expect(host.querySelector('rt-stage-frame [data-testid^="familyTree.view"]')).toBeNull()
+
+    // Whoever comes to the middle meanwhile adds no step to go back.
+    const added = vi.spyOn(TestBed.inject(Location), 'go')
+    await press(card('4'))
+    await focusIs('Íñigo Glimworth')
+    expect([url(), added.mock.calls]).toEqual([`${HOME}?focus=grandpa`, []])
+    expect(button('leave')).not.toBeNull()
+
+    await press(button('leave'))
+    expect(label('1')).toContain('Íñigo Glimworth')
+    expect(text('focus')).toContain('Íñigo Glimworth')
+    expect(history.length).toBe(length + 1)
+  })
+
   it('test_an_address_of_nobody_leads_back_to_the_viewer', async () => {
     const { find, press, focusIs, url } = await render(fictionalFamily(), '?focus=nobody')
     expect(find('unknown')).not.toBeNull()

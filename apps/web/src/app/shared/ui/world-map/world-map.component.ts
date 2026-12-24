@@ -15,6 +15,9 @@ import {
   viewChild,
 } from '@angular/core'
 import { RtIconComponent } from '../icon/icon.component'
+import { STAGE_CONTROL, WHOLE_STAGE, WHOLE_STAGE_CONTROLS } from '../stage-frame/stage-control'
+import { RtStageFrameComponent } from '../stage-frame/stage-frame.component'
+import { RtStageToggleComponent } from '../stage-frame/stage-toggle.component'
 import { frameBoxes, marked, movePath, tapped, type MapCountry, type MapWorld } from './map-marks'
 import { MAP_DOTS, MAP_FILLS, MOVE_WIDTHS, type MapTone, type MapWeight } from './map-tones'
 import {
@@ -55,11 +58,6 @@ const TREMOR = 8
 const SCALE_STEPS = 4
 const DOT = 11
 
-const CONTROL =
-  'absolute flex size-(--target) cursor-pointer items-center justify-center rounded-sm border ' +
-  'border-hairline-strong bg-surface-0 text-accent transition-colors hover:border-accent ' +
-  'hover:text-accent-hover active:text-accent-pressed'
-
 let created = 0
 
 /**
@@ -74,10 +72,10 @@ let created = 0
  */
 @Component({
   selector: 'rt-world-map',
-  imports: [RtIconComponent],
+  imports: [RtIconComponent, RtStageToggleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // To the edges of the page: every pixel counts for the small countries.
-  host: { class: 'relative -mx-4 block border-y border-hairline-strong' },
+  host: { '[class]': 'shell()' },
   template: `
     <div
       #stage
@@ -87,8 +85,9 @@ let created = 0
       [attr.aria-label]="keysLabel()"
       (keydown)="press($event)"
       [class]="
-        'ring-inside h-[clamp(16rem,46dvh,30rem)] overflow-hidden bg-surface-0 ' +
-        (isEnlarged() ? 'cursor-grab touch-none' : 'touch-pan-y')
+        'ring-inside overflow-hidden bg-surface-0 ' +
+        (isWholeScreen() ? 'h-full ' : 'h-[clamp(16rem,46dvh,30rem)] ') +
+        (isEnlarged() || isWholeScreen() ? 'cursor-grab touch-none' : 'touch-pan-y')
       "
       (click)="tap($event)"
       (wheel)="wheel($event)"
@@ -243,39 +242,42 @@ let created = 0
         </g>
       </svg>
     </div>
-    <button
-      #fit
-      type="button"
-      data-testid="map.fit"
-      [class]="control + ' top-1 right-1'"
-      (click)="showFrame()"
-    >
-      <rt-icon name="maximize" [label]="fitLabel()" />
-    </button>
-    <button
-      type="button"
-      data-testid="map.whole"
-      [class]="control + ' top-1 left-1'"
-      (click)="showWorld()"
-    >
-      <rt-icon name="globe" [label]="wholeLabel()" />
-    </button>
-    <button
-      type="button"
-      data-testid="map.zoomOut"
-      [class]="control + ' bottom-1 left-1'"
-      (click)="zoom(1 / step)"
-    >
-      <rt-icon name="minus" [label]="zoomOutLabel()" />
-    </button>
-    <button
-      type="button"
-      data-testid="map.zoomIn"
-      [class]="control + ' right-1 bottom-1'"
-      (click)="zoom(step)"
-    >
-      <rt-icon name="plus" [label]="zoomInLabel()" />
-    </button>
+    <div [class]="controls()">
+      <button
+        #fit
+        type="button"
+        data-testid="map.fit"
+        [class]="corner('top-1 left-14')"
+        (click)="showFrame()"
+      >
+        <rt-icon name="square-square" [label]="fitLabel()" />
+      </button>
+      <button
+        type="button"
+        data-testid="map.whole"
+        [class]="corner('top-1 left-1')"
+        (click)="showWorld()"
+      >
+        <rt-icon name="globe" [label]="wholeLabel()" />
+      </button>
+      <button
+        type="button"
+        data-testid="map.zoomOut"
+        [class]="corner('bottom-1 left-1')"
+        (click)="zoom(1 / step)"
+      >
+        <rt-icon name="minus" [label]="zoomOutLabel()" />
+      </button>
+      <button
+        type="button"
+        data-testid="map.zoomIn"
+        [class]="corner('right-1 bottom-1')"
+        (click)="zoom(step)"
+      >
+        <rt-icon name="plus" [label]="zoomInLabel()" />
+      </button>
+    </div>
+    <rt-stage-toggle />
   `,
 })
 export class RtWorldMapComponent {
@@ -325,7 +327,15 @@ export class RtWorldMapComponent {
 
   protected readonly fills = MAP_FILLS
   protected readonly dots = MAP_DOTS
-  protected readonly control = CONTROL
+  private readonly stageFrame = inject(RtStageFrameComponent, { optional: true })
+  /** The drawing has the whole screen. */
+  protected readonly isWholeScreen = computed(() => this.stageFrame?.isWhole() ?? false)
+  protected readonly shell = computed(() =>
+    this.isWholeScreen() ? WHOLE_STAGE : 'relative -mx-4 block border-y border-hairline-strong'
+  )
+  protected readonly controls = computed(() =>
+    this.isWholeScreen() ? WHOLE_STAGE_CONTROLS : 'contents'
+  )
   protected readonly step = ZOOM_STEP
   protected readonly dot = DOT
 
@@ -434,6 +444,11 @@ export class RtWorldMapComponent {
       stage.addEventListener('touchmove', hold, { passive: false })
       destroyed.onDestroy(() => stage.removeEventListener('touchmove', hold))
     })
+  }
+
+  /** In the page each control has a corner; over the whole screen they are a row. */
+  protected corner(place: string): string {
+    return this.isWholeScreen() ? STAGE_CONTROL : `${STAGE_CONTROL} absolute ${place}`
   }
 
   /** For a page that took away what had the focus. */

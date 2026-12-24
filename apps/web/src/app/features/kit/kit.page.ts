@@ -52,6 +52,7 @@ import { RtPeriodBarsComponent } from '../../shared/ui/period-bars/period-bars.c
 import type { MapWorld } from '../../shared/ui/world-map/map-marks'
 import type { TreeDrawing, TreeMark } from '../../shared/ui/family-tree/family-tree-marks'
 import { RtFamilyTreeComponent } from '../../shared/ui/family-tree/family-tree.component'
+import { RtStageFrameComponent } from '../../shared/ui/stage-frame/stage-frame.component'
 import { RtStepperComponent } from '../../shared/ui/stepper/stepper.component'
 import { RtStarChartComponent } from '../../shared/ui/star-chart/star-chart.component'
 import { RtStarLegendComponent } from '../../shared/ui/star-chart/star-legend.component'
@@ -137,6 +138,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtLifeBarsComponent,
     RtPeriodBarsComponent,
     RtFamilyTreeComponent,
+    RtStageFrameComponent,
     RtStepperComponent,
     RtStarChartComponent,
     RtStarLegendComponent,
@@ -926,17 +928,22 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 [expanded]="false"
               ></button>
               <h4 rtText="caption">{{ 'kit.familyTree' | transloco }}</h4>
-              <rt-family-tree
-                [drawing]="familyTree"
-                [label]="'familyTree.chartLabel' | transloco: { name: person }"
-                [keysLabel]="'familyTree.keys' | transloco"
-                [openLabel]="'fan.seePerson' | transloco"
-                [wholeLabel]="'familyTree.whole' | transloco"
-                [focusLabel]="'familyTree.toFocus' | transloco"
-                [beyondLabel]="beyond"
-                [zoomInLabel]="'fan.zoomIn' | transloco"
-                [zoomOutLabel]="'fan.zoomOut' | transloco"
-              />
+              <rt-stage-frame
+                [enterLabel]="'stage.enter' | transloco"
+                [leaveLabel]="'stage.leave' | transloco"
+              >
+                <rt-family-tree
+                  [drawing]="familyTree"
+                  [label]="'familyTree.chartLabel' | transloco: { name: person }"
+                  [keysLabel]="'familyTree.keys' | transloco"
+                  [openLabel]="'fan.seePerson' | transloco"
+                  [wholeLabel]="'familyTree.whole' | transloco"
+                  [focusLabel]="'familyTree.toFocus' | transloco"
+                  [beyondLabel]="beyond"
+                  [zoomInLabel]="'fan.zoomIn' | transloco"
+                  [zoomOutLabel]="'fan.zoomOut' | transloco"
+                />
+              </rt-stage-frame>
               <h4 rtText="caption">{{ 'kit.stepper' | transloco }}</h4>
               <rt-stepper
                 [label]="'familyTree.generationsLabel' | transloco"

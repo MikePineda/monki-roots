@@ -558,4 +558,21 @@ describe('MapPage', () => {
       'In the 20th century, 3 of your ancestors were born, in 1 country.'
     )
   })
+
+  it('test_the_whole_screen_keeps_the_century_and_shows_a_country_that_is_tapped', async () => {
+    const { find, press, shades, url, view } = await render('?century=20')
+    const [before, seen] = [shades(), view()]
+    await press(find('stage.enter'))
+    expect([shades(), view()]).toEqual([before, seen])
+    const code = Object.keys(before)[0]
+    find('map.world')!
+      .querySelector(`[data-code="${code}"], [data-mark="${code}"]`)!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await vi.waitFor(() => expect(find('map.panel')).not.toBeNull())
+    expect(find('map.panel')!.closest('rt-stage-frame')!.hasAttribute('data-whole')).toBe(true)
+
+    await press(find('stage.leave'))
+    expect(url()).toBe(`/t/glim/mapa?century=20&country=${code}`)
+    expect(find('map.panel')).not.toBeNull()
+  })
 })
