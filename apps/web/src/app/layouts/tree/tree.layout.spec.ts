@@ -585,6 +585,9 @@ describe('TreeLayout', () => {
       await appears('journey.clear.follow')
       await harness.navigateByUrl('/t/glim/arbol?gen=3')
       await appears('familyTree.chart')
+      await vi.waitFor(() => expect(host.querySelector('[data-mark="8+"]')).not.toBeNull())
+      host.querySelector<HTMLElement>('[data-mark="8+"]')!.click()
+      // The first tap came nearer.
       await vi.waitFor(() => expect(host.querySelector('button[data-mark="8+"]')).not.toBeNull())
       host.querySelector<HTMLElement>('[data-mark="8+"]')!.click()
       await vi.waitFor(() => expect(TestBed.inject(Router).url).toContain('open='))

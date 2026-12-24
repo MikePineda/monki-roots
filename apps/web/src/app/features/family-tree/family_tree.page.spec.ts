@@ -74,6 +74,11 @@ describe('FamilyTreePage', () => {
         element!.click()
         await settle()
       },
+      /** From afar nobody has a name, and the first tap comes nearer. */
+      choose: async (id: string) => {
+        if (card(id)!.tagName !== 'BUTTON') await page.press(card(id))
+        await page.press(card(id))
+      },
       drawing: () =>
         (
           harness.fixture.debugElement.query(By.directive(RtFamilyTreeComponent))
@@ -126,8 +131,8 @@ describe('FamilyTreePage', () => {
   })
 
   it('test_a_tap_moves_the_focus_a_second_one_opens_the_page_and_back_returns', async () => {
-    const { card, press, focusIs, url, text, back, find } = await render()
-    await press(card('4'))
+    const { card, press, choose, focusIs, url, text, back, find } = await render()
+    await choose('4')
     await focusIs('Íñigo Glimworth')
     expect(url()).toBe(`${HOME}?focus=grandpa`)
     expect(text('focus')).toContain('El árbol empieza en Íñigo Glimworth')
@@ -166,25 +171,26 @@ describe('FamilyTreePage', () => {
   })
 
   it('test_partners_and_children_are_around_their_own', async () => {
-    const { card, label, press, focusIs } = await render(fictionalFamily(), '?focus=dad')
+    const { label, choose, focusIs } = await render(fictionalFamily(), '?focus=dad')
     expect(label('p mum')).toContain('Quorina Ñandrél')
     expect(label('p other')).not.toBe('')
     expect(label('c halfSister')).toContain('Ombria Glimworth')
 
-    await press(card('c halfSister'))
+    await choose('c halfSister')
     await focusIs('Ombria')
   })
 
   it('test_an_edge_says_how_much_is_beyond_and_the_line_is_followed_step_by_step', async () => {
-    const { host, card, label, press, url, find, text, rows } = await render(longLine(40), '?gen=3')
+    const page = await render(longLine(40), '?gen=3')
+    const { host, label, press, choose, url, find, text, rows } = page
     expect(label('8+')).toBe('37 generaciones más arriba de Vexlo3. Seguir esta línea')
     expect(text('known')).toBe('Se conocen 40 generaciones por la línea más larga.')
 
-    await press(card('8+'))
+    await choose('8+')
     await vi.waitFor(() => expect(label('2000+')).toContain('27 generaciones más'))
     expect(url()).toBe(`${HOME}?gen=3&open=1000`)
     // The next step takes the place of this one in the address.
-    await press(card('2000+'))
+    await choose('2000+')
     await vi.waitFor(() => expect(host.querySelector('[data-mark$="+"]')).not.toBeNull())
     await vi.waitFor(() => expect(url()).toBe(`${HOME}?gen=3&open=400000`))
     expect(find('trail')).not.toBeNull()
@@ -242,8 +248,9 @@ describe('FamilyTreePage', () => {
     60_000
   )
 
-  it('test_the_other_parents_are_one_tap_away', async () => {
+  it('test_the_other_parents_are_one_tap_away_from_near', async () => {
     const { host, press, focusIs, find, text, url } = await render()
+    await press(find('zoomIn'))
     await press(host.querySelector<HTMLElement>('[data-action="parents"]'))
     await vi.waitFor(() => expect(find('parent')).not.toBeNull())
     expect(text('parent')).toContain('Brisella Skrindle')
