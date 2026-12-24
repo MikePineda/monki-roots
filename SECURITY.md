@@ -70,13 +70,21 @@ tree, and only a command on the server turns it on.
   loopback is "a program on this computer", and anything else is unknown, with a warning.
   A name that a client gives itself is never shown as true. The page is never in a frame.
 - **Only the browser that was asked can answer.** The address of somebody else's question opens
-  nothing. What is left: somebody can be sent to the very start of a connection that is not
+  nothing, and no other subdomain can set the cookie that tells it. What is left: somebody can be sent to the very start of a connection that is not
   theirs, as with any OAuth server, and then the chat app has to notice that it did not
   start it. Allow only what you began yourself.
 - **It ends at once** with a new passphrase, `--assistants=refused`, `tree:connections
 --revoke`, or the revoke endpoint of the client: every call checks the tree again.
-- Tokens are random, stored only as hashes, short-lived and replaced at each use; one that
-  comes back late ends its connection, and no connection lasts more than a year. Logs mask them, and never have a question or an answer.
+- Tokens are stored only as hashes, short-lived and replaced at each use. The first ones are
+  random; the next are made from the used one, `APP_KEY` and a random salt that is erased when
+  they are replaced. A used one that comes back later than 10 s ends its connection, however long
+  after, and no connection lasts more than a year. Logs mask them, and never have a question or
+  an answer.
+- **A copied refresh token is noticed when its owner and the copy use it at different times.**
+  Who repeats it within 10 s of the owner every time, or copies the tokens again each time, is not:
+  whoever can do that reads what the owner reads until the connection ends.
+- **A new `APP_KEY` ends no connection.** After a leak of the key, of the database or of tokens,
+  end them too, with `tree:connections <slug> --revoke=all` on every tree.
 - Names and places in a tree are text that somebody typed, and a model reads them. The
   server says so to the model and gives it nothing to change here, but it cannot vouch for
   what an assistant does with its **other** tools after reading a text made to fool it.

@@ -132,6 +132,10 @@ client ─ POST /mcp ─ McpDoor ─ TokenService ─ createMcpServer ─ tool �
 - A call opens its tree inside its slot and asks the grant again there: what was read before
   it waited may have changed. `served_methods.ts` lists what is served and
   `AnswerTimeLimit` ends the rest, whatever a new SDK learns to do.
+- `ToolSlots` bounds the work. Tools compute on the one thread and wait only for the database
+  and the decompression of a tree, so none should hang; if one does, its slot goes back after 60 s.
+  Tools and `tree_questions` may import nothing that reads (`safe_readers.spec.ts`). The rest of
+  `app/mcp` does the reading, so it has no such rule.
 - `services/oauth` is the authorization server; `domain/oauth` has its rules and lifetimes.
   The consent page is the web's `features/connect`; its API is behind the same-site check.
 - The SDK gets the raw body and headers (`web_bridge.ts`): the framework rewrites `Accept`
