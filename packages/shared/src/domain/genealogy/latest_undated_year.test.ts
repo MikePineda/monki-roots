@@ -12,14 +12,14 @@ import { latestYear } from './latest_year.ts'
 import { LONGEST_ASSUMED_LIFE, yearsAfter, yearsBefore, YOUNGEST_PARENT_AGE } from './lifespan.ts'
 import { redactLiving } from './living_redaction.ts'
 import { buildTreeGraph } from './tree_graph.ts'
-import type { LifeEvent, TreeData, TreeGraph } from './tree_graph.ts'
+import type { LifeEvent, ParentLineage, ParentLink, TreeData, TreeGraph } from './tree_graph.ts'
 
 const country = (id: string) => ({ id, name: `Quarzel ${id}`, countryCode: id, lat: 0, lng: 0 })
 const PLACES = ['BR', 'AU', 'ES'].map(country)
 const undated = (placeId = 'BR') => smallEvent(null, placeId)
 
-function familyOf(persons: Record<string, SmallTreePerson>): TreeData {
-  return smallTree(persons, { places: PLACES })
+function familyOf(persons: Record<string, SmallTreePerson>, links: ParentLink[] = []): TreeData {
+  return smallTree(persons, { places: PLACES, links })
 }
 
 function standings(tree: TreeData, id: string) {
@@ -171,42 +171,119 @@ test('test_only_the_years_that_the_snapshot_holds_bound_an_ancestor', () => {
   }
 })
 
-/** The obvious way: ask every child again each time. Only for small trees. */
-function slowBirthYear(graph: TreeGraph, row: number): number | null {
-  const { birth, death } = graph.persons[row]
+/** `child`, born in 1200, has a father already; `old` is one more, undated and in Brazil. */
+function birthThrough(lineage: ParentLineage, preferred = false) {
+  const link = { childId: 'child', parentId: 'old', role: 'father', lineage, preferred } as const
+  const described: Record<string, SmallTreePerson> = {
+    child: { born: 1200, ...(!preferred && { father: 'dad' }) },
+    old: { born: undated() },
+  }
+  return standings(familyOf(described, [link]), 'old').birth
+}
+
+test('test_a_parent_whom_ancestry_does_not_follow_was_born_before_the_child_too', () => {
+  assert.equal(birthThrough('biological'), 'out_of_its_time')
+  assert.equal(birthThrough('unknown'), 'out_of_its_time')
+})
+
+test('test_a_step_or_an_adoptive_parent_is_not_bounded_by_the_child', () => {
+  for (const lineage of ['step', 'adoptive'] as const) {
+    assert.equal(birthThrough(lineage), 'recorded')
+    // Not even when ancestry follows the link.
+    assert.equal(birthThrough(lineage, true), 'recorded')
+  }
+})
+
+test('test_an_alternate_link_bounds_where_a_late_date_ends_the_line_of_ancestry', () => {
+  // Ancestry reaches `old` through `late` only, whose recorded year says nothing of 1200.
+  const tree = familyOf(
+    {
+      me: { father: 'late', born: 1950 },
+      late: { father: 'old', born: 1700 },
+      old: { born: undated() },
+      early: { father: 'other', born: 1200 },
+    },
+    [{ childId: 'early', parentId: 'old', role: 'father', lineage: 'biological', preferred: false }]
+  )
+  assert.equal(standings(tree, 'old').birth, 'out_of_its_time')
+})
+
+test('test_a_cycle_through_an_alternate_link_ends_and_keeps_the_line_of_ancestry', () => {
+  // `a` is a child of `old`, and by the alternate link their parent as well.
+  const tree = familyOf(
+    {
+      old: { father: 'elder', born: undated() },
+      a: { father: 'old' },
+      child: { father: 'a', born: 1200 },
+      elder: { born: undated() },
+    },
+    [{ childId: 'old', parentId: 'a', role: 'father', lineage: 'biological', preferred: false }]
+  )
+  assert.equal(buildTreeGraph(tree).cycleWarnings.length, 0)
+  assert.equal(standings(tree, 'old').birth, 'out_of_its_time')
+  assert.equal(standings(tree, 'elder').birth, 'out_of_its_time')
+})
+
+test('test_a_link_cut_for_closing_a_cycle_bounds_nobody', () => {
+  // The step link stays, so nothing else would stop the one that was cut.
+  const tree = familyOf({ old: { born: undated() }, child: { father: 'old', born: 1200 } }, [
+    { childId: 'old', parentId: 'child', role: 'father', lineage: 'step', preferred: true },
+  ])
+  const [{ cutLink }] = buildTreeGraph(tree).cycleWarnings
+  assert.deepEqual([cutLink.childId, cutLink.parentId], ['child', 'old'])
+  assert.equal(standings(tree, 'old').birth, 'recorded')
+})
+
+/** The obvious way: ask every child again each time. Only for small trees without cycles. */
+function slowBirthYear(graph: TreeGraph, links: readonly ParentLink[], id: string): number | null {
+  const { birth, death } = graph.persons[graph.indexById.get(id)!]
   if (birth !== null && birth.year !== null) return latestYear(birth)
-  const { offsets, values } = graph.childrenOf
   const bounds = [
     death && latestYear(death),
-    ...Array.from(values.subarray(offsets[row], offsets[row + 1]), (child) => {
-      const year = slowBirthYear(graph, child)
-      return year === null ? null : yearsBefore(year, YOUNGEST_PARENT_AGE)
-    }),
+    ...links
+      .filter(({ parentId, lineage }) => parentId === id && !/adoptive|step/.test(lineage))
+      .map(({ childId }) => {
+        const year = slowBirthYear(graph, links, childId)
+        return year === null ? null : yearsBefore(year, YOUNGEST_PARENT_AGE)
+      }),
   ].filter((year) => year !== null)
   return bounds.length === 0 ? null : Math.min(...bounds)
+}
+
+/** Twelve persons and links of every kind. With `cyclic` some of them close cycles. */
+function randomFamily(seed: number, cyclic: boolean): TreeData {
+  const random = new SeededRandom(seed)
+  const event = (): LifeEvent | undefined =>
+    random.chance(0.2)
+      ? undefined
+      : { ...undated(), year: random.chance(0.6) ? null : random.between(1, 60) * 20 - 401 }
+  const persons: Record<string, SmallTreePerson> = {}
+  const links: ParentLink[] = []
+  for (let at = 0; at < 12; at++) {
+    persons[`p${at}`] = { born: event(), died: event() }
+    for (const role of ['father', 'mother', 'father', 'unknown'] as const) {
+      // Later ones are the parents.
+      const isBack = cyclic && random.chance(0.1)
+      const parent = isBack ? random.between(0, 11) : at + 1 + random.between(0, 3)
+      if (parent > 11 || parent === at || random.chance(0.3)) continue
+      const lineages = ['biological', 'unknown', 'adoptive', 'step'] as const
+      links.push({
+        ...{ childId: `p${at}`, parentId: `p${parent}`, role },
+        ...{ lineage: lineages[random.between(0, 3)], preferred: random.chance(0.6) },
+      })
+    }
+  }
+  // Either way round, so that the order of the persons says nothing.
+  const tree = familyOf(persons, links)
+  return { ...tree, persons: seed % 2 === 0 ? tree.persons : [...tree.persons].reverse() }
 }
 
 test('test_every_bound_is_the_one_of_the_obvious_way', () => {
   let bounded = 0
   for (let seed = 1; seed <= 300; seed++) {
-    const random = new SeededRandom(seed)
-    const event = (): LifeEvent | undefined =>
-      random.chance(0.2)
-        ? undefined
-        : { ...undated(), year: random.chance(0.6) ? null : random.between(1, 60) * 20 - 401 }
-    const persons: Record<string, SmallTreePerson> = {}
-    for (let at = 0; at < 12; at++) {
-      persons[`p${at}`] = { born: event(), died: event() }
-      // Later ones are the parents, and some links close a cycle.
-      const parent = () =>
-        `p${random.chance(0.1) ? random.between(0, 11) : Math.min(11, at + 1 + random.between(0, 3))}`
-      const [father, mother] = [parent(), parent()]
-      if (father !== `p${at}`) persons[`p${at}`].father = father
-      if (mother !== `p${at}` && mother !== father) persons[`p${at}`].mother = mother
-    }
-    const graph = buildTreeGraph(familyOf(persons))
-    for (const [row, { birth, death }] of graph.persons.entries()) {
-      const year = slowBirthYear(graph, row)
+    const graph = buildTreeGraph(randomFamily(seed, false))
+    for (const { id, birth, death } of graph.persons) {
+      const year = slowBirthYear(graph, graph.tree.parentLinks, id)
       if (birth?.year === null) {
         assert.equal(latestUndatedYear(graph, birth), year, `birth in seed ${seed}`)
       }
@@ -218,6 +295,26 @@ test('test_every_bound_is_the_one_of_the_obvious_way', () => {
     }
   }
   assert.ok(bounded > 1000)
+})
+
+test('test_with_cycles_nobody_is_bounded_less_than_by_the_links_of_ancestry', () => {
+  let [cycles, compared] = [0, 0]
+  for (let seed = 1; seed <= 300; seed++) {
+    const graph = buildTreeGraph(randomFamily(seed, true))
+    const left = new Set([
+      ...graph.cycleWarnings.map(({ cutLink }) => cutLink),
+      ...[...graph.alternateParentLinks.values()].flat(),
+    ])
+    cycles += graph.cycleWarnings.length
+    const followed = graph.tree.parentLinks.filter((link) => !left.has(link))
+    for (const { id, birth } of graph.persons) {
+      const year = slowBirthYear(graph, followed, id)
+      if (birth?.year !== null || year === null) continue
+      assert.ok(latestUndatedYear(graph, birth)! <= year, `birth in seed ${seed}`)
+      compared++
+    }
+  }
+  assert.ok(cycles > 50 && compared > 300, `${cycles} cycles, ${compared} compared`)
 })
 
 /** The shape of the largest tree known, with a spine of 270 generations. */
