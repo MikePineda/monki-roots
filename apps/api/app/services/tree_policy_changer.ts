@@ -62,7 +62,8 @@ export class TreePolicyChanger {
       return null
     }
 
-    const { corrections } = await this.corrections.of(tree.id)
+    const kept = await this.corrections.of(tree.id)
+    const { corrections } = kept
     const snapshot = await rebuildSnapshot(tree.currentSnapshotId, {
       ...{ livingPolicy, legendCutoffYear, corrections, now: this.clock.now() },
       isExplicit: changes.livingPolicy !== undefined,
@@ -70,6 +71,7 @@ export class TreePolicyChanger {
 
     return db.transaction(async (trx) => {
       await lockTree(trx, tree)
+      await this.corrections.requireUnchanged(trx, tree.id, kept)
       await savePortraitSetting(trx, tree, livingPortraitsShown)
       return publishRebuilt(trx, tree.merge(rebuilt), snapshot)
     })
