@@ -1,5 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
+import { expectNoSeriousViolations } from '../accessibility.ts'
 import { expect, test } from '../fixtures.ts'
 import { tabKey } from '../keyboard.ts'
 
@@ -45,17 +45,9 @@ test.describe('ui-kit', () => {
       }) => {
         await openKit(page, width)
         await page.getByTestId(`shell.theme.${theme}`).click()
-        // Colours fade in; axe has to see the final ones.
-        await page.evaluate(() =>
-          Promise.all(document.getAnimations().map((animation) => animation.finished))
-        )
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
 
-        const { violations } = await new AxeBuilder({ page }).analyze()
-
-        const serious = violations.filter(
-          ({ impact }) => impact === 'serious' || impact === 'critical'
-        )
-        expect(serious.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)).toEqual([])
+        await expectNoSeriousViolations(page)
       })
     }
   }

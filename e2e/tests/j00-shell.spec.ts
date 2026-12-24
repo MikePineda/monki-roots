@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
-import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
+import { expectNoSeriousViolations } from '../accessibility.ts'
 import { expect, test } from '../fixtures.ts'
 
 const { version } = JSON.parse(
@@ -90,13 +90,9 @@ test.describe('J00 shell', () => {
     test(`test_axe_finds_no_serious_violations_in_the_${theme}_theme`, async ({ page }) => {
       await openShell(page)
       await page.getByTestId(`shell.theme.${theme}`).click()
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
 
-      const { violations } = await new AxeBuilder({ page }).analyze()
-
-      const serious = violations.filter(
-        ({ impact }) => impact === 'serious' || impact === 'critical'
-      )
-      expect(serious.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)).toEqual([])
+      await expectNoSeriousViolations(page)
     })
   }
 
