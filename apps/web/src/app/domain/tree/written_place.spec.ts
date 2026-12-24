@@ -1,6 +1,12 @@
 import { buildTreeGraph } from '@monkiroots/shared'
 import { catalogText } from '../../../testing/catalog-text'
-import { correctedFamily, MISPLACED, misplacedFamily } from '../../../testing/misplaced-family'
+import {
+  correctedFamily,
+  MISPLACED,
+  misplacedFamily,
+  undatedFamily,
+} from '../../../testing/misplaced-family'
+import { lifeEventView } from './life_event_view'
 import { placeNote } from './place_note'
 import { writtenPlace, writtenPlacePhrase } from './written_place'
 
@@ -55,11 +61,23 @@ describe('writtenPlace', () => {
   ])('test_the_reason_of_a_note_is_whose_doubt_it_is (%s)', (country, note) => {
     const family = correctedFamily(country)
     const { birth } = family.persons.find(({ id }) => id === 'old')!
-    expect(placeNote(writtenPlace(buildTreeGraph(family), birth))).toBe(note)
-    expect(placeNote(writtenPlace(buildTreeGraph(tree), birthOf('old')))).toBe(
+    expect(placeNote(lifeEventView(buildTreeGraph(family), birth))).toBe(note)
+    expect(placeNote(lifeEventView(buildTreeGraph(tree), birthOf('old')))).toBe(
       'person.doubtfulPlace'
     )
-    expect(placeNote(writtenPlace(buildTreeGraph(tree), birthOf('recent')))).toBeNull()
+    expect(placeNote(lifeEventView(buildTreeGraph(tree), birthOf('recent')))).toBeNull()
+  })
+
+  it('test_the_note_of_an_event_without_a_year_does_not_blame_the_year', () => {
+    const graph = buildTreeGraph(undatedFamily())
+    const { birth, death } = graph.persons.find(({ id }) => id === 'elder')!
+    for (const event of [birth, death]) {
+      expect(writtenPlace(graph, event)).toEqual({ name: MISPLACED, doubtful: true })
+      expect(placeNote(lifeEventView(graph, event))).toBe('person.doubtfulUndatedPlace')
+    }
+    // The word of the keeper comes first.
+    birth!.correctedCountry = null
+    expect(placeNote(lifeEventView(graph, birth))).toBe('person.doubtedPlace')
   })
 
   it('test_nothing_is_said_without_a_place', () => {

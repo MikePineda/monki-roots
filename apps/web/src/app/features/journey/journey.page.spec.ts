@@ -9,6 +9,7 @@ import { FakeTreeServer } from '../../../testing/fake-tree-server'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { fictionalSnapshot, servedSnapshot } from '../../../testing/fictional-family'
 import { i18nTesting } from '../../../testing/i18n-testing'
+import { undatedFamily } from '../../../testing/misplaced-family'
 import { correctedJourney, journeyingFamily } from '../../../testing/journeying-family'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { spokenText } from '../../../testing/spoken-text'
@@ -211,6 +212,17 @@ describe('JourneyPage', () => {
     expect(said(all('journey.person')[0])).toContain(
       '1900 · Quarzel es1 · ubicado en Georgia por quien cuida este árbol'
     )
+  })
+
+  it('test_an_undated_birth_from_before_the_land_was_reached_is_place_unknown', async () => {
+    const { host, text, countries, find } = await render('?step=4', undatedFamily())
+    await vi.waitFor(() => expect(find('journey.sentence')).not.toBeNull())
+
+    expect(text('journey.sentence')).toBe(
+      'En la generación 4 el árbol conoce a 1 antepasado. Podrían ser hasta 16, si nadie se repite. No sabemos dónde nació.'
+    )
+    expect(countries()).toEqual([])
+    expect(host.querySelectorAll('[data-dots]')).toHaveLength(0)
   })
 
   it('test_somebody_without_a_name_is_said_without_telling_why', async () => {

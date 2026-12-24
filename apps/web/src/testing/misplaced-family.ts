@@ -45,3 +45,24 @@ export function correctedFamily(correctedCountry: string | null): TreeData {
   for (const event of [birth, death]) Object.assign(event!, { correctedCountry })
   return tree
 }
+
+/**
+ * The same family with `elder` above `old`, who was born at home in the year 500. Nobody
+ * wrote when `elder` was born or died, and both were in that town of Brazil.
+ */
+export function undatedFamily(): TreeData {
+  const { persons, parentLinks, ...tree } = misplacedFamily()
+  const old = persons.find(({ id }) => id === 'old')!
+  const undated = { year: null, formal: null, original: null, placeId: 'namesake' }
+  const names = { givenName: 'Brundel', surname: 'Fizz', displayName: 'Brundel Fizz' }
+  return {
+    ...tree,
+    persons: [
+      ...persons.map((person) =>
+        person === old ? { ...old, birth: { ...old.birth!, placeId: 'home' }, death: null } : person
+      ),
+      { ...old, ...names, id: 'elder', birth: { ...undated }, death: { ...undated } },
+    ],
+    parentLinks: [...parentLinks, { ...parentLinks[0], childId: 'old', parentId: 'elder' }],
+  }
+}

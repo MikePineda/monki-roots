@@ -11,7 +11,7 @@ import { fictionalSnapshot, servedSnapshot } from '../../../testing/fictional-fa
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { spokenText } from '../../../testing/spoken-text'
-import { correctedFamily, misplacedFamily } from '../../../testing/misplaced-family'
+import { correctedFamily, misplacedFamily, undatedFamily } from '../../../testing/misplaced-family'
 import { travellingFamily } from '../../../testing/travelling-family'
 import { appRoutes } from '../../app.routes'
 import { LanguageService } from '../../core/i18n/language.service'
@@ -396,6 +396,18 @@ describe('MapPage', () => {
 
   it('test_a_birth_out_of_its_time_is_in_no_list_and_counts_as_not_on_the_map', async () => {
     const { all, find } = await render('?country=BR', misplacedFamily())
+    await vi.waitFor(() => expect(find('map.births')).not.toBeNull())
+
+    expect(all('map.person').map((row) => row.getAttribute('href'))).toEqual([
+      '/t/glim/persona/recent',
+    ])
+    expect(all('map.note').map((note) => spokenText(note).trim())).toEqual([
+      'De 1 antepasado no sabemos en qué país nació, así que no está en el mapa.',
+    ])
+  })
+
+  it('test_an_undated_birth_from_before_the_land_was_reached_is_not_on_the_map', async () => {
+    const { all, find } = await render('?country=BR', undatedFamily())
     await vi.waitFor(() => expect(find('map.births')).not.toBeNull())
 
     expect(all('map.person').map((row) => row.getAttribute('href'))).toEqual([

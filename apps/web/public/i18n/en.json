@@ -271,6 +271,7 @@
     "bornIn": "Born in {{place}}",
     "diedIn": "Died in {{place}}",
     "doubtfulPlace": "This place does not fit the year: the records of that land do not reach that far back. So we do not put it on the map or count its country. It may be another place with the same name.",
+    "doubtfulUndatedPlace": "We do not know the year, but this person or their descendants were already born before anybody from the family could have reached that land. So we do not put this place on the map or count its country. It may be another place with the same name.",
     "doubtedPlace": "Whoever looks after this tree checked this place and it does not fit. So we do not put it on the map or count its country. It may be another place with the same name.",
     "correctedPlace": "The country of this place comes from whoever looks after this tree, not from the record. We count that country, but we do not know the exact spot.",
     "documented": {
