@@ -873,13 +873,19 @@ The question of `/t/:slug/arbol`. Each field is checked in `tree_query_reader.ts
 | `generations` | 3 to 12 above the focus                                              |
 | `open`        | Up to 12 places, as Ahnentafel numbers in base 16 (`1` is the focus) |
 
-- **A place says what is known of it**: a `person`; `unknown`, the parent nobody recorded
+- **An ancestor is drawn in full once.** Of all the places somebody has, theirs is the one of
+  the nearest generation and, in that generation, the one farthest left (the father goes
+  before the mother): `AncestorHomes`. It has the card and the ancestors. Every other place
+  is a `reference`, with that place in `home` and nobody above it. So a drawing is as large as
+  the persons and the links to parents there are, and never as the paths to them.
+- **A place says what is known of it**: a `person`; a `reference`; `unknown`, the parent nobody recorded
   beside one who is known; `end`, when nobody recorded either; `more`, when the parents are
   known and not drawn. An `end` is never a person, and no name is made up for it.
 - An opened place shows its parents and those of everybody on the way to it, and nothing
   beside the way. A place that nobody fills opens nothing.
-- A `more` has `leads`: the place to open for one step more, ten generations up the longest
-  line above it, or where that line ends.
+- `climb` of a person is the way up their longest line, nine steps at most, and stops before
+  a place where the next one is only a reference. From a `more` it leads to the place to open
+  for ten generations more of that line (`placeAlong`).
 - `above` counts the generations known above somebody by their longest line, so the mark on
   an edge can say more than the shortest way up has.
 - **Parents are the preferred ones.** `otherParents` counts those of another record, and the
@@ -888,8 +894,9 @@ The question of `/t/:slug/arbol`. Each field is checked in `tree_query_reader.ts
   partner. Nobody is called a wife or a husband. Children come with the partner who is their
   other parent, eldest first; the living have no year to be ordered by and keep the order of
   the source.
-- "También en otra rama" is said of whoever is drawn twice. Somebody whose other place is not
-  drawn has no mark.
+- "También en otra rama" or "En 3 ramas más" is said of the full card, by the references that
+  are in the drawing now. It goes to one after another. A reference says "Ya está en el
+  árbol; ir a su lugar" and leads to the full card, whose way opens first if it is not drawn.
 - What a card shows depends on the zoom alone, also for the focus and on any screen: from afar
   the focus is a small card with its name, and then a frame with initials and an accent edge. The view on opening always has its name.
 - The address has ids, numbers and modes: `?focus=<personId>&gen=<n>&open=<place>.<place>&look=table`.
@@ -898,6 +905,43 @@ The question of `/t/:slug/arbol`. Each field is checked in `tree_query_reader.ts
 - **The whole screen** is not in the address, and a page that is loaded again starts outside
   it. It keeps the focus, the zoom and the place. The table stays in the page: leaving the
   mode is the way to it.
+
+### What grows on the family tree (`familyTreeBranches`)
+
+| Input         | Rule                                                              |
+| ------------- | ----------------------------------------------------------------- |
+| `focusId`     | As in `familyTree`                                                |
+| `from`        | Up to 24 places, in base 16, whose next generations are asked for |
+| `generations` | 1 to 10 above each                                                |
+| `to`          | A place whose way from the focus is wanted, or `null`             |
+
+- The answer has families, each with the place of the child and its parents, and whoever is
+  in them. A reference, a gap and the end of a line have nothing to open.
+- **Nothing opens before somebody moves the drawing.** "All of it", "back to the focus",
+  another focus and a line that is followed are views of what there is, and nothing opens in
+  them until the next move.
+- **What opens** are the notes of what is not drawn (`more`) that are on the stage or up to
+  half a stage away from it, the nearest to the middle first: 24 branches of two generations
+  in a step, one step at a time, once the drawing has been still for 160 ms and no finger is
+  on it. Dots so small that they have no lines (2.5 px a room) open nothing: one comes nearer
+  first. A note with the focus of the keyboard waits for whoever is on it.
+- **"Abrir más arriba"** is the same step by a button, with the nearest notes however far away
+  they are. From a note, up opens that one alone and goes to the father.
+- **Nobody moves under the eyes.** Whoever is under the finger, else has the focus of the
+  keyboard, else is nearest to the middle, has the same place and the same size in the next
+  drawing (`anchorOf`, `anchoredWindow`).
+- **The ceiling is 4,000 places** on top of the first drawing, persons and references
+  (`MOST_GROWN_PLACES`). Over it whole branches fold back to their note until 3,000 are left:
+  those unseen for the longest first, and of those alike the farthest up. What is on the stage
+  or within one stage of it never folds, nor the way down from it. If everything open is that
+  near, nothing more opens and a line says so.
+- What grew is in memory for the last five drawings, so going back finds it. It is not in the
+  address: a page that is loaded again starts at its depth. "Cerrar las líneas" closes it too.
+- **The names beside the drawing** ("Gen. 12 · s. XVI") are of the generations above the
+  focus. The century is the one of most of the births that somebody recorded in the persons
+  drawn there, never a year worked out, and nothing of the living; of two alike, the later.
+- **The table has every place of the drawing**, what grew and the references too, in parts of
+  300 rows.
 
 ### Import document
 
