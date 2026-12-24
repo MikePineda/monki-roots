@@ -2,7 +2,7 @@ import { personSheet } from '@monkiroots/shared'
 import type { LifeEventView, PersonBrief } from '@monkiroots/shared'
 import * as z from 'zod'
 import { countText } from '#domain/tree_questions/count_text'
-import { yearRow } from '#domain/tree_questions/person_row'
+import { placeMarks, yearRow } from '#domain/tree_questions/person_row'
 import * as schemas from '#mcp/schemas'
 import { defineTool } from '#mcp/tool'
 
@@ -109,7 +109,7 @@ function eventRow(view: LifeEventView | null) {
   return {
     ...{ date: yearRow(dated), date_as_written: original, formal_date: formal },
     place: writtenPlace && {
-      ...writtenPlace,
+      ...{ name: writtenPlace.name, ...placeMarks(writtenPlace) },
       country: place?.countryCode?.toUpperCase() ?? null,
       approximate: place?.countryCode ? place.approximate : false,
     },

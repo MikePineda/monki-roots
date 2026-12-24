@@ -1,4 +1,4 @@
-import { eventCountry, foldName, isPlacedOutOfItsTime, recordedYear } from '@monkiroots/shared'
+import { eventCountry, foldName, recordedYear, writtenPlace } from '@monkiroots/shared'
 import type { Gender, Reliability } from '@monkiroots/shared'
 import type { ExploredTree } from '#domain/tree_questions/explored_tree'
 import { isWithin } from '#domain/tree_questions/number_range'
@@ -23,8 +23,10 @@ export interface PeopleFilter {
   reliability?: Reliability
   /** Ids of those with a portrait that may be shown, and whether to be one of them. */
   portrait?: { shown: ReadonlySet<string>; wanted: boolean }
-  /** Whether the birthplace is in a land before its time. */
+  /** Whether the birthplace is one that nobody can believe. */
   doubtfulBirthplace?: boolean
+  /** Whether whoever keeps the tree gave the country of the birthplace. */
+  correctedBirthplace?: boolean
 }
 
 /** By graph position. Each condition is asked only of those who pass the ones before. */
@@ -35,7 +37,10 @@ export function peopleMatching(
   const checks: ((row: number) => boolean)[] = []
   const { persons } = graph
   const { born, died, birthCountry, deathCountry, gender, reliability } = filter
-  const { lifespan, children, ageAtChild, portrait, doubtfulBirthplace } = filter
+  const { lifespan, children, ageAtChild, portrait } = filter
+  const { doubtfulBirthplace, correctedBirthplace } = filter
+
+  const birthplaceOf = (row: number) => writtenPlace(graph, persons[row].birth)
 
   if (gender !== undefined) checks.push((row) => persons[row].gender === gender)
   if (born) checks.push((row) => isWithin(recordedYear(persons[row].birth), born))
@@ -55,7 +60,10 @@ export function peopleMatching(
     checks.push((row) => eventCountry(graph, persons[row].death)?.countryCode === deathCountry)
   }
   if (doubtfulBirthplace !== undefined) {
-    checks.push((row) => isPlacedOutOfItsTime(graph, persons[row].birth) === doubtfulBirthplace)
+    checks.push((row) => (birthplaceOf(row)?.doubtful ?? false) === doubtfulBirthplace)
+  }
+  if (correctedBirthplace !== undefined) {
+    checks.push((row) => (birthplaceOf(row)?.locatedIn !== undefined) === correctedBirthplace)
   }
   if (filter.surname !== undefined) {
     const isIn = wordsIn(filter.surname)

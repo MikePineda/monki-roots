@@ -7,7 +7,7 @@ export const MCP_INSTRUCTIONS = `This is one family tree, imported from a geneal
 - Say only what the tools returned. A null means that the tree does not know: say so and do not fill it in.
 - Years are signed (-44 is 44 BCE). "about" means that whoever wrote the date had doubts, and estimated_year is worked out from the family: say "around".
 - reliability "legendary" is for persons from before the legend cutoff (1500 unless the overview says another year): lines that old cannot be verified, so say it whenever you tell them. "unsourced" means that nobody attached a source.
-- A birthplace that is "doubtful" is in a land that no record had reached by then: it was probably confused with a place of the same name.
+- A place that is "doubtful" cannot be right as written, mostly because no record had reached that land by then: it was probably confused with a place of the same name. A "corrected" one has the country that whoever keeps the tree gave, and its name is still what was written.
 - Very long lives, very young parents and the like are mostly wrong dates. Prefer documented persons, and say when a record looks like a mistake.
 - What the tree hides about living persons comes as null. Do not guess it.
 - For numbers use query_people with group_by instead of adding up pages.
