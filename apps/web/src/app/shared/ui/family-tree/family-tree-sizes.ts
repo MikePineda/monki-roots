@@ -79,11 +79,11 @@ export function cardHeights(
       const tall = Math.max(
         small,
         (full + CLEAR.full * text) / (FULL_FROM * text),
-        focus === 0 ? 0 : (focus + CLEAR.small * text) / (SMALL_FROM * text)
+        focus === 0 ? 0 : (focus + CLEAR.small * text) / SMALL_FROM
       )
       // The focus offers it from nearer than the others do.
-      const from = focus === 0 ? FULL_FROM : SMALL_FROM
-      return [row, { tall, full, hang: (actions * ACTION) / (from * text) }]
+      const from = focus === 0 ? FULL_FROM * text : SMALL_FROM
+      return [row, { tall, full, hang: (actions * ACTION) / from }]
     })
   )
 }
@@ -119,7 +119,7 @@ export function edgeHeight(size: TreeCardSize, text: number): number {
 /** Of the focus: whole from much farther than the others, so that it is always told apart. */
 export function focusSize(half: number, zoom: number, text: number): TreeCardSize {
   const least = FOCUS.face + FOCUS.around + FOCUS.least * text
-  if (zoom >= SMALL_FROM * text * 0.98 && 2 * half * zoom >= least) return 'full'
+  if (zoom >= SMALL_FROM * 0.98 && 2 * half * zoom >= least) return 'full'
   return zoom >= FRAME_FROM / 2 ? 'mini' : 'dot'
 }
 

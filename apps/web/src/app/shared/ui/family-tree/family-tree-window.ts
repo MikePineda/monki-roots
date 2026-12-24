@@ -11,6 +11,10 @@ export interface TreeStage {
   width: number
   height: number
   top: number
+  /** Kept free at both sides, for a notch. */
+  side?: number
+  /** What is over the drawing at the bottom left. */
+  corner?: { width: number; height: number }
 }
 
 /** How near the drawing is, and where the foot of the focus is on the stage. */
@@ -20,14 +24,13 @@ export interface TreeWindow extends TreePoint {
 }
 
 const MARGIN = 10
-/** The generations that the first view is made for: the parents and the grandparents. */
-const NEAR = 2
 /** The part of the stage that the drawing cannot leave empty. */
 const KEPT = 0.3
 
 /** All of it, in the middle, however small that makes everybody. */
 export function wholeWindow({ box, text }: TreeLayout, stage: TreeStage): TreeWindow {
-  const [width, height] = [stage.width - 2 * MARGIN, stage.height - stage.top - 2 * MARGIN]
+  const across = stage.width - 2 * (stage.side ?? 0)
+  const [width, height] = [across - 2 * MARGIN, stage.height - stage.top - 2 * MARGIN]
   const zoom = Math.min(
     FULL_FROM * text,
     width / (box.right - box.left),
@@ -38,49 +41,6 @@ export function wholeWindow({ box, text }: TreeLayout, stage: TreeStage): TreeWi
     x: (stage.width - (box.left + box.right) * zoom) / 2,
     y: (stage.height + stage.top - (box.top + box.bottom) * zoom) / 2,
   }
-}
-
-/**
- * The first view: the focus with the parents and the grandparents, as large as they fit and
- * never so small that they lose their names. The rest is around them, to be moved into sight.
- */
-export function openingWindow(layout: TreeLayout, stage: TreeStage): TreeWindow {
-  const near = nearBox(layout)
-  const { text } = layout
-  const [width, height] = [stage.width - MARGIN, stage.height - stage.top - 2 * MARGIN]
-  const zoom = Math.min(
-    FULL_FROM * text,
-    Math.max(
-      SMALL_FROM * text,
-      Math.min(width / (near.right - near.left), height / (near.foot - near.top))
-    )
-  )
-  // The card of the focus is whole in any case, and in the middle when its partner fits too.
-  const half = layout.focusHalf * zoom
-  const middle = (stage.width - (near.left + near.right) * zoom) / 2
-  const x = Math.max(half, Math.min(stage.width - half, middle))
-  const lowest = stage.height - MARGIN - near.foot * zoom
-  const centred = (stage.height + stage.top - (near.top + near.bottom) * zoom) / 2
-  const highest = stage.top + MARGIN - near.top * zoom
-  // The children get what is left below, and the grandparents come before them.
-  const y = Math.min(lowest, Math.max(centred, highest))
-  return { zoom, x: Math.min(x, Math.max(half, stage.width / 2)), y }
-}
-
-function nearBox(layout: TreeLayout) {
-  const { spots, rows, focusHalf, box } = layout
-  const near = { left: -focusHalf, right: focusHalf, top: 0, foot: 0, bottom: box.bottom }
-  for (const { row, x } of spots) {
-    if (row < 0 || row > NEAR) continue
-    // One partner: the others are to the right of the first.
-    if (row === 0 && x > focusHalf + 1) continue
-    const { room, foot, tall } = rows.get(row)!
-    near.left = Math.min(near.left, x - room / 2)
-    near.right = Math.max(near.right, x + room / 2)
-    near.top = Math.min(near.top, foot - tall * room)
-  }
-  near.foot = rows.get(0)!.hang
-  return near
 }
 
 /** From all of it in sight to a whole card for the smallest. */

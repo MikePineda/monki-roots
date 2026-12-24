@@ -1635,6 +1635,10 @@
       "one": "{{count}} generation up is known.",
       "other": "{{count}} generations up are known, by the longest line."
     },
+    "higher": {
+      "one": "{{count}} more generation above",
+      "other": "{{count}} more generations above"
+    },
     "trail": "The way from the middle",
     "moreRows": "Show more: {{shown}} of {{all}} so far"
   },

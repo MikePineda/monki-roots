@@ -178,7 +178,7 @@ describe('FamilyTreePage', () => {
   it('test_an_edge_says_how_much_is_beyond_and_the_line_is_followed_step_by_step', async () => {
     const { host, card, label, press, url, find, text, rows } = await render(longLine(40), '?gen=3')
     expect(label('8+')).toBe('37 generaciones más arriba de Vexlo3. Seguir esta línea')
-    expect(text('known')).toBe('Se conocen 40 generaciones hacia arriba, por la línea más larga.')
+    expect(text('known')).toBe('Se conocen 40 generaciones por la línea más larga.')
 
     await press(card('8+'))
     await vi.waitFor(() => expect(label('2000+')).toContain('27 generaciones más'))

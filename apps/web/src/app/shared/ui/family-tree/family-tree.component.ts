@@ -21,7 +21,9 @@ import { RtStageToggleComponent } from '../stage-frame/stage-toggle.component'
 import { RtTreeCardComponent } from './family-tree-card.component'
 import { treeLayout, type TreeBox, type TreeLayout, type TreeSpot } from './family-tree-layout'
 import type { TreeDrawing, TreeMark, TreeMarkAction } from './family-tree-marks'
+import { frameFrom, frameOfLine, openingFrame } from './family-tree-frame'
 import {
+  boxAround,
   isPressable,
   nearestPerson,
   placed,
@@ -39,7 +41,6 @@ import {
   keptIn,
   moved,
   namingZoom,
-  openingWindow,
   showing,
   wholeWindow,
   zoomedAround,
@@ -58,12 +59,14 @@ const REACH = 22
 const GLIDE_ENDS = 600
 /** Coming nearer to somebody, or going away. */
 const APPROACH_MS = 420
-/** Over the whole screen the controls are over the drawing: what has to be read is below them. */
-const UNDER_CONTROLS = 60
-/** What is at the foot of a whole screen narrower than this needs a row of its own there. */
-const NARROW = { below: 640, foot: 60 }
-/** In the page the way back is over the top of the drawing. */
-const UNDER_TRAIL = 50
+/** Over the whole screen the controls are over the drawing: a row of them, with its margins. */
+const CONTROLS = { from: 8, tall: 52 }
+/** A whole screen narrower than this has its controls in rows of their own, also at the foot. */
+const NARROW = 640
+/** Before it is measured, what is at the foot of the whole screen. */
+const FOOT = { width: 250, height: 57 }
+/** The line that says how far up the family goes, and the way back, over the top. */
+const OVER = { higher: 28, trail: 50 }
 /** From this generation on it is easy to lose sight of where one came from. */
 const TRAIL_FROM = 3
 /** Drawn beyond each edge, as a part of the stage, and how often that is looked at again. */
@@ -123,7 +126,9 @@ interface Pressed {
       role="application"
       [class]="
         'relative w-full cursor-grab touch-none overflow-hidden bg-surface-0 select-none ' +
-        (isWholeScreen() ? 'h-full' : 'h-[calc(100dvh-24rem)] min-h-96')
+        (isWholeScreen()
+          ? 'h-full'
+          : 'h-[calc(100dvh-27rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-96')
       "
       [attr.aria-label]="label()"
       [attr.aria-describedby]="keysId"
@@ -137,6 +142,11 @@ interface Pressed {
       (scroll)="unscroll()"
     >
       <span #probe aria-hidden="true" class="invisible absolute w-[1rem]"></span>
+      <span
+        #notch
+        aria-hidden="true"
+        class="invisible absolute pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
+      ></span>
       <div
         #layer
         [class]="
@@ -229,38 +239,37 @@ interface Pressed {
       </button>
       <rt-stage-toggle [inRow]="control()" />
     </div>
-    <div [class]="foot()">
-      <ng-content />
-      @if (trail(); as steps) {
-        <div
-          role="group"
-          data-testid="familyTree.trail"
-          [class]="trailLook()"
-          [attr.aria-label]="trailLabel()"
-        >
-          @for (step of steps; track $index; let isLast = $last) {
-            @if (isLast) {
-              <span
-                class="type-label shrink-0 px-2 tabular-nums text-ink-1"
-                aria-current="location"
-              >
-                {{ generationLabel()(step.generation) }}
-              </span>
-            } @else {
-              <button
-                type="button"
-                class="type-label ring-inside flex h-(--target) min-w-(--target) cursor-pointer items-center truncate px-2 text-accent transition-colors hover:text-accent-hover active:text-accent-pressed"
-                [attr.data-step]="step.mark.id"
-                (click)="visit(step)"
-              >
-                <span class="truncate">{{ step.mark.shortNames[0] || step.mark.name }}</span>
-              </button>
-              <span aria-hidden="true" class="text-ink-3">{{ step.isFar ? '…' : '›' }}</span>
-            }
+    <div #footer [class]="foot()"><ng-content /></div>
+    @if (trail(); as steps) {
+      <div
+        role="group"
+        data-testid="familyTree.trail"
+        [class]="'flex-wrap ' + over()"
+        [attr.aria-label]="trailLabel()"
+      >
+        @for (step of steps; track $index; let isLast = $last) {
+          @if (isLast) {
+            <span class="type-label shrink-0 px-2 tabular-nums text-ink-1" aria-current="location">
+              {{ generationLabel()(step.generation) }}
+            </span>
+          } @else {
+            <button
+              type="button"
+              class="type-label ring-inside flex h-(--target) min-w-(--target) cursor-pointer items-center truncate px-2 text-accent transition-colors hover:text-accent-hover active:text-accent-pressed"
+              [attr.data-step]="step.mark.id"
+              (click)="visit(step)"
+            >
+              <span class="truncate">{{ step.mark.shortNames[0] || step.mark.name }}</span>
+            </button>
+            <span aria-hidden="true" class="text-ink-3">{{ step.isFar ? '…' : '›' }}</span>
           }
-        </div>
-      }
-    </div>
+        }
+      </div>
+    } @else if (higher() > 0) {
+      <p data-testid="familyTree.higher" [class]="'type-caption tabular-nums text-ink-2 ' + over()">
+        {{ higherLabel()(higher()) }}
+      </p>
+    }
   `,
 })
 export class RtFamilyTreeComponent {
@@ -282,6 +291,11 @@ export class RtFamilyTreeComponent {
   /** "Generación 34". */
   readonly generationLabel = input.required<(generation: number) => string>()
 
+  /** Generations known above the focus, drawn or not. */
+  readonly known = input(0)
+  /** "70 generaciones más arriba". */
+  readonly higherLabel = input<(count: number) => string>(String)
+
   /** Somebody, or the way to what is not drawn. */
   readonly choose = output<TreeMark>()
   /** Everything but the way to another place of the same person, which it knows. */
@@ -292,6 +306,8 @@ export class RtFamilyTreeComponent {
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage')
   private readonly layer = viewChild.required<ElementRef<HTMLElement>>('layer')
   private readonly probe = viewChild.required<ElementRef<HTMLElement>>('probe')
+  private readonly notch = viewChild.required<ElementRef<HTMLElement>>('notch')
+  private readonly footer = viewChild.required<ElementRef<HTMLElement>>('footer')
   private readonly injector = inject(Injector)
 
   private readonly stageFrame = inject(RtStageFrameComponent, { optional: true })
@@ -307,15 +323,25 @@ export class RtFamilyTreeComponent {
   /** What is under the drawing in the page and over its foot in the whole screen. */
   protected readonly foot = computed(() =>
     this.isWholeScreen()
-      ? 'absolute bottom-0 left-0 z-10 flex max-w-full flex-wrap items-center gap-x-4 ' +
-        'bg-surface-0 px-[max(--spacing(2),env(safe-area-inset-left))] ' +
-        'pb-[env(safe-area-inset-bottom)]'
+      ? 'absolute bottom-0 left-0 z-10 max-w-full bg-surface-0 ' +
+        'px-[max(--spacing(2),env(safe-area-inset-left))] pb-[env(safe-area-inset-bottom)]'
       : 'mx-auto max-w-sm px-2'
   )
-  protected readonly trailLook = computed(
+  /**
+   * One line over the top: the way back, or how much there is above. Over the whole screen it
+   * is behind the controls too, so that no card is seen in pieces between them.
+   */
+  protected readonly over = computed(
     () =>
-      'flex min-w-0 max-w-full flex-wrap items-center bg-surface-0 ' +
-      (this.isWholeScreen() ? '' : 'absolute inset-x-0 top-0 border-b border-hairline')
+      'absolute inset-x-0 top-0 flex items-center justify-center border-b border-hairline ' +
+      'bg-surface-0 ' +
+      (!this.isWholeScreen()
+        ? 'min-h-7'
+        : this.isNarrow()
+          ? 'z-5 min-h-7 box-content ' +
+            'pt-[calc(max(--spacing(2),env(safe-area-inset-top))+var(--target)+--spacing(1))]'
+          : 'z-5 min-h-(--target) box-content px-60 pb-1 ' +
+            'pt-[max(--spacing(2),env(safe-area-inset-top))]')
   )
   protected readonly step = ZOOM_STEP
   protected readonly keysId = `rt-family-tree-${++created}`
@@ -337,22 +363,38 @@ export class RtFamilyTreeComponent {
   private last: TreeDrawing | null = null
   private lastLayout: TreeLayout | null = null
   private approach = 0
+  /** The view of whole cards that is not the opening, and how to have it on another stage. */
+  private framed: { window: TreeWindow; again: () => TreeWindow | null } | null = null
   /** Whoever it comes nearer to gets the focus of the keyboard at the end. */
   private isCursorDue = false
   private readonly slots = new TreeSlots()
   private glideEnd: ReturnType<typeof setTimeout> | undefined
 
   protected readonly focusId = computed(() => this.drawing().ancestors[0].id)
-  private readonly stageBox = computed<TreeStage>(() => {
-    const { width, height } = this.size()
-    if (!this.isWholeScreen()) return { width, height, top: 0 }
-    const foot = width < NARROW.below ? NARROW.foot : 0
-    return { width, height: height - foot, top: UNDER_CONTROLS }
-  })
-  private readonly layout = computed(() => treeLayout(this.drawing(), this.text()))
-  private readonly view = computed(
-    () => this.own() ?? openingWindow(this.layout(), this.stageBox())
+  private readonly isNarrow = computed(() => this.size().width < NARROW)
+  /** What is free of controls, with one line over its top of so many pixels. */
+  private readonly free = (line: number): TreeStage => {
+    const [{ width, height }, text] = [this.size(), this.text()]
+    if (!this.isWholeScreen()) return { width, height, top: line * text }
+    const [{ top, side, bottom }, foot] = [this.insets(), this.footSize()]
+    const under = Math.max(CONTROLS.from, top) + CONTROLS.tall
+    if (this.isNarrow()) {
+      return { width, height: height - foot.height, top: under + line * text, side }
+    }
+    return { width, height: height - bottom, top: under, side, corner: foot }
+  }
+  private readonly insets = signal(
+    { top: 0, side: 0, bottom: 0 },
+    { equal: (a, b) => a.top === b.top && a.side === b.side && a.bottom === b.bottom }
   )
+  private readonly footSize = signal(FOOT, {
+    equal: (a, b) => a.width === b.width && a.height === b.height,
+  })
+  private readonly stageBox = computed(() => this.free(this.known() > 0 ? OVER.higher : 0))
+  /** With the way back over it. */
+  private readonly farBox = computed(() => this.free(OVER.trail))
+  private readonly layout = computed(() => treeLayout(this.drawing(), this.text()))
+  private readonly view = computed(() => this.own() ?? openingFrame(this.layout(), this.stageBox()))
   /** Of the last window alone, so that a finger that moves it works nothing out again. */
   private readonly zoomed = computed(() => this.view().zoom)
   protected readonly shift = computed(() => {
@@ -406,6 +448,16 @@ export class RtFamilyTreeComponent {
     const at = { x: width / 2 - view.x, y: (top + height) / 2 - view.y }
     const here = nearestPerson(layout, view.zoom, at)
     return here === null || here.spot.row < TRAIL_FROM ? null : treeTrail(layout, here.spot.mark.id)
+  })
+
+  /** Generations above the highest one that is in sight. */
+  protected readonly higher = computed(() => {
+    const [{ y, zoom }, { top }] = [this.view(), this.stageBox()]
+    let highest = 0
+    for (const [row, { foot, full }] of this.layout().rows) {
+      if (row > highest && full > 0 && y + foot * zoom > top) highest = row
+    }
+    return this.known() - highest
   })
 
   constructor() {
@@ -649,8 +701,20 @@ export class RtFamilyTreeComponent {
     const start = { zoom: window.zoom, x: at.x - foot.x, y: at.y - foot.y }
     // To the new end of the line, so that the next step is under the same finger.
     const end = this.endOfLine(anchor!)
-    const to = this.reading(end, start)
-    this.glideAfter(start, { ...to, x: this.size().width / 2 - end.x * to.zoom })
+    this.glideAfter(
+      start,
+      this.framing(() => frameOfLine(this.layout(), end, this.farBox())) ?? this.reading(end, start)
+    )
+  }
+
+  private framing(again: () => TreeWindow | null): TreeWindow | null {
+    const window = again()
+    this.framed = window && { window: this.kept(window), again }
+    return this.framed?.window ?? null
+  }
+
+  private kept(window: TreeWindow): TreeWindow {
+    return keptIn(window, this.layout().box, this.stageBox())
   }
 
   /** The way on farther up from there, or the last one who is known. */
@@ -672,13 +736,23 @@ export class RtFamilyTreeComponent {
     const was = this.lastLayout
     if (was === null || before?.ancestors[0].key !== layout.spots[0].mark.key) return null
     if (own === null) return { id: this.focusId(), window: null }
+    // All of it stays all of it.
+    if (own.zoom === wholeWindow(was, stage).zoom) {
+      return { id: this.cursor(), window: wholeWindow(layout, stage) }
+    }
     const middle = { x: stage.width / 2 - own.x, y: (stage.top + stage.height) / 2 - own.y }
     const seen = nearestPerson(was, own.zoom, middle)!.spot
     let spot = seen
     // Of a line that is closed, the last one who is still there.
     while (spot.child >= 0 && !layout.byId.has(spot.mark.id)) spot = was.spots[spot.child]
     const now = layout.byId.get(spot.mark.id)
-    if (now === undefined) return { id: this.focusId(), window: null }
+    if (now === undefined || now.row === 0) return { id: this.focusId(), window: null }
+    if (isReadable(was, seen, own.zoom)) {
+      const frame = this.framing(() =>
+        frameFrom(this.layout(), now, now.row < TRAIL_FROM ? this.stageBox() : this.farBox())
+      )
+      if (frame !== null) return { id: now.mark.id, window: frame }
+    }
     const at = placed(was, seen, own.zoom)
     const ratio = was.rows.get(spot.row)!.room / layout.rows.get(now.row)!.room
     const window = centredOn(layout, now, this.within(own.zoom * ratio), {
@@ -702,7 +776,7 @@ export class RtFamilyTreeComponent {
 
   /** Slides there; a drawing of another size has to come nearer or go away instead. */
   private glide(to: TreeWindow | null): void {
-    const [from, end] = [this.view(), to ?? openingWindow(this.layout(), this.stageBox())]
+    const [from, end] = [this.view(), to ?? openingFrame(this.layout(), this.stageBox())]
     if (Math.abs(end.zoom - from.zoom) > 0.01 * from.zoom) return this.approachTo(to)
     this.stopGliding()
     this.glideFrom.set(from)
@@ -717,7 +791,7 @@ export class RtFamilyTreeComponent {
     const from = this.view()
     const end = to
       ? keptIn(to, this.layout().box, this.stageBox())
-      : openingWindow(this.layout(), this.stageBox())
+      : openingFrame(this.layout(), this.stageBox())
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return this.own.set(to && end)
     let start: number | null = null
     let hadFocus = false
@@ -762,8 +836,7 @@ export class RtFamilyTreeComponent {
 
   /** The window that lets one read a card: the same one when it already does. */
   private reading(spot: TreeSpot, from: TreeWindow): TreeWindow {
-    const [layout, box] = [this.layout(), this.stageBox()]
-    const stage = { ...box, top: Math.max(box.top, UNDER_TRAIL * layout.text) }
+    const [layout, stage] = [this.layout(), this.farBox()]
     if (isReadable(layout, spot, from.zoom)) {
       return showing(from, boxAround(placed(layout, spot, from.zoom)), stage)
     }
@@ -807,6 +880,15 @@ export class RtFamilyTreeComponent {
       if (probe.offsetWidth > 0) this.text.set(probe.offsetWidth / 16)
       const [before, was] = [this.size(), box]
       if (width === 0 || height === 0) return
+      const foot = this.footer().nativeElement
+      if (foot.offsetHeight > 0) {
+        this.footSize.set({ width: foot.offsetWidth, height: foot.offsetHeight })
+      }
+      const style = getComputedStyle(this.notch().nativeElement)
+      const [top, right, bottom, left] = [
+        ...[style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],
+      ].map((inset) => parseFloat(inset) || 0)
+      this.insets.set({ top, side: Math.max(left, right), bottom })
       // The first time there was nothing on the stage yet, and a window that was kept is of this one.
       if (!isMeasured) {
         isMeasured = true
@@ -819,6 +901,11 @@ export class RtFamilyTreeComponent {
       this.size.set({ width, height })
       box = this.stageBox()
       // All of it stays all of it; otherwise what was in the middle stays there.
+      const { framed } = this
+      if (framed !== null && isSame(this.own(), framed.window)) {
+        this.own.set(this.framing(framed.again))
+        return
+      }
       this.own.update((own) =>
         own === null
           ? null
@@ -832,6 +919,7 @@ export class RtFamilyTreeComponent {
       const observer = new ResizeObserver(measure)
       observer.observe(stage)
       observer.observe(probe)
+      observer.observe(this.footer().nativeElement)
       destroyed.onDestroy(() => observer.disconnect())
     }
   }
@@ -842,14 +930,14 @@ export class RtFamilyTreeComponent {
   }
 }
 
+function isSame(one: TreeWindow | null, other: TreeWindow): boolean {
+  return one?.zoom === other.zoom && one.x === other.x && one.y === other.y
+}
+
 function placesOf({ ancestors, partners, children }: TreeDrawing): string {
   return [ancestors, partners, children]
     .map((marks) => marks.map(({ id, key }) => `${id} ${key}`).join('\n'))
     .join('\n\n')
-}
-
-function boxAround({ x, y, width, height, hang }: PlacedMark): TreeBox {
-  return { left: x - width / 2, right: x + width / 2, top: y - height, bottom: y + hang }
 }
 
 function middle(a: TreePoint, b: TreePoint): TreePoint {
