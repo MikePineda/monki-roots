@@ -14,6 +14,8 @@ export const MAIN_PAGES = [
   { path: '/apellidos', ready: 'surnames.ranked' },
   { path: '/carta-celeste', ready: 'sky.stars' },
   { path: '/carta-celeste?look=table&open=1', ready: 'sky.row' },
+  { path: '/arbol', ready: 'familyTree.chart' },
+  { path: '/arbol?look=table', ready: 'familyTree.table' },
   { path: '/buscar', ready: 'search.surname' },
   { path: '/viaje?step=4&country=MX', ready: 'journey.person' },
   { path: '/viaje?look=table', ready: 'journey.table' },
