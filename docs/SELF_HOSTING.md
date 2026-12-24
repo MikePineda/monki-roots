@@ -78,6 +78,30 @@ Everybody who knows the passphrase then sees their face next to their name, and 
 can keep an image it has seen after you turn it off (`SECURITY.md`). Under `--living=hidden`
 nobody living is shown, whatever this setting says.
 
+## Correct places
+
+When the source put somebody in the wrong country, write your corrections in a JSON file:
+
+```json
+{
+  "version": 1,
+  "corrections": [{ "place": "Zandrobar", "standard": null, "centuries": [5, 6], "country": "GE" }]
+}
+```
+
+`place` is the text exactly as the app shows it, and `standard` the standardised text of your
+export, or `null`. `centuries` is `"all"` or a list, where 5 is 400 to 499. `country` is a code
+of two capitals, or `null` for "this cannot be right". `docs/CONTRACTS.md` has every rule.
+
+```bash
+docker compose exec -T app sh -c 'umask 077; cat > /tmp/places.json' < places.json
+docker compose exec app node ace tree:places <slug> /tmp/places.json
+docker compose exec app rm /tmp/places.json
+```
+
+The app still shows what was written, and says that the country comes from you. A new import
+keeps the corrections. Keep the file: loading another one replaces them all.
+
 ## Reach it from your phone
 
 The app listens on `127.0.0.1:3333` only. Put a reverse proxy with TLS in front

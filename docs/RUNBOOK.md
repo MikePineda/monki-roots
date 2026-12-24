@@ -172,16 +172,53 @@ skipped need the pack again once an import has them.
 
 **Keep the pack**: it is the source of truth, and it is as private as the photos in it.
 
+### Correct places
+
+The source of a tree often picks a town with the same name in another country. Keep your own
+list of corrections, a private JSON file (`docs/CONTRACTS.md`, "Place corrections"), and load it:
+
+```bash
+docker exec -i <container> sh -c 'umask 077; cat > /tmp/places.json' < <file>.json
+docker exec <container> node ace tree:places <slug> /tmp/places.json
+docker exec <container> rm /tmp/places.json
+```
+
+It replaces the list the tree had and serves a new version. It prints counts only:
+
+```text
+corrections: 5
+places matched: 2
+events corrected: country 3, doubtful 1, vouched 1
+corrections that match no place: 1
+corrections without an event in their centuries: 0
+corrections to a land before its time: 1
+```
+
+- **Match no place**: the text is not exactly that of the import, or the place is gone.
+- **To a land before its time**: for example an American country for the year 500. Those
+  events are shown as doubtful.
+- **Remove them all.** `node ace tree:places <slug> --clear`, without a file.
+- A new import keeps the list and applies it, and prints the same counts. So does
+  `tree:policy`. `tree:rollback` serves the older version as it was made; the list stays, and
+  comes back with the next `tree:places`, `tree:policy` or import.
+- `E_OUTDATED_IMPORT` and `E_STRICTER_SNAPSHOT_SERVED` mean the same as for `tree:policy`,
+  below, and nothing is saved.
+- The counts are of the whole import, the living too, whatever the policy shows.
+
+Load them once the devices have the new app: an older one ignores the corrections.
+**Keep the file.** `db:snapshot` has the list, but no command prints it.
+
 ### Other commands
 
-| Command                                                                          | Does                                                                                                         |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `tree:list`                                                                      | slug, name, persons, version, date, `import again` when it must be, what is told about the living, portraits |
-| `tree:portraits <slug> <file> [--prune]`, `tree:portraits <slug> --clear`        | loads or removes portraits, see above                                                                        |
-| `tree:passphrase <slug>`                                                         | changes the passphrase and locks every device                                                                |
-| `tree:policy <slug> [--living=name_only\|hidden\|full] [--legend-cutoff=<year>]` | what is told about living persons, who counts as legendary; serves a new version                             |
-| `tree:policy <slug> --living-portraits=shown\|hidden`                            | whether living persons show their portrait, alone or with the flags above                                    |
-| `tree:rollback <slug>`                                                           | serves the previous version, never one the current policy forbids                                            |
+| Command                                                                          | Does                                                                                                                      |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `tree:list`                                                                      | slug, name, persons, version, date, `import again` when it must be, what is told about the living, portraits, corrections |
+| `tree:portraits <slug> <file> [--prune]`, `tree:portraits <slug> --clear`        | loads or removes portraits, see above                                                                                     |
+| `tree:places <slug> <file>`, `tree:places <slug> --clear`                        | loads or removes your corrections of places, see above                                                                    |
+| `tree:passphrase <slug>`                                                         | changes the passphrase and locks every device                                                                             |
+| `tree:policy <slug> [--living=name_only\|hidden\|full] [--legend-cutoff=<year>]` | what is told about living persons, who counts as legendary; serves a new version                                          |
+| `tree:policy <slug> --living-portraits=shown\|hidden`                            | whether living persons show their portrait, alone or with the flags above                                                 |
+| `tree:rollback <slug>`                                                           | serves the previous version, never one the current policy forbids                                                         |
 
 `tree:policy` (unless `--living-portraits` is its only flag) and `tree:rollback` answer `E_OUTDATED_IMPORT` when an older
 version of the app read the import they would publish: it may hold what a later
@@ -279,6 +316,7 @@ Repeat this drill on a spare volume now and then, and record it here.
 | `E_TOO_MANY_CYCLES`                 | over 20,000 links make somebody their own ancestor: fix the source       |
 | `E_TREE_CHANGED`                    | two `tree:*` commands ran at once: run it again                          |
 | `E_INVALID_PORTRAIT_PACK`           | the entry with that number: the message has the rule it breaks           |
+| `E_INVALID_PLACE_CORRECTIONS`       | the correction with that number: the message has the rule it breaks      |
 | `E_INVALID_PORTRAIT_FOLDER`         | `portraits/<database file>/<tree id>` must be a real folder, not a link  |
 | "The file of a portrait is missing" | the database was restored without `portraits/`: load the pack again      |
 | Everybody gets 429                  | behind a proxy all visitors share one address; see `TRUSTED_PROXY`       |

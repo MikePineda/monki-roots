@@ -140,6 +140,44 @@ them (a cut can promote another preferred parent, who closes the next cycle), is
 refused as a whole with `E_TOO_MANY_CYCLES` by both commands, and nothing is
 stored. The cycles are counted first: a tree with both problems gets this error.
 
+## Place corrections (`*.json`)
+
+What `node ace tree:places` reads, plain or gzipped. It is typed by the owner and private.
+
+```json
+{
+  "version": 1,
+  "corrections": [
+    { "place": "Zandrobar", "standard": null, "centuries": [5, 6], "country": "GE" },
+    { "place": "Fizz", "standard": "Fizz, Quarzel", "centuries": "all", "country": null }
+  ]
+}
+```
+
+- `place` and `standard` are `Place.name` and `Place.standardName`, compared exactly: another
+  capital or space is another place. `standard` is `null` when the place has none. They are
+  texts and not ids, so the list outlives a new export.
+- `centuries` is `"all"`, or a list of different whole numbers from -99 to 100. A century is
+  `floor(year / 100) + 1` of the signed `year` of the event, the one the app shows, also for
+  a range or an "about". It is not the century that the app writes, where 500 is still the 5th:
+
+  | Century | Years        |
+  | ------- | ------------ |
+  | 5       | 400 to 499   |
+  | 1       | 0 to 99      |
+  | 0       | -100 to -1   |
+  | -1      | -200 to -101 |
+
+- An event without a year is reached by `"all"` only.
+- `country` is a code of ISO 3166-1 in capitals, from `COUNTRY_CODES`: the event was in that
+  country of today. `null`: the placement cannot be believed.
+- At most 20,000 corrections and 8 MB. The file is refused whole for an unknown or missing
+  key, an empty text, or two corrections of the same pair of texts that share a century
+  (`"all"` shares every one). The error is `E_INVALID_PLACE_CORRECTIONS`, with the position
+  of the correction, from 1, and the rule: never its text.
+- The list is in the table `place_corrections` and no route serves it. It travels as the
+  country of each event it reaches, after the redaction of the living.
+
 ## Database snapshot (`monki-roots-<time>.sqlite.gz`)
 
 What `node ace db:snapshot` writes: gzip of a whole SQLite database, **not
@@ -409,6 +447,23 @@ same name on another continent, and a few are true: the rule cannot tell, so not
 - The app shows the written text in full, also when it names the wrong country, with the
   mark right after it: "… · lugar dudoso" (`writtenPlacePhrase`).
 
+**Corrected by the owner.** `LifeEvent.correctedCountry` is what whoever keeps the tree says
+of the place of one birth, death or marriage (see "Place corrections"). Absent, they said
+nothing. `eventPlace` weighs it, before the rule above, and nothing else reads it
+(`readsCorrections`, in the same tests). `placeStanding` says which one holds:
+
+| `correctedCountry`                | `placeStanding`                 | `eventPlace` gives                                       |
+| --------------------------------- | ------------------------------- | -------------------------------------------------------- |
+| absent                            | `recorded` or `out_of_its_time` | the place, or the written name alone                     |
+| the country the place already has | `vouched`                       | the place, for certain, also out of its time             |
+| another country                   | `corrected`                     | the written name and that country, for certain, no point |
+| another one, before its time      | `doubted`                       | the written name alone                                   |
+| `null`                            | `doubted`                       | the written name alone                                   |
+
+- The app never says that the record names the corrected country: "… · ubicado en Georgia por
+  quien cuida este árbol". The page of a person adds a note with the reason (`placeNote`).
+- A distance needs a point, so none is measured to a corrected place.
+
 **Ambiguous names** (`ambiguous_names.ts`) take the country of another part
 when it is one of their candidates. Without one:
 
@@ -486,29 +541,30 @@ names none.
   surnames, display names, titles, occupations, other names, texts of dates, name
   and standard name of each place, country codes.
 
-| Column                                             | Holds                                                                                                                                                                                                                                        |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `v`, `treeName`, `rootPersonId`, `generatedAt`     | as in version 1                                                                                                                                                                                                                              |
-| `strings`                                          | every text once                                                                                                                                                                                                                              |
-| `persons.id`                                       | the ids                                                                                                                                                                                                                                      |
-| `persons.givenName`, `.surname`                    | text references                                                                                                                                                                                                                              |
-| `persons.displayName`                              | only names that are not the usual one: given name, space, surname, or the one of them that is not empty. `gap`: persons skipped since the last one. `around` 1: `before` and `after` go around the usual name; 0: `before` is the whole name |
-| `persons.gender`, `.living`, `.sourceCount`        | as in version 1                                                                                                                                                                                                                              |
-| `persons.titles`, `.occupations`, `.otherNames`    | one entry per text. `gap`: rows since the owner of the entry before, 0 for the same person. `text`: text reference                                                                                                                           |
-| `persons.events`                                   | 1 with a birth, plus 2 with a death                                                                                                                                                                                                          |
-| `outsiders`                                        | ids that links or couples name and `persons` lacks. They count as the rows after the last person                                                                                                                                             |
-| `links.child`, `.parent`                           | row, as the difference from the link before                                                                                                                                                                                                  |
-| `links.kind`                                       | `(lineage × 3 + role) × 2`, plus 1 when it is not preferred                                                                                                                                                                                  |
-| `couples.person1`, `.person2`, `.married`          | rows, and 1 with a marriage event                                                                                                                                                                                                            |
-| `events`                                           | birth and death of each person in turn, then the marriages                                                                                                                                                                                   |
-| `events.year`                                      | signed year or `null`. A death: difference from the birth of that person. Anything else, or without that birth: from the last birth or marriage with a year (0 at the start)                                                                 |
-| `events.month`, `.day`                             | 0 for none                                                                                                                                                                                                                                   |
-| `events.formal`                                    | 0 none, 1 the formal date of these numbers, 2 the same with "about", 3 a text                                                                                                                                                                |
-| `events.original`                                  | 0 none, 1 a text, from 2 on a style of `written_date.ts` that gives exactly what was written                                                                                                                                                 |
-| `events.text`                                      | text references of those dates, in order, the formal one first                                                                                                                                                                               |
-| `events.place`                                     | 0 none. Else counted from the row after the last place named so far: 1 that one, `n + 1` the one `n` rows before, `-n` the one `n` rows after                                                                                                |
-| `places.name`, `.standardName`, `.countryCode`     | text references; -1 is `null`, and -2 a standard name equal to the name                                                                                                                                                                      |
-| `places.lat`, `.lng`, `.precision`, `.approximate` | as in version 1                                                                                                                                                                                                                              |
+| Column                                             | Holds                                                                                                                                                                                                                                                                                                                        |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `v`, `treeName`, `rootPersonId`, `generatedAt`     | as in version 1                                                                                                                                                                                                                                                                                                              |
+| `strings`                                          | every text once                                                                                                                                                                                                                                                                                                              |
+| `persons.id`                                       | the ids                                                                                                                                                                                                                                                                                                                      |
+| `persons.givenName`, `.surname`                    | text references                                                                                                                                                                                                                                                                                                              |
+| `persons.displayName`                              | only names that are not the usual one: given name, space, surname, or the one of them that is not empty. `gap`: persons skipped since the last one. `around` 1: `before` and `after` go around the usual name; 0: `before` is the whole name                                                                                 |
+| `persons.gender`, `.living`, `.sourceCount`        | as in version 1                                                                                                                                                                                                                                                                                                              |
+| `persons.titles`, `.occupations`, `.otherNames`    | one entry per text. `gap`: rows since the owner of the entry before, 0 for the same person. `text`: text reference                                                                                                                                                                                                           |
+| `persons.events`                                   | 1 with a birth, plus 2 with a death                                                                                                                                                                                                                                                                                          |
+| `outsiders`                                        | ids that links or couples name and `persons` lacks. They count as the rows after the last person                                                                                                                                                                                                                             |
+| `links.child`, `.parent`                           | row, as the difference from the link before                                                                                                                                                                                                                                                                                  |
+| `links.kind`                                       | `(lineage × 3 + role) × 2`, plus 1 when it is not preferred                                                                                                                                                                                                                                                                  |
+| `couples.person1`, `.person2`, `.married`          | rows, and 1 with a marriage event                                                                                                                                                                                                                                                                                            |
+| `events`                                           | birth and death of each person in turn, then the marriages                                                                                                                                                                                                                                                                   |
+| `events.year`                                      | signed year or `null`. A death: difference from the birth of that person. Anything else, or without that birth: from the last birth or marriage with a year (0 at the start)                                                                                                                                                 |
+| `events.month`, `.day`                             | 0 for none                                                                                                                                                                                                                                                                                                                   |
+| `events.formal`                                    | 0 none, 1 the formal date of these numbers, 2 the same with "about", 3 a text                                                                                                                                                                                                                                                |
+| `events.original`                                  | 0 none, 1 a text, from 2 on a style of `written_date.ts` that gives exactly what was written                                                                                                                                                                                                                                 |
+| `events.text`                                      | text references of those dates, in order, the formal one first                                                                                                                                                                                                                                                               |
+| `events.place`                                     | 0 none. Else counted from the row after the last place named so far: 1 that one, `n + 1` the one `n` rows before, `-n` the one `n` rows after                                                                                                                                                                                |
+| `corrections`                                      | absent without any. The events that the owner corrected, in order: `gap`, how many events with a place were passed since the last one; `country`, a position in `countries`, or -1 for a doubt; `countries`, codes in the order of their first use. Not in `strings`, where an older reader refuses a text that nothing uses |
+| `places.name`, `.standardName`, `.countryCode`     | text references; -1 is `null`, and -2 a standard name equal to the name                                                                                                                                                                                                                                                      |
+| `places.lat`, `.lng`, `.precision`, `.approximate` | as in version 1                                                                                                                                                                                                                                                                                                              |
 
 ### Redaction
 
