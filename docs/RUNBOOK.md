@@ -14,6 +14,8 @@ required one except `APP_KEY`.
 | `DB_PATH`                | yes      | `/data/monki-roots.sqlite`  |
 | `MIGRATE_ON_START`       | yes      | `true`                      |
 | `TRUSTED_PROXY`          | no       | not set                     |
+| `MCP_ENABLED`            | no       | not set: `false`            |
+| `APP_URL`                | no       | not set, see Assistants     |
 | `BACKUP_DIR`             | no       | not set: `/data/backups`    |
 | `BACKUP_KEEP_DAYS`       | no       | not set: 14                 |
 | `TREE_PASSPHRASE`        | no       | never set it, see below     |
@@ -210,15 +212,17 @@ Load them once the devices have the new app: an older one ignores the correction
 
 ### Other commands
 
-| Command                                                                          | Does                                                                                                                      |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `tree:list`                                                                      | slug, name, persons, version, date, `import again` when it must be, what is told about the living, corrections, portraits |
-| `tree:portraits <slug> <file> [--prune]`, `tree:portraits <slug> --clear`        | loads or removes portraits, see above                                                                                     |
-| `tree:places <slug> <file>`, `tree:places <slug> --clear`                        | loads or removes your corrections of places, see above                                                                    |
-| `tree:passphrase <slug>`                                                         | changes the passphrase and locks every device                                                                             |
-| `tree:policy <slug> [--living=name_only\|hidden\|full] [--legend-cutoff=<year>]` | what is told about living persons, who counts as legendary; serves a new version                                          |
-| `tree:policy <slug> --living-portraits=shown\|hidden`                            | whether living persons show their portrait, alone or with the flags above                                                 |
-| `tree:rollback <slug>`                                                           | serves the previous version, never one the current policy forbids                                                         |
+| Command                                                                          | Does                                                                                                                                  |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `tree:list`                                                                      | slug, name, persons, version, date, `import again` when it must be, what is told about the living, corrections, assistants, portraits |
+| `tree:portraits <slug> <file> [--prune]`, `tree:portraits <slug> --clear`        | loads or removes portraits, see above                                                                                                 |
+| `tree:places <slug> <file>`, `tree:places <slug> --clear`                        | loads or removes your corrections of places, see above                                                                                |
+| `tree:passphrase <slug>`                                                         | changes the passphrase, locks every device and ends every assistant                                                                   |
+| `tree:policy <slug> [--living=name_only\|hidden\|full] [--legend-cutoff=<year>]` | what is told about living persons, who counts as legendary; serves a new version                                                      |
+| `tree:policy <slug> --living-portraits=shown\|hidden`                            | whether living persons show their portrait, alone or with the flags above                                                             |
+| `tree:policy <slug> --assistants=allowed\|refused`                               | whether an AI assistant may be connected to the tree, see Assistants                                                                  |
+| `tree:connections <slug> [--revoke=<id>\|all]`                                   | lists the assistants connected to a tree, or ends them                                                                                |
+| `tree:rollback <slug>`                                                           | serves the previous version, never one the current policy forbids                                                                     |
 
 `tree:policy` (unless `--living-portraits` is its only flag) and `tree:rollback` answer `E_OUTDATED_IMPORT` when an older
 version of the app read the import they would publish: it may hold what a later
@@ -229,6 +233,49 @@ After a rollback to a snapshot that shows less about the living than the policy 
 `tree:policy --legend-cutoff=<year>` answers `E_STRICTER_SNAPSHOT_SERVED` and changes
 nothing, because the new version would show them again. Add `--living=<policy>` to say what
 to serve. `--living-portraits` alone publishes nothing, so it always works.
+
+## Assistants
+
+The owner's AI chat app can ask questions about a tree and read nothing else
+(`docs/CONTRACTS.md`, Assistants). What it reads goes to the provider of that app: read
+`SECURITY.md` first.
+
+### Turn it on
+
+1. In the settings of the deployment: `MCP_ENABLED=true` and `APP_URL=https://trees.example.com`,
+   the address people type, without a path. Deploy. A wrong pair stops the container, and the log says why.
+2. In front of the app, for `/mcp`, `/.well-known/oauth-*` and `/api/oauth/*`: **no cache
+   and no bot challenge, no managed rule and no login page**. The calls come from the
+   servers of the chat app, which cannot solve a challenge. Leave `Authorization`,
+   `Origin` and `WWW-Authenticate` as they are.
+3. `node ace tree:policy <slug> --assistants=allowed`. Every tree starts without it.
+4. Check it from outside:
+
+   ```bash
+   curl -s https://trees.example.com/.well-known/oauth-protected-resource/mcp   # JSON
+   curl -si -X POST https://trees.example.com/mcp -H 'content-type: application/json' -d '{}' | head -20   # 401, WWW-Authenticate: Bearer
+   ```
+
+### Connect the chat app
+
+Open the tree, then "Más" → "Conectar un asistente", and copy the address
+(`https://trees.example.com/mcp`). In the chat app add a custom connector with it and no
+client id or secret. A page of the app opens: it has to name the chat app. Choose the tree
+and allow it. To read two trees, add two connectors.
+
+### See and end connections
+
+```bash
+node ace tree:connections <slug>                # when, last used, which kind of client
+node ace tree:connections <slug> --revoke=3     # or all
+node ace tree:policy <slug> --assistants=refused   # ends all, and lets no more in
+```
+
+A new passphrase ends them too. `MCP_ENABLED=false` turns everything off for every tree
+and keeps the connections for later. A connection that ended has to be made again.
+
+Memory: a tree that is being asked about stays decoded in the server, some 45 MB for 35,000
+persons and 90 MB for 75,000, two trees at most. Decoding adds three times that for a moment.
 
 ## Back up
 
@@ -316,20 +363,25 @@ Repeat this drill on a spare volume now and then, and record it here.
 
 ## When something is wrong
 
-| Symptom                             | Look at                                                                                                    |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Container exits at once             | the log names each invalid variable, or says "migrations failed"                                           |
-| `/api/health` says `degraded`       | the volume: mounted, writable by uid 1000, disk not full                                                   |
-| `SQLITE_BUSY` in the log            | another process writes: a second container (never), or a long `tree:*`                                     |
-| `E_DAMAGED_DATABASE`                | `db:snapshot` found broken pages: restore the newest copy that verifies                                    |
-| `E_UNREADABLE_SNAPSHOT`             | a bug: the snapshot made cannot be read back. Nothing was stored                                           |
-| `E_TREE_TOO_DEEP`                   | one line has over 1,000 generations: a false link in the source, fix it                                    |
-| `E_TOO_MANY_CYCLES`                 | over 20,000 links make somebody their own ancestor: fix the source                                         |
-| `E_TREE_CHANGED`                    | two `tree:*` commands ran at once: run it again                                                            |
-| `E_INVALID_PORTRAIT_PACK`           | the entry with that number: the message has the rule it breaks                                             |
-| `E_INVALID_PLACE_CORRECTIONS`       | the correction with that number: the message has the rule it breaks                                        |
-| `E_INVALID_PORTRAIT_FOLDER`         | `portraits/<database file>/<tree id>` must be a real folder, not a link                                    |
-| "The file of a portrait is missing" | the database was restored without `portraits/`: load the pack again                                        |
-| Everybody gets 429                  | behind a proxy all visitors share one address; see `TRUSTED_PROXY`                                         |
-| Scripts arrive uncompressed         | the proxy: it must pass on `Accept-Encoding`; the image has the copies                                     |
-| Old web app after a deploy          | the wait above; then a CDN caching `ngsw.json`, `ngsw-worker.js` or `index.html`, all sent with `no-cache` |
+| Symptom                                      | Look at                                                                                                                                                                |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Container exits at once                      | the log names each invalid variable, or says "migrations failed"                                                                                                       |
+| `/api/health` says `degraded`                | the volume: mounted, writable by uid 1000, disk not full                                                                                                               |
+| `SQLITE_BUSY` in the log                     | another process writes: a second container (never), or a long `tree:*`                                                                                                 |
+| `E_DAMAGED_DATABASE`                         | `db:snapshot` found broken pages: restore the newest copy that verifies                                                                                                |
+| `E_UNREADABLE_SNAPSHOT`                      | a bug: the snapshot made cannot be read back. Nothing was stored                                                                                                       |
+| `E_TREE_TOO_DEEP`                            | one line has over 1,000 generations: a false link in the source, fix it                                                                                                |
+| `E_TOO_MANY_CYCLES`                          | over 20,000 links make somebody their own ancestor: fix the source                                                                                                     |
+| `E_TREE_CHANGED`                             | two `tree:*` commands ran at once: run it again                                                                                                                        |
+| `E_INVALID_PORTRAIT_PACK`                    | the entry with that number: the message has the rule it breaks                                                                                                         |
+| `E_INVALID_PLACE_CORRECTIONS`                | the correction with that number: the message has the rule it breaks                                                                                                    |
+| `E_INVALID_PORTRAIT_FOLDER`                  | `portraits/<database file>/<tree id>` must be a real folder, not a link                                                                                                |
+| "The file of a portrait is missing"          | the database was restored without `portraits/`: load the pack again                                                                                                    |
+| "The file of a portrait is missing"          | the database was restored without `portraits/`: load the pack again                                                                                                    |
+| Everybody gets 429                           | behind a proxy all visitors share one address; see `TRUSTED_PROXY`                                                                                                     |
+| The chat app "could not reach" the connector | the proxy answers `/mcp` or `/.well-known/oauth-*` with a page: HTML instead of JSON, or a 403 or 503 the app never logged. Take the bot challenge off those addresses |
+| `/mcp` is 404                                | `MCP_ENABLED` is not `true` in that container                                                                                                                          |
+| The chat app asks to connect again and again | `APP_URL` is not the address it was given, or a cache in front keeps an old answer                                                                                     |
+| The consent page refuses a right passphrase  | the tree does not take assistants: `tree:policy --assistants=allowed`                                                                                                  |
+| Scripts arrive uncompressed                  | the proxy: it must pass on `Accept-Encoding`; the image has the copies                                                                                                 |
+| Old web app after a deploy                   | the wait above; then a CDN caching `ngsw.json`, `ngsw-worker.js` or `index.html`, all sent with `no-cache`                                                             |

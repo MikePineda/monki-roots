@@ -21,14 +21,14 @@ from `.app-version` and `.git-sha` written into the image.
 Types in `tree_api.ts`. There is no route that creates, imports or lists trees:
 the owner does that with `node ace tree:*` (`docs/RUNBOOK.md`).
 
-| Method | Route                  | Answer                                                                                                                                                                           |
-| ------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/`                    | 200 `{ slug, name, unlocked, snapshotVersion, legendCutoffYear }`. The last two are `null` while locked, `snapshotVersion` also before the first import. 404 `E_TREE_NOT_FOUND`. |
-| POST   | `/unlock`              | `{ passphrase }` → 200 with the same summary and the cookie. 401 `E_INVALID_PASSPHRASE`, 404 `E_TREE_NOT_FOUND`, 429 `E_TOO_MANY_REQUESTS` with `Retry-After`.                   |
-| POST   | `/lock`                | 204 with `Clear-Site-Data: "cache"`. Takes the tree out of the cookie. Also 204 for an unknown slug.                                                                             |
-| GET    | `/snapshot`            | 200 with the snapshot, 304, or 404 `E_TREE_NOT_FOUND`.                                                                                                                           |
-| GET    | `/portraits`           | 200 with the index of the portraits, 304, or 404 `E_TREE_NOT_FOUND`.                                                                                                             |
-| GET    | `/portraits/:personId` | 200 with one image, 304, or 404 `E_TREE_NOT_FOUND`.                                                                                                                              |
+| Method | Route                  | Answer                                                                                                                                                                                                                                                       |
+| ------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/`                    | 200 `{ slug, name, unlocked, snapshotVersion, legendCutoffYear }`. The last two are `null` while locked, `snapshotVersion` also before the first import. `connectorUrl` too, only while unlocked and when the tree takes assistants. 404 `E_TREE_NOT_FOUND`. |
+| POST   | `/unlock`              | `{ passphrase }` → 200 with the same summary and the cookie. 401 `E_INVALID_PASSPHRASE`, 404 `E_TREE_NOT_FOUND`, 429 `E_TOO_MANY_REQUESTS` with `Retry-After`.                                                                                               |
+| POST   | `/lock`                | 204 with `Clear-Site-Data: "cache"`. Takes the tree out of the cookie. Also 204 for an unknown slug.                                                                                                                                                         |
+| GET    | `/snapshot`            | 200 with the snapshot, 304, or 404 `E_TREE_NOT_FOUND`.                                                                                                                                                                                                       |
+| GET    | `/portraits`           | 200 with the index of the portraits, 304, or 404 `E_TREE_NOT_FOUND`.                                                                                                                                                                                         |
+| GET    | `/portraits/:personId` | 200 with one image, 304, or 404 `E_TREE_NOT_FOUND`.                                                                                                                                                                                                          |
 
 **The 404 rule.** A snapshot that is locked, of an unknown tree, or not
 imported yet gives the same 404, body and headers. That a tree exists is not a
@@ -87,6 +87,124 @@ that the service worker saved. `SECURITY.md` says what can stay and for how long
   follows the id rule of the portrait pack, below, and is checked before anything is
   looked up. A sequence that does not decode is a 404 here with the same body; in any
   other address it is a 400.
+
+## Assistants (`/mcp`)
+
+A remote MCP server: the owner's AI chat app asks questions about **one** tree and can
+change nothing. Off unless `MCP_ENABLED=true`: every address below then answers the 404 of
+a route that does not exist. A tree takes part only after `tree:policy --assistants=allowed`.
+Every address is made from `APP_URL`, never from the request.
+
+### Routes
+
+None of these reads or sets a cookie, except the consent routes. All say `no-store`. A
+pinned test lists those that write without the same-site check of the POST routes above.
+
+| Method      | Route                                         | Answer                                                                                               |
+| ----------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| POST        | `/mcp`                                        | One JSON-RPC message in, one JSON answer out: no stream, no session. The bearer token opens it.      |
+| GET, DELETE | `/mcp`                                        | 401 without a token, else 405.                                                                       |
+| GET         | `/.well-known/oauth-protected-resource[/mcp]` | RFC 9728. The resource is `APP_URL/mcp`.                                                             |
+| GET         | `/.well-known/oauth-authorization-server`     | RFC 8414. S256 only, scope `read` only, public clients only, `iss` in the answers.                   |
+| POST        | `/api/oauth/register`                         | RFC 7591, without a secret. 201 with the `client_id`.                                                |
+| GET         | `/api/oauth/authorize`                        | Keeps the question and sends the browser to `/connect?request=<id>`.                                 |
+| POST        | `/api/oauth/token`                            | `authorization_code` and `refresh_token`.                                                            |
+| POST        | `/api/oauth/revoke`                           | RFC 7009. Always 200; either token ends the whole connection.                                        |
+| GET         | `/api/v1/oauth/requests/:id`                  | `AssistantRequest`: who asks and the unlocked trees that take assistants. 404 `E_REQUEST_NOT_FOUND`. |
+| POST        | `/api/v1/oauth/requests/:id/approve`          | `{ tree, passphrase? }` → 200 `{ redirectUrl }`. Same-site JSON, like every POST of a tree.          |
+| POST        | `/api/v1/oauth/requests/:id/deny`             | `{}` → 200 `{ redirectUrl }`, with `error=access_denied`.                                            |
+
+**The door of `/mcp`**, in this order: an `Origin` other than the app's is 403; no valid
+access token is 401 with the `WWW-Authenticate` that names the metadata; a batch is 400;
+over 120 calls a minute from one connection is 429 with `Retry-After`. A body over 64 KB
+is 413, here and on the OAuth routes.
+
+**Consent.** A tree that does not exist, one that refuses assistants, a wrong passphrase
+and a tree that is not unlocked in that browser all give the same 404 `E_TREE_NOT_FOUND`.
+Attempts count in the limit of `/unlock`, together with it. An answered or expired
+question is `E_REQUEST_NOT_FOUND`.
+
+**Who asks** is judged by the redirect address, never by the name that the client gives
+itself: `known` (the exact callbacks of one chat vendor), `local` (loopback) or `unknown`.
+Addresses must match exactly what was registered; only the port of a loopback one may
+change. Until the address is known to be registered, nothing is redirected: the browser
+gets a plain page. A mistake from an `unknown` client gets that page too.
+
+### Lifetimes and limits
+
+`app/domain/oauth/limits.ts`.
+
+| What                     | How long                                                            |
+| ------------------------ | ------------------------------------------------------------------- |
+| A question               | 15 minutes, 20 waiting per client                                   |
+| A code                   | 5 minutes, once. A second use ends the connection                   |
+| An access token          | 1 hour                                                              |
+| A refresh token          | 60 days, replaced at every use                                      |
+| A repeated refresh       | within 60 s a new pair, up to 3 times; later it ends the connection |
+| A client nobody approved | 24 hours, 5,000 at most (the oldest goes)                           |
+| Connections of a tree    | 10; one more ends the one that was used longest ago                 |
+
+Per address and minute: register 300, authorize 120, token 600, consent 120, `/mcp` 1,200.
+Codes, tokens and questions are kept as SHA-256 only. There is no scheduler: what is over is
+deleted when a client registers, asks or gets a token.
+
+**A connection belongs to one tree** and is checked again on every call: not revoked, the
+same passphrase as when it was made, and a tree that still takes assistants. So
+`tree:passphrase`, `tree:policy --assistants=refused`, `tree:connections --revoke` and the
+revoke endpoint end it at once, and for good.
+
+### What the tools read
+
+The snapshot that the app serves right now, decoded and annotated by the same code as the
+worker of the web app, and nothing else: living persons, doubtful places and estimated
+years follow the rules of the app because the answers are made after them. No tool reads
+the import. One in-memory copy per snapshot, two at most.
+
+- A person is `{ id, name, living, gender, born, died, estimated_year, birthplace,
+reliability, generation?, relation?, path }`. `born` and `died` are `{ year, about }`,
+  signed. `birthplace` is `{ name, country, approximate, doubtful }`: a doubtful one has no
+  country. `relation` is `{ es, en }`. `path` is the address in the app, without the host.
+- `viewer` is optional everywhere and means the root of the tree.
+- Pages have 25 rows, 100 at most, with `total` and `next_cursor`. A cursor only goes on
+  with the same question on the same snapshot.
+- An answer is the structured content and the same JSON as text. Above 150,000 bytes of it
+  the tool refuses in one sentence, as it does with everything that makes no sense
+  (`isError`). It reaches a single line of some 400 generations or more.
+- Counts of paths are text, because they can have more digits than a number holds.
+
+| Tool                                 | Takes, besides `viewer`                                                                                                                       | Gives                                                                                                                             |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `get_tree_overview`                  |                                                                                                                                               | persons, ancestors per generation, deepest generation, earliest person, countries, surnames, reliability, living policy, snapshot |
+| `search_people`                      | `name`, `born_from`, `born_to`, `birth_country`, page                                                                                         | persons, best match first; `capped`                                                                                               |
+| `get_person`                         | `person`                                                                                                                                      | the whole sheet: events, titles, occupations, other names, parents, partners, children, siblings, relation, `path_count`          |
+| `get_relationship`                   | `person`, `other` (no `viewer`)                                                                                                               | what each is to the other, the nearest common ancestors and a way to each                                                         |
+| `list_ancestors`, `list_descendants` | `person` (no `viewer`), `generation_from`, `generation_to`, `born_from`, `born_to`, `birth_country`, `surname`, `gender`, `reliability`, page | persons by generation and the count of each generation                                                                            |
+| `get_line`                           | `ancestor`, `lines` (1 to 5)                                                                                                                  | the shortest chain of persons, and others when asked; `path_count`, `left_out`                                                    |
+| `get_longest_lines`                  | `documented_only`, `grandparent`                                                                                                              | the longest line through each grandparent, its end and who makes it legendary; every person when one grandparent is given         |
+| `list_line_ends`                     | `missing`, `generation_from`, `generation_to`, `birth_country`, `through`, `reliability`, page                                                | the persons where lines stop, counted by generation, country and grandparent                                                      |
+| `query_people`                       | see below                                                                                                                                     | persons with their measures, or groups                                                                                            |
+| `list_facts`                         |                                                                                                                                               | the curious facts of the app: `kind`, `details`, persons                                                                          |
+| `get_coincidences`                   | `limit` (50 at most)                                                                                                                          | ancestors born on the viewer's day, namesakes, ancestors reached by several lines                                                 |
+
+**`query_people`** looks through a `scope`: `ancestors` (default), `descendants` of the
+viewer, or `all`. Filters add up: years of birth and death, countries, `surname` and
+`given_name` (whole words), `gender`, `reliability`, portrait, doubtful place, generation,
+and the least and most `lifespan`, `children` and age at a child's birth. Then either
+`sort_by` and `direction` with pages, or `group_by` (century, decade, country, surname, given name,
+generation, gender) with a `measure` whose known count, least, median and greatest come
+back for each group. With `given_name`, `sort_groups_by=handed_down` gives the longest run
+of parents and children who share it. Filters of generation need a scope that has them.
+Measures come from recorded years only, never from an
+estimate, and a group leaves out who has none.
+
+**Work.** 3 calls of one connection run at once and 10 wait; 4 and 50 for the whole server.
+Neither SQLite nor its pool is what runs out: a call reads two or three rows and works on
+the one thread that also serves the app, so what is bounded is that thread and the memory of
+trees being decoded.
+
+**Log.** Tool, id of the connection, outcome and milliseconds. Never an argument, an answer
+or a name. Every secret has a prefix (`mr_at_`, `mr_rt_`, `mr_ac_`, `mr_rq_`) that the
+logger masks wherever it shows up.
 
 ## Portrait pack (`*.tar`)
 
@@ -201,7 +319,7 @@ address that does not decode, unless it is of a portrait, no `Host`, not HTTP), 
 ## Everything else
 
 - `GET /robots.txt` disallows everything.
-- Any other GET outside `/api` that matches no file returns the web app shell.
+- Any other GET outside `/api`, `/mcp` and `/.well-known` that matches no file returns the web app shell.
 - Static text files from 1 kB up are sent with `Content-Encoding: br` or `gzip` when the
   request accepts it, with `Vary: Accept-Encoding` and an `ETag` for each encoding. The
   cache policy does not depend on the encoding. A range is always of the plain file.

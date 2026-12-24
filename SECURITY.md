@@ -51,6 +51,31 @@ reproduce and the affected version (`GET /api/health` reports `version` and
 - Nothing is administered over HTTP. Trees are created, imported and changed with
   commands on the server.
 
+### Assistants
+
+An AI chat app can be allowed to read one tree. It is off twice, for the server and for each
+tree, and only a command on the server turns it on.
+
+- **What leaves.** Names, dates, places, relationships, titles and occupations of whoever it
+  asks about, as the app shows them: the living follow the policy of the tree, `full`
+  included. It never gets a passphrase, an image, the import or another tree.
+- **To whom.** To the client that was allowed and, through it, to the **provider of that
+  assistant**, under its terms. This server cannot take back what was read. Most of the
+  people in a tree cannot be asked; the living can, so ask them first.
+- **Who can allow it.** Whoever knows the passphrase of a tree that takes assistants. The
+  owner sees every connection with `tree:connections`.
+- **Who is asking** is judged by the address that gets the answer, which must have been
+  registered exactly. Only the callbacks of one chat vendor are called by their name;
+  loopback is "a program on this computer", and anything else is unknown, with a warning.
+  A name that a client gives itself is never shown as true. The page is never in a frame.
+- **It ends at once** with a new passphrase, `--assistants=refused`, `tree:connections
+--revoke`, or the revoke endpoint of the client: every call checks the tree again.
+- Tokens are random, stored only as hashes, short-lived and replaced at each use; one that
+  comes back late ends its connection. Logs mask them, and never have a question or an answer.
+- Names and places in a tree are text that somebody typed, and a model reads them. The
+  server says so to the model and gives it nothing to change here, but it cannot vouch for
+  what an assistant does with its **other** tools after reading a text made to fool it.
+
 Portraits follow the same rules on every request: without the cookie, or of somebody
 who may not be shown, the answer is the 404 of an unknown tree. A living person's is
 shown only under the `full` policy, or when the owner turns on the portraits of the living
@@ -80,7 +105,8 @@ owner only, but not encrypted: protect the server, the volume and the backups.
 
 ## Known gaps
 
-- A passphrase that leaves the family opens the tree until the owner changes it.
+- A passphrase that leaves the family opens the tree until the owner changes it, and on a tree
+  that takes assistants it can connect one: look at `tree:connections` from time to time.
 - A device keeps a copy of the tree to work offline, with the list of who has a portrait
   but no image. Changing the passphrase does not reach a device that stays offline.
 - A browser may reuse a portrait it has shown for up to a year, and its bytes stay on the

@@ -19,6 +19,8 @@ browser (PWA) ── HTTPS ── reverse proxy ── node: API + web app ─�
 | No table of persons                      | Every calculation runs in the browser on one snapshot. The database holds whole payloads.                                                                                                                                    |
 | Two versions of one wire format          | Tree pack and stored source are `TreeSnapshot` (version 1, with every id). What is served is `CompactSnapshot` (version 2), half the size. Only `buildServedSnapshot` makes it, redacted first. `decodeSnapshot` reads both. |
 | Unlock state in an encrypted cookie      | No session table. A random token per passphrase revokes every cookie at once, and stays revoked after a restore.                                                                                                             |
+| Assistants read the served snapshot      | A tool is a question to the same annotated tree as the web worker's, so it cannot say more than the app. Cost: that tree is in the memory of the server while somebody asks.                                                 |
+| An OAuth server of our own               | The MCP SDK only checks tokens and builds the challenge; its authorization server is frozen. There are no accounts, so the proof is the passphrase of one tree.                                                              |
 | Rate limit in memory                     | One process. Cost: a restart forgets the counts.                                                                                                                                                                             |
 | Pure domain modules in `packages/shared` | The same rules can run on the server and in a browser worker.                                                                                                                                                                |
 | Tokens and an `rt-*` ui-kit              | Features never style, so the design round changes `tokens.css` and `shared/ui` only.                                                                                                                                         |
@@ -44,7 +46,7 @@ opens every page under it.
   that matches no file gets `index.html`.
 - `commands`: `tree:create`, `tree:passphrase`, `tree:policy`, `tree:pack`,
   `tree:import`, `tree:rollback`, `tree:list`, `tree:portraits`,
-  `tree:places`, `db:snapshot`,
+  `tree:places`, `tree:connections`, `db:snapshot`,
   `db:verify-snapshot`. They print counts and kinds of
   problems, never names of persons or whole places (`tree:import` lists the
   endings of places it does not know); an unexpected error shows its kind and stack only.
@@ -113,6 +115,27 @@ has the hash of its name.
   and who is living, by the hash of the snapshot, because reading one of 35,000 persons
   takes about 50 ms. It never keeps a decision.
 - Folders of source code cannot be called `portraits`: `.gitignore` leaves them out.
+
+### Assistants (`app/mcp`, `domain/oauth`, `domain/tree_questions`)
+
+```
+client ─ POST /mcp ─ McpDoor ─ TokenService ─ createMcpServer ─ tool ─ ToolSlots ─ TreeOpener ─ ExploredTrees
+         token · origin · batch · limit     one for each request    3 at once    what is served now   two in memory
+```
+
+- `domain/tree_questions` is pure: an `ExploredTree` (graph, annotations, who is who for a
+  viewer), rows, filters, groups and pages. `app/mcp/tools` holds one tool per file: its
+  words, its schemas and which question it asks. What the web says about a person moved to
+  `packages/shared` (`domain/explorer`, facts, kinship) and both use it.
+- `ExploredTrees` keys a tree by its snapshot and legend cutoff. A snapshot never changes, and which one is
+  served is asked on every call, so a stricter policy counts from the next one.
+- `services/oauth` is the authorization server; `domain/oauth` has its rules and lifetimes.
+  The consent page is the web's `features/connect`; its API is behind the same-site check.
+- The SDK gets the raw body and headers (`web_bridge.ts`): the framework rewrites `Accept`
+  and turns empty texts into null. Clients of the protocol before 2026 go through a
+  transport that answers JSON; the handler of the SDK would send them a stream.
+- The version of the SDK in the root is another one, which the Angular CLI pins, so the
+  image also copies `apps/api/node_modules`; the image smoke asks `/mcp`.
 
 ### Backing up the database
 
