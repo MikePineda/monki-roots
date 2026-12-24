@@ -430,8 +430,9 @@ FamilyTreePage ─┬─ rt-family-tree ───── TreeStore.familyTree   w
 - **Cards are elements and lines are one SVG**, moved together with one `transform`. While a
   finger moves them nothing is laid out. Only what is in sight, and half a stage around it,
   is in the page, and with it the images that are asked for. Elements were measured before
-  thinking of a canvas (Chrome, processor four times slower, seven generations, 225 cards
-  in sight): a step of panning takes 3 ms and one of pinching, which lays out again, 19 ms.
+  thinking of a canvas (Chrome, processor four times slower, seven generations in a
+  phone, 105 marks in sight): a step of panning takes 3 ms and one of pinching, which lays
+  out again, 20 ms, or 46 ms one time in twenty.
   That is enough, and text, focus and screen readers come with it. No canvas was built to
   compare.
 - `treeFit` tries sizes for the nearest cards, looks for the largest farthest ones that fit
