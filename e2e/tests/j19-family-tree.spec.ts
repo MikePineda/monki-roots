@@ -15,7 +15,7 @@ const DRAWING = { movableIn: '[data-tree-stage]' }
 
 const chart = (page: Page) => page.getByTestId('familyTree.chart')
 const card = (page: Page, place: string) => chart(page).locator(`[data-mark="${place}"]`)
-/** Where the drawing is, and how large: "x y leaf". */
+/** Where the drawing is, and how near: "x y zoom". */
 const place = async (page: Page) =>
   (await chart(page).getAttribute('data-window'))!.split(' ').map(Number)
 /** What a screen reader says of a card. */
@@ -25,6 +25,10 @@ const nameOf = async (page: Page, id: string) =>
 
 /** Neither gliding nor about to. */
 async function still(page: Page) {
+  // What was pressed shows in the page one frame later.
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  )
   await expect(chart(page)).not.toHaveAttribute('data-moving')
 }
 
@@ -34,14 +38,59 @@ async function openTree(page: Page, query = '') {
   await still(page)
 }
 
+/** Up from whoever has the focus, by the fathers, until the line says that it goes on. */
+async function climb(page: Page) {
+  const edge = chart(page).locator('[data-kind="more"] button[data-mark]:focus')
+  for (let steps = 0; steps < 15 && (await edge.count()) === 0; steps++) {
+    await page.keyboard.press('ArrowUp')
+    await still(page)
+  }
+  await expect(edge).toBeInViewport()
+  return edge
+}
+
+/** The middle of the dot that is farthest up. */
+const farthestDot = (page: Page) =>
+  chart(page).evaluate((host) => {
+    const dots = [...host.querySelectorAll('[data-dots]')].flatMap((path) =>
+      [...path.getAttribute('d')!.matchAll(/M(\S+) (\S+)h0/g)].map(([, x, y]) => [+x, +y])
+    )
+    const [x, y] = dots.reduce((a, b) => (b[1] < a[1] ? b : a))
+    host.scrollIntoView({ block: 'start', behavior: 'instant' })
+    const from = host.querySelector('[data-tree-stage] > div')!.getBoundingClientRect()
+    return { x: from.x + x, y: from.y + y }
+  })
+
 const VIEWS: { name: string; open: (page: Page) => Promise<void> }[] = [
   { name: 'whole tree', open: (page) => openTree(page) },
-  { name: 'seven generations', open: (page) => openTree(page, '?gen=7') },
+  { name: 'twelve generations', open: (page) => openTree(page, '?gen=12') },
+  {
+    name: 'everybody from afar',
+    open: async (page) => {
+      await openTree(page, '?gen=12')
+      await page.getByTestId('familyTree.whole').click()
+      await still(page)
+      await expect(chart(page).locator('[data-dots]').first()).toBeAttached()
+    },
+  },
+  {
+    name: 'up a line',
+    open: async (page) => {
+      await openTree(page, '?gen=3')
+      await card(page, '1').focus()
+      await climb(page)
+      await page.keyboard.press('Enter')
+      await expect(page).toHaveURL(/open=/)
+      await still(page)
+      await expect(page.getByTestId('familyTree.trail')).toBeVisible()
+    },
+  },
   {
     name: 'near',
     open: async (page) => {
       await openTree(page)
-      for (let times = 0; times < 5; times++) await page.getByTestId('familyTree.zoomIn').click()
+      for (let times = 0; times < 2; times++) await page.getByTestId('familyTree.zoomIn').click()
+      await still(page)
       await expect(chart(page).locator('[data-size="full"]').nth(2)).toBeAttached()
     },
   },
@@ -77,6 +126,7 @@ test.describe('J19 the family tree', () => {
     const before = await place(page)
     await page.getByTestId('familyTree.zoomIn').click()
     await expect.poll(() => place(page)).not.toEqual(before)
+    await still(page)
     const left = await place(page)
     await card(page, '1').click()
     await expect(page.getByTestId('person.header')).toContainText(father)
@@ -89,22 +139,68 @@ test.describe('J19 the family tree', () => {
     await expect(page.getByTestId('familyTree.focus')).toHaveCount(0)
   })
 
-  test('test_a_branch_that_goes_on_says_how_far_and_opens', async ({ page }) => {
-    await openTree(page, '?gen=1')
-    const edges = chart(page).locator('[data-kind="more"] [data-mark]')
-    const ids = await edges.evaluateAll((marks) =>
-      marks.map((mark) => (mark as HTMLElement).dataset.mark!)
+  test('test_a_line_is_followed_up_step_by_step_and_the_way_back_is_there', async ({ page }) => {
+    await openTree(page, '?gen=3')
+    await card(page, '1').focus()
+    const edge = await climb(page)
+    await expect(edge.locator('.sr-only')).toHaveText(
+      /^\d+ generaciones más arriba de .+\. Seguir esta línea$/
     )
-    await expect(edges.first().locator('.sr-only')).toHaveText(
-      /^\d+ generaci(ón|ones) más arriba de /
-    )
-    await edges.first().click()
-    await expect(page).toHaveURL(new RegExp(`open=${ids[0].replace('+', '')}$`))
-    await expect(card(page, ids[0])).toHaveCount(0)
+    await edge.click()
+    await expect(page).toHaveURL(/open=/)
     await still(page)
+    const first = page.url()
+    const trail = page.getByTestId('familyTree.trail')
+    await expect(trail).toContainText(/Generación \d+/)
+
+    // The next step is where the last one ended, and takes its place in the address.
+    const opened = BigInt(`0x${first.split('open=')[1]}`)
+    const parents = [2n * opened, 2n * opened + 1n].map(
+      (parent) => `button[data-mark="${parent.toString(16)}+"]`
+    )
+    const next = chart(page).locator(parents.join()).first()
+    await expect(next).toBeInViewport()
+    await next.click()
+    await expect(page).not.toHaveURL(first)
+    await expect(page).toHaveURL(/open=[0-9a-f]+$/)
+    await still(page)
+    await expect(trail).toContainText(/Generación 2\d/)
+
+    await trail.getByRole('button').first().click()
+    await still(page)
+    await expect(card(page, '1')).toBeInViewport()
+    await expect(trail).toHaveCount(0)
     await page.getByTestId('familyTree.close').click()
-    await expect(card(page, ids[0])).toBeVisible()
-    await expect(page).toHaveURL(new RegExp(`${TREE}\\?gen=1$`))
+    await expect(page).toHaveURL(new RegExp(`${TREE}\\?gen=3$`))
+  })
+
+  test('test_a_far_ancestor_is_read_by_coming_nearer_without_a_new_focus', async ({ page }) => {
+    await openTree(page)
+    const depth = page.getByTestId('familyTree.generations')
+    await expect(depth).toContainText('6 generaciones')
+    await depth.getByRole('button').last().click()
+    await expect(depth).toContainText('7 generaciones')
+    await expect(page).toHaveURL(new RegExp(`${TREE}\\?gen=7$`))
+    await page.getByTestId('familyTree.whole').click()
+    await still(page)
+    await expect(chart(page).locator('[data-dots]').first()).toBeAttached()
+
+    const { x, y } = await farthestDot(page)
+    await page.mouse.click(x, y)
+    await still(page)
+    const reached = chart(page).locator('[data-mark]:focus')
+    await expect(reached).toBeInViewport()
+    await expect(chart(page).locator('rt-tree-card:has([data-mark]:focus)')).toHaveAttribute(
+      'data-size',
+      /^(small|full)$/
+    )
+    await expect(page).toHaveURL(new RegExp(`${TREE}\\?gen=7$`))
+    await expect(page.getByTestId('familyTree.trail')).toContainText('Generación')
+
+    // Now that the name can be read, a tap puts them in the middle.
+    const name = await nameOf(page, (await reached.getAttribute('data-mark'))!)
+    await reached.click()
+    await expect(spoken(page, '1')).toHaveText(new RegExp(`^${name}`))
   })
 
   test('test_a_drag_two_fingers_and_the_buttons_move_and_enlarge_it', async ({
@@ -113,6 +209,8 @@ test.describe('J19 the family tree', () => {
   }) => {
     test.skip(browserName !== 'chromium', 'Two fingers need the DevTools protocol of Chrome')
     await openTree(page)
+    await page.getByTestId('familyTree.whole').click()
+    await still(page)
     const whole = await place(page)
     const box = (await chart(page).boundingBox())!
     const [middle, y] = [box.x + box.width / 2, box.y + box.height / 2]
@@ -208,6 +306,7 @@ test.describe('J19 the family tree', () => {
     const [, , fitted] = await place(page)
     await page.getByTestId('familyTree.zoomIn').click()
     await expect.poll(async () => (await place(page))[2]).not.toBe(fitted)
+    await still(page)
     const [, , leaf] = await place(page)
     await enterWholeScreen(page)
     await expect(page.getByRole('navigation')).toHaveCount(0)
