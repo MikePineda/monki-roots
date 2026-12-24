@@ -34,6 +34,7 @@ test.group('Assistants: a large tree', () => {
       ['query_people', { scope: 'all', sort_by: 'children', direction: 'descending', limit: 100 }],
       ['query_people', { group_by: 'century', measure: 'lifespan' }],
       ['query_people', { group_by: 'given_name', sort_groups_by: 'handed_down', limit: 100 }],
+      ['get_journey', {}],
       ['list_facts', {}],
       ['get_coincidences', { limit: 50 }],
     ]

@@ -59,6 +59,7 @@ const callsAbout = (person: string, other: string): [string, Record<string, unkn
   ['query_people', { scope: 'all', viewer: person, sort_by: 'died', limit: 100 }],
   ['query_people', { scope: 'all', viewer: person, sort_by: 'name', limit: 100 }],
   ['query_people', { viewer: person, group_by: 'given_name', limit: 100 }],
+  ['get_journey', { viewer: person }],
   ['list_facts', { viewer: person }],
   ['get_coincidences', { viewer: person, limit: 50 }],
 ]
