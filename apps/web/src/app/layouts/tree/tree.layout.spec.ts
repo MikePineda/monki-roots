@@ -12,7 +12,10 @@ import { installFakeDialog } from '../../../testing/fake-dialog'
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { spokenText } from '../../../testing/spoken-text'
+import { SwUpdate } from '@angular/service-worker'
+import { FakeSwUpdate } from '../../../testing/fake-sw-update'
 import { appRoutes } from '../../app.routes'
+import { NewBuild } from '../../core/app_update/new_build'
 import { PAGE_RELOAD } from '../../core/app_update/page_reload'
 import { CLOCK } from '../../core/clock'
 import { OPENED_TREES_KEY } from '../../core/opened_trees/opened_trees'
@@ -37,6 +40,7 @@ describe('TreeLayout', () => {
   let cache: MemorySnapshotCache
   let now: number
   let tabs: FakeBrowserTabs
+  let worker: FakeSwUpdate | null
 
   async function visit(url = '/t/glim', reload: () => void = vi.fn()) {
     TestBed.resetTestingModule()
@@ -46,6 +50,7 @@ describe('TreeLayout', () => {
         provideRouter(appRoutes(false), withComponentInputBinding()),
         { provide: SNAPSHOT_CACHE, useValue: cache },
         { provide: PAGE_RELOAD, useValue: reload },
+        { provide: SwUpdate, useValue: worker },
         { provide: TREE_LOCK_CHANNEL, useValue: tabs.newTab() },
         { provide: CLOCK, useValue: () => new Date(now) },
       ],
@@ -76,6 +81,7 @@ describe('TreeLayout', () => {
     server = new FakeTreeServer()
     cache = new MemorySnapshotCache()
     tabs = new FakeBrowserTabs()
+    worker = null
     now = Date.UTC(2026, 11, 23)
     vi.stubGlobal('Worker', FakeTreeWorker)
     vi.spyOn(globalThis, 'fetch').mockImplementation(server.fetch)
@@ -128,6 +134,46 @@ describe('TreeLayout', () => {
     expect(second.id('cover.stale')).toBeNull()
     second.id('tree.oldAppNotice')!.querySelector('button')!.click()
     expect(reload).toHaveBeenCalledTimes(2)
+  })
+
+  describe('a newer build', () => {
+    async function inUse(reload = vi.fn()) {
+      worker = new FakeSwUpdate()
+      server.unlocked = true
+      const page = await visit('/t/glim', reload)
+      TestBed.inject(NewBuild).watch()
+      await page.appears('cover.tree')
+      window.dispatchEvent(new Event('pointerdown'))
+      return { ...page, reload, worker }
+    }
+
+    it('test_a_newer_build_is_told_in_one_line_with_a_button_to_take_it', async () => {
+      const { harness, id, reload, worker } = await inUse()
+      // The place of the news is there before the news, or no screen reader tells them.
+      const place = harness.fixture.nativeElement.querySelector('app-new-build-notice [aria-live]')
+      expect([id('newBuild.notice'), place.textContent.trim()]).toEqual([null, ''])
+      worker.ready('b')
+      await harness.fixture.whenStable()
+
+      expect(spokenText(id('newBuild.notice'))).toBe('Hay una versión nueva. Actualizar')
+      expect(place.contains(id('newBuild.notice'))).toBe(true)
+      expect(id('cover.tree')).not.toBeNull()
+      expect(reload).not.toHaveBeenCalled()
+      id('newBuild.take')!.click()
+      expect(reload).toHaveBeenCalledTimes(1)
+    })
+
+    it('test_a_broken_copy_offers_to_load_it_again', async () => {
+      const { harness, id, reload, worker } = await inUse()
+      worker.breakDown()
+      await harness.fixture.whenStable()
+
+      expect(spokenText(id('newBuild.notice'))).toBe(
+        'A esta copia de la app le faltan partes. Vuelve a cargarla para seguir. Volver a cargar'
+      )
+      id('newBuild.take')!.click()
+      expect(reload).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('test_a_wrong_passphrase_says_so_and_keeps_the_field', async () => {

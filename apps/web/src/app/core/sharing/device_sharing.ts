@@ -1,4 +1,5 @@
 import { DOCUMENT, Injectable, inject } from '@angular/core'
+import { UnfinishedWork } from '../app_update/unfinished_work'
 
 /** `dismissed`: the reader closed the share sheet of the device, which is no failure. */
 export type ShareOutcome = 'shared' | 'dismissed' | 'failed'
@@ -10,8 +11,9 @@ const SAVED_ADDRESS_MS = 60_000
 @Injectable({ providedIn: 'root' })
 export class DeviceSharing {
   private readonly document = inject(DOCUMENT)
-  /** Addresses of saved images that still work, and when each stops. */
-  private readonly saved = new Map<string, ReturnType<typeof setTimeout>>()
+  private readonly work = inject(UnfinishedWork)
+  /** Addresses of saved images that still work, and what ends each. */
+  private readonly saved = new Map<string, () => void>()
 
   /** Many browsers share links and no files, or no text with them, and some say so with an error. */
   canShare(files: readonly File[], text: string | null = null): boolean {
@@ -43,10 +45,13 @@ export class DeviceSharing {
     link.href = address
     link.download = file.name
     link.click()
-    this.saved.set(
-      address,
-      setTimeout(() => this.forget(address), SAVED_ADDRESS_MS)
-    )
+    const timer = setTimeout(() => this.forget(address), SAVED_ADDRESS_MS)
+    // The browser says nothing when it has read it, and a page that leaves takes the address along.
+    const done = this.work.begin()
+    this.saved.set(address, () => {
+      clearTimeout(timer)
+      done()
+    })
   }
 
   /** Nothing of a tree stays readable in this tab once the tree closes. */
@@ -64,7 +69,7 @@ export class DeviceSharing {
   }
 
   private forget(address: string): void {
-    clearTimeout(this.saved.get(address))
+    this.saved.get(address)?.()
     this.saved.delete(address)
     URL.revokeObjectURL(address)
   }

@@ -29,6 +29,7 @@ import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtPageComponent } from '../../shared/ui/page/page.component'
+import { NewBuildNotice } from '../new_build/new_build_notice'
 import { ShareSheet } from '../sharing/share_sheet'
 import { MoreSheet } from './more.sheet'
 import { OldAppNotice } from './old_app_notice'
@@ -44,6 +45,7 @@ import { ViewerNotice } from './viewer_notice'
   selector: 'app-tree',
   imports: [
     MoreSheet,
+    NewBuildNotice,
     OldAppNotice,
     RouterLink,
     RouterOutlet,
@@ -62,6 +64,10 @@ import { ViewerNotice } from './viewer_notice'
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <rt-page [dimmed]="moreIsOpen() || shareIsOpen()">
+      <!-- A copy too old for the tree has a notice of its own, with the same way out. -->
+      @if (!store.appIsTooOld()) {
+        <app-new-build-notice />
+      }
       @switch (gate.screen()) {
         @case ('loading') {
           <rt-loading-state data-testid="tree.loading" [label]="'tree.loading' | transloco" />

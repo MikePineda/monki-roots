@@ -1,6 +1,7 @@
 import { DOCUMENT, Injectable, inject, signal } from '@angular/core'
 import { SwUpdate } from '@angular/service-worker'
 import { PAGE_RELOAD } from './page_reload'
+import { isUnderControl } from './worker_control'
 
 /** sessionStorage key: this tab has already reloaded by itself to update. */
 export const UPDATED_KEY = 'monkiroots:updated'
@@ -29,7 +30,7 @@ export class AppUpdater {
   async update(): Promise<void> {
     if (this.current() === 'updating') return
     const { worker } = this
-    if (!worker?.isEnabled || !this.isControlled() || this.hasReloaded()) {
+    if (!worker?.isEnabled || !isUnderControl(this.document) || this.hasReloaded()) {
       this.current.set('unavailable')
       return
     }
@@ -60,11 +61,6 @@ export class AppUpdater {
     }
     this.reloadPage()
     return true
-  }
-
-  /** Without a service worker in control nobody answers, and the page came from the server. */
-  private isControlled(): boolean {
-    return Boolean(this.document.defaultView?.navigator.serviceWorker?.controller)
   }
 
   private hasReloaded(): boolean {

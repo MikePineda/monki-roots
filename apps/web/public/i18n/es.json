@@ -47,6 +47,12 @@
     "oldAppText": "El árbol se guardó en un formato nuevo que esta copia de la app no sabe leer. Vuelve a cargarla para buscar la versión nueva. Si sigue igual, espera unos minutos.",
     "oldAppSaved": "Hay una versión más nueva del árbol, pero esta copia de la app es más vieja y no sabe leerla. Ves la última copia guardada."
   },
+  "newBuild": {
+    "ready": "Hay una versión nueva.",
+    "take": "Actualizar",
+    "broken": "A esta copia de la app le faltan partes. Vuelve a cargarla para seguir.",
+    "reload": "Volver a cargar"
+  },
   "unlock": {
     "eyebrow": "Árbol familiar",
     "passphrase": "Frase de la familia",
