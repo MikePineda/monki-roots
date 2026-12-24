@@ -40,7 +40,7 @@ export interface FamilyTreePlace {
   generation: number
   /** `null` for the focus, and for what stands for both parents. */
   side: 'father' | 'mother' | null
-  /** Where the child is in `places`; `NO_ONE` for the focus. */
+  /** Where the child is in `slots`; `NO_ONE` for the focus. */
   child: number
   /** Where they are in `persons`, or `NO_ONE`. */
   person: number
@@ -48,7 +48,7 @@ export interface FamilyTreePlace {
 
 export interface FamilyTree {
   /** The focus first, then generation by generation, a father before a mother. */
-  places: FamilyTreePlace[]
+  slots: FamilyTreePlace[]
   /** Of the focus: whoever has a child with them, then whom the tree calls their partner. */
   partners: { person: number; hadChildren: boolean }[]
   /** Of the focus, those of each partner together. `partner` is `NO_ONE` when it is unknown. */
@@ -112,7 +112,7 @@ export function familyTree(
     }
   }
 
-  return { places, ...familyBelow(graph, focus, people), persons: people.list }
+  return { slots: places, ...familyBelow(graph, focus, people), persons: people.list }
 }
 
 /** The places on the way to an opened one, and those right above it, show their parents. */

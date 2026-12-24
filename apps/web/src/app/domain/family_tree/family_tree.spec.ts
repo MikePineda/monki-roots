@@ -24,8 +24,8 @@ function treeOf(data: TreeData, asks: Partial<FamilyTreeAsks> = {}): FamilyTree 
 }
 
 /** "2 dad", "5 unknown": each place above the focus and who is in it. */
-const read = ({ places, persons }: FamilyTree) =>
-  places.map(
+const read = ({ slots, persons }: FamilyTree) =>
+  slots.map(
     ({ kind, number, person }) => `${number} ${kind === 'person' ? persons[person].id : kind}`
   )
 
@@ -47,10 +47,10 @@ describe('the family tree around somebody', () => {
   })
 
   it('test_the_edge_says_how_many_generations_are_known_beyond_it', () => {
-    const { places, persons } = treeOf(fictionalFamily(), { generations: 1 })
-    const edges = places
+    const { slots, persons } = treeOf(fictionalFamily(), { generations: 1 })
+    const edges = slots
       .filter(({ kind }) => kind === 'more')
-      .map(({ child }) => persons[places[child].person])
+      .map(({ child }) => persons[slots[child].person])
 
     expect(edges.map(({ id, above }) => [id, above])).toEqual([
       ['dad', 4],
@@ -59,32 +59,32 @@ describe('the family tree around somebody', () => {
   })
 
   it('test_somebody_on_two_branches_is_drawn_on_both', () => {
-    const { places, persons } = treeOf(fictionalFamily())
+    const { slots, persons } = treeOf(fictionalFamily())
     const founder = persons.findIndex(({ id }) => id === 'founder')
 
     expect(persons.filter(({ id }) => id === 'founder')).toHaveLength(1)
-    expect(places.filter(({ person }) => person === founder).map(({ number }) => number)).toEqual([
+    expect(slots.filter(({ person }) => person === founder).map(({ number }) => number)).toEqual([
       ...['8', 'c'],
     ])
   })
 
   it('test_an_opened_place_shows_what_is_above_it_and_leaves_the_rest', () => {
     const drawn = treeOf(longLine(20), { generations: 2, open: [placeOfSteps('00')] })
-    const persons = drawn.places.filter(({ kind }) => kind === 'person')
+    const persons = drawn.slots.filter(({ kind }) => kind === 'person')
 
     expect(persons).toHaveLength(1 + 2 + GENERATIONS_PER_OPENING)
-    expect(drawn.places.at(-1)).toMatchObject({ kind: 'more' })
+    expect(drawn.slots.at(-1)).toMatchObject({ kind: 'more' })
   })
 
   it('test_a_place_opened_far_up_shows_the_line_that_leads_to_it', () => {
     const steps = '0'.repeat(270)
-    const { places, persons } = treeOf(longLine(300), { open: [placeOfSteps(steps)] })
-    const known = places.filter(({ kind }) => kind === 'person')
+    const { slots, persons } = treeOf(longLine(300), { open: [placeOfSteps(steps)] })
+    const known = slots.filter(({ kind }) => kind === 'person')
 
     expect(known).toHaveLength(270 + GENERATIONS_PER_OPENING + 1)
     expect(persons.at(-1)).toMatchObject({ id: 'p273', above: 27 })
     // Father and gap in each generation, and the edge.
-    expect(places).toHaveLength(1 + 2 * 273 + 1)
+    expect(slots).toHaveLength(1 + 2 * 273 + 1)
   })
 
   it('test_a_place_that_nobody_fills_opens_nothing', () => {
@@ -117,9 +117,9 @@ describe('the family tree around somebody', () => {
   })
 
   it('test_other_sets_of_parents_are_counted_and_the_preferred_ones_drawn', () => {
-    const { persons, places } = treeOf(fictionalFamily())
+    const { persons, slots } = treeOf(fictionalFamily())
 
-    expect(persons[places[0].person]).toMatchObject({ id: 'root', otherParents: 1 })
+    expect(persons[slots[0].person]).toMatchObject({ id: 'root', otherParents: 1 })
     expect(persons.filter(({ otherParents }) => otherParents > 0)).toHaveLength(1)
   })
 
@@ -198,9 +198,9 @@ describe('the family tree around somebody', () => {
         deep: () => (drawn = familyTree(tree, viewer, above, asks)),
       }))
 
-      console.info(`family tree: 270 up ${deep[0].toFixed(1)} ms, ${drawn.places.length} places`)
-      expect(drawn.places.at(-1)!.generation).toBeGreaterThan(270)
-      expect(drawn.places.length).toBeLessThan(1000)
+      console.info(`family tree: 270 up ${deep[0].toFixed(1)} ms, ${drawn.slots.length} places`)
+      expect(drawn.slots.at(-1)!.generation).toBeGreaterThan(270)
+      expect(drawn.slots.length).toBeLessThan(1000)
       expect(deep[0], deep.join(', ')).toBeLessThan(DEEP_BUDGET_MS)
     })
   })

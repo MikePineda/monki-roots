@@ -155,7 +155,7 @@ describe('dispatch of tree questions', () => {
 
     expect(structuredClone(response)).toMatchObject({
       ...{ id: 2, ok: true },
-      answer: { places: [{ number: '1' }, { side: 'father' }, { side: 'mother' }, {}, {}] },
+      answer: { slots: [{ number: '1' }, { side: 'father' }, { side: 'mother' }, {}, {}] },
     })
   })
 
