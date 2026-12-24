@@ -35,6 +35,7 @@ const GOOD: { [K in TreeQueryKind]: Omit<TreeQuery<K>, 'kind' | 'viewerId'> } = 
   sky: {},
   skyStar: { star: 6 },
   skyPersons: { constellation: 1, generation: 4, page: 0 },
+  familyTree: { focusId: 'dad', generations: 4, open: ['1c'] },
   cardFacts: {},
   cardLine: { branch: 'fathersFather', ranking: 'total' },
   cardNumbers: {},
@@ -109,6 +110,11 @@ const BAD: Partial<Record<TreeQueryKind, Record<string, readonly unknown[]>>> = 
     constellation: [undefined, null, '1', -1, 0.5, NaN, 9],
     generation: BAD_PAGE,
     page: BAD_PAGE,
+  },
+  familyTree: {
+    focusId: BAD_ID,
+    generations: [undefined, null, '4', 0, 8, 1.5, NaN],
+    open: [undefined, null, '1c', ['0'], ['x'], [7], [TOO_LONG], Array(13).fill('1c')],
   },
   cardLine: {
     branch: [null, ...BAD_BRANCH],

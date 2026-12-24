@@ -1,4 +1,6 @@
 import { LAST_CALENDAR_YEAR } from '@monkiroots/shared'
+import { MOST_TREE_GENERATIONS } from '../../domain/family_tree/family_tree'
+import { isPlaceNumber, MOST_OPENINGS } from '../../domain/family_tree/tree_opening'
 import { LINE_END_LISTS } from '../../domain/line_ends/line_end_lists'
 import { CARD_SURNAME_LEVELS } from '../../domain/sharing/card_surname_level'
 import { MOST_CONSTELLATIONS } from '../../domain/sky/constellation'
@@ -23,6 +25,8 @@ const isText: Check = (value) => typeof value === 'string' && value.length <= MA
 const isId: Check = (value) => isText(value) && value !== ''
 const isIdList: Check = (value) =>
   Array.isArray(value) && value.length <= MAX_PERSONS_ASKED && value.every(isId)
+const isOpening: Check = (value) =>
+  Array.isArray(value) && value.length <= MOST_OPENINGS && value.every(isPlaceNumber)
 const isLimit = wholeNumber(1, MAX_PERSONS_ASKED)
 const isCount = wholeNumber(0, Number.MAX_SAFE_INTEGER)
 const isPage = isCount
@@ -74,6 +78,11 @@ const FIELDS: { [K in TreeQueryKind]: Record<keyof TreeQueryInput<K>, Check> } =
     constellation: wholeNumber(0, MOST_CONSTELLATIONS),
     generation: isCount,
     page: isPage,
+  },
+  familyTree: {
+    focusId: isId,
+    generations: wholeNumber(1, MOST_TREE_GENERATIONS),
+    open: isOpening,
   },
   cardFacts: {},
   cardLine: { branch: isGrandparent, ranking: isRanking },

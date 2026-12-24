@@ -107,7 +107,15 @@ describe('the years of the living', () => {
 
     // It would pass for free if no answer had anybody living in it.
     expect([...seen].sort()).toEqual([
-      ...['ancestorFan', 'lifeLine', 'lineEndsPage', 'longestLines', 'nearest', 'person'],
+      ...[
+        'ancestorFan',
+        'familyTree',
+        'lifeLine',
+        'lineEndsPage',
+        'longestLines',
+        'nearest',
+        'person',
+      ],
       ...[
         'persons',
         'search',
@@ -213,6 +221,9 @@ function* everythingSaidAboutTheLiving(
       skyStar: personIds.map((_, star) => ask('skyStar', { star })),
       skyPersons: Array.from({ length: 9 }, (_, constellation) =>
         [0, 1].map((page) => ask('skyPersons', { constellation, generation: 0, page }))
+      ),
+      familyTree: personIds.map((focusId) =>
+        ask('familyTree', { focusId, generations: 4, open: [] })
       ),
       cardFacts: [ask('cardFacts', {})],
       cardLine: GRANDPARENT_BRANCH_NAMES.flatMap((branch) =>

@@ -15,6 +15,7 @@ import type {
   CardSurnames,
   CardTimeline,
   Completeness,
+  FamilyTree,
   GrandparentReach,
   Journey,
   JourneyFilter,
@@ -122,6 +123,14 @@ export interface TreeQuestions {
     answer: SkyPersonsPage
   }
   /**
+   * The ancestors above somebody, drawn as a tree, with their partners and children. `open`
+   * has the places whose parents are drawn too, however far they are.
+   */
+  familyTree: {
+    asks: { focusId: string; generations: number; open: readonly string[] }
+    answer: FamilyTree
+  }
+  /**
    * What a card that leaves the app may say, as if the living were absent: a card is
    * made from these answers only, never from the ones a page shows.
    */
@@ -183,6 +192,7 @@ const KINDS = {
   sky: true,
   skyStar: true,
   skyPersons: true,
+  familyTree: true,
   cardFacts: true,
   cardLine: true,
   cardNumbers: true,

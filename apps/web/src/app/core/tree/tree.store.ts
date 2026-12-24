@@ -39,6 +39,7 @@ import type {
   CardSurnames,
   CardTimeline,
   Completeness,
+  FamilyTree,
   GrandparentReach,
   Journey,
   JourneyFilter,
@@ -426,6 +427,13 @@ export class TreeStore {
   /** The persons of a constellation, some at a time. */
   skyPersons(options: () => TreeQueryInput<'skyPersons'>): Resource<SkyPersonsPage | undefined> {
     return this.ask('skyPersons', options)
+  }
+
+  /** The tree around somebody. Idle while nobody is chosen. */
+  familyTree(
+    options: () => TreeQueryInput<'familyTree'> | undefined
+  ): Resource<FamilyTree | undefined> {
+    return this.ask('familyTree', options)
   }
 
   /** What a card may tell as facts, and what it may call the persons in them. */
