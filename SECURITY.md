@@ -65,13 +65,18 @@ tree, and only a command on the server turns it on.
 - **Who can allow it.** Whoever knows the passphrase of a tree that takes assistants. The
   owner sees every connection with `tree:connections`.
 - **Who is asking** is judged by the address that gets the answer, which must have been
-  registered exactly. Only the callbacks of one chat vendor are called by their name;
+  registered exactly. Only the two callbacks of one chat vendor are called by their name (they
+  are in the source, the one exception to its rule of no domains);
   loopback is "a program on this computer", and anything else is unknown, with a warning.
   A name that a client gives itself is never shown as true. The page is never in a frame.
+- **Only the browser that was asked can answer.** The address of somebody else's question opens
+  nothing. What is left: somebody can be sent to the very start of a connection that is not
+  theirs, as with any OAuth server, and then the chat app has to notice that it did not
+  start it. Allow only what you began yourself.
 - **It ends at once** with a new passphrase, `--assistants=refused`, `tree:connections
 --revoke`, or the revoke endpoint of the client: every call checks the tree again.
 - Tokens are random, stored only as hashes, short-lived and replaced at each use; one that
-  comes back late ends its connection. Logs mask them, and never have a question or an answer.
+  comes back late ends its connection, and no connection lasts more than a year. Logs mask them, and never have a question or an answer.
 - Names and places in a tree are text that somebody typed, and a model reads them. The
   server says so to the model and gives it nothing to change here, but it cannot vouch for
   what an assistant does with its **other** tools after reading a text made to fool it.

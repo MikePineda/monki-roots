@@ -134,3 +134,5 @@ One dated line per thing that did not work as written.
 - 2026-12-24 `createMcpHandler` with `responseMode: 'json'` answers JSON only to clients of the newest protocol; the ones before get a stream of events. A test that looks for a word in the body passes with both. Look at the content type.
 - 2026-12-24 A cache keyed by the id of a row is wrong in tests that undo their transaction: the next test gets the same id with other content. Give each test a cache of its own.
 - 2026-12-24 `npm ls` before the image: two versions of a package put one of them in `apps/api/node_modules`, which the runtime stage did not copy. Every test passed, and the image would have answered 500.
+- 2026-12-24 A retry that mints a second pair of tokens gives a thief a chain of their own. The pair that follows a refresh token is now worked out from it with a key, so a retry repeats the answer although only hashes are stored.
+- 2026-12-24 A guard that lists its folders is silent about a new one. Files moved to another package left theirs behind and every test passed. List the exceptions, and judge whatever else there is.
