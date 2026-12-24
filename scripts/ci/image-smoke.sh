@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
 # Runs a built image the way production does (non-root, named volume on
-# /data) and checks /api/health, /, a script, their headers and the HEALTHCHECK.
+# /data) and checks /api/health, /, a script, their headers, the door of the
+# assistants and the HEALTHCHECK.
 # Removes its container and volume.
 #
 # Usage: bash scripts/ci/image-smoke.sh <image> [max size in MB]
@@ -47,7 +48,8 @@ expect_protected() {
 }
 
 docker run -d --name "$name" -v "$name:/data" -p 127.0.0.1::3333 \
-  -e APP_KEY="$(openssl rand -base64 32)" "$image" >/dev/null
+  -e APP_KEY="$(openssl rand -base64 32)" \
+  -e MCP_ENABLED=true -e APP_URL=https://trees.example.com "$image" >/dev/null
 
 state=''
 for _ in $(seq 1 60); do
@@ -82,6 +84,19 @@ for encoding in br gzip identity; do
   expect_header "/$script" "$answer" content-encoding "${encoding/identity/}"
   echo "GET /$script as $encoding -> $(header "$answer" content-length) bytes"
 done
+
+# The MCP SDK is loaded only for these: missing from the image, they answer 500.
+for document in oauth-protected-resource/mcp oauth-authorization-server; do
+  answer="$(curl -fsS "$base/.well-known/$document")" || fail "GET /.well-known/$document failed"
+  grep -q 'https://trees.example.com' <<<"$answer" || fail "/.well-known/$document names no address"
+done
+door="$(curl -sS -D - -X POST -H 'Content-Type: application/json' -d '{}' "$base/mcp")" ||
+  fail 'POST /mcp failed'
+head -n 1 <<<"$door" | grep -q ' 401' || fail "POST /mcp is not 401: $(head -n 1 <<<"$door")"
+header "$door" www-authenticate |
+  grep -q '^Bearer .*resource_metadata="https://trees.example.com/.well-known/oauth-protected-resource/mcp"' ||
+  fail 'POST /mcp does not say where to get a token'
+echo 'POST /mcp -> 401 with the address of its metadata'
 
 docker exec "$name" test -f /data/monki-roots.sqlite || fail 'no database on the volume'
 [[ "$(docker exec "$name" id -un)" == 'node' ]] || fail 'not running as node'
