@@ -7,6 +7,7 @@ export class FakeTreeWorker extends EventTarget {
 
   readonly requests: TreeWorkerRequest[] = []
   terminated = false
+  private answered = 0
   private readonly handler = new TreeRequestHandler()
 
   constructor() {
@@ -20,8 +21,14 @@ export class FakeTreeWorker extends EventTarget {
     setTimeout(() => {
       if (this.terminated) return
       const data = structuredClone(this.handler.handle(request))
+      this.answered++
       this.dispatchEvent(new MessageEvent('message', { data }))
     })
+  }
+
+  /** Whether it has answered everything it was asked. */
+  get isIdle(): boolean {
+    return this.terminated || this.answered === this.requests.length
   }
 
   terminate(): void {

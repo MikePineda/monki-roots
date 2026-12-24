@@ -1,6 +1,6 @@
 import { feedFacts } from '@monkiroots/shared'
 import {
-  CpuBudget,
+  cpuMsInTurns,
   smallTree,
   syntheticTree,
   type SmallTreePerson,
@@ -133,21 +133,28 @@ describe('LineEndLists', () => {
   })
 
   it('test_the_lists_of_100_000_persons_stay_within_their_budget', () => {
-    const budget = new CpuBudget(1500)
     const tree = syntheticTree({
       ...{ seed: 5, personCount: 100_000, depth: 40, collapseRate: 0.2 },
     })
     const annotated = annotateTree(tree)
 
-    budget.measure('work out the lists and read two pages', () => {
-      const line = new LineEndLists(annotated, tree.rootPersonId)
-      line.summary()
-      line.page('ends', null, 0)
-      line.page('halfOpen', 'fathersFather', 3)
+    // A graph of its own each round, or it would remember the answers. The cheapest round is
+    // the cost of the code; the others also pay for what else the machine is doing.
+    const { lists: times } = cpuMsInTurns(5, () => {
+      const fresh = { ...annotated, graph: { ...annotated.graph } }
+      return {
+        lists: () => {
+          const line = new LineEndLists(fresh, tree.rootPersonId)
+          line.summary()
+          line.page('ends', null, 0)
+          line.page('halfOpen', 'fathersFather', 3)
+        },
+      }
     })
-    console.info(budget.report())
+    const report = `lists and two pages, rounds of ${times.map(Math.round).join(', ')} ms`
+    console.info(report)
 
-    budget.assertKept()
+    expect(times[0], report).toBeLessThanOrEqual(1500)
   })
 
   it('test_the_generations_agree_with_the_fact_of_the_feed', () => {

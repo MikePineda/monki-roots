@@ -11,13 +11,11 @@ import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { installFakeDialog } from '../../../testing/fake-dialog'
 import { misplacedFamily } from '../../../testing/misplaced-family'
 import { movableView } from '../../../testing/movable-view'
+import { settledTree } from '../../../testing/settled-tree'
 import { spokenText } from '../../../testing/spoken-text'
 import { LanguageService } from '../../core/i18n/language.service'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
 import { TreeStore } from '../../core/tree/tree.store'
-
-/** For what must not appear: the worker has had time to answer everything it was asked. */
-const settledQuestions = () => new Promise((done) => setTimeout(done, 50))
 
 /** Everybody has two parents who share the paths, down to one path to `last`. */
 function familyWithPaths(paths: number): TreeData {
@@ -87,7 +85,8 @@ describe('PersonPage', () => {
       [...(find(id)?.querySelectorAll('a') ?? [])].map((link) => link.getAttribute('href'))
     await go(address)
     const url = () => TestBed.inject(Router).url
-    return { harness, store, host, all, find, text, go, press, hrefs, url }
+    const settled = () => settledTree(harness.fixture)
+    return { harness, store, host, all, find, text, go, press, hrefs, url, settled }
   }
 
   beforeEach(() => {
@@ -370,8 +369,8 @@ describe('PersonPage', () => {
   })
 
   it('test_a_place_out_of_its_time_is_said_to_be_doubtful_wherever_it_is_written', async () => {
-    const { harness, find, text, go } = await visit('old', misplacedFamily())
-    await settledQuestions()
+    const { harness, find, text, go, settled } = await visit('old', misplacedFamily())
+    await settled()
 
     const header = () => text(find('person.header'))
     expect(header()).toContain('Nació en Zandrobar, Quarzel, Brasil · lugar dudoso')
@@ -403,8 +402,8 @@ describe('PersonPage', () => {
       const tree = misplacedFamily()
       const old = tree.persons.find(({ id }) => id === 'old')!
       old[doubtful === 'birth' ? 'death' : 'birth']!.placeId = 'home'
-      const { find, text } = await visit('old', tree)
-      await settledQuestions()
+      const { find, text, settled } = await visit('old', tree)
+      await settled()
 
       expect(find('person.doubtfulPlace')).not.toBeNull()
       expect(text(find('person.header')).split('lugar dudoso')).toHaveLength(2)
@@ -422,21 +421,21 @@ describe('PersonPage', () => {
       })
     add('older', 1050, 'P1')
     add('abroad', 1900, 'P2')
-    const { store, find, go } = await visit('older', tree)
+    const { store, find, go, settled } = await visit('older', tree)
 
     // Each page shows the other link, so the worker has answered.
     await vi.waitFor(() => expect(find('person.map')).not.toBeNull())
-    await settledQuestions()
+    await settled()
     expect(find('person.timeline')).toBeNull()
     await go('abroad')
     await vi.waitFor(() => expect(find('person.timeline')).not.toBeNull())
-    await settledQuestions()
+    await settled()
     expect(find('person.map')).toBeNull()
 
     // Seen by somebody without a single dated ancestor, there is no timeline at all.
     store.chooseViewer('grandma')
     await vi.waitFor(() => expect(find('person.timeline')).toBeNull())
-    await settledQuestions()
+    await settled()
     expect(find('person.timeline')).toBeNull()
   })
 
@@ -444,8 +443,8 @@ describe('PersonPage', () => {
     const tree = fictionalFamily()
     const { birth } = tree.persons.find(({ id }) => id === 'dad')!
     Object.assign(tree.persons[0], { birth })
-    const { find, host } = await visit('root', tree)
-    await settledQuestions()
+    const { find, host, settled } = await visit('root', tree)
+    await settled()
 
     expect(find('person.timeline')).toBeNull()
     expect(find('person.map')).toBeNull()

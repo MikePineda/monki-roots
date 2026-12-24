@@ -12,9 +12,14 @@ export function catalogText(text: string | NestedPhrase, language: Language): st
       (at, part) => (at as Record<string, unknown> | undefined)?.[part],
       { es, en }[language]
     )
-  expect(found, `${language}: ${text.key}`).toBeTypeOf('string')
-  return (found as string).replace(/\{\{\s*(\w+)\s*\}\}/g, (_, name: string) => {
-    expect(text.params[name], `${text.key}: ${name}`).toBeDefined()
-    return catalogText(text.params[name], language)
+  // `expect` costs more than reading the phrase, and some specs read a million of them: it
+  // is only called to fail.
+  if (typeof found !== 'string') {
+    return expect.unreachable(`${language}: ${text.key} is not a phrase of the catalog`)
+  }
+  return found.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, name: string) => {
+    const param = text.params[name]
+    if (param === undefined) expect.unreachable(`${text.key}: ${name} has no value`)
+    return catalogText(param, language)
   })
 }

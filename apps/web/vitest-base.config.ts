@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
+import { TEST_LIMIT_MS } from './src/testing/time-limits.ts'
 
 /**
  * Extra Vitest options for `ng test` (angular.json `runnerConfig`); the
@@ -13,6 +14,12 @@ export default defineConfig({
   test: {
     fsModuleCache: false,
     // No test may reach the internet (scripts/test/no-network.mjs).
-    setupFiles: [fileURLToPath(new URL('../../scripts/test/no-network.mjs', import.meta.url))],
+    setupFiles: [
+      fileURLToPath(new URL('../../scripts/test/no-network.mjs', import.meta.url)),
+      fileURLToPath(new URL('./src/testing/patient-waits.ts', import.meta.url)),
+    ],
+    // No assertion about speed: budgets are asserted explicitly (`time-limits.ts`).
+    testTimeout: TEST_LIMIT_MS,
+    hookTimeout: TEST_LIMIT_MS,
   },
 })

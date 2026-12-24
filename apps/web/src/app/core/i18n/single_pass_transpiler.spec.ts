@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing'
 import { TRANSLOCO_TRANSPILER, TranslocoService } from '@jsverse/transloco'
-import { CpuBudget } from '@monkiroots/shared/testing'
+import { cpuMsInTurns } from '@monkiroots/shared/testing'
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { provideI18n } from './i18n.providers'
 import { SinglePassTranspiler } from './single_pass_transpiler'
@@ -32,11 +32,13 @@ describe('SinglePassTranspiler', () => {
   it('test_a_value_with_braces_is_shown_as_typed: a very long one', () => {
     const text = '{'.repeat(50_000) + '}'.repeat(50_000)
     translate('search.noneTitle')
-    const budget = new CpuBudget(200)
-    const shown = budget.measure('100,000 braces', () => translate('search.noneTitle', { text }))
+    let shown = ''
+    const { braces } = cpuMsInTurns(5, () => ({
+      braces: () => (shown = translate('search.noneTitle', { text })),
+    }))
 
     expect(shown.includes(text)).toBe(true)
-    budget.assertKept()
+    expect(braces[0], `rounds of ${braces.map(Math.round).join(', ')} ms`).toBeLessThanOrEqual(200)
   })
 
   it('test_a_blank_without_a_value_stays_empty', () => {

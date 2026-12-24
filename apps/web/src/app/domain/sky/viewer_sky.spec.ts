@@ -229,7 +229,7 @@ describe('ViewerSky', () => {
     expect(sky.deepest).toBeGreaterThanOrEqual(110)
     // About 50 ms on a laptop at work; CI is three times slower.
     expect(chart[0], `rounds of ${chart.map(Math.round).join(', ')} ms`).toBeLessThan(BUDGET_MS)
-  }, 60_000)
+  })
 })
 
 /** Processor time in the worker, for the whole chart. */
