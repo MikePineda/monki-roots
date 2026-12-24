@@ -1612,6 +1612,10 @@
       "one": "{{count}} generación más",
       "other": "{{count}} generaciones más"
     },
+    "beyond": {
+      "one": "{{count}} generación más arriba. Acerca el árbol para verla.",
+      "other": "{{count}} generaciones más arriba. Acerca el árbol para verlas."
+    },
     "moreOf": "{{more}} arriba de {{name}}",
     "repeated": "También en otra rama",
     "otherParents": "Otros papás",

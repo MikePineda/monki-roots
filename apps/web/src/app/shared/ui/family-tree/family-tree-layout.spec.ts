@@ -2,9 +2,12 @@ import { cpuMsInTurns } from '@monkiroots/shared/testing'
 import { deepFamily, drawnFamily, fullFamily, treeMark } from '../../../../testing/drawn-family'
 import {
   fittingName,
+  LEAST_STEP,
   inSight,
+  isPressable,
   linesOf,
   nearestMark,
+  smallName,
   treeLayout,
   type PlacedMark,
   type TreeScale,
@@ -12,7 +15,15 @@ import {
 import type { TreeDrawing } from './family-tree-marks'
 import { scaleOf, treeFit } from './family-tree-window'
 
-const FAR: TreeScale = { leaf: 24, cap: 164, text: 1, width: 390, spread: 1, named: 0 }
+const FAR: TreeScale = {
+  leaf: 24,
+  cap: 164,
+  text: 1,
+  width: 390,
+  spread: 1,
+  named: 0,
+  beside: false,
+}
 const NEAR: TreeScale = { ...FAR, leaf: 164 }
 
 function overlaps(marks: readonly PlacedMark[]): string[] {
@@ -76,7 +87,7 @@ describe('the layout of the family tree', () => {
     const widths = [1, 2, 3, 4, 5].map((row) => marks.find((one) => one.row === row)!.width)
 
     expect(marks[0].size).toBe('full')
-    expect(marks.at(-1)!.size).toBe('mini')
+    expect(marks.at(-1)!.size).toBe('dot')
     expect(widths).toEqual([...widths].sort((a, b) => b - a))
   })
 
@@ -101,16 +112,130 @@ describe('the layout of the family tree', () => {
     expect(falls[2]).toBe(0)
   })
 
-  it('test_a_portrait_takes_its_room_and_nothing_stands_where_there_is_none', () => {
-    const portrait = { src: '/icons/icon-512.png', width: 4, height: 5 }
-    const [plain, pictured] = [undefined, portrait].map((one) => {
-      const drawing = drawnFamily(['1'])
-      drawing.ancestors[0].portrait = one
-      return placed(drawing, NEAR, '1').height
-    })
-
-    expect(pictured - plain).toBe(88)
+  it.each([
+    ['full', NEAR],
+    ['small', { ...FAR, leaf: 100, cap: 100 }],
+    ['mini', { ...FAR, leaf: 50, cap: 50 }],
+    ['dot', { ...FAR, leaf: 12, cap: 12 }],
+  ])('test_a_generation_has_one_size_and_height_with_a_portrait_or_without: %s', (size, scale) => {
+    const drawing = fullFamily(3)
+    for (const [at, mark] of drawing.ancestors.entries()) {
+      if (at % 3 === 0) mark.portrait = { src: '/icons/icon-512.png', width: 4, height: 5 }
+      if (at % 4 === 0) mark.name = 'Benigno Valdeluna de la Peñaluz y Monteniebla'
+      if (at % 5 === 0) mark.lines = ['1900–1970', 'Legendary']
+    }
+    const { marks, lines } = treeLayout(drawing, scale)
+    for (const row of [1, 2, 3]) {
+      const cards = marks.filter((one) => one.row === row)
+      expect(cards.map((one) => one.size)).toEqual(cards.map(() => size))
+      expect(new Set(cards.map(({ width, height, y }) => `${width} ${height} ${y}`)).size).toBe(1)
+      // Couples are joined at one height too.
+      const joints = lines
+        .filter(({ box }) => box.top === box.bottom && box.right > box.left)
+        .filter(({ box }) => box.top < cards[0].y && box.top > cards[0].y - cards[0].height)
+      expect(joints).toHaveLength(2 ** (row - 1))
+      expect(new Set(joints.map(({ box }) => box.top)).size).toBe(1)
+    }
   })
+
+  it('test_the_focus_is_the_largest_card_and_has_room_for_the_largest_portrait', () => {
+    const [focus, father] = treeLayout(fullFamily(1), NEAR).marks
+
+    expect(focus.width).toBeGreaterThan(father.width)
+    expect(focus.height).toBeGreaterThanOrEqual(120 + 18)
+    expect(treeLayout(fullFamily(1), { ...NEAR, width: 200 }).marks[0].width).toBeLessThan(200)
+  })
+
+  it('test_on_a_low_stage_the_words_are_beside_the_frame_and_the_row_is_lower', () => {
+    const drawing = fullFamily(3)
+    const scale = { ...FAR, leaf: 40, cap: 40, width: 1200, named: 2 }
+    const [below, beside] = [false, true].map((one) =>
+      treeLayout(drawing, { ...scale, beside: one }).marks.filter(({ row }) => row === 1)
+    )
+
+    expect(beside.every((one) => one.beside && one.size === 'small')).toBe(true)
+    expect(beside[0].height).toBeLessThanOrEqual(below[0].height * 0.6)
+    expect(new Set(beside.map(({ height }) => height)).size).toBe(1)
+  })
+
+  it('test_a_partner_leaves_room_for_the_parents_on_a_phone', () => {
+    const drawing = drawnFamily(['1', '2', '3', '4', '5', '6', '7'], {
+      partners: [treeMark('p1')],
+      children: [{ ...treeMark('c1'), partner: 0 }],
+    })
+    for (const width of [360, 390]) {
+      const stage = { width, height: 520 }
+      const fit = treeFit(drawing, stage, 1)
+      const { marks, hidden, box } = treeLayout(drawing, scaleOf(fit.leaf, fit, stage, 1))
+      expect([hidden, fit.isWhole]).toEqual([0, true])
+      expect(box.right - box.left).toBeLessThanOrEqual(width)
+      expect(marks.every(({ size }) => size !== 'dot')).toBe(true)
+    }
+  })
+
+  it('test_a_family_wider_than_the_stage_hides_no_generation', () => {
+    const partners = ['p1', 'p2', 'p3', 'p4', 'p5'].map((id) => treeMark(id))
+    const drawing = { ...fullFamily(3), partners }
+    const stage = { width: 390, height: 520 }
+    const fit = treeFit(drawing, stage, 1)
+
+    expect(fit.isWhole).toBe(false)
+    expect(treeLayout(drawing, scaleOf(fit.leaf, fit, stage, 1)).hidden).toBe(0)
+  })
+
+  it('test_among_dots_there_are_only_persons_and_hairlines', () => {
+    const { marks, lines } = treeLayout(uneven, { ...FAR, leaf: 12, cap: 12 })
+
+    expect(marks.map(({ mark }) => mark.id)).toEqual(['1', '2', '3', '4', '6', '7', '12'])
+    expect(lines.every(({ kind }) => kind === 'descent')).toBe(true)
+    // A parent alone stands right above the child.
+    const at = (id: string) => marks.find(({ mark }) => mark.id === id)!.x
+    expect(at('12')).toBeCloseTo(at('6'))
+  })
+
+  it('test_no_two_dots_touch_and_a_generation_without_room_is_left_out', () => {
+    const drawing = fullFamily(7)
+    const all = treeLayout(drawing, { ...FAR, leaf: LEAST_STEP, cap: 100 })
+    expect([all.top, all.hidden]).toEqual([7, 0])
+    expect(overlaps(all.marks)).toEqual([])
+    const top = all.marks.filter(({ row }) => row === 7)
+    expect(top[1].x - top[1].width / 2 - (top[0].x + top[0].width / 2)).toBeGreaterThanOrEqual(1)
+
+    const fewer = treeLayout(drawing, { ...FAR, leaf: LEAST_STEP - 0.01, cap: 100 })
+    expect([fewer.top, fewer.hidden]).toEqual([6, 1])
+    expect(fewer.marks).toHaveLength(127)
+  })
+
+  it('test_what_opens_a_branch_is_a_button_of_44_pixels_or_no_button', () => {
+    const drawing = drawnFamily(['1', '2', '3', '2+', '3+'])
+    const at = (leaf: number) =>
+      treeLayout(drawing, { ...FAR, leaf, cap: leaf }).marks.filter(
+        ({ mark }) => mark.kind === 'more'
+      )
+    for (const leaf of [164, 120, 84]) {
+      for (const mark of at(leaf)) {
+        expect(isPressable(mark)).toBe(true)
+        expect(Math.min(mark.width, mark.height)).toBeGreaterThanOrEqual(44)
+      }
+    }
+    expect(at(83).map(isPressable)).toEqual([false, false])
+    expect(at(33)).toEqual([])
+  })
+
+  it.each([
+    [['Krellan Quándrel'], 84, 1, 'Krellan Quándrel', 2],
+    [['Ombria Tavrine van der Krell', 'Ombria van der Krell'], 84, 1, 'Ombria van der Krell', 2],
+    [['Krellan Quándrel'], 84, 2, 'K.', 1],
+    [[], 84, 1, 'Krellan', 1],
+  ])(
+    'test_a_small_card_has_the_first_surname_when_two_lines_are_enough: %j',
+    (cardNames, width, text, name, lines) => {
+      const mark = treeMark('2', 'Krellan Quándrel Wobble', {
+        ...{ cardNames, shortNames: ['Krellan', 'K.'] },
+      })
+      expect(smallName(mark, width, text)).toEqual({ name, lines })
+    }
+  )
 
   it('test_a_line_of_270_generations_takes_no_recursion_and_little_of_the_page', () => {
     const drawing = deepFamily(270)

@@ -933,6 +933,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 [openLabel]="'fan.seePerson' | transloco"
                 [wholeLabel]="'familyTree.whole' | transloco"
                 [focusLabel]="'familyTree.toFocus' | transloco"
+                [beyondLabel]="beyond"
                 [zoomInLabel]="'fan.zoomIn' | transloco"
                 [zoomOutLabel]="'fan.zoomOut' | transloco"
               />
@@ -1152,6 +1153,7 @@ export default class KitPage {
       { ...this.card('d', 'Fermín Montefrío', 1984), partner: 0 },
     ],
   }
+  protected readonly beyond = (count: number) => `+${count}`
   protected readonly star = signal<number | null>(3)
   /** Seven stars: the arrays run in parallel, and the first one is the pole. */
   protected readonly sky: StarSky = {
@@ -1354,6 +1356,8 @@ export default class KitPage {
     return {
       ...{ id, key: id, kind: 'person', name, label: name, lines: [String(year)] },
       shortNames: [name.split(' ')[0]],
+      cardNames: [name.split(' ').slice(0, 2).join(' ')],
+      initials: name.replace(/\P{Lu}/gu, '').slice(0, 2),
       portrait: hasPortrait ? this.portrait : undefined,
       legendary: id === '4',
     }

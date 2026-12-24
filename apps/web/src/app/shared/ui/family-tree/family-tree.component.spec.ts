@@ -7,6 +7,7 @@ import { RtFamilyTreeComponent } from './family-tree.component'
 const LABELS = {
   ...{ label: 'Tree', keysLabel: 'Keys', openLabel: 'Open the page' },
   ...{ wholeLabel: 'Whole', focusLabel: 'Focus', zoomInLabel: 'In', zoomOutLabel: 'Out' },
+  beyondLabel: (count: number) => `${count} more above`,
 }
 
 describe('RtFamilyTree', () => {
@@ -79,7 +80,7 @@ describe('RtFamilyTree', () => {
       clientY: y - parseFloat(host.style.bottom) - 1,
       bubbles: true,
     })
-    expect(host.dataset['size']).toBe('mini')
+    expect(host.dataset['size']).toBe('dot')
     stage.dispatchEvent(new MouseEvent('click', at(1)))
     expect(chosen.map(({ id }) => id)).toEqual(['100'])
 
@@ -131,7 +132,9 @@ describe('RtFamilyTree', () => {
     const { host, pointer, place, settle, button } = await render(fullFamily(4))
     const leaf = () => place()[2]
     const whole = leaf()
-    expect(host.querySelectorAll('[data-size="mini"]').length).toBeGreaterThan(10)
+    expect(host.querySelectorAll('[data-size="mini"], [data-size="dot"]').length).toBeGreaterThan(
+      10
+    )
     pointer('pointerdown', 150, 200, 1)
     pointer('pointerdown', 200, 200, 2)
     pointer('pointermove', 300, 200, 2)
@@ -142,7 +145,7 @@ describe('RtFamilyTree', () => {
 
     for (let times = 0; times < 5; times++) await button('zoomIn')
     expect(leaf()).toBe(164)
-    expect(host.querySelector('[data-size="mini"]')).toBeNull()
+    expect(host.querySelector('[data-size="mini"], [data-size="dot"]')).toBeNull()
     for (let times = 0; times < 9; times++) await button('zoomOut')
     expect(leaf()).toBe(whole)
   })
@@ -246,17 +249,59 @@ describe('RtFamilyTree', () => {
     expect(document.activeElement).toBe(card('2'))
   })
 
-  it('test_an_image_that_fails_takes_its_room_with_it', async () => {
-    const drawing = small()
-    drawing.ancestors[1].portrait = portrait
-    const { card, settle } = await render(drawing, { leaf: 164, x: 200, y: 400 })
-    const height = () =>
-      parseFloat(card('2')!.closest<HTMLElement>('rt-tree-card')!.style.minHeight)
-    const before = height()
-    card('2')!.querySelector('img')!.dispatchEvent(new Event('error'))
-    await settle()
+  it.each([164, 100, 50])(
+    'test_an_image_that_fails_leaves_initials_in_the_same_frame: %d',
+    async (leaf) => {
+      const drawing = small()
+      Object.assign(drawing.ancestors[1], { portrait, initials: 'KG' })
+      drawing.ancestors[2].initials = 'QÑ'
+      const { card, settle } = await render(drawing, { leaf, x: 200, y: 400 })
+      const box = (id: string) => {
+        const { minHeight, width } = card(id)!.closest<HTMLElement>('rt-tree-card')!.style
+        return `${minHeight} ${width}`
+      }
+      const before = box('2')
+      expect(box('3')).toBe(before)
+      expect(card('3')!.querySelector('rt-portrait')!.textContent.trim()).toBe('QÑ')
+      card('2')!.querySelector('img')!.dispatchEvent(new Event('error'))
+      await settle()
 
-    expect(height()).toBe(before - 88)
+      expect(card('2')!.querySelector('rt-portrait')!.textContent.trim()).toBe('KG')
+      expect(box('2')).toBe(before)
+    }
+  )
+
+  it('test_a_dot_is_full_for_whoever_has_a_portrait', async () => {
+    const drawing = fullFamily(5)
+    drawing.ancestors[40].portrait = portrait
+    const { card, host } = await render(drawing)
+
+    expect(card('41')!.className).toContain('bg-ink-3')
+    expect(card('42')!.className).not.toContain('bg-ink-3')
+    expect(card('41')!.textContent).toContain('Invented 41')
+    // Nobody asks for an image that is not shown.
+    expect(host.querySelector('img')).toBeNull()
+  })
+
+  it('test_the_way_to_a_branch_is_no_button_when_it_is_small_and_leads_to_who_is_below', async () => {
+    const { card, chosen, press } = await render(small(), { leaf: 50, x: 200, y: 400 })
+    expect(card('3+')!.getAttribute('role')).toBe('img')
+    expect(card('3+')!.getAttribute('aria-label')).toBe('Invented 3+')
+    card('3+')!.click()
+    expect(chosen.map(({ id }) => id)).toEqual(['3'])
+
+    card('3')!.focus()
+    await press('ArrowUp')
+    expect(document.activeElement).toBe(card('3'))
+  })
+
+  it('test_generations_without_room_are_counted_in_words', async () => {
+    const { host, button } = await render({ ...fullFamily(7), known: 74 })
+    const beyond = () => host.querySelector('[data-testid="familyTree.beyond"]')?.textContent.trim()
+    expect(beyond()).toMatch(/^6[89] more above$/)
+
+    for (let times = 0; times < 4; times++) await button('zoomIn')
+    expect(beyond()).toBeUndefined()
   })
 
   it('test_only_what_is_in_sight_is_in_the_page', async () => {

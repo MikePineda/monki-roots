@@ -1,18 +1,24 @@
-import type { TreeDrawing, TreeMark } from './family-tree-marks'
+import type { TreeAncestor, TreeDrawing, TreeMark } from './family-tree-marks'
 
-/** The whole card, a portrait with a short name, or only the portrait. */
-export type TreeCardSize = 'full' | 'small' | 'mini'
+/** The whole card, one with a short name, only the portrait, or a dot. */
+export type TreeCardSize = 'full' | 'small' | 'mini' | 'dot'
 
 /** Room for a card across, in pixels at the normal size of text. */
 export const FULL_STEP = 164
 const FULL_FROM = 150
-export const SMALL_FROM = 62
+export const SMALL_FROM = 84
+/** Below this a portrait is a stain and initials cannot be read: a dot for each person. */
+const FRAME_FROM = 34
+/** Below this two dots would touch: the generation is not drawn. */
+export const LEAST_STEP = 5.75
 const FULL_GUTTER = 16
 const SMALL_GUTTER = 8
-const SMALL_WIDEST = 92
-const NAMED_STEP = SMALL_WIDEST + SMALL_GUTTER
-const MINI_WIDEST = 40
-const MINI_SHARE = 0.78
+const SMALL_WIDEST = 104
+const NAMED_STEP = 96
+/** A small card with the words beside the frame: half as tall, for a stage that is wide and low. */
+const BESIDE = { step: 148, words: 84, face: 50 }
+const MINI = { share: 0.78, widest: 56 }
+const DOT = { gap: 1.25, widest: 10 }
 
 /** Of the text of a card, in pixels at the normal size of text. */
 const NAME_LINE = 21
@@ -20,15 +26,19 @@ const LINE = 18
 /** A little more than the letters take, so that a real name never needs one line more. */
 const NAME_LETTER = 7.5
 const CAPTION_LETTER = 7.6
-/** These do not grow with the text. */
+const YEAR_LETTER = 6.5
+/** These do not grow with the text. A frame comes with the room below it. */
 const FULL_PADDING = 18
 const SMALL_PADDING = 10
-const FULL_FACE = 88
+const FULL_FACE = 84
 const SMALL_FACE = 54
+/** The focus has the largest portrait, with the words beside it. */
+const FOCUS = { face: 96, tall: 138, around: 28, text: 146, beside: 84 }
 const ACTION = 44
 const TARGET = 44
+const MOST_NAME_LINES = 2
 
-const GAP = { least: 12, most: 44, share: 0.45 }
+const GAP = { least: 12, most: 40, share: 0.3 }
 /** How far above the foot of the cards the line of a couple is. */
 const COUPLE = { most: 26, share: 0.35 }
 /** A line goes behind the card and ends before its foot, so that it does not come out below. */
@@ -48,6 +58,8 @@ export interface TreeScale {
   width: number
   /** How many of the nearest generations have a card with a name, however small the rest is. */
   named: number
+  /** Those have the words beside the frame. */
+  beside: boolean
   /** How many times farther apart the ancestors stand than their cards need, on a wide stage. */
   spread: number
 }
@@ -62,6 +74,10 @@ export interface PlacedMark {
   width: number
   height: number
   size: TreeCardSize
+  /** The words are beside the frame, not below it. */
+  beside: boolean
+  /** Below the foot, for what the card offers besides itself. */
+  hang: number
 }
 
 export interface TreeBox {
@@ -84,49 +100,93 @@ export interface TreeLayout {
   marks: PlacedMark[]
   lines: TreeLine[]
   box: TreeBox
+  /** The farthest generation that is drawn. */
+  top: number
+  /** Generations of the drawing that do not fit at this size. */
+  hidden: number
+}
+
+/** An ancestor that is drawn, and where the child is among those that are. */
+interface Drawn {
+  mark: TreeAncestor
+  child: number
 }
 
 /**
  * Where everything goes. The ancestors make a tidy tree: a child stands under the middle of
  * the parents, and two branches are as close as their nearest cards allow at any height. A
- * generation has cards of one size, larger the nearer it is, so a drawing of seven of them
- * is still one of people. A line of any depth takes no recursion.
+ * generation has cards of one size and one height, with a portrait or without, larger the
+ * nearer it is, so a drawing of many is still one of people. A generation without room for
+ * a dot each is left out. A line of any depth takes no recursion.
  */
 export function treeLayout(drawing: TreeDrawing, scale: TreeScale): TreeLayout {
-  const { ancestors, partners, children, generations } = drawing
+  const { partners, children, generations } = drawing
   const usual = (row: number) => stepOf(row, generations, scale)
-  const step = (row: number) =>
-    row > 0 && row <= scale.named ? Math.max(usual(row), NAMED_STEP * scale.text) : usual(row)
-  const across = ancestorsAcross(drawing, (row) => step(row) * scale.spread)
-  const marks: PlacedMark[] = ancestors.map((mark, at) => {
-    const size = at === 0 ? 'full' : sizeOf(step(mark.generation), scale)
-    const room = at === 0 ? FULL_STEP * scale.text : step(mark.generation)
-    return placed(mark, mark.generation, across[at], room, size, scale, at === 0)
-  })
+  const isNamed = (row: number) => row > 0 && row <= scale.named
+  const named = (scale.beside ? BESIDE.step : NAMED_STEP) * scale.text
+  const step = (row: number) => (isNamed(row) ? Math.max(usual(row), named) : usual(row))
+  const sizeAt = (row: number) => sizeOf(step(row), scale)
+  const ancestors = drawnAncestors(drawing, (row) => step(row) >= LEAST_STEP, sizeAt)
+  const across = ancestorsAcross(ancestors, (row) => step(row) * scale.spread)
+  const focusWidth = focusWidthOf(scale, partners.length > 0)
+  const marks: PlacedMark[] = ancestors.map(({ mark }, at) =>
+    at === 0
+      ? placedFocus(mark, focusWidth, scale)
+      : placed(
+          mark,
+          mark.generation,
+          across[at],
+          step(mark.generation),
+          scale,
+          scale.beside && isNamed(mark.generation)
+        )
+  )
 
-  const family = familyStep(partners.length + 1, SMALL_FROM + SMALL_GUTTER, scale)
-  let next = (FULL_STEP * scale.text + family) / 2
+  const family = familyStep(partners.length, SMALL_FROM, scale, focusWidth)
+  let next = (focusWidth + FULL_GUTTER + family) / 2
   const drops: number[] = []
   for (const partner of partners) {
-    marks.push(placed(partner, 0, next, family, sizeOf(family, scale), scale))
+    marks.push(placed(partner, 0, next, family, scale))
     drops.push(next - family / 2)
     next += family
   }
-  const kid = familyStep(children.length, 30, scale)
+  const kid = familyStep(children.length, FRAME_FROM, scale)
   const middle = drops.length === 0 ? 0 : (drops[0] + drops[drops.length - 1]) / 2
   for (const [at, child] of children.entries()) {
-    const x = middle + (at - (children.length - 1) / 2) * kid
-    marks.push(placed(child, -1, x, kid, sizeOf(kid, scale), scale))
+    marks.push(placed(child, -1, middle + (at - (children.length - 1) / 2) * kid, kid, scale))
   }
 
+  shareHeights(marks)
   const feet = setFeet(marks, (row) =>
     gapOf(row === 0 ? FULL_STEP * scale.text : row < 0 ? kid : usual(row), scale)
   )
   const lines = [
-    ...ancestorLines(drawing, marks, step, scale),
-    ...familyLines(drawing, marks, drops, feet, scale),
+    ...ancestorLines(ancestors, marks, scale),
+    ...familyLines(drawing, marks, ancestors.length, drops, feet, scale),
   ]
-  return { marks, lines, box: boxOf(marks) }
+  const rows = (all: readonly TreeAncestor[]) =>
+    all.reduce((top, one) => (one.kind === 'person' ? Math.max(top, one.generation) : top), 0)
+  const top = rows(ancestors.map(({ mark }) => mark))
+  return { marks, lines, box: boxOf(marks), top, hidden: rows(drawing.ancestors) - top }
+}
+
+/** Among dots only persons: a gap is nothing, and so is the way to what is not drawn. */
+function drawnAncestors(
+  { ancestors }: TreeDrawing,
+  hasRoom: (row: number) => boolean,
+  sizeAt: (row: number) => TreeCardSize
+): Drawn[] {
+  const places = new Int32Array(ancestors.length).fill(-1)
+  const drawn: Drawn[] = []
+  for (const [at, mark] of ancestors.entries()) {
+    const { generation, kind } = mark
+    if (generation > 0) {
+      if (!hasRoom(generation) || places[mark.child] < 0) continue
+      if (kind !== 'person' && sizeAt(generation) === 'dot') continue
+    }
+    places[at] = drawn.push({ mark, child: places[mark.child] ?? -1 }) - 1
+  }
+  return drawn
 }
 
 /** The room of a card in a generation: what it would have in a full tree, up to the cap. */
@@ -135,18 +195,46 @@ function stepOf(row: number, generations: number, { leaf, cap }: TreeScale): num
 }
 
 /** The family of the focus does not get smaller with the ancestors, only when it is large. */
-function familyStep(count: number, least: number, { cap, text, width }: TreeScale): number {
+function familyStep(
+  count: number,
+  least: number,
+  { cap, text, width }: TreeScale,
+  taken = 0
+): number {
   const full = FULL_STEP * text
-  const fitting = (width - 2 * SMALL_GUTTER) / Math.max(1, count)
-  return Math.min(full, Math.max(cap, least * text, fitting))
+  const fitting = (width - 20 - taken) / Math.max(1, count)
+  return Math.min(full, Math.max(least * text, Math.min(cap, fitting)))
 }
 
 function sizeOf(step: number, { text }: TreeScale): TreeCardSize {
-  return step >= FULL_FROM * text ? 'full' : step >= SMALL_FROM * text ? 'small' : 'mini'
+  if (step >= FULL_FROM * text) return 'full'
+  return step >= SMALL_FROM * text ? 'small' : step >= FRAME_FROM ? 'mini' : 'dot'
+}
+
+/** Whether it can be pressed: what opens a branch is a button only at the size of a finger. */
+export function isPressable({ mark, size }: PlacedMark): boolean {
+  if (mark.kind === 'more') return size === 'full' || size === 'small'
+  return mark.kind === 'person'
 }
 
 function gapOf(step: number, { text }: TreeScale): number {
   return Math.min(GAP.most * text, Math.max(GAP.least, step * GAP.share))
+}
+
+/** Beside a partner on a narrow stage the words have less room, and both are in sight. */
+function focusWidthOf({ text, width }: TreeScale, hasPartner: boolean): number {
+  const usual = FOCUS.face + FOCUS.around + FOCUS.text * text
+  const isTight = hasPartner && width < 2 * usual
+  const wanted = isTight ? FOCUS.face + FOCUS.around + FOCUS.beside * text : usual
+  return Math.min(wanted, Math.max(width - FULL_GUTTER, FOCUS.face * 2))
+}
+
+function placedFocus(mark: TreeMark, width: number, { text }: TreeScale): PlacedMark {
+  const letters = Math.floor((width - FOCUS.face - FOCUS.around) / (NAME_LETTER * text))
+  const words = linesOf(mark.name, letters) * NAME_LINE + (mark.lines.length + 1) * LINE
+  const height = Math.max(FOCUS.tall, FULL_PADDING + words * text)
+  const [size, beside] = ['full' as const, true]
+  return { mark, row: 0, x: 0, y: 0, width, size, height, beside, hang: hangOf(mark) }
 }
 
 function placed(
@@ -154,41 +242,97 @@ function placed(
   row: number,
   x: number,
   step: number,
-  size: TreeCardSize,
-  { text }: TreeScale,
-  isFocus = false
+  scale: TreeScale,
+  isBeside = false
 ): PlacedMark {
-  const width =
-    size === 'full'
-      ? step - FULL_GUTTER
-      : size === 'small'
-        ? Math.min(step - SMALL_GUTTER, SMALL_WIDEST * text)
-        : Math.min(Math.max(2, step * MINI_SHARE), MINI_WIDEST)
-  return { mark, row, x, y: 0, width, size, height: heightOf(mark, size, width, text, isFocus) }
+  const size = sizeOf(step, scale)
+  const beside = isBeside && size === 'small' && mark.kind === 'person'
+  const width = isBeside && size === 'small' ? step - SMALL_GUTTER : widthOf(step, size, scale)
+  const hang = size === 'full' ? hangOf(mark) : 0
+  return {
+    mark,
+    row,
+    x,
+    y: 0,
+    width,
+    size,
+    height: heightOf(mark, size, width, scale, beside),
+    beside,
+    hang,
+  }
 }
 
+const hangOf = ({ actions }: TreeMark) => (actions?.length ?? 0) * ACTION
+
+function widthOf(step: number, size: TreeCardSize, { text }: TreeScale): number {
+  if (size === 'full') return step - FULL_GUTTER
+  if (size === 'small') return Math.min(step - SMALL_GUTTER, SMALL_WIDEST * text)
+  if (size === 'mini') return Math.min(step * MINI.share, MINI.widest)
+  return Math.min(step - DOT.gap, DOT.widest)
+}
+
+/** With room for the frame, whether or not there is a portrait in it. */
 function heightOf(
   mark: TreeMark,
   size: TreeCardSize,
   width: number,
-  text: number,
-  isFocus: boolean
+  { text }: TreeScale,
+  beside: boolean
 ): number {
-  if (size === 'mini') return width * 1.25
+  const { kind } = mark
+  if (size === 'dot') return width
+  if (size === 'mini') return kind === 'more' ? LINE * text : width * 1.25
+  if (kind !== 'person') {
+    const letters = Math.floor((width - SMALL_PADDING) / (CAPTION_LETTER * text))
+    const lines = kind === 'more' && size === 'small' ? 1 : linesOf(mark.name, letters)
+    return Math.max(TARGET, SMALL_PADDING + lines * LINE * text)
+  }
   if (size === 'small') {
-    const face = mark.portrait === undefined ? 0 : SMALL_FACE
-    const lines = mark.kind === 'unknown' || mark.kind === 'end' ? 2 : 1
-    return Math.max(TARGET, SMALL_PADDING + face + lines * LINE * text)
+    const words = beside ? BESIDE.words * text : width
+    const names = smallName(mark, words, text).lines
+    const years = mark.lines.length === 0 ? 0 : linesOf(mark.lines[0], yearLetters(words, text))
+    const tall = (names + years) * LINE * text
+    return SMALL_PADDING + (beside ? Math.max(BESIDE.face, tall) : SMALL_FACE + tall)
   }
   const letters = Math.floor((width - FULL_PADDING) / (NAME_LETTER * text))
-  const lines = mark.lines.length + (isFocus ? 1 : 0)
-  return Math.max(
-    TARGET,
-    FULL_PADDING +
-      (mark.portrait === undefined ? 0 : FULL_FACE) +
-      (linesOf(mark.name, letters) * NAME_LINE + lines * LINE) * text +
-      (mark.actions?.length ?? 0) * ACTION
-  )
+  const words = linesOf(mark.name, letters) * NAME_LINE + mark.lines.length * LINE
+  return FULL_PADDING + FULL_FACE + words * text
+}
+
+const yearLetters = (width: number, text: number) => Math.floor((width - 4) / (YEAR_LETTER * text))
+
+/** Persons of a generation are all as tall as the tallest; so is a gap beside one of them. */
+function shareHeights(marks: readonly PlacedMark[]): void {
+  const tallest = new Map<number, number>()
+  // The focus is larger than its partners.
+  const others = marks.slice(1)
+  for (const { mark, row, height } of others) {
+    if (mark.kind === 'person') tallest.set(row, Math.max(tallest.get(row) ?? 0, height))
+  }
+  for (const one of others) {
+    const { kind } = one.mark
+    if (kind === 'person' || kind === 'unknown') one.height = tallest.get(one.row) ?? one.height
+  }
+}
+
+/** The room for the words of a small card. */
+export function wordsOf({ width, beside }: PlacedMark, text: number): number {
+  return beside ? BESIDE.words * text : width
+}
+
+/** For a small card: the given name with the first surname on two lines, or what fits on one. */
+export function smallName(
+  { cardNames, shortNames, name }: TreeMark,
+  width: number,
+  text: number
+): { name: string; lines: number } {
+  const letters = Math.floor((width - 4) / (CAPTION_LETTER * text))
+  for (const one of cardNames ?? []) {
+    const fits = one.split(/\s+/).every((word) => word.length <= letters)
+    const lines = linesOf(one, letters)
+    if (fits && lines <= MOST_NAME_LINES) return { name: one, lines }
+  }
+  return { name: fittingName(shortNames, width, text) || name, lines: 1 }
 }
 
 /** Lines that a text takes when its words wrap whole. */
@@ -214,7 +358,7 @@ export function fittingName(names: readonly string[], width: number, text: numbe
 }
 
 /** From the middle of the focus, for each ancestor. */
-function ancestorsAcross({ ancestors }: TreeDrawing, step: (row: number) => number): Float64Array {
+function ancestorsAcross(ancestors: readonly Drawn[], step: (row: number) => number): Float64Array {
   const parents: number[][] = ancestors.map(() => [])
   for (const [at, { child }] of ancestors.entries()) if (child >= 0) parents[child].push(at)
 
@@ -238,7 +382,7 @@ function ancestorsAcross({ ancestors }: TreeDrawing, step: (row: number) => numb
       continue
     }
     const [one, other] = [edges[father], edges[mother]]
-    const row = ancestors[father].generation
+    const row = ancestors[father].mark.generation
     let apart = 0
     for (let up = 0; up < Math.min(one.left.length, other.left.length); up++) {
       apart = Math.max(apart, one.right[up] - other.left[up] + step(row + up))
@@ -263,24 +407,29 @@ function ancestorsAcross({ ancestors }: TreeDrawing, step: (row: number) => numb
   return across
 }
 
-/** Stands each row on the one below it. Gives the foot and the head of the row of the focus. */
+/** Stands each row on the one below it. Gives what is between the focus and the children. */
 function setFeet(marks: PlacedMark[], gap: (row: number) => number): Feet {
-  const heights = new Map<number, number>()
-  for (const { row, height } of marks) heights.set(row, Math.max(heights.get(row) ?? 0, height))
+  const [heights, hangs] = [new Map<number, number>(), new Map<number, number>()]
+  for (const { row, height, hang } of marks) {
+    heights.set(row, Math.max(heights.get(row) ?? 0, height))
+    hangs.set(row, Math.max(hangs.get(row) ?? 0, hang))
+  }
   const feet = new Map([[0, 0]])
   let foot = 0
   for (let row = 1; heights.has(row); row++) {
-    foot -= heights.get(row - 1)! + gap(row)
+    foot -= heights.get(row - 1)! + gap(row) + hangs.get(row)!
     feet.set(row, foot)
   }
-  const below = gap(0)
-  feet.set(-1, below + (heights.get(-1) ?? 0))
+  const [hang, below] = [hangs.get(0)!, gap(0)]
+  feet.set(-1, hang + below + (heights.get(-1) ?? 0))
   for (const mark of marks) mark.y = feet.get(mark.row) ?? 0
-  return { below }
+  return { hang, below }
 }
 
 interface Feet {
-  /** Between the focus and the children. */
+  /** What the focus and the partners offer besides themselves. */
+  hang: number
+  /** From there to the children. */
   below: number
 }
 
@@ -289,27 +438,27 @@ function coupleRise(height: number, { text }: TreeScale): number {
 }
 
 function ancestorLines(
-  { ancestors }: TreeDrawing,
+  ancestors: readonly Drawn[],
   marks: readonly PlacedMark[],
-  step: (row: number) => number,
   scale: TreeScale
 ): TreeLine[] {
   const lines: TreeLine[] = []
   for (let at = 1; at < ancestors.length; at++) {
-    const { child, kind, generation } = ancestors[at]
+    const { child, mark } = ancestors[at]
     const [one, below] = [marks[at], marks[child]]
-    if (kind === 'end' || kind === 'more') {
-      lines.push(
-        line(kind === 'end' ? 'gap' : 'descent', one.x, one.y - BEHIND, below.x, below.y - BEHIND)
-      )
+    // What stands for both parents, or a parent alone among the dots.
+    if (ancestors[at + 1]?.child !== child) {
+      const kind = mark.kind === 'end' ? 'gap' : 'descent'
+      lines.push(line(kind, one.x, one.y - BEHIND, below.x, below.y - BEHIND))
       continue
     }
     const other = marks[at + 1]
-    if (ancestors[at + 1]?.child !== child) continue
-    const least = sizeOf(step(generation), scale) === 'mini' ? one.height : TARGET
-    const y = one.y - coupleRise(least, scale)
+    const isDot = one.size === 'dot'
+    const small = isDot || one.size === 'mini'
+    const y = one.y - (isDot ? one.height / 2 : coupleRise(small ? one.height : TARGET, scale))
     const isKnown = one.mark.kind === 'person' && other.mark.kind === 'person'
-    lines.push(line(isKnown ? 'couple' : 'gap', one.x, y, other.x, y))
+    // Between two dots there is no room for a double line.
+    lines.push(line(isDot ? 'descent' : isKnown ? 'couple' : 'gap', one.x, y, other.x, y))
     lines.push(line('descent', below.x, y, below.x, below.y - BEHIND))
     at++
   }
@@ -317,23 +466,24 @@ function ancestorLines(
 }
 
 function familyLines(
-  { ancestors, partners, children }: TreeDrawing,
+  { partners, children }: TreeDrawing,
   marks: readonly PlacedMark[],
+  above: number,
   drops: readonly number[],
-  { below }: Feet,
+  { hang, below }: Feet,
   scale: TreeScale
 ): TreeLine[] {
   const lines: TreeLine[] = []
   const rise = (partner: number) => coupleRise(TARGET, scale) + Math.max(0, partner) * NEXT_COUPLE
   for (const [at] of partners.entries()) {
-    lines.push(line('couple', 0, -rise(at), marks[ancestors.length + at].x, -rise(at)))
+    lines.push(line('couple', 0, -rise(at), marks[above + at].x, -rise(at)))
   }
   const groups = [...new Set(children.map(({ partner }) => partner))]
   for (const [order, partner] of groups.entries()) {
     const from = partner < 0 ? 0 : drops[partner]
-    const bus = (below * (order + 1)) / (groups.length + 1)
+    const bus = hang + (below * (order + 1)) / (groups.length + 1)
     const kids = marks
-      .slice(ancestors.length + partners.length)
+      .slice(above + partners.length)
       .filter((_, at) => children[at].partner === partner)
     const xs = [from, ...kids.map(({ x }) => x)]
     lines.push(line('descent', from, partner < 0 ? 0 : -rise(partner), from, bus))
@@ -358,11 +508,11 @@ function line(kind: TreeLine['kind'], x1: number, y1: number, x2: number, y2: nu
 
 function boxOf(marks: readonly PlacedMark[]): TreeBox {
   const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity }
-  for (const { x, y, width, height } of marks) {
+  for (const { x, y, width, height, hang } of marks) {
     box.left = Math.min(box.left, x - width / 2)
     box.right = Math.max(box.right, x + width / 2)
     box.top = Math.min(box.top, y - height)
-    box.bottom = Math.max(box.bottom, y)
+    box.bottom = Math.max(box.bottom, y + hang)
   }
   return box
 }
@@ -371,10 +521,13 @@ const touches = (a: TreeBox, b: TreeBox) =>
   a.left <= b.right && a.right >= b.left && a.top <= b.bottom && a.bottom >= b.top
 
 /** What has to be in the page while that part of the drawing is in sight. */
-export function inSight({ marks, lines }: TreeLayout, box: TreeBox): Omit<TreeLayout, 'box'> {
+export function inSight(
+  { marks, lines }: TreeLayout,
+  box: TreeBox
+): Pick<TreeLayout, 'marks' | 'lines'> {
   return {
-    marks: marks.filter(({ x, y, width, height }) =>
-      touches({ left: x - width / 2, right: x + width / 2, top: y - height, bottom: y }, box)
+    marks: marks.filter(({ x, y, width, height, hang }) =>
+      touches({ left: x - width / 2, right: x + width / 2, top: y - height, bottom: y + hang }, box)
     ),
     lines: lines.filter((one) => touches(one.box, box)),
   }
