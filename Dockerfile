@@ -65,6 +65,9 @@ COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/
 COPY e2e/package.json e2e/
 RUN npm ci --omit=dev --omit=optional -w @monkiroots/api -w @monkiroots/shared --no-audit --no-fund
+# npm nests here what the root has in another version (the MCP SDK, which the Angular
+# CLI pins too). Without anything nested the folder has to exist for the copy below.
+RUN mkdir -p apps/api/node_modules
 
 ########################################################################
 # runtime
@@ -79,6 +82,7 @@ ENV NODE_ENV=production \
     MIGRATE_ON_START=true
 WORKDIR /app
 COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=prod-deps /app/apps/api/node_modules ./apps/api/node_modules
 COPY --from=build /app/packages/shared/package.json ./packages/shared/package.json
 COPY --from=build /app/packages/shared/dist ./packages/shared/dist
 COPY --from=build /app/apps/api/build ./apps/api/build
