@@ -97,11 +97,11 @@ Every address is made from `APP_URL`, never from the request.
 
 ### Routes
 
-`authorize` puts the question in the encrypted cookie `__Host-monkiroots_asking` (15 minutes,
-`Secure`, `HttpOnly`, `SameSite=Lax`, path `/`; without the prefix and `Secure` when `APP_URL` is plain http, on a
-laptop). It holds the unanswered questions of that browser, the newest 10. The consent routes
-read it, with that of the unlocked trees, and an answer takes its question out. No other one
-reads or sets a cookie. All say `no-store`. A
+`authorize` gives each question an encrypted cookie of its own, `__Host-monkiroots_asking_<half of
+the hash of its id>` (15 minutes, `Secure`, `HttpOnly`, `SameSite=Lax`, path `/`; without the prefix
+and `Secure` when `APP_URL` is plain http, on a laptop). So two that are asked at once can both be
+answered. A browser holds 10; one more takes the oldest away. The consent routes read them, with
+that of the unlocked trees, and an answer takes its own away. No other one reads or sets a cookie. All say `no-store`. A
 pinned test lists those that write without the same-site check of the POST routes above.
 
 | Method      | Route                                         | Answer                                                                                               |
@@ -170,13 +170,15 @@ also accepted when the new access token was already used, because two refreshes 
 client at once look like that.
 
 **What is kept.** A used refresh token is never forgotten while its connection lives: its hash, the
-connection, when, and the salt of the last one. Instead of forgetting, a connection that
+connection, when, and for a moment its salt. When a connection ends, its tokens and
+these rows go at once, and the connection itself stays 30 days for the list of the owner. Instead of forgetting, a connection that
 refreshes too much ends. An access token lasts an hour, so a client that is used day and night
 makes 8,760 rows in a year, about 1.6 MB with the indexes; 20,000 take 3.6 MB.
 
 **How the pair is made.** Only hashes are stored. The pair is worked out from the used token,
-`APP_KEY` and a random salt in the row of that token, which is erased once the pair refreshes. So the
-key and an old token do not give the later ones. With another `APP_KEY` the tokens go on
+`APP_KEY` and a random salt in the row of that token, which is erased once the pair refreshes, or
+after the 10 s: with the next token that anybody gets, or a call of that connection, which looks
+once a minute. So the key and an old token do not give the later ones. With another `APP_KEY` the tokens go on
 working, and only a retry that falls across the change ends its connection.
 
 Per address and minute: register 300, authorize 120, token 600, consent 120, `/mcp` 1,200.
