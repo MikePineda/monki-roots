@@ -39,5 +39,20 @@ for (const [at, place] of tree.places.entries()) {
   if (elsewhere) place.name = elsewhere(place.name)
   else if (country) place.name = `${at % 5 === 1 ? 'cerca de ' : ''}${place.name}, ${country}`
 }
+// Points inside their country, for the map of the journey. A place without a point stays so.
+const CORNERS = [
+  [/México$/, 18, -103],
+  [/España$/, 38, -5],
+  [/Marruecos$/, 32, -7],
+  [/Francia$/, 45, 1],
+  [/Vaticano$/, 41.9, 12.45, 0],
+  [/Malta$/, 35.9, 14.4, 0],
+]
+for (const [at, place] of tree.places.entries()) {
+  const [, lat, lng, spread = 1] = CORNERS.find(([name]) => name.test(place.name)) ?? []
+  if (place.lat === null || lat === undefined) continue
+  place.lat = lat + (at % 4) * spread
+  place.lng = lng + (at % 5) * spread
+}
 writeFileSync(process.argv[2], JSON.stringify(syntheticImportDocument(tree)))
 console.log(tree.rootPersonId)
