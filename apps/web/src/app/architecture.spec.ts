@@ -1,7 +1,12 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, posix, sep } from 'node:path'
 import { readsCorrections, readsPlaces } from '@monkiroots/shared/testing'
-import { appSources, type AppSource } from '../testing/app-sources'
+import {
+  appSources,
+  SHARED_ROOT,
+  sharedDomainSources,
+  type AppSource,
+} from '../testing/app-sources'
 import {
   hardcodedCopy,
   styleViolations,
@@ -272,6 +277,16 @@ describe('architecture', () => {
     expect(found.filter(([, violations]) => violations.length > 0)).toEqual([])
   })
 
+  it('test_the_core_reads_the_year_of_an_event_in_one_place_too', { timeout: 120_000 }, () => {
+    // `genealogy` makes the years and `places` has none. Any other folder is judged.
+    const found = [...lifeEventViolations(sharedDomainSources(), SHARED_ROOT)].filter(
+      ([path]) => !/^domain\/(?:genealogy|places)\//.test(path)
+    )
+
+    expect(found.length).toBeGreaterThan(30)
+    expect(found.filter(([, violations]) => violations.length > 0)).toEqual([])
+  })
+
   it('test_the_place_of_an_event_comes_from_the_core', () => {
     const readers = sources.filter(({ text }) => readsPlaces(text) || readsCorrections(text))
 
@@ -281,15 +296,17 @@ describe('architecture', () => {
   })
 
   it('test_a_place_is_printed_with_who_located_it', () => {
-    const askers = sources.filter(({ text }) => /\beventPlace\(/.test(text))
+    const askers = [...sources, ...sharedDomainSources()].filter(
+      ({ path, text }) => /\beventPlace\(/.test(text) && !path.startsWith('domain/genealogy/')
+    )
 
     // For the country and the point. Whoever else is here prints a place without its mark:
     // ask `writtenPlace`, and say it with `writtenPlacePhrase`.
     expect(askers.map(({ path }) => path).sort()).toEqual([
+      'domain/explorer/life_event_view.ts',
+      'domain/explorer/written_place.ts',
       'domain/journey/birth_point.ts',
       'domain/origins/viewer_origins.ts',
-      'domain/tree/life_event_view.ts',
-      'domain/tree/written_place.ts',
     ])
   })
 

@@ -10,28 +10,27 @@ const FORBIDDEN: [string, RegExp][] = [
   ['the synthetic tree', /from '.*testing/],
 ]
 
+const domain = `${import.meta.dirname}/..`
+/** Every folder there is, so a new one is judged from its first file. */
+const folders = readdirSync(domain, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map(({ name }) => name)
 const sourcesIn = (folder: string) =>
-  readdirSync(folder)
+  readdirSync(`${domain}/${folder}`, { recursive: true, encoding: 'utf8' })
     .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
-    .map((name) => `${folder}/${name}`)
-const sources = sourcesIn(import.meta.dirname)
-const placeSources = sourcesIn(`${import.meta.dirname}/../places`)
-const explorerSources = sourcesIn(`${import.meta.dirname}/../explorer`)
+    .map((name) => `${domain}/${folder}/${name}`)
 
-test('test_the_genealogy_domain_is_pure', () => {
-  assert.ok(sources.length > 10)
-  assertPure(sources)
+test('test_there_are_folders_to_judge', () => {
+  assert.ok(folders.length >= 4)
 })
 
-test('test_the_places_domain_is_pure', () => {
-  assert.ok(placeSources.length > 5)
-  assertPure(placeSources)
-})
-
-test('test_the_explorer_domain_is_pure', () => {
-  assert.ok(explorerSources.length > 15)
-  assertPure(explorerSources)
-})
+for (const folder of folders) {
+  test(`test_the_${folder}_domain_is_pure`, () => {
+    const sources = sourcesIn(folder)
+    assert.ok(sources.length > 5)
+    assertPure(sources)
+  })
+}
 
 function assertPure(paths: readonly string[]) {
   for (const name of paths) {

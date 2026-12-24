@@ -5,18 +5,28 @@ import { yearViolations } from '@monkiroots/shared/testing'
 
 const root = join(import.meta.dirname, '../../../app')
 
-test.group('Assistants: years', () => {
-  test('test_no_tool_dates_a_person_by_itself', ({ assert }) => {
-    // The places have their own guard, over the whole of the API.
-    const sources = ['mcp', 'domain/tree_questions'].flatMap((folder) =>
-      readdirSync(join(root, folder), { recursive: true, encoding: 'utf8' })
-        .filter((path) => path.endsWith('.ts'))
-        .map((path) => ({
-          path: `${folder}/${path}`,
-          text: readFileSync(join(root, folder, path), 'utf8'),
-        }))
-    )
+// `placesById` and what the owner says of an event have their own guard, over the whole API.
+const sources = ['mcp', 'domain/tree_questions'].flatMap((folder) =>
+  readdirSync(join(root, folder), { recursive: true, encoding: 'utf8' })
+    .filter((path) => path.endsWith('.ts'))
+    .map((path) => ({
+      path: `${folder}/${path}`,
+      text: readFileSync(join(root, folder, path), 'utf8'),
+    }))
+)
 
+test.group('Assistants: years and places', () => {
+  test('test_no_tool_gives_a_place_without_its_marks', ({ assert }) => {
+    const askers = sources.filter(({ text }) => /\beventPlace\(/.test(text))
+
+    // Ask `writtenPlace` or `eventCountry`.
+    assert.deepEqual(
+      askers.map(({ path }) => path),
+      []
+    )
+  })
+
+  test('test_no_tool_dates_a_person_by_itself', ({ assert }) => {
     assert.isAbove(sources.length, 30)
     assert.deepEqual(
       sources.flatMap((source) =>
