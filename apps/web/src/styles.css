@@ -114,6 +114,9 @@
   .type-fan-centre {
     font: var(--type-fan-centre);
   }
+  .portrait-initials {
+    font: var(--portrait-initials);
+  }
   .type-card-name {
     font: var(--type-card-name);
   }

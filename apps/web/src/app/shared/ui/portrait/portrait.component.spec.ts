@@ -71,6 +71,24 @@ describe('RtPortraitComponent', () => {
     expect(image()!.getAttribute('src')).toBe('/faces/two.webp')
   })
 
+  it('test_initials_stand_in_the_frame_where_everybody_has_one', async () => {
+    const { host, image, fail, set } = await render('medium')
+    await set('initials', 'ZG')
+    expect(host.textContent.trim()).toBe('')
+    await fail()
+
+    const frame = () => host.querySelector('span')!
+    expect(frame().textContent.trim()).toBe('ZG')
+    expect(frame().getAttribute('aria-hidden')).toBe('true')
+    expect(frame().className).toContain('aspect-4/5')
+    expect(frame().className).toContain('text-ink-2')
+    expect(host.className).toContain('w-(--portrait-medium)')
+    await set('source', null)
+    expect(image()).toBeNull()
+    await set('alt', 'Retrato de Zelpha')
+    expect(frame().getAttribute('aria-label')).toBe('Retrato de Zelpha')
+  })
+
   it('test_another_person_never_has_the_face_of_the_one_before', async () => {
     const { image, set } = await render()
     const before = image()

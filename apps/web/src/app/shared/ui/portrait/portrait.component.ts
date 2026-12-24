@@ -28,8 +28,10 @@ const WIDTHS: Record<PortraitSize, string> = {
 /**
  * The face of a person in a hairline frame: a box of 4:5 that has its size before the
  * image is there. An image that cannot be loaded takes its frame with it, and is not
- * asked for again until its address is another one. Without a portrait use nothing: there
- * is no silhouette for whoever has none.
+ * asked for again until its address is another one.
+ *
+ * Without a portrait use nothing, except where every person has a frame, as in the family
+ * tree: there `initials` stand in it, also when the image fails.
  *
  * `alt` is empty where the name is next to it, as in a list.
  */
@@ -46,31 +48,44 @@ const WIDTHS: Record<PortraitSize, string> = {
           class="block aspect-4/5 w-full rounded-sm border border-hairline bg-surface-2 object-cover"
           loading="lazy"
           decoding="async"
-          [attr.width]="source().width"
-          [attr.height]="source().height"
+          [attr.width]="source()?.width"
+          [attr.height]="source()?.height"
           [alt]="alt()"
           [src]="src"
           (error)="giveUp()"
         />
       }
+    } @else if (initials()) {
+      <span
+        class="portrait-initials flex aspect-4/5 w-full items-center justify-center overflow-hidden rounded-sm border border-hairline bg-surface-2 text-ink-2"
+        [attr.role]="alt() ? 'img' : null"
+        [attr.aria-label]="alt() || null"
+        [attr.aria-hidden]="alt() ? null : true"
+        >{{ initials() }}</span
+      >
     }
   `,
 })
 export class RtPortraitComponent {
-  readonly source = input.required<PortraitSource>()
+  readonly source = input.required<PortraitSource | null>()
   readonly alt = input.required<string>()
   readonly size = input.required<PortraitSize>()
+  /** One or two letters for the frame of whoever has no portrait. */
+  readonly initials = input('')
   /** The image could not be loaded. */
   readonly lost = output<void>()
 
   /** A signal of its own: the same address in a new object is not another chance. */
-  protected readonly address = computed(() => this.source().src)
+  protected readonly address = computed(() => this.source()?.src ?? null)
   /** False once the image has failed, until there is another address. */
-  private readonly loads = linkedSignal({ source: this.address, computation: () => true })
+  private readonly loads = linkedSignal({
+    source: this.address,
+    computation: (src) => src !== null,
+  })
   protected readonly shown = this.loads.asReadonly()
 
   protected readonly classes = computed(() =>
-    this.shown() ? `block shrink-0 ${WIDTHS[this.size()]}` : 'hidden'
+    this.shown() || this.initials() ? `@container block shrink-0 ${WIDTHS[this.size()]}` : 'hidden'
   )
 
   protected giveUp(): void {
