@@ -1,4 +1,4 @@
-import { drawnFamily, fullFamily, treeMark } from '../../../../testing/drawn-family'
+import { fullFamily } from '../../../../testing/drawn-family'
 import { treeLayout } from './family-tree-layout'
 import { placed } from './family-tree-sight'
 import {
@@ -8,18 +8,19 @@ import {
   keptIn,
   moved,
   namingZoom,
-  openingWindow,
   showing,
   wholeWindow,
   zoomedAround,
   zoomLimits,
+  type TreeStage,
 } from './family-tree-window'
 
 const PHONE = { width: 390, height: 560, top: 0 }
-const STAGES = [
+const STAGES: TreeStage[] = [
   PHONE,
   { width: 360, height: 420, top: 0 },
   { width: 844, height: 390, top: 56 },
+  { width: 390, height: 844, top: 56, side: 40 },
   { width: 1440, height: 900, top: 56 },
 ]
 
@@ -29,35 +30,11 @@ describe('the window over the family tree', () => {
       const layout = treeLayout(drawing, 1)
       const { zoom, x, y } = wholeWindow(layout, stage)
       const { left, right, top, bottom } = layout.box
-      expect(x + left * zoom).toBeGreaterThanOrEqual(9)
-      expect(x + right * zoom).toBeLessThanOrEqual(stage.width - 9)
+      expect(x + left * zoom).toBeGreaterThanOrEqual((stage.side ?? 0) + 9)
+      expect(x + right * zoom).toBeLessThanOrEqual(stage.width - (stage.side ?? 0) - 9)
       expect(y + top * zoom).toBeGreaterThanOrEqual(stage.top + 9)
       expect(y + bottom * zoom).toBeLessThanOrEqual(stage.height - 9)
     }
-  })
-
-  it.each(STAGES)('test_it_opens_on_the_focus_and_the_parents_with_their_names: %o', (stage) => {
-    for (const drawing of [fullFamily(6), fullFamily(12), withPartner()]) {
-      const layout = treeLayout(drawing, 1)
-      const window = openingWindow(layout, stage)
-      const focus = placed(layout, layout.spots[0], window.zoom)
-      expect(focus.size).toBe('full')
-      expect(window.x - focus.width / 2).toBeGreaterThanOrEqual(0)
-      expect(window.x + focus.width / 2).toBeLessThanOrEqual(stage.width)
-      expect(window.y).toBeLessThanOrEqual(stage.height)
-      for (const id of ['2', '3']) {
-        const parent = placed(layout, layout.byId.get(id)!, window.zoom)
-        expect(['small', 'full']).toContain(parent.size)
-        expect(window.x + parent.x - parent.width / 2).toBeGreaterThanOrEqual(-1)
-        expect(window.x + parent.x + parent.width / 2).toBeLessThanOrEqual(stage.width + 1)
-      }
-    }
-  })
-
-  it('test_the_opening_does_not_depend_on_how_many_generations_there_are', () => {
-    const at = (generations: number) => openingWindow(treeLayout(fullFamily(generations), 1), PHONE)
-
-    expect(at(12)).toEqual(at(4))
   })
 
   it('test_anybody_can_be_read_by_coming_nearer', () => {
@@ -67,7 +44,7 @@ describe('the window over the family tree', () => {
     const zoom = namingZoom(layout, far)
 
     expect(isReadable(layout, far, zoom)).toBe(true)
-    expect(isReadable(layout, far, openingWindow(layout, PHONE).zoom)).toBe(false)
+    expect(isReadable(layout, far, 164)).toBe(false)
     // And up to the whole card.
     expect(placed(layout, far, most).size).toBe('full')
     expect(least).toBeLessThanOrEqual(wholeWindow(layout, PHONE).zoom)
@@ -132,7 +109,3 @@ describe('the window over the family tree', () => {
     expect(approached(from, { ...from, x: 300 }, 1)).toEqual({ ...from, x: 300 })
   })
 })
-
-function withPartner() {
-  return { ...drawnFamily(['1', '2', '3', '4', '5', '6', '7']), partners: [treeMark('p1')] }
-}

@@ -113,6 +113,8 @@ export class FamilyTreeTexts {
     return this.key('familyTree.moreRows', { shown: some, all: total })
   }
 
+  readonly higher = (count: number): string => this.counted('familyTree.higher', count)
+
   readonly generation = (generation: number): string =>
     this.key('familyTree.generation', { generation: String(generation) })
 }

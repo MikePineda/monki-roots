@@ -265,6 +265,11 @@ class Lines {
   }
 }
 
+/** What a card covers, with what hangs from it. */
+export function boxAround({ x, y, width, height, hang }: PlacedMark): TreeBox {
+  return { left: x - width / 2, right: x + width / 2, top: y - height, bottom: y + hang }
+}
+
 function isSeen({ x, y, width, height, hang }: PlacedMark, box: TreeBox): boolean {
   return (
     x - width / 2 <= box.right &&

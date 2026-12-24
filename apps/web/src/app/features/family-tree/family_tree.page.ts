@@ -135,6 +135,8 @@ import { OtherParentsSheet } from './other_parents_sheet'
                 [openLabel]="'fan.seePerson' | transloco"
                 [trailLabel]="'familyTree.trail' | transloco"
                 [generationLabel]="texts.generation"
+                [known]="known()"
+                [higherLabel]="texts.higher"
                 [wholeLabel]="'familyTree.whole' | transloco"
                 [focusLabel]="'familyTree.toFocus' | transloco"
                 [zoomInLabel]="'fan.zoomIn' | transloco"

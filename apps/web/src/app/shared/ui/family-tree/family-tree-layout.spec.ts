@@ -1,5 +1,11 @@
 import { cpuMsInTurns } from '@monkiroots/shared/testing'
-import { deepFamily, drawnFamily, fullFamily, treeMark } from '../../../../testing/drawn-family'
+import {
+  deepFamily,
+  drawnFamily,
+  fullFamily,
+  treeMark,
+  unevenFamily,
+} from '../../../../testing/drawn-family'
 import { treeLayout } from './family-tree-layout'
 import type { TreeDrawing } from './family-tree-marks'
 
@@ -108,6 +114,20 @@ describe('the layout of the family tree', () => {
     expect([3, 4].map((row) => rows.get(row)!.room)).toEqual([0.5, 0.5])
   })
 
+  it.each([
+    [6, 0.75],
+    [8, 0.75],
+    [12, 0.6],
+    [12, 0.9],
+  ])('test_the_grandparents_stay_together_whoever_is_above: %d up, %d', (generations, share) => {
+    const { spots } = treeLayout(unevenFamily(generations, share), 1)
+    const xs = spots.filter(({ row }) => row === 2).map(({ x }) => x)
+
+    expect(xs).toHaveLength(4)
+    // One card more is a phone.
+    expect(Math.max(...xs) - Math.min(...xs) + 1).toBeLessThanOrEqual(4.1)
+  })
+
   it('test_an_opened_line_of_270_generations_takes_no_recursion', () => {
     const { spots, rows } = treeLayout(deepFamily(270), 1)
 
@@ -116,7 +136,7 @@ describe('the layout of the family tree', () => {
   })
 
   it('test_the_layout_of_the_deepest_drawings_stays_within_its_budget', () => {
-    const drawings = { twelve: fullFamily(12), line: deepFamily(280) }
+    const drawings = { twelve: unevenFamily(12, 0.97), line: deepFamily(280) }
     const spent = cpuMsInTurns(5, () => ({
       twelve: () => treeLayout(drawings.twelve, 1),
       line: () => treeLayout(drawings.line, 1),

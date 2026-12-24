@@ -1633,7 +1633,11 @@
     "follow": "Seguir esta línea",
     "known": {
       "one": "Se conoce {{count}} generación hacia arriba.",
-      "other": "Se conocen {{count}} generaciones hacia arriba, por la línea más larga."
+      "other": "Se conocen {{count}} generaciones por la línea más larga."
+    },
+    "higher": {
+      "one": "{{count}} generación más arriba",
+      "other": "{{count}} generaciones más arriba"
     },
     "trail": "El camino desde el centro",
     "moreRows": "Mostrar más: van {{shown}} de {{all}}"

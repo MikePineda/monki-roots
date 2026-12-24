@@ -51,6 +51,12 @@ export interface TreeBox {
  * generations are drawn, and coming nearer is the way to read the farthest.
  */
 const GENERATION = 4
+/**
+ * The rooms that the grandparents and the parents have at most from the first card to the
+ * last, so that a phone has their names side by side. Branches that push them farther apart
+ * have smaller cards from there up.
+ */
+const NEAR = { row: 2, widest: 4.1, smaller: 0.75, least: 0.4 }
 /** The room of a short dashed line to a parent whom nobody knows. */
 const GAP = 0.3
 /** Of the focus alone, and beside a partner. */
@@ -71,13 +77,24 @@ export function treeLayout(drawing: TreeDrawing, text: number): TreeLayout {
   const rows = roomyRows(ancestors, children.length)
   const room = (row: number) => rows.get(row)!
   setAcross(ancestors, room)
+  for (let share = 1; share > NEAR.least && nearWidth(ancestors) > NEAR.widest;) {
+    share *= NEAR.smaller
+    for (const [row, own] of rows) if (row > NEAR.row) rows.set(row, own * NEAR.smaller)
+    setAcross(ancestors, room)
+  }
 
   const focusHalf = partners.length > 0 ? FOCUS_HALF.beside : FOCUS_HALF.alone
   for (const [at, mark] of partners.entries()) {
     spots.push({ ...FAMILY, mark, row: 0, x: focusHalf + at + 0.5 })
   }
-  const middle = partners.length === 0 ? 0 : focusHalf + (partners.length - 1) / 2
   const kid = room(-1)
+  const half = (children.length * kid) / 2
+  // Under the couple, and a wide row no farther to the side than the couple itself.
+  const right = partners.length === 0 ? half : Math.max(focusHalf + partners.length, half)
+  const middle = Math.min(
+    partners.length === 0 ? 0 : focusHalf + (partners.length - 1) / 2,
+    right - half
+  )
   for (const [at, mark] of children.entries()) {
     spots.push({ ...FAMILY, mark, row: -1, x: middle + (at - (children.length - 1) / 2) * kid })
   }
@@ -123,6 +140,16 @@ function roomyRows(ancestors: readonly TreeSpot[], children: number): Map<number
     rows.set(row, room)
   }
   return rows
+}
+
+function nearWidth(ancestors: readonly TreeSpot[]): number {
+  let [left, right] = [0, 0]
+  for (const { row, x } of ancestors) {
+    if (row > NEAR.row) continue
+    left = Math.min(left, x)
+    right = Math.max(right, x)
+  }
+  return right - left + 1
 }
 
 /** From the middle of the focus, for each ancestor. */

@@ -50,3 +50,22 @@ export function deepFamily(generations: number): TreeDrawing {
     places.push(`${at * 2n}`, `${at * 2n + 1n}?`)
   return drawnFamily(places)
 }
+
+/** Lines of any length: somebody is known or not by chance, and always by the same one. */
+export function unevenFamily(generations: number, share: number): TreeDrawing {
+  let seed = 7
+  const isKnown = () => (seed = (seed * 16807) % 2147483647) / 2147483647 < share
+  const places = ['1']
+  let row = [1]
+  for (let up = 1; up <= generations; up++) {
+    const next: number[] = []
+    for (const one of row) {
+      const parents = [2 * one, 2 * one + 1].map((id) => ({ id, known: up <= 2 || isKnown() }))
+      if (parents.every(({ known }) => !known)) places.push(`${one}.`)
+      else for (const { id, known } of parents) places.push(known ? `${id}` : `${id}?`)
+      next.push(...parents.filter(({ known }) => known).map(({ id }) => id))
+    }
+    row = next
+  }
+  return drawnFamily([...places, ...row.map((one) => `${one}+`)])
+}

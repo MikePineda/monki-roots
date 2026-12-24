@@ -10,15 +10,16 @@ const LABELS = {
   ...{ label: 'Tree', keysLabel: 'Keys', openLabel: 'Open the page' },
   ...{ wholeLabel: 'Whole', focusLabel: 'Focus', zoomInLabel: 'In', zoomOutLabel: 'Out' },
   trailLabel: 'The way back',
+  higherLabel: (count: number) => `${count} above`,
   generationLabel: (generation: number) => `Generation ${generation}`,
 }
 
 describe('RtFamilyTree', () => {
   const portrait = { src: '/p/2', width: 4, height: 5 }
 
-  async function render(drawing: TreeDrawing, window: TreeWindow | null = null) {
+  async function render(drawing: TreeDrawing, window: TreeWindow | null = null, known = 0) {
     const fixture = TestBed.createComponent(RtFamilyTreeComponent)
-    for (const [name, value] of Object.entries({ ...LABELS, drawing, window })) {
+    for (const [name, value] of Object.entries({ ...LABELS, drawing, window, known })) {
       fixture.componentRef.setInput(name, value)
     }
     const chosen: TreeMark[] = []
@@ -253,19 +254,22 @@ describe('RtFamilyTree', () => {
     expect(page.card(`${line.at(-1)}+`)!.tagName).toBe('BUTTON')
   })
 
-  it('test_more_generations_leave_whoever_was_in_the_middle_there', async () => {
+  it('test_more_generations_frame_whoever_was_in_the_middle', async () => {
     const [id, before] = ['40', treeLayout(fullFamily(5), 1)]
     const spot = before.byId.get(id)!
     const window = centredOn(before, spot, namingZoom(before, spot), { x: 195, y: 320 })
     const page = await render(fullFamily(5), window)
-    const [x, y] = footOf(page, id)
-    const zoom = page.place()[2]
     await page.draw(fullFamily(8))
-    const [nowX, nowY] = footOf(page, id)
-
-    expect(page.place()[2]).toBe(zoom)
-    expect(Math.abs(nowX - x)).toBeLessThan(2)
-    expect(Math.abs(nowY - y)).toBeLessThan(2)
+    // The couple is whole, with names.
+    for (const one of [id, '41']) {
+      const [x, y] = footOf(page, one)
+      const { style, dataset } = page.card(one)!.closest<HTMLElement>('rt-tree-card')!
+      expect(dataset['size']).toMatch(/^(small|full)$/)
+      expect(x - parseFloat(style.width) / 2).toBeGreaterThanOrEqual(6)
+      expect(x + parseFloat(style.width) / 2).toBeLessThanOrEqual(384)
+      expect(y - parseFloat(style.minHeight)).toBeGreaterThan(50)
+      expect(y).toBeLessThan(560)
+    }
   })
 
   it('test_a_line_that_is_closed_leads_down_to_who_is_still_there', async () => {
@@ -427,6 +431,68 @@ describe('RtFamilyTree', () => {
     await page.settle()
     expect(page.trail()).toBeUndefined()
     expect(document.activeElement).toBe(page.card('1'))
+  })
+
+  it('test_it_says_how_many_generations_are_above_what_one_sees', async () => {
+    const page = await render(fullFamily(6), null, 76)
+    const higher = () =>
+      page.host.querySelector('[data-testid="familyTree.higher"]')?.textContent.trim()
+    // The focus and the parents fit, or the grandparents too.
+    expect(higher()).toMatch(/^7[45] above$/)
+    await page.button('whole')
+    expect(higher()).toBe('70 above')
+  })
+
+  it('test_it_says_nothing_when_everybody_known_is_in_sight', async () => {
+    const page = await render(fullFamily(1), null, 1)
+
+    expect(page.host.querySelector('[data-testid="familyTree.higher"]')).toBeNull()
+  })
+
+  it('test_a_frame_of_a_line_is_made_again_when_the_stage_changes', async () => {
+    let measure = () => undefined as void
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(changed: () => void) {
+          measure = changed
+        }
+        observe = () => undefined
+        disconnect = () => undefined
+      }
+    )
+    let size = { clientWidth: 390, clientHeight: 420 }
+    for (const name of ['clientWidth', 'clientHeight'] as const) {
+      vi.spyOn(HTMLElement.prototype, name, 'get').mockImplementation(() => size[name])
+    }
+    const page = await render(small())
+    page.card('3+')!.click()
+    const line = Array.from({ length: 10 }, (_, up) => String(3n * 2n ** BigInt(up + 1)))
+    const end = `${line.at(-1)}+`
+    await page.draw(drawnFamily(['1', '2', '3', '4', '5?', ...line, end]))
+    size = { clientWidth: 900, clientHeight: 800 }
+    measure()
+    await page.settle()
+    const [x, y] = footOf(page, end)
+    const cut = [...page.host.querySelectorAll<HTMLElement>('rt-tree-card')].filter((card) => {
+      const foot = page.place()[1] - parseFloat(card.style.bottom)
+      return foot > 801 && foot - parseFloat(card.style.minHeight) < 799
+    })
+    vi.restoreAllMocks()
+
+    expect(Math.abs(x - 450)).toBeLessThan(2)
+    expect(y).toBeLessThan(250)
+    expect(cut).toEqual([])
+  })
+
+  it('test_all_of_it_stays_all_of_it_with_more_generations', async () => {
+    const page = await render(fullFamily(4))
+    await page.button('whole')
+    await page.draw(fullFamily(8))
+    const now = page.place()
+    await page.button('whole')
+
+    expect(page.place()).toEqual(now)
   })
 
   it('test_only_what_is_in_sight_is_in_the_page', async () => {
