@@ -1651,10 +1651,11 @@
       "one": "{{count}} more place opened above.",
       "other": "{{count}} more places opened above."
     },
-    "full": "There are a great many people in view. Come nearer to a branch and more opens above it.",
+    "full": "That is a lot of people. Go nearer to a branch.",
     "ruler": "Gen. {{generation}}",
     "rulerCentury": "Gen. {{generation}} · {{century}} c.",
-    "earlierRows": "Show the ones before: from {{from}} on"
+    "earlierRows": "Show the ones before: from {{from}} on",
+    "referenceRow": "Already in the tree"
   },
   "assistant": {
     "title": "Connect an assistant",

@@ -17,6 +17,7 @@ import { LanguageService } from '../../core/i18n/language.service'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
 import type { TreeQueryKind } from '../../core/tree/tree_queries'
 import { TreeStore } from '../../core/tree/tree.store'
+import { MOST_GROWN_PLACES } from '../../domain/family_tree/tree_growth'
 import { WorkerTreeEngine } from '../../core/tree/worker_tree_engine'
 import type { TreeMark } from '../../shared/ui/family-tree/family-tree-marks'
 import { RtFamilyTreeComponent } from '../../shared/ui/family-tree/family-tree.component'
@@ -293,8 +294,11 @@ describe('FamilyTreePage', () => {
     expect(read()).toContain('No se sabe quién fue la mamá de Quorina Ñandrél')
     const saying = (text: string) => rows().filter((row) => row.textContent.includes(text))
     const [full] = saying('También en otra rama')
-    const [reference] = saying('Ya está en el árbol; ir a su lugar')
+    const [reference] = saying('Ya está en el árbol')
     expect([full, reference].map((row) => row.dataset['place'])).toEqual(['8', 'c'])
+    expect(
+      reference.querySelector('[data-testid="familyTree.elsewhere"]')!.getAttribute('aria-label')
+    ).toMatch(/^Ya está en el árbol; ir a su lugar: Quimbo/)
     for (const [from, to] of [
       [full, reference],
       [reference, full],
@@ -352,6 +356,43 @@ describe('FamilyTreePage', () => {
       await page.press(page.find('generations')!.querySelectorAll('button')[1])
       await vi.waitFor(() => expect(highest(page)).toBe(5))
     })
+
+    it('test_all_that_is_near_opens_step_after_step_up_to_the_ceiling_and_says_so', async () => {
+      const tree = syntheticTree({
+        ...{ seed: 5, personCount: 35_000, depth: 24, spineLength: 280 },
+        ...{ collapseRate: 0.2, siblingRate: 0, realShape: true, twoSurnames: true },
+      })
+      const page = await render(tree)
+      const persons = () =>
+        page.drawing().ancestors.filter(({ kind }) => kind === 'person' || kind === 'reference')
+      const first = persons().length
+      // A small move from afar opens some, and no thousands of dots.
+      await page.press(page.find('whole'))
+      await drag(page, 14)
+      expect(persons().length).toBeGreaterThan(first)
+      expect(persons().length).toBeLessThan(1500)
+      for (let times = 0; times < 60 && page.find('note') === null; times++) {
+        await page.press(page.find('whole'))
+        await page.press(page.find('grow'))
+        await still(page)
+      }
+
+      const most = first + MOST_GROWN_PLACES
+      expect(persons().length).toBeGreaterThan(most - 100)
+      // The last step can go over it by what one step has.
+      expect(persons().length).toBeLessThan(most + 24 * 6)
+      expect(page.text('note')).toContain('Ya son muchas personas')
+
+      // From near, what is far away folds as soon as more opens where one is.
+      for (let times = 0; times < 5; times++) await page.press(page.find('zoomIn'))
+      await still(page)
+      expect(persons().length).toBeGreaterThan(most - 100)
+      await page.press(page.find('grow'))
+      await vi.waitFor(() => expect(persons().length).toBeLessThan(0.9 * most))
+      await still(page)
+      expect(persons().length).toBeLessThan(most + 24 * 6)
+      expect(page.find('note')).toBeNull()
+    }, 60_000)
 
     it('test_what_grew_is_there_after_going_back', async () => {
       const page = await render(longLine(60), '?gen=3')
