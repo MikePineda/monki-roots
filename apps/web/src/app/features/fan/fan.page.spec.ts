@@ -1,3 +1,4 @@
+import { Location } from '@angular/common'
 import { TestBed } from '@angular/core/testing'
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router'
 import { RouterTestingHarness } from '@angular/router/testing'
@@ -482,5 +483,27 @@ describe('FanPage', () => {
     expect(image.closest('rt-portrait')!.className).toContain('--portrait-medium')
     await tap(2)
     expect(find('fan.panel')!.querySelector('rt-portrait')).toBeNull()
+  })
+
+  it('test_the_whole_screen_keeps_the_colours_the_choice_and_a_new_centre', async () => {
+    const { find, press, tap, tone, url, appears, text } = await render(
+      fictionalFamily(),
+      '?colour=century'
+    )
+    const before = tone(4)
+    await press('stage.enter')
+    expect([tone(4), url()]).toEqual([before, '/t/glim/abanico?colour=century'])
+    await tap(4)
+    await appears('fan.panel')
+    // The panel comes along; the table and the colours stay in the page.
+    expect(find('fan.panel')!.closest('rt-stage-frame')).not.toBeNull()
+    expect(find('fan.colourBy')!.closest('rt-stage-frame')).toBeNull()
+
+    const added = vi.spyOn(TestBed.inject(Location), 'go')
+    await press('fan.recentre')
+    await vi.waitFor(() => expect(text('fan.centre')).toContain('Íñigo Glimworth'))
+    expect(added).not.toHaveBeenCalled()
+    await press('stage.leave')
+    expect(url()).toBe('/t/glim/abanico/grandpa?colour=century')
   })
 })

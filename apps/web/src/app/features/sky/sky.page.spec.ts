@@ -286,4 +286,18 @@ describe('SkyPage', () => {
     await settle()
     expect(text('sky.summary')).toContain('3 generations away')
   })
+
+  it('test_the_whole_screen_keeps_the_star_and_how_near_the_sky_is', async () => {
+    const { find, press, tapYourself } = await render()
+    await press(find('stars.zoomIn')!)
+    const scale = find('sky.stars')!.dataset['scale']
+    await press(find('stage.enter')!)
+    expect(find('sky.stars')!.dataset['scale']).toBe(scale)
+    await tapYourself()
+    expect(find('sky.panel')!.closest('rt-stage-frame')!.hasAttribute('data-whole')).toBe(true)
+
+    await press(find('stage.leave')!)
+    expect(find('sky.stars')!.dataset['scale']).toBe(scale)
+    expect(find('sky.panel')).not.toBeNull()
+  })
 })

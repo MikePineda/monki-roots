@@ -14,6 +14,9 @@ import {
   viewChild,
 } from '@angular/core'
 import { RtIconComponent } from '../icon/icon.component'
+import { STAGE_CONTROL, WHOLE_STAGE, WHOLE_STAGE_CONTROLS } from '../stage-frame/stage-control'
+import { RtStageFrameComponent } from '../stage-frame/stage-frame.component'
+import { RtStageToggleComponent } from '../stage-frame/stage-toggle.component'
 import { starAt, type StarName, type StarSky } from './star-marks'
 import { paintOver, paintSky, readInk, type StarInk } from './star-painter'
 import {
@@ -50,11 +53,6 @@ const SPARE = 0.35
 /** Stretched more than this, the drawing in use is made again also in the middle of a pinch. */
 const MOST_STRETCH = 1.8
 
-const CONTROL =
-  'absolute flex size-(--target) cursor-pointer items-center justify-center rounded-sm border ' +
-  'border-hairline-strong bg-surface-0 text-accent transition-colors hover:border-accent ' +
-  'hover:text-accent-hover active:text-accent-pressed'
-
 /** The sky as it was last drawn, larger than the stage. */
 interface Drawn {
   canvas: HTMLCanvasElement
@@ -79,10 +77,10 @@ interface Drawn {
  */
 @Component({
   selector: 'rt-star-chart',
-  imports: [RtIconComponent],
+  imports: [RtIconComponent, RtStageToggleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    'class': 'relative -mx-4 block border-y border-hairline-strong',
+    '[class]': 'shell()',
     '[attr.data-scale]': 'window().scale',
     '[attr.data-selected-at]': 'selectedAt()',
   },
@@ -94,8 +92,9 @@ interface Drawn {
       tabindex="0"
       [attr.aria-label]="keysLabel()"
       [class]="
-        'ring-inside aspect-square max-h-[calc(100dvh-10rem)] w-full overflow-hidden bg-surface-0 ' +
-        (isEnlarged() ? 'cursor-grab touch-none' : 'touch-pan-y')
+        'ring-inside w-full overflow-hidden bg-surface-0 ' +
+        (isWholeScreen() ? 'h-full ' : 'aspect-square max-h-[calc(100dvh-10rem)] ') +
+        (isEnlarged() || isWholeScreen() ? 'cursor-grab touch-none' : 'touch-pan-y')
       "
       (keydown)="press($event)"
       (click)="tap($event)"
@@ -113,31 +112,34 @@ interface Drawn {
       ></canvas>
       <span #probe hidden></span>
     </div>
-    <button
-      #whole
-      type="button"
-      data-testid="stars.whole"
-      [class]="control + ' top-1 right-1'"
-      (click)="showWhole()"
-    >
-      <rt-icon name="maximize" [label]="wholeLabel()" />
-    </button>
-    <button
-      type="button"
-      data-testid="stars.zoomOut"
-      [class]="control + ' bottom-1 left-1'"
-      (click)="zoom(1 / step)"
-    >
-      <rt-icon name="minus" [label]="zoomOutLabel()" />
-    </button>
-    <button
-      type="button"
-      data-testid="stars.zoomIn"
-      [class]="control + ' right-1 bottom-1'"
-      (click)="zoom(step)"
-    >
-      <rt-icon name="plus" [label]="zoomInLabel()" />
-    </button>
+    <div [class]="controls()">
+      <button
+        #whole
+        type="button"
+        data-testid="stars.whole"
+        [class]="corner('top-1 left-1')"
+        (click)="showWhole()"
+      >
+        <rt-icon name="square-square" [label]="wholeLabel()" />
+      </button>
+      <button
+        type="button"
+        data-testid="stars.zoomOut"
+        [class]="corner('bottom-1 left-1')"
+        (click)="zoom(1 / step)"
+      >
+        <rt-icon name="minus" [label]="zoomOutLabel()" />
+      </button>
+      <button
+        type="button"
+        data-testid="stars.zoomIn"
+        [class]="corner('right-1 bottom-1')"
+        (click)="zoom(step)"
+      >
+        <rt-icon name="plus" [label]="zoomInLabel()" />
+      </button>
+    </div>
+    <rt-stage-toggle />
   `,
 })
 export class RtStarChartComponent {
@@ -176,7 +178,15 @@ export class RtStarChartComponent {
   private drawn: Drawn | null = null
   private frame: number | null = null
 
-  protected readonly control = CONTROL
+  private readonly stageFrame = inject(RtStageFrameComponent, { optional: true })
+  /** The drawing has the whole screen. */
+  protected readonly isWholeScreen = computed(() => this.stageFrame?.isWhole() ?? false)
+  protected readonly shell = computed(() =>
+    this.isWholeScreen() ? WHOLE_STAGE : 'relative -mx-4 block border-y border-hairline-strong'
+  )
+  protected readonly controls = computed(() =>
+    this.isWholeScreen() ? WHOLE_STAGE_CONTROLS : 'contents'
+  )
   protected readonly step = ZOOM_STEP
   protected readonly window = computed(() => this.own() ?? wholeSky(this.size()))
   protected readonly isEnlarged = computed(() => this.window().scale > 1.01)
@@ -219,6 +229,11 @@ export class RtStarChartComponent {
       clearTimeout(this.choice)
     })
     afterNextRender(() => this.start(destroyed))
+  }
+
+  /** In the page each control has a corner; over the whole screen they are a row. */
+  protected corner(place: string): string {
+    return this.isWholeScreen() ? STAGE_CONTROL : `${STAGE_CONTROL} absolute ${place}`
   }
 
   /** For a page that took away what had the focus. */

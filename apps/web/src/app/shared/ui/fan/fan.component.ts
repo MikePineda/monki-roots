@@ -14,6 +14,9 @@ import {
   viewChild,
 } from '@angular/core'
 import { RtIconComponent } from '../icon/icon.component'
+import { STAGE_CONTROL, WHOLE_STAGE, WHOLE_STAGE_CONTROLS } from '../stage-frame/stage-control'
+import { RtStageFrameComponent } from '../stage-frame/stage-frame.component'
+import { RtStageToggleComponent } from '../stage-frame/stage-toggle.component'
 import {
   CENTRE_RADIUS,
   FAN_GENERATIONS,
@@ -62,11 +65,6 @@ const ZOOM_STEP = 1.6
 const TREMOR = 8
 const CREST_WIDTH = 4
 
-const CONTROL =
-  'absolute flex size-(--target) cursor-pointer items-center justify-center rounded-sm border ' +
-  'border-hairline-strong bg-surface-0 text-accent transition-colors hover:border-accent ' +
-  'hover:text-accent-hover active:text-accent-pressed'
-
 let created = 0
 
 /**
@@ -81,16 +79,20 @@ let created = 0
  */
 @Component({
   selector: 'rt-fan',
-  imports: [RtIconComponent],
+  imports: [RtIconComponent, RtStageToggleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // To the edges of the page: every pixel counts for the outer rings.
-  host: { class: 'relative -mx-4 block' },
+  host: { '[class]': 'shell()' },
   template: `
     <div
       #stage
       role="application"
       tabindex="0"
-      [class]="'ring-inside block ' + (isWhole() ? 'touch-pan-y' : 'cursor-grab touch-none')"
+      [class]="
+        'ring-inside block ' +
+        (isWholeScreen() ? 'h-full ' : '') +
+        (isWhole() && !isWholeScreen() ? 'touch-pan-y' : 'cursor-grab touch-none')
+      "
       [attr.aria-label]="keysLabel()"
       (keydown)="press($event)"
       (click)="tap($event)"
@@ -102,7 +104,7 @@ let created = 0
     >
       <svg
         role="img"
-        class="block w-full select-none"
+        [class]="'block w-full select-none ' + (isWholeScreen() ? 'h-full' : '')"
         [attr.viewBox]="viewBox"
         [attr.aria-label]="label()"
       >
@@ -171,30 +173,33 @@ let created = 0
         </g>
       </svg>
     </div>
-    <button
-      type="button"
-      data-testid="fan.reset"
-      [class]="control + ' top-0 right-1'"
-      (click)="window.set(whole)"
-    >
-      <rt-icon name="maximize" [label]="resetLabel()" />
-    </button>
-    <button
-      type="button"
-      data-testid="fan.zoomOut"
-      [class]="control + ' bottom-0 left-1'"
-      (click)="zoom(1 / step)"
-    >
-      <rt-icon name="minus" [label]="zoomOutLabel()" />
-    </button>
-    <button
-      type="button"
-      data-testid="fan.zoomIn"
-      [class]="control + ' right-1 bottom-0'"
-      (click)="zoom(step)"
-    >
-      <rt-icon name="plus" [label]="zoomInLabel()" />
-    </button>
+    <div [class]="controls()">
+      <button
+        type="button"
+        data-testid="fan.reset"
+        [class]="corner('top-0 left-1')"
+        (click)="window.set(whole)"
+      >
+        <rt-icon name="square-square" [label]="resetLabel()" />
+      </button>
+      <button
+        type="button"
+        data-testid="fan.zoomOut"
+        [class]="corner('bottom-0 left-1')"
+        (click)="zoom(1 / step)"
+      >
+        <rt-icon name="minus" [label]="zoomOutLabel()" />
+      </button>
+      <button
+        type="button"
+        data-testid="fan.zoomIn"
+        [class]="corner('right-1 bottom-0')"
+        (click)="zoom(step)"
+      >
+        <rt-icon name="plus" [label]="zoomInLabel()" />
+      </button>
+    </div>
+    <rt-stage-toggle />
   `,
 })
 export class RtFanComponent {
@@ -228,7 +233,15 @@ export class RtFanComponent {
 
   protected readonly shapes = FAN_SHAPES
   protected readonly inks = FAN_INKS
-  protected readonly control = CONTROL
+  private readonly stageFrame = inject(RtStageFrameComponent, { optional: true })
+  /** The drawing has the whole screen. */
+  protected readonly isWholeScreen = computed(() => this.stageFrame?.isWhole() ?? false)
+  protected readonly shell = computed(() =>
+    this.isWholeScreen() ? WHOLE_STAGE : 'relative -mx-4 block'
+  )
+  protected readonly controls = computed(() =>
+    this.isWholeScreen() ? WHOLE_STAGE_CONTROLS : 'contents'
+  )
   protected readonly step = ZOOM_STEP
   protected readonly whole = WHOLE_FAN
   protected readonly middle = FAN_SIZE / 2
@@ -305,6 +318,11 @@ export class RtFanComponent {
       stage.addEventListener('touchmove', hold, { passive: false })
       destroyed.onDestroy(() => stage.removeEventListener('touchmove', hold))
     })
+  }
+
+  /** In the page each control has a corner; over the whole screen they are a row. */
+  protected corner(place: string): string {
+    return this.isWholeScreen() ? STAGE_CONTROL : `${STAGE_CONTROL} absolute ${place}`
   }
 
   /** For a page that took away what had the focus. */
@@ -395,9 +413,12 @@ export class RtFanComponent {
 
   /** In the units of the drawing. */
   private pointOf({ clientX, clientY }: MouseEvent): FanPoint {
-    const { left, top, width } = this.stage().nativeElement.getBoundingClientRect()
-    const unit = FAN_SIZE / (width || FAN_SIZE)
-    return { x: (clientX - left) * unit, y: (clientY - top) * unit }
+    const { left, top, width, height } = this.stage().nativeElement.getBoundingClientRect()
+    // The square of the drawing is as large as fits, in the middle of its frame.
+    const side = Math.min(width, height) || width || FAN_SIZE
+    const unit = FAN_SIZE / side
+    const [x, y] = [clientX - left - (width - side) / 2, clientY - top - (height - side) / 2]
+    return { x: x * unit, y: y * unit }
   }
 }
 

@@ -43,6 +43,7 @@ import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtSectionComponent } from '../../shared/ui/section/section.component'
 import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/segmented-control.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
+import { RtStageFrameComponent } from '../../shared/ui/stage-frame/stage-frame.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { BirthsSection } from './births_section'
 import { CenturyChooser } from './century_chooser'
@@ -78,6 +79,7 @@ const ADDRESS_DELAY_MS = 300
     RtSectionComponent,
     RtSegmentedControlComponent,
     RtStackComponent,
+    RtStageFrameComponent,
     RtTextDirective,
     ShareButton,
     TranslocoPipe,
@@ -133,56 +135,61 @@ const ADDRESS_DELAY_MS = 300
               <p rtText="body" data-testid="map.largestMove">{{ largestMove() }}</p>
             }
             <rt-stack gap="md">
-              <app-origins-drawing
-                [period]="period()!"
-                [frame]="frame()"
-                [subject]="subject()"
-                [viewerCountry]="summary.viewerCountry"
-                [layer]="choice().layer"
-                [selected]="selected()"
-                (choose)="select($event)"
-              />
-              <app-century-chooser
-                [summary]="summary"
-                [century]="chosenCentury()"
-                (centuryChange)="moveTo($event)"
-                (playingChange)="isPlaying.set($event)"
-              />
-              @if (choice().layer === 'moves' && hiddenMoves()) {
-                <rt-stack direction="row">
-                  <button
-                    rt-button
-                    type="button"
-                    data-testid="map.allMoves"
-                    (click)="show('table')"
-                  >
-                    {{ hiddenMoves() }}
-                  </button>
-                </rt-stack>
-              }
-              @if (selected(); as code) {
-                <rt-fan-dock>
-                  <rt-fan-panel
-                    data-testid="map.panel"
-                    [label]="'map.selected' | transloco"
-                    [name]="countryTexts.name(code)"
-                    [lines]="panelLines()"
-                    [closeLabel]="'more.dismiss' | transloco"
-                    (dismiss)="dismiss()"
-                  >
-                    @if (selectedOrigins()) {
-                      <button
-                        rt-button
-                        type="button"
-                        data-testid="map.seePeople"
-                        (click)="births()?.focus()"
-                      >
-                        {{ 'map.seePeople' | transloco }}
-                      </button>
-                    }
-                  </rt-fan-panel>
-                </rt-fan-dock>
-              }
+              <rt-stage-frame
+                [enterLabel]="'stage.enter' | transloco"
+                [leaveLabel]="'stage.leave' | transloco"
+              >
+                <app-origins-drawing
+                  [period]="period()!"
+                  [frame]="frame()"
+                  [subject]="subject()"
+                  [viewerCountry]="summary.viewerCountry"
+                  [layer]="choice().layer"
+                  [selected]="selected()"
+                  (choose)="select($event)"
+                />
+                <app-century-chooser
+                  [summary]="summary"
+                  [century]="chosenCentury()"
+                  (centuryChange)="moveTo($event)"
+                  (playingChange)="isPlaying.set($event)"
+                />
+                @if (choice().layer === 'moves' && hiddenMoves()) {
+                  <rt-stack direction="row">
+                    <button
+                      rt-button
+                      type="button"
+                      data-testid="map.allMoves"
+                      (click)="show('table')"
+                    >
+                      {{ hiddenMoves() }}
+                    </button>
+                  </rt-stack>
+                }
+                @if (selected(); as code) {
+                  <rt-fan-dock>
+                    <rt-fan-panel
+                      data-testid="map.panel"
+                      [label]="'map.selected' | transloco"
+                      [name]="countryTexts.name(code)"
+                      [lines]="panelLines()"
+                      [closeLabel]="'more.dismiss' | transloco"
+                      (dismiss)="dismiss()"
+                    >
+                      @if (selectedOrigins()) {
+                        <button
+                          rt-button
+                          type="button"
+                          data-testid="map.seePeople"
+                          (click)="births()?.focus()"
+                        >
+                          {{ 'map.seePeople' | transloco }}
+                        </button>
+                      }
+                    </rt-fan-panel>
+                  </rt-fan-dock>
+                }
+              </rt-stage-frame>
             </rt-stack>
             @if (shownBirths(); as answer) {
               <app-births-section

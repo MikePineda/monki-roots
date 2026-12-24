@@ -15,6 +15,9 @@ import {
   viewChild,
 } from '@angular/core'
 import { RtIconComponent } from '../icon/icon.component'
+import { STAGE_CONTROL, WHOLE_STAGE, WHOLE_STAGE_CONTROLS } from '../stage-frame/stage-control'
+import { RtStageFrameComponent } from '../stage-frame/stage-frame.component'
+import { RtStageToggleComponent } from '../stage-frame/stage-toggle.component'
 import { RtTreeCardComponent } from './family-tree-card.component'
 import {
   inSight,
@@ -53,12 +56,19 @@ const GLIDE_ENDS = 600
 /** Drawn beyond each edge, as a part of the stage, and how often that is looked at again. */
 const SPARE = 0.5
 
+/** Of the row of controls over the whole screen. A tree that fits stands below it. */
+const UNDER_CONTROLS = 60
+
 const STEPS: Record<string, TreeStep | undefined> = {
   ArrowUp: 'father',
   ArrowDown: 'down',
   ArrowLeft: 'left',
   ArrowRight: 'right',
 }
+
+const IN_THE_PAGE =
+  'relative left-1/2 block w-[min(100vw,80rem)] -translate-x-1/2 border-y border-hairline-strong ' +
+  'md:w-[min(100vw-4rem,80rem)] md:border-x'
 
 const CONTROL =
   'ring-inside flex h-(--target) w-16 cursor-pointer items-center justify-center text-accent ' +
@@ -88,11 +98,10 @@ interface Pressed {
  */
 @Component({
   selector: 'rt-family-tree',
-  imports: [RtIconComponent, RtTreeCardComponent],
+  imports: [RtIconComponent, RtStageToggleComponent, RtTreeCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    'class':
-      'relative left-1/2 block w-[min(100vw,80rem)] -translate-x-1/2 border-y border-hairline-strong md:w-[min(100vw-4rem,80rem)] md:border-x',
+    '[class]': 'shell()',
     '[attr.data-window]': 'place()',
     '[attr.data-moving]': 'gliding() || null',
   },
@@ -101,7 +110,10 @@ interface Pressed {
       #stage
       data-tree-stage
       role="application"
-      class="relative h-[calc(100dvh-20rem)] min-h-96 w-full cursor-grab touch-none overflow-hidden bg-surface-0 select-none"
+      [class]="
+        'relative w-full cursor-grab touch-none overflow-hidden bg-surface-0 select-none ' +
+        (isWholeScreen() ? 'h-full' : 'h-[calc(100dvh-20rem)] min-h-96')
+      "
       [attr.aria-label]="label()"
       [attr.aria-describedby]="keysId"
       (keydown)="press($event)"
@@ -152,35 +164,51 @@ interface Pressed {
     @if (beyond(); as count) {
       <p
         data-testid="familyTree.beyond"
-        class="type-caption pointer-events-none absolute inset-x-0 top-0 bg-surface-0 py-0.5 text-center text-ink-2"
+        [class]="
+          'type-caption pointer-events-none absolute inset-x-0 bg-surface-0 text-center text-ink-2 ' +
+          (isWholeScreen()
+            ? 'bottom-0 pt-0.5 pb-[max(--spacing(0.5),env(safe-area-inset-bottom))]'
+            : 'top-0 py-0.5')
+        "
       >
         {{ beyondLabel()(count) }}
       </p>
     }
     <p hidden [id]="keysId">{{ keysLabel() }}</p>
-    <div class="flex justify-center gap-6 border-t border-hairline">
+    <div [class]="controls()">
       <button
         type="button"
         data-testid="familyTree.zoomOut"
-        [class]="control"
+        [class]="control()"
         (click)="zoom(1 / step)"
       >
         <rt-icon name="minus" [label]="zoomOutLabel()" />
       </button>
-      <button type="button" data-testid="familyTree.zoomIn" [class]="control" (click)="zoom(step)">
+      <button
+        type="button"
+        data-testid="familyTree.zoomIn"
+        [class]="control()"
+        (click)="zoom(step)"
+      >
         <rt-icon name="plus" [label]="zoomInLabel()" />
       </button>
-      <button type="button" data-testid="familyTree.whole" [class]="control" (click)="showWhole()">
-        <rt-icon name="maximize" [label]="wholeLabel()" />
+      <button
+        type="button"
+        data-testid="familyTree.whole"
+        [class]="control()"
+        (click)="showWhole()"
+      >
+        <rt-icon name="square-square" [label]="wholeLabel()" />
       </button>
       <button
         type="button"
         data-testid="familyTree.toFocus"
-        [class]="control"
+        [class]="control()"
         (click)="showFocus()"
       >
         <rt-icon name="target" [label]="focusLabel()" />
       </button>
+      <rt-stage-toggle [inRow]="control()" />
     </div>
   `,
 })
@@ -213,7 +241,16 @@ export class RtFamilyTreeComponent {
   private readonly probe = viewChild.required<ElementRef<HTMLElement>>('probe')
   private readonly injector = inject(Injector)
 
-  protected readonly control = CONTROL
+  private readonly stageFrame = inject(RtStageFrameComponent, { optional: true })
+  /** The drawing has the whole screen. */
+  protected readonly isWholeScreen = computed(() => this.stageFrame?.isWhole() ?? false)
+  protected readonly shell = computed(() => (this.isWholeScreen() ? WHOLE_STAGE : IN_THE_PAGE))
+  protected readonly controls = computed(() =>
+    this.isWholeScreen()
+      ? WHOLE_STAGE_CONTROLS
+      : 'flex justify-center gap-1 border-t border-hairline sm:gap-6'
+  )
+  protected readonly control = computed(() => (this.isWholeScreen() ? STAGE_CONTROL : CONTROL))
   protected readonly step = ZOOM_STEP
   protected readonly keysId = `rt-family-tree-${++created}`
 
@@ -234,12 +271,16 @@ export class RtFamilyTreeComponent {
   private glideEnd: ReturnType<typeof setTimeout> | undefined
 
   protected readonly focusId = computed(() => this.drawing().ancestors[0].id)
-  private readonly fit = computed(() => treeFit(this.drawing(), this.size(), this.text()))
+  private readonly top = computed(() => (this.isWholeScreen() ? UNDER_CONTROLS : 0))
+  /** What a tree that is in sight whole has of the stage. */
+  private readonly room = computed<TreeStage>(() => {
+    const { width, height } = this.size()
+    return { width, height: height - this.top() }
+  })
+  private readonly fit = computed(() => treeFit(this.drawing(), this.room(), this.text()))
   private readonly leaf = computed(() => this.own()?.leaf ?? this.fit().leaf)
   private readonly layout = computed(() => this.layoutAt(this.leaf()))
-  private readonly view = computed(
-    () => this.own() ?? resting(this.leaf(), this.layout(), this.size())
-  )
+  private readonly view = computed(() => this.own() ?? this.rest(this.leaf(), this.layout()))
   protected readonly beyond = computed(() => {
     const { hidden, top } = this.layout()
     return hidden === 0 ? 0 : Math.max(hidden, (this.drawing().known ?? 0) - top)
@@ -497,7 +538,7 @@ export class RtFamilyTreeComponent {
     const { at, window, isOwnSize } = pressed
     if (isRefocused) {
       const leaf = isOwnSize ? this.beside(this.within(window.leaf)) : this.fit().leaf
-      const rest = isOwnSize ? resting(leaf, this.layoutAt(leaf), this.size()) : null
+      const rest = isOwnSize ? this.rest(leaf, this.layoutAt(leaf)) : null
       return this.glideAfter({ leaf, ...at }, rest)
     }
     const layout = this.layoutAt(window.leaf)
@@ -585,8 +626,12 @@ export class RtFamilyTreeComponent {
     return leafWithParents(leaf, this.fit(), this.size(), (size) => this.layoutAt(size))
   }
 
+  private rest(leaf: number, layout: TreeLayout): TreeWindow {
+    return moved(resting(leaf, layout, this.room()), { x: 0, y: this.top() })
+  }
+
   private layoutAt(leaf: number): TreeLayout {
-    return treeLayout(this.drawing(), scaleOf(leaf, this.fit(), this.size(), this.text()))
+    return treeLayout(this.drawing(), scaleOf(leaf, this.fit(), this.room(), this.text()))
   }
 
   private start(destroyed: DestroyRef): void {
