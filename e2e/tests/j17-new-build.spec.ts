@@ -35,7 +35,7 @@ function loadsOf(page: Page): () => number {
   return () => loads
 }
 
-test.describe('J16 a new build', () => {
+test.describe('J17 a new build', () => {
   test.use({ storageState: UNLOCKED_STATE })
   test.skip(
     ({ browserName }) => browserName === 'webkit',
