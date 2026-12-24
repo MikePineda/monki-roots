@@ -70,6 +70,17 @@ test.group('Parse place corrections', () => {
         '"standard" is neither a text nor null',
       ],
       ['an empty standard', entry({ standard: '' }), '"standard" is neither a text nor null'],
+      ...[
+        ['half of a character', '\ud800'],
+        ['the other half', 'Fizz\udc00'],
+        ['a zero', 'Fizz\0'],
+        ['a new line', 'Fizz\n'],
+      ].flatMap(([kind, text]) =>
+        ['place', 'standard'].map((key) => [
+          ...[`${kind} in ${key}`, entry({ [key]: text })],
+          `"${key}" has a control character or half of a character`,
+        ])
+      ),
       ['no century', entry({ centuries: [] }), CENTURIES],
       ['another word', entry({ centuries: 'some' }), CENTURIES],
       ['half a century', entry({ centuries: [5.5] }), CENTURIES],
@@ -107,6 +118,10 @@ test.group('Parse place corrections', () => {
       )
       assert.equal(message, 'correction 3: it is of the same place and time as correction 2')
     })
+
+  test('test_a_whole_pair_is_a_character_like_another', ({ assert }) => {
+    assert.equal(refusal(file(entry({ place: 'Zandr\u{1f333}bar' }))), 'accepted')
+  })
 
   test('test_other_centuries_or_another_pair_of_texts_are_another_correction', ({ assert }) => {
     const others = file(

@@ -2,8 +2,8 @@ import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import { correctionReport } from '#domain/place_corrections/correction_report'
 import type { CorrectionReport } from '#domain/place_corrections/correction_report'
-import { parsePlaceCorrections } from '#domain/place_corrections/parse_place_corrections'
 import type { PlaceCorrection } from '#domain/place_corrections/place_correction'
+import { readPlaceCorrections } from '#domain/place_corrections/read_place_corrections'
 import type Tree from '#models/tree'
 import { Clock } from '#services/clock'
 import { PlaceCorrectionStore } from '#services/place_correction_store'
@@ -38,7 +38,7 @@ export class PlaceCorrector {
   async load(slug: string, path: string): Promise<CorrectorAnswer & { corrections: number }> {
     const tree = await this.registry.require(slug)
     const file = await TreeSourceFile.read(path, CORRECTIONS_FILE_LIMITS)
-    const corrections = parsePlaceCorrections(await file.json())
+    const corrections = readPlaceCorrections(await file.content())
     const { version, report } = await this.#replace(tree, corrections)
     return { version, report, corrections: corrections.length }
   }
