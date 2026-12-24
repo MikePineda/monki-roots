@@ -158,7 +158,11 @@ test.group('Tree commands', (group) => {
   })
 
   test('test_import_and_pack_print_how_many_events_are_out_of_their_time', async ({ assert }) => {
-    const data = syntheticTree({ depth: 6, spineLength: 60, placeOutOfItsTime: true })
+    // The import knows no country of the invented names, so any other point would be judged too.
+    const data = syntheticTree({
+      ...{ depth: 6, spineLength: 60 },
+      ...{ placeOutOfItsTime: true, placesWithoutCoordinatesRate: 1 },
+    })
     const path = await files.write(syntheticImportDocument(data))
     const tree = await TreeFactory.create()
 
@@ -167,7 +171,7 @@ test.group('Tree commands', (group) => {
 
     for (const { exitCode, output } of [packed, imported]) {
       assert.equal(exitCode, 0)
-      assert.include(output, 'events out of the time of their country: 1')
+      assert.match(output, /events out of the time of their country: 1(?!\d)/)
       assert.notInclude(output, 'Zandrobar')
     }
   })
