@@ -215,6 +215,23 @@
     overflow: hidden;
   }
 
+  /*
+   * A drawing has the whole screen (rt-stage-frame): the page under it stays where it is and
+   * nobody can see, press or reach it. `visibility` also covers what the page adds meanwhile.
+   * A sheet reaches the foot of the screen, where the navigation was.
+   */
+  html:has(rt-stage-frame[data-whole]) {
+    --nav: 0px;
+    overflow: hidden;
+
+    body {
+      visibility: hidden;
+    }
+    dialog[open] {
+      visibility: visible;
+    }
+  }
+
   /* A running head is over the top of the page: what gets the focus stops below it. */
   html:has(rt-running-head[data-shown]) {
     scroll-padding-top: calc(var(--running-head, 0px) + var(--space-2));
