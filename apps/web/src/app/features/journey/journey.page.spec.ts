@@ -131,7 +131,8 @@ describe('JourneyPage', () => {
 
     expect(step()).toBe('Generación 3 · hacia 1900')
     expect(text('journey.sentence')).toBe(
-      'En la generación 3, hacia 1900, el árbol conoce a 4 de 8 antepasados posibles. ' +
+      'En la generación 3, hacia 1900, el árbol conoce a 4 antepasados distintos. ' +
+        'Podrían ser hasta 8, si nadie se repite. ' +
         'Nacieron 2 en México y 1 en España; de 1 no sabemos el lugar.'
     )
     expect(news()).toEqual(['Aparece por primera vez España.'])
@@ -149,7 +150,9 @@ describe('JourneyPage', () => {
     await next()
     await next()
     expect(news()[1]).toContain('Aquí empieza la leyenda')
-    expect(news()[1]).toContain('antes de 1500')
+    expect(news()[1]).toContain(
+      'De quienes tienen fecha en este paso, la mayoría ya nació antes de 1500'
+    )
     expect(button('Más atrás: una generación')!.hasAttribute('disabled')).toBe(true)
 
     await press(button('Hacia ti: una generación'))
@@ -231,7 +234,7 @@ describe('JourneyPage', () => {
     await vi.waitFor(() => expect(text('journey.clear.branch')).toContain('Solo por Feldrin'))
 
     expect(url()).toBe('/t/glim/viaje?step=3&grandparent=3')
-    expect(text('journey.sentence')).toContain('conoce a 1 de 2 antepasados posibles')
+    expect(text('journey.sentence')).toContain('conoce a 1 antepasado. No sabemos')
     // The only one of this step was born in a country that is a guess.
     expect(countries()).toEqual([])
     expect(text('journey.unknown')).toContain('no es seguro')
@@ -356,7 +359,8 @@ describe('JourneyPage', () => {
     await settle()
     await vi.waitFor(() => expect(step()).toBe('Generation 3 · around 1900'))
     expect(text('journey.sentence')).toBe(
-      'In generation 3, around 1900, the tree knows 4 of 8 possible ancestors. ' +
+      'In generation 3, around 1900, the tree knows 4 different ancestors. ' +
+        'There could be up to 8, if nobody repeats. ' +
         'Born: 2 in Mexico and 1 in Spain; we do not know the place of 1.'
     )
     expect(text('journey.news')).toBe('Spain appears for the first time.')

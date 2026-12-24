@@ -1,21 +1,21 @@
 import { journeyNews, type JourneyNews } from './journey_news'
 import type { JourneyRow } from './journey_row'
 
-/** A row from how many were born in each country; `year` is the typical one. */
-function rowsOf(...steps: (Record<string, number> & { year?: number })[]): JourneyRow[] {
-  return steps.map(({ year, ...counts }, at) => {
+/** A row from how many were born in each country; `legend` is 1 where most are too old. */
+function rowsOf(...steps: (Record<string, number> & { legend?: number })[]): JourneyRow[] {
+  return steps.map(({ legend, ...counts }, at) => {
     const countries = Object.entries(counts)
       .map(([countryCode, count]) => ({ countryCode, count }))
       .sort((a, b) => b.count - a.count)
     const located = countries.reduce((sum, { count }) => sum + count, 0)
     return {
       ...{ generation: at + 1, known: located, possible: null, located, countries },
-      year: year === undefined ? null : { year, isEstimate: false },
+      ...{ year: null, isLegend: legend === 1 },
     }
   })
 }
-const told = (rows: JourneyRow[], home: string | null = 'MX', cutoff = 1500) =>
-  journeyNews(rows, home, cutoff).map((news) =>
+const told = (rows: JourneyRow[], home: string | null = 'MX') =>
+  journeyNews(rows, home).map((news) =>
     news.map((one: JourneyNews) =>
       one.kind === 'legend'
         ? 'legend'
@@ -71,16 +71,8 @@ describe('journeyNews', () => {
     expect(told(rowsOf({ MX: 3, VA: 1 }, { MX: 3 }))).toEqual([['appear VA'], []])
   })
 
-  it('test_the_legend_begins_once_at_the_first_typical_year_before_the_cutoff', () => {
-    const rows = rowsOf(
-      { year: 1600 },
-      { year: 1500 },
-      {},
-      { year: 1499 },
-      { year: 1510 },
-      { year: 90 }
-    )
-    expect(told(rows)).toEqual([[], [], [], ['legend'], [], []])
-    expect(told(rows, 'MX', 1000)[5]).toEqual(['legend'])
+  it('test_the_legend_begins_once_at_the_first_step_where_most_are_too_old', () => {
+    const rows = rowsOf({}, { legend: 1 }, {}, { legend: 1 })
+    expect(told(rows)).toEqual([[], ['legend'], [], []])
   })
 })

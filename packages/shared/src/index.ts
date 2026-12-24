@@ -88,6 +88,7 @@ export {
   LONGEST_ASSUMED_LIFE,
   parentAgeAtBirth,
   parentAgesAtBirth,
+  yearsBefore,
   yearsBetween,
 } from './domain/genealogy/lifespan.ts'
 export { ASSUMED_LIFE_YEARS, aliveInYear, lifeSpans } from './domain/genealogy/life_spans.ts'
@@ -102,7 +103,11 @@ export type {
   Migration,
   OriginYears,
 } from './domain/genealogy/origins.ts'
-export { certainCountry, eventCountry } from './domain/genealogy/event_country.ts'
+export {
+  certainCountry,
+  certainCountryOfPlace,
+  eventCountry,
+} from './domain/genealogy/event_country.ts'
 export type { EventCountry } from './domain/genealogy/event_country.ts'
 export { eventPlace, isPlacedOutOfItsTime } from './domain/genealogy/event_place.ts'
 export { bestKnownYear } from './domain/genealogy/known_year.ts'

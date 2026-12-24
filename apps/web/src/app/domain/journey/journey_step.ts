@@ -1,6 +1,6 @@
 import { NO_PERSON, type TreeGraph } from '@monkiroots/shared'
 import { NO_STAR, type SpanningTree } from '../sky/spanning_tree'
-import { birthPoint, type BirthPoint } from './birth_point'
+import type { Birthplace, BirthPoint } from './birth_point'
 
 /** More lines than this hide the map: the largest are drawn. */
 export const MOST_ROUTES = 24
@@ -36,7 +36,7 @@ export interface JourneyStep {
 export function journeyStep(
   graph: TreeGraph,
   { rows, generations, starOf }: SpanningTree,
-  countries: readonly (string | null)[],
+  birthplaces: readonly Birthplace[],
   members: Uint8Array,
   generation: number
 ): JourneyStep {
@@ -48,7 +48,8 @@ export function journeyStep(
       .map((at) => from + at)
       .filter((star) => members[star] === 1)
   }
-  const pointOf = (star: number) => birthPoint(graph, graph.persons[rows[star]])
+  const pointOf = (star: number) => birthplaces[star].point
+  const countryOf = (star: number) => birthplaces[star].countryCode
   const [here, nearer] = [starsAt(generation), starsAt(generation - 1)]
 
   const routes = new Map<string, JourneyRoute>()
@@ -57,8 +58,8 @@ export function journeyStep(
     for (const parentRow of [graph.fatherOf[rows[child]], graph.motherOf[rows[child]]]) {
       const parent = parentRow === NO_PERSON ? NO_STAR : starOf[parentRow]
       if (parent === NO_STAR || generations[parent] !== generation) continue
-      if (members[parent] === 0 || !countries[parent] || !countries[child]) continue
-      if (countries[parent] === countries[child]) continue
+      if (members[parent] === 0 || !countryOf(parent) || !countryOf(child)) continue
+      if (countryOf(parent) === countryOf(child)) continue
       crossings++
       const [from, to] = [pointOf(parent), pointOf(child)]
       if (from === null || to === null) continue
@@ -69,7 +70,7 @@ export function journeyStep(
     }
   }
   const places = placesOf(here.map(pointOf))
-  const located = here.filter((star) => countries[star] !== null).length
+  const located = here.filter((star) => countryOf(star) !== null).length
   return {
     generation,
     dots: places,

@@ -8,7 +8,7 @@ export type JourneyNews =
   | { kind: 'largest'; countryCode: string }
   /** Countries with somebody here and nobody any farther. */
   | { kind: 'left'; countryCodes: string[] }
-  /** The typical year goes past the legendary cutoff. */
+  /** Most of those with a year were born before the legendary cutoff. */
   | { kind: 'legend' }
 
 /**
@@ -24,7 +24,6 @@ export type JourneyNews =
 export function journeyNews(
   rows: readonly JourneyRow[],
   home: string | null,
-  legendCutoffYear: number,
   met: readonly string[] = []
 ): JourneyNews[][] {
   const start = home === null ? startOf(rows) : [home]
@@ -37,7 +36,7 @@ export function journeyNews(
     }
   })
   const lastLocated = rows.map(({ located }) => located > 0).lastIndexOf(true)
-  const legend = rows.findIndex(({ year }) => year !== null && year.year < legendCutoffYear)
+  const legend = rows.findIndex(({ isLegend }) => isLegend)
   let largest = start.length === 1 ? start[0] : null
 
   return rows.map((row, at) => {

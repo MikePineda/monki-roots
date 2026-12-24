@@ -1490,11 +1490,11 @@
     "nobody": "{{step}} no conocemos a nadie por este camino.",
     "known": {
       "one": "{{step}} el árbol conoce a {{count}} antepasado.",
-      "other": "{{step}} el árbol conoce a {{count}} antepasados."
+      "other": "{{step}} el árbol conoce a {{count}} antepasados distintos."
     },
     "knownOf": {
-      "one": "{{step}} el árbol conoce a {{count}} de {{possible}} antepasados posibles.",
-      "other": "{{step}} el árbol conoce a {{count}} de {{possible}} antepasados posibles."
+      "one": "{{step}} el árbol conoce a {{count}} antepasado. Podrían ser hasta {{possible}}, si nadie se repite.",
+      "other": "{{step}} el árbol conoce a {{count}} antepasados distintos. Podrían ser hasta {{possible}}, si nadie se repite."
     },
     "all": {
       "one": "{{step}} el árbol conoce al único antepasado posible.",
@@ -1524,7 +1524,7 @@
         "one": "Aquí se queda atrás {{countries}}: más lejos no conocemos a nadie que naciera ahí.",
         "other": "Aquí se quedan atrás {{countries}}: más lejos no conocemos a nadie que naciera ahí."
       },
-      "legend": "Lo más común en este paso ya es haber nacido antes de {{year}}: los nombres pueden venir de crónicas y no podemos asegurarlos."
+      "legend": "De quienes tienen fecha en este paso, la mayoría ya nació antes de {{year}}: los nombres pueden venir de crónicas y no podemos asegurarlos."
     },
     "crossings": {
       "one": "En {{count}} caso, el papá o la mamá nació en un país y su hijo o hija en otro.",

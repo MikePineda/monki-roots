@@ -382,7 +382,8 @@ JourneyPage ─┬─ TreeStore.journey       every generation at once: how many
 
 - **Everybody once**, in the generation of the shortest path, with the `spanningTree` of the
   star chart. The rules are in `CONTRACTS.md`.
-- `ViewerJourney` keeps the table of the whole journey and the one of the last filter. A step
+- `ViewerJourney` reads the birthplace of each ancestor once (`birthplaceOf`), and keeps the
+  table of the whole journey and the one of the last filter. A step
   reads them and adds up only its own places: `viewer_journey.spec.ts` has a budget for each.
 - `birth_point.ts` is the only reader of coordinates here, and it asks `certainCountry` first,
   so the counts, the colours and the map refuse the same places.
