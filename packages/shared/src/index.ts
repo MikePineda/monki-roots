@@ -1,5 +1,11 @@
 export { API_PREFIX } from './api_prefix.ts'
 export type { DegradedHealthReport, HealthReport } from './health.ts'
+export type {
+  ApproveAssistantRequest,
+  AssistantDecision,
+  AssistantRequest,
+  AssistantTrust,
+} from './assistant_api.ts'
 export { API_V1_PREFIX } from './tree_api.ts'
 export type {
   ApiErrorBody,
@@ -70,6 +76,8 @@ export { foldText } from './domain/genealogy/folded_text.ts'
 export { parseGedcomxDate, resolveYear, yearFromText } from './domain/genealogy/gedcomx_date.ts'
 export type { DatePoint, GedcomxDate } from './domain/genealogy/gedcomx_date.ts'
 export { centuryOf } from './domain/genealogy/century.ts'
+export { ancestorsBornOnTheDayOf } from './domain/genealogy/facts/born_on_the_viewers_day.ts'
+export type { SharedBirthday } from './domain/genealogy/facts/born_on_the_viewers_day.ts'
 export { datedYear } from './domain/genealogy/facts/dated_year.ts'
 export { feedFacts } from './domain/genealogy/facts/feed_facts.ts'
 export type { FeedFact } from './domain/genealogy/facts/feed_facts.ts'
@@ -248,6 +256,10 @@ export type {
   SiblingView,
   PersonSheet,
 } from './domain/explorer/person_sheet.ts'
+export { personAddress } from './domain/explorer/person_address.ts'
+export { nearestCommonAncestors } from './domain/explorer/nearest_common_ancestors.ts'
+export type { CommonAncestor } from './domain/explorer/nearest_common_ancestors.ts'
+export { descendantGenerations } from './domain/explorer/descendant_generations.ts'
 export { FamilyRecords } from './domain/explorer/family_records.ts'
 export type { FamilyTie } from './domain/explorer/family_records.ts'
 export { isHalfSibling } from './domain/explorer/half_sibling.ts'

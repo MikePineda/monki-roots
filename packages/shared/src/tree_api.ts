@@ -13,6 +13,11 @@ export interface TreeSummary {
   snapshotVersion: number | null
   /** Persons from before this year are legendary; `null` while locked. */
   legendCutoffYear: number | null
+  /**
+   * What the owner gives an assistant to connect it to this tree. Left out while
+   * locked, and when the tree or the server takes none.
+   */
+  connectorUrl?: string
 }
 
 /** Body of `POST /api/v1/trees/:slug/unlock`. */
@@ -42,6 +47,8 @@ export type TreeApiErrorCode =
    * imported yet. For one portrait also: there is none that may be shown.
    */
   | 'E_TREE_NOT_FOUND'
+  /** What an assistant asked was answered already, or waited too long. */
+  | 'E_REQUEST_NOT_FOUND'
   | 'E_INVALID_PASSPHRASE'
   /** `Retry-After` says how many seconds to wait. */
   | 'E_TOO_MANY_REQUESTS'
