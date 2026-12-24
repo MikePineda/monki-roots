@@ -2,7 +2,10 @@ import { BaseModel, belongsTo, column } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import OauthGrant from '#models/oauth_grant'
 
-/** An access or refresh token of a grant, stored as its SHA-256 only. */
+/**
+ * An access token, or the refresh token that a grant has not used yet, as its SHA-256
+ * only. A used one moves to `OauthUsedRefreshToken`.
+ */
 export default class OauthToken extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
@@ -18,10 +21,6 @@ export default class OauthToken extends BaseModel {
 
   @column()
   declare expiresAt: number
-
-  /** A rotated refresh token keeps its row, so that its replay is recognised. */
-  @column()
-  declare usedAt: number | null
 
   @column()
   declare createdAt: number

@@ -1,7 +1,7 @@
 /** Milliseconds. */
 const SECOND = 1000
 const MINUTE = 60 * SECOND
-const HOUR = 60 * MINUTE
+export const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
 /** How long each thing the authorization server hands out lives. */
@@ -20,13 +20,19 @@ export const OAUTH_LIFETIMES = {
  * A refresh token that comes again this soon after its first use, while what it gave has
  * not refreshed yet, is a retry (a lost answer, two refreshes at once) and not a theft.
  */
-export const REFRESH_RETRY_MS = MINUTE
+export const REFRESH_RETRY_MS = 10 * SECOND
 
 /**
- * Rows of tokens that one grant keeps, the newest. The used ones are there to tell a
- * replay: an hourly refresh takes a month and a half to fill this.
+ * Refreshes of one grant in an hour; one more ends it. An access token lasts an hour,
+ * so a client needs one or two.
  */
-export const MAX_TOKENS_PER_GRANT = 2000
+export const MAX_REFRESHES_PER_HOUR = 60
+
+/**
+ * Refreshes in the life of a grant; one more ends it. Each leaves a row that is never
+ * deleted before the grant, and a year of one an hour makes 8,760.
+ */
+export const MAX_REFRESHES_PER_GRANT = 20_000
 
 /** Active grants of a tree; one more revokes the least recently used. */
 export const MAX_GRANTS_PER_TREE = 10
@@ -39,6 +45,9 @@ export const MAX_UNGRANTED_CLIENTS = 5000
 
 /** Questions of one client that may wait; one more deletes the oldest. */
 export const MAX_PENDING_REQUESTS_PER_CLIENT = 20
+
+/** Unanswered questions of one browser that its cookie remembers, the newest. */
+export const MAX_QUESTIONS_PER_BROWSER = 10
 
 export const MAX_REDIRECT_URIS = 10
 

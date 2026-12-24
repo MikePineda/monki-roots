@@ -11,7 +11,6 @@ export const SECRET_PREFIXES = {
   refresh: 'mr_rt_',
   code: 'mr_ac_',
   request: 'mr_rq_',
-  browser: 'mr_br_',
 } as const
 
 export type SecretKind = keyof typeof SECRET_PREFIXES
@@ -21,13 +20,23 @@ export function newSecret(kind: SecretKind): string {
   return `${SECRET_PREFIXES[kind]}${randomBytes(32).toString('base64url')}`
 }
 
+/** 16 random bytes in base64url, for `successorSecret`. */
+export const newSalt = () => randomBytes(16).toString('base64url')
+
 /**
- * The value of `kind` that follows a used one: always the same for the same one, so a
+ * The value of `kind` that follows a used one: always the same for the same salt, so a
  * client that lost an answer gets that very answer again although only hashes are
- * stored. Without `key`, a secret of this server, nobody works it out.
+ * stored. It takes `key`, a secret of this server, and `salt`, which is new for every
+ * used one: neither gives the rest of the chain without the other.
  */
-export function successorSecret(kind: SecretKind, used: string, key: string): string {
-  const digest = createHmac('sha256', key).update(`successor ${kind} ${used}`).digest('base64url')
+export function successorSecret(
+  kind: SecretKind,
+  used: string,
+  { key, salt }: { key: string; salt: string }
+): string {
+  const digest = createHmac('sha256', key)
+    .update(`successor ${kind} ${salt} ${used}`)
+    .digest('base64url')
   return `${SECRET_PREFIXES[kind]}${digest}`
 }
 

@@ -41,7 +41,6 @@ export default class extends BaseSchema {
     this.schema.createTable('oauth_authorization_requests', (table) => {
       table.increments('id').notNullable()
       table.string('request_hash', 64).notNullable().unique()
-      table.string('browser_hash', 64).notNullable()
       table
         .integer('oauth_client_id')
         .notNullable()
@@ -79,12 +78,27 @@ export default class extends BaseSchema {
       table.string('kind', 16).notNullable()
       table.string('token_hash', 64).notNullable().unique()
       table.bigInteger('expires_at').notNullable().index()
-      table.bigInteger('used_at').nullable()
       table.bigInteger('created_at').notNullable()
+    })
+
+    // Kept as long as the grant, to tell a replay whenever it comes. So as little as possible.
+    this.schema.createTable('oauth_used_refresh_tokens', (table) => {
+      table.string('token_hash', 64).notNullable().primary()
+      table
+        .integer('oauth_grant_id')
+        .notNullable()
+        .references('id')
+        .inTable('oauth_grants')
+        .onDelete('CASCADE')
+      table.bigInteger('used_at').notNullable()
+      // Gives the same pair to a retry. Null once that pair has refreshed.
+      table.string('salt', 22).nullable()
+      table.index(['oauth_grant_id', 'used_at'])
     })
   }
 
   override async down() {
+    this.schema.dropTable('oauth_used_refresh_tokens')
     this.schema.dropTable('oauth_tokens')
     this.schema.dropTable('oauth_authorization_requests')
     this.schema.dropTable('oauth_grants')

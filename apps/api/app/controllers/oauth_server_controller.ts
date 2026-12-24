@@ -1,6 +1,6 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
-import { rememberBrowser } from '#services/oauth/asking_browser'
+import { AskedQuestions } from '#services/oauth/asked_questions'
 import { AuthorizationService } from '#services/oauth/authorization_service'
 import { ClientRegistry } from '#services/oauth/client_registry'
 import { OauthPruner } from '#services/oauth/oauth_pruner'
@@ -13,6 +13,7 @@ import { TokenService } from '#services/oauth/token_service'
 @inject()
 export default class OauthServerController {
   constructor(
+    private readonly asked: AskedQuestions,
     private readonly authorization: AuthorizationService,
     private readonly registry: ClientRegistry,
     private readonly pruner: OauthPruner,
@@ -29,7 +30,9 @@ export default class OauthServerController {
   /** By hand: `response.redirect` may add the query of this request to the address. */
   async authorize(ctx: HttpContext) {
     const { request, response } = ctx
-    const target = await this.authorization.park(request.qs(), rememberBrowser(ctx))
+    const target = await this.authorization.park(request.qs(), (requestId) =>
+      this.asked.add(ctx, requestId)
+    )
     response.status(302).header('Location', target)
     return ''
   }

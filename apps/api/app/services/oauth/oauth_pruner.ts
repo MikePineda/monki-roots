@@ -22,7 +22,7 @@ export class OauthPruner {
       .where('expires_at', '<', now)
       .where((query) => query.whereNull('code_expires_at').orWhere('code_expires_at', '<', now))
       .delete()
-    // A rotated refresh token stays until then, so that its replay is recognised.
+    // Never the used refresh tokens: they tell a replay, and go with their grant.
     await db.from('oauth_tokens').where('expires_at', '<', now).delete()
     await db
       .from('oauth_grants')

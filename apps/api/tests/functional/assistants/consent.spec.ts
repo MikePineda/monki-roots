@@ -1,14 +1,15 @@
 import { test } from '@japa/runner'
+import type { ApiResponse } from '@japa/api-client'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import { FACTORY_PASSPHRASE, TreeFactory } from '#database/factories/tree_factory'
-import { hashSecret } from '#domain/oauth/secrets'
 import { RateLimiter } from '#domain/rate_limiter'
 import { UnlockLimiter } from '#domain/unlock_limiter'
 import { Clock } from '#services/clock'
 import { AuthorizationService } from '#services/oauth/authorization_service'
 import { GrantRegistry } from '#services/oauth/grant_registry'
 import { OauthPruner } from '#services/oauth/oauth_pruner'
+import env from '#start/env'
 import {
   answers,
   approved,
@@ -293,11 +294,84 @@ test.group('Assistants: asking for access', (group) => {
     const second = parkedIn(again)
 
     const cookie = String([again.header('set-cookie')].flat()[0])
-    assert.match(cookie, /^monkiroots_asking=.*; Max-Age=900; Path=\/api;.*HttpOnly; SameSite=Lax/)
+    assert.match(cookie, /^monkiroots_asking=.*; Max-Age=900; Path=\/;.*HttpOnly; SameSite=Lax/)
     for (const requestId of [first, second]) {
       const address = `/api/v1/oauth/requests/${requestId}`
       await answers(client.get(address).header('cookie', browserCookie(second)), 200)
     }
+  })
+
+  test('test_answering_takes_the_question_out_of_the_cookie: {$self}')
+    .with(['approve', 'deny'] as const)
+    .run(async ({ assert, client }, decision) => {
+      const tree = await openTree()
+      const clientId = await registerClient(client)
+      const first = await park(client, { client_id: clientId })
+      const second = parkedIn(
+        await authorize(client, { client_id: clientId }).header('cookie', browserCookie(first))
+      )
+      const body = { tree: tree.slug, passphrase: FACTORY_PASSPHRASE }
+      const answer = (requestId: string, cookie: string) =>
+        client
+          .post(`/api/v1/oauth/requests/${requestId}/${decision}`)
+          .header('cookie', cookie)
+          .json(body)
+      const cookieOf = (response: ApiResponse) => String([response.header('set-cookie')].flat()[0])
+
+      const one = await answers(answer(first, browserCookie(second)), 200)
+      const left = cookieOf(one).split(';')[0]
+      // Even if the row said that it still waits.
+      await db.from('oauth_authorization_requests').update({ decided_at: null })
+      await answers(answer(first, left), 404)
+      const last = await answers(answer(second, left), 200)
+
+      assert.match(cookieOf(last), /^monkiroots_asking=; Max-Age=0; Path=\//)
+    })
+
+  test('test_a_browser_remembers_its_ten_newest_questions', async ({ client }) => {
+    const clientId = await registerClient(client)
+    const asked = [await park(client, { client_id: clientId })]
+    const ask = async () => {
+      const cookie = browserCookie(asked.at(-1)!)
+      asked.push(
+        parkedIn(await authorize(client, { client_id: clientId }).header('cookie', cookie))
+      )
+    }
+    const show = (requestId: string) =>
+      client
+        .get(`/api/v1/oauth/requests/${requestId}`)
+        .header('cookie', browserCookie(asked.at(-1)!))
+    for (let n = 1; n < 10; n++) await ask()
+    await answers(show(asked[0]), 200)
+
+    await ask()
+
+    await answers(show(asked[0]), 404)
+    await answers(show(asked[1]), 200)
+  })
+
+  test('test_over_https_no_other_subdomain_can_set_the_cookie', async ({
+    assert,
+    client,
+    cleanup,
+  }) => {
+    const address = env.get('APP_URL')
+    env.set('APP_URL', 'https://trees.example.com')
+    cleanup(() => env.set('APP_URL', address))
+    const clientId = await registerClient(client)
+    const asked = await authorize(client, { client_id: clientId, resource: null })
+    const requestId = parkedIn(asked)
+
+    const cookie = String([asked.header('set-cookie')].flat()[0])
+    assert.match(cookie, /^__Host-monkiroots_asking=/)
+    assert.match(cookie, /; Path=\/;/)
+    assert.match(cookie, /; Secure/)
+    assert.notMatch(cookie, /domain/i)
+    const show = (sent: string) =>
+      client.get(`/api/v1/oauth/requests/${requestId}`).header('cookie', sent)
+    await answers(show(browserCookie(requestId)), 200)
+    // The name without the prefix is one that a neighbour could set.
+    await answers(show(browserCookie(requestId).replace('__Host-', '')), 404)
   })
 
   test('test_two_decisions_at_once_have_one_winner: {$self}')
@@ -316,15 +390,8 @@ test.group('Assistants: asking for access', (group) => {
       const grants = await app.container.make(GrantRegistry)
       const clock = await app.container.make(Clock)
       const service = new Overtaken(clock, grants, new OauthPruner(clock))
-      const stored = await db.from('oauth_authorization_requests').first()
-      // Its cookie is encrypted: the browser is told by hand.
-      const browser = 'mr_br_fizz'
-      await db
-        .from('oauth_authorization_requests')
-        .where('id', stored.id)
-        .update({ browser_hash: hashSecret(browser) })
 
-      await assert.rejects(() => service.approve(requestId, browser, tree), /no such request/)
+      await assert.rejects(() => service.approve(requestId, tree), /no such request/)
 
       await table.assertCount('oauth_grants', 0)
     })
