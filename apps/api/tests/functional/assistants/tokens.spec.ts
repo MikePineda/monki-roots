@@ -281,7 +281,8 @@ test.group('Assistants: tokens', (group) => {
       const response = await answers(request, 400)
 
       response.assertBodyContains({ error: 'invalid_grant' })
-      await table.assertCount('oauth_tokens', before.length)
+      // And those it had are gone with it.
+      await table.assertCount('oauth_tokens', 0)
       assert.lengthOf(before, kind === 'refresh' ? 2 : 0)
     })
 
@@ -365,8 +366,105 @@ test.group('Assistants: tokens', (group) => {
 
       response.assertBodyContains({ error: 'invalid_grant' })
       assert.equal(await statusOf(client, last.accessToken), 401)
-      // Ended, and not one row forgotten.
-      await table.assertCount('oauth_used_refresh_tokens', most)
+      // The owner still sees it, also after the next cleaning, and a month later no more.
+      time.now += 2 * 60 * MINUTE
+      await connect(client, await TreeFactory.merge({ assistantsAllowed: true }).create())
+      const { output } = await run(TreeConnections, tree.slug)
+      assert.match(output, new RegExp(`${grantId}.*ended`))
+      time.now += 31 * DAY
+      await registerClient(client)
+      await table.assertMissing('oauth_grants', { id: grantId })
+    })
+
+  test('test_a_connection_that_refreshes_too_much_ends_in_one_step', async ({
+    assert,
+    client,
+    cleanup,
+  }) => {
+    let connection: Pair = await connect(client, tree)
+    for (let n = 0; n < 60; n++) {
+      connection = pairOf(await answers(refresh(client, connection), 200), connection).body
+    }
+    // The process ends before anything that comes after the transaction.
+    class Crashing extends GrantRegistry {
+      override async revoke(...[grantId, client_]: Parameters<GrantRegistry['revoke']>) {
+        if (client_ === undefined) throw new Error('crashed')
+        return super.revoke(grantId, client_)
+      }
+    }
+    const clock = await app.container.make(Clock)
+    app.container.swap(GrantRegistry, () => new Crashing(clock))
+    cleanup(() => app.container.restore(GrantRegistry))
+    await refresh(client, connection)
+
+    assert.equal(await statusOf(client, connection.accessToken), 401)
+  })
+
+  test('test_a_connection_that_is_over_is_still_listed_for_a_month', async ({ assert, client }) => {
+    await connect(client, tree)
+    time.now += 365 * DAY
+    await registerClient(client)
+
+    const { output } = await run(TreeConnections, tree.slug)
+
+    assert.match(output, /ended/)
+  })
+
+  test('test_ending_a_connection_deletes_its_tokens_and_no_others: {$self}')
+    .with(['a replay', 'the client', 'the owner', 'all', 'a passphrase', 'one too many'] as const)
+    .run(async ({ db: table, assert, client }, how) => {
+      const other = await TreeFactory.merge({ assistantsAllowed: true }).create()
+      const neighbour = await connect(client, other)
+      await answers(refresh(client, neighbour), 200)
+      const connection = await connect(client, tree)
+      const [{ id }] = await db.from('oauth_grants').where('tree_id', tree.id).select('id')
+      await answers(refresh(client, connection), 200)
+      time.now += MINUTE
+
+      if (how === 'a replay') await answers(refresh(client, connection), 400)
+      else if (how === 'the client') {
+        const form = { token: connection.refreshToken, client_id: connection.clientId }
+        await answers(client.post('/api/oauth/revoke').form(form), 200)
+      } else if (how === 'the owner') await run(TreeConnections, tree.slug, `--revoke=${id}`)
+      else if (how === 'all') await run(TreeConnections, tree.slug, '--revoke=all')
+      else if (how === 'a passphrase') {
+        const registry = await app.container.make(TreeRegistry)
+        await registry.changePassphrase(tree.slug, 'brisella hums at noon')
+      } else {
+        for (let n = 0; n < 10; n++) {
+          time.now += 1
+          await approved(client, tree)
+        }
+      }
+
+      await table.assertMissing('oauth_tokens', { oauth_grant_id: id })
+      await table.assertMissing('oauth_used_refresh_tokens', { oauth_grant_id: id })
+      await table.assertMissing('oauth_grants', { id, revoked_at: null })
+      await table.assertHas('oauth_grants', { id })
+      assert.lengthOf(await db.from('oauth_tokens').whereNot('oauth_grant_id', id), 3)
+      await table.assertCount('oauth_used_refresh_tokens', 1)
+    })
+
+  test('test_the_salt_goes_when_nobody_may_ask_again: {$self}')
+    .with(['another client gets tokens', 'its own call'] as const)
+    .run(async ({ assert, client }, touch) => {
+      const connection = await connect(client, tree)
+      const next = pairOf(await answers(refresh(client, connection), 200), connection).body
+      const salts = () => db.from('oauth_used_refresh_tokens').whereNotNull('salt')
+      const other = await TreeFactory.merge({ assistantsAllowed: true }).create()
+      const act = () =>
+        touch === 'its own call' ? statusOf(client, next.accessToken) : connect(client, other)
+
+      time.now += 10 * SECOND - 1
+      await act()
+      assert.lengthOf(await salts(), 1)
+      await answers(refresh(client, connection), 200)
+      // `last_used_at` is noted once a minute, and the salt goes with it.
+      time.now += touch === 'its own call' ? MINUTE : 1
+      await act()
+
+      assert.lengthOf(await salts(), 0)
+      await answers(refresh(client, next), 200)
     })
 
   test('test_an_hour_ago_does_not_count_for_the_hour', async ({ client }) => {

@@ -15,7 +15,7 @@ export default class OauthUsedRefreshToken extends BaseModel {
   @column()
   declare usedAt: number
 
-  /** What the pair it gave was made with, until that pair refreshes. */
+  /** What the pair it gave was made with, until that pair refreshes or no retry is taken any more. */
   @column({ serializeAs: null })
   declare salt: string | null
 
