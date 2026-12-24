@@ -11,13 +11,22 @@ const EVENT_TYPE = 'LifeEvent'
 /** The columns of an encoded tree have those fields too. Reading one is a violation; they are not followed. */
 const ENCODED_EVENT_TYPES = ['SnapshotEvents', 'CompactEvents']
 
-const YEAR_FILES = ['domain/tree/person_year.ts', 'domain/tree/event_year.ts']
+const YEAR_FILES = [
+  'domain/tree/person_year.ts',
+  'domain/tree/event_year.ts',
+  'domain/explorer/person_year.ts',
+  'domain/explorer/event_year.ts',
+]
 
 /** Files that may read a field: the source of years, and who reads how a date was written. */
 const READERS: Record<string, readonly string[]> = {
   year: YEAR_FILES,
-  formal: [...YEAR_FILES, 'domain/tree/life_event_view.ts', 'domain/timeline/recorded_about.ts'],
-  original: ['domain/tree/life_event_view.ts', 'domain/timeline/recorded_about.ts'],
+  formal: [
+    ...YEAR_FILES,
+    'domain/explorer/life_event_view.ts',
+    'domain/timeline/recorded_about.ts',
+  ],
+  original: ['domain/explorer/life_event_view.ts', 'domain/timeline/recorded_about.ts'],
 }
 
 /** What is said about a value that may be used as something else than an event. */
@@ -30,7 +39,7 @@ export const readOf = (field: string) => `${field} of an event`
 
 /**
  * Every place where a file dates an event without `domain/tree/person_year.ts`,
- * by the path of the file.
+ * by the path of the file. The core itself is judged with its own `root`.
  *
  * The compiler tells what a value is, so an alias, a destructuring or a parameter
  * is the same as `person.birth.year`. A value is followed for as long as its type
@@ -42,8 +51,11 @@ export const readOf = (field: string) => `${field} of an event`
  * functions of the core work out themselves (`lifeSpans`, `lineEnds`).
  * `living_year.spec.ts` checks what every answer says, however it was made.
  */
-export function lifeEventViolations(sources: readonly AppSource[]): Map<string, string[]> {
-  const { program, nameOf } = programOf(sources)
+export function lifeEventViolations(
+  sources: readonly AppSource[],
+  root = join(process.cwd(), 'src/app')
+): Map<string, string[]> {
+  const { program, nameOf } = programOf(sources, root)
   const rule = new LifeEventRule(program)
   return new Map(
     sources
@@ -53,8 +65,8 @@ export function lifeEventViolations(sources: readonly AppSource[]): Map<string, 
 }
 
 /** The files as given, whether or not they are on the disk. */
-function programOf(sources: readonly AppSource[]) {
-  const nameOf = (path: string) => join(process.cwd(), 'src/app', path).split(sep).join('/')
+function programOf(sources: readonly AppSource[], root: string) {
+  const nameOf = (path: string) => join(root, path).split(sep).join('/')
   const texts = new Map(sources.map(({ path, text }) => [nameOf(path), text]))
   const options: ts.CompilerOptions = {
     strict: true,
@@ -63,6 +75,7 @@ function programOf(sources: readonly AppSource[]) {
     experimentalDecorators: true,
     skipLibCheck: true,
     noEmit: true,
+    allowImportingTsExtensions: true,
     types: [],
   }
   const host = ts.createCompilerHost(options, true)
@@ -94,7 +107,7 @@ class LifeEventRule {
   constructor(program: ts.Program) {
     this.#checker = program.getTypeChecker()
     for (const file of program.getSourceFiles()) {
-      if (!/\/shared\/dist\/domain\/genealogy\//.test(file.fileName)) continue
+      if (!/\/shared\/(?:dist|src)\/domain\/genealogy\//.test(file.fileName)) continue
       for (const node of file.statements) {
         if (!ts.isInterfaceDeclaration(node)) continue
         const { text } = node.name
