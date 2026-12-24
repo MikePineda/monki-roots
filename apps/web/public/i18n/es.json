@@ -1634,5 +1634,55 @@
     "partners": "Parejas",
     "children": "Hijos",
     "generation": "Generación {{generation}}"
+  },
+  "assistant": {
+    "title": "Conectar un asistente",
+    "text": "Pregúntale a tu app de chat sobre este árbol. Solo puede leer, y lo que lea sale de este servidor hacia el proveedor de ese asistente.",
+    "address": "Dirección del conector",
+    "copy": "Copiar la dirección",
+    "copied": "Copiada",
+    "copyFailed": "No se pudo copiar. Mantén presionada la dirección para copiarla.",
+    "steps": "Pasos",
+    "stepAdd": "En tu app de chat, agrega un conector personalizado y pega esta dirección.",
+    "stepAllow": "Se abre una página de este sitio: elige el árbol y permite la lectura.",
+    "stepAsk": "Regresa al chat y pregunta, por ejemplo, quién vivió más años."
+  },
+  "connect": {
+    "title": "Conectar un asistente",
+    "loading": "Cargando la solicitud…",
+    "who": {
+      "known": "{{name}} quiere leer un árbol.",
+      "local": "Un programa de esta computadora quiere leer un árbol.",
+      "unknown": "No sabemos quién pide leer un árbol. La respuesta iría a {{host}}."
+    },
+    "started": "Continúa solo si tú lo empezaste.",
+    "warning": "Si no reconoces esa dirección, no lo permitas: quien esté detrás leería a toda la familia.",
+    "host": "La respuesta va a {{host}}",
+    "tree": "¿Qué árbol?",
+    "otherTree": "Otro árbol",
+    "unlockedHere": "Abierto en este navegador",
+    "address": "Dirección del árbol",
+    "addressHint": "Lo que va después de /t/ en la dirección de su página.",
+    "canRead": "Podrá leer",
+    "reads": {
+      "people": "Los nombres, fechas, lugares y parentescos que tú ves en el árbol",
+      "living": "De las personas vivas, solo lo que el árbol muestra de ellas",
+      "only": "Nada más: no puede cambiar ni borrar nada, ni ver otros árboles"
+    },
+    "provider": "Lo que lea sale de este servidor hacia el proveedor de ese asistente, que lo trata según sus propias condiciones. Quien administra el árbol puede desconectarlo.",
+    "allow": "Permitir la lectura",
+    "allowing": "Conectando…",
+    "deny": "No permitir",
+    "denying": "Cancelando…",
+    "leaving": "Regresando al asistente…",
+    "refusedLead": "No pudimos conectar ese árbol.",
+    "refused": "Revisa su dirección y su frase. También puede ser que ese árbol no acepte asistentes.",
+    "offline": "Conéctate a internet y vuelve a intentar.",
+    "failed": "No se conectó nada. Espera un momento y vuelve a intentar.",
+    "retry": "Volver a intentar",
+    "loadFailedTitle": "No pudimos cargar la solicitud",
+    "loadFailed": "Revisa tu conexión y vuelve a intentar.",
+    "goneTitle": "Esta solicitud ya no sirve",
+    "gone": "Venció o ya se respondió. Empieza de nuevo desde el asistente."
   }
 }

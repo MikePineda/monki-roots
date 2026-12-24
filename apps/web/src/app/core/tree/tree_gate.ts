@@ -41,6 +41,12 @@ export class TreeGate {
   /** Known before the tree is unlocked, unlike everything else in it. */
   readonly treeName = computed(() => this.tree()?.name ?? '')
 
+  /** Where an assistant connects, when this tree takes them and is unlocked here. */
+  readonly connectorUrl = computed(() => {
+    const tree = this.tree()
+    return tree?.unlocked === true ? (tree.connectorUrl ?? null) : null
+  })
+
   readonly screen = computed<TreeScreen>(() => {
     const slug = this.currentSlug()
     const lookUp = this.lookUpState()
