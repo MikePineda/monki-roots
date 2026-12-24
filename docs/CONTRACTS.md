@@ -170,20 +170,23 @@ also accepted when the new access token was already used, because two refreshes 
 client at once look like that.
 
 **What is kept.** A used refresh token is never forgotten while its connection lives: its hash, the
-connection, when, and for a moment its salt. When a connection ends, its tokens and
-these rows go at once, and the connection itself stays 30 days for the list of the owner. Instead of forgetting, a connection that
+connection, when, and for a moment its salt. When a connection is ended, its tokens and
+these rows go in the same step, and the connection itself stays 30 days for the list of the owner. One
+that is past its year, or that nobody used for 60 days, opens nothing from that moment, and the next
+cleaning ends it in the same way. Instead of forgetting, a connection that
 refreshes too much ends. An access token lasts an hour, so a client that is used day and night
 makes 8,760 rows in a year, about 1.6 MB with the indexes; 20,000 take 3.6 MB.
 
 **How the pair is made.** Only hashes are stored. The pair is worked out from the used token,
 `APP_KEY` and a random salt in the row of that token, which is erased once the pair refreshes, or
-after the 10 s: with the next token that anybody gets, or a call of that connection, which looks
-once a minute. So the key and an old token do not give the later ones. With another `APP_KEY` the tokens go on
+after the 10 s, with the next cleaning or a call of that connection, which looks at most once a
+minute. So the key and an old token do not give the later ones. With another `APP_KEY` the tokens go on
 working, and only a retry that falls across the change ends its connection.
 
 Per address and minute: register 300, authorize 120, token 600, consent 120, `/mcp` 1,200.
-Codes, tokens and questions are kept as SHA-256 only. There is no scheduler: what is over is
-deleted when a client registers, is approved, asks or gets a token.
+Codes, tokens and questions are kept as SHA-256 only. There is no scheduler. The cleaning runs
+when a client registers, is approved, asks or gets a token, and when the owner runs
+`tree:connections`.
 
 **A connection belongs to one tree** and is checked again on every call: not revoked, the
 same passphrase as when it was made, less than a year old, and a tree that still takes

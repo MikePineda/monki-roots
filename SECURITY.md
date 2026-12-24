@@ -86,7 +86,13 @@ tree, and only a command on the server turns it on.
 - **Whoever has both the key and the database** gets no token that exists, because there are only
   hashes, but can forge the cookie of an unlocked tree, read every tree with it and allow new
   connections. With the last used refresh token too, they get the pair in use only while its salt is
-  there: 10 s, and then until the server next gives a token or that connection calls again.
+  there. No retry is taken after 10 s, but nothing erases the salt at that moment: it goes with
+  the next cleaning (somebody registers, asks, is approved or gets a token, or the owner runs
+  `tree:connections`), or with a call of that connection, which looks at most once a minute. On a
+  server that nobody asks, it stays.
+- **A copy of the raw files can hold what was erased.** SQLite does not overwrite it: a salt, or the
+  hash of a token, can be read in the `-wal` file or in free pages of the database until they are
+  used again. The copies of `db:snapshot` have what was there when they were made.
 - **A new `APP_KEY` ends no connection.** After a leak of the key, of the database or of tokens,
   end them too, with `tree:connections <slug> --revoke=all` on every tree.
 - Names and places in a tree are text that somebody typed, and a model reads them. The
