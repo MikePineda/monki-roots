@@ -326,18 +326,25 @@ places name, so the two add up to all of them.
 - A birth has a country only when `certainCountry` gives one. An approximate country is
   "place unknown", and so is a birth without a place. Nothing tells why a place is missing.
 - The typical year is the one in the middle of the recorded births, the earlier of two. With
-  none recorded it is the middle of the years worked out, with "c.". Never of the living.
-- How many ancestors there could be is `2^g` up to generation 10, then nothing. Through one
-  grandparent it is `2^(g-2)` from the third on. From a followed country on, nothing.
+  none recorded it is the middle of the recorded deaths, 60 years earlier as on the timeline,
+  with "c.". Neither the living nor the dead without a date give a year: one worked out from
+  their children would tell a dead one from a living one.
+- A step counts **different people**, and the sentence says so ("4 antepasados distintos").
+  "Known N of 2^g" of the facts counts positions, so with somebody repeated it is larger.
+  Next to it goes how many there could be if nobody repeats, `2^g` up to generation 10, then
+  nothing. Through one grandparent or from a followed country on there is no such number:
+  whoever is nearer by another line stays at that step, so it could be exceeded.
 - **News.** A country _appears_ at the first step with somebody born there; the country of the
   viewer, or without it the largest one of the first step with a known place, never does. It
   _becomes the largest_ when it has more than each of the others and another one did before: in
   a tie the one before stays. It _is left behind_ at its last step, if it was seen before that
-  one and places are known farther back. The _legend_ begins at the first step whose typical
-  year is before the cutoff of the tree. Choosing whom to follow is never news,
+  one and places are known farther back. The _legend_ begins at the first step where
+  more than half of those with a recorded year were born before the cutoff of the tree: a
+  death before it counts, a later death without a birth counts against. Choosing whom to follow is never news,
   and a country of the steps before does not appear again.
 - Following a country from a step keeps those born there at that step and their own
-  ancestors; the steps before stay whole. A filter that leaves nobody is dropped.
+  ancestors; the steps before stay whole. A filter that leaves nobody is dropped, from the
+  address too.
 
 ### Places (`domain/places`)
 

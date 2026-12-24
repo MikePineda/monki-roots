@@ -2,12 +2,13 @@ import type { AnnotatedTree } from '../tree/annotated_tree'
 import type { SpanningTree } from '../sky/spanning_tree'
 import type { JourneyFilter } from './journey_filter'
 import type { JourneyRow } from './journey_row'
+import { mostBornBefore } from './most_born_before'
 import { possibleAncestors } from './possible_ancestors'
 import { typicalYear } from './typical_year'
 
 /** A row for each generation with somebody, the parents first. Stars come by generation. */
 export function journeyRows(
-  { graph, yearOf }: AnnotatedTree,
+  { graph, legendCutoffYear }: AnnotatedTree,
   { rows, generations }: SpanningTree,
   countries: readonly (string | null)[],
   members: Uint8Array,
@@ -19,6 +20,7 @@ export function journeyRows(
   }
   // A follower's ancestors can all be nearer by another path: a step without anybody still counts.
   return Array.from(steps, (stars = [], at) => {
+    const persons = stars.map((star) => graph.persons[rows[star]])
     const counts = new Map<string, number>()
     for (const star of stars) {
       const code = countries[star]
@@ -29,10 +31,8 @@ export function journeyRows(
       generation: at + 1,
       known: stars.length,
       possible: possibleAncestors(at + 1, filter),
-      year: typicalYear(
-        stars.map((star) => graph.persons[rows[star]]),
-        yearOf
-      ),
+      year: typicalYear(persons),
+      isLegend: mostBornBefore(persons, legendCutoffYear),
       located: byCountry.reduce((sum, { count }) => sum + count, 0),
       countries: byCountry.sort(
         (a, b) => b.count - a.count || (a.countryCode < b.countryCode ? -1 : 1)

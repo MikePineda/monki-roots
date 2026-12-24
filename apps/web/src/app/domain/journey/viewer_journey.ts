@@ -1,7 +1,8 @@
-import { certainCountry, eventPlace } from '@monkiroots/shared'
+import { eventPlace } from '@monkiroots/shared'
 import { spanningTree, type SpanningTree } from '../sky/spanning_tree'
 import { surnamePerson, type SurnamePerson } from '../surnames/surname_person'
 import type { AnnotatedTree } from '../tree/annotated_tree'
+import { birthplaceOf, type Birthplace } from './birth_point'
 import { filterKey, WHOLE_JOURNEY, type JourneyFilter } from './journey_filter'
 import { journeyMembers } from './journey_members'
 import { journeyNews, type JourneyNews } from './journey_news'
@@ -49,7 +50,9 @@ interface View {
  */
 export class ViewerJourney {
   readonly #stars: SpanningTree
-  /** Of each star; `null` when it is unknown or only the most likely one. */
+  /** Of each star, judged once: a step only looks them up. */
+  readonly #birthplaces: Birthplace[]
+  /** The same, only the countries. */
   readonly #countries: (string | null)[]
   readonly #whole: View
   #last: View
@@ -61,9 +64,10 @@ export class ViewerJourney {
   ) {
     const { graph } = tree
     this.#stars = spanningTree(graph, viewerId)
-    this.#countries = Array.from(this.#stars.rows, (row) =>
-      certainCountry(graph, graph.persons[row].birth)
+    this.#birthplaces = Array.from(this.#stars.rows, (row) =>
+      birthplaceOf(graph, graph.persons[row])
     )
+    this.#countries = this.#birthplaces.map(({ countryCode }) => countryCode)
     this.#whole = this.#view(WHOLE_JOURNEY)!
     this.#last = this.#whole
   }
@@ -74,7 +78,7 @@ export class ViewerJourney {
 
   step(filter: JourneyFilter, generation: number): JourneyStep {
     const { members } = this.#viewOf(filter)
-    return journeyStep(this.tree.graph, this.#stars, this.#countries, members, generation)
+    return journeyStep(this.tree.graph, this.#stars, this.#birthplaces, members, generation)
   }
 
   /** Those of a step born in a country. `page` counts from 0; one past the end is empty. */
@@ -137,8 +141,7 @@ export class ViewerJourney {
   /** Leaving everybody else behind is a choice of the reader: it is no news of the family. */
   #news(rows: JourneyRow[], filter: JourneyFilter): JourneyNews[][] {
     const { follow, branch } = filter
-    const cutoff = this.tree.legendCutoffYear
-    if (follow === null) return journeyNews(rows, this.#countries[0], cutoff)
+    if (follow === null) return journeyNews(rows, this.#countries[0])
     const nearer = this.#viewOf({ branch, follow: null }).journey
     const before = nearer.news.slice(0, follow.from - 1)
     const isLegend = before.flat().some(({ kind }) => kind === 'legend')
@@ -146,7 +149,7 @@ export class ViewerJourney {
       .slice(0, follow.from - 1)
       .flatMap(({ countries }) => countries.map(({ countryCode }) => countryCode))
     const own = this.#countries[0]
-    const after = journeyNews(rows.slice(follow.from - 1), follow.countryCode, cutoff, [
+    const after = journeyNews(rows.slice(follow.from - 1), follow.countryCode, [
       ...met,
       ...(own === null ? [] : [own]),
     ])

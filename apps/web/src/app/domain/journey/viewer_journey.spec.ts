@@ -64,10 +64,86 @@ describe('ViewerJourney', () => {
     expect(news[3][0]).toEqual({ kind: 'largest', countryCode: 'ES' })
   })
 
-  it('test_a_step_without_a_recorded_birth_has_an_estimated_year', () => {
-    const tree = smallTree({ root: { father: 'dad', born: 1950, died: 2000 }, dad: {} })
-    expect(lines(WHOLE_JOURNEY, tree)).toEqual(['1/2 c. 1920: '])
+  it('test_a_step_with_only_deaths_is_dated_before_them_as_an_estimate', () => {
+    const tree = smallTree({
+      root: { father: 'dad', mother: 'mum', born: 1950 },
+      dad: { father: 'grandpa', died: 1999 },
+      mum: { died: 2003 },
+      grandpa: { died: 30 },
+    })
+    // Sixty years, as on the timeline; and there is no year 0.
+    expect(lines(WHOLE_JOURNEY, tree)).toEqual(['2/2 c. 1939: ', '1/4 c. -31: '])
   })
+
+  it('test_a_recorded_birth_outranks_the_deaths_of_its_step', () => {
+    const tree = smallTree({
+      ...{ root: { father: 'dad', mother: 'mum' }, dad: { died: 1999 }, mum: { born: 1925 } },
+    })
+    expect(lines(WHOLE_JOURNEY, tree)).toEqual(['2/2 1925: '])
+  })
+
+  it('test_the_legend_begins_where_most_of_a_step_were_born_before_the_cutoff', () => {
+    const legends = (...grandparents: number[]) => {
+      const [ff, fm] = grandparents.map((born) => ({ born }))
+      const tree = smallTree({
+        ...{ root: { father: 'dad' }, dad: { father: 'ff', mother: 'fm', born: 1600 }, ff, fm },
+      })
+      const { news } = journeyOf(tree).journey(WHOLE_JOURNEY)
+      return news.map((step) => step.some(({ kind }) => kind === 'legend'))
+    }
+    expect(legends(1400, 1550)).toEqual([false, false])
+    expect(legends(1400, 1450)).toEqual([false, true])
+  })
+
+  it('test_through_a_grandparent_nobody_says_how_many_there_could_be', () => {
+    // `x` is nearer through the father, and the step of the mother's grandparents has three.
+    const tree = smallTree({
+      root: { father: 'f', mother: 'm' },
+      f: { father: 'ff' },
+      ff: { father: 'x' },
+      m: { father: 'mf' },
+      mf: { father: 'mff', mother: 'mfm' },
+      mff: { father: 'x' },
+    })
+    const { rows } = journeyOf(tree).journey({ branch: 'mothersFather', follow: null })
+    expect(rows.map(({ known, possible }) => [known, possible])).toEqual([
+      ...[
+        [1, null],
+        [1, null],
+        [3, null],
+      ],
+    ])
+  })
+
+  it.each([1, 2, 3, 4, 5, 6])(
+    'test_no_step_knows_more_than_there_could_be_in_any_filter: seed %s',
+    (seed) => {
+      const tree = syntheticTree({
+        ...{ seed, personCount: 400, depth: 9, spineLength: 12, placeCount: 30 },
+        ...{ collapseRate: 0.4, siblingRate: 0, realShape: true, twoSurnames: true },
+      })
+      const journey = journeyOf(tree)
+      const { rows, countryCodes } = journey.journey(WHOLE_JOURNEY)
+      expect(rows.some(({ known, possible }) => possible !== null && known < possible)).toBe(true)
+      const branches = [
+        ...([null, 'fathersFather', 'fathersMother', 'mothersFather', 'mothersMother'] as const),
+      ]
+      const follows = [
+        null,
+        ...countryCodes
+          .slice(0, 3)
+          .flatMap((countryCode) => [2, 4, 6].map((from) => ({ countryCode, from }))),
+      ]
+      const over = branches.flatMap((branch) =>
+        follows.flatMap((one) =>
+          journey
+            .journey({ branch, follow: one })
+            .rows.filter(({ known, possible }) => possible !== null && known > possible)
+        )
+      )
+      expect(over).toEqual([])
+    }
+  )
 
   it('test_the_places_of_a_step_and_of_the_one_before_are_added_up_by_place', () => {
     const { dots: places, before, withoutPoint } = journeyOf().step(WHOLE_JOURNEY, 3)
@@ -148,10 +224,10 @@ describe('ViewerJourney', () => {
     expect(lines({ branch: 'mothersFather', follow: null })).toEqual([
       '1/null 1962: MX 1',
       '1/null 1931: MX 1',
-      '1/2 1902: ',
-      '1/4 1870: ES 1',
-      '2/8 1840: ES 1,PT 1',
-      '1/16 1400: PT 1',
+      '1/null 1902: ',
+      '1/null 1870: ES 1',
+      '2/null 1840: ES 1,PT 1',
+      '1/null 1400: PT 1',
     ])
     // The parents' step already leaves the other one out.
     expect(lines({ branch: 'mothersMother', follow: null })).toEqual([
@@ -268,6 +344,26 @@ describe('ViewerJourney', () => {
     }
   )
 
+  it.each(['full', 'name_only', 'hidden'] as const)(
+    'test_the_living_without_dates_and_the_dead_without_dates_are_the_same: %s',
+    (policy) => {
+      // The dated child of the grandmother dates nobody.
+      const withGrandmother = (living: boolean) =>
+        redactLiving(
+          smallTree({
+            root: { father: 'dad', born: 1990 },
+            dad: { mother: 'grandma', born: 1960, died: 2001 },
+            grandma: { living },
+          }),
+          policy
+        )
+      expect(lines(WHOLE_JOURNEY, withGrandmother(true))).toEqual(['1/2 1960: ', '1/4 undefined: '])
+      expect(journeyOf(withGrandmother(true)).journey(WHOLE_JOURNEY)).toEqual(
+        journeyOf(withGrandmother(false)).journey(WHOLE_JOURNEY)
+      )
+    }
+  )
+
   it('test_no_typical_year_comes_from_the_living', () => {
     const tree = smallTree({
       root: { father: 'dad', mother: 'mum' },
@@ -298,7 +394,7 @@ describe('ViewerJourney', () => {
     const known = new ViewerJourney(tree, viewerId)
     const { rows } = known.journey(WHOLE_JOURNEY)
     const largest = rows.reduce((a, b) => (b.known > a.known ? b : a)).generation
-    const times = cpuMsInTurns(5, () => ({
+    const times = cpuMsInTurns(BUDGET_ROUNDS, () => ({
       table: () => new ViewerJourney(tree, viewerId).journey(WHOLE_JOURNEY),
       step: () => known.step(WHOLE_JOURNEY, largest),
     }))
@@ -311,6 +407,8 @@ describe('ViewerJourney', () => {
   }, 60_000)
 })
 
-/** Processor time in the worker: 14 ms and 2 ms on a laptop. CI is three times slower. */
+/** The cheapest counts: on a busy machine a few rounds can all fall on a slow core. */
+const BUDGET_ROUNDS = 15
+/** Processor time in the worker: 14 ms and 1.3 ms on a laptop. CI is three times slower. */
 const TABLE_BUDGET_MS = 80
 const STEP_BUDGET_MS = 12

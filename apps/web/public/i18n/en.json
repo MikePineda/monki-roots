@@ -1490,11 +1490,11 @@
     "nobody": "{{step}} we know nobody along this path.",
     "known": {
       "one": "{{step}} the tree knows {{count}} ancestor.",
-      "other": "{{step}} the tree knows {{count}} ancestors."
+      "other": "{{step}} the tree knows {{count}} different ancestors."
     },
     "knownOf": {
-      "one": "{{step}} the tree knows {{count}} of {{possible}} possible ancestors.",
-      "other": "{{step}} the tree knows {{count}} of {{possible}} possible ancestors."
+      "one": "{{step}} the tree knows {{count}} ancestor. There could be up to {{possible}}, if nobody repeats.",
+      "other": "{{step}} the tree knows {{count}} different ancestors. There could be up to {{possible}}, if nobody repeats."
     },
     "all": {
       "one": "{{step}} the tree knows the only possible ancestor.",
@@ -1524,7 +1524,7 @@
         "one": "{{countries}} is left behind here: farther back we know nobody born there.",
         "other": "{{countries}} are left behind here: farther back we know nobody born there."
       },
-      "legend": "Most people in this step were born before {{year}}: the names may come from chronicles and we cannot vouch for them."
+      "legend": "Of those with a date in this step, most were born before {{year}}: the names may come from chronicles and we cannot vouch for them."
     },
     "crossings": {
       "one": "In {{count}} case, the parent was born in one country and the child in another.",
