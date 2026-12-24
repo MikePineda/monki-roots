@@ -25,6 +25,24 @@ const spoken = (page: Page, id: string) => card(page, id).locator('.sr-only')
 const nameOf = async (page: Page, id: string) =>
   (await spoken(page, id).textContent())!.split('. ')[0]
 
+/** No year of the table has a part in the next line, nor its "c." in the one before. */
+async function expectWholeYears(page: Page) {
+  const years = await page.locator('td[rt-table-years]').evaluateAll((cells) =>
+    cells.flatMap((cell) => {
+      const text = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT).nextNode() as Text
+      return [...text.data.matchAll(/(c\.\s)?\d+/g)].map(({ 0: year, index }) => {
+        const range = document.createRange()
+        range.setStart(text, index)
+        range.setEnd(text, index + year.length)
+        const lines = new Set([...range.getClientRects()].map(({ top }) => Math.round(top)))
+        return { year, lines: lines.size }
+      })
+    })
+  )
+  expect(years.some(({ year }) => year.startsWith('c.'))).toBe(true)
+  expect(years.filter(({ lines }) => lines !== 1)).toEqual([])
+}
+
 /** Neither gliding nor about to. */
 async function still(page: Page) {
   // What was pressed shows in the page one frame later.
@@ -617,7 +635,7 @@ test.describe('J19 the family tree', () => {
       }
 
       expect(highest).toBeGreaterThan(5)
-      await expect(ruler.last()).toHaveText(/^\s*Gen\. \d+( · s\. [IVXL]+)?\s*$/)
+      await expect(ruler.last()).toHaveText(/^\s*Gen\. \d+( · s\. [IVXL]+(–[IVXL]+)?)?\s*$/)
       await expect(page).toHaveURL(new RegExp(`${TREE}\\?gen=4$`))
       await page.reload()
       await expect(card(page, '1')).toBeVisible()
@@ -687,6 +705,7 @@ test.describe('J19 the family tree', () => {
         await page.getByTestId('familyTree.moreRows').click()
         await expect(page.getByTestId('familyTree.earlierRows')).toBeVisible()
         await check('the second part of the table')
+        await expectWholeYears(page)
       })
     }
   })
