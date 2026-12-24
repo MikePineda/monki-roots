@@ -255,7 +255,8 @@
     }
   },
   "place": {
-    "doubtful": "{{place}} · lugar dudoso"
+    "doubtful": "{{place}} · lugar dudoso",
+    "corrected": "{{place}} · ubicado en {{country}} por quien cuida este árbol"
   },
   "person": {
     "title": "Persona",
@@ -264,6 +265,8 @@
     "bornIn": "Nació en {{place}}",
     "diedIn": "Murió en {{place}}",
     "doubtfulPlace": "Este lugar no cuadra con el año: los registros de esa tierra no llegan tan atrás. Por eso no lo ponemos en el mapa ni contamos su país. Puede ser otro lugar con el mismo nombre.",
+    "doubtedPlace": "Quien cuida este árbol revisó este lugar y no le cuadra. Por eso no lo ponemos en el mapa ni contamos su país. Puede ser otro lugar con el mismo nombre.",
+    "correctedPlace": "Este lugar, como está escrito, no cuadraba. El país lo dice quien cuida este árbol, no el registro. Por eso contamos ese país, aunque no sabemos el punto exacto.",
     "documented": {
       "one": "Con documentos: el árbol tiene {{count}} fuente de esta persona.",
       "other": "Con documentos: el árbol tiene {{count}} fuentes de esta persona."

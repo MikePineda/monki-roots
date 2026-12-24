@@ -146,7 +146,7 @@ export class LineThread {
 
   /** " · Port Glimmer", in the language of the pipes around it. */
   protected placeOf({ birthPlace }: ThreadRow): string {
-    const place = writtenPlacePhrase(birthPlace)
+    const place = writtenPlacePhrase(birthPlace, this.language())
     if (place === null) return ''
     return ` · ${typeof place === 'string' ? place : this.transloco.translate(place.key, place.params)}`
   }

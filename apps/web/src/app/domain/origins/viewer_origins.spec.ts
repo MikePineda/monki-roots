@@ -55,7 +55,7 @@ describe('ViewerOrigins', () => {
     ])
     expect(rows[0]).toMatchObject({
       year: { year: 1890, isEstimate: false },
-      place: 'Vexmouth, España',
+      place: { name: 'Vexmouth, España', doubtful: false },
       kinship: { es: 'abuelo' },
       approximate: false,
       legendary: false,

@@ -24,6 +24,7 @@ import { birthMoment } from '../../domain/tree/birth_moment'
 import { fanPath, MAP_PATH, TIMELINE_PATH, treePath } from '../../domain/address/tree_path'
 import { withinRange } from '../../domain/timeline/starting_year'
 import { countryName } from '../../domain/fan/country_name'
+import { placeNote } from '../../domain/tree/place_note'
 import { writtenPlacePhrase, type WrittenPlace } from '../../domain/tree/written_place'
 import { yearText } from '../../domain/year_text'
 import { BackButton } from '../../layouts/people/back_button'
@@ -117,12 +118,8 @@ import { PersonPaths } from './person_paths'
             "
           />
         }
-        @if (hasDoubtfulPlace()) {
-          <rt-note
-            icon="map"
-            data-testid="person.doubtfulPlace"
-            [text]="'person.doubtfulPlace' | transloco"
-          />
+        @for (note of placeNotes(); track note) {
+          <rt-note icon="map" [attr.data-testid]="note" [text]="note | transloco" />
         }
       </rt-person-header>
       @if (shareable(); as card) {
@@ -297,15 +294,16 @@ export class PersonView {
     pluralKey('person.documented', this.sheet().sourceCount ?? 0, this.language())
   )
 
-  protected readonly hasDoubtfulPlace = computed(() => {
+  /** Why a place is not taken as it was written, once for each reason. */
+  protected readonly placeNotes = computed(() => {
     const { birth, death } = this.sheet()
-    return [birth, death].some((event) => event?.writtenPlace?.doubtful)
+    return new Set([birth, death].flatMap((event) => placeNote(event?.writtenPlace ?? null) ?? []))
   })
   protected readonly lines = computed(() => {
     const { birth, death, year, living } = this.sheet()
     const dated = { birth: birth?.dated ?? null, death: death?.dated ?? null, year, living }
     const place = (key: string, written: WrittenPlace | null = null) => {
-      const phrase = writtenPlacePhrase(written)
+      const phrase = writtenPlacePhrase(written, this.language())
       if (phrase === null) return []
       const name =
         typeof phrase === 'string'

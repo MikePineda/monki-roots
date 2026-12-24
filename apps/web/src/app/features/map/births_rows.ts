@@ -6,6 +6,7 @@ import type { BirthView } from '../../core/tree/tree_view_models'
 import { personPath } from '../../domain/address/tree_path'
 import { numberText } from '../../domain/number_text'
 import { lifespanPhrase } from '../../domain/thread/lifespan_phrase'
+import { writtenPlacePhrase } from '../../domain/tree/written_place'
 import { RtListComponent } from '../../shared/ui/list/list.component'
 import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
 
@@ -45,13 +46,14 @@ export class BirthsRows {
   private row(row: BirthView) {
     const { texts } = this
     const language = texts.language()
-    const { id, living, year, place, approximate, legendary } = row
+    const { id, living, year, approximate, legendary } = row
+    const written = writtenPlacePhrase(row.place, language)
     return {
       id,
       name: row.name.trim() || texts.key(living ? 'thread.living' : 'thread.unnamed'),
       detail: [
         texts.say(lifespanPhrase({ birth: year, death: null, year: null }, language)),
-        ...(place ? [place] : []),
+        ...(written === null ? [] : [texts.say(written)]),
         ...(approximate ? [texts.key('map.about')] : []),
         texts.key('thread.step', {
           generation: numberText(row.generation, language),

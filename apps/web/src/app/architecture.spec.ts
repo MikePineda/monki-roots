@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, posix, sep } from 'node:path'
-import { readsPlaces } from '@monkiroots/shared/testing'
+import { readsCorrections, readsPlaces } from '@monkiroots/shared/testing'
 import { appSources, type AppSource } from '../testing/app-sources'
 import {
   hardcodedCopy,
@@ -273,9 +273,10 @@ describe('architecture', () => {
   })
 
   it('test_the_place_of_an_event_comes_from_the_core', () => {
-    const readers = sources.filter(({ text }) => readsPlaces(text))
+    const readers = sources.filter(({ text }) => readsPlaces(text) || readsCorrections(text))
 
-    // Whoever is here skips the rule of the places out of their time: ask `eventPlace`.
+    // Whoever is here skips the rule of the places out of their time, or what the owner
+    // says of an event: ask `eventPlace`.
     expect(readers.map(({ path }) => path)).toEqual([])
   })
 

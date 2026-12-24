@@ -51,8 +51,7 @@ export function threadRows(
   const events = lineEvents(
     persons.map(({ year, birthCountry, birthPlace }) => ({
       year: year?.year ?? null,
-      // The name of a doubtful place may end in the land that nobody had reached.
-      region: regionOfPlace(birthCountry, birthPlace?.doubtful ? null : (birthPlace?.name ?? null)),
+      region: regionOfPlace(birthCountry, believedName(birthPlace)),
     })),
     history
   )
@@ -87,4 +86,10 @@ export function threadRows(
       },
     }
   })
+}
+
+/** The name of a doubtful or corrected place may end in the land where it was not. */
+function believedName(place: WrittenPlace | null): string | null {
+  if (place === null || place.doubtful || place.locatedIn !== undefined) return null
+  return place.name
 }

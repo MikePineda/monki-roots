@@ -72,7 +72,7 @@ export class StarSelection {
     const { person, branch, severalPaths } = this.star()
     const { phrases } = this.texts
     const language = phrases.language()
-    const place = writtenPlacePhrase(person.birthPlace)
+    const place = writtenPlacePhrase(person.birthPlace, language)
     const known = [...personYears(person, language), ...(place === null ? [] : [place])]
     return [
       known.map((text) => phrases.say(text)).join(' · '),
