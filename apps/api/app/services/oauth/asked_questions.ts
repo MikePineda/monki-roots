@@ -6,58 +6,50 @@ import { TreeApiError } from '#exceptions/tree_api_error'
 import { Clock } from '#services/clock'
 import { oauthUrls } from '#services/oauth/oauth_urls'
 
-interface AskedQuestion {
-  hash: string
-  /** Epoch milliseconds. */
-  until: number
-}
-
 /**
- * The questions that a browser was sent to `authorize` with and has not answered, in one
- * encrypted cookie. Without it, whoever sends somebody the address of a consent page of
- * their own gets their tree. `Lax` and not `Strict`: `authorize` is reached from the chat
- * app, and a second question has to find the first one or that one could not be answered.
+ * The questions that a browser was sent to `authorize` with and has not answered, each in
+ * an encrypted cookie of its own, so two that are asked at once do not overwrite each
+ * other. Without it, whoever sends somebody the address of a consent page of their own
+ * gets their tree. `Lax` and not `Strict`: `authorize` is reached from the chat app.
  */
 @inject()
 export class AskedQuestions {
   constructor(private readonly clock: Clock) {}
 
+  /** The oldest ones go when there are too many. */
   add(ctx: HttpContext, requestId: string): void {
+    const { prefix, options } = cookie()
+    const held = Object.keys(ctx.request.cookiesList())
+      .filter((name) => name.startsWith(prefix))
+      .map((name) => ({ name, until: this.#until(ctx, name) }))
+      .sort((a, b) => b.until - a.until)
     const until = this.clock.now().getTime() + OAUTH_LIFETIMES.request
-    const questions = [...this.#read(ctx), { hash: hashSecret(requestId), until }]
-    this.#write(ctx, questions.slice(-MAX_QUESTIONS_PER_BROWSER))
+    ctx.response.encryptedCookie(nameOf(requestId), until, options)
+    for (const { name } of held.slice(MAX_QUESTIONS_PER_BROWSER - 1)) {
+      ctx.response.clearCookie(name, options)
+    }
   }
 
   /** Throws `E_REQUEST_NOT_FOUND`, as if the question did not exist. */
   require(ctx: HttpContext, requestId: string): void {
-    const hash = hashSecret(requestId)
-    if (!this.#read(ctx).some((question) => question.hash === hash)) {
+    if (this.#until(ctx, nameOf(requestId)) <= this.clock.now().getTime()) {
       throw new TreeApiError('E_REQUEST_NOT_FOUND')
     }
   }
 
   /** Once it is answered. */
   remove(ctx: HttpContext, requestId: string): void {
-    const hash = hashSecret(requestId)
-    this.#write(
-      ctx,
-      this.#read(ctx).filter((question) => question.hash !== hash)
-    )
+    ctx.response.clearCookie(nameOf(requestId), cookie().options)
   }
 
-  #write({ response }: HttpContext, questions: AskedQuestion[]): void {
-    const { name, options } = cookie()
-    if (questions.length === 0) response.clearCookie(name, options)
-    else response.encryptedCookie(name, questions, options)
-  }
-
-  /** Only this server can have written what decrypts, so its shape is not doubted. */
-  #read({ request }: HttpContext): AskedQuestion[] {
-    const questions: AskedQuestion[] = request.encryptedCookie(cookie().name) ?? []
-    const now = this.clock.now().getTime()
-    return questions.filter(({ until }) => until > now)
+  /** 0 for a cookie that this server did not write under that very name. */
+  #until({ request }: HttpContext, name: string): number {
+    return Number(request.encryptedCookie(name) ?? 0)
   }
 }
+
+/** Half of the hash that is stored: the name tells nobody the id, and nobody finds another one. */
+const nameOf = (requestId: string) => cookie().prefix + hashSecret(requestId).slice(0, 32)
 
 /**
  * `__Host-` makes browsers refuse one that another subdomain sets. They ask for `Secure`,
@@ -66,7 +58,7 @@ export class AskedQuestions {
 function cookie() {
   const isHttps = oauthUrls().issuer.startsWith('https:')
   return {
-    name: isHttps ? '__Host-monkiroots_asking' : 'monkiroots_asking',
+    prefix: isHttps ? '__Host-monkiroots_asking_' : 'monkiroots_asking_',
     options: {
       ...{ path: '/', maxAge: OAUTH_LIFETIMES.request / 1000 },
       ...{ httpOnly: true, sameSite: 'lax' as const },

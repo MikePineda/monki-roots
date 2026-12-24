@@ -283,71 +283,90 @@ test.group('Assistants: asking for access', (group) => {
       await answers(decide(client, requestId, 'approve', body), 200)
     })
 
-  test('test_one_browser_may_have_two_questions_open', async ({ assert, client }) => {
+  const cookiesOf = (response: ApiResponse) =>
+    [response.header('set-cookie') ?? []].flat().map(String)
+
+  test('test_two_questions_asked_at_once_can_both_be_answered', async ({ assert, client }) => {
+    const tree = await openTree()
     const clientId = await registerClient(client)
-    const first = await park(client, { client_id: clientId })
 
-    const again = await authorize(client, { client_id: clientId }).header(
-      'cookie',
-      browserCookie(first)
-    )
-    const second = parkedIn(again)
+    // Neither carries the cookie of the other.
+    const asked = await Promise.all([1, 2].map(() => authorize(client, { client_id: clientId })))
 
-    const cookie = String([again.header('set-cookie')].flat()[0])
-    assert.match(cookie, /^monkiroots_asking=.*; Max-Age=900; Path=\/;.*HttpOnly; SameSite=Lax/)
-    for (const requestId of [first, second]) {
-      const address = `/api/v1/oauth/requests/${requestId}`
-      await answers(client.get(address).header('cookie', browserCookie(second)), 200)
+    const jar = asked.map((response) => browserCookie(parkedIn(response))).join('; ')
+    for (const response of asked) {
+      const [cookie, ...others] = cookiesOf(response)
+      assert.match(
+        cookie,
+        /^monkiroots_asking_[0-9a-f]{32}=.*; Max-Age=900; Path=\/;.*HttpOnly; SameSite=Lax/
+      )
+      assert.lengthOf(others, 0)
+      const body = { tree: tree.slug, passphrase: FACTORY_PASSPHRASE }
+      const answer = client.post(`/api/v1/oauth/requests/${parkedIn(response)}/approve`).json(body)
+      await answers(answer.header('cookie', jar), 200)
     }
   })
 
-  test('test_answering_takes_the_question_out_of_the_cookie: {$self}')
+  test('test_the_cookie_of_a_question_does_not_answer_another', async ({ client }) => {
+    const clientId = await registerClient(client)
+    const [mine, theirs] = [
+      await park(client, { client_id: clientId }),
+      await park(client, { client_id: clientId }),
+    ]
+    const [name] = browserCookie(theirs).split('=')
+    const value = browserCookie(mine).slice(browserCookie(mine).indexOf('=') + 1)
+
+    const show = client.get(`/api/v1/oauth/requests/${theirs}`)
+
+    await answers(show.header('cookie', `${name}=${value}`), 404)
+  })
+
+  test('test_answering_a_question_takes_its_cookie_away: {$self}')
     .with(['approve', 'deny'] as const)
     .run(async ({ assert, client }, decision) => {
       const tree = await openTree()
       const clientId = await registerClient(client)
       const first = await park(client, { client_id: clientId })
-      const second = parkedIn(
-        await authorize(client, { client_id: clientId }).header('cookie', browserCookie(first))
-      )
+      const second = await park(client, { client_id: clientId })
+      const jar = `${browserCookie(first)}; ${browserCookie(second)}`
       const body = { tree: tree.slug, passphrase: FACTORY_PASSPHRASE }
-      const answer = (requestId: string, cookie: string) =>
-        client
-          .post(`/api/v1/oauth/requests/${requestId}/${decision}`)
-          .header('cookie', cookie)
-          .json(body)
-      const cookieOf = (response: ApiResponse) => String([response.header('set-cookie')].flat()[0])
 
-      const one = await answers(answer(first, browserCookie(second)), 200)
-      const left = cookieOf(one).split(';')[0]
-      // Even if the row said that it still waits.
-      await db.from('oauth_authorization_requests').update({ decided_at: null })
-      await answers(answer(first, left), 404)
-      const last = await answers(answer(second, left), 200)
+      const response = await answers(
+        client.post(`/api/v1/oauth/requests/${first}/${decision}`).header('cookie', jar).json(body),
+        200
+      )
 
-      assert.match(cookieOf(last), /^monkiroots_asking=; Max-Age=0; Path=\//)
+      const [name] = browserCookie(first).split('=')
+      const cookies = cookiesOf(response)
+      assert.lengthOf(cookies, 1)
+      assert.isTrue(cookies[0].startsWith(`${name}=; Max-Age=0; Path=/`), cookies[0])
+      const show = client.get(`/api/v1/oauth/requests/${second}`)
+      await answers(show.header('cookie', browserCookie(second)), 200)
     })
 
-  test('test_a_browser_remembers_its_ten_newest_questions', async ({ client }) => {
+  test('test_a_browser_holds_ten_questions_and_the_oldest_goes_first', async ({
+    assert,
+    client,
+  }) => {
     const clientId = await registerClient(client)
-    const asked = [await park(client, { client_id: clientId })]
+    const jar: string[] = []
     const ask = async () => {
-      const cookie = browserCookie(asked.at(-1)!)
-      asked.push(
-        parkedIn(await authorize(client, { client_id: clientId }).header('cookie', cookie))
+      time.now += 1
+      const response = await authorize(client, { client_id: clientId }).header(
+        'cookie',
+        // Whatever the order in which the browser sends them.
+        jar.toReversed().join('; ')
       )
+      jar.push(browserCookie(parkedIn(response)))
+      return cookiesOf(response).slice(1)
     }
-    const show = (requestId: string) =>
-      client
-        .get(`/api/v1/oauth/requests/${requestId}`)
-        .header('cookie', browserCookie(asked.at(-1)!))
-    for (let n = 1; n < 10; n++) await ask()
-    await answers(show(asked[0]), 200)
+    for (let n = 0; n < 10; n++) assert.lengthOf(await ask(), 0)
+    const [oldest] = jar[0].split('=')
 
-    await ask()
+    const gone = await ask()
 
-    await answers(show(asked[0]), 404)
-    await answers(show(asked[1]), 200)
+    assert.lengthOf(gone, 1)
+    assert.isTrue(gone[0].startsWith(`${oldest}=; Max-Age=0`), gone[0])
   })
 
   test('test_over_https_no_other_subdomain_can_set_the_cookie', async ({
@@ -364,7 +383,7 @@ test.group('Assistants: asking for access', (group) => {
 
     assert.match(
       String([asked.header('set-cookie')].flat()[0]),
-      /^__Host-monkiroots_asking=[^; ]+; Max-Age=900; Path=\/; HttpOnly; Secure; SameSite=Lax$/
+      /^__Host-monkiroots_asking_[0-9a-f]{32}=[^; ]+; Max-Age=900; Path=\/; HttpOnly; Secure; SameSite=Lax$/
     )
     const show = (sent: string) =>
       client.get(`/api/v1/oauth/requests/${requestId}`).header('cookie', sent)
@@ -394,7 +413,7 @@ test.group('Assistants: asking for access', (group) => {
     assert.match(String([unlocked.header('set-cookie')].flat()[0]), /; Secure/)
     assert.match(
       String([asked.header('set-cookie')].flat()[0]),
-      /^monkiroots_asking=[^; ]+; Max-Age=900; Path=\/; HttpOnly; SameSite=Lax$/
+      /^monkiroots_asking_[0-9a-f]{32}=[^; ]+; Max-Age=900; Path=\/; HttpOnly; SameSite=Lax$/
     )
   })
 
