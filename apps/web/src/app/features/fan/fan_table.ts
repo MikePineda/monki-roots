@@ -11,6 +11,7 @@ import { RtBranchMarkerComponent } from '../../shared/ui/branch/branch-marker.co
 import { RtTableComponent } from '../../shared/ui/table/table.component'
 import { RtTableGroupComponent } from '../../shared/ui/table/table-group.component'
 import { RtTablePersonComponent } from '../../shared/ui/table/table-person.component'
+import { RtTableYearsComponent } from '../../shared/ui/table/table-years.component'
 import { FanTexts } from './fan_texts'
 
 /** The same places as the chart, one row each, generation by generation. */
@@ -22,6 +23,7 @@ import { FanTexts } from './fan_texts'
     RtTableComponent,
     RtTableGroupComponent,
     RtTablePersonComponent,
+    RtTableYearsComponent,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,7 +50,7 @@ import { FanTexts } from './fan_texts'
                   [legendary]="row.legendary"
                 ></a>
               </th>
-              <td>{{ row.years }}</td>
+              <td rt-table-years [years]="row.years"></td>
               <td>
                 @if (row.slot) {
                   <rt-branch-marker [slot]="row.slot" />

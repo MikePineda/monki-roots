@@ -42,6 +42,7 @@ import { RtSwitchComponent } from '../../shared/ui/switch/switch.component'
 import { RtTableComponent } from '../../shared/ui/table/table.component'
 import { RtTableGroupComponent } from '../../shared/ui/table/table-group.component'
 import { RtTablePersonComponent } from '../../shared/ui/table/table-person.component'
+import { RtTableYearsComponent } from '../../shared/ui/table/table-years.component'
 import { RtTextFieldComponent } from '../../shared/ui/text-field/text-field.component'
 import { RtTextDirective, TEXT_STYLES } from '../../shared/ui/text/text.directive'
 import { RtEventNoteComponent } from '../../shared/ui/thread/event-note.component'
@@ -128,6 +129,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtTableComponent,
     RtTableGroupComponent,
     RtTablePersonComponent,
+    RtTableYearsComponent,
     RtTextDirective,
     RtTextFieldComponent,
     RtThemeFrameComponent,
@@ -1105,7 +1107,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                         [detail]="'kit.legendary' | transloco"
                       ></a>
                     </th>
-                    <td>1712–1780</td>
+                    <td rt-table-years years="1712–c.&nbsp;1780"></td>
                   </tr>
                 </tbody>
               </table>

@@ -18,6 +18,7 @@ import { RtLifeBarsComponent, type LifeBar } from '../../shared/ui/life-bars/lif
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTableComponent } from '../../shared/ui/table/table.component'
 import { RtTablePersonComponent } from '../../shared/ui/table/table-person.component'
+import { RtTableYearsComponent } from '../../shared/ui/table/table-years.component'
 
 /** A line of the family, one life under the other from the viewer back, in stretches on their own axis. */
 @Component({
@@ -31,6 +32,7 @@ import { RtTablePersonComponent } from '../../shared/ui/table/table-person.compo
     RtStackComponent,
     RtTableComponent,
     RtTablePersonComponent,
+    RtTableYearsComponent,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,7 +79,7 @@ import { RtTablePersonComponent } from '../../shared/ui/table/table-person.compo
                   [legendary]="row.legendary"
                 ></a>
               </th>
-              <td>{{ row.years }}</td>
+              <td rt-table-years [years]="row.years"></td>
             </tr>
           }
         </tbody>

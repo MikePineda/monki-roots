@@ -23,6 +23,7 @@ import { RtIconComponent } from '../../shared/ui/icon/icon.component'
 import { RtTableComponent } from '../../shared/ui/table/table.component'
 import { RtTableGroupComponent } from '../../shared/ui/table/table-group.component'
 import { RtTablePersonComponent } from '../../shared/ui/table/table-person.component'
+import { RtTableYearsComponent } from '../../shared/ui/table/table-years.component'
 import { FamilyTreeTexts, markId } from './family_tree_texts'
 
 /** Rows that the page holds, one part after another: a tree that grew has thousands. */
@@ -58,6 +59,7 @@ interface Row {
     RtTableComponent,
     RtTableGroupComponent,
     RtTablePersonComponent,
+    RtTableYearsComponent,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -130,7 +132,7 @@ interface Row {
                     </button>
                   }
                 </th>
-                <td>{{ years(person) }}</td>
+                <td rt-table-years [years]="years(person)"></td>
                 <td>
                   @if (person.id !== focus().id) {
                     <button
