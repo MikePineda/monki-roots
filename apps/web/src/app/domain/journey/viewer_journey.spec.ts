@@ -112,6 +112,11 @@ describe('ViewerJourney', () => {
     expect(codes).toEqual([])
   })
 
+  it('test_a_parent_whom_the_filter_leaves_out_has_no_route', () => {
+    // The Spanish parent of somebody who is still there.
+    expect(journeyOf().step(follow('MX', 3), 3)).toMatchObject({ crossings: 0, routes: [] })
+  })
+
   it('test_only_the_largest_routes_are_drawn_and_all_are_counted', () => {
     const count = 8
     const persons: Parameters<typeof smallTree>[0] = {}
@@ -219,6 +224,9 @@ describe('ViewerJourney', () => {
 
   it('test_a_country_keeps_its_place_in_every_filter', () => {
     expect(journeyOf().journey(follow('ES', 4)).countryCodes).toEqual(['MX', 'ES', 'PT'])
+    // Along this line Spain and Portugal have as many as Mexico.
+    const through = { branch: 'mothersFather' as const, follow: null }
+    expect(journeyOf().journey(through).countryCodes).toEqual(['MX', 'ES', 'PT'])
   })
 
   it('test_the_persons_of_a_country_are_those_of_the_step_and_the_filter', () => {

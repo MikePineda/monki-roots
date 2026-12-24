@@ -190,6 +190,16 @@ describe('JourneyPage', () => {
     expect(url()).toBe('/t/glim/viaje?step=3')
   })
 
+  it('test_somebody_without_a_name_is_said_without_telling_why', async () => {
+    const tree = journeyingFamily()
+    for (const person of tree.persons) {
+      if (person.id === 'ffm') Object.assign(person, { givenName: ' ', displayName: ' ' })
+    }
+    const { all, said } = await render('?step=3&country=MX', tree)
+    await vi.waitFor(() => expect(all('journey.person')).toHaveLength(2))
+    expect(said(all('journey.person')[0])).toContain('Sin nombre')
+  })
+
   it('test_following_a_country_leaves_the_others_out_until_the_chip_is_pressed', async () => {
     const { country, press, find, text, countries, url, slider, settle } = await render('?step=4')
     expect(countries()).toEqual(['España 2 antepasados', 'México 1 antepasado'])
