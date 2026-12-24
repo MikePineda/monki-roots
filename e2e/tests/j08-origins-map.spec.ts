@@ -7,6 +7,7 @@ import {
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
+import { enterWholeScreen, expectWholeScreen } from '../whole_screen.ts'
 
 const MAP = `${FAMILY.path}/mapa`
 
@@ -212,6 +213,28 @@ test.describe('J08 the origins map', () => {
   })
 
   // One test for each view: axe reads all of the page.
+  for (const theme of THEMES) {
+    test(`test_the_map_over_the_whole_screen_has_nothing_of_the_page_${theme}`, async ({
+      page,
+      browserName,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 740 })
+      await prefer(page, 'es', theme)
+      await openMap(page, '?country=ES&century=17')
+      await expect(page.getByTestId('map.panel')).toBeVisible()
+      await enterWholeScreen(page)
+      await expectWholeScreen(page, {
+        drawing: '[data-testid="map.world"]',
+        movableIn: STAGE,
+        browserName,
+      })
+      await expect(page.getByTestId('map.panel')).toBeVisible()
+      await page.getByTestId('stage.leave').click()
+      await expect(page.getByTestId('stage.enter')).toBeFocused()
+      await expect(page.getByRole('navigation').last()).toBeVisible()
+    })
+  }
+
   for (const language of LANGUAGES) {
     for (const theme of THEMES) {
       for (const { name, open } of VIEWS) {

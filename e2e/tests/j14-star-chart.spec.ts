@@ -7,6 +7,7 @@ import {
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
+import { enterWholeScreen, expectWholeScreen } from '../whole_screen.ts'
 
 const SKY = `${FAMILY.path}/carta-celeste`
 
@@ -153,6 +154,23 @@ test.describe('J14 the star chart', () => {
     await page.getByTestId('stars.zoomIn').click()
     await expect(stage).toHaveCSS('touch-action', 'none')
   })
+
+  for (const theme of THEMES) {
+    test(`test_the_sky_over_the_whole_screen_has_nothing_of_the_page_${theme}`, async ({
+      page,
+      browserName,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 740 })
+      await prefer(page, 'es', theme)
+      await openSky(page)
+      await enterWholeScreen(page)
+      await expectWholeScreen(page, { drawing: '[data-testid="sky.stars"]', browserName })
+      await expect.poll(() => inks(page)).toBeGreaterThan(10)
+      await page.getByTestId('stage.leave').click()
+      await expect(page.getByTestId('stage.enter')).toBeFocused()
+      await expect(page.getByRole('navigation').last()).toBeVisible()
+    })
+  }
 
   for (const language of LANGUAGES) {
     for (const theme of THEMES) {
