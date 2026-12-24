@@ -98,6 +98,62 @@ Palette (dark, surface #1b212a, ordinal ramp): 6 slots
   → ALL CHECKS PASS  (ordinal: one hue, monotone L, visible step gaps, light end clears surface)
 exit 0
 
+$ validate_palette.js #4684c7,#b46b1c,#405b0b,#b35791,#4f4597 --mode light --surface #f3eddf --pairs all
+
+Palette (light, surface #f3eddf, categorical): 5 slots
+  [PASS] Lightness band         all 5 inside L 0.43–0.78
+  [PASS] Chroma floor           all 5 >= 0.1
+  [PASS] CVD separation         worst all-pairs #b35791↔#4684c7 ΔE 9.4 (deutan) · tritan 3.3
+  [PASS] Normal-vision floor    worst all-pairs #b35791↔#b46b1c ΔE 16.8 (normal)
+  [PASS] Contrast vs surface    all 5 >= 3:1
+
+  → ALL CHECKS PASS  (CVD in the 6–8 floor band is legal ONLY with secondary encoding: direct labels, gaps, or texture)
+  scope: categorical palettes only. For a lone status/text color check text contrast with this script's apca() or contrast(); for a sequential ramp, lightness monotonicity.
+
+exit 0
+
+$ validate_palette.js #4684c7,#b46b1c,#405b0b,#b35791,#4f4597 --mode light --surface #fbf7ec --pairs all
+
+Palette (light, surface #fbf7ec, categorical): 5 slots
+  [PASS] Lightness band         all 5 inside L 0.43–0.78
+  [PASS] Chroma floor           all 5 >= 0.1
+  [PASS] CVD separation         worst all-pairs #b35791↔#4684c7 ΔE 9.4 (deutan) · tritan 3.3
+  [PASS] Normal-vision floor    worst all-pairs #b35791↔#b46b1c ΔE 16.8 (normal)
+  [PASS] Contrast vs surface    all 5 >= 3:1
+
+  → ALL CHECKS PASS  (CVD in the 6–8 floor band is legal ONLY with secondary encoding: direct labels, gaps, or texture)
+  scope: categorical palettes only. For a lone status/text color check text contrast with this script's apca() or contrast(); for a sequential ramp, lightness monotonicity.
+
+exit 0
+
+$ validate_palette.js #4ca5e4,#c19322,#48812a,#d97aa7,#825da5 --mode dark --surface #12161c --pairs all
+
+Palette (dark, surface #12161c, categorical): 5 slots
+  [PASS] Lightness band         all 5 inside L 0.48–0.7
+  [PASS] Chroma floor           all 5 >= 0.1
+  [PASS] CVD separation         worst all-pairs #d97aa7↔#4ca5e4 ΔE 10.0 (protan) · tritan 5.1
+  [PASS] Normal-vision floor    worst all-pairs #825da5↔#d97aa7 ΔE 17.7 (normal)
+  [PASS] Contrast vs surface    all 5 >= 3:1
+
+  → ALL CHECKS PASS  (CVD in the 6–8 floor band is legal ONLY with secondary encoding: direct labels, gaps, or texture)
+  scope: categorical palettes only. For a lone status/text color check text contrast with this script's apca() or contrast(); for a sequential ramp, lightness monotonicity.
+
+exit 0
+
+$ validate_palette.js #4ca5e4,#c19322,#48812a,#d97aa7,#825da5 --mode dark --surface #1b212a --pairs all
+
+Palette (dark, surface #1b212a, categorical): 5 slots
+  [PASS] Lightness band         all 5 inside L 0.48–0.7
+  [PASS] Chroma floor           all 5 >= 0.1
+  [PASS] CVD separation         worst all-pairs #d97aa7↔#4ca5e4 ΔE 10.0 (protan) · tritan 5.1
+  [PASS] Normal-vision floor    worst all-pairs #825da5↔#d97aa7 ΔE 17.7 (normal)
+  [PASS] Contrast vs surface    all 5 >= 3:1
+
+  → ALL CHECKS PASS  (CVD in the 6–8 floor band is legal ONLY with secondary encoding: direct labels, gaps, or texture)
+  scope: categorical palettes only. For a lone status/text color check text contrast with this script's apca() or contrast(); for a sequential ramp, lightness monotonicity.
+
+exit 0
+
 # WCAG 2 contrast (text >= 4.5, controls and marks >= 3)
 PASS  ink-1 on surface-0: light 14.45, dark 15.02 (min 4.5)
 PASS  ink-1 on surface-1: light 15.76, dark 13.40 (min 4.5)
@@ -143,4 +199,14 @@ PASS  branch-3 on surface-2: light 5.39, dark 5.54 (min 3)
 PASS  branch-4 on surface-0: light 3.61, dark 4.34 (min 3)
 PASS  branch-4 on surface-1: light 3.94, dark 3.87 (min 3)
 PASS  branch-4 on surface-2: light 3.21, dark 3.46 (min 3)
+PASS  country-1 on surface-0: light 3.34, dark 6.75 (min 3)
+PASS  country-1 on surface-1: light 3.64, dark 6.02 (min 3)
+PASS  country-2 on surface-0: light 3.56, dark 6.45 (min 3)
+PASS  country-2 on surface-1: light 3.88, dark 5.75 (min 3)
+PASS  country-3 on surface-0: light 6.62, dark 3.84 (min 3)
+PASS  country-3 on surface-1: light 7.21, dark 3.43 (min 3)
+PASS  country-4 on surface-0: light 3.84, dark 6.30 (min 3)
+PASS  country-4 on surface-1: light 4.18, dark 5.62 (min 3)
+PASS  country-5 on surface-0: light 6.84, dark 3.51 (min 3)
+PASS  country-5 on surface-1: light 7.46, dark 3.13 (min 3)
 exit 0

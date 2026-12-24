@@ -37,6 +37,7 @@ export const PAIRS = [
   ['focus', TEXT_GROUNDS, 3],
   ['accent-fill', MARK_GROUNDS, 3],
   ...[1, 2, 3, 4].map((branch) => [`branch-${branch}`, SURFACES, 3]),
+  ...[1, 2, 3, 4, 5].map((country) => [`country-${country}`, MARK_GROUNDS, 3]),
   ...[1, 2, 3, 4, 5, 6].map((century) => [`century-${century}`, MARK_GROUNDS, 2]),
 ]
 

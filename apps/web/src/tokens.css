@@ -42,6 +42,11 @@
   --branch-2: light-dark(#9d7b2a, #c88f34);
   --branch-3: light-dark(#1e6534, #42b389);
   --branch-4: light-dark(#bb5c84, #b16483);
+  --country-1: light-dark(#4684c7, #4ca5e4);
+  --country-2: light-dark(#b46b1c, #c19322);
+  --country-3: light-dark(#405b0b, #48812a);
+  --country-4: light-dark(#b35791, #d97aa7);
+  --country-5: light-dark(#4f4597, #825da5);
 
   /* Data: centuries, oldest first; ink fades with age. */
   --century-1: light-dark(#b99b83, #675136);
