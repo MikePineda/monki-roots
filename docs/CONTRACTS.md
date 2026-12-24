@@ -355,9 +355,9 @@ typed place. The tables are in the repository and the country names come from
 - Coordinates never give a country: without a known name `countryCode` is
   `null` and `matched` is `coordinates`.
 
-**Out of its time** (`genealogy/out_of_its_time.ts`). A standardised place can be a
-namesake on another continent. An event in a land before the records of the old world
-could reach it has a doubtful place:
+**Out of its time** (`genealogy/out_of_its_time.ts`). An event in a land before the records
+of the old world could reach it has a doubtful place. Most are a standardised place with the
+same name on another continent, and a few are true: the rule cannot tell, so nothing says why.
 
 | Land of today                                                                               | First year |
 | ------------------------------------------------------------------------------------------- | ---------- |
@@ -366,13 +366,19 @@ could reach it has a doubtful place:
 | New Zealand                                                                                 | 1642       |
 
 - Every other land is right at any year, and an event without a year is not judged.
+- The country decides. A place with coordinates and no country is judged by its point, with
+  coarse boxes around the same lands (`land_of_a_point.ts`).
+- An event is judged by the last year it may have happened (`latest_year.ts`), read from its
+  formal date, else from its text: the end of a range, 10 years more for "about", and
+  120 more, the longest assumed life, for a date with no end ("after 1480").
 - It is judged for each event when it is read, never stored: one place can be right for a
   person of 1700 and wrong for one of 500. So a tree imported before the rule needs no new
   import, and `countryCode` of a `Place` in a snapshot is still what the import read.
 - `eventPlace(graph, event)` is the only way from an event to its place. Out of its time it
   gives the written `name` alone: no country, coordinates nor `standardName`. `eventCountry`,
   `certainCountry` and every fact, count, map, colour and card read it from there.
-  `isPlacedOutOfItsTime` says why. A test fails when another file reads `placesById`.
+  `isPlacedOutOfItsTime` says whether it did. A test in each package fails when another file
+  reads the places of a tree (`readsPlaces`).
 - The app shows the written text in full, also when it names the wrong country, with the
   mark right after it: "… · lugar dudoso" (`writtenPlacePhrase`).
 
