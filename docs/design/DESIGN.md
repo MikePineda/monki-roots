@@ -296,7 +296,7 @@ Corners are cut paper: 0 for rules, ruler and tiles, 2px for buttons, fields and
 
 ## Iconography
 
-Lucide (ISC licence), 24px, 1.6 stroke, round caps. Ink by default; accent when the icon is the control. Icons sit beside a word, except back, show/hide and row chevrons, which have an accessible name. No emoji.
+Lucide (ISC licence), 24px, 1.6 stroke, round caps. Ink by default; accent when the icon is the control. Icons sit beside a word, except back, show/hide, row chevrons and the controls of a drawing, which have an accessible name. Four corners (`maximize`) mean the whole screen and nothing else, and the same corners turned in (`minimize`) leave it. A square inside a square (`square-square`) fits a drawing into its frame. No emoji.
 
 ## Motion
 
@@ -402,6 +402,15 @@ The world on paper, from edge to edge: hairline meridians, land in `surface-1`, 
 - Lines and dots keep their width at any scale. 48px buttons in the corners: whole world, back to the first view, out and in. One finger scrolls the page until it is enlarged.
 - `rt-world-map-legend` says every class and width in words.
 
+### rt-stage-frame, rt-stage-toggle
+
+Around every drawing that one moves or enlarges (tree, map, fan, star chart): it can take the whole screen.
+
+- The drawing reaches every edge, also under a notch. The page, its heading and the navigation are hidden from the eye, the keyboard and screen readers. Nothing else changes: same place, same size, same colours.
+- The controls of the drawing are a row of 48px buttons at the top left, and the one that leaves is alone at the top right, all inside the safe area. An `rt-fan-dock` stands at the foot, 480px wide at most.
+- The button that enters is in the top right corner of the drawing, or last in the row under the tree.
+- It appears and goes without motion. The focus goes from one button to the other.
+
 ### rt-star-chart
 
 The whole known ancestry on one engraved sky, on a canvas: the pole in the middle, a ring for each generation, a star for each person.
@@ -438,7 +447,7 @@ The chart a genealogist draws by hand: the focus, the ancestors above, partners 
 - **What is not known is dashed:** the line to it and its frame, with "No se sabe" for one parent and "Hasta aquí sabemos" for both. A legendary person has a dashed edge in `ink-3` as well, with the name in italics.
 - **The same person twice** has a double edge in both places, and the full card says "También en otra rama". The place it leads to has an outline in `accent` until something else is pressed.
 - `accent` is for what can be done: the focus (its edge, the line under it and "Ver su página"), what opens a branch (an arrow and how many generations), and the buttons.
-- One finger moves it and two enlarge it, and a row under the stage, never over it, has a button for smaller, larger, all of it and back to the focus. The last one steps back until both parents are in sight. What opens a branch is a button of 44px or more, or no button: on a mini row "+74" is a note, and a tap on it goes to the person below. A tap within 22px of a mini card or a dot means that person; the keyboard and the table reach the same persons. Outside its frame the page scrolls as always.
+- One finger moves it and two enlarge it, and a row under the stage, over it only on the whole screen, has a button for smaller, larger, all of it and back to the focus. The last one steps back until both parents are in sight. What opens a branch is a button of 44px or more, or no button: on a mini row "+74" is a note, and a tap on it goes to the person below. A tap within 22px of a mini card or a dot means that person; the keyboard and the table reach the same persons. Outside its frame the page scrolls as always.
 - The next focus glides from where its card was, in 320ms. Nothing moves by itself, and with `prefers-reduced-motion` it is just there.
 
 ### rt-stepper

@@ -888,6 +888,9 @@ The question of `/t/:slug/arbol`. Each field is checked in `tree_query_reader.ts
 - The address has ids, numbers and modes: `?focus=<personId>&gen=<n>&open=<place>.<place>&look=table`.
   What it leaves out is the viewer, 4 generations, nothing opened, and the drawing. What it
   cannot read is the default. The title of the tab names nobody.
+- **The whole screen** is not in the address, and a page that is loaded again starts outside
+  it. It keeps the focus, the zoom and the place. The table stays in the page: leaving the
+  mode is the way to it.
 
 ### Import document
 
