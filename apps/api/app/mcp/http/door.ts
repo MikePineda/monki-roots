@@ -135,21 +135,21 @@ export class McpDoor {
       return ctx.response.status(status).send({ jsonrpc: '2.0', error, id })
     }
 
-    callers.set(authInfo, {
-      caller: { grantId: access.grantId, open: () => this.#openNow(access.grantId) },
-      services: { logger, slots: this.slots },
-    })
-    // Whoever hangs up does not get an answer worked out.
-    const hungUp = new AbortController()
+    // Whoever hangs up, or waited too long, does not get an answer worked out.
+    const ended = new AbortController()
     const nodeResponse = ctx.response.response
     nodeResponse.once('close', () => {
-      if (!nodeResponse.writableFinished) hungUp.abort()
+      if (!nodeResponse.writableFinished) ended.abort()
     })
-    const request = toWebRequest(ctx, origin, hungUp.signal)
+    callers.set(authInfo, {
+      caller: { grantId: access.grantId, open: () => this.#openNow(access.grantId) },
+      services: { logger, slots: this.slots, signal: ended.signal },
+    })
+    const request = toWebRequest(ctx, origin, ended.signal)
     const work = isLegacyRequest(request).then((isLegacy) =>
       isLegacy ? serveLegacy(request, authInfo) : handler.fetch(request, { authInfo })
     )
-    const response = await this.timeLimit.whole(work, () => hungUp.abort())
+    const response = await this.timeLimit.whole(work, () => ended.abort())
     return sendWebResponse(ctx, response ?? tookTooLong())
   }
 

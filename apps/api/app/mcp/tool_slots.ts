@@ -17,6 +17,13 @@ export const MAX_RUNNING_GLOBAL = 4
 /** Calls the whole process lets wait; one more is told to try again. */
 export const MAX_WAITING_GLOBAL = 50
 
+/**
+ * A slot goes back after this even if its work never ends. A tool that works holds the one
+ * thread, so what is still pending then is a promise that nobody will settle: it takes no
+ * time from the others, and four of them would shut everybody out.
+ */
+export const MAX_HELD_MS = 60_000
+
 interface Slots {
   running: number
   waiting: (() => void)[]
@@ -33,7 +40,7 @@ interface Slots {
  * (round-robin), one call each, so a grant with many waiting calls cannot
  * starve another. Within a grant, calls start in the order they came.
  * Counted around the work itself: a client that hangs up does not free the
- * slot early.
+ * slot early, only `MAX_HELD_MS` does. One that was still waiting leaves the line.
  */
 export class ToolSlots {
   readonly #byGrant = new Map<number, Slots>()
@@ -41,6 +48,8 @@ export class ToolSlots {
   #turns: number[] = []
   #running = 0
   #waiting = 0
+
+  constructor(private readonly maxHeldMs = MAX_HELD_MS) {}
 
   /** Grants with a call running or waiting (nothing is kept for the others). */
   get grants() {
@@ -57,7 +66,9 @@ export class ToolSlots {
     return this.#waiting
   }
 
-  async run<T>(grantId: number, work: () => Promise<T>): Promise<T> {
+  /** Throws `abandoned` without starting the work once `signal` says that nobody waits for it. */
+  async run<T>(grantId: number, work: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+    if (signal?.aborted) throw ToolError.abandoned()
     const slots = this.#byGrant.get(grantId) ?? { running: 0, waiting: [] }
 
     if (slots.running < MAX_RUNNING_PER_GRANT && this.#running < MAX_RUNNING_GLOBAL) {
@@ -68,20 +79,48 @@ export class ToolSlots {
       if (this.#waiting >= MAX_WAITING_GLOBAL) throw ToolError.busy()
       this.#byGrant.set(grantId, slots)
       // `#dispatch` counts the call as running before it resolves this.
-      await new Promise<void>((resolve) => {
-        slots.waiting.push(resolve)
-        this.#waiting += 1
-        if (!this.#turns.includes(grantId)) this.#turns.push(grantId)
-      })
+      await this.#turn(grantId, slots, signal)
     }
 
     try {
-      return await work()
+      return await this.#atMost(work())
     } finally {
       slots.running -= 1
       this.#running -= 1
       if (slots.running === 0 && slots.waiting.length === 0) this.#byGrant.delete(grantId)
       this.#dispatch()
+    }
+  }
+
+  #turn(grantId: number, slots: Slots, signal?: AbortSignal): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const start = () => {
+        signal?.removeEventListener('abort', leave)
+        resolve()
+      }
+      const leave = () => {
+        slots.waiting.splice(slots.waiting.indexOf(start), 1)
+        this.#waiting -= 1
+        if (slots.waiting.length === 0) {
+          this.#turns = this.#turns.filter((id) => id !== grantId)
+          if (slots.running === 0) this.#byGrant.delete(grantId)
+        }
+        reject(ToolError.abandoned())
+      }
+      signal?.addEventListener('abort', leave, { once: true })
+      slots.waiting.push(start)
+      this.#waiting += 1
+      if (!this.#turns.includes(grantId)) this.#turns.push(grantId)
+    })
+  }
+
+  async #atMost<T>(work: Promise<T>): Promise<T> {
+    const late = Promise.withResolvers<never>()
+    const timer = setTimeout(() => late.reject(ToolError.stuck()), this.maxHeldMs)
+    try {
+      return await Promise.race([work, late.promise])
+    } finally {
+      clearTimeout(timer)
     }
   }
 

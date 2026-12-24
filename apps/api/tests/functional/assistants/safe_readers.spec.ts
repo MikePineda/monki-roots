@@ -26,6 +26,26 @@ test.group('Assistants: years and places', () => {
     )
   })
 
+  test('test_a_tool_reads_nothing_but_the_tree_it_was_given', ({ assert }) => {
+    // Whoever opens the tree does the reading: `TreeOpener` and `ExploredTrees`.
+    const judged = sources.filter(({ path }) =>
+      /^(?:mcp\/tools|domain\/tree_questions)\//.test(path)
+    )
+    const allowed =
+      /^(?:\.\/.*|zod|node:crypto|@monkiroots\/shared|#domain\/tree_questions\/.*|#mcp\/(?:schemas|tool))$/
+
+    assert.isAbove(judged.length, 20)
+    assert.deepEqual(
+      judged.flatMap(({ path, text }) => [
+        ...[...text.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)]
+          .filter(([, from]) => !allowed.test(from))
+          .map(([, from]) => `${path}: ${from}`),
+        ...(/\bnew Date\b|\bDate\.now|\bprocess\.|\bfetch\(|Math\.random/.test(text) ? [path] : []),
+      ]),
+      []
+    )
+  })
+
   test('test_no_tool_dates_a_person_by_itself', ({ assert }) => {
     assert.isAbove(sources.length, 30)
     assert.deepEqual(
