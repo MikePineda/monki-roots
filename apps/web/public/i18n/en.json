@@ -266,7 +266,7 @@
     "diedIn": "Died in {{place}}",
     "doubtfulPlace": "This place does not fit the year: the records of that land do not reach that far back. So we do not put it on the map or count its country. It may be another place with the same name.",
     "doubtedPlace": "Whoever looks after this tree checked this place and it does not fit. So we do not put it on the map or count its country. It may be another place with the same name.",
-    "correctedPlace": "This place, as it was written, did not fit. The country comes from whoever looks after this tree, not from the record. So we count that country, though we do not know the exact spot.",
+    "correctedPlace": "The country of this place comes from whoever looks after this tree, not from the record. We count that country, but we do not know the exact spot.",
     "documented": {
       "one": "Documented: the tree has {{count}} source for this person.",
       "other": "Documented: the tree has {{count}} sources for this person."

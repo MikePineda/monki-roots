@@ -407,7 +407,7 @@ describe('PersonPage', () => {
 
   it('test_a_corrected_place_says_who_locates_it_and_why', async () => {
     const family = correctedFamily('GE')
-    const { harness, find, all, text } = await visit('old', family, servedSnapshot(family))
+    const { harness, find, all, text, go } = await visit('old', family, servedSnapshot(family))
     await vi.waitFor(() => expect(find('person.map')).not.toBeNull())
 
     const header = () => text(find('person.header'))
@@ -416,7 +416,7 @@ describe('PersonPage', () => {
     expect(header()).toContain(`Murió en ${place} · ubicado en Georgia por quien cuida este árbol`)
     expect(text(find('person.map'))).toContain('Georgia')
     expect(all('person.correctedPlace').map((note) => text(note))).toEqual([
-      'Este lugar, como está escrito, no cuadraba. El país lo dice quien cuida este árbol, no el registro. Por eso contamos ese país, aunque no sabemos el punto exacto.',
+      'El país de este lugar lo dice quien cuida este árbol, no el registro. Contamos ese país, pero no sabemos el punto exacto.',
     ])
     expect(find('person.doubtfulPlace')).toBeNull()
 
@@ -426,6 +426,14 @@ describe('PersonPage', () => {
       expect(header()).toContain(`${place} · located in Georgia by whoever looks after this tree`)
     )
     TestBed.inject(LanguageService).choose('es')
+
+    // And in every list of persons.
+    await go('recent')
+    await vi.waitFor(() =>
+      expect(text(find('person.parents'))).toContain(
+        `${place} · ubicado en Georgia por quien cuida este árbol`
+      )
+    )
   })
 
   it('test_a_place_the_keeper_doubts_does_not_blame_the_year', async () => {
