@@ -93,6 +93,8 @@
   /* On a card of the family tree. */
   --type-card-name: 500 1.125rem / 1.3125rem var(--family-serif); /* 18/21 */
   --type-card-name-legendary: italic 400 1.125rem / 1.3125rem var(--family-serif); /* 18/21 */
+  /* In the frame of a portrait, as large as the frame: it needs a container around it. */
+  --portrait-initials: 500 38cqi / 1 var(--family-serif);
   --type-number-hero-tracking: -0.01em;
 
   /* Spacing: multiples of 4px. */

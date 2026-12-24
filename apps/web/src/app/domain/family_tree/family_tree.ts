@@ -1,4 +1,4 @@
-import { NO_PERSON, personIndex, type TreeGraph } from '@monkiroots/shared'
+import { NO_PERSON, paternalSurname, personIndex, type TreeGraph } from '@monkiroots/shared'
 import type { AnnotatedTree } from '../tree/annotated_tree'
 import { eldestFirst } from '../tree/eldest_first'
 import { coParentRows } from '../tree/kinship_view'
@@ -16,6 +16,8 @@ export const NO_ONE = -1
 
 export interface FamilyTreePerson extends RelatedPerson {
   givenName: string
+  /** The first one, which they pass on; `null` when nobody wrote any. */
+  surname: string | null
   /** Generations known above them, by the longest line. */
   above: number
   children: number
@@ -181,6 +183,7 @@ class People {
       )
     const place = this.list.push({
       ...relatedPerson(this.tree, this.viewer, row),
+      surname: paternalSurname(graph, id)?.surname ?? null,
       ...{ givenName, above: this.above[row], children: childRows(graph, row).length },
       otherParents: new Set(others).size,
     })
