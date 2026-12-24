@@ -5,13 +5,13 @@ import { annotateTree, type AnnotatedTree } from '../tree/annotated_tree'
 import { ViewerPerspective } from '../tree/viewer_perspective'
 import {
   familyTree,
-  GENERATIONS_PER_OPENING,
+  MOST_TREE_GENERATIONS,
   NO_ONE,
   type FamilyTree,
   type FamilyTreeAsks,
 } from './family_tree'
 import { generationsAbove } from './generations_above'
-import { placeOfSteps, stepsOf, withOpening } from './tree_opening'
+import { isPlaceNumber, placeOfSteps, stepsOf, withOpening } from './tree_opening'
 
 function treeOf(data: TreeData, asks: Partial<FamilyTreeAsks> = {}): FamilyTree {
   const tree = annotateTree(data)
@@ -68,12 +68,53 @@ describe('the family tree around somebody', () => {
     ])
   })
 
-  it('test_an_opened_place_shows_what_is_above_it_and_leaves_the_rest', () => {
-    const drawn = treeOf(longLine(20), { generations: 2, open: [placeOfSteps('00')] })
-    const persons = drawn.slots.filter(({ kind }) => kind === 'person')
+  it('test_an_edge_leads_one_step_along_the_longest_line_and_not_beyond_its_end', () => {
+    const family = smallTree({
+      root: { father: 'dad', mother: 'mum' },
+      dad: { father: 'short' },
+      mum: { father: 'm1', mother: 'long' },
+      long: { mother: 'l1' },
+      l1: { mother: 'l2' },
+    })
+    const drawn = treeOf(family, { generations: 1 })
+    const edges = drawn.slots.filter(({ kind }) => kind === 'more')
 
-    expect(persons).toHaveLength(1 + 2 + GENERATIONS_PER_OPENING)
-    expect(drawn.slots.at(-1)).toMatchObject({ kind: 'more' })
+    // The parents of `l1` are the last who are known: `l2` has nobody above.
+    expect(edges.map(({ leads }) => stepsOf(leads!))).toEqual(['0', '111'])
+    expect(read(treeOf(family, { generations: 1, open: [edges[1].leads!] }))).toEqual([
+      ...['1 root', '2 dad', '3 mum', '2 more', '6 m1', '7 long', '6 end'],
+      ...['e unknown', 'f l1', '1e unknown', '1f l2', '1f end'],
+    ])
+  })
+
+  it('test_a_step_along_a_line_leaves_the_branches_beside_it_closed', () => {
+    const tree = syntheticTree({ seed: 3, personCount: 3000, depth: 12, collapseRate: 0 })
+    const before = treeOf(tree, { generations: 3 })
+    const edge = before.slots.find(({ kind }) => kind === 'more')!
+    const { slots } = treeOf(tree, { generations: 3, open: [edge.leads!] })
+    const above = new Map<number, number>()
+    for (const { kind, generation } of slots) {
+      if (kind !== 'person' || generation <= 3) continue
+      above.set(generation, (above.get(generation) ?? 0) + 1)
+    }
+
+    expect(above.size).toBeGreaterThan(5)
+    expect(Math.max(...above.values())).toBeLessThanOrEqual(2)
+    expect(slots.filter(({ kind }) => kind === 'more').length).toBeGreaterThan(8)
+  })
+
+  it('test_ten_steps_climb_a_hundred_generations', () => {
+    const line = longLine(150)
+    let open: string[] = []
+    for (let step = 1; step <= 10; step++) {
+      const edge = treeOf(line, { open }).slots.at(-1)!
+      expect(edge).toMatchObject({ kind: 'more', generation: 4 + 10 * (step - 1) })
+      open = withOpening(open, edge.leads!)
+      expect([open.length, isPlaceNumber(open[0])]).toEqual([1, true])
+    }
+    const { slots, persons } = treeOf(line, { open })
+    expect(persons.at(-1)).toMatchObject({ id: 'p103', above: 47 })
+    expect(slots.at(-1)).toMatchObject({ kind: 'more', generation: 104 })
   })
 
   it('test_a_place_opened_far_up_shows_the_line_that_leads_to_it', () => {
@@ -81,10 +122,10 @@ describe('the family tree around somebody', () => {
     const { slots, persons } = treeOf(longLine(300), { open: [placeOfSteps(steps)] })
     const known = slots.filter(({ kind }) => kind === 'person')
 
-    expect(known).toHaveLength(270 + GENERATIONS_PER_OPENING + 1)
-    expect(persons.at(-1)).toMatchObject({ id: 'p273', above: 27 })
+    expect(known).toHaveLength(270 + 1 + 1)
+    expect(persons.at(-1)).toMatchObject({ id: 'p271', above: 29 })
     // Father and gap in each generation, and the edge.
-    expect(slots).toHaveLength(1 + 2 * 273 + 1)
+    expect(slots).toHaveLength(1 + 2 * 271 + 1)
   })
 
   it('test_a_place_that_nobody_fills_opens_nothing', () => {
@@ -174,10 +215,10 @@ describe('the family tree around somebody', () => {
         return {
           first: () => {
             above = generationsAbove(fresh.graph)
-            familyTree(fresh, viewer, above, { focusId: viewerId, generations: 7, open: [] })
+            familyTree(fresh, viewer, above, { focusId: viewerId, generations: 6, open: [] })
           },
           again: () =>
-            familyTree(fresh, viewer, above, { focusId: other, generations: 7, open: [] }),
+            familyTree(fresh, viewer, above, { focusId: other, generations: 6, open: [] }),
         }
       })
 
@@ -186,13 +227,34 @@ describe('the family tree around somebody', () => {
       expect(again[0], again.join(', ')).toBeLessThan(AGAIN_BUDGET_MS)
     })
 
+    it('test_the_deepest_setting_and_one_generation_less_stay_within_their_budget', () => {
+      const viewerId = tree.graph.tree.rootPersonId
+      const [above, viewer] = [
+        generationsAbove(tree.graph),
+        new ViewerPerspective(tree.graph, viewerId),
+      ]
+      let drawn!: FamilyTree
+      const ask = (generations: number) =>
+        (drawn = familyTree(tree, viewer, above, { focusId: viewerId, generations, open: [] }))
+      const { less, most } = cpuMsInTurns(5, () => ({
+        less: () => ask(MOST_TREE_GENERATIONS - 1),
+        most: () => ask(MOST_TREE_GENERATIONS),
+      }))
+
+      console.info(`family tree: 11 up ${less[0].toFixed(1)} ms, 12 up ${most[0].toFixed(1)} ms`)
+      // Everybody is known that far: no drawing is larger.
+      expect(drawn.slots.filter(({ kind }) => kind === 'person')).toHaveLength(8191)
+      expect(most[0], most.join(', ')).toBeLessThan(DEEPEST_BUDGET_MS)
+      expect(less[0], less.join(', ')).toBeLessThan(DEEPEST_BUDGET_MS)
+    })
+
     it('test_a_line_opened_270_generations_up_lays_out_the_line_and_not_the_tree', () => {
       const { graph } = tree
       const viewerId = graph.tree.rootPersonId
       const above = generationsAbove(graph)
       const viewer = new ViewerPerspective(graph, viewerId)
       const place = placeOfSteps(line.slice(0, 270))
-      expect(line.length).toBeGreaterThanOrEqual(270 + GENERATIONS_PER_OPENING)
+      expect(line.length).toBeGreaterThan(271)
       expect(stepsOf(place)).toHaveLength(270)
       const asks = { focusId: viewerId, generations: 4, open: withOpening([], place) }
       let drawn!: FamilyTree
@@ -212,3 +274,4 @@ describe('the family tree around somebody', () => {
 const FIRST_BUDGET_MS = 150
 const AGAIN_BUDGET_MS = 40
 const DEEP_BUDGET_MS = 60
+const DEEPEST_BUDGET_MS = 250

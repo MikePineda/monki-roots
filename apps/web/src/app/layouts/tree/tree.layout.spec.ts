@@ -583,13 +583,12 @@ describe('TreeLayout', () => {
       await appears('journey.person')
       id('journey.follow')!.click()
       await appears('journey.clear.follow')
-      await harness.navigateByUrl('/t/glim/arbol?gen=2')
+      await harness.navigateByUrl('/t/glim/arbol?gen=3')
       await appears('familyTree.chart')
-      // From nearer, where the way to a branch is large enough to be a button.
-      id('familyTree.zoomIn')!.click()
-      await vi.waitFor(() => expect(host.querySelector('button[data-mark="4+"]')).not.toBeNull())
-      host.querySelector<HTMLElement>('[data-mark="4+"]')!.click()
-      await vi.waitFor(() => expect(TestBed.inject(Router).url).toContain('open=4'))
+      await vi.waitFor(() => expect(host.querySelector('button[data-mark="8+"]')).not.toBeNull())
+      host.querySelector<HTMLElement>('[data-mark="8+"]')!.click()
+      await vi.waitFor(() => expect(TestBed.inject(Router).url).toContain('open='))
+      look()
       host.querySelector<HTMLElement>('[data-mark="4"]')!.click()
       await appears('familyTree.focus')
       id('familyTree.view.table')!.click()
@@ -617,7 +616,7 @@ describe('TreeLayout', () => {
       expect(seen).toMatch(
         /viaje step 2 grandparent 1 river size country [a-z]{2} follow [a-z]{2} from 2/
       )
-      expect(seen).toContain('arbol gen 2 focus grandpa look table')
+      expect(seen).toContain('arbol gen 3 focus grandpa look table')
       expect(seen).toMatch(/mapa century 20 country [a-z]{2}/)
       expect(words.filter((word) => seen.includes(word))).toEqual([])
     })

@@ -2,9 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  afterNextRender,
+  Injector,
   computed,
   inject,
   input,
+  linkedSignal,
   output,
 } from '@angular/core'
 import { RouterLink } from '@angular/router'
@@ -19,6 +22,9 @@ import { RtTableGroupComponent } from '../../shared/ui/table/table-group.compone
 import { RtTablePersonComponent } from '../../shared/ui/table/table-person.component'
 import { FamilyTreeTexts, markId } from './family_tree_texts'
 
+/** Rows that the page holds at first, and that each "more" adds: the deepest tree has thousands. */
+const ROWS_AT_ONCE = 300
+
 /** The headings of the generations that have a name of their own. */
 const NAMED_GENERATIONS = 7
 
@@ -27,7 +33,7 @@ interface Row {
   person: FamilyTreePerson | null
   /** Of a gap or of an edge. */
   text: string
-  /** The place that opens. */
+  /** The place to open for the next step along the line. */
   opens: string | null
   /** Where else the same person is: the id of another row. */
   elsewhere: string | null
@@ -59,7 +65,7 @@ interface Row {
           <th scope="col">{{ 'familyTree.treeColumn' | transloco }}</th>
         </tr>
       </thead>
-      @for (group of groups(); track group.id) {
+      @for (group of shown(); track group.id) {
         <tbody>
           <tr rt-table-group [columns]="3" [heading]="group.heading"></tr>
           @for (row of group.rows; track row.id) {
@@ -141,11 +147,24 @@ interface Row {
         </tbody>
       }
     </table>
+    @if (all() > most()) {
+      <button
+        rt-button
+        type="button"
+        variant="text"
+        data-testid="familyTree.moreRows"
+        (click)="showMore()"
+      >
+        {{ texts.rowsLeft(most(), all()) }}
+      </button>
+    }
   `,
 })
 export class FamilyTreeTable {
   protected readonly texts = inject(FamilyTreeTexts)
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement
+
+  private readonly injector = inject(Injector)
 
   readonly tree = input.required<FamilyTree>()
   readonly slug = input.required<string>()
@@ -164,7 +183,7 @@ export class FamilyTreeTable {
       return {
         ...{ id, person: persons[person] ?? null, elsewhere: null },
         text: place && person < 0 ? this.texts.gapOf(this.tree(), place) : '',
-        opens: place?.kind === 'more' ? place.number : null,
+        opens: place?.leads ?? null,
       }
     }
     const generations: { id: string; heading: string; rows: Row[] }[] = []
@@ -196,6 +215,29 @@ export class FamilyTreeTable {
     return groups
   })
 
+  protected readonly all = computed(() =>
+    this.groups().reduce((all, { rows }) => all + rows.length, 0)
+  )
+  /** Starts again with another tree. */
+  protected readonly most = linkedSignal({
+    source: () => this.tree(),
+    computation: () => ROWS_AT_ONCE,
+  })
+  protected readonly shown = computed(() => {
+    let left = this.most()
+    return this.groups().flatMap((group) => {
+      const rows = group.rows.slice(0, left)
+      left -= rows.length
+      return rows.length === 0 ? [] : [{ ...group, rows }]
+    })
+  })
+
+  protected showMore(): void {
+    const first = this.groups().flatMap(({ rows }) => rows)[this.most()].id
+    this.most.update((most) => most + ROWS_AT_ONCE)
+    this.focusRow(first)
+  }
+
   protected link(person: FamilyTreePerson): string {
     return personPath(this.slug(), person.id)
   }
@@ -212,11 +254,22 @@ export class FamilyTreeTable {
   }
 
   protected goTo(id: string): void {
-    const rows = [...this.host.querySelectorAll<HTMLElement>('[data-place]')]
-    rows
-      .find(({ dataset }) => dataset['place'] === id)
-      ?.querySelector('a')
-      ?.focus()
+    const at = this.groups()
+      .flatMap(({ rows }) => rows)
+      .findIndex((row) => row.id === id)
+    this.most.update((most) => Math.max(most, at + 1))
+    this.focusRow(id)
+  }
+
+  private focusRow(id: string): void {
+    afterNextRender(
+      () =>
+        [...this.host.querySelectorAll<HTMLElement>('[data-place]')]
+          .find(({ dataset }) => dataset['place'] === id)
+          ?.querySelector<HTMLElement>('a, button')
+          ?.focus(),
+      { injector: this.injector }
+    )
   }
 
   private heading(generation: number): string {

@@ -1,5 +1,5 @@
 import { LAST_CALENDAR_YEAR } from '@monkiroots/shared'
-import { MOST_TREE_GENERATIONS } from '../../domain/family_tree/family_tree'
+import { LEAST_TREE_GENERATIONS, MOST_TREE_GENERATIONS } from '../../domain/family_tree/family_tree'
 import { isPlaceNumber, MOST_OPENINGS } from '../../domain/family_tree/tree_opening'
 import { LINE_END_LISTS } from '../../domain/line_ends/line_end_lists'
 import { CARD_SURNAME_LEVELS } from '../../domain/sharing/card_surname_level'
@@ -81,7 +81,7 @@ const FIELDS: { [K in TreeQueryKind]: Record<keyof TreeQueryInput<K>, Check> } =
   },
   familyTree: {
     focusId: isId,
-    generations: wholeNumber(1, MOST_TREE_GENERATIONS),
+    generations: wholeNumber(LEAST_TREE_GENERATIONS, MOST_TREE_GENERATIONS),
     open: isOpening,
   },
   cardFacts: {},

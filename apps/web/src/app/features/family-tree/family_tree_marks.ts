@@ -1,0 +1,92 @@
+import type { FamilyTree, FamilyTreePerson } from '../../core/tree/tree_view_models'
+import { cardNames, monogram, shortNames } from '../../domain/fan/short_name'
+import type { FamilyTreePlace } from '../../domain/family_tree/family_tree'
+import { numberText } from '../../domain/number_text'
+import type { PortraitSource } from '../../shared/ui/portrait/portrait.component'
+import type { TreeMark } from '../../shared/ui/family-tree/family-tree-marks'
+import { markId, type FamilyTreeTexts } from './family_tree_texts'
+
+/** In the frame of somebody whose name nobody wrote, or who is living and hidden. */
+const NO_NAME = '?'
+
+/**
+ * Somebody on a card. A drawing can have thousands, and a stage has room for some dozens, so
+ * what only a card says is worked out when one asks.
+ */
+export class PersonMark implements TreeMark {
+  readonly kind = 'person'
+  readonly key: string
+  readonly name: string
+  readonly legendary: boolean
+
+  constructor(
+    private readonly texts: FamilyTreeTexts,
+    readonly id: string,
+    private readonly person: FamilyTreePerson,
+    readonly portrait: PortraitSource | undefined,
+    readonly actions: NonNullable<TreeMark['actions']>
+  ) {
+    this.key = person.id
+    this.name = texts.name(person)
+    this.legendary = person.reliability === 'legendary'
+  }
+
+  get lines(): string[] {
+    return this.texts.lines(this.person)
+  }
+
+  get shortNames(): readonly string[] {
+    const short = shortNames(this.person)
+    return short.length === 0 && this.person.living ? [this.texts.key('fan.livingShort')] : short
+  }
+
+  get cardNames(): readonly string[] {
+    return cardNames(this.person)
+  }
+
+  /** Of the name as it is shown, never of what the server hid. */
+  get initials(): string {
+    return monogram(this.person.name) || NO_NAME
+  }
+
+  get label(): string {
+    return [
+      this.name,
+      this.texts.kinship(this.person),
+      ...this.lines,
+      ...this.actions.map(({ label }) => label),
+      ...(this.id === '1' ? [this.texts.key('fan.seePerson')] : []),
+    ].join('. ')
+  }
+}
+
+/** Nobody: a parent whom nobody recorded, both of them, or the way farther up a line. */
+export class EdgeMark implements TreeMark {
+  readonly id: string
+  readonly key: string
+  readonly kind: TreeMark['kind']
+  readonly lines: readonly string[] = []
+
+  constructor(
+    private readonly texts: FamilyTreeTexts,
+    private readonly tree: FamilyTree,
+    private readonly place: FamilyTreePlace
+  ) {
+    this.id = this.key = markId(place)
+    this.kind = place.kind
+  }
+
+  get name(): string {
+    return this.texts.gap(this.tree, this.place)
+  }
+
+  get shortNames(): readonly string[] {
+    if (this.kind !== 'more') return []
+    const { above } = this.tree.persons[this.tree.slots[this.place.child].person]
+    return [`+${numberText(above, this.texts.phrases.language())}`]
+  }
+
+  get label(): string {
+    return this.texts.gapOf(this.tree, this.place)
+  }
+}

@@ -1600,7 +1600,7 @@
     "keys": "Up arrow: to their father. Shift and up arrow: to their mother. Down arrow: to their child. Left and right: to somebody else in the same row. Enter: put them in the middle, or open their page if they are there already. Plus and minus: zoom in and out. Zero: see the whole tree. Home: back to the middle.",
     "whole": "See the whole tree",
     "toFocus": "Go to who is in the middle",
-    "help": "Tap somebody to put them in the middle, and again to see their page. Dotted lines lead to whom we do not know. Whoever is on two branches has a double frame.",
+    "help": "Move the tree with one finger and zoom in with two to read those farther up. Tap a name to put them in the middle, and again to see their page. Where it says how many more generations there are, tap to follow that line. Dotted lines lead to whom we do not know. Whoever is on two branches has a double frame.",
     "unknown": "Not known",
     "end": "This is as far as we know",
     "unknownOf": {
@@ -1612,28 +1612,31 @@
       "one": "{{count}} more generation",
       "other": "{{count}} more generations"
     },
-    "beyond": {
-      "one": "{{count}} more generation above. Zoom in to see it.",
-      "other": "{{count}} more generations above. Zoom in to see them."
-    },
     "moreOf": "{{more}} above {{name}}",
     "repeated": "Also on another branch",
     "otherParents": "Other parents",
     "otherParentsText": "Another record says that their parents were other people. The tree follows the preferred ones; tap somebody to follow their branch.",
     "generationsLabel": "How many generations are shown",
     "generations": {
-      "one": "{{count}} generation up",
-      "other": "{{count}} generations up"
+      "one": "{{count}} generation",
+      "other": "{{count}} generations"
     },
     "fewer": "Show fewer generations",
     "moreGenerations": "Show more generations",
-    "closeBranches": "Close the branches you opened",
+    "closeBranches": "Close the lines you followed",
     "tableLabel": "The people in the tree, by generation",
     "treeColumn": "Tree",
     "fromPerson": "See the tree from {{name}}",
     "partners": "Partners",
     "children": "Children",
-    "generation": "Generation {{generation}}"
+    "generation": "Generation {{generation}}",
+    "follow": "Follow this line",
+    "known": {
+      "one": "{{count}} generation up is known.",
+      "other": "{{count}} generations up are known, by the longest line."
+    },
+    "trail": "The way from the middle",
+    "moreRows": "Show more: {{shown}} of {{all}} so far"
   },
   "assistant": {
     "title": "Connect an assistant",

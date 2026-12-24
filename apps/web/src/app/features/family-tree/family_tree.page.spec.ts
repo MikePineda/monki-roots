@@ -1,9 +1,10 @@
 import { Location } from '@angular/common'
 import { TestBed } from '@angular/core/testing'
+import { By } from '@angular/platform-browser'
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router'
 import { RouterTestingHarness } from '@angular/router/testing'
 import { redactLiving, type TreeData } from '@monkiroots/shared'
-import { smallTree } from '@monkiroots/shared/testing'
+import { smallTree, syntheticTree } from '@monkiroots/shared/testing'
 import { installFakeDialog } from '../../../testing/fake-dialog'
 import { FakeTreeServer } from '../../../testing/fake-tree-server'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
@@ -17,6 +18,7 @@ import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
 import type { TreeQueryKind } from '../../core/tree/tree_queries'
 import { TreeStore } from '../../core/tree/tree.store'
 import { WorkerTreeEngine } from '../../core/tree/worker_tree_engine'
+import { RtFamilyTreeComponent } from '../../shared/ui/family-tree/family-tree.component'
 
 const HOME = '/t/glim/arbol'
 
@@ -72,6 +74,11 @@ describe('FamilyTreePage', () => {
         element!.click()
         await settle()
       },
+      drawing: () =>
+        (
+          harness.fixture.debugElement.query(By.directive(RtFamilyTreeComponent))
+            .componentInstance as RtFamilyTreeComponent
+        ).drawing(),
       window: () => find('chart')!.getAttribute('data-window'),
       back: async () => {
         TestBed.inject(Location).back()
@@ -95,6 +102,7 @@ describe('FamilyTreePage', () => {
     server = new FakeTreeServer()
     server.unlocked = true
     vi.stubGlobal('Worker', FakeTreeWorker)
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
     vi.spyOn(globalThis, 'fetch').mockImplementation(server.fetch)
   })
 
@@ -104,13 +112,14 @@ describe('FamilyTreePage', () => {
   })
 
   it('test_the_tree_starts_at_the_viewer_with_everybody_in_their_place', async () => {
-    const { label, find, url } = await render()
+    const { host, card, label, find, url } = await render()
 
     expect(label('1')).toBe('Zelpha Glimworth. tú. Vive. Otros papás. Ver su página')
     expect(label('2')).toBe('Krellan Glimworth. tu padre. n. 1950')
     expect(label('4')).toContain('tu abuelo')
-    expect(label('7')).toBe('No se sabe quién fue la mamá de Quorina Ñandrél')
-    expect(label('5+')).toBe('No se sabe quiénes fueron los papás de Brisella Skrindle')
+    // Nobody stands where nobody is known: a short dashed line, and words in the table.
+    expect([card('7'), card('5+')]).toEqual([null, null])
+    expect(host.querySelector('[data-line="gap"]')!.getAttribute('d')).not.toBe('')
     expect(label('8')).toContain('También en otra rama')
     expect(find('focus')).toBeNull()
     expect(url()).toBe(HOME)
@@ -166,31 +175,72 @@ describe('FamilyTreePage', () => {
     await focusIs('Ombria')
   })
 
-  it('test_an_edge_says_how_much_is_beyond_and_opens', async () => {
-    const { card, label, press, url, find, rows } = await render(longLine(40), '?gen=2')
-    expect(label('4+')).toBe('38 generaciones más arriba de Vexlo2')
+  it('test_an_edge_says_how_much_is_beyond_and_the_line_is_followed_step_by_step', async () => {
+    const { host, card, label, press, url, find, text, rows } = await render(longLine(40), '?gen=3')
+    expect(label('8+')).toBe('37 generaciones más arriba de Vexlo3. Seguir esta línea')
+    expect(text('known')).toBe('Se conocen 40 generaciones hacia arriba, por la línea más larga.')
 
-    await press(card('4+'))
-    await vi.waitFor(() => expect(label('20+')).toContain('35 generaciones más'))
-    expect(url()).toBe(`${HOME}?gen=2&open=4`)
+    await press(card('8+'))
+    await vi.waitFor(() => expect(label('2000+')).toContain('27 generaciones más'))
+    expect(url()).toBe(`${HOME}?gen=3&open=1000`)
+    // The next step takes the place of this one in the address.
+    await press(card('2000+'))
+    await vi.waitFor(() => expect(host.querySelector('[data-mark$="+"]')).not.toBeNull())
+    await vi.waitFor(() => expect(url()).toBe(`${HOME}?gen=3&open=400000`))
+    expect(find('trail')).not.toBeNull()
+
     await press(find('close'))
-    await vi.waitFor(() => expect(card('8')).toBeNull())
-    expect(url()).toBe(`${HOME}?gen=2`)
+    await vi.waitFor(() => expect(label('8+')).toContain('37 generaciones'))
+    expect(url()).toBe(`${HOME}?gen=3`)
     expect(rows()).toEqual([])
   })
 
   it('test_more_and_fewer_generations', async () => {
-    const { host, text, url, card, find, press } = await render()
-    expect(text('generations')).toBe('4 generaciones hacia arriba')
-    const [fewer] = find('generations')!.querySelectorAll('button')
+    const { host, text, url, find, press } = await render(longLine(40))
+    expect(text('generations')).toBe('6 generaciones')
+    const [fewer, more] = find('generations')!.querySelectorAll('button')
     for (let times = 0; times < 3; times++) await press(fewer)
-    await vi.waitFor(() => expect(card('4')).toBeNull())
+    await vi.waitFor(() => expect(host.querySelector('[data-mark="8+"]')).not.toBeNull())
 
-    expect(url()).toBe(`${HOME}?gen=1`)
-    expect(text('generations')).toBe('1 generación hacia arriba')
+    expect(url()).toBe(`${HOME}?gen=3`)
+    expect(text('generations')).toBe('3 generaciones')
     expect(fewer.disabled).toBe(true)
-    expect(host.querySelectorAll('[data-kind="more"]')).toHaveLength(2)
+    for (let times = 0; times < 9; times++) await press(more)
+    expect(url()).toBe(`${HOME}?gen=12`)
+    expect(more.disabled).toBe(true)
   })
+
+  it.each([3, 6, 12])(
+    'test_the_table_has_whom_the_drawing_has_at_depth: %d',
+    async (gen) => {
+      const tree = syntheticTree({ seed: 5, personCount: 900, depth: 14, collapseRate: 0 })
+      const page = await render(tree, `?gen=${gen}`)
+      const drawing = page.drawing()
+      const drawn = [drawing.ancestors, drawing.partners, drawing.children].flat()
+      const persons = drawn.filter(({ kind }) => kind === 'person')
+      await page.press(page.find('view.table'))
+      const more = () => page.find('moreRows')
+      const first = page.rows().length
+      expect(first).toBeLessThanOrEqual(300)
+      if (more()) {
+        const [, shown, all] = /van ([\d,]+) de ([\d,]+)/.exec(page.text('moreRows'))!
+        expect(+shown.replace(',', '')).toBe(first)
+        expect(+all.replace(',', '')).toBe(drawn.length)
+      }
+      while (more()) await page.press(more())
+
+      const rows = new Map(page.rows().map((row) => [row.dataset['place'], spokenText(row)]))
+      expect([...rows.keys()].sort()).toEqual(drawn.map(({ id }) => id).sort())
+      expect(persons.length).toBeGreaterThan(gen === 3 ? 10 : 60)
+      for (const { id, name, lines } of persons) {
+        expect(rows.get(id)).toContain(name)
+        // Of the living the table has the year that the snapshot gives, the card that they live.
+        for (const line of lines)
+          if (line !== 'Vive') expect(rows.get(id)).toContain(line.replace(/\s+/g, ' '))
+      }
+    },
+    60_000
+  )
 
   it('test_the_other_parents_are_one_tap_away', async () => {
     const { host, press, focusIs, find, text, url } = await render()
@@ -220,7 +270,7 @@ describe('FamilyTreePage', () => {
     expect(find('otherParents')).not.toBeNull()
 
     await press(find('open'))
-    await vi.waitFor(() => expect(url()).toContain('open=8'))
+    await vi.waitFor(() => expect(url()).toContain('open=10'))
     await vi.waitFor(() => expect(read().join()).toContain('Zorvan Tarnablix'))
     await press(host.querySelector<HTMLElement>('[data-place="2"] [data-testid="familyTree.from"]'))
     await vi.waitFor(() => expect(rows()[0].textContent).toContain('Krellan'))
@@ -250,10 +300,13 @@ describe('FamilyTreePage', () => {
   })
 
   it('test_a_viewer_with_children_and_no_parents_still_has_a_tree', async () => {
-    const { label } = await render(smallTree({ root: {}, kid: { mother: 'root' } }))
-
-    expect(label('1+')).toContain('No se sabe quiénes fueron los papás')
+    const { label, press, find, rows } = await render(
+      smallTree({ root: {}, kid: { mother: 'root' } })
+    )
     expect(label('c kid')).not.toBe('')
+
+    await press(find('view.table'))
+    expect(rows().map(spokenText).join()).toContain('No se sabe quiénes fueron los papás')
   })
 
   it('test_the_whole_screen_keeps_the_tree_and_back_returns_to_the_page_with_it', async () => {
@@ -310,14 +363,15 @@ describe('FamilyTreePage', () => {
   })
 
   it('test_the_page_speaks_english_and_moves_nothing', async () => {
-    const { label, press, find, window, settle } = await render()
+    const { label, press, find, window, settle, rows } = await render()
     await press(find('zoomIn'))
     const before = window()
     TestBed.inject(LanguageService).choose('en')
     await vi.waitFor(() => expect(label('2')).toContain('your father'))
     await settle()
 
-    expect(label('7')).toBe('Nobody knows who the mother of Quorina Ñandrél was')
     expect(window()).toBe(before)
+    await press(find('view.table'))
+    expect(rows().map(spokenText)).toContain('Nobody knows who the mother of Quorina Ñandrél was')
   })
 })

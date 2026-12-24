@@ -1,178 +1,138 @@
-import { deepFamily, drawnFamily, fullFamily } from '../../../../testing/drawn-family'
+import { drawnFamily, fullFamily, treeMark } from '../../../../testing/drawn-family'
 import { treeLayout } from './family-tree-layout'
+import { placed } from './family-tree-sight'
 import {
-  leafWithParents,
+  approached,
+  centredOn,
+  isReadable,
   keptIn,
-  resting,
-  scaleOf,
+  moved,
+  namingZoom,
+  openingWindow,
   showing,
-  smallestLeaf,
-  treeFit,
+  wholeWindow,
   zoomedAround,
+  zoomLimits,
 } from './family-tree-window'
 
-const PHONE = { width: 390, height: 580 }
-const DESK = { width: 1200, height: 540 }
+const PHONE = { width: 390, height: 560, top: 0 }
+const STAGES = [
+  PHONE,
+  { width: 360, height: 420, top: 0 },
+  { width: 844, height: 390, top: 56 },
+  { width: 1440, height: 900, top: 56 },
+]
 
 describe('the window over the family tree', () => {
-  it.each([
-    ['a phone', PHONE, 2],
-    ['a phone', PHONE, 4],
-    ['a phone', PHONE, 7],
-    ['a desk', DESK, 4],
-    ['a desk', DESK, 7],
-  ])('test_the_whole_tree_fits_%s_%o_%d', (_name, stage, generations) => {
-    const drawing = fullFamily(generations)
-    const fit = treeFit(drawing, stage, 1)
-    const layout = treeLayout(drawing, scaleOf(fit.leaf, fit, stage, 1))
-    const { x, y } = resting(fit.leaf, layout, stage)
-
-    expect(fit.isWhole).toBe(true)
-    expect(x + layout.box.left).toBeGreaterThanOrEqual(0)
-    expect(x + layout.box.right).toBeLessThanOrEqual(stage.width)
-    expect(y + layout.box.top).toBeGreaterThanOrEqual(0)
-    expect(y + layout.box.bottom).toBeLessThanOrEqual(stage.height)
-  })
-
-  it('test_a_wide_stage_has_room_between_the_branches_and_near_cards_do_not_drift_apart', () => {
-    const drawing = fullFamily(4)
-    const fit = treeFit(drawing, DESK, 1)
-    const { box } = treeLayout(drawing, scaleOf(fit.leaf, fit, DESK, 1))
-
-    expect(box.right - box.left).toBeGreaterThan(DESK.width / 2)
-    expect(scaleOf(164, fit, DESK, 1).spread).toBeLessThan(1.1)
-    expect(treeFit(drawing, PHONE, 1).spread).toBeLessThan(1.1)
-  })
-
-  it('test_a_wide_stage_has_names_for_three_of_four_generations', () => {
-    const stage = { width: 1216, height: 480 }
-    const drawing = fullFamily(4)
-    const fit = treeFit(drawing, stage, 1)
-    const { marks } = treeLayout(drawing, scaleOf(fit.leaf, fit, stage, 1))
-
-    expect(new Set(marks.slice(1, 15).map(({ size }) => size))).toEqual(new Set(['small']))
-    expect(marks[15].size).toBe('mini')
-  })
-
-  it('test_the_nearest_have_names_before_the_farthest_have_large_portraits', () => {
-    for (const stage of [PHONE, DESK]) {
-      const drawing = fullFamily(4)
-      const fit = treeFit(drawing, stage, 1)
-      const { marks } = treeLayout(drawing, scaleOf(fit.leaf, fit, stage, 1))
-      expect(marks.slice(1, 3).map(({ size }) => size)).not.toContain('mini')
+  it.each(STAGES)('test_the_whole_tree_fits_on_the_stage: %o', (stage) => {
+    for (const drawing of [fullFamily(4), fullFamily(12)]) {
+      const layout = treeLayout(drawing, 1)
+      const { zoom, x, y } = wholeWindow(layout, stage)
+      const { left, right, top, bottom } = layout.box
+      expect(x + left * zoom).toBeGreaterThanOrEqual(9)
+      expect(x + right * zoom).toBeLessThanOrEqual(stage.width - 9)
+      expect(y + top * zoom).toBeGreaterThanOrEqual(stage.top + 9)
+      expect(y + bottom * zoom).toBeLessThanOrEqual(stage.height - 9)
     }
   })
 
-  it('test_on_a_wide_stage_the_nearest_of_seven_generations_have_a_name', () => {
-    const stage = { width: 1216, height: 480 }
-    const drawing = fullFamily(7)
-    const fit = treeFit(drawing, stage, 1)
-    const { marks, box } = treeLayout(drawing, scaleOf(fit.leaf, fit, stage, 1))
-
-    expect(marks.slice(1, 3).map(({ size }) => size)).not.toContain('mini')
-    expect(box.right - box.left).toBeLessThanOrEqual(stage.width)
-    expect(box.bottom - box.top).toBeLessThanOrEqual(stage.height)
-  })
-
-  it.each([
-    ['360 px', { width: 360, height: 480 }],
-    ['a phone', PHONE],
-    ['a desk', DESK],
-  ])('test_seven_generations_never_touch_and_those_nearest_have_a_name: %s', (_name, stage) => {
-    const drawing = fullFamily(7)
-    const fit = treeFit(drawing, stage, 1)
-    const { marks, top, hidden, box } = treeLayout(drawing, scaleOf(fit.leaf, fit, stage, 1))
-    const row = marks.filter((one) => one.row === top).sort((a, b) => a.x - b.x)
-
-    for (const [at, one] of row.slice(1).entries()) {
-      expect(one.x - one.width / 2 - row[at].x - row[at].width / 2).toBeGreaterThanOrEqual(1)
+  it.each(STAGES)('test_it_opens_on_the_focus_and_the_parents_with_their_names: %o', (stage) => {
+    for (const drawing of [fullFamily(6), fullFamily(12), withPartner()]) {
+      const layout = treeLayout(drawing, 1)
+      const window = openingWindow(layout, stage)
+      const focus = placed(layout, layout.spots[0], window.zoom)
+      expect(focus.size).toBe('full')
+      expect(window.x - focus.width / 2).toBeGreaterThanOrEqual(0)
+      expect(window.x + focus.width / 2).toBeLessThanOrEqual(stage.width)
+      expect(window.y).toBeLessThanOrEqual(stage.height)
+      for (const id of ['2', '3']) {
+        const parent = placed(layout, layout.byId.get(id)!, window.zoom)
+        expect(['small', 'full']).toContain(parent.size)
+        expect(window.x + parent.x - parent.width / 2).toBeGreaterThanOrEqual(-1)
+        expect(window.x + parent.x + parent.width / 2).toBeLessThanOrEqual(stage.width + 1)
+      }
     }
-    expect(top + hidden).toBe(7)
-    expect(top).toBeGreaterThanOrEqual(5)
-    expect(marks.slice(1, 3).every(({ size }) => size === 'full' || size === 'small')).toBe(true)
-    // The words about the rest have their own line.
-    if (hidden > 0)
-      expect(
-        resting(fit.leaf, { ...treeLayout(drawing, scaleOf(fit.leaf, fit, stage, 1)) }, stage).y +
-          box.top
-      ).toBeGreaterThanOrEqual(24)
   })
 
-  it('test_a_size_without_room_for_a_generation_is_held_by_the_focus', () => {
-    const drawing = fullFamily(7)
-    const fit = treeFit(drawing, PHONE, 1)
-    const at = (leaf: number) => treeLayout(drawing, scaleOf(leaf, fit, PHONE, 1))
-    const [before, after] = [at(20), at(3)]
-    const window = resting(20, before, PHONE)
-    const card = before.marks.at(-1)!
-    const finger = { x: window.x + card.x, y: window.y + card.y }
+  it('test_the_opening_does_not_depend_on_how_many_generations_there_are', () => {
+    const at = (generations: number) => openingWindow(treeLayout(fullFamily(generations), 1), PHONE)
 
-    expect(after.marks.length).toBeLessThan(before.marks.length)
-    expect(Number.isFinite(zoomedAround(finger, window, before, after, 3).x)).toBe(true)
+    expect(at(12)).toEqual(at(4))
   })
 
-  it('test_the_focus_is_never_shown_so_large_that_its_parents_are_out_of_sight', () => {
-    const drawing = fullFamily(4)
-    const fit = treeFit(drawing, PHONE, 1)
-    const layoutAt = (leaf: number) => treeLayout(drawing, scaleOf(leaf, fit, PHONE, 1))
-    const reach = (leaf: number) => {
-      const { x, width } = layoutAt(leaf).marks[2]
-      return x + width / 2
+  it('test_anybody_can_be_read_by_coming_nearer', () => {
+    const layout = treeLayout(fullFamily(12), 1)
+    const { most, least } = zoomLimits(layout, PHONE)
+    const far = layout.spots.at(-1)!
+    const zoom = namingZoom(layout, far)
+
+    expect(isReadable(layout, far, zoom)).toBe(true)
+    expect(isReadable(layout, far, openingWindow(layout, PHONE).zoom)).toBe(false)
+    // And up to the whole card.
+    expect(placed(layout, far, most).size).toBe('full')
+    expect(least).toBeLessThanOrEqual(wholeWindow(layout, PHONE).zoom)
+  })
+
+  it('test_what_is_under_the_fingers_stays_there', () => {
+    const window = { zoom: 100, x: 200, y: 400 }
+    const at = { x: 90, y: 130 }
+    const near = zoomedAround(at, window, 250)
+    const under = ({ zoom, x, y }: typeof window) => [(at.x - x) / zoom, (at.y - y) / zoom]
+
+    expect(near.zoom).toBe(250)
+    for (const [axis, value] of under(near).entries()) {
+      expect(value).toBeCloseTo(under(window)[axis])
     }
-
-    expect(reach(164)).toBeGreaterThan(PHONE.width / 2)
-    expect(reach(leafWithParents(164, fit, PHONE, layoutAt))).toBeLessThanOrEqual(PHONE.width / 2)
-    expect(leafWithParents(fit.leaf, fit, PHONE, layoutAt)).toBe(fit.leaf)
   })
 
-  it('test_a_small_family_has_whole_cards', () => {
-    expect(treeFit(drawnFamily(['1', '2', '3']), PHONE, 1).leaf).toBeGreaterThanOrEqual(150)
-  })
-
-  it('test_a_line_too_tall_starts_at_the_focus', () => {
-    const drawing = deepFamily(100)
-    const fit = treeFit(drawing, PHONE, 1)
-    const layout = treeLayout(drawing, scaleOf(fit.leaf, fit, PHONE, 1))
-    const { y } = resting(fit.leaf, layout, PHONE)
-
-    expect(fit.isWhole).toBe(false)
-    expect(smallestLeaf(fit)).toBeLessThanOrEqual(fit.leaf)
-    expect(y).toBeGreaterThan(PHONE.height / 2)
-    expect(y).toBeLessThanOrEqual(PHONE.height)
-  })
-
-  it('test_what_is_under_the_fingers_stays_there_while_it_grows', () => {
-    const drawing = fullFamily(4)
-    const fit = treeFit(drawing, PHONE, 1)
-    const at = (leaf: number) => treeLayout(drawing, scaleOf(leaf, fit, PHONE, 1))
-    const [before, after] = [at(24), at(48)]
-    const window = resting(24, before, PHONE)
-    const card = before.marks[20]
-    const finger = { x: window.x + card.x, y: window.y + card.y }
-    const next = zoomedAround(finger, window, before, after, 48)
-
-    expect(next.x + after.marks[20].x).toBeCloseTo(finger.x)
-    expect(next.y + after.marks[20].y).toBeCloseTo(finger.y)
-  })
-
-  it('test_the_drawing_never_leaves_the_stage_empty', () => {
-    const box = { left: -500, right: 500, top: -900, bottom: 100 }
-
-    for (const far of [-9000, 9000]) {
-      const { x, y } = keptIn({ leaf: 24, x: far, y: far }, box, PHONE)
-      expect(x + box.left).toBeLessThan(PHONE.width)
-      expect(x + box.right).toBeGreaterThan(0)
-      expect(y + box.top).toBeLessThan(PHONE.height)
-      expect(y + box.bottom).toBeGreaterThan(0)
+  it('test_some_of_the_drawing_always_stays_on_the_stage', () => {
+    const { box } = treeLayout(fullFamily(3), 1)
+    for (const by of [-1e6, 1e6]) {
+      const { x, y, zoom } = keptIn(moved({ zoom: 100, x: 0, y: 0 }, { x: by, y: by }), box, PHONE)
+      expect(x + box.right * zoom).toBeGreaterThan(100)
+      expect(x + box.left * zoom).toBeLessThan(290)
+      expect(y + box.bottom * zoom).toBeGreaterThan(100)
+      expect(y + box.top * zoom).toBeLessThan(460)
     }
-    expect(keptIn({ leaf: 24, x: 200, y: 400 }, box, PHONE)).toEqual({ leaf: 24, x: 200, y: 400 })
   })
 
-  it('test_a_card_out_of_sight_comes_in_with_the_least_move', () => {
-    const window = { leaf: 24, x: 100, y: 300 }
-    const card = { left: 300, right: 420, top: -200, bottom: -100 }
+  it('test_showing_moves_no_more_than_needed_and_not_under_the_controls', () => {
+    const stage = { width: 390, height: 560, top: 56 }
+    const window = { zoom: 100, x: 200, y: 400 }
+    const seen = { left: -50, right: 50, top: -100, bottom: 0 }
+    expect(showing(window, seen, stage)).toEqual(window)
 
-    expect(showing(window, card, PHONE)).toEqual({ leaf: 24, x: -40, y: 300 })
-    expect(showing(window, { ...card, left: 0, right: 100 }, PHONE)).toEqual(window)
+    const above = showing(window, { ...seen, top: -500, bottom: -400 }, stage)
+    expect(above.x).toBe(200)
+    expect(above.y - 500).toBe(56 + 10)
+  })
+
+  it('test_somebody_is_brought_to_a_point_of_the_stage', () => {
+    const layout = treeLayout(fullFamily(5), 1)
+    const spot = layout.byId.get('40')!
+    const { x, y, zoom } = centredOn(layout, spot, 700, { x: 100, y: 300 })
+    const card = placed(layout, spot, zoom)
+
+    expect([x + card.x, y + card.y].map(Math.round)).toEqual([100, 300])
+  })
+
+  it('test_coming_nearer_goes_from_one_window_to_the_other_around_one_point', () => {
+    const [from, to] = [
+      { zoom: 90, x: 200, y: 400 },
+      { zoom: 9000, x: -7000, y: 21_000 },
+    ]
+    expect(approached(from, to, 0)).toEqual(from)
+    const end = approached(from, to, 1)
+    for (const key of ['zoom', 'x', 'y'] as const) expect(end[key]).toBeCloseTo(to[key], 3)
+    // The point that both windows have at the same place of the stage.
+    const still = (to.x - from.x) / (from.zoom - to.zoom)
+    const half = approached(from, to, 0.3)
+    expect(still * half.zoom + half.x).toBeCloseTo(still * from.zoom + from.x)
+    // Only moved.
+    expect(approached(from, { ...from, x: 300 }, 1)).toEqual({ ...from, x: 300 })
   })
 })
+
+function withPartner() {
+  return { ...drawnFamily(['1', '2', '3', '4', '5', '6', '7']), partners: [treeMark('p1')] }
+}

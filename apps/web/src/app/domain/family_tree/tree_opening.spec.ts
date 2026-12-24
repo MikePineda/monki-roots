@@ -27,6 +27,14 @@ describe('the places opened in the family tree', () => {
     }
   )
 
+  it('test_a_step_farther_along_a_line_takes_the_place_of_the_one_before', () => {
+    const [near, far, other] = ['000', '0001011', '0010'].map(placeOfSteps)
+
+    expect(withOpening([near, other], far)).toEqual([other, far])
+    // Another line from the same branch stays.
+    expect(withOpening([far], other)).toEqual([far, other])
+  })
+
   it('test_opening_one_more_closes_the_oldest', () => {
     const open = Array.from({ length: MOST_OPENINGS }, (_, at) => (at + 16).toString(16))
 

@@ -1,7 +1,7 @@
-import { MOST_TREE_GENERATIONS } from './family_tree'
+import { LEAST_TREE_GENERATIONS, MOST_TREE_GENERATIONS } from './family_tree'
 import { isPlaceNumber, MOST_OPENINGS, type PlaceNumber } from './tree_opening'
 
-export const DEFAULT_TREE_GENERATIONS = 4
+export const DEFAULT_TREE_GENERATIONS = 6
 
 /** What is chosen on the page of the family tree. */
 export interface FamilyTreeChoice {
@@ -29,16 +29,17 @@ export function readFamilyTreeAddress(query: {
   const { focus, gen, look, open } = query
   return {
     focus: typeof focus === 'string' && focus !== '' && focus.length <= 1000 ? focus : null,
-    gen:
-      typeof gen === 'string' && /^\d$/.test(gen) && +gen >= 1 && +gen <= MOST_TREE_GENERATIONS
-        ? +gen
-        : DEFAULT_TREE_GENERATIONS,
+    gen: typeof gen === 'string' && isDepth(gen) ? +gen : DEFAULT_TREE_GENERATIONS,
     look: look === 'table' ? 'table' : 'chart',
     open:
       typeof open === 'string'
         ? [...new Set(open.split('.').filter(isPlaceNumber))].slice(-MOST_OPENINGS)
         : [],
   }
+}
+
+function isDepth(gen: string): boolean {
+  return /^\d{1,2}$/.test(gen) && +gen >= LEAST_TREE_GENERATIONS && +gen <= MOST_TREE_GENERATIONS
 }
 
 /** Ids, numbers and modes, never a name: `?focus=p7&gen=5&open=1c.2f&look=table`. */

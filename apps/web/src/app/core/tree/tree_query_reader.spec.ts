@@ -113,7 +113,7 @@ const BAD: Partial<Record<TreeQueryKind, Record<string, readonly unknown[]>>> = 
   },
   familyTree: {
     focusId: BAD_ID,
-    generations: [undefined, null, '4', 0, 8, 1.5, NaN],
+    generations: [undefined, null, '4', 0, 2, 13, 4.5, NaN],
     open: [undefined, null, '1c', ['0'], ['x'], [7], [TOO_LONG], Array(13).fill('1c')],
   },
   cardLine: {

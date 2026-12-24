@@ -19,45 +19,55 @@ import { STAGE_CONTROL, WHOLE_STAGE, WHOLE_STAGE_CONTROLS } from '../stage-frame
 import { RtStageFrameComponent } from '../stage-frame/stage-frame.component'
 import { RtStageToggleComponent } from '../stage-frame/stage-toggle.component'
 import { RtTreeCardComponent } from './family-tree-card.component'
-import {
-  inSight,
-  isPressable,
-  nearestMark,
-  treeLayout,
-  type PlacedMark,
-  type TreeBox,
-  type TreeLayout,
-} from './family-tree-layout'
+import { treeLayout, type TreeBox, type TreeLayout, type TreeSpot } from './family-tree-layout'
 import type { TreeDrawing, TreeMark, TreeMarkAction } from './family-tree-marks'
+import {
+  isPressable,
+  nearestPerson,
+  placed,
+  treeSight,
+  type PlacedMark,
+  type TreeSight,
+} from './family-tree-sight'
+import { TreeSlots } from './family-tree-slots'
+import { treeTrail, type TreeTrailStep } from './family-tree-trail'
 import { otherPlace, stepOnTree, type TreeStep } from './family-tree-walk'
 import {
+  approached,
+  centredOn,
+  isReadable,
   keptIn,
-  largestLeaf,
-  leafWithParents,
   moved,
-  resting,
-  scaleOf,
+  namingZoom,
+  openingWindow,
   showing,
-  smallestLeaf,
-  treeFit,
+  wholeWindow,
   zoomedAround,
+  zoomLimits,
   type TreePoint,
   type TreeStage,
   type TreeWindow,
 } from './family-tree-window'
 
-const ZOOM_STEP = 1.6
+const ZOOM_STEP = 2
 /** Pixels a finger may tremble during a tap. */
 const TREMOR = 8
 /** How far from a small mark a finger still means it. */
 const REACH = 22
 /** Longer than any glide, for a browser that never says that it ended. */
 const GLIDE_ENDS = 600
+/** Coming nearer to somebody, or going away. */
+const APPROACH_MS = 420
+/** Over the whole screen the controls are over the drawing: what has to be read is below them. */
+const UNDER_CONTROLS = 60
+/** What is at the foot of a whole screen narrower than this needs a row of its own there. */
+const NARROW = { below: 640, foot: 60 }
+/** In the page the way back is over the top of the drawing. */
+const UNDER_TRAIL = 50
+/** From this generation on it is easy to lose sight of where one came from. */
+const TRAIL_FROM = 3
 /** Drawn beyond each edge, as a part of the stage, and how often that is looked at again. */
 const SPARE = 0.5
-
-/** Of the row of controls over the whole screen. A tree that fits stands below it. */
-const UNDER_CONTROLS = 60
 
 const STEPS: Record<string, TreeStep | undefined> = {
   ArrowUp: 'father',
@@ -83,16 +93,17 @@ interface Pressed {
   id: string
   at: TreePoint
   window: TreeWindow
-  /** The size was chosen by hand. */
-  isOwnSize: boolean
 }
 
 /**
  * A family tree as it is drawn by hand: whoever is in focus, the ancestors above, partners
- * beside and children below, cards joined by thin lines. One finger moves it, two enlarge
- * it, and there is a button for each. The nearer to the focus, the larger the card.
+ * beside and children below, cards joined by thin lines. It is as wide and as tall as the
+ * family: one finger moves it, two enlarge it, and there is a button for each. From afar
+ * everybody is a dot; nearer they have a frame, then a name, then the whole card.
  *
- * It mounts what is in sight and a margin, so portraits are asked for only there. It says
+ * It mounts what is in sight and a margin, so portraits are asked for only there, and what
+ * leaves it is used again for what comes. Who is too small for a frame is a point of a path
+ * and no element: a tap there comes nearer. It says
  * what was pressed (`choose`) and draws what it is given: when the next drawing has that
  * person in focus, it glides there from where the card was.
  */
@@ -103,7 +114,7 @@ interface Pressed {
   host: {
     '[class]': 'shell()',
     '[attr.data-window]': 'place()',
-    '[attr.data-moving]': 'gliding() || null',
+    '[attr.data-moving]': 'gliding() || approaching() || null',
   },
   template: `
     <div
@@ -112,7 +123,7 @@ interface Pressed {
       role="application"
       [class]="
         'relative w-full cursor-grab touch-none overflow-hidden bg-surface-0 select-none ' +
-        (isWholeScreen() ? 'h-full' : 'h-[calc(100dvh-20rem)] min-h-96')
+        (isWholeScreen() ? 'h-full' : 'h-[calc(100dvh-24rem)] min-h-96')
       "
       [attr.aria-label]="label()"
       [attr.aria-describedby]="keysId"
@@ -136,20 +147,41 @@ interface Pressed {
         (transitionend)="arrive($event)"
       >
         <svg aria-hidden="true" class="pointer-events-none absolute size-px overflow-visible">
-          @for (line of mounted().lines; track $index) {
-            @if (line.kind === 'couple') {
-              <path class="fill-none stroke-ink-3 stroke-3" [attr.d]="line.path" />
-              <path class="fill-none stroke-surface-0 stroke-1" [attr.d]="line.path" />
-            } @else {
+          <path
+            class="fill-none stroke-hairline-strong stroke-1"
+            [attr.d]="mounted().lines.descent"
+          />
+          <path
+            class="fill-none stroke-hairline-strong stroke-1"
+            stroke-dasharray="3 4"
+            data-line="gap"
+            [attr.d]="mounted().lines.gap"
+          />
+          <path
+            class="fill-none stroke-ink-3 stroke-3"
+            data-line="couple"
+            [attr.d]="mounted().lines.couple"
+          />
+          <path class="fill-none stroke-surface-0 stroke-1" [attr.d]="mounted().lines.couple" />
+          @for (group of mounted().dots; track group.id) {
+            <path
+              class="fill-none stroke-ink-3"
+              stroke-linecap="round"
+              data-dots
+              [attr.stroke-width]="group.width"
+              [attr.d]="group.path"
+            />
+            @if (group.isHollow) {
               <path
-                class="fill-none stroke-hairline-strong stroke-1"
-                [attr.stroke-dasharray]="line.kind === 'gap' ? '3 4' : null"
-                [attr.d]="line.path"
+                class="fill-none stroke-surface-0"
+                stroke-linecap="round"
+                [attr.stroke-width]="group.width - 2"
+                [attr.d]="group.path"
               />
             }
           }
         </svg>
-        @for (placed of mounted().marks; track placed.mark.id) {
+        @for (placed of mounted().cards; track placed.slot) {
           <rt-tree-card
             [placed]="placed"
             [text]="text()"
@@ -161,19 +193,6 @@ interface Pressed {
         }
       </div>
     </div>
-    @if (beyond(); as count) {
-      <p
-        data-testid="familyTree.beyond"
-        [class]="
-          'type-caption pointer-events-none absolute inset-x-0 bg-surface-0 text-center text-ink-2 ' +
-          (isWholeScreen()
-            ? 'bottom-0 pt-0.5 pb-[max(--spacing(0.5),env(safe-area-inset-bottom))]'
-            : 'top-0 py-0.5')
-        "
-      >
-        {{ beyondLabel()(count) }}
-      </p>
-    }
     <p hidden [id]="keysId">{{ keysLabel() }}</p>
     <div [class]="controls()">
       <button
@@ -210,6 +229,38 @@ interface Pressed {
       </button>
       <rt-stage-toggle [inRow]="control()" />
     </div>
+    <div [class]="foot()">
+      <ng-content />
+      @if (trail(); as steps) {
+        <div
+          role="group"
+          data-testid="familyTree.trail"
+          [class]="trailLook()"
+          [attr.aria-label]="trailLabel()"
+        >
+          @for (step of steps; track $index; let isLast = $last) {
+            @if (isLast) {
+              <span
+                class="type-label shrink-0 px-2 tabular-nums text-ink-1"
+                aria-current="location"
+              >
+                {{ generationLabel()(step.generation) }}
+              </span>
+            } @else {
+              <button
+                type="button"
+                class="type-label ring-inside flex h-(--target) min-w-(--target) cursor-pointer items-center truncate px-2 text-accent transition-colors hover:text-accent-hover active:text-accent-pressed"
+                [attr.data-step]="step.mark.id"
+                (click)="visit(step)"
+              >
+                <span class="truncate">{{ step.mark.shortNames[0] || step.mark.name }}</span>
+              </button>
+              <span aria-hidden="true" class="text-ink-3">{{ step.isFar ? '…' : '›' }}</span>
+            }
+          }
+        </div>
+      }
+    </div>
   `,
 })
 export class RtFamilyTreeComponent {
@@ -226,8 +277,10 @@ export class RtFamilyTreeComponent {
   readonly zoomInLabel = input.required<string>()
   readonly zoomOutLabel = input.required<string>()
 
-  /** Says that so many generations more are known, when the farthest have no room. */
-  readonly beyondLabel = input.required<(count: number) => string>()
+  /** Of the way back from somebody far up. */
+  readonly trailLabel = input.required<string>()
+  /** "Generación 34". */
+  readonly generationLabel = input.required<(generation: number) => string>()
 
   /** Somebody, or the way to what is not drawn. */
   readonly choose = output<TreeMark>()
@@ -251,14 +304,28 @@ export class RtFamilyTreeComponent {
       : 'flex justify-center gap-1 border-t border-hairline sm:gap-6'
   )
   protected readonly control = computed(() => (this.isWholeScreen() ? STAGE_CONTROL : CONTROL))
+  /** What is under the drawing in the page and over its foot in the whole screen. */
+  protected readonly foot = computed(() =>
+    this.isWholeScreen()
+      ? 'absolute bottom-0 left-0 z-10 flex max-w-full flex-wrap items-center gap-x-4 ' +
+        'bg-surface-0 px-[max(--spacing(2),env(safe-area-inset-left))] ' +
+        'pb-[env(safe-area-inset-bottom)]'
+      : 'mx-auto max-w-sm px-2'
+  )
+  protected readonly trailLook = computed(
+    () =>
+      'flex min-w-0 max-w-full flex-wrap items-center bg-surface-0 ' +
+      (this.isWholeScreen() ? '' : 'absolute inset-x-0 top-0 border-b border-hairline')
+  )
   protected readonly step = ZOOM_STEP
   protected readonly keysId = `rt-family-tree-${++created}`
 
-  private readonly size = signal<TreeStage>({ width: 390, height: 560 })
+  private readonly size = signal({ width: 390, height: 560 })
   protected readonly text = signal(1)
-  /** `null` while all of it is in sight. */
+  /** `null` while nobody has moved it. */
   private readonly own = signal<TreeWindow | null>(null)
   protected readonly gliding = signal(false)
+  protected readonly approaching = signal(false)
   private readonly glideFrom = signal<TreeWindow | null>(null)
   protected readonly cursor = signal('')
   protected readonly found = signal<string | null>(null)
@@ -268,30 +335,33 @@ export class RtFamilyTreeComponent {
   private wasDragged = false
   private pressed: Pressed | null = null
   private last: TreeDrawing | null = null
+  private lastLayout: TreeLayout | null = null
+  private approach = 0
+  /** Whoever it comes nearer to gets the focus of the keyboard at the end. */
+  private isCursorDue = false
+  private readonly slots = new TreeSlots()
   private glideEnd: ReturnType<typeof setTimeout> | undefined
 
   protected readonly focusId = computed(() => this.drawing().ancestors[0].id)
-  private readonly top = computed(() => (this.isWholeScreen() ? UNDER_CONTROLS : 0))
-  /** What a tree that is in sight whole has of the stage. */
-  private readonly room = computed<TreeStage>(() => {
+  private readonly stageBox = computed<TreeStage>(() => {
     const { width, height } = this.size()
-    return { width, height: height - this.top() }
+    if (!this.isWholeScreen()) return { width, height, top: 0 }
+    const foot = width < NARROW.below ? NARROW.foot : 0
+    return { width, height: height - foot, top: UNDER_CONTROLS }
   })
-  private readonly fit = computed(() => treeFit(this.drawing(), this.room(), this.text()))
-  private readonly leaf = computed(() => this.own()?.leaf ?? this.fit().leaf)
-  private readonly layout = computed(() => this.layoutAt(this.leaf()))
-  private readonly view = computed(() => this.own() ?? this.rest(this.leaf(), this.layout()))
-  protected readonly beyond = computed(() => {
-    const { hidden, top } = this.layout()
-    return hidden === 0 ? 0 : Math.max(hidden, (this.drawing().known ?? 0) - top)
-  })
+  private readonly layout = computed(() => treeLayout(this.drawing(), this.text()))
+  private readonly view = computed(
+    () => this.own() ?? openingWindow(this.layout(), this.stageBox())
+  )
+  /** Of the last window alone, so that a finger that moves it works nothing out again. */
+  private readonly zoomed = computed(() => this.view().zoom)
   protected readonly shift = computed(() => {
     const { x, y } = this.view()
     return `translate(${Math.round(x)}px, ${Math.round(y)}px)`
   })
   protected readonly place = computed(() => {
-    const { x, y, leaf } = this.view()
-    return [x, y, leaf].map(Math.round).join(' ')
+    const { x, y, zoom } = this.view()
+    return [x, y, zoom].map(Math.round).join(' ')
   })
   /** Changes in steps, so that a finger moves the drawing without mounting at each pixel. */
   private readonly sight = computed<TreeBox>(
@@ -318,45 +388,71 @@ export class RtFamilyTreeComponent {
     }
   )
   protected readonly mounted = computed(() => {
-    const layout = this.layout()
-    const { marks, lines } = inSight(layout, this.sight())
-    // What has the focus stays in the page, also out of sight.
-    const cursor = layout.marks.find(({ mark }) => mark.id === this.cursor())
-    return { lines, marks: cursor && !marks.includes(cursor) ? [...marks, cursor] : marks }
+    const [layout, zoom] = [this.layout(), this.zoomed()]
+    const sight: TreeSight = treeSight(layout, zoom, this.sight())
+    // What has the focus stays in the page, also out of sight and as a dot.
+    const cursor = layout.byId.get(this.cursor())
+    if (cursor && !sight.cards.some(({ mark }) => mark === cursor.mark)) {
+      sight.cards.push(placed(layout, cursor, zoom))
+    }
+    return { ...sight, cards: this.slots.of(sight.cards) }
+  })
+  /** The way down from whoever is in the middle, once the focus is out of sight. */
+  protected readonly trail = computed<TreeTrailStep[] | null>(() => {
+    const [layout, view, stage] = [this.layout(), this.view(), this.stageBox()]
+    const { width, height, top } = stage
+    const isFocusSeen = view.x > 0 && view.x < width && view.y > top && view.y - view.zoom < height
+    if (isFocusSeen) return null
+    const at = { x: width / 2 - view.x, y: (top + height) / 2 - view.y }
+    const here = nearestPerson(layout, view.zoom, at)
+    return here === null || here.spot.row < TRAIL_FROM ? null : treeTrail(layout, here.spot.mark.id)
   })
 
   constructor() {
     effect(() => {
       const drawing = this.drawing()
-      untracked(() => this.receive(drawing))
+      untracked(() => {
+        this.receive(drawing)
+        this.lastLayout = this.layout()
+      })
     })
     effect(() => {
       const own = this.own()
       untracked(() => this.windowChange.emit(own))
     })
     const destroyed = inject(DestroyRef)
-    destroyed.onDestroy(() => clearTimeout(this.glideEnd))
+    destroyed.onDestroy(() => this.stopGliding())
     afterNextRender(() => this.start(destroyed))
   }
 
   protected showWhole(): void {
-    this.glide(null)
+    this.approachTo(wholeWindow(this.layout(), this.stageBox()))
   }
 
+  /** As it is when it opens. */
   protected showFocus(): void {
-    const [{ width, height }, leaf] = [this.size(), this.beside(this.leaf())]
     this.cursor.set(this.focusId())
     this.found.set(null)
-    this.glide({ leaf, x: width / 2, y: height * 0.7 })
+    this.approachTo(null)
+  }
+
+  protected visit({ mark }: TreeTrailStep): void {
+    if (mark.id !== this.focusId()) return this.goTo(mark.id)
+    this.showFocus()
+    // The name that was pressed is no longer there.
+    this.isCursorDue = true
+    this.focusCursor()
   }
 
   /** Around the card where the keyboard is, or the middle once it is out of sight. */
   protected zoom(factor: number): void {
     const [{ width, height }, view] = [this.size(), this.view()]
-    const card = this.layout().marks.find(({ mark }) => mark.id === this.cursor())
+    const card = this.placedAt(this.cursor())
     const at = { x: view.x + (card?.x ?? 0), y: view.y + (card?.y ?? 0) }
     const isSeen = at.x >= 0 && at.x <= width && at.y >= 0 && at.y <= height
-    this.zoomTo(this.leaf() * factor, isSeen ? at : { x: width / 2, y: height / 2 })
+    const around = isSeen ? at : { x: width / 2, y: height / 2 }
+    const next = zoomedAround(around, view, this.within(view.zoom * factor))
+    if (next.zoom !== view.zoom) this.approachTo(next)
   }
 
   protected press(event: KeyboardEvent): void {
@@ -367,7 +463,7 @@ export class RtFamilyTreeComponent {
         this.drawing(),
         this.cursor(),
         step === 'father' && event.shiftKey ? 'mother' : step,
-        ({ id }) => this.layout().marks.some((one) => one.mark.id === id && isPressable(one))
+        ({ id }) => this.layout().byId.has(id)
       )
       if (to !== null) this.goTo(to)
     } else if (event.key === '+') this.zoom(ZOOM_STEP)
@@ -375,7 +471,8 @@ export class RtFamilyTreeComponent {
     else if (event.key === '0') this.showWhole()
     else if (event.key === 'Home') this.goTo(this.focusId())
     else if ((event.key === 'Enter' || event.key === ' ') && this.isMark(event.target)) {
-      // The smallest marks are no buttons of the browser.
+      // The smallest marks are no buttons of the browser. Their name was said, so there is no
+      // need to come nearer first.
       this.pressMark(this.cursor())
     } else return
     event.preventDefault()
@@ -389,25 +486,28 @@ export class RtFamilyTreeComponent {
       return this.takeAction(action.dataset['of']!, action.dataset['action'] as TreeMarkAction)
     }
     const direct = target.closest<HTMLElement>('[data-mark]')?.dataset['mark']
-    if (direct !== undefined) return this.pressMark(direct)
-    const [at, { x, y }] = [this.pointOf(event), this.view()]
-    const { mark, distance } = nearestMark(
-      { marks: this.mounted().marks.filter(isPressable) },
-      { x: at.x - x, y: at.y - y }
-    )
-    if (distance <= REACH) this.pressMark(mark.mark.id)
+    const [at, { x, y, zoom }] = [this.pointOf(event), this.view()]
+    const near = nearestPerson(this.layout(), zoom, { x: at.x - x, y: at.y - y })
+    const id = direct ?? (near !== null && near.distance <= REACH ? near.spot.mark.id : null)
+    if (id === null) return
+    const { mark, size } = this.placedAt(id)!
+    // Nobody can tell who a dot or a face without a name is: a finger comes nearer to them.
+    const isNamed = size === 'full' || size === 'small'
+    if (isNamed || mark.id === this.focusId()) this.pressMark(mark.id)
+    else this.goTo(mark.id)
   }
 
   /** With Ctrl it enlarges, as a pinch on a trackpad does; alone it moves what is out of sight. */
   protected wheel(event: WheelEvent): void {
     if (event.ctrlKey || event.metaKey) {
       event.preventDefault()
-      this.zoomTo(this.leaf() * Math.exp(-event.deltaY / 200), this.pointOf(event))
+      this.zoomTo(this.view().zoom * Math.exp(-event.deltaY / 200), this.pointOf(event))
       return
     }
-    const [{ box }, view, stage] = [this.layout(), this.view(), this.size()]
-    const isWide = view.x + box.left < 0 || view.x + box.right > stage.width
-    const isTall = view.y + box.top < 0 || view.y + box.bottom > stage.height
+    const [{ box }, view, stage] = [this.layout(), this.view(), this.stageBox()]
+    const { x: left, y: foot, zoom } = view
+    const isWide = left + box.left * zoom < 0 || left + box.right * zoom > stage.width
+    const isTall = foot + box.top * zoom < stage.top || foot + box.bottom * zoom > stage.height
     const [x, y] = event.shiftKey ? [event.deltaY, 0] : [event.deltaX, event.deltaY]
     const by = { x: isWide ? -x : 0, y: isTall ? -y : 0 }
     const next = keptIn(moved(view, by), box, stage)
@@ -450,7 +550,7 @@ export class RtFamilyTreeComponent {
     }
     const [from, to] = [middle(before, other), middle(now, other)]
     const factor = distance(now, other) / Math.max(1, distance(before, other))
-    this.zoomTo(this.leaf() * factor, from)
+    this.zoomTo(this.view().zoom * factor, from)
     this.move({ x: to.x - from.x, y: to.y - from.y })
   }
 
@@ -476,27 +576,27 @@ export class RtFamilyTreeComponent {
     return target instanceof Element && target.hasAttribute('data-mark')
   }
 
+  private placedAt(id: string): PlacedMark | undefined {
+    const spot = this.layout().byId.get(id)
+    return spot && placed(this.layout(), spot, this.zoomed())
+  }
+
   private pressMark(id: string): void {
-    const [drawing, { marks }, window] = [this.drawing(), this.layout(), this.view()]
-    const placed = marks.find((one) => one.mark.id === id)
-    if (placed === undefined) return
-    const { mark } = placed
-    const ancestor = drawing.ancestors.find((one) => one.id === id)
-    // Too small to be a button: the person under it, whose drawing shows what is above.
-    if (mark.kind === 'more' && !isPressable(placed)) {
-      return this.pressMark(drawing.ancestors[ancestor!.child].id)
-    }
-    if (!isPressable(placed)) return
+    const [drawing, one, window] = [this.drawing(), this.placedAt(id), this.view()]
+    if (one === undefined) return
+    const { mark } = one
+    if (mark.kind !== 'person' && mark.kind !== 'more') return
+    const spot = this.layout().byId.get(id)!
+    // Too small to be a button.
+    if (!isPressable(one)) return this.goTo(id)
     // What an edge opens grows out of the person under it.
-    const from = mark.kind === 'more' ? drawing.ancestors[ancestor!.child].id : id
-    const { x, y } = marks.find((one) => one.mark.id === from)!
-    this.pressed = {
-      ...{ mark, id: from, window, at: { x: window.x + x, y: window.y + y } },
-      isOwnSize: Math.abs(window.leaf - this.fit().leaf) > 0.01,
-    }
+    const from = mark.kind === 'more' ? this.layout().spots[spot.child].mark.id : id
+    const { x, y } = this.placedAt(from)!
+    this.stopGliding()
+    this.pressed = { mark, id: from, window, at: { x: window.x + x, y: window.y + y } }
     this.cursor.set(from)
     this.found.set(null)
-    this.choose.emit(mark)
+    if (drawing === this.drawing()) this.choose.emit(mark)
   }
 
   private takeAction(id: string, action: TreeMarkAction): void {
@@ -508,7 +608,7 @@ export class RtFamilyTreeComponent {
       }
       return
     }
-    const mark = this.layout().marks.find((one) => one.mark.id === id)?.mark
+    const mark = this.layout().byId.get(id)?.mark
     if (mark) this.act.emit({ mark, action })
   }
 
@@ -520,34 +620,71 @@ export class RtFamilyTreeComponent {
     if (before !== null && placesOf(before) === placesOf(drawing)) return
     this.pressed = null
     this.found.set(null)
-    const { marks } = this.layout()
+    const layout = this.layout()
     const hadFocus = this.stage().nativeElement.contains(document.activeElement)
     const [focus] = drawing.ancestors
     const isRefocused = pressed?.mark.kind === 'person' && focus.key === pressed.mark.key
     const anchor =
       pressed?.mark.kind === 'more' && before?.ancestors[0].key === focus.key
-        ? marks.find(({ mark }) => mark.id === pressed.id)
+        ? layout.byId.get(pressed.id)
         : undefined
-    this.cursor.set(anchor?.mark.id ?? focus.id)
+    // More or fewer generations of the same person: whoever was in the middle stays there.
+    const kept = pressed === null ? this.keptAcross(before) : null
+    const cursor = kept !== null && layout.byId.has(this.cursor()) ? this.cursor() : kept?.id
+    this.cursor.set(anchor?.mark.id ?? cursor ?? focus.id)
     if (hadFocus) this.focusCursor()
+    if (kept !== null) {
+      this.stopGliding()
+      this.own.set(kept.window)
+      return
+    }
     if (pressed === null || (!isRefocused && anchor === undefined)) {
       this.stopGliding()
       this.own.set(this.window())
       return
     }
-    const { at, window, isOwnSize } = pressed
-    if (isRefocused) {
-      const leaf = isOwnSize ? this.beside(this.within(window.leaf)) : this.fit().leaf
-      const rest = isOwnSize ? this.rest(leaf, this.layoutAt(leaf)) : null
-      return this.glideAfter({ leaf, ...at }, rest)
+    const { at, window } = pressed
+    if (isRefocused) return this.glideAfter({ zoom: window.zoom, ...at }, null)
+    const foot = placed(layout, anchor!, window.zoom)
+    const start = { zoom: window.zoom, x: at.x - foot.x, y: at.y - foot.y }
+    // To the new end of the line, so that the next step is under the same finger.
+    const end = this.endOfLine(anchor!)
+    const to = this.reading(end, start)
+    this.glideAfter(start, { ...to, x: this.size().width / 2 - end.x * to.zoom })
+  }
+
+  /** The way on farther up from there, or the last one who is known. */
+  private endOfLine(from: TreeSpot): TreeSpot {
+    const { spots } = this.layout()
+    const above = new Set([spots.indexOf(from)])
+    let end = from
+    for (const [at, spot] of spots.entries()) {
+      if (!above.has(spot.child)) continue
+      above.add(at)
+      if (spot.row > end.row || (spot.row === end.row && spot.mark.kind === 'more')) end = spot
     }
-    const layout = this.layoutAt(window.leaf)
-    const index = drawing.ancestors.findIndex(({ id }) => id === pressed.id)
-    const near = drawing.ancestors.filter(({ child }, at) => at === index || child === index)
-    const family = layout.marks.filter(({ mark }) => near.some(({ id }) => id === mark.id))
-    const foot = layout.marks.find(({ mark }) => mark.id === pressed.id) ?? layout.marks[0]
-    const start = { leaf: window.leaf, x: at.x - foot.x, y: at.y - foot.y }
-    this.glideAfter(start, showing(start, boxAround(family), this.size()))
+    return end
+  }
+
+  /** The window that shows whom the one before did, in a drawing of another depth. */
+  private keptAcross(before: TreeDrawing | null): { id: string; window: TreeWindow | null } | null {
+    const [own, layout, stage] = [this.own(), this.layout(), this.stageBox()]
+    const was = this.lastLayout
+    if (was === null || before?.ancestors[0].key !== layout.spots[0].mark.key) return null
+    if (own === null) return { id: this.focusId(), window: null }
+    const middle = { x: stage.width / 2 - own.x, y: (stage.top + stage.height) / 2 - own.y }
+    const seen = nearestPerson(was, own.zoom, middle)!.spot
+    let spot = seen
+    // Of a line that is closed, the last one who is still there.
+    while (spot.child >= 0 && !layout.byId.has(spot.mark.id)) spot = was.spots[spot.child]
+    const now = layout.byId.get(spot.mark.id)
+    if (now === undefined) return { id: this.focusId(), window: null }
+    const at = placed(was, seen, own.zoom)
+    const ratio = was.rows.get(spot.row)!.room / layout.rows.get(now.row)!.room
+    const window = centredOn(layout, now, this.within(own.zoom * ratio), {
+      ...{ x: own.x + at.x, y: own.y + at.y },
+    })
+    return { id: now.mark.id, window: keptIn(window, layout.box, stage) }
   }
 
   /** Draws the start first, or there would be nothing to glide from. */
@@ -563,34 +700,75 @@ export class RtFamilyTreeComponent {
     )
   }
 
+  /** Slides there; a drawing of another size has to come nearer or go away instead. */
   private glide(to: TreeWindow | null): void {
+    const [from, end] = [this.view(), to ?? openingWindow(this.layout(), this.stageBox())]
+    if (Math.abs(end.zoom - from.zoom) > 0.01 * from.zoom) return this.approachTo(to)
+    this.stopGliding()
+    this.glideFrom.set(from)
+    this.gliding.set(true)
+    this.glideEnd = setTimeout(() => this.stopGliding(), GLIDE_ENDS)
+    this.own.set(to && keptIn(to, this.layout().box, this.stageBox()))
+  }
+
+  /** Comes nearer step by step, so that one sees where it is going. */
+  private approachTo(to: TreeWindow | null): void {
+    this.stopGliding()
     const from = this.view()
-    if (to?.leaf !== undefined && to.leaf !== from.leaf) {
-      // Cards of another size are other cards: there is nothing to glide between.
-      this.stopGliding()
-    } else if (to !== null || this.fit().leaf === from.leaf) {
-      this.glideFrom.set(from)
-      this.gliding.set(true)
-      clearTimeout(this.glideEnd)
-      this.glideEnd = setTimeout(() => this.stopGliding(), GLIDE_ENDS)
+    const end = to
+      ? keptIn(to, this.layout().box, this.stageBox())
+      : openingWindow(this.layout(), this.stageBox())
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return this.own.set(to && end)
+    let start: number | null = null
+    let hadFocus = false
+    const move = (now: number) => {
+      start ??= now
+      hadFocus ||= this.stage().nativeElement.contains(document.activeElement)
+      const progress = (now - start) / APPROACH_MS
+      if (progress >= 1) {
+        const isCursorDue = hadFocus || this.isCursorDue
+        this.stopGliding()
+        this.own.set(to && end)
+        // A dot that became a card is another element.
+        if (isCursorDue) this.focusCursor()
+        return
+      }
+      this.own.set(approached(from, end, progress))
+      this.approach = requestAnimationFrame(move)
     }
-    this.own.set(to && keptIn(to, this.layoutAt(to.leaf).box, this.size()))
+    this.approaching.set(true)
+    this.approach = requestAnimationFrame(move)
   }
 
   private stopGliding(): void {
     clearTimeout(this.glideEnd)
+    cancelAnimationFrame(this.approach)
     this.gliding.set(false)
+    this.approaching.set(false)
+    this.isCursorDue = false
     this.glideFrom.set(null)
   }
 
   private goTo(id: string): void {
-    const placed = this.layout().marks.find(({ mark }) => mark.id === id)
-    if (placed === undefined) return
+    const spot = this.layout().byId.get(id)
+    if (spot === undefined) return
     this.cursor.set(id)
     this.found.set(null)
-    const to = showing(this.view(), boxAround([placed]), this.size())
-    if (to.x !== this.view().x || to.y !== this.view().y) this.glide(to)
+    const [view, to] = [this.view(), this.reading(spot, this.view())]
+    if (to.x !== view.x || to.y !== view.y || to.zoom !== view.zoom) this.glide(to)
+    this.isCursorDue = true
     this.focusCursor()
+  }
+
+  /** The window that lets one read a card: the same one when it already does. */
+  private reading(spot: TreeSpot, from: TreeWindow): TreeWindow {
+    const [layout, box] = [this.layout(), this.stageBox()]
+    const stage = { ...box, top: Math.max(box.top, UNDER_TRAIL * layout.text) }
+    if (isReadable(layout, spot, from.zoom)) {
+      return showing(from, boxAround(placed(layout, spot, from.zoom)), stage)
+    }
+    const middle = { x: stage.width / 2, y: stage.top + (stage.height - stage.top) * 0.6 }
+    return centredOn(layout, spot, this.within(namingZoom(layout, spot)), middle)
   }
 
   private focusCursor(): void {
@@ -604,55 +782,49 @@ export class RtFamilyTreeComponent {
   }
 
   private move(by: TreePoint): void {
-    this.own.set(keptIn(moved(this.view(), by), this.layout().box, this.size()))
+    this.own.set(keptIn(moved(this.view(), by), this.layout().box, this.stageBox()))
   }
 
-  private zoomTo(size: number, at: TreePoint): void {
+  private zoomTo(zoom: number, at: TreePoint): void {
     this.stopGliding()
-    const leaf = this.within(size)
-    if (leaf === this.leaf()) return
-    if (this.fit().isWhole && leaf <= this.fit().leaf) return this.own.set(null)
-    const after = this.layoutAt(leaf)
-    const next = zoomedAround(at, this.view(), this.layout(), after, leaf)
-    this.own.set(keptIn(next, after.box, this.size()))
+    const next = zoomedAround(at, this.view(), this.within(zoom))
+    if (next.zoom === this.view().zoom) return
+    this.own.set(keptIn(next, this.layout().box, this.stageBox()))
   }
 
-  private within(leaf: number): number {
-    return Math.min(largestLeaf(this.text()), Math.max(smallestLeaf(this.fit()), leaf))
-  }
-
-  /** So that the parents are in sight too. */
-  private beside(leaf: number): number {
-    return leafWithParents(leaf, this.fit(), this.size(), (size) => this.layoutAt(size))
-  }
-
-  private rest(leaf: number, layout: TreeLayout): TreeWindow {
-    return moved(resting(leaf, layout, this.room()), { x: 0, y: this.top() })
-  }
-
-  private layoutAt(leaf: number): TreeLayout {
-    return treeLayout(this.drawing(), scaleOf(leaf, this.fit(), this.room(), this.text()))
+  private within(zoom: number): number {
+    const { least, most } = zoomLimits(this.layout(), this.stageBox())
+    return Math.min(most, Math.max(least, zoom))
   }
 
   private start(destroyed: DestroyRef): void {
     const [stage, probe] = [this.stage().nativeElement, this.probe().nativeElement]
     let isMeasured = false
+    // The one before: a whole screen has another size and other room in it at the same time.
+    let box = this.stageBox()
     const measure = () => {
       const { clientWidth: width, clientHeight: height } = stage
       if (probe.offsetWidth > 0) this.text.set(probe.offsetWidth / 16)
-      const before = this.size()
+      const [before, was] = [this.size(), box]
       if (width === 0 || height === 0) return
       // The first time there was nothing on the stage yet, and a window that was kept is of this one.
       if (!isMeasured) {
         isMeasured = true
-        return this.size.set({ width, height })
+        this.size.set({ width, height })
+        box = this.stageBox()
+        return
       }
       if (before.width === width && before.height === height) return
+      const whole = wholeWindow(this.layout(), was)
       this.size.set({ width, height })
-      // What was in the middle stays there.
-      this.own.update(
-        (own) =>
-          own && moved(own, { x: (width - before.width) / 2, y: (height - before.height) / 2 })
+      box = this.stageBox()
+      // All of it stays all of it; otherwise what was in the middle stays there.
+      this.own.update((own) =>
+        own === null
+          ? null
+          : own.zoom === whole.zoom
+            ? wholeWindow(this.layout(), this.stageBox())
+            : moved(own, { x: (width - before.width) / 2, y: (height - before.height) / 2 })
       )
     }
     measure()
@@ -676,13 +848,8 @@ function placesOf({ ancestors, partners, children }: TreeDrawing): string {
     .join('\n\n')
 }
 
-function boxAround(marks: readonly PlacedMark[]): TreeBox {
-  return {
-    left: Math.min(...marks.map(({ x, width }) => x - width / 2)),
-    right: Math.max(...marks.map(({ x, width }) => x + width / 2)),
-    top: Math.min(...marks.map(({ y, height }) => y - height)),
-    bottom: Math.max(...marks.map(({ y }) => y)),
-  }
+function boxAround({ x, y, width, height, hang }: PlacedMark): TreeBox {
+  return { left: x - width / 2, right: x + width / 2, top: y - height, bottom: y + hang }
 }
 
 function middle(a: TreePoint, b: TreePoint): TreePoint {

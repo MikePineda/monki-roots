@@ -148,14 +148,20 @@ describe('dispatch of tree questions', () => {
   )
 
   it('test_the_question_of_the_family_tree_is_answered_across_the_boundary', () => {
-    const asked = { kind: 'familyTree', viewerId: 'root', focusId: 'dad', generations: 1, open: [] }
+    const asked = { kind: 'familyTree', viewerId: 'root', focusId: 'dad', generations: 3, open: [] }
     const response = loaded().handle(
       structuredClone({ protocol: TREE_WORKER_PROTOCOL, id: 2, type: 'query', query: asked })
     )
 
     expect(structuredClone(response)).toMatchObject({
       ...{ id: 2, ok: true },
-      answer: { slots: [{ number: '1' }, { side: 'father' }, { side: 'mother' }, {}, {}] },
+      answer: {
+        slots: expect.arrayContaining([
+          expect.objectContaining({ number: '1', side: null }),
+          expect.objectContaining({ number: '2', side: 'father' }),
+          expect.objectContaining({ number: '3', side: 'mother' }),
+        ]),
+      },
     })
   })
 

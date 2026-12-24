@@ -24,6 +24,8 @@ export function placeOfSteps(steps: string): PlaceNumber {
   return BigInt(`0b1${steps}`).toString(16)
 }
 
+/** A place farther up the same line takes the room of the one it goes on from. */
 export function withOpening(open: readonly PlaceNumber[], place: PlaceNumber): PlaceNumber[] {
-  return [...open.filter((one) => one !== place), place].slice(-MOST_OPENINGS)
+  const steps = stepsOf(place)
+  return [...open.filter((one) => !steps.startsWith(stepsOf(one))), place].slice(-MOST_OPENINGS)
 }
