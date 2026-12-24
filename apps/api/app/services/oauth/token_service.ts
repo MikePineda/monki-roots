@@ -157,7 +157,6 @@ export class TokenService {
     const issued = await db.transaction((trx) => this.#rotate(refreshToken, unused, trx))
     if (issued === 'spent') return this.#repeat(refreshToken)
     if (issued === 'too many') {
-      await this.grants.revoke(unused.oauthGrantId)
       throw invalidGrant('The connection refreshed too many times')
     }
     return issued
@@ -177,7 +176,11 @@ export class TokenService {
       trx.raw('count(*) as total'),
       trx.raw('count(case when used_at > ? then 1 end) as lately', [now - HOUR])
     )
-    if (total >= MAX_REFRESHES_PER_GRANT || lately >= MAX_REFRESHES_PER_HOUR) return 'too many'
+    if (total >= MAX_REFRESHES_PER_GRANT || lately >= MAX_REFRESHES_PER_HOUR) {
+      // Here and not after: the token is gone, so a replay would no longer end the grant.
+      await this.grants.revoke(oauthGrantId, trx)
+      return 'too many'
+    }
     // Whoever refreshes with a pair had it, so the one before cannot be asked again.
     await used().whereNotNull('salt').update({ salt: null })
     const salt = newSalt()
@@ -227,6 +230,7 @@ export class TokenService {
     const tree = await this.grants.treeOf(grant)
     if (grant.lastUsedAt === null || grant.lastUsedAt <= now - USE_NOTED_EVERY_MS) {
       await db.from('oauth_grants').where('id', grant.id).update({ last_used_at: now })
+      await this.pruner.forgetSalts()
     }
     return { grantId: grant.id, tree, clientId: grant.oauthClient.clientId, expiresAt }
   }

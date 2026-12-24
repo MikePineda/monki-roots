@@ -1,11 +1,14 @@
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import type { DatabaseQueryBuilderContract } from '@adonisjs/lucid/types/querybuilder'
 import OauthGrant from '#models/oauth_grant'
 import Tree from '#models/tree'
 import { affectedRows } from '#services/oauth/affected_rows'
 import { Clock } from '#services/clock'
 import { MAX_GRANTS_PER_TREE } from '#domain/oauth/limits'
+
+type WhichGrants = (grants: DatabaseQueryBuilderContract) => DatabaseQueryBuilderContract
 
 /** Why a grant opens nothing. For the `WWW-Authenticate` of a client, never with details. */
 export class GrantRefused extends Error {}
@@ -51,29 +54,35 @@ export class GrantRegistry {
   }
 
   /** Whether this call is the one that ended it. */
-  async revoke(grantId: number): Promise<boolean> {
-    const ended = affectedRows(
-      await db
-        .from('oauth_grants')
-        .where('id', grantId)
-        .whereNull('revoked_at')
-        .update({ revoked_at: this.clock.now().getTime() })
-    )
-    return ended === 1
+  async revoke(grantId: number, trx?: TransactionClientContract): Promise<boolean> {
+    return (await this.#end((grants) => grants.where('id', grantId), trx)) === 1
   }
 
   /** Ends every connection of a tree and says how many there were. */
-  async revokeAllOf(
-    treeId: number,
-    client: Pick<TransactionClientContract, 'from'> = db
-  ): Promise<number> {
+  revokeAllOf(treeId: number, trx?: TransactionClientContract): Promise<number> {
+    return this.#end((grants) => grants.where('tree_id', treeId), trx)
+  }
+
+  /**
+   * Their tokens go with them, the used ones too: they tell a replay, and there is nothing
+   * left to end. The grant itself stays for the list of the owner. The write comes first,
+   * so that SQLite gives its lock at once.
+   */
+  async #end(which: WhichGrants, client?: TransactionClientContract): Promise<number> {
+    if (client === undefined) return db.transaction((trx) => this.#end(which, trx))
     const ended = affectedRows(
-      await client
-        .from('oauth_grants')
-        .where('tree_id', treeId)
+      await which(client.from('oauth_grants'))
         .whereNull('revoked_at')
         .update({ revoked_at: this.clock.now().getTime() })
     )
+    for (const table of ['oauth_tokens', 'oauth_used_refresh_tokens']) {
+      await client
+        .from(table)
+        .whereIn('oauth_grant_id', (query) =>
+          which(query.from('oauth_grants')).whereNotNull('revoked_at').select('id')
+        )
+        .delete()
+    }
     return ended
   }
 
@@ -101,10 +110,6 @@ export class GrantRegistry {
       .orderByRaw('coalesce(last_used_at, created_at) desc, id desc')
       .select('id')
     const surplus = others.slice(MAX_GRANTS_PER_TREE - 1).map(({ id }) => id)
-    if (surplus.length === 0) return
-    await trx
-      .from('oauth_grants')
-      .whereIn('id', surplus)
-      .update({ revoked_at: this.clock.now().getTime() })
+    if (surplus.length > 0) await this.#end((grants) => grants.whereIn('id', surplus), trx)
   }
 }
