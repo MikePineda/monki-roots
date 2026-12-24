@@ -673,7 +673,7 @@ export class RtFamilyTreeComponent {
     this.pressed = null
     this.found.set(null)
     const layout = this.layout()
-    const hadFocus = this.stage().nativeElement.contains(document.activeElement)
+    const hadFocus = this.hasFocus()
     const [focus] = drawing.ancestors
     const isRefocused = pressed?.mark.kind === 'person' && focus.key === pressed.mark.key
     const anchor =
@@ -794,13 +794,17 @@ export class RtFamilyTreeComponent {
       : openingFrame(this.layout(), this.stageBox())
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return this.own.set(to && end)
     let start: number | null = null
+    const pressed = document.activeElement
     let hadFocus = false
     const move = (now: number) => {
       start ??= now
-      hadFocus ||= this.stage().nativeElement.contains(document.activeElement)
+      hadFocus ||= this.hasFocus()
       const progress = (now - start) / APPROACH_MS
       if (progress >= 1) {
-        const isCursorDue = hadFocus || this.isCursorDue
+        const holder = document.activeElement
+        // It may have gone elsewhere meanwhile, and stays there.
+        const isFree = holder === document.body || holder === pressed || this.hasFocus()
+        const isCursorDue = (hadFocus || this.isCursorDue) && isFree
         this.stopGliding()
         this.own.set(to && end)
         // A dot that became a card is another element.
@@ -842,6 +846,10 @@ export class RtFamilyTreeComponent {
     }
     const middle = { x: stage.width / 2, y: stage.top + (stage.height - stage.top) * 0.6 }
     return centredOn(layout, spot, this.within(namingZoom(layout, spot)), middle)
+  }
+
+  private hasFocus(): boolean {
+    return this.stage().nativeElement.contains(document.activeElement)
   }
 
   private focusCursor(): void {
