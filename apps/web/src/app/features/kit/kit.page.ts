@@ -63,6 +63,13 @@ import {
   type MapLine,
   type MapShade,
 } from '../../shared/ui/world-map/world-map.component'
+import { RtGenerationRiverComponent } from '../../shared/ui/journey/generation-river.component'
+import { RtJourneyLegendComponent } from '../../shared/ui/journey/journey-legend.component'
+import {
+  RtJourneyMapComponent,
+  type JourneyDot,
+  type JourneyLine,
+} from '../../shared/ui/journey/journey-map.component'
 import { RtRankedBarComponent } from '../../shared/ui/ranked-bar/ranked-bar.component'
 import { RtYearSliderComponent } from '../../shared/ui/year-slider/year-slider.component'
 import { RtShareCardComponent } from '../../shared/ui/share-card/share-card.component'
@@ -131,6 +138,9 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtWorldMapComponent,
     RtWorldMapCaptionComponent,
     RtWorldMapLegendComponent,
+    RtGenerationRiverComponent,
+    RtJourneyLegendComponent,
+    RtJourneyMapComponent,
     RtRankedBarComponent,
     RtYearSliderComponent,
     RtPersonHeaderComponent,
@@ -872,6 +882,44 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                   { mark: 'double', label: ('sky.mark.double' | transloco) },
                 ]"
               />
+              <h4 rtText="caption">{{ 'kit.journey' | transloco }}</h4>
+              <rt-journey-map
+                [world]="world"
+                [dots]="journeyDots"
+                [before]="[[420, 330]]"
+                [lines]="journeyLines"
+                [label]="'journey.mapLabel' | transloco"
+              />
+              <rt-generation-river
+                [columns]="journeyColumns"
+                mode="size"
+                [current]="generation()"
+                [label]="'journey.river.label' | transloco"
+                [keysLabel]="'journey.river.keys' | transloco"
+                (choose)="generation.set($event)"
+              />
+              <rt-journey-legend
+                [label]="'journey.legend' | transloco"
+                [entries]="[
+                  { mark: 1, label: 'MX' },
+                  { mark: 2, label: 'ES' },
+                  { mark: 3, label: 'FR' },
+                  { mark: 4, label: 'IT' },
+                  { mark: 5, label: 'PT' },
+                  { mark: 'other', label: ('journey.mark.other' | transloco) },
+                  { mark: 'unknown', label: ('journey.mark.unknown' | transloco) },
+                  { mark: 'before', label: ('journey.mark.before' | transloco) },
+                  { mark: 'route', label: ('journey.mark.route' | transloco) },
+                ]"
+              />
+              <button
+                rt-disclosure
+                type="button"
+                [heading]="'map.title' | transloco"
+                detail="12"
+                [country]="2"
+                [expanded]="false"
+              ></button>
               <h4 rtText="caption">{{ 'kit.ranking' | transloco }}</h4>
               <button
                 rt-ranked-bar
@@ -1114,6 +1162,21 @@ export default class KitPage {
     { id: '5', tone: 'guess', label: '≈' },
     { id: '6', weight: 3, label: '100+' },
   ]
+  protected readonly generation = signal(7)
+  protected readonly journeyDots: JourneyDot[] = [
+    { point: [190, 550], tone: 2, size: 3 },
+    { point: [420, 200], tone: 3, size: 2 },
+    { point: [985, 380], tone: 4, size: 1 },
+    { point: [15, 480], tone: 5, size: 1 },
+  ]
+  protected readonly journeyLines: JourneyLine[] = [{ from: [190, 550], to: [420, 330], weight: 2 }]
+  /** Few enough to fit: the page of the kit has nothing past its edge. */
+  protected readonly journeyColumns = Array.from({ length: 10 }, (_, at) => ({
+    bands: ([1, 2, 3, 4, 5, 'other', 'unknown'] as const).map((tone, band) => ({
+      tone,
+      count: 1 + ((at * (band + 2)) % 17),
+    })),
+  }))
   protected readonly periods = [
     { id: '1801', label: '1801–1850', text: '40', values: [24, 12, 4] },
     { id: '1701', label: '1701–1750', text: '96', values: [50, 30, 16] },

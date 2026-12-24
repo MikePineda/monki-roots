@@ -15,6 +15,7 @@ import { numbersShareCard } from '../../domain/sharing/numbers_share_card'
 import type { ShareCard } from '../../domain/sharing/share_card'
 import {
   FACTS_PATH,
+  JOURNEY_PATH,
   MAP_PATH,
   personPath,
   STAR_CHART_PATH,
@@ -119,6 +120,11 @@ interface Tile {
               </div>
             }
           </dl>
+          <rt-stack direction="row">
+            <a rt-button data-testid="cover.seeJourney" [routerLink]="journeyLink()">
+              {{ 'cover.seeJourney' | transloco }}
+            </a>
+          </rt-stack>
           <rt-stack direction="row">
             <app-share-button data-testid="cover.shareNumbers" [card]="numbersCard()" />
             <app-card-set-button />
@@ -269,6 +275,9 @@ export default class CoverPage {
   )
   protected readonly skyLink = computed(
     () => `${treePath(this.store.slug() ?? '')}/${STAR_CHART_PATH}`
+  )
+  protected readonly journeyLink = computed(
+    () => `${treePath(this.store.slug() ?? '')}/${JOURNEY_PATH}`
   )
   protected readonly factCount = computed(() =>
     this.facts.hasValue() ? this.facts.value().length : 0

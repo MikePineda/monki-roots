@@ -131,7 +131,8 @@
     "anotherFact": "Another fact",
     "seeMap": "See the map",
     "seeSurnames": "See them",
-    "seeSky": "See your sky"
+    "seeSky": "See your sky",
+    "seeJourney": "Take the journey"
   },
   "fact": {
     "oldestAncestor": "The oldest year among your ancestors is {{year}}, and it belongs to {{name}}.",
@@ -1463,6 +1464,118 @@
     "shareLong": "By the dates in the tree, none of your ancestors had a child at an older age than {{name}}: about 71 years old when {{child}} was born, in 1712.",
     "numbered": "Numbered list",
     "switch": "Switch",
-    "sky": "Star chart"
+    "sky": "Star chart",
+    "journey": "Journey through the generations"
+  },
+  "journey": {
+    "title": "The journey",
+    "detail": "Back in time, step by step: where your family comes from",
+    "loading": "Getting the journey ready…",
+    "emptyTitle": "We do not know your parents yet",
+    "emptyText": "The journey starts with them. If you know who they are, tell whoever looks after the tree so they can add them.",
+    "chart": "Journey",
+    "generation": "Generation {{generation}}",
+    "around": "around {{year}}",
+    "step": "Generation",
+    "steps": "Change generation",
+    "first": "Your parents",
+    "nearer": "Towards you",
+    "farther": "Farther back",
+    "nearerName": "Towards you: one generation",
+    "fartherName": "Farther back: one generation",
+    "play": "Let the journey run by itself",
+    "pause": "Stop the journey",
+    "at": "In generation {{generation}}",
+    "atYear": "In generation {{generation}}, {{year}},",
+    "nobody": "{{step}} we know nobody along this path.",
+    "known": {
+      "one": "{{step}} the tree knows {{count}} ancestor.",
+      "other": "{{step}} the tree knows {{count}} ancestors."
+    },
+    "knownOf": {
+      "one": "{{step}} the tree knows {{count}} of {{possible}} possible ancestors.",
+      "other": "{{step}} the tree knows {{count}} of {{possible}} possible ancestors."
+    },
+    "all": {
+      "one": "{{step}} the tree knows the only possible ancestor.",
+      "other": "{{step}} the tree knows all {{count}} possible ancestors."
+    },
+    "born": {
+      "one": "Born: {{places}}",
+      "other": "Born: {{places}}"
+    },
+    "inCountry": "{{count}} in {{country}}",
+    "inOthers": "{{count}} in {{countries}} other countries",
+    "bornUnknown": {
+      "one": "{{born}}; we do not know the place of {{count}}.",
+      "other": "{{born}}; we do not know the place of {{count}}."
+    },
+    "bornNowhere": {
+      "one": "We do not know where they were born.",
+      "other": "We do not know where they were born."
+    },
+    "news": {
+      "appear": {
+        "one": "{{countries}} appears for the first time.",
+        "other": "{{countries}} appear for the first time."
+      },
+      "largest": "From here on, {{country}} is the country with the most ancestors.",
+      "left": {
+        "one": "{{countries}} is left behind here: farther back we know nobody born there.",
+        "other": "{{countries}} are left behind here: farther back we know nobody born there."
+      },
+      "legend": "Most people in this step were born before {{year}}: the names may come from chronicles and we cannot vouch for them."
+    },
+    "crossings": {
+      "one": "In {{count}} case, the parent was born in one country and the child in another.",
+      "other": "In {{count}} cases, the parent was born in one country and the child in another."
+    },
+    "mapLabel": "Map of this step: where these ancestors were born, and those of the step before. The text below and the list of countries say the same.",
+    "legend": "What each mark means",
+    "mark": {
+      "before": "The step before",
+      "route": "From parent to child",
+      "other": "Other countries",
+      "unknown": "Place unknown"
+    },
+    "withoutPoint": {
+      "one": "We know the country of {{count}} but not the spot, so they are not on the map.",
+      "other": "We know the country of {{count}} but not the spot, so they are not on the map."
+    },
+    "someRoutes": "The lines show {{drawn}} of the {{crossings}} cases of a parent and a child born in different countries.",
+    "river": {
+      "title": "The river of your family",
+      "mode": "How tall each column is",
+      "share": "Share",
+      "size": "Number",
+      "help": {
+        "share": "Each column is a generation, split by country. From left to right, farther and farther back. Tap one to go there.",
+        "size": "Each column is as tall as the ancestors we know of that generation. Tap one to go there."
+      },
+      "label": "River of your family: one column per generation, split between the countries they were born in. The table view has the same data.",
+      "keys": "River of generations. Left and right arrows: one generation nearer or farther. Home and End: the first and the last."
+    },
+    "countries": "Where they were born",
+    "unknown": {
+      "one": "Of {{count}} ancestor we do not know the place, or it is not certain.",
+      "other": "Of {{count}} ancestors we do not know the place, or it is not certain."
+    },
+    "follow": {
+      "one": "Follow only this person",
+      "other": "Follow only these {{count}} people"
+    },
+    "followHelp": "From this step on, the journey counts only those born here and their own ancestors.",
+    "only": "Only through {{name}}",
+    "onlyFrom": "Only {{country}}, from generation {{generation}}",
+    "clear": "Remove",
+    "branch": "Travel along one side only",
+    "shortest": "Whoever reaches you by several paths counts once, in the nearest generation.",
+    "table": "The journey, generation by generation",
+    "column": {
+      "generation": "Gen.",
+      "known": "Total",
+      "located": "With place",
+      "countries": "Countries"
+    }
   }
 }

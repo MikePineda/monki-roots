@@ -5,6 +5,8 @@ import {
   FACTS_PATH_IN_ENGLISH,
   FAN_PATH,
   FAN_PATH_IN_ENGLISH,
+  JOURNEY_PATH,
+  JOURNEY_PATH_IN_ENGLISH,
   LINE_ENDS_PATH,
   LINE_ENDS_PATH_IN_ENGLISH,
   MAP_PATH,
@@ -128,6 +130,12 @@ export function appRoutes(devMode: boolean): Routes {
           loadComponent: () => import('./features/sky/sky.page'),
         },
         { path: STAR_CHART_PATH_IN_ENGLISH, redirectTo: STAR_CHART_PATH },
+        {
+          path: JOURNEY_PATH,
+          data: { view: 'journey.title' },
+          loadComponent: () => import('./features/journey/journey.page'),
+        },
+        { path: JOURNEY_PATH_IN_ENGLISH, redirectTo: JOURNEY_PATH },
         {
           path: WHO_PATH,
           data: { view: 'who.title' },

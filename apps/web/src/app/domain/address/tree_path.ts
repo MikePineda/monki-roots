@@ -26,6 +26,9 @@ export const SURNAMES_PATH_IN_ENGLISH = 'surnames'
 /** Every known ancestor, as a star around the viewer. */
 export const STAR_CHART_PATH = 'carta-celeste'
 export const STAR_CHART_PATH_IN_ENGLISH = 'star-chart'
+/** Back through the generations, one step at a time. */
+export const JOURNEY_PATH = 'viaje'
+export const JOURNEY_PATH_IN_ENGLISH = 'journey'
 export const WHO_PATH = 'quien-soy'
 export const WHO_PATH_IN_ENGLISH = 'who-am-i'
 

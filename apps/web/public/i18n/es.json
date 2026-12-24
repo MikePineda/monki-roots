@@ -131,7 +131,8 @@
     "anotherFact": "Otro dato",
     "seeMap": "Ver el mapa",
     "seeSurnames": "Ver apellidos",
-    "seeSky": "Ver tu cielo"
+    "seeSky": "Ver tu cielo",
+    "seeJourney": "Hacer el viaje"
   },
   "fact": {
     "oldestAncestor": "El año más antiguo entre tus antepasados es {{year}}, el de {{name}}.",
@@ -1463,6 +1464,118 @@
     "shareLong": "Según las fechas del árbol, ninguno de tus antepasados tuvo un hijo a mayor edad que {{name}}: tenía alrededor de 71 años cuando nació {{child}}, en 1712.",
     "numbered": "Lista numerada",
     "switch": "Interruptor",
-    "sky": "Carta celeste"
+    "sky": "Carta celeste",
+    "journey": "Viaje por generaciones"
+  },
+  "journey": {
+    "title": "El viaje",
+    "detail": "Hacia atrás, paso a paso: de dónde viene tu familia",
+    "loading": "Preparando el viaje…",
+    "emptyTitle": "Todavía no conocemos a tus papás",
+    "emptyText": "El viaje empieza con ellos. Si sabes quiénes son, cuéntaselo a quien cuida el árbol para que los agregue.",
+    "chart": "Viaje",
+    "generation": "Generación {{generation}}",
+    "around": "hacia {{year}}",
+    "step": "Generación",
+    "steps": "Cambiar de generación",
+    "first": "Tus papás",
+    "nearer": "Hacia ti",
+    "farther": "Más atrás",
+    "nearerName": "Hacia ti: una generación",
+    "fartherName": "Más atrás: una generación",
+    "play": "Recorrer el viaje solo",
+    "pause": "Detener el viaje",
+    "at": "En la generación {{generation}}",
+    "atYear": "En la generación {{generation}}, {{year}},",
+    "nobody": "{{step}} no conocemos a nadie por este camino.",
+    "known": {
+      "one": "{{step}} el árbol conoce a {{count}} antepasado.",
+      "other": "{{step}} el árbol conoce a {{count}} antepasados."
+    },
+    "knownOf": {
+      "one": "{{step}} el árbol conoce a {{count}} de {{possible}} antepasados posibles.",
+      "other": "{{step}} el árbol conoce a {{count}} de {{possible}} antepasados posibles."
+    },
+    "all": {
+      "one": "{{step}} el árbol conoce al único antepasado posible.",
+      "other": "{{step}} el árbol conoce a los {{count}} antepasados posibles."
+    },
+    "born": {
+      "one": "Nació {{places}}",
+      "other": "Nacieron {{places}}"
+    },
+    "inCountry": "{{count}} en {{country}}",
+    "inOthers": "{{count}} en otros {{countries}} países",
+    "bornUnknown": {
+      "one": "{{born}}; de {{count}} no sabemos el lugar.",
+      "other": "{{born}}; de {{count}} no sabemos el lugar."
+    },
+    "bornNowhere": {
+      "one": "No sabemos dónde nació.",
+      "other": "No sabemos dónde nacieron."
+    },
+    "news": {
+      "appear": {
+        "one": "Aparece por primera vez {{countries}}.",
+        "other": "Aparecen por primera vez {{countries}}."
+      },
+      "largest": "Desde aquí, {{country}} es el país con más antepasados.",
+      "left": {
+        "one": "Aquí se queda atrás {{countries}}: más lejos no conocemos a nadie que naciera ahí.",
+        "other": "Aquí se quedan atrás {{countries}}: más lejos no conocemos a nadie que naciera ahí."
+      },
+      "legend": "Lo más común en este paso ya es haber nacido antes de {{year}}: los nombres pueden venir de crónicas y no podemos asegurarlos."
+    },
+    "crossings": {
+      "one": "En {{count}} caso, el papá o la mamá nació en un país y su hijo o hija en otro.",
+      "other": "En {{count}} casos, el papá o la mamá nació en un país y su hijo o hija en otro."
+    },
+    "mapLabel": "Mapa de este paso: dónde nacieron estos antepasados y los del paso anterior. El texto de abajo y la lista de países dicen lo mismo.",
+    "legend": "Qué significa cada marca",
+    "mark": {
+      "before": "El paso anterior",
+      "route": "De papá o mamá a hijo o hija",
+      "other": "Otros países",
+      "unknown": "Lugar desconocido"
+    },
+    "withoutPoint": {
+      "one": "De {{count}} sabemos el país, pero no el punto, así que no está en el mapa.",
+      "other": "De {{count}} sabemos el país, pero no el punto, así que no están en el mapa."
+    },
+    "someRoutes": "Las líneas muestran {{drawn}} de los {{crossings}} casos en que papá o mamá e hijo o hija nacieron en países distintos.",
+    "river": {
+      "title": "El río de tu familia",
+      "mode": "Qué altura tiene cada columna",
+      "share": "Proporción",
+      "size": "Cantidad",
+      "help": {
+        "share": "Cada columna es una generación, repartida por país. De izquierda a derecha, cada vez más atrás. Toca una para ir ahí.",
+        "size": "Cada columna es tan alta como antepasados conocemos de esa generación. Toca una para ir ahí."
+      },
+      "label": "Río de tu familia: una columna por generación, repartida entre los países donde nacieron. La vista de tabla tiene los mismos datos.",
+      "keys": "Río de generaciones. Flechas izquierda y derecha: una generación más cerca o más lejos. Inicio y fin: la primera y la última."
+    },
+    "countries": "Dónde nacieron",
+    "unknown": {
+      "one": "De {{count}} antepasado no sabemos el lugar, o no es seguro.",
+      "other": "De {{count}} antepasados no sabemos el lugar, o no es seguro."
+    },
+    "follow": {
+      "one": "Seguir solo a esta persona",
+      "other": "Seguir solo a estas {{count}} personas"
+    },
+    "followHelp": "Desde este paso, el viaje cuenta solo a quienes nacieron aquí y a sus propios antepasados.",
+    "only": "Solo por {{name}}",
+    "onlyFrom": "Solo {{country}}, desde la generación {{generation}}",
+    "clear": "Quitar",
+    "branch": "Viajar por un solo lado",
+    "shortest": "Quien llega a ti por varios caminos cuenta una sola vez, en la generación más cercana.",
+    "table": "El viaje, generación por generación",
+    "column": {
+      "generation": "Gen.",
+      "known": "Total",
+      "located": "Con lugar",
+      "countries": "Países"
+    }
   }
 }
