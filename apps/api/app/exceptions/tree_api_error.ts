@@ -3,6 +3,7 @@ import type { TreeApiErrorCode } from '@monkiroots/shared'
 
 const ERRORS = {
   E_TREE_NOT_FOUND: [404, 'There is no such tree'],
+  E_REQUEST_NOT_FOUND: [404, 'There is no such request, or it was answered already'],
   E_INVALID_PASSPHRASE: [401, 'That is not the passphrase of this tree'],
   E_TOO_MANY_REQUESTS: [429, 'Too many attempts, try again later'],
   E_CROSS_SITE_REQUEST: [403, 'Requests from other sites are not allowed'],

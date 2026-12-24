@@ -1,3 +1,4 @@
+import { inject } from '@adonisjs/core'
 import hash from '@adonisjs/core/services/hash'
 import db from '@adonisjs/lucid/services/db'
 import Tree from '#models/tree'
@@ -6,6 +7,7 @@ import { normalizePassphrase, requireStrongPassphrase } from '#domain/passphrase
 import { requireTreeDetails } from '#domain/tree_details'
 import type { TreeDetails } from '#domain/tree_details'
 import { TreeOperationError } from '#domain/tree_operation_error'
+import { GrantRegistry } from '#services/oauth/grant_registry'
 import { newPassphraseGeneration } from '#services/passphrase_generation'
 
 export interface TreeListEntry extends LivingDecisions {
@@ -20,10 +22,19 @@ export interface TreeListEntry extends LivingDecisions {
   portraitCount: number
   /** How many corrections of places the owner loaded. */
   correctionCount: number
+  assistantsAllowed: boolean
+  /** Assistants connected right now. */
+  assistantCount: number
 }
 
+/** A tree whose passphrase nobody can type: to spend on an unknown tree the time a known one takes. */
+let decoyHash: Promise<string> | null = null
+
 /** The trees of this instance and the passphrase of each. */
+@inject()
 export class TreeRegistry {
+  constructor(private readonly grants: GrantRegistry) {}
+
   /** Fails early, before the owner types a passphrase. */
   async assertAvailable(details: TreeDetails): Promise<TreeDetails> {
     const checked = requireTreeDetails(details)
@@ -51,17 +62,26 @@ export class TreeRegistry {
     return tree
   }
 
-  /** The new generation locks every device that used the old passphrase. */
+  /**
+   * The new generation locks every device that used the old passphrase, and ends
+   * the connections of assistants approved with it.
+   */
   async changePassphrase(slug: string, passphrase: string): Promise<Tree> {
     const tree = await this.require(slug)
     tree.passphraseHash = await hash.make(requireStrongPassphrase(passphrase))
     tree.passphraseVersion += 1
     tree.passphraseGeneration = newPassphraseGeneration()
-    return tree.save()
+    await tree.save()
+    await this.grants.revokeAllOf(tree.id)
+    return tree
   }
 
-  verifyPassphrase(tree: Tree, passphrase: string): Promise<boolean> {
-    return hash.verify(tree.passphraseHash, normalizePassphrase(passphrase))
+  /** `false` for no tree at all, after as much work as for one. */
+  async verifyPassphrase(tree: Tree | null, passphrase: string): Promise<boolean> {
+    const passphraseHash =
+      tree?.passphraseHash ?? (await (decoyHash ??= hash.make(newPassphraseGeneration())))
+    const isRight = await hash.verify(passphraseHash, normalizePassphrase(passphrase))
+    return tree !== null && isRight
   }
 
   async list(): Promise<TreeListEntry[]> {
@@ -74,7 +94,17 @@ export class TreeRegistry {
       .select({ personCount: 'snapshots.person_count', snapshotAt: 'snapshots.created_at' })
       .select({ livingPolicy: 'trees.living_policy', snapshotPolicy: 'snapshots.living_policy' })
       .select({ livingPortraitsShown: 'trees.living_portraits_shown' })
+      .select({ assistantsAllowed: 'trees.assistants_allowed' })
       .select({ parserVersion: 'imports.parser_version' })
+      .select(
+        db
+          .from('oauth_grants')
+          .whereColumn('oauth_grants.tree_id', 'trees.id')
+          .whereColumn('oauth_grants.passphrase_generation', 'trees.passphrase_generation')
+          .whereNull('oauth_grants.revoked_at')
+          .count('*')
+          .as('assistantCount')
+      )
       .select(
         db
           .from('portraits')
@@ -88,6 +118,10 @@ export class TreeRegistry {
           .as('correctionCount')
       )
     // SQLite has no booleans.
-    return rows.map((row) => ({ ...row, livingPortraitsShown: Boolean(row.livingPortraitsShown) }))
+    return rows.map((row) => ({
+      ...row,
+      livingPortraitsShown: Boolean(row.livingPortraitsShown),
+      assistantsAllowed: Boolean(row.assistantsAllowed),
+    }))
   }
 }

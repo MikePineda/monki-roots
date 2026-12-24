@@ -1,3 +1,5 @@
+import { AuthorizeRefusal } from '#exceptions/authorize_refusal'
+import { OAuthProtocolError } from '#services/oauth/oauth_protocol_error'
 import app from '@adonisjs/core/services/app'
 import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 
@@ -10,9 +12,18 @@ export default class HttpExceptionHandler extends ExceptionHandler {
   protected override debug = !app.inProduction
 
   /** Everyday answers of the tree routes; nothing to look at in the log. */
-  protected override ignoreCodes = ['E_TREE_NOT_FOUND', 'E_ROUTE_NOT_FOUND']
+  protected override ignoreCodes = [
+    'E_TREE_NOT_FOUND',
+    'E_REQUEST_NOT_FOUND',
+    'E_ROUTE_NOT_FOUND',
+    'E_OAUTH',
+  ]
 
   override async handle(error: unknown, ctx: HttpContext): Promise<unknown> {
+    // Two protocols with a shape of their own.
+    if (error instanceof OAuthProtocolError || error instanceof AuthorizeRefusal) {
+      return error.handle(error, ctx)
+    }
     const httpError = this.toHttpError(error) as { status: number; code?: string; message: string }
 
     // The parser's own message quotes the body, which may hold a passphrase.

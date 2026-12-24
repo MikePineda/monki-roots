@@ -61,6 +61,53 @@ test.group('Environment schema', () => {
     }
   })
 
+  test('test_assistants_are_off_unless_somebody_turns_them_on', ({ assert }) => {
+    const enabled = (value?: string) =>
+      validateEnv({ ...REQUIRED, MCP_ENABLED: value, APP_URL: 'https://trees.example.com' })
+        .MCP_ENABLED
+
+    assert.isUndefined(enabled(undefined))
+    assert.isUndefined(enabled(''))
+    assert.isFalse(enabled('false'))
+    assert.isTrue(enabled('true'))
+    assert.throws(() => enabled('maybe'), /MCP_ENABLED/)
+  })
+
+  test('test_the_address_of_the_app_has_nothing_behind_the_host', ({ assert }) => {
+    const address = (value?: string) => validateEnv({ ...REQUIRED, APP_URL: value }).APP_URL
+
+    assert.equal(address('https://trees.example.com'), 'https://trees.example.com')
+    assert.equal(address('https://trees.example.com/'), 'https://trees.example.com')
+    assert.equal(address('http://127.0.0.1:3333'), 'http://127.0.0.1:3333')
+    assert.isUndefined(address(''))
+    for (const value of [
+      'trees.example.com',
+      'https://trees.example.com/app',
+      'https://trees.example.com/?a=1',
+      'https://quimbo:fizz@trees.example.com',
+      'ftp://trees.example.com',
+      'https://',
+    ]) {
+      assert.throws(() => address(value), /APP_URL/)
+    }
+  })
+
+  test('test_assistants_need_the_address_of_the_app_and_https_in_production', ({ assert }) => {
+    const boot = (changes: Record<string, string>) =>
+      validateEnv({ ...REQUIRED, MCP_ENABLED: 'true', ...changes })
+    const plain = 'http://trees.example.com'
+
+    assert.throws(() => boot({}), /APP_URL/)
+    assert.doesNotThrow(() => boot({ APP_URL: plain }))
+    assert.throws(() => boot({ APP_URL: plain, NODE_ENV: 'production' }), /https/)
+    assert.doesNotThrow(() =>
+      boot({ APP_URL: 'https://trees.example.com', NODE_ENV: 'production' })
+    )
+    assert.doesNotThrow(() =>
+      boot({ APP_URL: plain, NODE_ENV: 'production', MCP_ENABLED: 'false' })
+    )
+  })
+
   test('test_optional_variables_may_be_present_and_empty', ({ assert }) => {
     const env = validateEnv({ ...REQUIRED, TREE_PASSPHRASE: '', APP_VERSION: '', GIT_SHA: '' })
 
