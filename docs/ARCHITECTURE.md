@@ -536,6 +536,22 @@ MapPage ─┬─ TreeStore.origins        every century at once: countries, mov
 - The query holds numbers and codes: `?century=11&country=FR&pages=2&layer=moves`,
   `look=table` and `all=1`. It follows the rules of the timeline.
 
+### The whole screen (`rt-stage-frame`)
+
+- Four pages wrap their drawing in `rt-stage-frame`: the tree, the map, the fan and the star
+  chart. The map of the journey has no zoom and nothing to press, so it does without.
+- **Nothing is taken out of the page.** The drawing becomes `fixed` and one rule of
+  `styles.css` hides the rest with `visibility`, which also covers what the page adds
+  meanwhile. So there is no state to carry over, and no list of what has to be inert.
+- The browser is asked for the real full screen of the whole document, because a sheet over the
+  drawing has to be on the screen too. The mode does not wait for the answer. When the
+  browser ends one, the mode ends.
+- **One entry of the history** (`StageEntry`): "back" leaves the mode. Every other way out
+  takes the entry away, and the page is left with the address that the mode had. The router does not
+  hear these steps. A page that is loaded again on that entry goes one step back by itself.
+- In the mode another focus of the tree, or another centre of the fan, replaces the entry: one
+  step back always leaves the mode.
+
 ### A person, the search and "Who am I?"
 
 ```

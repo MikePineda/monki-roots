@@ -122,3 +122,4 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 Assistants: Client ID Metadata Documents. The MCP specification of 2026-07-28 prefers them and deprecates dynamic registration, which it keeps for at least a year. They make the server fetch an address that a stranger gives, so they need a guard against requests to the inside.
 - 2026-12-24 Assistants: a single line of some 400 generations or more is over the size of an answer. Give the lines pages.
 - 2026-12-24 Assistants: decode a tree in a worker thread. It holds the thread of the server for 0.1 s at 35,000 persons and 0.2 s at 75,000 on a laptop.
+- 2026-12-24 Whole screen of the map: the slider of the centuries at its foot. It is as tall as half a phone on its side, so it needs a lower one.
