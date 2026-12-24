@@ -4,7 +4,7 @@ import type { AssistantDecision, AssistantRequest } from '@monkiroots/shared'
 import Tree from '#models/tree'
 import { clientTrust } from '#domain/oauth/redirect_uri'
 import { TreeApiError } from '#exceptions/tree_api_error'
-import { browserOf } from '#services/oauth/asking_browser'
+import { AskedQuestions } from '#services/oauth/asked_questions'
 import { AuthorizationService } from '#services/oauth/authorization_service'
 import { TreeRegistry } from '#services/tree_registry'
 import { UnlockAttempts } from '#services/unlock_attempts'
@@ -15,6 +15,7 @@ import { approveAssistantValidator } from '#validators/approve_assistant_validat
 @inject()
 export default class AssistantRequestsController {
   constructor(
+    private readonly asked: AskedQuestions,
     private readonly attempts: UnlockAttempts,
     private readonly authorization: AuthorizationService,
     private readonly cookie: UnlockCookie,
@@ -22,7 +23,7 @@ export default class AssistantRequestsController {
   ) {}
 
   async show(ctx: HttpContext): Promise<AssistantRequest> {
-    const request = await this.authorization.pending(String(ctx.params.requestId), browserOf(ctx))
+    const request = await this.authorization.pending(this.#askedHere(ctx))
     const { trust, host, displayName } = clientTrust(
       request.redirectUri,
       request.oauthClient.clientName
@@ -40,17 +41,28 @@ export default class AssistantRequestsController {
   }
 
   async approve(ctx: HttpContext): Promise<AssistantDecision> {
-    const requestId = String(ctx.params.requestId)
+    const requestId = this.#askedHere(ctx)
     const { tree: slug, passphrase } = await ctx.request.validateUsing(approveAssistantValidator)
     // First, so that a question nobody can answer any more costs no attempt.
-    await this.authorization.pending(requestId, browserOf(ctx))
+    await this.authorization.pending(requestId)
     const tree = await this.#provenTree(ctx, slug, passphrase)
-    return { redirectUrl: await this.authorization.approve(requestId, browserOf(ctx), tree) }
+    const redirectUrl = await this.authorization.approve(requestId, tree)
+    this.asked.remove(ctx, requestId)
+    return { redirectUrl }
   }
 
   async deny(ctx: HttpContext): Promise<AssistantDecision> {
+    const requestId = this.#askedHere(ctx)
+    const redirectUrl = await this.authorization.deny(requestId)
+    this.asked.remove(ctx, requestId)
+    return { redirectUrl }
+  }
+
+  /** The id of the question, which has to be one that this browser was asked. */
+  #askedHere(ctx: HttpContext): string {
     const requestId = String(ctx.params.requestId)
-    return { redirectUrl: await this.authorization.deny(requestId, browserOf(ctx)) }
+    this.asked.require(ctx, requestId)
+    return requestId
   }
 
   /**
