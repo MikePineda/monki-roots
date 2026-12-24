@@ -1,5 +1,7 @@
 export { CpuBudget } from './cpu_budget.ts'
 export { cpuMsInTurns } from './cpu_ms_in_turns.ts'
+export { yearViolations } from './person_year_rule.ts'
+export type { JudgedSource, YearRule } from './person_year_rule.ts'
 export { placesByPosition } from './places_by_position.ts'
 export { readsCorrections, readsPlaces } from './reads_places.ts'
 export { SeededRandom } from './seeded_random.ts'

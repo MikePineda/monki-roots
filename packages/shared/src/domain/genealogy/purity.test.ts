@@ -16,6 +16,7 @@ const sourcesIn = (folder: string) =>
     .map((name) => `${folder}/${name}`)
 const sources = sourcesIn(import.meta.dirname)
 const placeSources = sourcesIn(`${import.meta.dirname}/../places`)
+const explorerSources = sourcesIn(`${import.meta.dirname}/../explorer`)
 
 test('test_the_genealogy_domain_is_pure', () => {
   assert.ok(sources.length > 10)
@@ -25,6 +26,11 @@ test('test_the_genealogy_domain_is_pure', () => {
 test('test_the_places_domain_is_pure', () => {
   assert.ok(placeSources.length > 5)
   assertPure(placeSources)
+})
+
+test('test_the_explorer_domain_is_pure', () => {
+  assert.ok(explorerSources.length > 15)
+  assertPure(explorerSources)
 })
 
 function assertPure(paths: readonly string[]) {
