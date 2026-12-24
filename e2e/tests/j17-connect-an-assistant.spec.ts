@@ -37,7 +37,7 @@ async function answer(page: Page, testId: string, callback: string): Promise<URL
   return new URL(back.url())
 }
 
-test.describe('J16 connecting an assistant', () => {
+test.describe('J17 connecting an assistant', () => {
   test('test_an_owner_lets_an_assistant_read_the_tree', async ({ page, request, baseURL }) => {
     const { callback, clientId, verifier } = await askForAccess(page, request, baseURL!)
     await page.getByTestId('connect.address').locator('input').fill(FAMILY.path)
@@ -84,7 +84,7 @@ test.describe('J16 connecting an assistant', () => {
   })
 })
 
-test.describe('J16 with the tree open', () => {
+test.describe('J17 with the tree open', () => {
   test.use({ storageState: UNLOCKED_STATE })
 
   test('test_an_open_tree_is_offered_and_says_how_to_connect', async ({
