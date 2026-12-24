@@ -1,4 +1,4 @@
-import { certainCountry } from '@monkiroots/shared'
+import { certainCountry, eventPlace } from '@monkiroots/shared'
 import { spanningTree, type SpanningTree } from '../sky/spanning_tree'
 import { surnamePerson, type SurnamePerson } from '../surnames/surname_person'
 import type { AnnotatedTree } from '../tree/annotated_tree'
@@ -98,7 +98,7 @@ export class ViewerJourney {
         const { id, birth } = graph.persons[rows[star]]
         return {
           ...surnamePerson(this.tree, id, generations[star]),
-          place: graph.placesById.get(birth?.placeId ?? '')?.name ?? null,
+          place: eventPlace(graph, birth)?.name ?? null,
         }
       }),
     }
