@@ -47,7 +47,7 @@ export function buildImport(source: TreeData, options: BuildImportOptions): Buil
     tree: graph.tree,
     stats: treeStats(graph, rootPersonId, legendCutoffYear),
     warnings: [...cycleWarnings, ...skippedWarnings(skipped), ...danglingWarnings(graph)],
-    places: placeReport(graph.tree),
+    places: placeReport(graph),
     details: personDetailReport(graph.tree.persons, droppedFacts),
   }
 }

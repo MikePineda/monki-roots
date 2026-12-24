@@ -1,5 +1,12 @@
 import { isPlacedOutOfItsTime, isTooBroadPlace } from '@monkiroots/shared'
-import type { LifeEvent, Place, PlaceMatch, PlacePrecision, TreeData } from '@monkiroots/shared'
+import type {
+  LifeEvent,
+  Place,
+  PlaceMatch,
+  PlacePrecision,
+  TreeData,
+  TreeGraph,
+} from '@monkiroots/shared'
 import { countryOf, decidingText } from '#domain/tree_import/located_place'
 
 /** How well the places of an import are known. Safe to print. */
@@ -22,7 +29,8 @@ const MIN_PLACES_PER_ENDING = 2
 /** No digits, so no addresses, and nothing a terminal would obey. */
 const NAME_LIKE = /^[\p{L}\p{M} .'’()?-]{2,40}$/u
 
-export function placeReport(tree: TreeData): PlaceReport {
+export function placeReport(graph: TreeGraph): PlaceReport {
+  const { tree } = graph
   const byPrecision = { point: 0, locality: 0, region: 0, country: 0, unknown: 0 }
   const byMatch = { country: 0, subdivision: 0, historic: 0, coordinates: 0, none: 0 }
   let withCountry = 0
@@ -39,18 +47,18 @@ export function placeReport(tree: TreeData): PlaceReport {
     byPrecision,
     byMatch,
     tooBroad,
-    eventsOutOfTheirTime: eventsOutOfTheirTime(tree),
+    eventsOutOfTheirTime: eventsOutOfTheirTime(graph),
     unmatchedEndings: unmatchedEndings(tree),
   }
 }
 
-function eventsOutOfTheirTime({ persons, couples, places }: TreeData): number {
-  const placesById = new Map(places.map((place) => [place.id, place]))
+function eventsOutOfTheirTime(graph: TreeGraph): number {
+  const { persons, couples } = graph.tree
   const events = [
     ...persons.flatMap(({ birth, death }) => [birth, death]),
     ...couples.map(({ marriage }) => marriage),
   ]
-  return events.filter((event) => isPlacedOutOfItsTime({ placesById }, event)).length
+  return events.filter((event) => isPlacedOutOfItsTime(graph, event)).length
 }
 
 function unmatchedEndings(tree: TreeData): PlaceReport['unmatchedEndings'] {

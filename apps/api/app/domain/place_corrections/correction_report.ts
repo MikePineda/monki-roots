@@ -1,4 +1,4 @@
-import { placeStanding } from '@monkiroots/shared'
+import { buildTreeGraph, placeStanding } from '@monkiroots/shared'
 import type { TreeData } from '@monkiroots/shared'
 import { correctPlaces } from '#domain/place_corrections/correct_places'
 import { CorrectionIndex } from '#domain/place_corrections/correction_index'
@@ -32,16 +32,16 @@ export function correctionReport(
   const outOfTheirTime = new Set<PlaceCorrection>()
   const events = { country: 0, doubtful: 0, vouched: 0 }
 
-  const { persons, couples, places } = correctPlaces(tree, corrections)
-  const placesById = new Map(places.map((place) => [place.id, place]))
+  const graph = buildTreeGraph(correctPlaces(tree, corrections))
+  const { persons, couples } = graph.tree
   for (const event of [
     ...persons.flatMap(({ birth, death }) => [birth, death]),
     ...couples.map(({ marriage }) => marriage),
   ]) {
     if (event?.correctedCountry === undefined) continue
-    const correction = index.ofEvent(placesById.get(event.placeId!)!, event)!
+    const correction = index.ofEvent(graph.placesById.get(event.placeId!)!, event)!
     withEvents.add(correction)
-    const standing = placeStanding({ placesById }, event)
+    const standing = placeStanding(graph, event)
     if (standing === 'corrected') events.country++
     else if (standing === 'vouched') events.vouched++
     else {
