@@ -6,10 +6,14 @@ import { CpuBudget, smallTree, type SmallTreePerson } from '@monkiroots/shared/t
 import { installFakeDialog } from '../../../testing/fake-dialog'
 import { FakeTreeServer } from '../../../testing/fake-tree-server'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
-import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
+import {
+  fictionalFamily,
+  fictionalSnapshot,
+  servedSnapshot,
+} from '../../../testing/fictional-family'
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
-import { misplacedFamily } from '../../../testing/misplaced-family'
+import { correctedFamily, misplacedFamily } from '../../../testing/misplaced-family'
 import { spokenText } from '../../../testing/spoken-text'
 import { appRoutes } from '../../app.routes'
 import { LanguageService } from '../../core/i18n/language.service'
@@ -60,8 +64,8 @@ describe('FanPage', () => {
   let server: FakeTreeServer
   let cache: MemorySnapshotCache
 
-  async function render(tree: TreeData = fictionalFamily(), address = '') {
-    server.snapshot = fictionalSnapshot(tree)
+  async function render(tree: TreeData = fictionalFamily(), address = '', asServed = false) {
+    server.snapshot = asServed ? servedSnapshot(tree) : fictionalSnapshot(tree)
     TestBed.resetTestingModule()
     TestBed.configureTestingModule({
       imports: [i18nTesting()],
@@ -233,6 +237,16 @@ describe('FanPage', () => {
     await tap(4)
     expect(text('fan.panel')).toContain('País: Brasil')
     expect(text('fan.panel')).not.toContain('dudoso')
+  })
+
+  it('test_a_corrected_place_says_who_located_it', async () => {
+    const { text, tap } = await render(correctedFamily('GE'), '?colour=country', true)
+    await tap(8)
+
+    expect(text('fan.panel')).toContain(
+      '500–550 · Zandrobar, Quarzel, Brasil · ubicado en Georgia por quien cuida este árbol'
+    )
+    expect(text('fan.panel')).toContain('País: Georgia')
   })
 
   it('test_an_estimated_or_ancient_century_is_told_as_it_is', async () => {
