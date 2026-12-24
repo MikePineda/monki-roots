@@ -555,6 +555,30 @@ ViewerStorage ──┘                              └── this thread, when
 - All of it loads lazily, and the genealogy code only inside the worker or its
   fallback: `lazy_loading.spec.ts`.
 
+### A new build in an open app (`core/app_update`)
+
+Alone, the service worker downloads a new build during a page load and uses it from the
+next one, so an open tab would stay on the old build. `NewBuild` brings it over:
+
+- **It looks** (`BuildLookout`) as the app starts, when somebody comes back to it (at most
+  every 5 minutes), and every 30 minutes while it is open. Offline, or without a service
+  worker in control, nobody is asked and nothing is shown.
+- **It loads the page again at once** when nobody has touched it: under 20 seconds since it
+  started, and no pointer, touch, wheel or key (`UntouchedPage`). Otherwise at the next move
+  to another path, or when the tab is hidden, and `NewBuildNotice` offers it meanwhile.
+  Going back is no such move: it returns to a place and a text that a page load loses.
+- **It never interrupts** what `UnfinishedWork` lists: an open dialog, a text in a field, a
+  text kept beside the address (`EntryText`), and entering or closing a tree or saving an
+  image. Whoever adds something of that kind calls `begin()`. Only the button overrules it.
+- **It cannot loop.** `AdoptedBuilds` keeps the hashes this tab loaded itself again for, in
+  `sessionStorage`. One of them never counts again, and without storage nothing happens.
+- The address, the viewer, the theme and the language are not touched, and `KeptPlace`
+  takes the reader back to how far down they were.
+- After the `unrecoverable` event the same line offers to load the page again, and does not
+  do it alone.
+- Never call `activateUpdate()` without a reload: the page would ask the new build for the
+  chunks of the old one. `AppUpdater`, for a copy too old for the tree, reloads right after.
+
 ### The faces (`core/portrait`, `domain/portrait`, `rt-portrait`)
 
 ```
