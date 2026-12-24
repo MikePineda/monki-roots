@@ -235,6 +235,22 @@ test.group('Assistants: asking for access', (group) => {
     await table.assertHas('oauth_grants', { tree_id: tree.id })
   })
 
+  test('test_an_unlocked_tree_that_takes_no_assistants_is_not_connected', async ({
+    db: table,
+    client,
+  }) => {
+    const refusing = await TreeFactory.create()
+    const requestId = await park(client, { client_id: await registerClient(client) })
+
+    const response = await decide(client, requestId, 'approve', { tree: refusing.slug }).header(
+      'cookie',
+      unlockCookieFor(refusing)
+    )
+
+    response.assertStatus(404)
+    await table.assertCount('oauth_grants', 0)
+  })
+
   test('test_a_question_is_answered_once', async ({ client }) => {
     const tree = await openTree()
     const { requestId } = await approved(client, tree)
@@ -286,8 +302,7 @@ test.group('Assistants: asking for access', (group) => {
   test('test_nothing_secret_is_stored', async ({ assert, client }) => {
     const tree = await openTree()
     const asked = await approved(client, tree)
-    const { body } = await exchange(client, asked)
-    void body
+    await exchange(client, asked)
 
     const rows = JSON.stringify([
       await db.from('oauth_authorization_requests'),
