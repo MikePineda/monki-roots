@@ -46,6 +46,11 @@ export class EntryText {
     return typeof text === 'string' ? text : ''
   }
 
+  /** The entry has a text, also where `read` gives none back: loading the page again would lose it. */
+  isHeld(): boolean {
+    return (this.state()[KEY] ?? '') !== ''
+  }
+
   /** Without a navigation: the address and the page stay as they are. */
   write(text: string): void {
     if ((this.state()[KEY] ?? '') !== text) this.replace(text)

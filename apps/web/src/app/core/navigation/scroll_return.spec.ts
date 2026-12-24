@@ -2,6 +2,7 @@ import { PendingTasks } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { NavigationEnd, Router, Scroll } from '@angular/router'
 import { Subject } from 'rxjs'
+import { PLACE_KEY } from './kept_place'
 import { ScrollReturn } from './scroll_return'
 
 const SCREEN = 800
@@ -147,6 +148,39 @@ describe('ScrollReturn', () => {
       expect(scrollTo).not.toHaveBeenCalled()
     }
   )
+
+  describe('after the app loaded the page again', () => {
+    const arrive = (id: number) =>
+      events.next(new Scroll(new NavigationEnd(id, '/', '/'), null, null))
+
+    beforeEach(() => {
+      TestBed.resetTestingModule()
+      sessionStorage.setItem(PLACE_KEY, '3000')
+      TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: { events } }] })
+      TestBed.inject(ScrollReturn)
+      height = 3000 + SCREEN
+    })
+
+    it('test_the_reader_is_brought_back_to_their_place_once', async () => {
+      arrive(1)
+      await wait(100)
+      expect(scrollTo).toHaveBeenLastCalledWith(0, 3000)
+      expect(sessionStorage.getItem(PLACE_KEY)).toBeNull()
+
+      scrollTo.mockClear()
+      arrive(2)
+      await wait(100)
+      expect(scrollTo).not.toHaveBeenCalled()
+    })
+
+    it('test_a_later_page_does_not_get_the_place_of_the_first', async () => {
+      // The first page was one outside a tree, where nobody asked for the place.
+      arrive(2)
+      await wait(100)
+
+      expect(scrollTo).not.toHaveBeenCalled()
+    })
+  })
 
   it('test_the_wait_of_one_page_does_not_reach_the_next_one', async () => {
     const loaded = TestBed.inject(PendingTasks).add()

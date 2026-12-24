@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core'
 import type { TreeSummary } from '@monkiroots/shared'
+import { UnfinishedWork } from '../app_update/unfinished_work'
 import { ON_PAGE_RESTORED } from '../navigation/page_restored'
 import { OpenedTrees } from '../opened_trees/opened_trees'
 import { TreeAccessClient, type LockResult, type UnlockResult } from './tree_access.client'
@@ -29,6 +30,7 @@ export class TreeGate {
   private readonly client = inject(TreeAccessClient)
   private readonly store = inject(TreeStore)
   private readonly openedTrees = inject(OpenedTrees)
+  private readonly work = inject(UnfinishedWork)
 
   private readonly currentSlug = signal<string | null>(null)
   private readonly tree = signal<TreeSummary | null>(null)
@@ -84,7 +86,8 @@ export class TreeGate {
   async unlock(passphrase: string): Promise<UnlockResult> {
     const slug = this.currentSlug()
     if (slug === null) return { kind: 'failed' }
-    const result = await this.client.unlock(slug, passphrase)
+    const answered = this.work.begin()
+    const result = await this.client.unlock(slug, passphrase).finally(answered)
     if (slug !== this.currentSlug()) return result
     if (result.kind === 'unlocked') {
       this.asked++
@@ -100,7 +103,12 @@ export class TreeGate {
    * server cannot be asked the tree stays open: its cookie is out of reach,
    * so saying "closed" would be a lie.
    */
-  async close(): Promise<LockResult> {
+  close(): Promise<LockResult> {
+    const done = this.work.begin()
+    return this.lockAndWipe().finally(done)
+  }
+
+  private async lockAndWipe(): Promise<LockResult> {
     const slug = this.currentSlug()
     if (slug === null) return { kind: 'failed' }
     const result = await this.client.lock(slug)

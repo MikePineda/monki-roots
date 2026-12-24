@@ -47,6 +47,12 @@
     "oldAppText": "The tree was saved in a new format that this copy of the app cannot read. Load it again to look for the new version. If nothing changes, wait a few minutes.",
     "oldAppSaved": "There is a newer version of the tree, but this copy of the app is older and cannot read it. You see the last saved copy."
   },
+  "newBuild": {
+    "ready": "There is a new version.",
+    "take": "Update",
+    "broken": "This copy of the app is missing parts. Load it again to go on.",
+    "reload": "Load again"
+  },
   "unlock": {
     "eyebrow": "Family tree",
     "passphrase": "Family passphrase",

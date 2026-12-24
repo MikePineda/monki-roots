@@ -2,7 +2,10 @@ import { ApplicationRef, DOCUMENT, DestroyRef, Injectable, inject } from '@angul
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { Router, Scroll } from '@angular/router'
 import { NEVER, switchMap, tap, timer } from 'rxjs'
+import { KeptPlace } from './kept_place'
 
+/** The router counts its navigations from here, in every page load. */
+const FIRST_NAVIGATION = 1
 /** How long after everything loaded a page may still grow into its place. */
 const PATIENCE_MS = 2000
 /** Whoever scrolls or types meanwhile decides. */
@@ -11,7 +14,8 @@ const TOUCHES = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
 /**
  * The router restores the scroll of "back" as soon as the page is there, but
  * the pages of a tree get their content a moment later and are still too
- * short. This finishes the job when they have grown.
+ * short. This finishes the job when they have grown, and does the same after the
+ * app loaded the page again by itself (`KeptPlace`).
  */
 @Injectable({ providedIn: 'root' })
 export class ScrollReturn {
@@ -20,13 +24,15 @@ export class ScrollReturn {
   private stop: () => void = () => undefined
 
   constructor() {
+    const kept = inject(KeptPlace)
     inject(DestroyRef).onDestroy(() => this.stop())
     inject(Router)
       .events.pipe(takeUntilDestroyed())
       .subscribe((event) => {
         if (!(event instanceof Scroll)) return
         this.stop()
-        const top = event.position?.[1] ?? 0
+        const isFirst = event.routerEvent.id === FIRST_NAVIGATION
+        const top = event.position?.[1] ?? (isFirst ? kept.take() : 0)
         if (top > 0) this.returnTo(top)
       })
   }
