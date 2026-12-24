@@ -436,10 +436,12 @@ same name on another continent, and a few are true: the rule cannot tell, so not
 - Every other land is right at any year.
 - A birth or a death without a year is judged by the family (`latest_undated_year.ts`). A
   person is born before their children, so the last year of the birth is the smallest, over
-  the children, of the last year of the child's birth minus `YOUNGEST_PARENT_AGE` (14). A
+  the children, of the last year of the child's birth minus `EARLIEST_PARENTHOOD` (12). A
   recorded birth counts by its own last year, read as below, whatever the children say; one
   without a year passes on what its own children, or a death with a year, tell. The birth
   comes before that death as well, and an undated death within 120 years after the birth.
+  The facts about the ages of parents keep their own 14: they leave out ages that are most
+  likely errors, and this limit takes a place away, so in doubt it keeps it.
 - Without a year in the person nor below, the place is kept, and so is that of a marriage
   without a year.
 - The links that bound are those of a **biological** or **unknown** lineage, whether ancestry

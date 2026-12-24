@@ -1,5 +1,4 @@
 import type { DatePoint } from '../gedcomx_date.ts'
-import { YOUNGEST_PARENT_AGE } from '../lifespan.ts'
 import { NO_PERSON } from '../tree_graph.ts'
 import { exactBirths } from './exact_births.ts'
 import { yearsOfAge } from './exact_date.ts'
@@ -7,7 +6,8 @@ import { isNameable } from './fact_person.ts'
 import { rememberLastViewer } from './last_viewer_memo.ts'
 import { viewerAncestry } from './viewer_ancestry.ts'
 
-/** Of an older parent one of the dates is most likely wrong. */
+/** Outside of these a date is most likely wrong. */
+const YOUNGEST_AGE = 14
 const OLDEST_AGE = 80
 
 /** The pairs of `parentAges` as columns, one entry per pair: a large tree has too many for objects. */
@@ -44,7 +44,7 @@ export const parentAgePairs = rememberLastViewer((graph, viewerId): ParentAgePai
     const parentBirth = birthOf(parent)
     if (parentBirth === null) return
     const age = yearsOfAge(parentBirth, birth)
-    if (age < YOUNGEST_PARENT_AGE || age > OLDEST_AGE) return
+    if (age < YOUNGEST_AGE || age > OLDEST_AGE) return
     parents[count] = parent
     children[count] = child
     ages[count] = age
