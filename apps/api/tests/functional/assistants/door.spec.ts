@@ -223,7 +223,10 @@ test.group('Assistants: the door', (group) => {
       )
 
       const waiting = ask().then((response) => response.body().result)
-      while (slots.waiting === 0) await setTimeout(5)
+      let isAnswered = false
+      void waiting.then(() => (isAnswered = true))
+      while (slots.waiting === 0 && !isAnswered) await setTimeout(5)
+      assert.isFalse(isAnswered, 'It did not wait')
       const changer = await app.container.make(TreePolicyChanger)
       if (change === 'refused') await changer.change(tree.slug, { assistantsAllowed: false })
       else if (change === 'hidden') await changer.change(tree.slug, { livingPolicy: 'hidden' })
