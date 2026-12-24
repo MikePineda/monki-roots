@@ -29,3 +29,8 @@ export function withOpening(open: readonly PlaceNumber[], place: PlaceNumber): P
   const steps = stepsOf(place)
   return [...open.filter((one) => !steps.startsWith(stepsOf(one))), place].slice(-MOST_OPENINGS)
 }
+
+/** The place to open for one more step along a line, from somebody and their `climb`. */
+export function placeAlong(place: PlaceNumber, climb: string): PlaceNumber {
+  return placeOfSteps(stepsOf(place) + climb)
+}

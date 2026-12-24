@@ -1,5 +1,10 @@
 import { LAST_CALENDAR_YEAR } from '@monkiroots/shared'
-import { LEAST_TREE_GENERATIONS, MOST_TREE_GENERATIONS } from '../../domain/family_tree/family_tree'
+import {
+  GENERATIONS_PER_STEP,
+  LEAST_TREE_GENERATIONS,
+  MOST_TREE_GENERATIONS,
+} from '../../domain/family_tree/family_tree'
+import { BRANCHES_PER_GROWTH } from '../../domain/family_tree/tree_growth'
 import { isPlaceNumber, MOST_OPENINGS } from '../../domain/family_tree/tree_opening'
 import { LINE_END_LISTS } from '../../domain/line_ends/line_end_lists'
 import { CARD_SURNAME_LEVELS } from '../../domain/sharing/card_surname_level'
@@ -25,8 +30,7 @@ const isText: Check = (value) => typeof value === 'string' && value.length <= MA
 const isId: Check = (value) => isText(value) && value !== ''
 const isIdList: Check = (value) =>
   Array.isArray(value) && value.length <= MAX_PERSONS_ASKED && value.every(isId)
-const isOpening: Check = (value) =>
-  Array.isArray(value) && value.length <= MOST_OPENINGS && value.every(isPlaceNumber)
+const isOpening = listOf(isPlaceNumber, MOST_OPENINGS)
 const isLimit = wholeNumber(1, MAX_PERSONS_ASKED)
 const isCount = wholeNumber(0, Number.MAX_SAFE_INTEGER)
 const isPage = isCount
@@ -84,6 +88,12 @@ const FIELDS: { [K in TreeQueryKind]: Record<keyof TreeQueryInput<K>, Check> } =
     generations: wholeNumber(LEAST_TREE_GENERATIONS, MOST_TREE_GENERATIONS),
     open: isOpening,
   },
+  familyTreeBranches: {
+    focusId: isId,
+    from: listOf(isPlaceNumber, BRANCHES_PER_GROWTH),
+    generations: wholeNumber(1, GENERATIONS_PER_STEP),
+    to: orNull(isPlaceNumber),
+  },
   cardFacts: {},
   cardLine: { branch: isGrandparent, ranking: isRanking },
   cardNumbers: {},
@@ -118,6 +128,10 @@ export function readTreeQuery(query: Readonly<Record<string, unknown>>): TreeQue
     throw new TreeEngineError('E_INVALID_REQUEST')
   }
   return query as unknown as TreeQuery
+}
+
+function listOf(isGood: Check, most: number): Check {
+  return (value) => Array.isArray(value) && value.length <= most && value.every(isGood)
 }
 
 function wholeNumber(from: number, to: number): Check {

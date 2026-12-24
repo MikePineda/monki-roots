@@ -110,6 +110,7 @@ describe('the years of the living', () => {
       ...[
         'ancestorFan',
         'familyTree',
+        'familyTreeBranches',
         'lifeLine',
         'lineEndsPage',
         'longestLines',
@@ -224,6 +225,9 @@ function* everythingSaidAboutTheLiving(
       ),
       familyTree: personIds.map((focusId) =>
         ask('familyTree', { focusId, generations: 4, open: [] })
+      ),
+      familyTreeBranches: personIds.map((focusId) =>
+        ask('familyTreeBranches', { focusId, from: ['1', '2', '3'], generations: 4, to: null })
       ),
       cardFacts: [ask('cardFacts', {})],
       cardLine: GRANDPARENT_BRANCH_NAMES.flatMap((branch) =>

@@ -1,4 +1,5 @@
 import type { FeedFact, GrandparentBranch, LineRanking, TreeFact } from '@monkiroots/shared'
+import type { FamilyTreeAsks, FamilyTreeBranchesAsks } from '../../domain/family_tree/family_tree'
 import type {
   AlivePage,
   AncestorFan,
@@ -16,6 +17,7 @@ import type {
   CardTimeline,
   Completeness,
   FamilyTree,
+  FamilyTreeBranches,
   GrandparentReach,
   Journey,
   JourneyFilter,
@@ -126,10 +128,9 @@ export interface TreeQuestions {
    * The ancestors above somebody, drawn as a tree, with their partners and children. `open`
    * has the places whose parents are drawn too, however far they are.
    */
-  familyTree: {
-    asks: { focusId: string; generations: number; open: readonly string[] }
-    answer: FamilyTree
-  }
+  familyTree: { asks: FamilyTreeAsks; answer: FamilyTree }
+  /** What opens on top of that drawing while somebody moves over it. */
+  familyTreeBranches: { asks: FamilyTreeBranchesAsks; answer: FamilyTreeBranches }
   /**
    * What a card that leaves the app may say, as if the living were absent: a card is
    * made from these answers only, never from the ones a page shows.
@@ -193,6 +194,7 @@ const KINDS = {
   skyStar: true,
   skyPersons: true,
   familyTree: true,
+  familyTreeBranches: true,
   cardFacts: true,
   cardLine: true,
   cardNumbers: true,
