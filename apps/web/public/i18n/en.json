@@ -1683,6 +1683,6 @@
     "loadFailedTitle": "We could not load the request",
     "loadFailed": "Check your connection and try again.",
     "goneTitle": "This request is no longer valid",
-    "gone": "It expired or was already answered. Start again from the assistant."
+    "gone": "It ran out, was answered already or began in another browser. Start again from the assistant."
   }
 }

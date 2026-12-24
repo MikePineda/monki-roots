@@ -37,7 +37,7 @@ async function answer(page: Page, testId: string, callback: string): Promise<URL
   return new URL(back.url())
 }
 
-test.describe('J17 connecting an assistant', () => {
+test.describe('J18 connecting an assistant', () => {
   test('test_an_owner_lets_an_assistant_read_the_tree', async ({ page, request, baseURL }) => {
     const { callback, clientId, verifier } = await askForAccess(page, request, baseURL!)
     await page.getByTestId('connect.address').locator('input').fill(FAMILY.path)
@@ -74,6 +74,23 @@ test.describe('J17 connecting an assistant', () => {
     expect(result.structuredContent.persons).toBeGreaterThan(100)
   })
 
+  test('test_somebody_else_cannot_answer_the_question', async ({
+    page,
+    request,
+    baseURL,
+    browser,
+  }) => {
+    await askForAccess(page, request, baseURL!)
+    const stranger = await browser.newContext({ baseURL })
+    const theirs = await stranger.newPage()
+
+    await theirs.goto(page.url())
+
+    await expect(theirs.getByTestId('connect.gone')).toBeVisible()
+    await expect(theirs.getByTestId('connect.who')).toHaveCount(0)
+    await stranger.close()
+  })
+
   test('test_saying_no_goes_back_with_nothing', async ({ page, request, baseURL }) => {
     const { callback } = await askForAccess(page, request, baseURL!)
 
@@ -84,7 +101,7 @@ test.describe('J17 connecting an assistant', () => {
   })
 })
 
-test.describe('J17 with the tree open', () => {
+test.describe('J18 with the tree open', () => {
   test.use({ storageState: UNLOCKED_STATE })
 
   test('test_an_open_tree_is_offered_and_says_how_to_connect', async ({

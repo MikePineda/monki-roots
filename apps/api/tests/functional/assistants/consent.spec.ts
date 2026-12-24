@@ -2,21 +2,28 @@ import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import { FACTORY_PASSPHRASE, TreeFactory } from '#database/factories/tree_factory'
+import { hashSecret } from '#domain/oauth/secrets'
+import { RateLimiter } from '#domain/rate_limiter'
 import { UnlockLimiter } from '#domain/unlock_limiter'
 import { Clock } from '#services/clock'
+import { AuthorizationService } from '#services/oauth/authorization_service'
+import { GrantRegistry } from '#services/oauth/grant_registry'
+import { OauthPruner } from '#services/oauth/oauth_pruner'
 import {
   answers,
   approved,
   authorize,
+  browserCookie,
   decide,
   exchange,
   KNOWN_CALLBACK,
   LOCAL_CALLBACK,
   ORIGIN,
   park,
+  parkedIn,
   registerClient,
 } from '#tests/support/assistants'
-import { rawGet, unlockCookieFor } from '#tests/support/raw_http'
+import { rawGet } from '#tests/support/raw_http'
 
 const MINUTE = 60_000
 
@@ -152,7 +159,9 @@ test.group('Assistants: asking for access', (group) => {
       })
       const requestId = await park(client, { client_id: clientId, redirect_uri: redirectUri })
 
-      const response = await client.get(`/api/v1/oauth/requests/${requestId}`)
+      const response = await client
+        .get(`/api/v1/oauth/requests/${requestId}`)
+        .header('cookie', browserCookie(requestId))
 
       response.assertStatus(200)
       response.assertHeader('cache-control', 'no-store')
@@ -174,7 +183,7 @@ test.group('Assistants: asking for access', (group) => {
     const requestId = await park(client, { client_id: await registerClient(client) })
 
     const { body } = await rawGet(`/api/v1/oauth/requests/${requestId}`, {
-      cookie: unlockCookieFor(open, refusing),
+      cookie: browserCookie(requestId, open, refusing),
     })
 
     assert.deepEqual(JSON.parse(body.toString()).trees, [{ slug: open.slug, name: open.name }])
@@ -227,7 +236,7 @@ test.group('Assistants: asking for access', (group) => {
     const [tree, other] = [await openTree(), await openTree()]
     const requestId = await park(client, { client_id: await registerClient(client) })
     const approve = ({ slug }: { slug: string }) =>
-      decide(client, requestId, 'approve', { tree: slug }).header('cookie', unlockCookieFor(tree))
+      decide(client, requestId, 'approve', { tree: slug }, [tree])
 
     await answers(approve(other), 404)
     await answers(approve(tree), 200)
@@ -242,14 +251,185 @@ test.group('Assistants: asking for access', (group) => {
     const refusing = await TreeFactory.create()
     const requestId = await park(client, { client_id: await registerClient(client) })
 
-    const response = await decide(client, requestId, 'approve', { tree: refusing.slug }).header(
-      'cookie',
-      unlockCookieFor(refusing)
-    )
+    const response = await decide(client, requestId, 'approve', { tree: refusing.slug }, [refusing])
 
     response.assertStatus(404)
     await table.assertCount('oauth_grants', 0)
   })
+
+  test('test_only_the_browser_that_was_asked_may_answer: {$self}')
+    .with(['no browser', 'the browser of another question'] as const)
+    .run(async ({ db: table, client }, whose) => {
+      const tree = await openTree()
+      const clientId = await registerClient(client)
+      const requestId = await park(client, { client_id: clientId })
+      const other = await park(client, { client_id: clientId })
+      const cookie = whose === 'no browser' ? '' : browserCookie(other, tree)
+      const address = `/api/v1/oauth/requests/${requestId}`
+      const body = { tree: tree.slug, passphrase: FACTORY_PASSPHRASE }
+
+      // Somebody was sent the address of a question that is not theirs.
+      for (const request of [
+        client.get(address),
+        client.post(`${address}/approve`).json(body),
+        client.post(`${address}/deny`).json({}),
+      ]) {
+        const response = await answers(request.header('cookie', cookie), 404)
+        response.assertBodyContains({ code: 'E_REQUEST_NOT_FOUND' })
+      }
+
+      await table.assertCount('oauth_grants', 0)
+      await answers(decide(client, requestId, 'approve', body), 200)
+    })
+
+  test('test_one_browser_may_have_two_questions_open', async ({ assert, client }) => {
+    const clientId = await registerClient(client)
+    const first = await park(client, { client_id: clientId })
+
+    const again = await authorize(client, { client_id: clientId }).header(
+      'cookie',
+      browserCookie(first)
+    )
+    const second = parkedIn(again)
+
+    const cookie = String([again.header('set-cookie')].flat()[0])
+    assert.match(cookie, /^monkiroots_asking=.*; Max-Age=900; Path=\/api;.*HttpOnly; SameSite=Lax/)
+    for (const requestId of [first, second]) {
+      const address = `/api/v1/oauth/requests/${requestId}`
+      await answers(client.get(address).header('cookie', browserCookie(second)), 200)
+    }
+  })
+
+  test('test_two_decisions_at_once_have_one_winner: {$self}')
+    .with(['decided_at', 'expires_at'] as const)
+    .run(async ({ db: table, assert, client }, column) => {
+      const tree = await openTree()
+      const requestId = await park(client, { client_id: await registerClient(client) })
+      // The other one gets there between the look and the decision.
+      class Overtaken extends AuthorizationService {
+        override async pending(...asked: Parameters<AuthorizationService['pending']>) {
+          const request = await super.pending(...asked)
+          await db.from('oauth_authorization_requests').update({ [column]: time.now })
+          return request
+        }
+      }
+      const grants = await app.container.make(GrantRegistry)
+      const clock = await app.container.make(Clock)
+      const service = new Overtaken(clock, grants, new OauthPruner(clock))
+      const stored = await db.from('oauth_authorization_requests').first()
+      // Its cookie is encrypted: the browser is told by hand.
+      const browser = 'mr_br_fizz'
+      await db
+        .from('oauth_authorization_requests')
+        .where('id', stored.id)
+        .update({ browser_hash: hashSecret(browser) })
+
+      await assert.rejects(() => service.approve(requestId, browser, tree), /no such request/)
+
+      await table.assertCount('oauth_grants', 0)
+    })
+
+  test('test_a_tree_has_ten_connections_and_one_more_ends_the_oldest', async ({
+    db: table,
+    client,
+  }) => {
+    const [tree, other] = [await openTree(), await openTree()]
+    await approved(client, other)
+    for (let n = 0; n < 10; n++) {
+      time.now += 1
+      await approved(client, tree)
+    }
+    await table.assertCount('oauth_grants', 11)
+    const live = () => db.from('oauth_grants').where('tree_id', tree.id).whereNull('revoked_at')
+    const [oldest] = await live().orderBy('id')
+    if ((await live()).length !== 10) throw new Error('Ten fit')
+
+    time.now += 1
+    await approved(client, tree)
+
+    if ((await live()).length !== 10) throw new Error('An eleventh does not')
+    await table.assertHas('oauth_grants', { id: oldest.id, revoked_at: time.now })
+    await table.assertHas('oauth_grants', { tree_id: other.id, revoked_at: null })
+  })
+
+  test('test_a_client_has_twenty_questions_waiting', async ({ assert, client }) => {
+    const clientId = await registerClient(client)
+    const first = await park(client, { client_id: clientId })
+    const second = await park(client, { client_id: clientId })
+    for (let n = 0; n < 18; n++) await park(client, { client_id: clientId })
+    const statusOf = async (requestId: string) => {
+      const request = client.get(`/api/v1/oauth/requests/${requestId}`)
+      return (await request.header('cookie', browserCookie(requestId))).status()
+    }
+    assert.equal(await statusOf(first), 200)
+
+    await park(client, { client_id: clientId })
+
+    assert.deepEqual([await statusOf(first), await statusOf(second)], [404, 200])
+  })
+
+  test('test_a_flood_of_registrations_forgets_the_oldest_but_nobody_in_the_middle', async ({
+    db: table,
+    client,
+  }) => {
+    const tree = await openTree()
+    const { clientId: connected } = await approved(client, tree)
+    const idle = await registerClient(client)
+    const asking = await registerClient(client)
+    const requestId = await park(client, { client_id: asking })
+    const flood = Array.from({ length: 4999 }, (_, n) => ({
+      ...{ client_id: `mr_client_${n}`, redirect_uris: '[]', created_at: time.now },
+    }))
+    for (let from = 0; from < flood.length; from += 200) {
+      await db.table('oauth_clients').multiInsert(flood.slice(from, from + 200))
+    }
+    await table.assertHas('oauth_clients', { client_id: idle })
+
+    const last = await registerClient(client)
+
+    await table.assertMissing('oauth_clients', { client_id: idle })
+    for (const kept of [connected, asking, 'mr_client_0', last]) {
+      await table.assertHas('oauth_clients', { client_id: kept })
+    }
+    await answers(
+      decide(client, requestId, 'approve', { tree: tree.slug, passphrase: FACTORY_PASSPHRASE }),
+      200
+    )
+  })
+
+  test('test_a_client_that_somebody_is_answering_is_not_pruned_for_its_age', async ({
+    db: table,
+    client,
+  }) => {
+    const clientId = await registerClient(client)
+    time.now += 24 * 60 * MINUTE - 1
+    await park(client, { client_id: clientId })
+    time.now += 2
+
+    await registerClient(client)
+
+    await table.assertHas('oauth_clients', { client_id: clientId })
+  })
+
+  test('test_an_address_has_its_calls_per_minute: {0}')
+    .with([
+      ['consent', 120, 'GET', '/api/v1/oauth/requests/mr_rq_fizz'],
+      ['token', 600, 'POST', '/api/oauth/token'],
+      ['revoke', 600, 'POST', '/api/oauth/revoke'],
+    ] as const)
+    .run(async ({ assert, cleanup }, [, calls, method, path]) => {
+      const limiter = new RateLimiter(() => 0)
+      app.container.swap(RateLimiter, () => limiter)
+      cleanup(() => app.container.restore(RateLimiter))
+      const seen = new Set<number>()
+      for (let n = 0; n < calls; n++) seen.add((await rawGet(path, {}, method)).status)
+
+      const { status, headers } = await rawGet(path, {}, method)
+
+      assert.notInclude([...seen], 429)
+      assert.equal(status, 429)
+      assert.equal(headers['retry-after'], '60')
+    })
 
   test('test_a_question_is_answered_once', async ({ client }) => {
     const tree = await openTree()
@@ -279,7 +459,9 @@ test.group('Assistants: asking for access', (group) => {
     const requestId = await park(client, { client_id: await registerClient(client) })
     time.now += 15 * MINUTE
 
-    const response = await client.get(`/api/v1/oauth/requests/${requestId}`)
+    const response = await client
+      .get(`/api/v1/oauth/requests/${requestId}`)
+      .header('cookie', browserCookie(requestId))
 
     response.assertStatus(404)
     response.assertBodyContains({ code: 'E_REQUEST_NOT_FOUND' })
@@ -291,9 +473,9 @@ test.group('Assistants: asking for access', (group) => {
       const tree = await openTree()
       const requestId = await park(client, { client_id: await registerClient(client) })
 
-      const response = await decide(client, requestId, decision, { tree: tree.slug })
-        .header('cookie', unlockCookieFor(tree))
-        .header('sec-fetch-site', 'cross-site')
+      const response = await decide(client, requestId, decision, { tree: tree.slug }, [
+        tree,
+      ]).header('sec-fetch-site', 'cross-site')
 
       response.assertStatus(403)
       await table.assertHas('oauth_authorization_requests', { decided_at: null })
@@ -309,7 +491,7 @@ test.group('Assistants: asking for access', (group) => {
       await db.from('oauth_tokens'),
       await db.from('oauth_grants'),
     ])
-    assert.notMatch(rows, /mr_(at|rt|ac|rq)_/)
+    assert.notMatch(rows, /mr_(at|rt|ac|rq|br)_/)
     assert.notInclude(rows, asked.code)
   })
 

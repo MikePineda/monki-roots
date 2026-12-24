@@ -7,6 +7,7 @@ import { normalizePassphrase, requireStrongPassphrase } from '#domain/passphrase
 import { requireTreeDetails } from '#domain/tree_details'
 import type { TreeDetails } from '#domain/tree_details'
 import { TreeOperationError } from '#domain/tree_operation_error'
+import { Clock } from '#services/clock'
 import { GrantRegistry } from '#services/oauth/grant_registry'
 import { newPassphraseGeneration } from '#services/passphrase_generation'
 
@@ -33,7 +34,10 @@ let decoyHash: Promise<string> | null = null
 /** The trees of this instance and the passphrase of each. */
 @inject()
 export class TreeRegistry {
-  constructor(private readonly grants: GrantRegistry) {}
+  constructor(
+    private readonly grants: GrantRegistry,
+    private readonly clock: Clock
+  ) {}
 
   /** Fails early, before the owner types a passphrase. */
   async assertAvailable(details: TreeDetails): Promise<TreeDetails> {
@@ -102,6 +106,7 @@ export class TreeRegistry {
           .whereColumn('oauth_grants.tree_id', 'trees.id')
           .whereColumn('oauth_grants.passphrase_generation', 'trees.passphrase_generation')
           .whereNull('oauth_grants.revoked_at')
+          .where('oauth_grants.expires_at', '>', this.clock.now().getTime())
           .count('*')
           .as('assistantCount')
       )

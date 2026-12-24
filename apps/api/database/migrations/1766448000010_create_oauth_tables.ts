@@ -33,6 +33,7 @@ export default class extends BaseSchema {
       table.string('passphrase_generation').notNullable()
       table.bigInteger('last_used_at').nullable()
       table.bigInteger('revoked_at').nullable()
+      table.bigInteger('expires_at').notNullable()
       table.bigInteger('created_at').notNullable()
       table.index(['tree_id', 'revoked_at'])
     })
@@ -40,6 +41,7 @@ export default class extends BaseSchema {
     this.schema.createTable('oauth_authorization_requests', (table) => {
       table.increments('id').notNullable()
       table.string('request_hash', 64).notNullable().unique()
+      table.string('browser_hash', 64).notNullable()
       table
         .integer('oauth_client_id')
         .notNullable()
@@ -78,7 +80,6 @@ export default class extends BaseSchema {
       table.string('token_hash', 64).notNullable().unique()
       table.bigInteger('expires_at').notNullable().index()
       table.bigInteger('used_at').nullable()
-      table.integer('retry_count').notNullable().defaultTo(0)
       table.bigInteger('created_at').notNullable()
     })
   }

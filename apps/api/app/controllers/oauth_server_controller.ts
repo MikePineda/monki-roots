@@ -1,5 +1,6 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
+import { rememberBrowser } from '#services/oauth/asking_browser'
 import { AuthorizationService } from '#services/oauth/authorization_service'
 import { ClientRegistry } from '#services/oauth/client_registry'
 import { OauthPruner } from '#services/oauth/oauth_pruner'
@@ -26,8 +27,9 @@ export default class OauthServerController {
   }
 
   /** By hand: `response.redirect` may add the query of this request to the address. */
-  async authorize({ request, response }: HttpContext) {
-    const target = await this.authorization.park(request.qs())
+  async authorize(ctx: HttpContext) {
+    const { request, response } = ctx
+    const target = await this.authorization.park(request.qs(), rememberBrowser(ctx))
     response.status(302).header('Location', target)
     return ''
   }

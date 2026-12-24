@@ -42,7 +42,7 @@ export class AuthorizationService {
    * Where the browser goes next: the consent page, or back to the client with an
    * error. Throws `AuthorizeRefusal` for what must not be sent anywhere.
    */
-  async park(query: Record<string, unknown>): Promise<string> {
+  async park(query: Record<string, unknown>, browser: string): Promise<string> {
     const clientId = text(query.client_id)
     const client = clientId ? await OauthClient.findBy('client_id', clientId) : null
     if (client === null) throw new AuthorizeRefusal('E_UNKNOWN_CLIENT')
@@ -73,6 +73,7 @@ export class AuthorizationService {
     const requestId = newSecret('request')
     await OauthAuthorizationRequest.create({
       requestHash: hashSecret(requestId),
+      browserHash: hashSecret(browser),
       oauthClientId: client.id,
       redirectUri,
       state: state ?? null,
@@ -84,10 +85,14 @@ export class AuthorizationService {
     return withQuery(oauthUrls().consent, { request: requestId })
   }
 
-  /** The question behind an id, with its client. Throws `E_REQUEST_NOT_FOUND`. */
-  async pending(requestId: string): Promise<OauthAuthorizationRequest> {
+  /**
+   * The question behind an id, with its client, for the browser it was asked in. Throws
+   * `E_REQUEST_NOT_FOUND`.
+   */
+  async pending(requestId: string, browser: string | null): Promise<OauthAuthorizationRequest> {
     const request = await OauthAuthorizationRequest.query()
       .where('request_hash', hashSecret(requestId))
+      .where('browser_hash', hashSecret(browser ?? ''))
       .whereNull('decided_at')
       .where('expires_at', '>', this.clock.now().getTime())
       .preload('oauthClient')
@@ -97,10 +102,10 @@ export class AuthorizationService {
   }
 
   /** Connects the client to `tree`, whose passphrase was just proven, and answers where the code goes. */
-  async approve(requestId: string, tree: Tree): Promise<string> {
+  async approve(requestId: string, browser: string | null, tree: Tree): Promise<string> {
     const code = newSecret('code')
     const now = this.clock.now().getTime()
-    const request = await this.pending(requestId)
+    const request = await this.pending(requestId, browser)
 
     await db.transaction(async (trx) => {
       const decided = affectedRows(
@@ -118,6 +123,7 @@ export class AuthorizationService {
           oauthClientId: request.oauthClientId,
           redirectUri: request.redirectUri,
           passphraseGeneration: tree.passphraseGeneration,
+          expiresAt: now + OAUTH_LIFETIMES.grant,
           createdAt: now,
         },
         { client: trx }
@@ -144,8 +150,8 @@ export class AuthorizationService {
     })
   }
 
-  async deny(requestId: string): Promise<string> {
-    const request = await this.pending(requestId)
+  async deny(requestId: string, browser: string | null): Promise<string> {
+    const request = await this.pending(requestId, browser)
     const decided = affectedRows(
       await db
         .from('oauth_authorization_requests')

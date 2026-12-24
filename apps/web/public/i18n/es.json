@@ -1683,6 +1683,6 @@
     "loadFailedTitle": "No pudimos cargar la solicitud",
     "loadFailed": "Revisa tu conexión y vuelve a intentar.",
     "goneTitle": "Esta solicitud ya no sirve",
-    "gone": "Venció o ya se respondió. Empieza de nuevo desde el asistente."
+    "gone": "Venció, ya se respondió o empezó en otro navegador. Empieza de nuevo desde el asistente."
   }
 }

@@ -9,11 +9,18 @@ import type Tree from '#models/tree'
 import { affectedRows } from '#services/oauth/affected_rows'
 import { isCodeVerifier, pkceS256Matches } from '#domain/oauth/pkce'
 import { sameResource } from '#domain/oauth/resource'
-import { hashSecret, newSecret, SECRET_PREFIXES } from '#domain/oauth/secrets'
+import { hashSecret, newSecret, successorSecret, SECRET_PREFIXES } from '#domain/oauth/secrets'
 import { Clock } from '#services/clock'
 import { GrantRefused, GrantRegistry } from '#services/oauth/grant_registry'
-import { MAX_REFRESH_RETRIES, OAUTH_LIFETIMES, REFRESH_RETRY_MS, SCOPE } from '#domain/oauth/limits'
+import {
+  MAX_TOKENS_PER_GRANT,
+  OAUTH_LIFETIMES,
+  REFRESH_RETRY_MS,
+  SCOPE,
+} from '#domain/oauth/limits'
+import { OauthPruner } from '#services/oauth/oauth_pruner'
 import { oauthUrls } from '#services/oauth/oauth_urls'
+import env from '#start/env'
 import { OAuthProtocolError } from '#services/oauth/oauth_protocol_error'
 
 /** RFC 6749 §5.1. */
@@ -48,17 +55,25 @@ const invalidGrant = (description: string) => new OAuthProtocolError('invalid_gr
  * nothing: having seen a code is not enough to burn it. Spending is one
  * conditional UPDATE in the transaction that makes the new tokens. A code that
  * comes twice is a theft and ends the grant. So is a refresh token, unless it
- * comes back within `REFRESH_RETRY_MS`: that is a client that lost the answer,
- * and it gets another pair, `MAX_REFRESH_RETRIES` times at most.
+ * comes back within `REFRESH_RETRY_MS` and the pair it gave has not refreshed yet: that
+ * is a client that lost the answer, and it gets the same pair again. So a grant has one
+ * chain of tokens, and two holders of a token collide at the next refresh.
  */
 @inject()
 export class TokenService {
   constructor(
     private readonly clock: Clock,
-    private readonly grants: GrantRegistry
+    private readonly grants: GrantRegistry,
+    private readonly pruner: OauthPruner
   ) {}
 
-  exchange(params: Record<string, unknown>): Promise<TokenResponse> {
+  async exchange(params: Record<string, unknown>): Promise<TokenResponse> {
+    const tokens = await this.#exchange(params)
+    await this.pruner.prune()
+    return tokens
+  }
+
+  #exchange(params: Record<string, unknown>): Promise<TokenResponse> {
     if (params.grant_type === 'authorization_code') return this.#exchangeCode(params)
     if (params.grant_type === 'refresh_token') return this.#refresh(params)
     throw new OAuthProtocolError(
@@ -105,7 +120,7 @@ export class TokenService {
           .whereNull('code_used_at')
           .update({ code_used_at: now })
       )
-      return spent === 1 ? this.#issue(grantId, trx) : null
+      return spent === 1 ? this.#issue(grantId, newPair(), trx) : null
     })
     if (issued !== null) return issued
     await this.grants.revoke(grantId)
@@ -114,10 +129,10 @@ export class TokenService {
 
   async #refresh(params: Record<string, unknown>): Promise<TokenResponse> {
     const refreshToken = required(params, 'refresh_token')
+    const clientId = required(params, 'client_id')
     const known = await this.#find(refreshToken, 'refresh')
     if (known === null) throw invalidGrant('The refresh token is invalid')
-    const clientId = text(params.client_id)
-    if (clientId !== undefined && clientId !== known.oauthGrant.oauthClient.clientId) {
+    if (clientId !== known.oauthGrant.oauthClient.clientId) {
       throw invalidGrant('The refresh token belongs to another client')
     }
     requireResource(params.resource)
@@ -125,35 +140,44 @@ export class TokenService {
     if (known.expiresAt <= now) throw invalidGrant('The refresh token expired')
     await this.#requireOpen(known.oauthGrantId)
 
+    const next = successorsOf(refreshToken)
     const issued = await db.transaction(async (trx) => {
-      const token = () => trx.from('oauth_tokens').where('id', known.id)
-      const spent = affectedRows(await token().whereNull('used_at').update({ used_at: now }))
-      if (spent !== 1) {
-        const retried = affectedRows(
-          await token()
-            .where('used_at', '>', now - REFRESH_RETRY_MS)
-            .where('retry_count', '<', MAX_REFRESH_RETRIES)
-            .increment('retry_count', 1)
-        )
-        if (retried !== 1) return null
-      }
-      return this.#issue(known.oauthGrantId, trx)
+      const spent = affectedRows(
+        await trx
+          .from('oauth_tokens')
+          .where('id', known.id)
+          .whereNull('used_at')
+          .update({ used_at: now })
+      )
+      return spent === 1 ? this.#issue(known.oauthGrantId, next, trx) : null
     })
-    if (issued !== null) return issued
+    return issued ?? this.#repeat(known, next)
+  }
 
-    await known.refresh()
-    // Within the window it is a client that asks too often, not a thief.
-    if (known.usedAt! <= now - REFRESH_RETRY_MS) await this.grants.revoke(known.oauthGrantId)
+  /** A refresh token that was used before: the pair it gave, for a retry, or the end of the grant. */
+  async #repeat(used: OauthToken, next: TokenPair): Promise<TokenResponse> {
+    await used.refresh()
+    const now = this.clock.now().getTime()
+    const given = {
+      access: await this.#find(next.access, 'access'),
+      refresh: await this.#find(next.refresh, 'refresh'),
+    }
+    const isRetry =
+      used.usedAt! > now - REFRESH_RETRY_MS && given.access !== null && given.refresh !== null
+    // Whoever refreshed with the new pair had the answer: this is somebody else.
+    if (isRetry && given.refresh!.usedAt === null) {
+      return tokenResponse(next, given.access!.expiresAt - now)
+    }
+    await this.grants.revoke(used.oauthGrantId)
     throw invalidGrant('The refresh token was already used')
   }
 
-  /** RFC 7009: ends the grant behind either token, and says nothing about any other text. */
+  /** RFC 7009: ends the grant behind either token of a client, and says nothing about any other text. */
   async revoke(params: Record<string, unknown>): Promise<void> {
-    const token = text(params.token)
-    const known = token === undefined ? null : await this.#find(token)
-    if (known === null) return
-    const clientId = text(params.client_id)
-    if (clientId !== undefined && clientId !== known.oauthGrant.oauthClient.clientId) return
+    const token = required(params, 'token')
+    const clientId = required(params, 'client_id')
+    const known = await this.#find(token)
+    if (known === null || clientId !== known.oauthGrant.oauthClient.clientId) return
     await this.grants.revoke(known.oauthGrantId)
   }
 
@@ -191,36 +215,75 @@ export class TokenService {
   }
 
   /** Reads the grant again in the transaction: one revoked meanwhile gets nothing. */
-  async #issue(grantId: number, trx: TransactionClientContract): Promise<TokenResponse> {
-    const isLive = await trx
+  async #issue(
+    grantId: number,
+    secrets: TokenPair,
+    trx: TransactionClientContract
+  ): Promise<TokenResponse> {
+    const grant: { expires_at: number } | null = await trx
       .from('oauth_grants')
       .where('id', grantId)
       .whereNull('revoked_at')
-      .select('id')
+      .select('expires_at')
       .first()
-    if (!isLive) throw invalidGrant('The connection was revoked')
+    if (!grant) throw invalidGrant('The connection was revoked')
     const now = this.clock.now().getTime()
-    const secrets = { access: newSecret('access'), refresh: newSecret('refresh') }
+    // No token outlives its grant.
+    const endOf = (kind: keyof TokenPair) => Math.min(now + OAUTH_LIFETIMES[kind], grant.expires_at)
     for (const kind of ['access', 'refresh'] as const) {
       await OauthToken.create(
         {
           oauthGrantId: grantId,
           kind,
           tokenHash: hashSecret(secrets[kind]),
-          expiresAt: now + OAUTH_LIFETIMES[kind],
+          expiresAt: endOf(kind),
           createdAt: now,
         },
         { client: trx }
       )
     }
-    return {
-      access_token: secrets.access,
-      token_type: 'Bearer',
-      expires_in: OAUTH_LIFETIMES.access / 1000,
-      refresh_token: secrets.refresh,
-      scope: SCOPE,
-    }
+    await deleteOldestTokens(grantId, trx)
+    return tokenResponse(secrets, endOf('access') - now)
   }
+}
+
+type TokenPair = Record<'access' | 'refresh', string>
+
+const newPair = (): TokenPair => ({ access: newSecret('access'), refresh: newSecret('refresh') })
+
+/** What a refresh token gives, the same however often it is asked. */
+function successorsOf(refreshToken: string): TokenPair {
+  const key = env.get('APP_KEY').release()
+  return {
+    access: successorSecret('access', refreshToken, key),
+    refresh: successorSecret('refresh', refreshToken, key),
+  }
+}
+
+function tokenResponse({ access, refresh }: TokenPair, lifetimeMs: number): TokenResponse {
+  return {
+    access_token: access,
+    token_type: 'Bearer',
+    expires_in: Math.floor(lifetimeMs / 1000),
+    refresh_token: refresh,
+    scope: SCOPE,
+  }
+}
+
+async function deleteOldestTokens(grantId: number, trx: TransactionClientContract): Promise<void> {
+  await trx
+    .from('oauth_tokens')
+    .whereIn('id', (query) =>
+      query
+        .from('oauth_tokens')
+        .select('id')
+        .where('oauth_grant_id', grantId)
+        .orderBy('id', 'desc')
+        // SQLite takes no offset without a limit.
+        .limit(-1)
+        .offset(MAX_TOKENS_PER_GRANT)
+    )
+    .delete()
 }
 
 function required(params: Record<string, unknown>, name: string): string {
