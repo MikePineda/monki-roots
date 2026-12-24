@@ -544,6 +544,37 @@ describe('FamilyTreePage', () => {
       expect(names).toContain('Gen. 2 · s. XX')
       expect(names).toContain('Gen. 3 · s. XIX')
     })
+
+    it('test_the_century_is_of_the_births_in_view_and_a_span_when_they_are_of_several', async () => {
+      const page = await render(
+        smallTree({
+          root: { father: 'dad', mother: 'mum' },
+          dad: { father: 'a', mother: 'b' },
+          mum: { father: 'c', mother: 'd' },
+          ...{ a: { born: 1690 }, b: { born: 1650 }, c: { born: 1790 }, d: { died: 1880 } },
+        })
+      )
+      const named = (generation: number) =>
+        spokenText(page.host.querySelector(`[data-generation="${generation}"]`))
+      const at = async (x: number, zoom: number) => {
+        const { foot } = page.chart()['layout']().rows.get(2)!
+        page.chart()['own'].set({ x, y: 300 - foot * zoom, zoom })
+        await page.settle()
+      }
+      await at(195, 90)
+      expect(named(1)).toBe('Gen. 1')
+      expect(named(2)).toBe('Gen. 2 · s. XVII–XVIII')
+      const x = (id: string) => page.chart()['layout']().byId.get(id)!.x
+      await at(195 - 400 * x('4'), 400)
+      expect(named(2)).toBe('Gen. 2 · s. XVII')
+      await at(195 - 400 * x('6'), 400)
+      expect(named(2)).toBe('Gen. 2 · s. XVIII')
+      await at(150 - 400 * x('7'), 400)
+      expect(named(2)).toBe('Gen. 2')
+      TestBed.inject(LanguageService).choose('en')
+      await at(195, 90)
+      expect(named(2)).toBe('Gen. 2 · 17th–18th c.')
+    })
   })
 
   it('test_the_living_have_only_what_the_snapshot_gives', async () => {

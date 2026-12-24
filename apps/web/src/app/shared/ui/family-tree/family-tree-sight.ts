@@ -43,6 +43,16 @@ export interface TreeSight {
   dots: TreeDots[]
   /** `d` of three paths, however many lines there are. */
   lines: { descent: string; couple: string; gap: string }
+  /** Whoever is drawn in full above the focus, by generation, as a card or as a dot. */
+  persons: ReadonlyMap<number, PersonsOfRow>
+}
+
+/** From the left to the right. All of them have the same foot and are as large. */
+export interface PersonsOfRow {
+  spots: TreeSpot[]
+  y: number
+  width: number
+  height: number
 }
 
 /** More framed portraits than these at once say nothing and cost a lot: the farthest are dots. */
@@ -108,6 +118,13 @@ export function treeSight(layout: TreeLayout, zoom: number, box: TreeBox): TreeS
   const dots = new Map<number, DotsOfRow>()
   const lines = new Lines(box)
   const rows = rowsInSight(layout, zoom, box)
+  const persons = new Map<number, PersonsOfRow>()
+  const addPerson = (spot: TreeSpot, y: number, width: number, height: number) => {
+    if (spot.mark.kind !== 'person' || spot.row < 1) return
+    const known = persons.get(spot.row)
+    if (known) known.spots.push(spot)
+    else persons.set(spot.row, { spots: [spot], y, width, height })
+  }
 
   for (const [at, spot] of spots.entries()) {
     const row = rows.get(spot.row)!
@@ -127,14 +144,20 @@ export function treeSight(layout: TreeLayout, zoom: number, box: TreeBox): TreeS
     if (isDot && at > 0) {
       const half = row.width / 2
       const isOut = x - half > box.right || x + half < box.left
-      if (!isOut && row.y - row.width <= box.bottom && row.y >= box.top) addDot(dots, spot, x, row)
+      if (!isOut && row.y - row.width <= box.bottom && row.y >= box.top) {
+        addDot(dots, spot, x, row)
+        addPerson(spot, row.y, row.width, row.width)
+      }
       if (row.pixels < LINES_FROM) continue
     }
     const one = placed(layout, spot, zoom)
     if (isDot && at > 0) {
       one.size = 'dot'
       one.width = one.height = row.width
-    } else if (isSeen(one, box)) cards.push(one)
+    } else if (isSeen(one, box)) {
+      cards.push(one)
+      addPerson(spot, one.y, one.width, one.height)
+    }
     if (row.pixels < LINES_FROM) continue
     if (spot.child >= 0) {
       const childY = rows.get(spots[spot.child].row)!.y
@@ -165,7 +188,22 @@ export function treeSight(layout: TreeLayout, zoom: number, box: TreeBox): TreeS
     cards,
     dots: [...dots.values()],
     lines: lines.paths,
+    persons,
   }
+}
+
+/** Of a generation, whoever has any part in that box. A reference is not there again. */
+export function personsInView(
+  { persons }: Pick<TreeSight, 'persons'>,
+  generation: number,
+  zoom: number,
+  { left, right, top, bottom }: TreeBox
+): TreeMark[] {
+  const row = persons.get(generation)
+  if (row === undefined || row.y < top || row.y - row.height > bottom) return []
+  const half = row.width / 2
+  const isIn = ({ x }: TreeSpot) => x * zoom + half >= left && x * zoom - half <= right
+  return row.spots.filter(isIn).map(({ mark }) => mark)
 }
 
 function rowsInSight(layout: TreeLayout, zoom: number, box: TreeBox): Map<number, RowSight> {

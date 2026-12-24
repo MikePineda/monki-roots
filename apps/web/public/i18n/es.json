@@ -1654,6 +1654,7 @@
     "full": "Ya son muchas personas. Acércate a una rama.",
     "ruler": "Gen. {{generation}}",
     "rulerCentury": "Gen. {{generation}} · s. {{century}}",
+    "rulerCenturies": "Gen. {{generation}} · s. {{from}}–{{to}}",
     "earlierRows": "Mostrar los de antes: del {{from}} en adelante",
     "referenceRow": "Ya está en el árbol"
   },
