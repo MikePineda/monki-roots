@@ -212,7 +212,7 @@ Load them once the devices have the new app: an older one ignores the correction
 
 | Command                                                                          | Does                                                                                                                      |
 | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `tree:list`                                                                      | slug, name, persons, version, date, `import again` when it must be, what is told about the living, portraits, corrections |
+| `tree:list`                                                                      | slug, name, persons, version, date, `import again` when it must be, what is told about the living, corrections, portraits |
 | `tree:portraits <slug> <file> [--prune]`, `tree:portraits <slug> --clear`        | loads or removes portraits, see above                                                                                     |
 | `tree:places <slug> <file>`, `tree:places <slug> --clear`                        | loads or removes your corrections of places, see above                                                                    |
 | `tree:passphrase <slug>`                                                         | changes the passphrase and locks every device                                                                             |
