@@ -15,6 +15,8 @@ export const MAIN_PAGES = [
   { path: '/carta-celeste', ready: 'sky.stars' },
   { path: '/carta-celeste?look=table&open=1', ready: 'sky.row' },
   { path: '/buscar', ready: 'search.surname' },
+  { path: '/viaje?step=4&country=MX', ready: 'journey.person' },
+  { path: '/viaje?look=table', ready: 'journey.table' },
   { path: '/quien-soy', ready: 'who.person' },
 ] as const
 
