@@ -115,14 +115,14 @@ test.describe('J17 with the tree open', () => {
         await askForAccess(page, request, baseURL!)
         await page.getByTestId('connect.otherTree').click()
         await expect(page.getByTestId('connect.passphrase')).toBeVisible()
-        await expectNoOverflow(page)
+        await expectNoOverflow(page, 'the consent page')
         await expectLargeTargets(page)
         await expectNoSeriousViolations(page)
 
         await page.goto(FAMILY.path)
         await page.getByTestId('nav.more').click()
         await page.getByTestId('assistant.copy').scrollIntoViewIfNeeded()
-        await expectNoOverflow(page)
+        await expectNoOverflow(page, 'the menu')
         await expectNoSeriousViolations(page)
       })
     }
