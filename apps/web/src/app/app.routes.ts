@@ -3,6 +3,8 @@ import { THREAD_PATH, THREAD_PATH_IN_ENGLISH } from './domain/thread/thread_path
 import {
   FACTS_PATH,
   FACTS_PATH_IN_ENGLISH,
+  FAMILY_TREE_PATH,
+  FAMILY_TREE_PATH_IN_ENGLISH,
   FAN_PATH,
   FAN_PATH_IN_ENGLISH,
   JOURNEY_PATH,
@@ -142,6 +144,12 @@ export function appRoutes(devMode: boolean): Routes {
           loadComponent: () => import('./features/search/who.page'),
         },
         { path: WHO_PATH_IN_ENGLISH, redirectTo: WHO_PATH },
+        {
+          path: FAMILY_TREE_PATH,
+          data: { view: 'familyTree.title' },
+          loadComponent: () => import('./features/family-tree/family_tree.page'),
+        },
+        { path: FAMILY_TREE_PATH_IN_ENGLISH, redirectTo: FAMILY_TREE_PATH },
       ],
     },
     { path: '**', redirectTo: '' },

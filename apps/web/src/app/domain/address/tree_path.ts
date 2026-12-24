@@ -29,6 +29,9 @@ export const STAR_CHART_PATH_IN_ENGLISH = 'star-chart'
 /** Back through the generations, one step at a time. */
 export const JOURNEY_PATH = 'viaje'
 export const JOURNEY_PATH_IN_ENGLISH = 'journey'
+/** The classic family tree, in cards. Whoever is in focus is in the query. */
+export const FAMILY_TREE_PATH = 'arbol'
+export const FAMILY_TREE_PATH_IN_ENGLISH = 'tree'
 export const WHO_PATH = 'quien-soy'
 export const WHO_PATH_IN_ENGLISH = 'who-am-i'
 
@@ -44,4 +47,8 @@ export function personPath(slug: string, personId: string): string {
 export function fanPath(slug: string, centreId?: string): string {
   const path = `${treePath(slug)}/${FAN_PATH}`
   return centreId === undefined ? path : `${path}/${encodeURIComponent(centreId)}`
+}
+
+export function familyTreePath(slug: string): string {
+  return `${treePath(slug)}/${FAMILY_TREE_PATH}`
 }

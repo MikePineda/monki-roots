@@ -1475,7 +1475,9 @@
     "numbered": "Lista numerada",
     "switch": "Interruptor",
     "sky": "Carta celeste",
-    "journey": "Viaje por generaciones"
+    "journey": "Viaje por generaciones",
+    "familyTree": "Árbol genealógico",
+    "stepper": "Un número entre dos botones"
   },
   "journey": {
     "title": "El viaje",
@@ -1587,5 +1589,46 @@
       "countries": "Países"
     },
     "located": "{{count}} con lugar"
+  },
+  "familyTree": {
+    "title": "El árbol",
+    "detail": "Tu familia en tarjetas unidas por líneas",
+    "loading": "Dibujando el árbol…",
+    "startsFrom": "El árbol empieza en",
+    "chart": "Árbol",
+    "chartLabel": "Árbol genealógico. En el centro: {{name}}. La vista de tabla tiene los mismos datos.",
+    "keys": "Flecha arriba: a su papá. Mayúsculas y flecha arriba: a su mamá. Flecha abajo: a su hijo o hija. Izquierda y derecha: a otra persona de la misma fila. Enter: ponerla en el centro, o ver su página si ya está ahí. Más y menos: acercar y alejar. Cero: ver todo el árbol. Inicio: volver al centro.",
+    "whole": "Ver todo el árbol",
+    "toFocus": "Ir a quien está en el centro",
+    "help": "Toca a alguien para ponerlo en el centro, y otra vez para ver su página. Las líneas punteadas llevan a quien no conocemos. Quien está en dos ramas tiene doble marco.",
+    "unknown": "No se sabe",
+    "end": "Hasta aquí sabemos",
+    "unknownOf": {
+      "father": "No se sabe quién fue el papá de {{name}}",
+      "mother": "No se sabe quién fue la mamá de {{name}}",
+      "both": "No se sabe quiénes fueron los papás de {{name}}"
+    },
+    "more": {
+      "one": "{{count}} generación más",
+      "other": "{{count}} generaciones más"
+    },
+    "moreOf": "{{more}} arriba de {{name}}",
+    "repeated": "También en otra rama",
+    "otherParents": "Otros papás",
+    "otherParentsText": "Otro registro dice que sus papás fueron otras personas. El árbol sigue a los preferidos; toca a alguien para seguir su rama.",
+    "generationsLabel": "Cuántas generaciones se ven",
+    "generations": {
+      "one": "{{count}} generación hacia arriba",
+      "other": "{{count}} generaciones hacia arriba"
+    },
+    "fewer": "Ver menos generaciones",
+    "moreGenerations": "Ver más generaciones",
+    "closeBranches": "Cerrar las ramas que abriste",
+    "tableLabel": "Las personas del árbol, por generación",
+    "treeColumn": "Árbol",
+    "fromPerson": "Ver el árbol desde {{name}}",
+    "partners": "Parejas",
+    "children": "Hijos",
+    "generation": "Generación {{generation}}"
   }
 }

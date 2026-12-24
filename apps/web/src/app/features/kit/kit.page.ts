@@ -50,6 +50,9 @@ import { RtThreadComponent } from '../../shared/ui/thread/thread.component'
 import { RtLifeBarsComponent, type LifeBar } from '../../shared/ui/life-bars/life-bars.component'
 import { RtPeriodBarsComponent } from '../../shared/ui/period-bars/period-bars.component'
 import type { MapWorld } from '../../shared/ui/world-map/map-marks'
+import type { TreeDrawing, TreeMark } from '../../shared/ui/family-tree/family-tree-marks'
+import { RtFamilyTreeComponent } from '../../shared/ui/family-tree/family-tree.component'
+import { RtStepperComponent } from '../../shared/ui/stepper/stepper.component'
 import { RtStarChartComponent } from '../../shared/ui/star-chart/star-chart.component'
 import { RtStarLegendComponent } from '../../shared/ui/star-chart/star-legend.component'
 import type { StarName, StarSky } from '../../shared/ui/star-chart/star-marks'
@@ -133,6 +136,8 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtDisclosureComponent,
     RtLifeBarsComponent,
     RtPeriodBarsComponent,
+    RtFamilyTreeComponent,
+    RtStepperComponent,
     RtStarChartComponent,
     RtStarLegendComponent,
     RtWorldMapComponent,
@@ -920,6 +925,28 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 [country]="2"
                 [expanded]="false"
               ></button>
+              <h4 rtText="caption">{{ 'kit.familyTree' | transloco }}</h4>
+              <rt-family-tree
+                [drawing]="familyTree"
+                [label]="'familyTree.chartLabel' | transloco: { name: person }"
+                [keysLabel]="'familyTree.keys' | transloco"
+                [openLabel]="'fan.seePerson' | transloco"
+                [wholeLabel]="'familyTree.whole' | transloco"
+                [focusLabel]="'familyTree.toFocus' | transloco"
+                [zoomInLabel]="'fan.zoomIn' | transloco"
+                [zoomOutLabel]="'fan.zoomOut' | transloco"
+              />
+              <h4 rtText="caption">{{ 'kit.stepper' | transloco }}</h4>
+              <rt-stepper
+                [label]="'familyTree.generationsLabel' | transloco"
+                [text]="'familyTree.generations.other' | transloco: { count: steps() }"
+                [lessLabel]="'familyTree.fewer' | transloco"
+                [moreLabel]="'familyTree.moreGenerations' | transloco"
+                [least]="1"
+                [most]="7"
+                [value]="steps()"
+                (valueChange)="steps.set($event)"
+              />
               <h4 rtText="caption">{{ 'kit.ranking' | transloco }}</h4>
               <button
                 rt-ranked-bar
@@ -1107,6 +1134,24 @@ export default class KitPage {
     { slot: 4, name: 'Clotilde' },
   ]
   protected readonly year = signal(1712)
+  protected readonly steps = signal(4)
+  /** One card of each kind: with a portrait and without, legendary, twice, and the gaps. */
+  protected readonly familyTree: TreeDrawing = {
+    generations: 2,
+    ancestors: [
+      { ...this.card('1', this.person, 1951), generation: 0, child: -1 },
+      { ...this.card('2', 'Aurelio Montefrío', 1920, true), generation: 1, child: 0 },
+      { ...this.card('3', this.longName, 1925), generation: 1, child: 0 },
+      { ...this.card('4', 'Orsavio de Monteniebla', 1890), generation: 2, child: 1 },
+      { ...this.gapCard('5', 'unknown', '?'), generation: 2, child: 1 },
+      { ...this.gapCard('3+', 'more', '+7'), generation: 2, child: 2 },
+    ],
+    partners: [this.card('p', 'Ginés Montefrío', 1949, true)],
+    children: [
+      { ...this.card('c', 'Ofelia Montefrío', 1980), partner: 0 },
+      { ...this.card('d', 'Fermín Montefrío', 1984), partner: 0 },
+    ],
+  }
   protected readonly star = signal<number | null>(3)
   /** Seven stars: the arrays run in parallel, and the first one is the pole. */
   protected readonly sky: StarSky = {
@@ -1304,4 +1349,17 @@ export default class KitPage {
   protected readonly passphrase = signal('río manso y pan caliente')
   protected readonly grandparent = signal('Aurelio')
   protected readonly chosen = signal(true)
+
+  private card(id: string, name: string, year: number, hasPortrait = false): TreeMark {
+    return {
+      ...{ id, key: id, kind: 'person', name, label: name, lines: [String(year)] },
+      shortNames: [name.split(' ')[0]],
+      portrait: hasPortrait ? this.portrait : undefined,
+      legendary: id === '4',
+    }
+  }
+
+  private gapCard(id: string, kind: 'unknown' | 'more', text: string): TreeMark {
+    return { ...{ id, key: id, kind, name: text, label: text, lines: [] }, shortNames: [text] }
+  }
 }

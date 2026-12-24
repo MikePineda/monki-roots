@@ -1475,7 +1475,9 @@
     "numbered": "Numbered list",
     "switch": "Switch",
     "sky": "Star chart",
-    "journey": "Journey through the generations"
+    "journey": "Journey through the generations",
+    "familyTree": "Family tree",
+    "stepper": "A number between two buttons"
   },
   "journey": {
     "title": "The journey",
@@ -1587,5 +1589,46 @@
       "countries": "Countries"
     },
     "located": "{{count}} with a place"
+  },
+  "familyTree": {
+    "title": "The tree",
+    "detail": "Your family in cards joined by lines",
+    "loading": "Drawing the tree…",
+    "startsFrom": "The tree starts from",
+    "chart": "Tree",
+    "chartLabel": "Family tree. In the middle: {{name}}. The table view has the same data.",
+    "keys": "Up arrow: to their father. Shift and up arrow: to their mother. Down arrow: to their child. Left and right: to somebody else in the same row. Enter: put them in the middle, or open their page if they are there already. Plus and minus: zoom in and out. Zero: see the whole tree. Home: back to the middle.",
+    "whole": "See the whole tree",
+    "toFocus": "Go to who is in the middle",
+    "help": "Tap somebody to put them in the middle, and again to see their page. Dotted lines lead to whom we do not know. Whoever is on two branches has a double frame.",
+    "unknown": "Not known",
+    "end": "This is as far as we know",
+    "unknownOf": {
+      "father": "Nobody knows who the father of {{name}} was",
+      "mother": "Nobody knows who the mother of {{name}} was",
+      "both": "Nobody knows who the parents of {{name}} were"
+    },
+    "more": {
+      "one": "{{count}} more generation",
+      "other": "{{count}} more generations"
+    },
+    "moreOf": "{{more}} above {{name}}",
+    "repeated": "Also on another branch",
+    "otherParents": "Other parents",
+    "otherParentsText": "Another record says that their parents were other people. The tree follows the preferred ones; tap somebody to follow their branch.",
+    "generationsLabel": "How many generations are shown",
+    "generations": {
+      "one": "{{count}} generation up",
+      "other": "{{count}} generations up"
+    },
+    "fewer": "Show fewer generations",
+    "moreGenerations": "Show more generations",
+    "closeBranches": "Close the branches you opened",
+    "tableLabel": "The people in the tree, by generation",
+    "treeColumn": "Tree",
+    "fromPerson": "See the tree from {{name}}",
+    "partners": "Partners",
+    "children": "Children",
+    "generation": "Generation {{generation}}"
   }
 }
