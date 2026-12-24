@@ -98,7 +98,7 @@ Every address is made from `APP_URL`, never from the request.
 ### Routes
 
 `authorize` puts the question in the encrypted cookie `__Host-monkiroots_asking` (15 minutes,
-`Secure`, `HttpOnly`, `SameSite=Lax`, path `/`; without the prefix when `APP_URL` is plain http, on a
+`Secure`, `HttpOnly`, `SameSite=Lax`, path `/`; without the prefix and `Secure` when `APP_URL` is plain http, on a
 laptop). It holds the unanswered questions of that browser, the newest 10. The consent routes
 read it, with that of the unlocked trees, and an answer takes its question out. No other one
 reads or sets a cookie. All say `no-store`. A
