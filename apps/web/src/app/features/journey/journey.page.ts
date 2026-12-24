@@ -3,10 +3,12 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   inject,
   input,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core'
 import { Router } from '@angular/router'
@@ -22,6 +24,7 @@ import {
   type JourneyChoice,
   type JourneyLook,
 } from '../../domain/journey/journey_address'
+import { filterKey } from '../../domain/journey/journey_filter'
 import { BackButton } from '../../layouts/people/back_button'
 import { grandparentChoice } from '../../layouts/people/grandparent_choice'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
@@ -221,6 +224,12 @@ export default class JourneyPage {
   protected readonly answer = this.store.journey(() => this.filter())
   protected readonly journey = lastValue(this.answer)
 
+  /** The choice with the filter that the answer to it really has. */
+  private readonly onScreen = computed<JourneyChoice>(() => ({
+    ...this.choice(),
+    ...(this.answer.hasValue() ? this.answer.value().filter : {}),
+  }))
+
   /** Set while the step on screen is not in the address yet. */
   private addressTimer: ReturnType<typeof setTimeout> | undefined
   private readonly shownStep = linkedSignal<number, number>({
@@ -273,6 +282,13 @@ export default class JourneyPage {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.addressTimer))
+    // A filter that leaves nobody is dropped: in the address it would come back unseen.
+    effect(() => {
+      const { branch, follow } = this.onScreen()
+      if (filterKey({ branch, follow }) !== filterKey(this.filter())) {
+        untracked(() => void this.choose({}))
+      }
+    })
   }
 
   /** Follows the finger at once; the address waits until it rests. */
@@ -316,7 +332,7 @@ export default class JourneyPage {
     clearTimeout(this.addressTimer)
     this.addressTimer = undefined
     return this.router.navigate([], {
-      queryParams: journeyQuery({ ...this.choice(), step, ...change }),
+      queryParams: journeyQuery({ ...this.onScreen(), step, ...change }),
       queryParamsHandling: 'merge',
       // Going back leaves the page instead of undoing the journey step by step.
       replaceUrl: true,
