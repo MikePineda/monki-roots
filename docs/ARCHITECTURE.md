@@ -464,11 +464,15 @@ FamilyTreePage ─┬─ rt-family-tree ───── TreeStore.familyTree   w
   paths, with all lines in three. So the number of elements depends on the stage and not on
   the family. `TreeSlots` gives the element of a card that leaves to one that comes. The
   portrait is made anew each time, or it would show the face of the one before.
+- **`openingFrame` and `frameOfLine` compose the view that nobody has moved** (`family-tree-frame.ts`):
+  the most generations that are whole and have a name on the free part of the stage, and then
+  the largest zoom for them. A frame that would cut the row below gives way to one with the
+  children or with a generation less. It is worked out again when the stage changes.
 - While a finger moves the drawing only one `transform` changes, until it has gone half a
   stage. Measured with 35,000 persons on a processor four times slower, twelve generations
-  open: 70 to 185 ms to open the default six, 41 to 135 for one generation more or less, a
-  step of a pan 5 (44 when the cards change), one of a pinch 4 to 67, and 206 elements at
-  most in the chart.
+  open: 75 to 190 ms to open the default six, 35 to 120 for one generation more, a step of a
+  pan 5 to 6 in the middle, one of a pinch 6 to 7 (29 to 59 at the 95th percentile), and 233
+  elements at most in the chart.
 - The marks of the drawing (`PersonMark`, `EdgeMark`) work out names, years and labels when a
   card asks for them. The table shows 300 rows at a time.
 - **Following a line** opens the place nine generations above the edge along the longest line
