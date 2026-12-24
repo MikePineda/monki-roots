@@ -6,11 +6,15 @@ import { buildTreeGraph, longestLines, type TreeData } from '@monkiroots/shared'
 import { CpuBudget, smallTree, type SmallTreePerson } from '@monkiroots/shared/testing'
 import { FakeTreeServer } from '../../../testing/fake-tree-server'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
-import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
+import {
+  fictionalFamily,
+  fictionalSnapshot,
+  servedSnapshot,
+} from '../../../testing/fictional-family'
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { movableView } from '../../../testing/movable-view'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
-import { misplacedFamily } from '../../../testing/misplaced-family'
+import { correctedFamily, misplacedFamily } from '../../../testing/misplaced-family'
 import { CardSharing } from '../../core/sharing/card_sharing'
 import { HistoryClient } from '../../core/history/history.client'
 import { LanguageService } from '../../core/i18n/language.service'
@@ -44,8 +48,8 @@ describe('ThreadPage', () => {
   let cache: MemorySnapshotCache
   let history: HistoryEvent[]
 
-  async function render(tree: TreeData = fictionalFamily(), query = '') {
-    server.snapshot = fictionalSnapshot(tree)
+  async function render(tree: TreeData = fictionalFamily(), query = '', asServed = false) {
+    server.snapshot = asServed ? servedSnapshot(tree) : fictionalSnapshot(tree)
     TestBed.resetTestingModule()
     TestBed.configureTestingModule({
       imports: [i18nTesting()],
@@ -125,6 +129,14 @@ describe('ThreadPage', () => {
     expect(persons()[2]).toContain('Zandrobar, Quarzel, Brasil')
     expect(persons()[2]).not.toContain('dudoso')
     expect(persons()[3]).toContain('500–550 · Zandrobar, Quarzel, Brasil · lugar dudoso')
+  })
+
+  it('test_a_corrected_place_says_who_located_it', async () => {
+    const { persons } = await render(correctedFamily('GE'), '', true)
+
+    expect(persons()[3]).toContain(
+      '500–550 · Zandrobar, Quarzel, Brasil · ubicado en Georgia por quien cuida este árbol'
+    )
   })
 
   it('test_the_longest_line_can_be_shared', async () => {
