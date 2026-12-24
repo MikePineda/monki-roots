@@ -57,8 +57,9 @@ export class PlaceCorrectionStore {
   }
 
   /**
-   * With the tree locked. A tree that serves nothing does not change when its corrections
-   * do, so `lockTree` cannot tell that they are no longer those that were read.
+   * With the tree locked, which is not enough: a tree that serves nothing does not change
+   * when its corrections do, and a rollback after them serves again what was served when they
+   * were read.
    */
   async requireUnchanged(
     trx: TransactionClientContract,

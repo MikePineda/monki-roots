@@ -17,7 +17,9 @@ import type Tree from '#models/tree'
 import TreeImport from '#models/tree_import'
 import { PlaceCorrectionStore } from '#services/place_correction_store'
 import { PlaceCorrector } from '#services/place_corrector'
+import { SnapshotRollback } from '#services/snapshot_rollback'
 import { TreeImporter } from '#services/tree_importer'
+import { TreePolicyChanger } from '#services/tree_policy_changer'
 import { rawGet, unlockCookieFor } from '#tests/support/raw_http'
 import { TreeFiles } from '#tests/support/tree_files'
 
@@ -275,6 +277,11 @@ test.group('Corrections of places', (group) => {
         fileOf(said('Fizz, Italia', [5], 'GE'), said('Fizz, Italia', 'all', 'GE')),
         'correction 2:',
       ],
+      [
+        'a key twice',
+        Buffer.from(JSON.stringify(CORRECTIONS).replace(/}$/, ',"corrections":[]}')),
+        'a key is written twice',
+      ],
       ['not JSON', Buffer.from('{ "Kingdom of Zandrobar"'), ''],
       ['too large', Buffer.alloc(8 * 1024 * 1024 + 1, ' '), ''],
     ] as [string, any, string][])
@@ -376,6 +383,56 @@ test.group('Corrections of places', (group) => {
     await assert.rejects(() => importer.import(tree.slug, path), /changed meanwhile/)
     assert.lengthOf(await db.from('imports').where('tree_id', tree.id), 0)
     assert.lengthOf(await stored(tree), 5)
+  })
+
+  test('test_a_policy_never_publishes_without_a_list_that_came_meanwhile', async ({ assert }) => {
+    const tree = await imported()
+    const changer = await app.container.make(TreePolicyChanger)
+    const corrector = await app.container.make(PlaceCorrector)
+    const rollback = await app.container.make(SnapshotRollback)
+    const store = await app.container.make(PlaceCorrectionStore)
+    const path = await files.write(CORRECTIONS, '.json')
+    const read = store.of.bind(store)
+    // Afterwards the tree serves the version it had, so nothing but the list tells.
+    Object.assign((changer as any).corrections, {
+      of: async (treeId: number) => {
+        const before = await read(treeId)
+        await corrector.load(tree.slug, path)
+        await rollback.run(tree.slug)
+        return before
+      },
+    })
+
+    await assert.rejects(
+      () => changer.change(tree.slug, { legendCutoffYear: 1400 }),
+      /changed meanwhile/
+    )
+    const { version } = await served(tree)
+    assert.equal(version, 1)
+    assert.notEqual(tree.legendCutoffYear, 1400)
+    assert.lengthOf(await stored(tree), 5)
+  })
+
+  test('test_a_correction_never_undoes_a_policy_that_came_meanwhile', async ({ assert }) => {
+    const tree = await imported()
+    const changer = await app.container.make(TreePolicyChanger)
+    const corrector = await app.container.make(PlaceCorrector)
+    const path = await files.write(CORRECTIONS, '.json')
+    const { registry } = corrector as any
+    const find = registry.require.bind(registry)
+    Object.assign(registry, {
+      require: async (slug: string) => {
+        const before = await find(slug)
+        await changer.change(slug, { livingPolicy: 'hidden' })
+        return before
+      },
+    })
+
+    await assert.rejects(() => corrector.load(tree.slug, path), /changed meanwhile/)
+    const { version } = await served(tree)
+    assert.equal(version, 2)
+    assert.equal(tree.livingPolicy, 'hidden')
+    assert.deepEqual(await stored(tree), [])
   })
 
   test('test_the_largest_file_is_saved', async ({ assert }) => {
