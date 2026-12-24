@@ -764,6 +764,16 @@ describe('RtFamilyTree', () => {
       expect(document.activeElement).toBe(page.card('8+'))
     })
 
+    it('test_the_keyboard_is_on_the_parent_when_the_note_it_was_on_opens', async () => {
+      const page = await render(first(), { zoom: 100, x: 200, y: 500 })
+      page.card('1')!.focus()
+      for (let up = 0; up < 4; up++) await page.press('ArrowUp')
+      expect(document.activeElement).toBe(page.card('8+'))
+      await page.draw(more([8]))
+
+      expect(document.activeElement).toBe(page.card('16'))
+    })
+
     it('test_up_from_a_note_opens_it_and_goes_on_to_the_parent', async () => {
       const page = await render(first(), { zoom: 100, x: 200, y: 500 })
       page.card('1')!.focus()

@@ -26,8 +26,6 @@ interface Drawn {
 }
 
 type Question = TreeQueryInput<'familyTreeBranches'> & {
-  /** Of the drawing it is for. */
-  key: string
   /** Somebody waits for it: it does not wait until nothing moves. */
   isAsked: boolean
 }
@@ -61,7 +59,11 @@ export class GrowingTree {
     computation: (_, before) => (before?.value ?? 0) + 1,
   })
 
-  private readonly question = signal<Question | undefined>(undefined)
+  /** Another drawing has none: what comes for the one before is for nobody. */
+  private readonly question = linkedSignal<string, Question | undefined>({
+    source: () => this.key(),
+    computation: () => undefined,
+  })
   private readonly branches: Resource<FamilyTreeBranches | undefined>
   readonly isBusy = computed(() => this.question() !== undefined)
   /** The ceiling is reached, and everything that is open is near the view. */
@@ -103,7 +105,6 @@ export class GrowingTree {
     effect(() => {
       this.key()
       untracked(() => {
-        this.question.set(undefined)
         this.isFull.set(false)
         this.opened.set(null)
       })
@@ -135,10 +136,10 @@ export class GrowingTree {
     this.setGrowth(NO_GROWTH)
   }
 
-  private ask(question: Omit<Question, 'focusId' | 'key'>): void {
+  private ask(question: Omit<Question, 'focusId'>): void {
     const drawn = this.drawn()
     if (drawn === undefined) return
-    this.question.set({ ...question, focusId: drawn.focusId, key: this.key() })
+    this.question.set({ ...question, focusId: drawn.focusId })
   }
 
   private take(): void {
@@ -146,7 +147,6 @@ export class GrowingTree {
     const branches = this.branches.hasValue() ? this.branches.value() : undefined
     if (question === undefined || drawn === undefined || branches === undefined) return
     this.question.set(undefined)
-    if (question.key !== this.key()) return
     const before = growthOver(this.growth(), drawn.tree)
     const growth = growthOver(withBranches(before, branches), drawn.tree)
     const tree = grownTree(drawn.tree, growth)
