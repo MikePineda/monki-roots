@@ -11,6 +11,7 @@ const STAND_INS = {
   'index.html': '<!doctype html><title>shell</title><app-root></app-root>',
   'ngsw-worker.js': '// worker',
   'manifest.webmanifest': '{}',
+  'ngsw.json': '{}',
 }
 
 test.group('Web app', (group) => {
@@ -41,7 +42,8 @@ test.group('Web app', (group) => {
     })
 
   test('test_{$self}_is_served_with_no_cache')
-    .with(['/ngsw-worker.js', '/manifest.webmanifest'])
+    // The last one as the service worker asks for it when it looks for a new build.
+    .with(['/ngsw-worker.js', '/manifest.webmanifest', '/ngsw.json?ngsw-cache-bust=0.5'])
     .run(async ({ client }, path) => {
       const response = await client.get(path)
 
