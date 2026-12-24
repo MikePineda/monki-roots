@@ -20,22 +20,22 @@ export function treeMark(id: string, name = `Invented ${id}`, more: Partial<Tree
  */
 export function drawnFamily(
   places: readonly string[],
-  family: Partial<Pick<TreeDrawing, 'partners' | 'children' | 'generations'>> = {}
+  family: Partial<Pick<TreeDrawing, 'partners' | 'children'>> = {}
 ): TreeDrawing {
   const kinds: Record<string, TreeMarkKind> = { '?': 'unknown', '.': 'end', '+': 'more' }
   const numbers = places.map((place) => BigInt(place.replace(/\D/g, '')))
-  const ancestors = places.map((place, at): TreeAncestor => {
+  const at = new Map(places.map((place, index) => [place, index]))
+  const ancestors = places.map((place, index): TreeAncestor => {
     const kind = kinds[place.at(-1)!] ?? 'person'
     const isAbove = kind === 'end' || kind === 'more'
-    const number = numbers[at]
+    const number = numbers[index]
     return {
       ...treeMark(isAbove ? place : String(number), undefined, { kind }),
       generation: number.toString(2).length - (isAbove ? 0 : 1),
-      child: numbers.indexOf(isAbove ? number : number / 2n),
+      child: at.get(String(isAbove ? number : number / 2n)) ?? -1,
     }
   })
-  const generations = Math.max(...ancestors.map(({ generation }) => generation), 1)
-  return { ancestors, partners: [], children: [], generations, ...family }
+  return { ancestors, partners: [], children: [], ...family }
 }
 
 /** Every place of so many generations. */

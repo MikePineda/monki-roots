@@ -6,10 +6,11 @@ import { relatedPerson, type RelatedPerson } from '../tree/related_person'
 import type { ViewerPerspective } from '../tree/viewer_perspective'
 import { placeOfSteps, stepsOf, type PlaceNumber } from './tree_opening'
 
-/** More would be 255 places in one row, and the count doubles each time. */
-export const MOST_TREE_GENERATIONS = 7
-/** What one tap on the edge of the drawing brings. */
-export const GENERATIONS_PER_OPENING = 3
+export const LEAST_TREE_GENERATIONS = 3
+/** At most 8,191 persons, however complete the tree is. The count doubles each time. */
+export const MOST_TREE_GENERATIONS = 12
+/** What one more step along a line brings. */
+export const GENERATIONS_PER_STEP = 10
 
 /** Nobody: the place has no person. */
 export const NO_ONE = -1
@@ -36,7 +37,7 @@ export type FamilyTreePlaceKind = 'person' | 'unknown' | 'end' | 'more'
 
 export interface FamilyTreePlace {
   kind: FamilyTreePlaceKind
-  /** Of the place; of the child for an `end` and for a `more`, which is what opening it takes. */
+  /** Of the place; of the child for an `end` and for a `more`. */
   number: PlaceNumber
   /** 0 for the focus. */
   generation: number
@@ -46,6 +47,8 @@ export interface FamilyTreePlace {
   child: number
   /** Where they are in `persons`, or `NO_ONE`. */
   person: number
+  /** Of a `more`: the place to open for one more step along the longest line above it. */
+  leads: PlaceNumber | null
 }
 
 export interface FamilyTree {
@@ -63,7 +66,7 @@ export interface FamilyTreeAsks {
   focusId: string
   /** Drawn above the focus. */
   generations: number
-  /** Places whose parents are drawn as well, however far they are. */
+  /** Places whose parents are drawn as well, and those of everybody on the way to them. */
   open: readonly PlaceNumber[]
 }
 
@@ -77,14 +80,15 @@ export function familyTree(
   const { graph } = tree
   const focus = personIndex(graph, focusId)
   const people = new People(tree, viewer, above)
-  const isOpen = openPlaces(open)
+  const opened = open.map(stepsOf)
+  const isOpen = (steps: string) => opened.some((one) => one.startsWith(steps))
 
   const places: FamilyTreePlace[] = []
   const steps = ['']
   const rows = [focus]
   places.push({
     ...{ kind: 'person', number: placeOfSteps(''), generation: 0, side: null, child: NO_ONE },
-    person: people.at(focus),
+    ...{ person: people.at(focus), leads: null },
   })
   // The list grows while it is read: a line of any length needs no recursion.
   for (let at = 0; at < places.length; at++) {
@@ -96,6 +100,7 @@ export function familyTree(
       places.push({
         ...{ kind: isEnd ? 'end' : 'more', number, generation: generation + 1, side: null },
         ...{ child: at, person: NO_ONE },
+        leads: isEnd ? null : placeOfSteps(steps[at] + longestLine(graph, above, rows[at])),
       })
       rows.push(NO_PERSON)
       steps.push('')
@@ -107,7 +112,7 @@ export function familyTree(
       places.push({
         kind: row === NO_PERSON ? 'unknown' : 'person',
         ...{ number: placeOfSteps(path), generation: generation + 1, side, child: at },
-        person: row === NO_PERSON ? NO_ONE : people.at(row),
+        ...{ person: row === NO_PERSON ? NO_ONE : people.at(row), leads: null },
       })
       rows.push(row)
       steps.push(path)
@@ -117,15 +122,20 @@ export function familyTree(
   return { slots: places, ...familyBelow(graph, focus, people), persons: people.list }
 }
 
-/** The places on the way to an opened one, and those right above it, show their parents. */
-function openPlaces(open: readonly PlaceNumber[]): (steps: string) => boolean {
-  const opened = open.map(stepsOf)
-  return (steps) =>
-    opened.some(
-      (one) =>
-        one.startsWith(steps) ||
-        (steps.startsWith(one) && steps.length < one.length + GENERATIONS_PER_OPENING)
-    )
+/**
+ * The steps along the longest line above somebody whose parents are known, so that those of
+ * the last one are as many generations up as one step brings.
+ */
+function longestLine({ fatherOf, motherOf }: TreeGraph, above: Int32Array, from: number): string {
+  let [steps, row] = ['', from]
+  while (steps.length < GENERATIONS_PER_STEP - 1) {
+    const [father, mother] = [fatherOf[row], motherOf[row]]
+    const isByFather = father !== NO_PERSON && above[father] === above[row] - 1
+    row = isByFather ? father : mother
+    if (above[row] === 0) break
+    steps += isByFather ? '0' : '1'
+  }
+  return steps
 }
 
 function familyBelow(

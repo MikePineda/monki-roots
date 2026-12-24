@@ -939,7 +939,8 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                   [openLabel]="'fan.seePerson' | transloco"
                   [wholeLabel]="'familyTree.whole' | transloco"
                   [focusLabel]="'familyTree.toFocus' | transloco"
-                  [beyondLabel]="beyond"
+                  [trailLabel]="'familyTree.trail' | transloco"
+                  [generationLabel]="generationOf"
                   [zoomInLabel]="'fan.zoomIn' | transloco"
                   [zoomOutLabel]="'fan.zoomOut' | transloco"
                 />
@@ -950,8 +951,8 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 [text]="'familyTree.generations.other' | transloco: { count: steps() }"
                 [lessLabel]="'familyTree.fewer' | transloco"
                 [moreLabel]="'familyTree.moreGenerations' | transloco"
-                [least]="1"
-                [most]="7"
+                [least]="3"
+                [most]="12"
                 [value]="steps()"
                 (valueChange)="steps.set($event)"
               />
@@ -1145,7 +1146,6 @@ export default class KitPage {
   protected readonly steps = signal(4)
   /** One card of each kind: with a portrait and without, legendary, twice, and the gaps. */
   protected readonly familyTree: TreeDrawing = {
-    generations: 2,
     ancestors: [
       { ...this.card('1', this.person, 1951), generation: 0, child: -1 },
       { ...this.card('2', 'Aurelio Montefrío', 1920, true), generation: 1, child: 0 },
@@ -1160,7 +1160,7 @@ export default class KitPage {
       { ...this.card('d', 'Fermín Montefrío', 1984), partner: 0 },
     ],
   }
-  protected readonly beyond = (count: number) => `+${count}`
+  protected readonly generationOf = (generation: number) => `${generation}`
   protected readonly star = signal<number | null>(3)
   /** Seven stars: the arrays run in parallel, and the first one is the pole. */
   protected readonly sky: StarSky = {

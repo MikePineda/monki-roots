@@ -1600,7 +1600,7 @@
     "keys": "Flecha arriba: a su papá. Mayúsculas y flecha arriba: a su mamá. Flecha abajo: a su hijo o hija. Izquierda y derecha: a otra persona de la misma fila. Enter: ponerla en el centro, o ver su página si ya está ahí. Más y menos: acercar y alejar. Cero: ver todo el árbol. Inicio: volver al centro.",
     "whole": "Ver todo el árbol",
     "toFocus": "Ir a quien está en el centro",
-    "help": "Toca a alguien para ponerlo en el centro, y otra vez para ver su página. Las líneas punteadas llevan a quien no conocemos. Quien está en dos ramas tiene doble marco.",
+    "help": "Mueve el árbol con un dedo y acércalo con dos para leer a los de más arriba. Toca un nombre para ponerlo en el centro, y otra vez para ver su página. Donde dice cuántas generaciones más hay, toca para seguir esa línea. Las líneas punteadas llevan a quien no conocemos. Quien está en dos ramas tiene doble marco.",
     "unknown": "No se sabe",
     "end": "Hasta aquí sabemos",
     "unknownOf": {
@@ -1612,28 +1612,31 @@
       "one": "{{count}} generación más",
       "other": "{{count}} generaciones más"
     },
-    "beyond": {
-      "one": "{{count}} generación más arriba. Acerca el árbol para verla.",
-      "other": "{{count}} generaciones más arriba. Acerca el árbol para verlas."
-    },
     "moreOf": "{{more}} arriba de {{name}}",
     "repeated": "También en otra rama",
     "otherParents": "Otros papás",
     "otherParentsText": "Otro registro dice que sus papás fueron otras personas. El árbol sigue a los preferidos; toca a alguien para seguir su rama.",
     "generationsLabel": "Cuántas generaciones se ven",
     "generations": {
-      "one": "{{count}} generación hacia arriba",
-      "other": "{{count}} generaciones hacia arriba"
+      "one": "{{count}} generación",
+      "other": "{{count}} generaciones"
     },
     "fewer": "Ver menos generaciones",
     "moreGenerations": "Ver más generaciones",
-    "closeBranches": "Cerrar las ramas que abriste",
+    "closeBranches": "Cerrar las líneas que seguiste",
     "tableLabel": "Las personas del árbol, por generación",
     "treeColumn": "Árbol",
     "fromPerson": "Ver el árbol desde {{name}}",
     "partners": "Parejas",
     "children": "Hijos",
-    "generation": "Generación {{generation}}"
+    "generation": "Generación {{generation}}",
+    "follow": "Seguir esta línea",
+    "known": {
+      "one": "Se conoce {{count}} generación hacia arriba.",
+      "other": "Se conocen {{count}} generaciones hacia arriba, por la línea más larga."
+    },
+    "trail": "El camino desde el centro",
+    "moreRows": "Mostrar más: van {{shown}} de {{all}}"
   },
   "assistant": {
     "title": "Conectar un asistente",

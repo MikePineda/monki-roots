@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common'
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,7 +16,7 @@ import { TreeStore } from '../../core/tree/tree.store'
 import { treeEngineErrorCode } from '../../core/tree/tree_engine_error'
 import type { FamilyTreePerson } from '../../core/tree/tree_view_models'
 import { familyTreePath, personPath } from '../../domain/address/tree_path'
-import { MOST_TREE_GENERATIONS } from '../../domain/family_tree/family_tree'
+import { LEAST_TREE_GENERATIONS, MOST_TREE_GENERATIONS } from '../../domain/family_tree/family_tree'
 import {
   familyTreeQuery,
   readFamilyTreeAddress,
@@ -39,7 +40,7 @@ import { RtStepperComponent } from '../../shared/ui/stepper/stepper.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { RtViewerRowComponent } from '../../shared/ui/viewer-row/viewer-row.component'
 import { FamilyTreeTable } from './family_tree_table'
-import { FamilyTreeTexts, openedBy } from './family_tree_texts'
+import { FamilyTreeTexts, markId } from './family_tree_texts'
 import { FamilyTreeWindows } from './family_tree_windows'
 import { OtherParentsSheet } from './other_parents_sheet'
 
@@ -52,6 +53,7 @@ import { OtherParentsSheet } from './other_parents_sheet'
   imports: [
     BackButton,
     FamilyTreeTable,
+    NgTemplateOutlet,
     OtherParentsSheet,
     RouterLink,
     RtButtonComponent,
@@ -131,7 +133,8 @@ import { OtherParentsSheet } from './other_parents_sheet'
                 [label]="'familyTree.chartLabel' | transloco: { name: texts.name(centre()!) }"
                 [keysLabel]="'familyTree.keys' | transloco"
                 [openLabel]="'fan.seePerson' | transloco"
-                [beyondLabel]="texts.beyond"
+                [trailLabel]="'familyTree.trail' | transloco"
+                [generationLabel]="texts.generation"
                 [wholeLabel]="'familyTree.whole' | transloco"
                 [focusLabel]="'familyTree.toFocus' | transloco"
                 [zoomInLabel]="'fan.zoomIn' | transloco"
@@ -139,8 +142,12 @@ import { OtherParentsSheet } from './other_parents_sheet'
                 (choose)="press($event)"
                 (act)="showParents($event.mark.key)"
                 (windowChange)="keep($event)"
-              />
+              >
+                <ng-container [ngTemplateOutlet]="depth" />
+              </rt-family-tree>
             </rt-stage-frame>
+          } @else {
+            <ng-container [ngTemplateOutlet]="depth" />
           }
         }
         <!-- Below the drawing, which stays where it is while the focus changes. -->
@@ -155,17 +162,11 @@ import { OtherParentsSheet } from './other_parents_sheet'
           <p rtText="body" data-testid="familyTree.relation">{{ relation() }}</p>
         }
         @if (!isAlone()) {
-          <rt-stepper
-            data-testid="familyTree.generations"
-            [label]="'familyTree.generationsLabel' | transloco"
-            [text]="texts.counted('familyTree.generations', choice().gen)"
-            [lessLabel]="'familyTree.fewer' | transloco"
-            [moreLabel]="'familyTree.moreGenerations' | transloco"
-            [least]="1"
-            [most]="mostGenerations"
-            [value]="choice().gen"
-            (valueChange)="choose({ gen: $event })"
-          />
+          @if (known() > choice().gen) {
+            <p rtText="label" data-testid="familyTree.known">
+              {{ texts.counted('familyTree.known', known()) }}
+            </p>
+          }
           @if (choice().open.length > 0) {
             <rt-stack direction="row">
               <button
@@ -199,6 +200,20 @@ import { OtherParentsSheet } from './other_parents_sheet'
           />
         }
       </rt-stack>
+      <!-- With the drawing also while it has the whole screen. -->
+      <ng-template #depth>
+        <rt-stepper
+          data-testid="familyTree.generations"
+          [label]="'familyTree.generationsLabel' | transloco"
+          [text]="texts.counted('familyTree.generations', choice().gen)"
+          [lessLabel]="'familyTree.fewer' | transloco"
+          [moreLabel]="'familyTree.moreGenerations' | transloco"
+          [least]="leastGenerations"
+          [most]="mostGenerations"
+          [value]="choice().gen"
+          (valueChange)="choose({ gen: $event })"
+        />
+      </ng-template>
       <app-other-parents-sheet
         [child]="parentsOf()"
         (choose)="refocus($event)"
@@ -220,6 +235,7 @@ export default class FamilyTreePage {
 
   private readonly frame = viewChild(RtStageFrameComponent)
 
+  protected readonly leastGenerations = LEAST_TREE_GENERATIONS
   protected readonly mostGenerations = MOST_TREE_GENERATIONS
 
   // From the query of the address: see `family_tree_address.ts`. `focus` is somebody's id.
@@ -261,9 +277,10 @@ export default class FamilyTreePage {
     return phrases.say(kinshipSentence(kinship, { branch: null, legendary }, phrases.language()))
   })
 
-  protected readonly drawing = computed(() =>
-    this.texts.drawing(this.tree()!, this.asked()?.generations ?? this.choice().gen)
-  )
+  /** Generations above the focus by the longest line, drawn or not. */
+  protected readonly known = computed(() => this.centre()?.above ?? 0)
+
+  protected readonly drawing = computed(() => this.texts.drawing(this.tree()!))
 
   /** Whose other parents are listed. It closes when the tree changes. */
   protected readonly parentsOf = linkedSignal<unknown, Pick<FamilyTreePerson, 'id'> | null>({
@@ -284,13 +301,18 @@ export default class FamilyTreePage {
   }
 
   protected press({ kind, id, key }: TreeMark): void {
-    if (kind === 'more') return this.openBranch(openedBy(id))
+    if (kind === 'more') return this.follow(id)
     if (key !== this.centre()?.id) return this.refocus(key)
     void this.router.navigateByUrl(personPath(this.slug(), key))
   }
 
   protected showParents(id: string): void {
     this.parentsOf.set({ id })
+  }
+
+  private follow(id: string): void {
+    const place = this.tree()!.slots.find((slot) => markId(slot) === id)
+    if (place?.leads) this.openBranch(place.leads)
   }
 
   protected openBranch(place: string): void {

@@ -1,181 +1,102 @@
-import {
-  FULL_STEP,
-  LEAST_STEP,
-  nearestMark,
-  treeLayout,
-  type TreeBox,
-  type TreeLayout,
-  type TreeScale,
-} from './family-tree-layout'
-import type { TreeDrawing } from './family-tree-marks'
+import { FULL_FROM, SMALL_FROM } from './family-tree-sizes'
+import type { TreeBox, TreeLayout, TreeSpot } from './family-tree-layout'
 
 export interface TreePoint {
   x: number
   y: number
 }
 
+/** Pixels that the drawing has; the first ones from the top can be under its controls. */
 export interface TreeStage {
   width: number
   height: number
+  top: number
 }
 
-/** How large the drawing is, and where the foot of the focus is on the stage. */
+/** How near the drawing is, and where the foot of the focus is on the stage. */
 export interface TreeWindow extends TreePoint {
-  /** `TreeScale.leaf`. */
-  leaf: number
+  /** Pixels of one room of the layout. */
+  zoom: number
 }
 
-/** What fits the whole drawing in the stage. */
-export interface TreeFit {
-  leaf: number
-  /** How many times the leaf the nearest cards may take. */
-  taper: number
-  /** `TreeScale.named`. */
-  named: number
-  /** `TreeScale.beside`. */
-  beside: boolean
-  /** `TreeScale.spread` of the whole drawing. */
-  spread: number
-  /** False for a drawing so tall that no size shows all of it. */
-  isWhole: boolean
-}
-
-/** Sizes that the cards near the focus can have, the largest first. */
-const CAPS = [FULL_STEP, 128, 104, 84, 60, 48, 40]
-const NAMED_CAPS = 60
-/** So small that the farthest of seven generations have no room, and the nearer ones do. */
-const SMALLEST_LEAF = 1.2
-/** For the farthest when partners or children are wider than the stage by themselves. */
-const WITH_A_LARGE_FAMILY = 40
 const MARGIN = 10
-const SEARCH_STEPS = 9
-/** What a generation says at each size; one that is asked for and not drawn is worse than any. */
-const SAYS = { full: 3, small: 2.3, mini: 1, dot: 0.2, hidden: -5 }
-/** What says how many generations have no room, at the top of the stage. */
-const NOTE = 24
-const MOST_SPREAD = 3
-const MOST_NAMED = 3
-/** From here on a stage is wide, and what it lacks is height. */
-const WIDE = 800
-const STEP_BACK = 1.15
+/** The generations that the first view is made for: the parents and the grandparents. */
+const NEAR = 2
 /** The part of the stage that the drawing cannot leave empty. */
 const KEPT = 0.3
 
-export function scaleOf(leaf: number, fit: TreeFit, stage: TreeStage, text: number): TreeScale {
+/** All of it, in the middle, however small that makes everybody. */
+export function wholeWindow({ box, text }: TreeLayout, stage: TreeStage): TreeWindow {
+  const [width, height] = [stage.width - 2 * MARGIN, stage.height - stage.top - 2 * MARGIN]
+  const zoom = Math.min(
+    FULL_FROM * text,
+    width / (box.right - box.left),
+    height / (box.bottom - box.top)
+  )
   return {
-    ...{ leaf, text, width: stage.width, named: fit.named },
-    // From nearer there is no whole tree to fit, and each card has its usual shape.
-    beside: fit.beside && leaf <= fit.leaf,
-    // Large cards fill the stage by themselves.
-    spread: 1 + (fit.spread - 1) * Math.min(1, fit.leaf / leaf) ** 2,
-    cap: Math.min(FULL_STEP * text, Math.max(leaf, leaf * fit.taper)),
+    zoom,
+    x: (stage.width - (box.left + box.right) * zoom) / 2,
+    y: (stage.height + stage.top - (box.top + box.bottom) * zoom) / 2,
   }
 }
 
 /**
- * The sizes that say most with everything in sight: how large the nearest cards may be, how
- * many generations keep a name when the rest is small, and as much for the farthest as fits.
+ * The first view: the focus with the parents and the grandparents, as large as they fit and
+ * never so small that they lose their names. The rest is around them, to be moved into sight.
  */
-export function treeFit(drawing: TreeDrawing, stage: TreeStage, text: number): TreeFit {
-  const [width, height] = [stage.width - 2 * MARGIN, stage.height - 2 * MARGIN]
-  const isOpened = drawing.ancestors.some(
-    ({ kind, generation }) => kind === 'person' && generation > drawing.generations
+export function openingWindow(layout: TreeLayout, stage: TreeStage): TreeWindow {
+  const near = nearBox(layout)
+  const { text } = layout
+  const [width, height] = [stage.width - MARGIN, stage.height - stage.top - 2 * MARGIN]
+  const zoom = Math.min(
+    FULL_FROM * text,
+    Math.max(
+      SMALL_FROM * text,
+      Math.min(width / (near.right - near.left), height / (near.foot - near.top))
+    )
   )
-  // An opened branch is there to be read, also when that takes more than the stage.
-  const smallest = isOpened ? LEAST_STEP : SMALLEST_LEAF
-  const beside = stage.width >= WIDE * text
-  const at = (leaf: number, cap: number, named: number) =>
-    treeLayout(drawing, { ...{ leaf, cap, text, width: stage.width, spread: 1, named, beside } })
-  const largest = (cap: number, tall: number, named = 0): number | null => {
-    const fits = (leaf: number) => {
-      const { box, hidden } = at(leaf, cap, named)
-      const note = hidden > 0 ? NOTE * text : 0
-      return box.right - box.left <= width && box.bottom - box.top + note <= tall
-    }
-    if (!fits(smallest)) return null
-    if (fits(cap)) return cap
-    let [low, high] = [smallest, cap]
-    for (let step = 0; step < SEARCH_STEPS; step++) {
-      const middle = Math.sqrt(low * high)
-      if (fits(middle)) low = middle
-      else high = middle
-    }
-    return low
+  // The card of the focus is whole in any case, and in the middle when its partner fits too.
+  const half = layout.focusHalf * zoom
+  const middle = (stage.width - (near.left + near.right) * zoom) / 2
+  const x = Math.max(half, Math.min(stage.width - half, middle))
+  const lowest = stage.height - MARGIN - near.foot * zoom
+  const centred = (stage.height + stage.top - (near.top + near.bottom) * zoom) / 2
+  const highest = stage.top + MARGIN - near.top * zoom
+  // The children get what is left below, and the grandparents come before them.
+  const y = Math.min(lowest, Math.max(centred, highest))
+  return { zoom, x: Math.min(x, Math.max(half, stage.width / 2)), y }
+}
+
+function nearBox(layout: TreeLayout) {
+  const { spots, rows, focusHalf, box } = layout
+  const near = { left: -focusHalf, right: focusHalf, top: 0, foot: 0, bottom: box.bottom }
+  for (const { row, x } of spots) {
+    if (row < 0 || row > NEAR) continue
+    // One partner: the others are to the right of the first.
+    if (row === 0 && x > focusHalf + 1) continue
+    const { room, foot, tall } = rows.get(row)!
+    near.left = Math.min(near.left, x - room / 2)
+    near.right = Math.max(near.right, x + room / 2)
+    near.top = Math.min(near.top, foot - tall * room)
   }
-  let best: { fit: TreeFit; says: number } | null = null
-  for (const size of CAPS) {
-    const most = size > NAMED_CAPS ? 0 : Math.min(MOST_NAMED, drawing.generations)
-    for (let named = most; named >= 0; named--) {
-      const cap = size * text
-      const leaf = largest(cap, height, named)
-      if (leaf === null) continue
-      const says = saidBy(at(leaf, cap, named)) + leaf / 1000
-      if (best !== null && says <= best.says) continue
-      best = { says, fit: { leaf, taper: cap / leaf, isWhole: true, spread: 1, named, beside } }
-    }
+  near.foot = rows.get(0)!.hang
+  return near
+}
+
+/** From all of it in sight to a whole card for the smallest. */
+export function zoomLimits(layout: TreeLayout, stage: TreeStage) {
+  let least = 1
+  for (const { room } of layout.rows.values()) least = Math.min(least, room)
+  const whole = wholeWindow(layout, stage).zoom
+  return {
+    least: Math.min(whole, SMALL_FROM * layout.text),
+    most: (FULL_FROM * 1.1 * layout.text) / least,
   }
-  if (best !== null) return { ...best.fit, spread: spreadOf(drawing, best.fit, stage, text) }
-  // Too tall, as an opened line is: as wide as the stage, and the rest is up there.
-  const cap = 96 * text
-  const leaf = Math.max(LEAST_STEP, largest(cap, Infinity) ?? WITH_A_LARGE_FAMILY * text)
-  return { leaf, taper: cap / leaf, isWhole: false, spread: 1, named: 0, beside: false }
 }
 
-function saidBy({ marks, hidden }: TreeLayout): number {
-  const sizes = new Map(
-    marks.filter(({ row, mark }) => row > 0 && mark.kind === 'person').map((one) => [one.row, one])
-  )
-  return [...sizes.values()].reduce((sum, { size }) => sum + SAYS[size], hidden * SAYS.hidden)
-}
-
-/** A wide stage has room between the branches. */
-function spreadOf(drawing: TreeDrawing, fit: TreeFit, stage: TreeStage, text: number): number {
-  const width = (spread: number) => {
-    const scale = scaleOf(fit.leaf, { ...fit, spread }, stage, text)
-    const { box } = treeLayout(drawing, scale)
-    return box.right - box.left
-  }
-  const room = (stage.width - 2 * MARGIN) / width(1)
-  const spread = Math.min(MOST_SPREAD, Math.max(1, room))
-  return width(spread) <= stage.width - 2 * MARGIN ? spread : 1
-}
-
-export function largestLeaf(text: number): number {
-  return FULL_STEP * text
-}
-
-/** The smallest one: the whole drawing, or a small mark for each of the farthest. */
-export function smallestLeaf(fit: TreeFit): number {
-  return fit.isWhole ? fit.leaf : Math.min(fit.leaf, 12)
-}
-
-/** No larger than shows the parents of the focus beside each other: alone it is no tree. */
-export function leafWithParents(
-  leaf: number,
-  fit: TreeFit,
-  stage: TreeStage,
-  layoutAt: (leaf: number) => TreeLayout
-): number {
-  const isSeen = (size: number) => {
-    const parents = layoutAt(size).marks.filter(({ row }) => row === 1)
-    const reach = Math.max(0, ...parents.map(({ x, width }) => Math.abs(x) + width / 2))
-    return reach <= stage.width / 2 - 2
-  }
-  let size = leaf
-  while (size > fit.leaf && !isSeen(size)) size = Math.max(fit.leaf, size / STEP_BACK)
-  return size
-}
-
-/** In the middle of the stage; what does not fit starts at the focus. */
-export function resting(leaf: number, { box, hidden }: TreeLayout, stage: TreeStage): TreeWindow {
-  const note = hidden > 0 ? NOTE : 0
-  const [width, height] = [box.right - box.left, box.bottom - box.top]
-  const x = width <= stage.width ? (stage.width - box.left - box.right) / 2 : stage.width / 2
-  const y =
-    height + note <= stage.height
-      ? (stage.height + note - box.top - box.bottom) / 2
-      : stage.height - MARGIN - Math.min(box.bottom, stage.height * 0.35)
-  return { leaf, x, y }
+/** So near that somebody has a name on the card. */
+export function namingZoom({ rows, text }: TreeLayout, { row }: TreeSpot): number {
+  return (SMALL_FROM * 1.15 * text) / rows.get(row)!.room
 }
 
 export function moved(window: TreeWindow, by: TreePoint): TreeWindow {
@@ -184,46 +105,63 @@ export function moved(window: TreeWindow, by: TreePoint): TreeWindow {
 
 /** Some of the drawing always stays on the stage. */
 export function keptIn(window: TreeWindow, box: TreeBox, stage: TreeStage): TreeWindow {
+  const { zoom } = window
   const kept = (at: number, from: number, to: number, length: number) =>
-    Math.min(length * (1 - KEPT) - from, Math.max(length * KEPT - to, at))
+    Math.min(length * (1 - KEPT) - from * zoom, Math.max(length * KEPT - to * zoom, at))
   return {
-    leaf: window.leaf,
+    zoom,
     x: kept(window.x, box.left, box.right, stage.width),
     y: kept(window.y, box.top, box.bottom, stage.height),
   }
 }
 
-/**
- * Another size around a point of the stage. The generations do not all grow alike, so what
- * stays under the finger is the card nearest to it.
- */
-export function zoomedAround(
-  at: TreePoint,
-  window: TreeWindow,
-  before: TreeLayout,
-  after: TreeLayout,
-  leaf: number
-): TreeWindow {
-  const nearest = nearestMark(before, { x: at.x - window.x, y: at.y - window.y }).mark
-  const same = after.marks.find((one) => one.mark.id === nearest.mark.id)
-  // Without room for its generation there is still the focus.
-  const [mark, now] = same ? [nearest, same] : [before.marks[0], after.marks[0]]
-  const ratio = leaf / window.leaf
-  const from = (point: number, origin: number, old: number, next: number) =>
-    point - next - (point - origin - old) * ratio
-  return { leaf, x: from(at.x, window.x, mark.x, now.x), y: from(at.y, window.y, mark.y, now.y) }
+/** Nearer or farther around a point of the stage, which stays where it is. */
+export function zoomedAround(at: TreePoint, window: TreeWindow, zoom: number): TreeWindow {
+  const ratio = zoom / window.zoom
+  return {
+    zoom,
+    x: at.x - (at.x - window.x) * ratio,
+    y: at.y - (at.y - window.y) * ratio,
+  }
 }
 
-/** The least move that brings a part of the drawing into the stage, its foot before its head. */
+/** With somebody at a point of the stage. */
+export function centredOn(
+  { rows }: TreeLayout,
+  spot: TreeSpot,
+  zoom: number,
+  at: TreePoint
+): TreeWindow {
+  return { zoom, x: at.x - spot.x * zoom, y: at.y - rows.get(spot.row)!.foot * zoom }
+}
+
+/** The least move that brings a part of the drawing, in pixels, into the stage. */
 export function showing(window: TreeWindow, part: TreeBox, stage: TreeStage): TreeWindow {
-  const along = (at: number, from: number, to: number, length: number) => {
-    if (at + from >= MARGIN && at + to <= length - MARGIN) return at
-    if (to - from > length - 2 * MARGIN) return length - MARGIN - to
-    return at + from < MARGIN ? MARGIN - from : length - MARGIN - to
+  const along = (at: number, from: number, to: number, start: number, end: number) => {
+    if (at + from >= start + MARGIN && at + to <= end - MARGIN) return at
+    if (to - from > end - start - 2 * MARGIN) return end - MARGIN - to
+    return at + from < start + MARGIN ? start + MARGIN - from : end - MARGIN - to
   }
   return {
-    leaf: window.leaf,
-    x: along(window.x, part.left, part.right, stage.width),
-    y: along(window.y, part.top, part.bottom, stage.height),
+    zoom: window.zoom,
+    x: along(window.x, part.left, part.right, 0, stage.width),
+    y: along(window.y, part.top, part.bottom, stage.top, stage.height),
   }
+}
+
+/** Whether a card has its name and is not lost among lines much longer than itself. */
+export function isReadable({ rows, text }: TreeLayout, { row }: TreeSpot, zoom: number): boolean {
+  const pixels = rows.get(row)!.room * zoom
+  return pixels >= SMALL_FROM * text && pixels <= 2 * FULL_FROM * text
+}
+
+/**
+ * A part of the way between two windows, from 0 to 1. The size changes by the same factor
+ * in each moment, and one point of the stage stays under the eye all the way.
+ */
+export function approached(from: TreeWindow, to: TreeWindow, progress: number): TreeWindow {
+  const eased = 1 - (1 - progress) ** 3
+  const zoom = from.zoom * (to.zoom / from.zoom) ** eased
+  const share = to.zoom === from.zoom ? eased : (zoom - from.zoom) / (to.zoom - from.zoom)
+  return { zoom, x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share }
 }

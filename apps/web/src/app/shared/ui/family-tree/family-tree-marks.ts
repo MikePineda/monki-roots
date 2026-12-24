@@ -47,8 +47,4 @@ export interface TreeDrawing {
   ancestors: readonly TreeAncestor[]
   partners: readonly TreeMark[]
   children: readonly TreeChild[]
-  /** Generations drawn for everybody; an opened branch goes further. */
-  generations: number
-  /** Generations known above the focus, drawn or not. */
-  known?: number
 }

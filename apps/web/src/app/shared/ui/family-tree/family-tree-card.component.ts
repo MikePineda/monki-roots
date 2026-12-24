@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core'
 import { RtIconComponent } from '../icon/icon.component'
 import { RtPortraitComponent } from '../portrait/portrait.component'
-import { fittingName, isPressable, smallName, wordsOf, type PlacedMark } from './family-tree-layout'
+import { isPressable, type PlacedMark } from './family-tree-sight'
+import { fittingName, smallName } from './family-tree-sizes'
 
 /**
  * One place of an `rt-family-tree`: a card of paper with a framed portrait, the name and the
  * years; farther away a short name, then only the frame, and at last a dot. Without a portrait
- * the frame has initials, so that a generation is even. A gap is dashed and nobody can press it.
+ * the frame has initials, so that a generation is even.
+ * Another person can come to the same card, never to the same portrait: it would show the
+ * face of the one before until the next one is there.
  *
  * Every mark can be reached with the keyboard. The smallest are no larger than what they
  * draw: a finger reaches them through the stage, which takes the nearest one to it.
@@ -44,13 +47,15 @@ import { fittingName, isPressable, smallName, wordsOf, type PlacedMark } from '.
           [attr.data-mark]="mark().id"
         >
           <span class="sr-only">{{ mark().label }}</span>
-          <rt-portrait
-            size="fill"
-            alt=""
-            [source]="mark().portrait ?? null"
-            [initials]="mark().initials ?? ''"
-            (lost)="lose()"
-          />
+          @for (one of [mark()]; track one.id) {
+            <rt-portrait
+              size="fill"
+              alt=""
+              [source]="one.portrait ?? null"
+              [initials]="one.initials ?? ''"
+              (lost)="lose()"
+            />
+          }
         </span>
       }
       @case ('note') {
@@ -60,17 +65,6 @@ import { fittingName, isPressable, smallName, wordsOf, type PlacedMark } from '.
           [attr.aria-label]="mark().label"
           [attr.data-mark]="mark().id"
           >{{ short() }}</span
-        >
-      }
-      @case ('gap') {
-        <span
-          role="img"
-          [attr.aria-label]="mark().label"
-          [class]="
-            frame() + ' type-caption min-h-0 justify-center overflow-hidden px-0.5 text-ink-2'
-          "
-          [attr.data-mark]="mark().id"
-          >{{ placed().size === 'mini' ? '' : mark().name }}</span
         >
       }
       @case ('more') {
@@ -86,7 +80,7 @@ import { fittingName, isPressable, smallName, wordsOf, type PlacedMark } from '.
             class="type-caption flex items-center justify-center gap-1 text-accent"
           >
             <rt-icon name="arrow-up" />
-            <span class="wrap-anywhere">{{
+            <span class="wrap-anywhere tabular-nums">{{
               placed().size === 'full' ? mark().name : short()
             }}</span>
           </span>
@@ -101,18 +95,18 @@ import { fittingName, isPressable, smallName, wordsOf, type PlacedMark } from '.
           [attr.aria-current]="isFocus() || null"
         >
           <span class="sr-only">{{ mark().label }}</span>
-          <rt-portrait
-            alt=""
-            [size]="isFocus() ? 'large' : placed().size === 'full' ? 'medium' : 'small'"
-            [source]="mark().portrait ?? null"
-            [initials]="mark().initials ?? ''"
-            (lost)="lose()"
-          />
+          @for (one of [mark()]; track one.id) {
+            <rt-portrait
+              alt=""
+              [size]="isFocus() ? 'large' : placed().size === 'full' ? 'medium' : 'small'"
+              [source]="one.portrait ?? null"
+              [initials]="one.initials ?? ''"
+              (lost)="lose()"
+            />
+          }
           <span
             aria-hidden="true"
-            [class]="
-              'flex min-w-0 flex-col items-center ' + (placed().beside ? 'flex-1' : 'mt-1 w-full')
-            "
+            [class]="'flex min-w-0 flex-col items-center ' + (isFocus() ? 'flex-1' : 'mt-1 w-full')"
           >
             @if (placed().size === 'full') {
               <span [class]="name() + ' w-full wrap-anywhere'">{{ mark().name }}</span>
@@ -172,7 +166,7 @@ export class RtTreeCardComponent {
     const [{ kind }, { size }] = [this.mark(), this.placed()]
     if (kind === 'person') return size === 'dot' || size === 'mini' ? size : 'card'
     if (kind === 'more') return isPressable(this.placed()) ? 'more' : 'note'
-    return 'gap'
+    return 'note'
   })
   private readonly hasLost = linkedSignal({
     source: () => this.mark().portrait?.src,
@@ -188,8 +182,8 @@ export class RtTreeCardComponent {
       sought
     )
   })
-  protected readonly small = computed(
-    () => smallName(this.mark(), wordsOf(this.placed(), this.text()), this.text()).name
+  protected readonly small = computed(() =>
+    smallName(this.mark(), this.placed().width, this.text())
   )
   protected readonly short = computed(() => {
     const { shortNames, name } = this.mark()
@@ -201,11 +195,9 @@ export class RtTreeCardComponent {
   protected readonly inside = computed(() =>
     this.isFocus()
       ? 'flex-row gap-2 px-2 py-2'
-      : this.placed().beside
-        ? 'flex-row gap-1.5 px-1 py-1'
-        : this.placed().size === 'full'
-          ? 'flex-col px-2 py-2'
-          : 'flex-col px-0.5 py-1'
+      : this.placed().size === 'full'
+        ? 'flex-col px-2 py-2'
+        : 'flex-col px-0.5 py-1'
   )
   protected readonly frame = computed(() => {
     const { kind, legendary, actions } = this.mark()
@@ -214,13 +206,11 @@ export class RtTreeCardComponent {
       ? 'line-selected border border-accent bg-surface-1'
       : kind === 'more'
         ? 'border border-hairline-strong bg-surface-0 hover:border-accent'
-        : kind !== 'person'
-          ? 'border border-dashed border-hairline-strong bg-surface-0'
-          : isTwice
-            ? 'border-3 border-double border-ink-3 bg-surface-0 hover:border-accent'
-            : legendary
-              ? 'border border-dashed border-ink-3 bg-surface-0 hover:border-accent'
-              : 'border border-hairline-strong bg-surface-0 hover:border-accent'
+        : isTwice
+          ? 'border-3 border-double border-ink-3 bg-surface-0 hover:border-accent'
+          : legendary
+            ? 'border border-dashed border-ink-3 bg-surface-0 hover:border-accent'
+            : 'border border-hairline-strong bg-surface-0 hover:border-accent'
     const sought = this.found() ? ' outline-3 outline-accent' : ''
     return 'flex w-full flex-1 items-center rounded-sm text-center text-ink-1 ' + line + sought
   })
