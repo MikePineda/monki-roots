@@ -438,8 +438,8 @@ describe('PersonPage', () => {
 
   it('test_a_place_the_keeper_doubts_does_not_blame_the_year', async () => {
     const family = correctedFamily(null)
-    const { find, text } = await visit('old', family, servedSnapshot(family))
-    await settledQuestions()
+    const { find, text, settled } = await visit('old', family, servedSnapshot(family))
+    await settled()
 
     expect(text(find('person.header'))).toContain('Zandrobar, Quarzel, Brasil · lugar dudoso')
     expect(text(find('person.doubtedPlace'))).toContain('Quien cuida este árbol revisó este lugar')
