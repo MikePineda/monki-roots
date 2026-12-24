@@ -44,7 +44,6 @@ test.describe('J11 content security policy', () => {
 
     for (const theme of THEMES) {
       test(`test_no_page_breaks_the_policy_${theme}`, async ({ page, browserName }) => {
-        test.slow()
         const violations = await violationsOf(page)
         await prefer(page, 'es', theme)
         await page.goto(FAMILY.path)

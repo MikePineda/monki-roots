@@ -22,7 +22,7 @@ test.describe('J07 an app older than the tree', () => {
       await page.route(SNAPSHOT, fromTheFuture)
       await page.goto(FAMILY.path)
 
-      await expect(page.getByTestId('tree.oldApp')).toBeVisible({ timeout: 10_000 })
+      await expect(page.getByTestId('tree.oldApp')).toBeVisible()
       await expect(page.getByTestId('tree.failed')).toBeHidden()
 
       await page.unroute(SNAPSHOT)
@@ -40,13 +40,13 @@ test.describe('J07 an app older than the tree', () => {
     await page.goto(FAMILY.path)
     await expect(page.getByTestId('cover.tree')).toBeVisible()
     const isControlled = () => page.evaluate(() => navigator.serviceWorker.controller !== null)
-    await expect.poll(isControlled, { timeout: 15_000 }).toBe(true)
+    await expect.poll(isControlled).toBe(true)
 
     // The requests of a controlled page belong to its service worker.
     await context.route(SNAPSHOT, fromTheFuture)
     await page.reload()
 
-    await expect(page.getByTestId('tree.oldAppNotice')).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByTestId('tree.oldAppNotice')).toBeVisible()
     await expect(page.getByTestId('cover.tree')).toBeVisible()
   })
 })
