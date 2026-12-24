@@ -148,7 +148,7 @@ const ADDRESS_DELAY_MS = 300
               [filter]="journey.filter"
               [open]="choice().country"
               (openChange)="choose({ country: $event })"
-              (follow)="follow($event)"
+              (follow)="followOnly($event)"
             />
           }
           @if (grandparents.options(); as options) {
@@ -199,14 +199,14 @@ export default class JourneyPage {
   readonly river = input<unknown>()
   readonly look = input<unknown>()
   readonly grandparent = input<unknown>()
-  readonly followed = input<unknown>(undefined, { alias: 'follow' })
+  readonly follow = input<unknown>()
   readonly from = input<unknown>()
   readonly country = input<unknown>()
 
   protected readonly choice = computed(() =>
     readJourneyAddress({
       ...{ step: this.step(), river: this.river(), look: this.look() },
-      ...{ grandparent: this.grandparent(), follow: this.followed(), from: this.from() },
+      ...{ grandparent: this.grandparent(), follow: this.follow(), from: this.from() },
       country: this.country(),
     })
   )
@@ -295,7 +295,7 @@ export default class JourneyPage {
   }
 
   /** The button that did it goes away, so the reader is taken to what has changed. */
-  protected async follow(countryCode: string): Promise<void> {
+  protected async followOnly(countryCode: string): Promise<void> {
     this.controls()?.stop()
     const from = this.row()!.generation
     await this.choose({ follow: { countryCode, from } })
