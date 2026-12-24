@@ -470,8 +470,8 @@ FamilyTreePage ─┬─ rt-family-tree ───── TreeStore.familyTree   w
   framed with names instead. Both are worked out again when the stage changes.
 - While a finger moves the drawing only one `transform` changes, until it has gone half a
   stage. Measured with 35,000 persons on a processor four times slower, twelve generations
-  open: 75 to 190 ms to open the default six, 35 to 120 for one generation more, a step of a
-  pan 5 to 6 in the middle, one of a pinch 6 to 7 (29 to 59 at the 95th percentile), and 233
+  open: 80 to 180 ms to open the default six, 50 to 142 for one generation more, a step of a
+  pan 5 to 6 in the middle, one of a pinch 7 (16 to 26 at the 95th percentile), and 233
   elements at most in the chart.
 - The marks of the drawing (`PersonMark`, `EdgeMark`) work out names, years and labels when a
   card asks for them. The table shows 300 rows at a time.
