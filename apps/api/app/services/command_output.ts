@@ -1,4 +1,5 @@
 import type { BaseCommand } from '@adonisjs/core/ace'
+import type { CorrectionReport } from '#domain/place_corrections/correction_report'
 import type { PlaceReport } from '#domain/tree_import/place_report'
 import type { PersonDetailReport } from '#domain/tree_import/person_detail_report'
 import { TreeOperationError } from '#domain/tree_operation_error'
@@ -51,6 +52,15 @@ export function printEventsOutOfTheirTime(
   { eventsOutOfTheirTime }: Pick<PlaceReport, 'eventsOutOfTheirTime'>
 ): void {
   command.logger.info(`events out of the time of their country: ${eventsOutOfTheirTime}`)
+}
+
+/** Counts only: a place tells where a family is from. */
+export function printCorrectionReport(command: BaseCommand, report: CorrectionReport): void {
+  command.logger.info(`places matched: ${report.matchedPlaces}`)
+  command.logger.info(`events corrected: ${countsLine(report.events)}`)
+  command.logger.info(`corrections that match no place: ${report.withoutPlace}`)
+  command.logger.info(`corrections without an event in their centuries: ${report.withoutEvents}`)
+  command.logger.info(`corrections to a land before its time: ${report.outOfTheirTime}`)
 }
 
 /** Counts only, e.g. `dropped facts: LifeSketch 2, custom 1`. */

@@ -1,6 +1,7 @@
 import { args, BaseCommand } from '@adonisjs/core/ace'
 import type { CommandOptions } from '@adonisjs/core/types/ace'
 import {
+  printCorrectionReport,
   printPersonDetailReport,
   printPlaceReport,
   printWarningCounts,
@@ -36,6 +37,12 @@ export default class ImportTree extends BaseCommand {
       this.logger.info(`stored bytes: ${report.sourceBytes}, served bytes: ${report.servedBytes}`)
       printPersonDetailReport(this, report.details)
       printPlaceReport(this, report.places)
+      if (report.corrections.corrections > 0) {
+        this.logger.info(
+          `corrections of places kept and applied: ${report.corrections.corrections}`
+        )
+        printCorrectionReport(this, report.corrections)
+      }
       printWarningCounts(this, report.warningCounts)
       warnIfIncomplete(this, report.isComplete)
       this.logger.success(`Imported. Serving version ${report.version}.`)

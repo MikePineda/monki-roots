@@ -5,8 +5,13 @@ import { readsPlaces } from '@monkiroots/shared/testing'
 
 const root = join(import.meta.dirname, '../../..')
 
-/** Those that build or check the places of an import, or count them all in its report. */
+/**
+ * Those that build or check the places of an import, count them all in its report, or look
+ * for the two texts of a place that a correction names.
+ */
 const READERS = [
+  'app/domain/place_corrections/correct_places.ts',
+  'app/domain/place_corrections/correction_report.ts',
   'app/domain/tree_import/build_import.ts',
   'app/domain/tree_import/export_document_parser.ts',
   'app/domain/tree_import/place_report.ts',

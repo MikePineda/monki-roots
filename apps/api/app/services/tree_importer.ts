@@ -1,12 +1,15 @@
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { encodeSnapshot } from '@monkiroots/shared'
+import { buildTreeGraph, encodeSnapshot, treeStats } from '@monkiroots/shared'
 import type { TreeStats } from '@monkiroots/shared'
 import { DateTime } from 'luxon'
 import Snapshot from '#models/snapshot'
 import TreeImport from '#models/tree_import'
 import type Tree from '#models/tree'
+import { correctPlaces } from '#domain/place_corrections/correct_places'
+import { correctionReport } from '#domain/place_corrections/correction_report'
+import type { CorrectionReport } from '#domain/place_corrections/correction_report'
 import { buildImport } from '#domain/tree_import/build_import'
 import { warningsToStore } from '#domain/tree_import/import_warning'
 import type { PersonDetailReport } from '#domain/tree_import/person_detail_report'
@@ -16,6 +19,7 @@ import { parseTreeSource } from '#domain/tree_import/parse_tree_source'
 import type { SourceFormat } from '#domain/tree_import/tree_source_parser'
 import { Clock } from '#services/clock'
 import { compressJson } from '#services/payload_compression'
+import { PlaceCorrectionStore } from '#services/place_correction_store'
 import { prepareSnapshot, publishSnapshot } from '#services/snapshot_publisher'
 import { lockTree } from '#services/tree_lock'
 import { TreeRegistry } from '#services/tree_registry'
@@ -35,6 +39,8 @@ export type ImportReport =
       details: PersonDetailReport
       /** False when the file says that it does not have every ancestor. */
       isComplete: boolean
+      /** What the corrections of the tree, which an import keeps, do to this one. */
+      corrections: CorrectionReport
       warningCounts: Record<string, number>
       sourceBytes: number
       servedBytes: number
@@ -45,7 +51,8 @@ export type ImportReport =
 export class TreeImporter {
   constructor(
     private readonly registry: TreeRegistry,
-    private readonly clock: Clock
+    private readonly clock: Clock,
+    private readonly placeCorrections: PlaceCorrectionStore
   ) {}
 
   async import(slug: string, path: string): Promise<ImportReport> {
@@ -64,11 +71,17 @@ export class TreeImporter {
     })
     const warnings = warningsToStore(built.warnings)
     const now = this.clock.now()
+    const kept = await this.placeCorrections.of(tree.id)
+    const { corrections } = kept
+    const { rootPersonId, livingPolicy, legendCutoffYear } = tree
+    const corrected = buildTreeGraph(correctPlaces(built.tree, corrections))
+    const stats = treeStats(corrected, rootPersonId, legendCutoffYear)
     const stored = await compressJson(encodeSnapshot(built.tree, source.exportedAt))
-    const prepared = await prepareSnapshot(built.tree, tree.livingPolicy, now)
+    const prepared = await prepareSnapshot(built.tree, { livingPolicy, corrections }, now)
 
     const snapshot = await db.transaction(async (trx) => {
       await lockTree(trx, tree)
+      await this.placeCorrections.requireUnchanged(trx, tree.id, kept)
       const { id } = await TreeImport.create(
         {
           treeId: tree.id,
@@ -76,7 +89,7 @@ export class TreeImporter {
           fileSha256: file.sha256,
           parserVersion: PARSER_VERSION,
           personCount: built.tree.persons.length,
-          statsJson: JSON.stringify(built.stats),
+          statsJson: JSON.stringify(stats),
           warningsJson: JSON.stringify(warnings),
           sourcePayload: stored.bytes,
           createdAt: DateTime.fromJSDate(now),
@@ -93,9 +106,10 @@ export class TreeImporter {
       version: snapshot.version,
       format: source.format,
       personCount: built.tree.persons.length,
-      stats: built.stats,
+      stats,
       places: built.places,
       details: built.details,
+      corrections: correctionReport(built.tree, corrections),
       isComplete: source.isComplete,
       warningCounts: warnings.counts,
       sourceBytes: stored.bytes.length,
