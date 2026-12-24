@@ -10,5 +10,22 @@ const READS =
 
 /** Whether a source file may read a place around the rule of those out of their time. */
 export function readsPlaces(source: string): boolean {
-  return READS.test(source.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, ''))
+  return READS.test(withoutComments(source))
+}
+
+/** The source without block comments and without the lines that are only a comment. */
+function withoutComments(source: string): string {
+  let code = ''
+  let from = 0
+  for (;;) {
+    const open = source.indexOf('/*', from)
+    const close = open === -1 ? -1 : source.indexOf('*/', open + 2)
+    if (close === -1) break
+    code += source.slice(from, open)
+    from = close + 2
+  }
+  return (code + source.slice(from))
+    .split('\n')
+    .filter((line) => !line.trimStart().startsWith('//'))
+    .join('\n')
 }
