@@ -442,5 +442,5 @@ test.group('Corrections of places', (group) => {
     assert.equal(exitCode, 0)
     assert.include(output, 'corrections that match no place: 20000')
     assert.lengthOf(await stored(tree), 20_000)
-  }).timeout(20_000)
+  })
 })
