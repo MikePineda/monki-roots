@@ -159,6 +159,17 @@ describe('what the family tree shows before anybody moves it', () => {
     }
   })
 
+  it('test_what_grew_is_no_part_of_the_first_view', () => {
+    const stage = { width: 390, height: 600, top: 0 }
+    const grown = treeLayout({ ...fullFamily(7), start: 3 }, 1)
+    const { zoom, y } = openingFrame(grown, stage)
+    const [third, fourth] = [3, 4].map((row) => y + grown.rows.get(row)!.foot * zoom)
+
+    expect(third).toBeGreaterThan(fourth)
+    expect(third).toBeGreaterThan(6)
+    expect(fourth).toBeLessThanOrEqual(6)
+  })
+
   it('test_the_children_are_in_it_when_there_is_room', () => {
     const layout = treeLayout({ ...family(1, 3), ancestors: fullFamily(2).ancestors }, 1)
     const stage = { width: 1000, height: 1200, top: 0 }

@@ -15,6 +15,8 @@ const FULL_GUTTER = 16
 const SMALL_GUTTER = 8
 const SMALL_WIDEST = 104
 const MINI = { share: 0.78, widest: 56 }
+/** Of the frame and of the dot of somebody who is drawn elsewhere. */
+const REFERENCE = 0.68
 const DOT = { gap: 1.25, widest: 10, least: 1 }
 
 /** Of the text of a card, in pixels at the normal size of text. */
@@ -68,6 +70,8 @@ export function cardHeights(
   for (const [at, { mark, row }] of spots.entries()) {
     const own = rows.get(row) ?? { full: 0, actions: 0, focus: 0 }
     rows.set(row, own)
+    // Small at any zoom.
+    if (mark.kind === 'reference') own.full = Math.max(own.full, smallHeight(text))
     if (mark.kind !== 'person') continue
     const names = linesOf(mark.name, letters)
     own.full = Math.max(
@@ -94,10 +98,22 @@ export function cardHeights(
   )
 }
 
+/** A window that was moved to another layout has the same pixels but for their last digits. */
+const SAME = 1e-6
+
 /** What a card is when it has so many pixels across. */
 export function sizeOf(pixels: number, text: number): TreeCardSize {
-  if (pixels >= FULL_FROM * text) return 'full'
-  return pixels >= SMALL_FROM * text ? 'small' : pixels >= FRAME_FROM ? 'mini' : 'dot'
+  if (pixels + SAME >= FULL_FROM * text) return 'full'
+  if (pixels + SAME >= SMALL_FROM * text) return 'small'
+  return pixels + SAME >= FRAME_FROM ? 'mini' : 'dot'
+}
+
+/** The card that leads to somebody who is drawn elsewhere is never a full one. */
+export const referenceSize = (size: TreeCardSize) => (size === 'full' ? 'small' : size)
+
+export function referenceWidth(size: TreeCardSize, pixels: number, text: number): number {
+  const width = widthOf(size, pixels, text)
+  return size === 'mini' || size === 'dot' ? width * REFERENCE : width
 }
 
 export function widthOf(size: TreeCardSize, pixels: number, text: number): number {

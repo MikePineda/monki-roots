@@ -2,7 +2,8 @@ import type { TreeDrawing, TreeMark } from './family-tree-marks'
 
 export type TreeStep = 'father' | 'mother' | 'down' | 'left' | 'right'
 
-const isSomewhere = ({ kind }: TreeMark) => kind === 'person' || kind === 'more'
+const isSomewhere = ({ kind }: TreeMark) =>
+  kind === 'person' || kind === 'reference' || kind === 'more'
 
 /**
  * Where a step of the keyboard leads, by the ids of the places; `null` when nobody is
@@ -46,11 +47,25 @@ export function stepOnTree(
   return step === 'father' ? ancestors[0].id : (partners[child.partner]?.id ?? null)
 }
 
-/** The next place of the same person, round and round; `null` when there is only one. */
-export function otherPlace({ ancestors, partners, children }: TreeDrawing, id: string) {
+/**
+ * Where else the same person is, round and round, after the last place that was visited:
+ * from the full card to a reference, to the next one after coming back, and to the full card
+ * from any other place. `null` when there is only one.
+ */
+export function otherPlace(
+  { ancestors, partners, children }: TreeDrawing,
+  id: string,
+  visited: string | null = null
+): string | null {
   const all: TreeMark[] = [...ancestors, ...partners, ...children]
   const key = all.find((mark) => mark.id === id)?.key
-  const places = all.filter((mark) => mark.kind === 'person' && mark.key === key)
-  if (places.length < 2) return null
-  return places[(places.findIndex((mark) => mark.id === id) + 1) % places.length].id
+  const places = all.filter((mark) => isPlaceOf(mark, key))
+  const home = places.find(({ kind }) => kind === 'person')
+  if (places.length < 2 || home === undefined) return null
+  if (home.id !== id) return home.id
+  const others = places.filter((mark) => mark !== home)
+  return others[(others.findIndex((mark) => mark.id === visited) + 1) % others.length].id
 }
+
+const isPlaceOf = ({ kind, key }: TreeMark, person: string | undefined) =>
+  key === person && (kind === 'person' || kind === 'reference')

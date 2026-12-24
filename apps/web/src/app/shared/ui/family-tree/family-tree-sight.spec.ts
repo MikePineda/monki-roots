@@ -109,6 +109,29 @@ describe('what is in sight of the family tree', () => {
     expect(lines.descent).not.toBe('')
   })
 
+  it('test_somebody_drawn_elsewhere_is_smaller_at_every_zoom_and_no_portrait_among_dots', () => {
+    const drawing = drawnFamily(['1', '2', '3', '4', '5', '6=4', '7'])
+    const [near, far] = [sight(drawing, 170), sight(drawing, 50)]
+    const size = ({ cards }: typeof near, id: string) => cards.find(({ mark }) => mark.id === id)!
+
+    expect([size(near, '4').size, size(near, '6').size]).toEqual(['full', 'small'])
+    expect([size(far, '4').size, size(far, '6').size]).toEqual(['mini', 'mini'])
+    expect(size(far, '6').width).toBeLessThan(size(far, '4').width)
+    // They stand on the same line.
+    expect(size(near, '6').y).toBe(size(near, '4').y)
+    const dots = sight(drawing, 20).dots.filter(({ id }) => id.length > 0)
+    expect(dots.map(({ path }) => points(path)).reduce((all, one) => all + one, 0)).toBe(6)
+    const widths = dots.map(({ width }) => width)
+    expect(Math.min(...widths)).toBeLessThan(0.6 * Math.max(...widths))
+  })
+
+  it('test_a_finger_means_a_reference_too', () => {
+    const layout = treeLayout(drawnFamily(['1', '2', '3', '4', '6=4']), 1)
+    const { x, y } = placed(layout, layout.byId.get('6')!, 30)
+
+    expect(nearestPerson(layout, 30, { x: x + 1, y: y - 1 })!.spot.mark.id).toBe('6')
+  })
+
   it('test_a_gap_is_a_short_dashed_line_beside_or_above', () => {
     const { lines, cards } = sight(drawnFamily(['1', '2', '3', '4', '5?', '3.']), 170)
     const card = (id: string) => cards.find(({ mark }) => mark.id === id)!

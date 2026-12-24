@@ -39,12 +39,26 @@ describe('walking the family tree with the keyboard', () => {
     expect(stepOnTree(drawing, from, step)).toBe(to)
   })
 
-  it('test_the_places_of_one_person_lead_to_each_other', () => {
-    const twice = drawnFamily(['1', '2', '3', '4', '6'])
-    for (const at of [3, 4]) twice.ancestors[at].key = 'founder'
+  it('test_a_reference_is_a_place_to_stand_on', () => {
+    const drawn = drawnFamily(['1', '2', '3', '4', '6=4'])
 
-    expect(otherPlace(twice, '4')).toBe('6')
-    expect(otherPlace(twice, '6')).toBe('4')
-    expect(otherPlace(twice, '2')).toBeNull()
+    expect(stepOnTree(drawn, '3', 'father')).toBe('6')
+    expect(stepOnTree(drawn, '4', 'right')).toBe('6')
+  })
+
+  it('test_the_places_of_one_person_lead_round_and_round_from_the_full_one', () => {
+    const thrice = drawnFamily(['1', '2', '3', '4', '5=4', '6=4', '7'])
+
+    // From the full card to each reference, one after the other, and back from any of them.
+    expect(otherPlace(thrice, '4')).toBe('5')
+    expect(otherPlace(thrice, '5')).toBe('4')
+    expect(otherPlace(thrice, '4', '5')).toBe('6')
+    expect(otherPlace(thrice, '6')).toBe('4')
+    expect(otherPlace(thrice, '4', '6')).toBe('5')
+    expect(otherPlace(thrice, '7')).toBeNull()
+  })
+
+  it('test_a_reference_to_who_is_not_drawn_has_no_other_place_here', () => {
+    expect(otherPlace(drawnFamily(['1', '2', '3', '6=16', '7=16']), '6')).toBeNull()
   })
 })

@@ -7,6 +7,8 @@ import {
   focusHeight,
   focusSize,
   heightOf,
+  referenceSize,
+  referenceWidth,
   smallFocusHeight,
   sizeOf,
   widthOf,
@@ -77,8 +79,9 @@ export function placed(layout: TreeLayout, spot: TreeSpot, zoom: number): Placed
     return { ...at, size, width, height, hang: size === 'full' ? actions : 0 }
   }
   const pixels = room * zoom
-  const size = sizeOf(pixels, text)
-  const width = widthOf(size, pixels, text)
+  const isReference = mark.kind === 'reference'
+  const size = isReference ? referenceSize(sizeOf(pixels, text)) : sizeOf(pixels, text)
+  const width = (isReference ? referenceWidth : widthOf)(size, pixels, text)
   const height = mark.kind === 'more' ? edgeHeight(size, text) : heightOf(size, width, full, text)
   return { ...at, size, width, height, hang: size === 'full' ? actions : 0 }
 }
@@ -202,6 +205,8 @@ interface DotsOfRow extends TreeDots {
   last: number
 }
 
+/** Somebody drawn elsewhere, beside whoever is drawn there. */
+const REFERENCE_DOT = 0.5
 /** Two dots within a pixel are one stain: only the first is drawn. */
 const SAME_DOT = 0.75
 
@@ -209,18 +214,20 @@ function addDot(
   dots: Map<number, DotsOfRow>,
   { mark, row }: TreeSpot,
   x: number,
-  { y, width }: RowSight
+  { y, width: whole }: RowSight
 ): void {
-  const isHollow = width >= RING_FROM && mark.portrait === undefined
-  const key = row * 2 + (isHollow ? 1 : 0)
+  const isReference = mark.kind === 'reference'
+  const width = isReference ? whole * REFERENCE_DOT : whole
+  const isHollow = !isReference && width >= RING_FROM && mark.portrait === undefined
+  const key = row * 3 + (isReference ? 2 : isHollow ? 1 : 0)
   let group = dots.get(key)
   if (group === undefined) {
-    group = { id: `${row} ${isHollow}`, path: '', width, isHollow, last: -Infinity }
+    group = { id: `${key}`, path: '', width, isHollow, last: -Infinity }
     dots.set(key, group)
   }
   if (Math.abs(x - group.last) < SAME_DOT) return
   group.last = x
-  group.path += `M${tenth(x)} ${tenth(y - width / 2)}h0`
+  group.path += `M${tenth(x)} ${tenth(y - whole / 2)}h0`
 }
 
 const tenth = (value: number) => Math.round(value * 10) / 10
@@ -296,7 +303,9 @@ function isSeen({ x, y, width, height, hang }: PlacedMark, box: TreeBox): boolea
   )
 }
 
-/** The person nearest to a point, dots included; the cards of a row are alike. */
+const isSomebody = ({ kind }: TreeMark) => kind === 'person' || kind === 'reference'
+
+/** Whoever is nearest to a point, dots and references too; the cards of a row are alike. */
 export function nearestPerson(
   layout: TreeLayout,
   zoom: number,
@@ -305,12 +314,13 @@ export function nearestPerson(
   const alike = new Map<number, PlacedMark>()
   let nearest: { spot: TreeSpot; distance: number } | null = null
   for (const spot of layout.spots) {
-    if (spot.mark.kind !== 'person') continue
-    let one = alike.get(spot.row)
+    if (!isSomebody(spot.mark)) continue
+    const kind = spot.row * 2 + (spot.mark.kind === 'person' ? 0 : 1)
+    let one = alike.get(kind)
     if (one === undefined) {
       one = placed(layout, spot, zoom)
       // The focus is larger than whoever is beside it.
-      if (spot !== layout.spots[0]) alike.set(spot.row, one)
+      if (spot !== layout.spots[0]) alike.set(kind, one)
     }
     const across = Math.max(0, Math.abs(at.x - spot.x * zoom) - one.width / 2)
     const down = Math.max(0, one.y - one.height - at.y, at.y - one.y)
@@ -323,5 +333,5 @@ export function nearestPerson(
 /** Whether it is a button: what goes on farther up is one only at the size of a finger. */
 export function isPressable({ mark, size }: PlacedMark): boolean {
   if (mark.kind === 'more') return size === 'full' || size === 'small'
-  return mark.kind === 'person'
+  return isSomebody(mark)
 }
