@@ -11,14 +11,10 @@ const folders = readdirSync(import.meta.dirname, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map(({ name }) => name)
 
-/** Whatever is not named above is judged, a new folder too. */
-const sources = folders
-  .filter((folder) => !RULES.includes(folder))
-  .flatMap((folder) =>
-    readdirSync(`${import.meta.dirname}/${folder}`, { recursive: true, encoding: 'utf8' })
-      .filter((path) => path.endsWith('.ts') && !path.endsWith('.test.ts'))
-      .map((path) => `${folder}/${path}`)
-  )
+/** Whatever is not in those is judged: a new folder, and a file in no folder. */
+const sources = readdirSync(import.meta.dirname, { recursive: true, encoding: 'utf8' })
+  .filter((path) => path.endsWith('.ts') && !path.endsWith('.test.ts'))
+  .filter((path) => !RULES.includes(path.split('/')[0]!))
   .map((path) => ({ path, text: readFileSync(`${import.meta.dirname}/${path}`, 'utf8') }))
 
 test('test_a_new_folder_of_the_domain_is_looked_at_before_it_goes_in', () => {
