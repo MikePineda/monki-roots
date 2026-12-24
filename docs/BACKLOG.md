@@ -116,6 +116,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 Family tree: a card to share. It follows the rules of "Questions for the cards to share", so it needs a question of its own.
 - 2026-12-24 Family tree: say on the full card that somebody is also on a branch that is not drawn, and open it. Today it counts only the references that are in the drawing.
 - 2026-12-24 Family tree: a finger can follow ten generations of one line only on a note that has not opened by itself yet; the keyboard and the table always can. Offer it on the card of a person if somebody misses it.
+- 2026-12-24 Family tree, table: on a phone "c. 1968" breaks inside the year. Give the years room for one whole year.
 - 2026-12-24 Family tree: open it from the page of a person, with them in focus.
 - 2026-12-24 Family tree: a small map of the whole drawing in a corner, beside the way back in words.
 - 2026-12-24 Family tree: follow a line other than the longest one from its edge, by the father or by the mother.

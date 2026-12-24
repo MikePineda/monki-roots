@@ -480,9 +480,10 @@ FamilyTreePage ─┬─ rt-family-tree ───── TreeStore.familyTree   w
   (`focusFrom`, 42 px for a room), and then the largest zoom for them. A line that is followed is
   framed with names instead. Both are worked out again when the stage changes.
 - While a finger moves the drawing only one `transform` changes, until it has gone half a
-  stage. Measured with 35,000 persons on a processor four times slower, twelve generations
-  open: 80 to 180 ms to open the default six, 50 to 142 for one generation more, a step of a
-  pan 5 to 6 in the middle, one of a pinch 7 (16 to 26 at the 95th percentile), and 233
+  stage. Measured with 35,000 persons and 280 generations on a processor four times slower:
+  85 to 131 ms to open the default six (the first time 253); at the ceiling, 4,631 rows, a
+  step of a pan 5 in the middle and 9 at the 95th percentile, one of a pinch 7 and 20; a step
+  of growth 85 in the middle and up to 150; 17 MB of heap against 12 at the opening, and 234
   elements at most in the chart.
 - The marks of the drawing (`PersonMark`, `EdgeMark`) work out names, years and labels when a
   card asks for them. The table shows 300 rows at a time.
