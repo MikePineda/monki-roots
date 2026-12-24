@@ -83,6 +83,10 @@ tree, and only a command on the server turns it on.
 - **A copied refresh token is noticed when its owner and the copy use it at different times.**
   Who repeats it within 10 s of the owner every time, or copies the tokens again each time, is not:
   whoever can do that reads what the owner reads until the connection ends.
+- **Whoever has both the key and the database** gets no token that exists, because there are only
+  hashes, but can forge the cookie of an unlocked tree, read every tree with it and allow new
+  connections. With the last used refresh token too, they get the pair in use only while its salt is
+  there: 10 s, and then until the server next gives a token or that connection calls again.
 - **A new `APP_KEY` ends no connection.** After a leak of the key, of the database or of tokens,
   end them too, with `tree:connections <slug> --revoke=all` on every tree.
 - Names and places in a tree are text that somebody typed, and a model reads them. The
