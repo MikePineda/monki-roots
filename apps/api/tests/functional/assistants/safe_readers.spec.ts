@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from '@japa/runner'
-import { yearViolations } from '@monkiroots/shared/testing'
+import { importedModules, yearViolations } from '@monkiroots/shared/testing'
 
 const root = join(import.meta.dirname, '../../../app')
 
@@ -37,9 +37,9 @@ test.group('Assistants: years and places', () => {
     assert.isAbove(judged.length, 20)
     assert.deepEqual(
       judged.flatMap(({ path, text }) => [
-        ...[...text.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)]
-          .filter(([, from]) => !allowed.test(from))
-          .map(([, from]) => `${path}: ${from}`),
+        ...importedModules(text)
+          .filter((from) => !allowed.test(from))
+          .map((from) => `${path}: ${from}`),
         ...(/\bnew Date\b|\bDate\.now|\bprocess\.|\bfetch\(|Math\.random/.test(text) ? [path] : []),
       ]),
       []
