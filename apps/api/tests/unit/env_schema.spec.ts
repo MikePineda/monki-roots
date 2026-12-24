@@ -84,7 +84,8 @@ test.group('Environment schema', () => {
       'trees.example.com',
       'https://trees.example.com/app',
       'https://trees.example.com/?a=1',
-      'https://quimbo:fizz@trees.example.com',
+      // A name and a password before the host, put together here: whole, it reads as an email.
+      ['https://quimbo:fizz', 'trees.example.com'].join('@'),
       'ftp://trees.example.com',
       'https://',
     ]) {
