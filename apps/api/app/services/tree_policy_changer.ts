@@ -1,18 +1,14 @@
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { buildTreeGraph, decodeSnapshot, treeStats } from '@monkiroots/shared'
-import type { LivingPolicy, TreeSnapshot } from '@monkiroots/shared'
+import type { LivingPolicy } from '@monkiroots/shared'
 import Snapshot from '#models/snapshot'
 import type Tree from '#models/tree'
-import TreeImport from '#models/tree_import'
-import { policiesUpTo } from '#domain/living_policies'
 import { requireLegendCutoffYear } from '#domain/tree_details'
-import { requireCurrentImport } from '#domain/tree_import/outdated_import'
 import { TreeOperationError } from '#domain/tree_operation_error'
 import { Clock } from '#services/clock'
-import { decompressJson } from '#services/payload_compression'
-import { prepareSnapshot, publishSnapshot } from '#services/snapshot_publisher'
+import { PlaceCorrectionStore } from '#services/place_correction_store'
+import { publishRebuilt, rebuildSnapshot } from '#services/snapshot_rebuilder'
 import { lockTree } from '#services/tree_lock'
 import { TreeRegistry } from '#services/tree_registry'
 
@@ -28,7 +24,8 @@ export interface TreePolicyChanges {
 export class TreePolicyChanger {
   constructor(
     private readonly registry: TreeRegistry,
-    private readonly clock: Clock
+    private readonly clock: Clock,
+    private readonly corrections: PlaceCorrectionStore
   ) {}
 
   /** The version served afterwards, or `null` when the tree has nothing to serve yet. */
@@ -65,37 +62,18 @@ export class TreePolicyChanger {
       return null
     }
 
-    const served = await Snapshot.query()
-      .where('id', tree.currentSnapshotId)
-      .select('import_id', 'living_policy')
-      .firstOrFail()
-    if (changes.livingPolicy === undefined) refuseToShowMore(livingPolicy, served.livingPolicy)
-    const { importId } = served
-    const { sourcePayload, parserVersion } = await TreeImport.findOrFail(importId)
-    requireCurrentImport(parserVersion)
-    const source = decodeSnapshot((await decompressJson(sourcePayload)) as TreeSnapshot)
-    const stats = treeStats(buildTreeGraph(source), source.rootPersonId, legendCutoffYear)
-    const prepared = await prepareSnapshot(source, livingPolicy, this.clock.now())
+    const { corrections } = await this.corrections.of(tree.id)
+    const snapshot = await rebuildSnapshot(tree.currentSnapshotId, {
+      ...{ livingPolicy, legendCutoffYear, corrections, now: this.clock.now() },
+      isExplicit: changes.livingPolicy !== undefined,
+    })
 
     return db.transaction(async (trx) => {
       await lockTree(trx, tree)
       await savePortraitSetting(trx, tree, livingPortraitsShown)
-      await TreeImport.query({ client: trx })
-        .where('id', importId)
-        .update({ stats_json: JSON.stringify(stats) })
-      const { version } = await publishSnapshot(trx, tree.merge(rebuilt), importId, prepared)
-      return version
+      return publishRebuilt(trx, tree.merge(rebuilt), snapshot)
     })
   }
-}
-
-/** After a rollback to a stricter snapshot, only the owner's own word shows more again. */
-function refuseToShowMore(policy: LivingPolicy, served: LivingPolicy): void {
-  if (policiesUpTo(served).includes(policy)) return
-  throw new TreeOperationError(
-    'E_STRICTER_SNAPSHOT_SERVED',
-    `The policy of the tree is ${policy}, but what is served was made under ${served}, which shows less: say which one with --living`
-  )
 }
 
 /**

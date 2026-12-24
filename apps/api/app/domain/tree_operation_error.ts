@@ -38,6 +38,8 @@ export type TreeOperationErrorCode =
   | 'E_INVALID_PORTRAIT_OPTIONS'
   | 'E_INVALID_PORTRAIT_FOLDER'
   | 'E_NOTHING_IMPORTED'
+  | 'E_INVALID_PLACE_CORRECTIONS'
+  | 'E_INVALID_PLACES_OPTIONS'
 
 /**
  * Something the owner can fix. Its message is printed as it is, so it never

@@ -33,6 +33,8 @@ import { TreeFiles } from '#tests/support/tree_files'
 const treeIn = (bytes: Buffer): TreeData =>
   decodeSnapshot(JSON.parse(brotliDecompressSync(bytes).toString()) as TreeSnapshot)
 
+const AS_USUAL = { livingPolicy: 'name_only', corrections: [] } as const
+
 /** 20,000 persons take well under two seconds on a laptop; CI is slower. */
 const LARGE_IMPORT_CPU_BUDGET_MS = 15_000
 
@@ -535,7 +537,7 @@ test.group('Tree import', (group) => {
     const bytesOf = async (data: TreeData) => {
       const first = encodeSnapshot(redactLiving(data, 'name_only'), new Date(0).toISOString())
       const { bytes } = await compressJson(first)
-      const { payloadBr } = await prepareSnapshot(data, 'name_only', new Date(0))
+      const { payloadBr } = await prepareSnapshot(data, AS_USUAL, new Date(0))
       return { first: bytes.length, served: payloadBr.length }
     }
 
@@ -556,7 +558,7 @@ test.group('Tree import', (group) => {
     const redacted = redactLiving(data, 'name_only')
 
     const first = await compressJson(encodeSnapshot(redacted, new Date(0).toISOString()))
-    const served = await prepareSnapshot(data, 'name_only', new Date(0))
+    const served = await prepareSnapshot(data, AS_USUAL, new Date(0))
 
     const saved = 1 - served.payloadBr.length / first.bytes.length
     if (process.env.REPORT_IMPORT) {
@@ -568,8 +570,8 @@ test.group('Tree import', (group) => {
 
   test('test_the_same_import_always_serves_the_same_bytes', async ({ assert }) => {
     const data = syntheticTree({ realShape: true, personCount: 2000, placeCount: 800 })
-    const once = await prepareSnapshot(data, 'name_only', new Date(0))
-    const again = await prepareSnapshot(structuredClone(data), 'name_only', new Date(0))
+    const once = await prepareSnapshot(data, AS_USUAL, new Date(0))
+    const again = await prepareSnapshot(structuredClone(data), AS_USUAL, new Date(0))
     assert.equal(again.payloadSha256, once.payloadSha256)
   })
 

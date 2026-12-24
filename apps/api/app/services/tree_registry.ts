@@ -18,6 +18,8 @@ export interface TreeListEntry extends LivingDecisions {
   /** The `PARSER_VERSION` that read the import behind it. */
   parserVersion: number | null
   portraitCount: number
+  /** How many corrections of places the owner loaded. */
+  correctionCount: number
 }
 
 /** The trees of this instance and the passphrase of each. */
@@ -78,7 +80,12 @@ export class TreeRegistry {
           .from('portraits')
           .whereColumn('portraits.tree_id', 'trees.id')
           .count('*')
-          .as('portraitCount')
+          .as('portraitCount'),
+        db
+          .from('place_corrections')
+          .whereColumn('place_corrections.tree_id', 'trees.id')
+          .count('*')
+          .as('correctionCount')
       )
     // SQLite has no booleans.
     return rows.map((row) => ({ ...row, livingPortraitsShown: Boolean(row.livingPortraitsShown) }))

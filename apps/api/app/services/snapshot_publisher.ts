@@ -3,6 +3,7 @@ import type { LivingPolicy, TreeData } from '@monkiroots/shared'
 import { DateTime } from 'luxon'
 import Snapshot from '#models/snapshot'
 import type Tree from '#models/tree'
+import type { PlaceCorrection } from '#domain/place_corrections/place_correction'
 import { buildServedSnapshot } from '#domain/tree_import/build_served_snapshot'
 import { compressJson } from '#services/payload_compression'
 
@@ -11,13 +12,16 @@ export type PreparedSnapshot = Pick<
   'livingPolicy' | 'payloadBr' | 'payloadSha256' | 'personCount' | 'rawBytes' | 'createdAt'
 >
 
-/** Redacts, encodes and compresses. Slow, so it happens before the transaction. */
+/** Redacts, corrects, encodes and compresses. Slow, so it happens before the transaction. */
 export async function prepareSnapshot(
   tree: TreeData,
-  livingPolicy: LivingPolicy,
+  options: { livingPolicy: LivingPolicy; corrections: readonly PlaceCorrection[] },
   now: Date
 ): Promise<PreparedSnapshot> {
-  const payload = await compressJson(buildServedSnapshot(tree, livingPolicy, now.toISOString()))
+  const { livingPolicy, corrections } = options
+  const payload = await compressJson(
+    buildServedSnapshot(tree, livingPolicy, now.toISOString(), corrections)
+  )
   return {
     livingPolicy,
     payloadBr: payload.bytes,
