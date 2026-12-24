@@ -303,22 +303,33 @@ Repeat this drill on a spare volume now and then, and record it here.
   persons imported five times: a copy of 6 MB, taken in under a second, came back
   whole.
 
+## After a deploy: what a person sees
+
+- **Opening or reloading the app:** the old one for a moment, then the new one by itself,
+  as soon as it is downloaded.
+- **An app that was left open:** it looks when somebody comes back to it, and every half
+  hour. A line says "Hay una versión nueva" with a button. Without the button, the next
+  screen they go to is the new version, or the one they find when they return to the tab.
+- **Longest wait:** half an hour for an app that stays open, plus the time until the next
+  screen. A form or a sheet that stays open holds it back, and so does having no connection.
+- **The first deploy with this rule** still arrives in the old way: open or reload twice.
+
 ## When something is wrong
 
-| Symptom                             | Look at                                                                  |
-| ----------------------------------- | ------------------------------------------------------------------------ |
-| Container exits at once             | the log names each invalid variable, or says "migrations failed"         |
-| `/api/health` says `degraded`       | the volume: mounted, writable by uid 1000, disk not full                 |
-| `SQLITE_BUSY` in the log            | another process writes: a second container (never), or a long `tree:*`   |
-| `E_DAMAGED_DATABASE`                | `db:snapshot` found broken pages: restore the newest copy that verifies  |
-| `E_UNREADABLE_SNAPSHOT`             | a bug: the snapshot made cannot be read back. Nothing was stored         |
-| `E_TREE_TOO_DEEP`                   | one line has over 1,000 generations: a false link in the source, fix it  |
-| `E_TOO_MANY_CYCLES`                 | over 20,000 links make somebody their own ancestor: fix the source       |
-| `E_TREE_CHANGED`                    | two `tree:*` commands ran at once: run it again                          |
-| `E_INVALID_PORTRAIT_PACK`           | the entry with that number: the message has the rule it breaks           |
-| `E_INVALID_PLACE_CORRECTIONS`       | the correction with that number: the message has the rule it breaks      |
-| `E_INVALID_PORTRAIT_FOLDER`         | `portraits/<database file>/<tree id>` must be a real folder, not a link  |
-| "The file of a portrait is missing" | the database was restored without `portraits/`: load the pack again      |
-| Everybody gets 429                  | behind a proxy all visitors share one address; see `TRUSTED_PROXY`       |
-| Scripts arrive uncompressed         | the proxy: it must pass on `Accept-Encoding`; the image has the copies   |
-| Old web app after a deploy          | a CDN caching `ngsw.json` or `index.html`; both are sent with `no-cache` |
+| Symptom                             | Look at                                                                                                    |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Container exits at once             | the log names each invalid variable, or says "migrations failed"                                           |
+| `/api/health` says `degraded`       | the volume: mounted, writable by uid 1000, disk not full                                                   |
+| `SQLITE_BUSY` in the log            | another process writes: a second container (never), or a long `tree:*`                                     |
+| `E_DAMAGED_DATABASE`                | `db:snapshot` found broken pages: restore the newest copy that verifies                                    |
+| `E_UNREADABLE_SNAPSHOT`             | a bug: the snapshot made cannot be read back. Nothing was stored                                           |
+| `E_TREE_TOO_DEEP`                   | one line has over 1,000 generations: a false link in the source, fix it                                    |
+| `E_TOO_MANY_CYCLES`                 | over 20,000 links make somebody their own ancestor: fix the source                                         |
+| `E_TREE_CHANGED`                    | two `tree:*` commands ran at once: run it again                                                            |
+| `E_INVALID_PORTRAIT_PACK`           | the entry with that number: the message has the rule it breaks                                             |
+| `E_INVALID_PLACE_CORRECTIONS`       | the correction with that number: the message has the rule it breaks                                        |
+| `E_INVALID_PORTRAIT_FOLDER`         | `portraits/<database file>/<tree id>` must be a real folder, not a link                                    |
+| "The file of a portrait is missing" | the database was restored without `portraits/`: load the pack again                                        |
+| Everybody gets 429                  | behind a proxy all visitors share one address; see `TRUSTED_PROXY`                                         |
+| Scripts arrive uncompressed         | the proxy: it must pass on `Accept-Encoding`; the image has the copies                                     |
+| Old web app after a deploy          | the wait above; then a CDN caching `ngsw.json`, `ngsw-worker.js` or `index.html`, all sent with `no-cache` |
