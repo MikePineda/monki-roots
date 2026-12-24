@@ -4,13 +4,14 @@ import { treeLayout } from './family-tree-layout'
 import type { TreeDrawing, TreeMark } from './family-tree-marks'
 import { placed } from './family-tree-sight'
 import { centredOn, namingZoom, type TreeWindow } from './family-tree-window'
-import { RtFamilyTreeComponent } from './family-tree.component'
+import { RtFamilyTreeComponent, type TreeRest } from './family-tree.component'
 
 const LABELS = {
   ...{ label: 'Tree', keysLabel: 'Keys', openLabel: 'Open the page' },
   ...{ wholeLabel: 'Whole', focusLabel: 'Focus', zoomInLabel: 'In', zoomOutLabel: 'Out' },
-  trailLabel: 'The way back',
+  ...{ trailLabel: 'The way back', growLabel: 'Open more' },
   higherLabel: (count: number) => `${count} above`,
+  rulerLabel: (generation: number) => `Gen. ${generation}`,
   generationLabel: (generation: number) => `Generation ${generation}`,
 }
 
@@ -25,6 +26,10 @@ describe('RtFamilyTree', () => {
     const chosen: TreeMark[] = []
     const acts: string[] = []
     const windows: (TreeWindow | null)[] = []
+    const rests: TreeRest[] = []
+    const travels: string[] = []
+    fixture.componentInstance.rest.subscribe((rest) => rests.push(rest))
+    fixture.componentInstance.travel.subscribe((home) => travels.push(home))
     fixture.componentInstance.choose.subscribe((mark) => chosen.push(mark))
     fixture.componentInstance.act.subscribe(({ mark, action }) => acts.push(`${mark.id} ${action}`))
     fixture.componentInstance.windowChange.subscribe((window) => windows.push(window))
@@ -36,7 +41,14 @@ describe('RtFamilyTree', () => {
     stage.setPointerCapture = () => undefined
     const settle = () => fixture.whenStable()
     return {
-      ...{ fixture, host, stage, chosen, acts, windows, settle },
+      ...{ fixture, host, stage, chosen, acts, windows, settle, rests, travels },
+      /** Until it has been still for long enough to say so. */
+      rested: async () => {
+        const times = rests.length
+        await vi.waitFor(() => expect(rests.length).toBeGreaterThan(times))
+        await settle()
+        return rests.at(-1)!
+      },
       trail: () =>
         host
           .querySelector('[data-testid="familyTree.trail"]')
@@ -541,28 +553,260 @@ describe('RtFamilyTree', () => {
     expect(host.querySelectorAll('rt-tree-card').length).toBeLessThan(60)
   })
 
-  it('test_the_same_person_twice_leads_from_one_place_to_the_other', async () => {
-    const drawing = fullFamily(2)
-    const actions = [
+  it('test_somebody_on_three_branches_leads_from_the_full_card_to_each_reference', async () => {
+    const drawing = drawnFamily(['1', '2', '3', '4', '5', '6=4', '7=4'])
+    drawing.ancestors[3].actions = [
       { id: 'repeated', label: 'Also there' },
       { id: 'parents', label: 'Other parents' },
-    ] as const
-    for (const at of [3, 5]) {
-      Object.assign(drawing.ancestors[at], { key: 'founder', actions })
+    ]
+    const page = await render(drawing, { zoom: 164, x: 200, y: 700 })
+    const { host, card, acts, settle, chosen } = page
+    const other = async () => {
+      host.querySelector<HTMLElement>('[data-action="repeated"][data-of="4"]')!.click()
+      await settle()
     }
-    const { host, card, acts, settle, chosen } = await render(drawing, {
-      zoom: 164,
-      x: 200,
-      y: 700,
-    })
-    host.querySelector<HTMLElement>('[data-action="repeated"][data-of="4"]')!.click()
-    await settle()
-    expect(card('6')!.className).toContain('outline-accent')
-    expect(document.activeElement).toBe(card('6'))
+    for (const id of ['6', '7', '6']) {
+      await other()
+      expect(document.activeElement).toBe(card(id))
+      expect(card(id)!.className).toContain('outline-accent')
+      card(id)!.click()
+      await settle()
+      expect(document.activeElement).toBe(card('4'))
+      expect(card('4')!.className).toContain('outline-accent')
+    }
 
-    host.querySelector<HTMLElement>('[data-action="parents"][data-of="6"]')!.click()
-    expect(acts).toEqual(['6 parents'])
+    host.querySelector<HTMLElement>('[data-action="parents"][data-of="4"]')!.click()
+    expect(acts).toEqual(['4 parents'])
     expect(chosen).toEqual([])
+  })
+
+  it('test_a_reference_is_a_small_card_that_says_it_and_looks_like_no_other', async () => {
+    const drawing = drawnFamily(['1', '2', '3', '4', '5', '6=4', '7'])
+    const { card } = await render(drawing, { zoom: 170, x: 200, y: 700 })
+    const size = (id: string) => card(id)!.closest('rt-tree-card')!.getAttribute('data-size')
+
+    expect([size('4'), size('6')]).toEqual(['full', 'small'])
+    expect(card('6')!.tagName).toBe('BUTTON')
+    expect(card('6')!.querySelector('rt-icon')).not.toBeNull()
+    expect(card('4')!.querySelector('rt-icon')).toBeNull()
+    expect(card('6')!.className).toContain('border-b-accent')
+  })
+
+  it('test_the_mark_of_whom_a_reference_led_to_goes_by_itself', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const drawing = drawnFamily(['1', '2', '3', '4', '6=4'])
+      const page = await render(drawing, { zoom: 100, x: 200, y: 500 })
+      page.card('6')!.click()
+      await page.settle()
+      expect(page.card('4')!.className).toContain('outline-accent')
+      vi.advanceTimersByTime(4100)
+      await page.settle()
+      expect(page.card('4')!.className).not.toContain('outline-accent')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('test_a_reference_to_who_is_not_drawn_asks_for_them_and_goes_there', async () => {
+    const drawing = drawnFamily(['1', '2', '3', '4', '5?', '6=8', '4+'])
+    const page = await render({ ...drawing, start: 2 }, { zoom: 100, x: 200, y: 500 })
+    page.card('6')!.click()
+    expect(page.travels).toEqual(['8'])
+
+    const grown = drawnFamily(['1', '2', '3', '4', '5?', '6=8', '8', '9'])
+    await page.draw({ ...grown, start: 2, growth: 1 })
+    expect(document.activeElement).toBe(page.card('8'))
+    expect(page.card('8')!.className).toContain('outline-accent')
+  })
+
+  describe('growing', () => {
+    const start = 3
+    /** Three generations, and more above each great-grandparent; one of them opens. */
+    const first = (growth = 0) => ({
+      ...drawnFamily([
+        ...Array.from({ length: 15 }, (_, at) => `${at + 1}`),
+        ...Array.from({ length: 8 }, (_, at) => `${at + 8}+`),
+      ]),
+      ...{ start, growth },
+    })
+    const more = (opened: readonly number[], growth = 1) => ({
+      ...drawnFamily([
+        ...Array.from({ length: 15 }, (_, at) => `${at + 1}`),
+        ...Array.from({ length: 8 }, (_, at) => at + 8)
+          .filter((id) => !opened.includes(id))
+          .map((id) => `${id}+`),
+        ...opened.flatMap((id) => [`${2 * id}`, `${2 * id + 1}`]),
+        ...opened.flatMap((id) => [4 * id, 4 * id + 1, 4 * id + 2, 4 * id + 3]).map(String),
+        ...opened
+          .flatMap((id) => [4 * id, 4 * id + 1, 4 * id + 2, 4 * id + 3])
+          .map((id) => `${id}+`),
+      ]),
+      ...{ start, growth },
+    })
+    const all = [8, 9, 10, 11, 12, 13, 14, 15]
+    const drag = (page: Awaited<ReturnType<typeof render>>, x: number, y: number) => {
+      page.pointer('pointerdown', 200, 200)
+      page.pointer('pointermove', 200 + x, 200 + y)
+      page.pointer('pointerup', 200 + x, 200 + y)
+      return page.settle()
+    }
+    /** Without the rounding of the page. */
+    const exact = ({ fixture, windows }: Awaited<ReturnType<typeof render>>, id: string) => {
+      const window = windows.at(-1)!
+      const layout = treeLayout(fixture.componentInstance.drawing(), 1)
+      const { x, y } = placed(layout, layout.byId.get(id)!, window.zoom)
+      return [window.x + x, window.y + y]
+    }
+
+    it('test_nothing_opens_until_somebody_moves_and_then_what_is_near_the_nearest_first', async () => {
+      const page = await render(first(), { zoom: 100, x: 200, y: 300 })
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      expect(page.rests).toEqual([])
+      expect(page.host.hasAttribute('data-growing')).toBe(false)
+
+      await drag(page, 0, 200)
+      expect(page.host.hasAttribute('data-growing')).toBe(true)
+      const { open, near, isAsked } = await page.rested()
+      expect(isAsked).toBe(false)
+      expect(open).toHaveLength(8)
+      expect(open.slice(0, 2).sort()).toEqual(['11+', '12+'])
+      expect(near).toContain('1')
+      expect(near).toContain('11')
+      expect(page.host.hasAttribute('data-growing')).toBe(false)
+    })
+
+    it('test_a_line_that_is_far_away_does_not_open', async () => {
+      const page = await render(first(), { zoom: 1000, x: 200, y: 3000 })
+      await drag(page, 0, 60)
+      const { open, near } = await page.rested()
+
+      expect(open.length).toBeLessThan(5)
+      expect(near).not.toContain('8')
+    })
+
+    it('test_it_waits_while_a_finger_is_down', async () => {
+      const page = await render(first(), { zoom: 100, x: 200, y: 300 })
+      page.pointer('pointerdown', 200, 200)
+      page.pointer('pointermove', 200, 300)
+      await page.settle()
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      expect(page.rests).toEqual([])
+      expect(page.fixture.componentInstance.isAtRest()).toBe(false)
+      page.pointer('pointerup', 200, 300)
+      await page.rested()
+      expect(page.fixture.componentInstance.isAtRest()).toBe(true)
+    })
+
+    it('test_the_whole_tree_and_the_way_to_the_focus_open_nothing', async () => {
+      const page = await render(first(), { zoom: 100, x: 200, y: 300 })
+      for (const id of ['whole', 'toFocus']) {
+        await drag(page, 0, 40)
+        await page.button(id)
+        page.rests.length = 0
+        await new Promise((resolve) => setTimeout(resolve, 300))
+        expect(page.rests, id).toEqual([])
+      }
+    })
+
+    it.each<[string, TreeWindow]>([
+      ['near', { zoom: 170, x: 260, y: 700 }],
+      ['afar', { zoom: 60, x: 180, y: 380 }],
+      ['among dots', { zoom: 20, x: 200, y: 300 }],
+    ])('test_whoever_is_in_the_middle_stays_there: %s', async (_name, window) => {
+      const page = await render(first(), window)
+      await drag(page, 7, 13)
+      await page.rested()
+      const before = [...all, 2, 3, 4, 5, 6, 7].map(String)
+      const middle = (id: string) => {
+        const [x, y] = exact(page, id)
+        return Math.hypot(x - 195, y - 280)
+      }
+      const [anchor] = before.sort((a, b) => middle(a) - middle(b))
+      const at = exact(page, anchor)
+      const size = page.card(anchor)?.closest<HTMLElement>('rt-tree-card')!.style.width
+      await page.draw(more([8, 9, 10, 11]))
+      const now = exact(page, anchor)
+
+      expect(Math.abs(now[0] - at[0])).toBeLessThan(1)
+      expect(Math.abs(now[1] - at[1])).toBeLessThan(1)
+      expect(page.card(anchor)?.closest<HTMLElement>('rt-tree-card')!.style.width).toBe(size)
+      // And again while it folds.
+      await page.draw(first(2))
+      const folded = exact(page, anchor)
+      expect(Math.hypot(folded[0] - at[0], folded[1] - at[1])).toBeLessThan(1)
+    })
+
+    it('test_whoever_has_the_keyboard_stays_where_they_are_and_keeps_it', async () => {
+      const page = await render(first(), { zoom: 100, x: 200, y: 500 })
+      page.card('1')!.focus()
+      for (const key of ['ArrowUp', 'ArrowUp', 'ArrowUp']) await page.press(key)
+      expect(document.activeElement).toBe(page.card('8'))
+      await page.rested()
+      const at = exact(page, '8')
+      await page.draw(more(all))
+      const now = exact(page, '8')
+
+      expect(Math.hypot(now[0] - at[0], now[1] - at[1])).toBeLessThan(1)
+      expect(document.activeElement).toBe(page.card('8'))
+    })
+
+    it('test_up_from_a_note_opens_it_and_goes_on_to_the_parent', async () => {
+      const page = await render(first(), { zoom: 100, x: 200, y: 500 })
+      page.card('1')!.focus()
+      for (let up = 0; up < 4; up++) await page.press('ArrowUp')
+      expect(document.activeElement).toBe(page.card('8+'))
+      // It is not taken away from whoever is on it.
+      expect((await page.rested()).open).not.toContain('8+')
+      await page.press('ArrowUp')
+      expect(page.rests.at(-1)).toMatchObject({ open: ['8+'], isAsked: true })
+      await page.draw(more([8]))
+
+      expect(document.activeElement).toBe(page.card('16'))
+    })
+
+    it('test_a_button_opens_the_nearest_ones_and_brings_them_into_the_stage', async () => {
+      const page = await render(first(), { zoom: 100, x: 200, y: 300 })
+      await page.button('grow')
+      expect(page.rests.at(-1)!.isAsked).toBe(true)
+      expect(page.rests.at(-1)!.open).toHaveLength(8)
+      await page.draw(more(all))
+      const [, y] = exact(page, '32')
+      const near = ['44', '45', '46', '47', '48', '49'].map((id) => exact(page, id)[1])
+
+      expect(y).toBe(near[0])
+      expect(near[0]).toBeGreaterThan(0)
+
+      await page.draw({ ...fullFamily(3), start, growth: 2 })
+      expect(
+        page.host.querySelector<HTMLButtonElement>('[data-testid="familyTree.grow"]')!.disabled
+      ).toBe(true)
+    })
+
+    it('test_it_says_why_nothing_more_opens', async () => {
+      const page = await render(first(), null, 9)
+      page.fixture.componentRef.setInput('note', 'There are too many')
+      await page.settle()
+
+      const note = page.host.querySelector('[data-testid="familyTree.note"]')
+      expect(note!.textContent.trim()).toBe('There are too many')
+      expect(page.host.querySelector('[data-testid="familyTree.higher"]')).toBeNull()
+    })
+
+    it('test_beside_it_are_the_names_of_the_generations_once_somebody_moves', async () => {
+      const page = await render(deepFamily(30), { zoom: 100, x: 200, y: 500 })
+      const ruler = () =>
+        [...page.host.querySelectorAll<HTMLElement>('[data-generation]')].map((one) => ({
+          generation: +one.dataset['generation']!,
+          text: one.textContent.trim(),
+        }))
+      expect(ruler()[0]).toEqual({ generation: 1, text: 'Gen. 1' })
+      await drag(page, 0, 3000)
+      const high = ruler().map(({ generation }) => generation)
+      expect(Math.min(...high)).toBeGreaterThan(1)
+      await page.button('toFocus')
+      expect(ruler()).toEqual([])
+    })
   })
 
   it('test_partners_and_children_are_pressed_too', async () => {

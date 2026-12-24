@@ -19,7 +19,10 @@ export function openingFrame(layout: TreeLayout, stage: TreeStage): TreeWindow {
   const [focus] = spots
   const beside = spots.filter(({ row, child }) => row === 0 && child < 0).slice(1)
   const children = spots.filter(({ row }) => row < 0)
-  const above = rowsAbove(layout, [focus]).map(outermost)
+  // What grew on the drawing is no part of its first view, however much of it there is.
+  const above = rowsAbove(layout, [focus])
+    .slice(0, layout.start + 1)
+    .map(outermost)
   const zooms = { least: focusFrom(layout.text), most: FULL_FROM * layout.text }
   // Without the last partners rather than without the parents, and then without either.
   for (const least of above.length > 0 ? [1, 0] : [0]) {

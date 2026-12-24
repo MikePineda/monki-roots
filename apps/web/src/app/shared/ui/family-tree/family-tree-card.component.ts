@@ -7,7 +7,8 @@ import { FOCUS_FACE, fittingName, hasFocusFace, smallName } from './family-tree-
 /**
  * One place of an `rt-family-tree`: a card of paper with a framed portrait, the name and the
  * years; farther away a short name, then only the frame, and at last a dot. Without a portrait
- * the frame has initials, so that a generation is even.
+ * the frame has initials, so that a generation is even. Somebody who is drawn in full in
+ * another place is a small card with an arrow, whatever the zoom is.
  * Another person can come to the same card, never to the same portrait: it would show the
  * face of the one before until the next one is there.
  *
@@ -124,7 +125,14 @@ import { FOCUS_FACE, fittingName, hasFocusFace, smallName } from './family-tree-
                 "
                 >{{ small() }}</span
               >
-              <span class="type-caption tabular-nums text-ink-2">{{ mark().lines[0] }}</span>
+              @if (mark().kind === 'reference') {
+                <span class="type-caption flex items-center justify-center gap-0.5 text-accent">
+                  <rt-icon name="arrow-down" />
+                  {{ mark().lines[0] }}
+                </span>
+              } @else {
+                <span class="type-caption tabular-nums text-ink-2">{{ mark().lines[0] }}</span>
+              }
             }
           </span>
         </button>
@@ -164,7 +172,8 @@ export class RtTreeCardComponent {
   /** What it is drawn as: the size says it of a person, and the kind of the rest. */
   protected readonly look = computed(() => {
     const [{ kind }, { size }] = [this.mark(), this.placed()]
-    if (kind === 'person') return size === 'dot' || size === 'mini' ? size : 'card'
+    if (kind === 'person' || kind === 'reference')
+      return size === 'dot' || size === 'mini' ? size : 'card'
     if (kind === 'more') return isPressable(this.placed()) ? 'more' : 'note'
     return 'note'
   })
@@ -213,11 +222,13 @@ export class RtTreeCardComponent {
       ? 'line-selected border border-accent bg-surface-1'
       : kind === 'more'
         ? 'border border-hairline-strong bg-surface-0 hover:border-accent'
-        : isTwice
-          ? 'border-3 border-double border-ink-3 bg-surface-0 hover:border-accent'
-          : legendary
-            ? 'border border-dashed border-ink-3 bg-surface-0 hover:border-accent'
-            : 'border border-hairline-strong bg-surface-0 hover:border-accent'
+        : kind === 'reference'
+          ? 'border border-b-3 border-hairline-strong border-b-accent bg-surface-0'
+          : isTwice
+            ? 'border-3 border-double border-ink-3 bg-surface-0 hover:border-accent'
+            : legendary
+              ? 'border border-dashed border-ink-3 bg-surface-0 hover:border-accent'
+              : 'border border-hairline-strong bg-surface-0 hover:border-accent'
     const sought = this.found() ? ' outline-3 outline-accent' : ''
     return 'flex w-full flex-1 items-center rounded-sm text-center text-ink-1 ' + line + sought
   })

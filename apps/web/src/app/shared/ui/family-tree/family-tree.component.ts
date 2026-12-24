@@ -21,6 +21,7 @@ import { RtStageToggleComponent } from '../stage-frame/stage-toggle.component'
 import { RtTreeCardComponent } from './family-tree-card.component'
 import { treeLayout, type TreeBox, type TreeLayout, type TreeSpot } from './family-tree-layout'
 import type { TreeDrawing, TreeMark, TreeMarkAction } from './family-tree-marks'
+import { anchoredWindow, anchorOf, edgesNear, placesNear } from './family-tree-growth'
 import { frameFrom, frameOfLine, openingFrame } from './family-tree-frame'
 import {
   boxAround,
@@ -31,6 +32,7 @@ import {
   type PlacedMark,
   type TreeSight,
 } from './family-tree-sight'
+import { rulerMarks } from './family-tree-ruler'
 import { TreeSlots } from './family-tree-slots'
 import { treeTrail, type TreeTrailStep } from './family-tree-trail'
 import { otherPlace, stepOnTree, type TreeStep } from './family-tree-walk'
@@ -69,6 +71,10 @@ const FOOT = { width: 250, height: 57 }
 const OVER = { higher: 28, trail: 50 }
 /** From this generation on it is easy to lose sight of where one came from. */
 const TRAIL_FROM = 3
+/** Nothing opens while the drawing moves: it has to be still for this long. */
+const REST_MS = 160
+/** How long somebody whom a reference led to is marked. */
+const FOUND_MS = 4000
 /** Drawn beyond each edge, as a part of the stage, and how often that is looked at again. */
 const SPARE = 0.5
 
@@ -84,10 +90,20 @@ const IN_THE_PAGE =
   'md:w-[min(100vw-4rem,80rem)] md:border-x'
 
 const CONTROL =
-  'ring-inside flex h-(--target) w-16 cursor-pointer items-center justify-center text-accent ' +
+  'ring-inside flex h-(--target) w-14 sm:w-16 cursor-pointer items-center justify-center text-accent ' +
   'transition-colors hover:text-accent-hover active:text-accent-pressed'
 
 let created = 0
+
+/** Somebody stopped moving over the drawing: what may open there, and what may not fold. */
+export interface TreeRest {
+  /** Notes of what is not drawn, the nearest first. */
+  open: string[]
+  /** Places in sight or near it. */
+  near: string[]
+  /** Somebody asked for it, and did not only pass by. */
+  isAsked: boolean
+}
 
 /** What was pressed, so that the next drawing starts from where it was. */
 interface Pressed {
@@ -104,6 +120,11 @@ interface Pressed {
  * family: one finger moves it, two enlarge it, and there is a button for each. From afar
  * everybody is a dot; nearer they have a frame, then a name, then the whole card.
  *
+ * It grows as one moves: when it is still it says which notes of what is not drawn are near
+ * (`rest`), and what comes back with a new `growth` leaves the card under the finger, or the
+ * one in the middle, where it is. The first view, all of it and the way back to the focus are
+ * views of what there is, so nothing opens in them until somebody moves.
+ *
  * It mounts what is in sight and a margin, so portraits are asked for only there, and what
  * leaves it is used again for what comes. Who is too small for a frame is a point of a path
  * and no element: a tap there comes nearer. It says
@@ -118,6 +139,7 @@ interface Pressed {
     '[class]': 'shell()',
     '[attr.data-window]': 'place()',
     '[attr.data-moving]': 'gliding() || approaching() || null',
+    '[attr.data-growing]': 'resting() || busy() || null',
   },
   template: `
     <div
@@ -202,8 +224,29 @@ interface Pressed {
           />
         }
       </div>
+      @if (hasMoved()) {
+        <div
+          aria-hidden="true"
+          data-testid="familyTree.ruler"
+          [class]="
+            'pointer-events-none absolute top-0 left-0 w-0 ' +
+            (gliding() ? 'transition-transform duration-(--motion-glide)' : '')
+          "
+          [style.transform]="rulerShift()"
+        >
+          @for (one of ruler(); track one.generation) {
+            <span
+              class="type-caption absolute left-[max(--spacing(1),env(safe-area-inset-left))] -translate-y-1/2 border-b border-hairline bg-surface-0 px-1 whitespace-nowrap text-ink-2 tabular-nums"
+              [attr.data-generation]="one.generation"
+              [style.top.px]="one.y"
+              >{{ rulerLabel()(one.generation) }}</span
+            >
+          }
+        </div>
+      }
     </div>
     <p hidden [id]="keysId">{{ keysLabel() }}</p>
+    <p class="sr-only" aria-live="polite">{{ news() }}</p>
     <div [class]="controls()">
       <button
         type="button"
@@ -237,6 +280,15 @@ interface Pressed {
       >
         <rt-icon name="target" [label]="focusLabel()" />
       </button>
+      <button
+        type="button"
+        data-testid="familyTree.grow"
+        [class]="control() + ' disabled:cursor-default disabled:text-ink-3'"
+        [disabled]="!canGrow()"
+        (click)="openHigher()"
+      >
+        <rt-icon name="arrow-up" [label]="growLabel()" />
+      </button>
       <rt-stage-toggle [inRow]="control()" />
     </div>
     <div #footer [class]="foot()"><ng-content /></div>
@@ -265,6 +317,10 @@ interface Pressed {
           }
         }
       </div>
+    } @else if (note(); as text) {
+      <p data-testid="familyTree.note" [class]="'type-caption text-center text-ink-2 ' + over()">
+        {{ text }}
+      </p>
     } @else if (higher() > 0) {
       <p data-testid="familyTree.higher" [class]="'type-caption tabular-nums text-ink-2 ' + over()">
         {{ higherLabel()(higher()) }}
@@ -296,6 +352,21 @@ export class RtFamilyTreeComponent {
   /** "70 generaciones más arriba". */
   readonly higherLabel = input<(count: number) => string>(String)
 
+  /** Of the button that opens the next generations. */
+  readonly growLabel = input.required<string>()
+  /** "Gen. 12 · s. XVI", beside each generation. */
+  readonly rulerLabel = input<(generation: number) => string>(String)
+  /** What is on its way for this drawing. */
+  readonly busy = input(false)
+  /** Why nothing more opens, in place of how much there is above. */
+  readonly note = input<string | null>(null)
+  /** Said aloud, for whoever does not see what a button opened. */
+  readonly news = input('')
+
+  /** It is still, after somebody moved it. */
+  readonly rest = output<TreeRest>()
+  /** The way to a place that is not drawn, by its id: it is wanted now. */
+  readonly travel = output<string>()
   /** Somebody, or the way to what is not drawn. */
   readonly choose = output<TreeMark>()
   /** Everything but the way to another place of the same person, which it knows. */
@@ -340,7 +411,7 @@ export class RtFamilyTreeComponent {
         : this.isNarrow()
           ? 'z-5 min-h-7 box-content ' +
             'pt-[calc(max(--spacing(2),env(safe-area-inset-top))+var(--target)+--spacing(1))]'
-          : 'z-5 min-h-(--target) box-content px-60 pb-1 ' +
+          : 'z-5 min-h-(--target) box-content px-72 pb-1 ' +
             'pt-[max(--spacing(2),env(safe-area-inset-top))]')
   )
   protected readonly step = ZOOM_STEP
@@ -367,6 +438,16 @@ export class RtFamilyTreeComponent {
   private framed: { window: TreeWindow; again: () => TreeWindow | null } | null = null
   /** Whoever it comes nearer to gets the focus of the keyboard at the end. */
   private isCursorDue = false
+  /** Somebody moved it since the last view that was composed for them. */
+  private isArmed = false
+  /** Until it has been still for long enough. */
+  protected readonly resting = signal(false)
+  private restEnd: ReturnType<typeof setTimeout> | undefined
+  /** What to do once the next generations are there. */
+  private due: { travel: string } | { climb: true } | { raise: true } | null = null
+  /** The last reference that somebody came from or went to. */
+  private visited: string | null = null
+  private foundEnd: ReturnType<typeof setTimeout> | undefined
   private readonly slots = new TreeSlots()
   private glideEnd: ReturnType<typeof setTimeout> | undefined
 
@@ -439,6 +520,12 @@ export class RtFamilyTreeComponent {
     }
     return { ...sight, cards: this.slots.of(sight.cards) }
   })
+  protected readonly hasMoved = computed(() => this.own() !== null)
+  protected readonly ruler = computed(() => rulerMarks(this.layout(), this.zoomed(), this.sight()))
+  protected readonly rulerShift = computed(() => `translateY(${Math.round(this.view().y)}px)`)
+  protected readonly canGrow = computed(() =>
+    this.drawing().ancestors.some(({ kind }) => kind === 'more')
+  )
   /** The way down from whoever is in the middle, once the focus is out of sight. */
   protected readonly trail = computed<TreeTrailStep[] | null>(() => {
     const [layout, view, stage] = [this.layout(), this.view(), this.stageBox()]
@@ -472,17 +559,40 @@ export class RtFamilyTreeComponent {
       const own = this.own()
       untracked(() => this.windowChange.emit(own))
     })
+    effect(() => {
+      this.view()
+      untracked(() => this.awaitRest())
+    })
     const destroyed = inject(DestroyRef)
-    destroyed.onDestroy(() => this.stopGliding())
+    destroyed.onDestroy(() => {
+      this.stopGliding()
+      clearTimeout(this.restEnd)
+      clearTimeout(this.foundEnd)
+    })
     afterNextRender(() => this.start(destroyed))
   }
 
+  /** Whether what grew can be drawn now, without anything moving under a finger. */
+  isAtRest(): boolean {
+    const isMoving = this.resting() || this.gliding() || this.approaching()
+    return this.isArmed && !isMoving && this.pressed === null && this.fingers.size === 0
+  }
+
+  /** One step, without waiting for anybody to come near. */
+  protected openHigher(): void {
+    const { width, height, top } = this.stageBox()
+    const near = edgesNear(this.layout(), this.view(), { width, height, top }, true)
+    this.ask(near, { raise: true })
+  }
+
   protected showWhole(): void {
+    this.disarm()
     this.approachTo(wholeWindow(this.layout(), this.stageBox()))
   }
 
   /** As it is when it opens. */
   protected showFocus(): void {
+    this.disarm()
     this.cursor.set(this.focusId())
     this.found.set(null)
     this.approachTo(null)
@@ -504,17 +614,23 @@ export class RtFamilyTreeComponent {
     const isSeen = at.x >= 0 && at.x <= width && at.y >= 0 && at.y <= height
     const around = isSeen ? at : { x: width / 2, y: height / 2 }
     const next = zoomedAround(around, view, this.within(view.zoom * factor))
-    if (next.zoom !== view.zoom) this.approachTo(next)
+    if (next.zoom === view.zoom) return
+    this.isArmed = true
+    this.approachTo(next)
   }
 
   protected press(event: KeyboardEvent): void {
     if (event.ctrlKey || event.metaKey || event.altKey) return
     const step = STEPS[event.key]
-    if (step) {
+    const isUp = step === 'father'
+    if (isUp && this.layout().byId.get(this.cursor())?.mark.kind === 'more') {
+      // The way up from a note is what it stands for.
+      this.ask([this.cursor()], { climb: true })
+    } else if (step) {
       const to = stepOnTree(
         this.drawing(),
         this.cursor(),
-        step === 'father' && event.shiftKey ? 'mother' : step,
+        isUp && event.shiftKey ? 'mother' : step,
         ({ id }) => this.layout().byId.has(id)
       )
       if (to !== null) this.goTo(to)
@@ -567,6 +683,7 @@ export class RtFamilyTreeComponent {
     if (next.x === view.x && next.y === view.y) return
     event.preventDefault()
     this.stopGliding()
+    this.isArmed = true
     this.own.set(next)
   }
 
@@ -609,6 +726,7 @@ export class RtFamilyTreeComponent {
   protected release(event: PointerEvent): void {
     this.fingers.delete(event.pointerId)
     if (this.fingers.size > 0) return
+    this.awaitRest()
     // After the click that a drag with a mouse ends in. The next one may come without a pointer.
     setTimeout(() => (this.wasDragged = false))
   }
@@ -637,6 +755,7 @@ export class RtFamilyTreeComponent {
     const [drawing, one, window] = [this.drawing(), this.placedAt(id), this.view()]
     if (one === undefined) return
     const { mark } = one
+    if (mark.kind === 'reference') return this.goHome(mark)
     if (mark.kind !== 'person' && mark.kind !== 'more') return
     const spot = this.layout().byId.get(id)!
     // Too small to be a button.
@@ -645,6 +764,7 @@ export class RtFamilyTreeComponent {
     const from = mark.kind === 'more' ? this.layout().spots[spot.child].mark.id : id
     const { x, y } = this.placedAt(from)!
     this.stopGliding()
+    this.disarm()
     this.pressed = { mark, id: from, window, at: { x: window.x + x, y: window.y + y } }
     this.cursor.set(from)
     this.found.set(null)
@@ -653,15 +773,127 @@ export class RtFamilyTreeComponent {
 
   private takeAction(id: string, action: TreeMarkAction): void {
     if (action === 'repeated') {
-      const other = otherPlace(this.drawing(), id)
-      if (other !== null) {
-        this.goTo(other)
-        this.found.set(other)
-      }
-      return
+      const other = otherPlace(this.drawing(), id, this.visited)
+      if (other === null) return
+      this.visited = other
+      return this.find(other)
     }
     const mark = this.layout().byId.get(id)?.mark
     if (mark) this.act.emit({ mark, action })
+  }
+
+  /** From a reference to the one place where they are drawn in full, once it is there. */
+  private goHome({ id, home }: TreeMark): void {
+    if (home === undefined) return
+    this.visited = id
+    if (this.layout().byId.has(home)) return this.find(home)
+    this.isArmed = true
+    this.due = { travel: home }
+    this.travel.emit(home)
+  }
+
+  /** Goes there and marks them for a moment. */
+  private find(id: string): void {
+    this.goTo(id)
+    this.found.set(id)
+    clearTimeout(this.foundEnd)
+    this.foundEnd = setTimeout(() => this.found.set(null), FOUND_MS)
+  }
+
+  private disarm(): void {
+    this.isArmed = false
+    this.due = null
+    clearTimeout(this.restEnd)
+    this.resting.set(false)
+  }
+
+  /** Starts to wait again with each move. */
+  private awaitRest(): void {
+    clearTimeout(this.restEnd)
+    this.resting.set(this.isArmed)
+    if (this.isArmed) this.restEnd = setTimeout(() => this.beStill(), REST_MS)
+  }
+
+  private beStill(): void {
+    // Whatever ends a glide waits again.
+    if (this.gliding() || this.approaching()) return
+    if (this.pressed !== null || this.fingers.size > 0) return
+    this.resting.set(false)
+    const [layout, view, stage] = [this.layout(), this.view(), this.stageBox()]
+    // Whoever is on a note is about to press it.
+    const open = edgesNear(layout, view, stage).filter((id) => id !== this.cursor())
+    this.sayRest(open, false)
+  }
+
+  private ask(open: string[], due: NonNullable<typeof this.due>): void {
+    if (open.length === 0) return
+    this.stopGliding()
+    this.isArmed = true
+    this.due = due
+    clearTimeout(this.restEnd)
+    this.resting.set(false)
+    this.sayRest(open, true)
+  }
+
+  private sayRest(open: string[], isAsked: boolean): void {
+    const near = placesNear(this.layout(), this.view(), this.stageBox())
+    this.rest.emit({ open, near: [...near, this.cursor()], isAsked })
+  }
+
+  /**
+   * The same drawing with more generations, or fewer far away: one card stays where it is.
+   * Says no when the drawing is another one.
+   */
+  private grow(before: TreeDrawing | null, drawing: TreeDrawing): boolean {
+    const [was, layout] = [this.lastLayout, this.layout()]
+    const isSame = before?.ancestors[0].key === drawing.ancestors[0].key
+    if (!isSame || was === null || before?.growth === drawing.growth) return false
+    if (before?.start !== drawing.start || this.pressed !== null) return false
+    const stage = this.stageBox()
+    const window = this.own() ?? openingFrame(was, stage)
+    const anchor = anchorOf(was, window, stage, {
+      finger: [...this.fingers.values()][0] ?? null,
+      cursor: this.hasFocus() ? this.cursor() : null,
+    })
+    if (!layout.byId.has(anchor.mark.id)) return false
+    const hadFocus = this.hasFocus()
+    this.stopGliding()
+    this.framed = null
+    this.own.set(anchoredWindow(was, layout, window, anchor))
+    const due = this.due
+    this.due = null
+    // The note is gone: whoever was on it is on the first of those it stood for.
+    const cursor = this.cursor()
+    if (!layout.byId.has(cursor)) {
+      const below = was.byId.get(cursor)
+      const under = below && was.spots[below.child]?.mark.id
+      const at = layout.spots.findIndex(({ mark }) => mark.id === under)
+      const next = layout.spots.find(({ child, mark }) => child === at && mark.kind !== 'more')
+      this.cursor.set((next ?? layout.spots[Math.max(0, at)]).mark.id)
+      if (hadFocus) this.focusCursor()
+      if (due !== null && 'climb' in due) this.goTo(this.cursor())
+    }
+    if (due !== null && 'travel' in due) {
+      if (layout.byId.has(due.travel)) this.find(due.travel)
+    } else if (due !== null && 'raise' in due) this.raise(was)
+    this.awaitRest()
+    return true
+  }
+
+  /** Brings the end of what just opened nearest to the middle into the stage. */
+  private raise(was: TreeLayout): void {
+    const [layout, view, stage] = [this.layout(), this.view(), this.farBox()]
+    const middle = { x: stage.width / 2 - view.x, y: (stage.top + stage.height) / 2 - view.y }
+    let nearest: { spot: TreeSpot; distance: number } | null = null
+    for (const spot of layout.spots) {
+      if (spot.mark.kind === 'more' || was.byId.has(spot.mark.id)) continue
+      const foot = layout.rows.get(spot.row)!.foot
+      const distance = Math.hypot(spot.x * view.zoom - middle.x, foot * view.zoom - middle.y)
+      if (nearest === null || distance < nearest.distance) nearest = { spot, distance }
+    }
+    if (nearest === null) return
+    const end = this.endOfLine(nearest.spot)
+    this.glide(showing(view, boxAround(placed(layout, end, view.zoom)), stage))
   }
 
   /** Another drawing: from the card that was pressed, or as it was left. */
@@ -670,6 +902,8 @@ export class RtFamilyTreeComponent {
     this.last = drawing
     // The same places, with a portrait more or in another language.
     if (before !== null && placesOf(before) === placesOf(drawing)) return
+    if (this.grow(before, drawing)) return
+    this.disarm()
     this.pressed = null
     this.found.set(null)
     const layout = this.layout()
@@ -778,6 +1012,10 @@ export class RtFamilyTreeComponent {
   private glide(to: TreeWindow | null): void {
     const [from, end] = [this.view(), to ?? openingFrame(this.layout(), this.stageBox())]
     if (Math.abs(end.zoom - from.zoom) > 0.01 * from.zoom) return this.approachTo(to)
+    // A glide has everything between both ends in the page.
+    const { width, height } = this.size()
+    const isFar = Math.abs(end.x - from.x) > width || Math.abs(end.y - from.y) > height
+    if (isFar) return this.approachTo(to)
     this.stopGliding()
     this.glideFrom.set(from)
     this.gliding.set(true)
@@ -825,11 +1063,13 @@ export class RtFamilyTreeComponent {
     this.approaching.set(false)
     this.isCursorDue = false
     this.glideFrom.set(null)
+    this.awaitRest()
   }
 
   private goTo(id: string): void {
     const spot = this.layout().byId.get(id)
     if (spot === undefined) return
+    this.isArmed = true
     this.cursor.set(id)
     this.found.set(null)
     const [view, to] = [this.view(), this.reading(spot, this.view())]
@@ -863,6 +1103,7 @@ export class RtFamilyTreeComponent {
   }
 
   private move(by: TreePoint): void {
+    this.isArmed = true
     this.own.set(keptIn(moved(this.view(), by), this.layout().box, this.stageBox()))
   }
 
@@ -870,6 +1111,7 @@ export class RtFamilyTreeComponent {
     this.stopGliding()
     const next = zoomedAround(at, this.view(), this.within(zoom))
     if (next.zoom === this.view().zoom) return
+    this.isArmed = true
     this.own.set(keptIn(next, this.layout().box, this.stageBox()))
   }
 

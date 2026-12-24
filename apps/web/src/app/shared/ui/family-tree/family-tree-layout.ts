@@ -15,6 +15,8 @@ export interface TreeLayout {
   focusHalf: number
   box: TreeBox
   text: number
+  /** The generations that decide how large a card is. */
+  start: number
 }
 
 export interface TreeSpot {
@@ -54,9 +56,10 @@ const GENERATION = 4
 /**
  * The rooms that the grandparents and the parents have at most from the first card to the
  * last, so that a phone has their names side by side. Branches that push them farther apart
- * have smaller cards from there up.
+ * have smaller cards from there up, all by the same factor: whoever reads one of them sees
+ * nothing of it, because the zoom takes the factor back (`anchoredWindow`).
  */
-const NEAR = { row: 2, widest: 4.1, smaller: 0.75, least: 0.4 }
+const NEAR = { row: 2, widest: 4.1, smaller: 0.75 }
 /** The room of a short dashed line to a parent whom nobody knows. */
 const GAP = 0.3
 /** Of the focus alone, and beside a partner. */
@@ -68,18 +71,22 @@ const TO_CHILDREN = 0.45
  * A tidy tree. A child stands under the middle of both parents, or under the one who is
  * known, and two branches are as close as their nearest cards allow in any generation. Only
  * somebody who is known takes room, so a line that goes on alone is a narrow branch. A
- * generation has cards of one size, never larger than those of the one below. No recursion:
- * a line can have any length.
+ * generation has cards of one size, never larger than those of the one below. What grows on
+ * the first drawing has cards as large as its last generation, however many there are: then
+ * a card never changes while its neighbours open. No recursion: a line can have any length.
  */
 export function treeLayout(drawing: TreeDrawing, text: number): TreeLayout {
-  const { partners, children } = drawing
+  const { partners, children, start = Infinity } = drawing
   const { spots, ancestors } = ancestorSpots(drawing.ancestors)
-  const rows = roomyRows(ancestors, children.length)
+  const rows = roomyRows(ancestors, children.length, start)
   const room = (row: number) => rows.get(row)!
   setAcross(ancestors, room)
-  for (let share = 1; share > NEAR.least && nearWidth(ancestors) > NEAR.widest;) {
-    share *= NEAR.smaller
-    for (const [row, own] of rows) if (row > NEAR.row) rows.set(row, own * NEAR.smaller)
+  for (let width; (width = nearWidth(ancestors)) > NEAR.widest;) {
+    // Cards this much smaller can still be too wide, because the near ones stay as they are,
+    // and never too small: the steps before this one need no try of their own.
+    const steps = Math.ceil(Math.log(NEAR.widest / width) / Math.log(NEAR.smaller))
+    const factor = NEAR.smaller ** Math.max(1, steps)
+    for (const [row, own] of rows) if (row > NEAR.row) rows.set(row, own * factor)
     setAcross(ancestors, room)
   }
 
@@ -100,7 +107,7 @@ export function treeLayout(drawing: TreeDrawing, text: number): TreeLayout {
   }
 
   const layout = {
-    ...{ spots, focusHalf, text, rows: standingRows(spots, rows, text) },
+    ...{ spots, focusHalf, text, start, rows: standingRows(spots, rows, text) },
     byId: new Map(spots.map((spot) => [spot.mark.id, spot])),
   }
   return { ...layout, box: boxOf(layout) }
@@ -128,15 +135,19 @@ function ancestorSpots(marks: readonly TreeAncestor[]) {
   return { spots, ancestors: [...spots] }
 }
 
-function roomyRows(ancestors: readonly TreeSpot[], children: number): Map<number, number> {
+function roomyRows(
+  ancestors: readonly TreeSpot[],
+  children: number,
+  start: number
+): Map<number, number> {
   const persons: number[] = []
   for (const { row, mark } of ancestors) {
-    persons[row] = (persons[row] ?? 0) + (mark.kind === 'person' ? 1 : 0)
+    persons[row] = (persons[row] ?? 0) + (mark.kind === 'more' ? 0 : 1)
   }
   const rows = new Map([[-1, Math.min(1, GENERATION / Math.max(1, children))]])
   let room = 1
   for (const [row, count] of persons.entries()) {
-    room = Math.min(room, GENERATION / Math.max(1, count))
+    if (row <= start) room = Math.min(room, GENERATION / Math.max(1, count))
     rows.set(row, room)
   }
   return rows

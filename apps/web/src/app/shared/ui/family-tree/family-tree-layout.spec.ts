@@ -128,6 +128,37 @@ describe('the layout of the family tree', () => {
     expect(Math.max(...xs) - Math.min(...xs) + 1).toBeLessThanOrEqual(4.1)
   })
 
+  it('test_what_grows_on_the_first_drawing_changes_the_size_of_no_card', () => {
+    const start = 4
+    const [before, after] = [4, 8].map((up) => treeLayout({ ...fullFamily(up), start }, 1))
+    const room = (layout: typeof before, row: number) => layout.rows.get(row)!.room
+
+    // All of them by one factor at most, which the zoom takes back.
+    const factor = room(after, 4) / room(before, 4)
+    expect(room(after, 3) / room(before, 3)).toBeCloseTo(factor)
+    for (const row of [5, 6, 7, 8]) expect(room(after, row)).toBe(room(after, 4))
+    // Beyond the start they are as many as there are, side by side.
+    const top = after.spots.filter(({ row }) => row === 8).map(({ x }) => x)
+    expect(top.at(-1)! - top[0]).toBeGreaterThanOrEqual(255 * room(after, 8) - 1e-9)
+    expect(top.at(-1)! - top[0]).toBeLessThanOrEqual(4.1)
+    expect([0, 1, 2].map((row) => room(after, row))).toEqual([1, 1, 1])
+  })
+
+  it('test_the_grandparents_stay_together_however_much_grows_over_one_of_them', () => {
+    const wide = fullFamily(11)
+    const { spots } = treeLayout({ ...wide, start: 3 }, 1)
+    const xs = spots.filter(({ row }) => row === 2).map(({ x }) => x)
+
+    expect(Math.max(...xs) - Math.min(...xs) + 1).toBeLessThanOrEqual(4.1 + 1)
+  })
+
+  it('test_a_reference_takes_the_room_of_a_card', () => {
+    const drawing = drawnFamily(['1', '2', '3', '4', '5=4', '6=4', '7=4', '8', '9', '9+'])
+    const xs = ['4', '5', '6', '7'].map((id) => at(drawing, id).x)
+
+    for (const [index, x] of xs.slice(1).entries()) expect(x - xs[index]).toBeGreaterThan(0.99)
+  })
+
   it('test_an_opened_line_of_270_generations_takes_no_recursion', () => {
     const { spots, rows } = treeLayout(deepFamily(270), 1)
 

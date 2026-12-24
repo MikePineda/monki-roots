@@ -16,21 +16,26 @@ export function treeMark(id: string, name = `Invented ${id}`, more: Partial<Tree
 
 /**
  * A drawing for the tests of the ui-kit. Each ancestor is their Ahnentafel number, and a
- * suffix says what stands there: `5?` a gap, `4.` the end of what is known, `6+` an edge.
+ * suffix says what stands there: `5?` a gap, `4.` the end of what is known, `6+` an edge, and
+ * `7=4` somebody who is drawn in place 4.
  */
 export function drawnFamily(
   places: readonly string[],
-  family: Partial<Pick<TreeDrawing, 'partners' | 'children'>> = {}
+  family: Partial<Omit<TreeDrawing, 'ancestors'>> = {}
 ): TreeDrawing {
   const kinds: Record<string, TreeMarkKind> = { '?': 'unknown', '.': 'end', '+': 'more' }
-  const numbers = places.map((place) => BigInt(place.replace(/\D/g, '')))
+  const numbers = places.map((place) => BigInt(place.split('=')[0].replace(/\D/g, '')))
   const at = new Map(places.map((place, index) => [place, index]))
   const ancestors = places.map((place, index): TreeAncestor => {
-    const kind = kinds[place.at(-1)!] ?? 'person'
+    const [, home] = place.split('=')
+    const kind = home ? 'reference' : (kinds[place.at(-1)!] ?? 'person')
     const isAbove = kind === 'end' || kind === 'more'
     const number = numbers[index]
     return {
-      ...treeMark(isAbove ? place : String(number), undefined, { kind }),
+      ...treeMark(isAbove ? place : String(number), undefined, {
+        ...{ kind },
+        ...(home && { home, key: home, name: `Invented ${home}` }),
+      }),
       generation: number.toString(2).length - (isAbove ? 0 : 1),
       child: at.get(String(isAbove ? number : number / 2n)) ?? -1,
     }

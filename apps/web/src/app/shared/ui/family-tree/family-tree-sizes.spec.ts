@@ -1,5 +1,13 @@
 import { treeMark } from '../../../../testing/drawn-family'
-import { fittingName, linesOf, sizeOf, smallName } from './family-tree-sizes'
+import {
+  fittingName,
+  linesOf,
+  referenceSize,
+  referenceWidth,
+  sizeOf,
+  smallName,
+  widthOf,
+} from './family-tree-sizes'
 
 describe('the sizes of the cards of the family tree', () => {
   it.each([
@@ -38,6 +46,20 @@ describe('the sizes of the cards of the family tree', () => {
     ['Aaaaaaaaaaaaaaaaaaaaaaaa', 10, 3],
   ])('test_a_name_wraps_whole_words: %s in %d letters', (name, letters, lines) => {
     expect(linesOf(name, letters)).toBe(lines)
+  })
+
+  it('test_somebody_who_is_drawn_elsewhere_never_has_a_whole_card', () => {
+    expect((['full', 'small', 'mini', 'dot'] as const).map(referenceSize)).toEqual([
+      ...['small', 'small', 'mini', 'dot'],
+    ])
+    for (const size of ['mini', 'dot'] as const) {
+      expect(referenceWidth(size, 50, 1)).toBeLessThan(0.75 * widthOf(size, 50, 1))
+    }
+  })
+
+  it('test_a_window_that_was_moved_to_another_layout_has_the_same_cards', () => {
+    // 164 through a factor and back.
+    expect(sizeOf(164 * 0.75 ** 5 * (1 / 0.75) ** 5 - 1e-10, 1)).toBe('full')
   })
 
   it('test_a_small_card_shows_the_first_name_that_fits', () => {

@@ -1,7 +1,10 @@
 import type { PortraitSource } from '../portrait/portrait.component'
 
-/** Somebody, a parent nobody recorded, both of them, or the way to what is not drawn. */
-export type TreeMarkKind = 'person' | 'unknown' | 'end' | 'more'
+/**
+ * Somebody, the way to where somebody is drawn already, a parent nobody recorded, both of
+ * them, or the way to what is not drawn.
+ */
+export type TreeMarkKind = 'person' | 'reference' | 'unknown' | 'end' | 'more'
 
 /** What a card offers besides itself, in words. */
 export type TreeMarkAction = 'repeated' | 'parents'
@@ -10,7 +13,7 @@ export type TreeMarkAction = 'repeated' | 'parents'
 export interface TreeMark {
   /** Of the place: nobody else has it in the drawing. */
   id: string
-  /** Of the person: whoever stands in two places has the same one in both. */
+  /** Of the person: a reference has the one of whom it stands for. */
   key: string
   kind: TreeMarkKind
   /** Full name, or what the mark says: "no se sabe", "262 generaciones más". */
@@ -27,6 +30,8 @@ export interface TreeMark {
   label: string
   portrait?: PortraitSource
   legendary?: boolean
+  /** Of a reference: the place where the person is, drawn or not. */
+  home?: string
   actions?: readonly { id: TreeMarkAction; label: string }[]
 }
 
@@ -47,4 +52,8 @@ export interface TreeDrawing {
   ancestors: readonly TreeAncestor[]
   partners: readonly TreeMark[]
   children: readonly TreeChild[]
+  /** Generations that were drawn before anything grew on them; all of them without it. */
+  start?: number
+  /** Changes each time that something grows on the same drawing, or folds. */
+  growth?: number
 }
