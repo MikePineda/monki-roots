@@ -43,6 +43,7 @@ const input = z.strictObject({
   reliability: schemas.reliability.optional(),
   has_portrait: z.boolean().optional(),
   doubtful_birthplace: z.boolean().optional(),
+  corrected_birthplace: z.boolean().optional(),
   generation_from: schemas.generation.optional().describe('Not with scope all.'),
   generation_to: schemas.generation.optional(),
   sort_by: z.enum(SORT_FIELDS).optional().describe('For persons. Default: born.'),
@@ -140,6 +141,7 @@ Examples:
       ),
       ...(wanted !== undefined && { portrait: { shown: await portraits(), wanted } }),
       doubtfulBirthplace: question.doubtful_birthplace,
+      correctedBirthplace: question.corrected_birthplace,
     })
     const inScope = peopleInScope(
       explored,

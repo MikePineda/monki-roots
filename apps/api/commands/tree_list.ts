@@ -29,8 +29,8 @@ export default class TreeList extends BaseCommand {
           'Snapshot of',
           'Import',
           'Living',
-          'Corrections',
           'Assistants',
+          'Corrections',
           'Portraits',
         ])
       for (const tree of trees) {
@@ -52,8 +52,8 @@ export default class TreeList extends BaseCommand {
           snapshotAt ?? '-',
           parserVersion === null ? '-' : isOutdatedImport(parserVersion) ? 'import again' : 'ok',
           describeLiving(tree),
-          String(correctionCount),
           describeAssistants(tree),
+          String(correctionCount),
           String(portraitCount),
         ])
       }

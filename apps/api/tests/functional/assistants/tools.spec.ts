@@ -240,6 +240,56 @@ test.group('Assistants: what the tools answer', (group) => {
     )
   })
 
+  test('test_a_place_says_whether_it_is_doubtful_or_corrected', async ({ assert }) => {
+    const at = (correctedCountry?: string | null) => ({
+      ...smallEvent('+0500', 'BR'),
+      ...(correctedCountry !== undefined && { correctedCountry }),
+    })
+    const { ask, close } = await asking(
+      smallTree(
+        {
+          root: { father: 'plain', born: smallEvent('+1990', 'IT') },
+          plain: { father: 'early', born: smallEvent('+1700', 'BR') },
+          early: { father: 'moved', born: at() },
+          moved: { father: 'doubted', born: at('GE'), died: at('GE') },
+          doubted: { born: at(null) },
+        },
+        { places: smallPlaces('BR', 'IT') }
+      )
+    )
+    const marks = async (person: string) => {
+      const { person: row, birth } = await ask('get_person', { person })
+      assert.deepEqual(birth.place, row.birthplace)
+      const { country, approximate, doubtful, corrected } = row.birthplace
+      return [country, approximate, doubtful, corrected ?? false]
+    }
+    const matching = async (filter: object) =>
+      idsOf((await ask('query_people', { scope: 'all', ...filter })).people)
+
+    const seen = {
+      plain: await marks('plain'),
+      early: await marks('early'),
+      moved: await marks('moved'),
+      doubted: await marks('doubted'),
+    }
+    const doubtful = await matching({ doubtful_birthplace: true })
+    const corrected = await matching({ corrected_birthplace: true })
+    const believed = await matching({ doubtful_birthplace: false, corrected_birthplace: false })
+    const georgian = await matching({ birth_country: 'GE' })
+    await close()
+
+    assert.deepEqual(seen, {
+      plain: ['BR', false, false, false],
+      early: [null, false, true, false],
+      moved: ['GE', false, false, true],
+      doubted: [null, false, true, false],
+    })
+    assert.sameMembers(doubtful, ['early', 'doubted'])
+    assert.deepEqual(corrected, ['moved'])
+    assert.sameMembers(believed, ['root', 'plain'])
+    assert.deepEqual(georgian, ['moved'])
+  })
+
   test('test_the_journey_counts_countries_by_generation', async ({ assert }) => {
     const { generations } = await tree.ask('get_journey')
 

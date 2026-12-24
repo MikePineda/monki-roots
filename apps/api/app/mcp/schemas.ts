@@ -40,8 +40,12 @@ export const dated = z.object({ year: z.int(), about: z.boolean() })
 export const place = z.object({
   name: z.string(),
   country: z.string().nullable(),
-  approximate: z.boolean(),
-  doubtful: z.boolean(),
+  approximate: z.boolean().describe('The country is only the most likely one.'),
+  doubtful: z.boolean().describe('Not believed: only what was written is left.'),
+  corrected: z
+    .literal(true)
+    .optional()
+    .describe('Whoever keeps the tree gave the country, which is not what name says.'),
 })
 export const relation = z.object({ es: z.string(), en: z.string() })
 export const personRow = z.object({

@@ -27,6 +27,9 @@ test.group('The migration of the corrections of places', () => {
     folder.addTree('old')
     const before = { schema: schema(), trees: rows('trees'), snapshots: rows('snapshots') }
     migrate('migration:run')
+    // Only this one is judged: those that came later go back.
+    const later = names.length - own - 1
+    if (later > 0) migrate('migration:rollback', `--step=${later}`)
 
     assert.sameDeepMembers(schema(), before.schema)
     assert.deepEqual(rows('trees'), before.trees)

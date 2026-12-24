@@ -27,8 +27,10 @@ export interface PlaceRow {
   country: string | null
   /** The country is only the most likely one. */
   approximate: boolean
-  /** In a land before its time: only what was written is left. */
+  /** Nobody can believe it: only what was written is left. */
   doubtful: boolean
+  /** Whoever keeps the tree gave the country, which is not the one that was written. */
+  corrected?: true
 }
 
 /** A person as every tool returns them. */
@@ -100,9 +102,15 @@ export class PersonRows {
       name: written.name,
       country: country?.countryCode ?? null,
       approximate: country?.approximate ?? false,
-      doubtful: written.doubtful,
+      ...placeMarks(written),
     }
   }
+}
+
+/** How far a place can be taken as it was written, as the app tells its reader. */
+export function placeMarks({ doubtful, locatedIn }: WrittenPlace) {
+  // Rare, and a long line has hundreds of places: said only when it is so.
+  return { doubtful, ...(locatedIn !== undefined && { corrected: true as const }) }
 }
 
 export function yearRow(dated: EstimatedYear | null): YearRow | null {
