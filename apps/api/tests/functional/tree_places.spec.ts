@@ -310,7 +310,7 @@ test.group('Corrections of places', (group) => {
     const { output } = await run(TreeList, [])
     const row = (slug: string) => output.split('\n').find((line) => line.startsWith(slug))!
     assert.include(output, 'Corrections')
-    assert.match(row(tree.slug), /\|5\s*$/)
+    assert.match(row(tree.slug), /\|5\|0\s*$/)
   })
 
   test('test_nothing_tells_that_a_living_person_has_a_correction ({$self})')
