@@ -13,7 +13,7 @@ import {
 import type { AuthInfo } from '@modelcontextprotocol/server'
 import { RateLimiter } from '#domain/rate_limiter'
 import { TreeApiError } from '#exceptions/tree_api_error'
-import { isBatch, sendWebResponse, toWebRequest } from '#mcp/http/web_bridge'
+import { abortedWithoutAnswer, isBatch, sendWebResponse, toWebRequest } from '#mcp/http/web_bridge'
 import { judgeMessage } from '#mcp/http/served_methods'
 import { AnswerTimeLimit } from '#mcp/http/answer_time_limit'
 import type { OpenTree } from '#mcp/open_tree'
@@ -105,6 +105,8 @@ export class McpDoor {
   ) {}
 
   async serve(ctx: HttpContext): Promise<void> {
+    // Before anything that waits: whoever hangs up meanwhile gets no answer worked out.
+    const ended = abortedWithoutAnswer(ctx.response.response)
     const { origin } = oauthUrls()
     const sentOrigin = ctx.request.header('origin')
     if (sentOrigin !== undefined && sentOrigin !== origin) {
@@ -135,12 +137,6 @@ export class McpDoor {
       return ctx.response.status(status).send({ jsonrpc: '2.0', error, id })
     }
 
-    // Whoever hangs up, or waited too long, does not get an answer worked out.
-    const ended = new AbortController()
-    const nodeResponse = ctx.response.response
-    nodeResponse.once('close', () => {
-      if (!nodeResponse.writableFinished) ended.abort()
-    })
     callers.set(authInfo, {
       caller: { grantId: access.grantId, open: () => this.#openNow(access.grantId) },
       services: { logger, slots: this.slots, signal: ended.signal },

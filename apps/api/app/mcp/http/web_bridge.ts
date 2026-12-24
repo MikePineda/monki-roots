@@ -1,3 +1,4 @@
+import type { ServerResponse } from 'node:http'
 import type { HttpContext } from '@adonisjs/core/http'
 
 /** Hop-by-hop headers and what the door never forwards (the cookie opens nothing here). */
@@ -51,4 +52,15 @@ export async function sendWebResponse(ctx: HttpContext, response: Response): Pro
     if (name !== 'content-length') ctx.response.header(name, value)
   })
   ctx.response.send(await response.text())
+}
+
+/** Aborted when the client goes away before it has its answer, also when it already did. */
+export function abortedWithoutAnswer(response: ServerResponse): AbortController {
+  const ended = new AbortController()
+  const abort = () => {
+    if (!response.writableFinished) ended.abort()
+  }
+  if (response.destroyed) abort()
+  else response.once('close', abort)
+  return ended
 }

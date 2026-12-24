@@ -1,3 +1,4 @@
+import { request } from 'node:http'
 import { setTimeout } from 'node:timers/promises'
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
@@ -10,6 +11,10 @@ import { AnswerTimeLimit } from '#mcp/http/answer_time_limit'
 import { CALLS_PER_MINUTE_PER_GRANT } from '#mcp/http/door'
 import { MAX_RUNNING_PER_GRANT, MAX_WAITING_PER_GRANT, ToolSlots } from '#mcp/tool_slots'
 import { TreeOpener } from '#mcp/tree_opener'
+import { Clock } from '#services/clock'
+import { GrantRegistry } from '#services/oauth/grant_registry'
+import { OauthPruner } from '#services/oauth/oauth_pruner'
+import { TokenService } from '#services/oauth/token_service'
 import { TreePolicyChanger } from '#services/tree_policy_changer'
 import env from '#start/env'
 import {
@@ -221,6 +226,57 @@ test.group('Assistants: the door', (group) => {
     freed.resolve()
     await Promise.all(held)
     await setTimeout(10)
+    assert.equal(opened, 0)
+  })
+
+  test('test_a_call_given_up_before_its_token_was_checked_opens_nothing', async ({
+    assert,
+    client,
+    cleanup,
+  }) => {
+    const { accessToken } = await connect(client, await openTree())
+    const [checking, hungUp, checked] = Array.from({ length: 3 }, () =>
+      Promise.withResolvers<void>()
+    )
+    class Slow extends TokenService {
+      override async authenticate(token: string) {
+        checking.resolve()
+        await hungUp.promise
+        const access = await super.authenticate(token)
+        checked.resolve()
+        return access
+      }
+    }
+    const parts = [Clock, GrantRegistry, OauthPruner] as const
+    const [clock, grants, pruner] = await Promise.all([
+      app.container.make(parts[0]),
+      app.container.make(parts[1]),
+      app.container.make(parts[2]),
+    ])
+    let opened = 0
+    app.container.swap(TokenService, () => new Slow(clock, grants, pruner))
+    app.container.swap(TreeOpener, () => ({ open: async () => void (opened += 1) }) as any)
+    cleanup(() => {
+      hungUp.resolve()
+      app.container.restoreAll([TokenService, TreeOpener])
+    })
+    const target = { host: env.get('HOST'), port: env.get('PORT'), path: '/mcp', method: 'POST' }
+    const headers = {
+      ...{ 'authorization': `Bearer ${accessToken}`, 'content-type': 'application/json' },
+      ...{ accept: 'application/json, text/event-stream' },
+      'mcp-protocol-version': '2025-06-18',
+    }
+    const call = request({ ...target, headers }).on('error', () => {})
+    call.end(JSON.stringify(toolCall('get_tree_overview')))
+    await checking.promise
+
+    call.destroy()
+    // Until the server has seen it.
+    await setTimeout(50)
+    hungUp.resolve()
+    await checked.promise
+    await setTimeout(50)
+
     assert.equal(opened, 0)
   })
 
