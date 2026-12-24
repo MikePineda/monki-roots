@@ -51,7 +51,7 @@ describe('the centuries beside the family tree', () => {
         mum: { father: 'm', mother: 'n' },
         m: { father: 'x', mother: 'y' },
         n: { father: 'x', mother: 'z' },
-        ...{ x: { born: 1690 }, y: { born: 1720 }, z: { born: 1730 } },
+        ...{ x: { born: 1690 }, y: { born: 1720 } },
       })
     ).toEqual({ 2: 17, 3: 18 })
   })

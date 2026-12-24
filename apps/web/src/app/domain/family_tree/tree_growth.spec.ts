@@ -160,6 +160,20 @@ describe('a family tree that grows', () => {
       expect([...folded.families.keys()]).toEqual([root, parents[0].number])
     })
 
+    it('test_of_two_branches_unseen_for_as_long_the_farthest_up_folds_first', () => {
+      const { drawn, grow } = growing(wide())
+      const [low, root] = edges(drawn(3))
+      const opened = grow(grow(NO_GROWTH, [low]), [root], 3)
+      const [seen, high] = opened.families.get(root)!.map(({ number }) => number)
+      const growth = withSeen(opened, [seen])
+      const tree = grownTree(drawn(3), growth)
+      const folded = foldedGrowth(growth, tree, grownPlaces(tree, growth) - 1)
+
+      expect(growth.families.has(high)).toBe(true)
+      expect(folded.families.has(high)).toBe(false)
+      expect(folded.families.has(low)).toBe(true)
+    })
+
     it('test_all_of_it_in_view_folds_nothing', () => {
       const { growth, tree } = fourBranches()
       const all = tree.slots.map(({ number }) => number)

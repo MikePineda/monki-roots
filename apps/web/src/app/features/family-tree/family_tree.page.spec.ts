@@ -81,17 +81,12 @@ describe('FamilyTreePage', () => {
         if (card(id)!.tagName !== 'BUTTON') await page.press(card(id))
         await page.press(card(id))
       },
-      drawing: () =>
-        (
-          harness.fixture.debugElement.query(By.directive(RtFamilyTreeComponent))
-            .componentInstance as RtFamilyTreeComponent
-        ).drawing(),
+      chart: () =>
+        harness.fixture.debugElement.query(By.directive(RtFamilyTreeComponent))
+          .componentInstance as RtFamilyTreeComponent,
+      drawing: () => page.chart().drawing(),
       /** As a tap on that card, wherever it is. */
-      tapOn: (mark: TreeMark) =>
-        (
-          harness.fixture.debugElement.query(By.directive(RtFamilyTreeComponent))
-            .componentInstance as RtFamilyTreeComponent
-        ).choose.emit(mark),
+      tapOn: (mark: TreeMark) => page.chart().choose.emit(mark),
       window: () => find('chart')!.getAttribute('data-window'),
       back: async () => {
         TestBed.inject(Location).back()
@@ -393,6 +388,81 @@ describe('FamilyTreePage', () => {
       expect(persons().length).toBeLessThan(most + 24 * 6)
       expect(page.find('note')).toBeNull()
     }, 60_000)
+
+    /** A finger is down, and what was asked for before it came has its answer. */
+    async function held(page: Awaited<ReturnType<typeof render>>) {
+      const asked = vi.spyOn(FakeTreeWorker.prototype, 'postMessage')
+      const stage = page.host.querySelector<HTMLElement>('[data-tree-stage]')!
+      stage.setPointerCapture = () => undefined
+      const finger = (type: string, y: number) =>
+        stage.dispatchEvent(
+          new PointerEvent(type, {
+            ...{ clientX: 100, clientY: y, pointerId: 1, buttons: 1, button: 0, bubbles: true },
+          })
+        )
+      finger('pointerdown', 100)
+      finger('pointermove', 160)
+      const open = page
+        .drawing()
+        .ancestors.filter(({ kind }) => kind === 'more')
+        .map(({ id }) => id)
+      page.chart().rest.emit({ open, near: [], isAsked: false })
+      await page.settle()
+      // More than the worker needs.
+      for (let turn = 0; turn < 20; turn++) await new Promise((next) => setTimeout(next))
+      await page.settle()
+      const branches = () =>
+        asked.mock.calls
+          .map(([message]) => JSON.stringify((message as { query?: unknown }).query))
+          .filter((query) => query?.includes('familyTreeBranches'))
+      return { branches, release: () => finger('pointerup', 160) }
+    }
+
+    it('test_what_came_waits_until_the_finger_is_up_and_is_asked_for_once', async () => {
+      const page = await render(longLine(60), '?gen=3')
+      const { branches, release } = await held(page)
+      expect(branches()).toHaveLength(1)
+      expect(highest(page)).toBe(4)
+
+      release()
+      await vi.waitFor(() => expect(highest(page)).toBeGreaterThan(4))
+      await still(page)
+      expect(new Set(branches()).size).toBe(branches().length)
+    })
+
+    it('test_what_came_for_one_drawing_never_grows_on_another', async () => {
+      const page = await render(longLine(60), '?gen=3')
+      const { release } = await held(page)
+      await TestBed.inject(Router).navigateByUrl(`${HOME}?gen=3&focus=p20`)
+      await vi.waitFor(() => expect(page.drawing().ancestors[0].key).toBe('p20'))
+      release()
+      await page.settle()
+      await still(page)
+      const line = page.drawing().ancestors.filter(({ kind }) => kind === 'person')
+
+      expect(line.map(({ key }) => key)).toEqual(line.map((_, at) => `p${20 + at}`))
+    })
+
+    it('test_a_reference_in_the_table_leads_to_a_row_that_is_not_shown', async () => {
+      const page = await render(wide(), '?gen=11')
+      const marks = page.drawing().ancestors
+      await page.press(page.find('view.table'))
+      const shown = (id: string) => page.host.querySelector(`[data-place="${id}"]`)
+      const homes = new Map(
+        marks.filter(({ kind }) => kind === 'person').map(({ key, id }) => [key, id])
+      )
+      await page.press(page.find('moreRows'))
+      const reference = marks.find(
+        ({ kind, key, id }) =>
+          kind === 'reference' && shown(id) !== null && shown(homes.get(key)!) === null
+      )!
+      const home = homes.get(reference.key)!
+      await page.press(
+        shown(reference.id)!.querySelector<HTMLElement>('[data-testid="familyTree.elsewhere"]')
+      )
+
+      expect(shown(home)!.contains(document.activeElement)).toBe(true)
+    })
 
     it('test_what_grew_is_there_after_going_back', async () => {
       const page = await render(longLine(60), '?gen=3')
