@@ -2,21 +2,19 @@ import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import type { TreeSummary } from '@monkiroots/shared'
 import Tree from '#models/tree'
-import { clientAddress } from '#domain/client_address'
-import { UnlockLimiter } from '#domain/unlock_limiter'
 import { TreeApiError } from '#exceptions/tree_api_error'
 import { TreeRegistry } from '#services/tree_registry'
 import { summarizeTree } from '#services/tree_summary'
+import { UnlockAttempts } from '#services/unlock_attempts'
 import { UnlockCookie } from '#services/unlock_cookie'
-import env from '#start/env'
 import { unlockTreeValidator } from '#validators/unlock_tree_validator'
 
 /** Opens a tree with its family passphrase, and closes it. */
 @inject()
 export default class TreeLocksController {
   constructor(
+    private readonly attempts: UnlockAttempts,
     private readonly cookie: UnlockCookie,
-    private readonly limiter: UnlockLimiter,
     private readonly registry: TreeRegistry
   ) {}
 
@@ -26,16 +24,7 @@ export default class TreeLocksController {
     const { passphrase } = await request.validateUsing(unlockTreeValidator)
     const tree = await Tree.findBy('slug', params.slug)
 
-    const client = clientAddress({
-      trustedProxy: env.get('TRUSTED_PROXY'),
-      cfConnectingIp: request.header('cf-connecting-ip'),
-      socketAddress: request.request.socket.remoteAddress,
-    })
-    const attempt = this.limiter.start(client, tree?.id ?? null)
-    if (!attempt.allowed) {
-      response.header('Retry-After', attempt.retryAfterSeconds)
-      throw new TreeApiError('E_TOO_MANY_REQUESTS')
-    }
+    const attempt = this.attempts.start(ctx, tree)
     if (tree === null) throw new TreeApiError('E_TREE_NOT_FOUND')
     if (!(await this.registry.verifyPassphrase(tree, passphrase))) {
       throw new TreeApiError('E_INVALID_PASSPHRASE')

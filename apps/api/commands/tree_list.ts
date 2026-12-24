@@ -1,5 +1,6 @@
 import { BaseCommand } from '@adonisjs/core/ace'
 import type { CommandOptions } from '@adonisjs/core/types/ace'
+import { describeAssistants } from '#domain/assistants_setting'
 import { describeLiving } from '#domain/living_portraits'
 import { isOutdatedImport } from '#domain/tree_import/outdated_import'
 import { reportingFailures } from '#services/command_output'
@@ -29,6 +30,7 @@ export default class TreeList extends BaseCommand {
           'Import',
           'Living',
           'Corrections',
+          'Assistants',
           'Portraits',
         ])
       for (const tree of trees) {
@@ -51,6 +53,7 @@ export default class TreeList extends BaseCommand {
           parserVersion === null ? '-' : isOutdatedImport(parserVersion) ? 'import again' : 'ok',
           describeLiving(tree),
           String(correctionCount),
+          describeAssistants(tree),
           String(portraitCount),
         ])
       }

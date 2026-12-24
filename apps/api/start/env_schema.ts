@@ -22,6 +22,39 @@ function optionalDays(name: string, value?: string): number | undefined {
   return days
 }
 
+/** Optional address people type to open the app: scheme and host, nothing behind them. */
+function optionalOrigin(name: string, value?: string): string | undefined {
+  if (!value) return undefined
+  if (!/^https?:\/\//.test(value) || !URL.canParse(value) || !isOrigin(new URL(value))) {
+    throw new Error(
+      `Value for environment variable "${name}" must be an address without a path, like https://trees.example.com`
+    )
+  }
+  return new URL(value).origin
+}
+
+function isOrigin({ href, origin }: URL): boolean {
+  return href === `${origin}/`
+}
+
+/**
+ * What one variable asks of another. Everything an assistant reads about where to
+ * go is made from `APP_URL`, and a token must not travel in the clear.
+ */
+export function requireConnectorAddress(env: {
+  NODE_ENV: string
+  MCP_ENABLED?: boolean
+  APP_URL?: string
+}): void {
+  if (!env.MCP_ENABLED) return
+  if (env.APP_URL === undefined) {
+    throw new Error('Invalid environment variables:\n- MCP_ENABLED=true needs APP_URL')
+  }
+  if (env.NODE_ENV === 'production' && !env.APP_URL.startsWith('https://')) {
+    throw new Error('Invalid environment variables:\n- MCP_ENABLED=true needs an https APP_URL')
+  }
+}
+
 export const envSchema = {
   NODE_ENV: Env.schema.enum(['development', 'production', 'test'] as const),
   HOST: Env.schema.string({ format: 'host' }),
@@ -33,6 +66,8 @@ export const envSchema = {
   BACKUP_DIR: Env.schema.string.optional(),
   BACKUP_KEEP_DAYS: optionalDays,
   TRUSTED_PROXY: Env.schema.enum.optional(['cloudflare'] as const),
+  MCP_ENABLED: Env.schema.boolean.optional(),
+  APP_URL: optionalOrigin,
   TREE_PASSPHRASE: Env.schema.secret.optional(),
   APP_VERSION: Env.schema.string.optional(),
   GIT_SHA: Env.schema.string.optional(),
@@ -60,5 +95,6 @@ export function validateEnv(values: Record<string, string | undefined>): Validat
   if (problems.length > 0) {
     throw new Error(`Invalid environment variables:\n${problems.join('\n')}`)
   }
+  requireConnectorAddress(validated as ValidatedEnv)
   return validated as ValidatedEnv
 }

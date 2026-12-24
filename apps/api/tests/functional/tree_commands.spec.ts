@@ -24,7 +24,9 @@ import { PARSER_VERSION } from '#domain/tree_import/parser_version'
 import Snapshot from '#models/snapshot'
 import Tree from '#models/tree'
 import TreeImport from '#models/tree_import'
+import { Clock } from '#services/clock'
 import { LOG_REDACTION } from '#services/log_redaction'
+import { GrantRegistry } from '#services/oauth/grant_registry'
 import { CONFIRMATION_QUESTION, PASSPHRASE_QUESTION } from '#services/passphrase_prompt'
 import { TreeRegistry } from '#services/tree_registry'
 import env from '#start/env'
@@ -359,7 +361,7 @@ test.group('Tree commands', (group) => {
           return read
         }
       }
-      app.container.swap(TreeRegistry, () => new Overtaken())
+      app.container.swap(TreeRegistry, () => new Overtaken(new GrantRegistry(new Clock())))
       cleanup(() => app.container.restore(TreeRegistry))
 
       const { exitCode } = await run(TreePolicy, [

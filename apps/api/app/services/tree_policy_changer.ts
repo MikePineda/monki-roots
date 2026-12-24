@@ -10,12 +10,15 @@ import { Clock } from '#services/clock'
 import { PlaceCorrectionStore } from '#services/place_correction_store'
 import { publishRebuilt, rebuildSnapshot } from '#services/snapshot_rebuilder'
 import { lockTree } from '#services/tree_lock'
+import { GrantRegistry } from '#services/oauth/grant_registry'
 import { TreeRegistry } from '#services/tree_registry'
 
 /** What is absent stays as it is. */
 export interface TreePolicyChanges {
   livingPolicy?: LivingPolicy
   livingPortraitsShown?: boolean
+  /** Refusing them also ends the connections there are. */
+  assistantsAllowed?: boolean
   legendCutoffYear?: number
 }
 
@@ -24,19 +27,29 @@ export interface TreePolicyChanges {
 export class TreePolicyChanger {
   constructor(
     private readonly registry: TreeRegistry,
+    private readonly grants: GrantRegistry,
     private readonly clock: Clock,
     private readonly corrections: PlaceCorrectionStore
   ) {}
 
   /** The version served afterwards, or `null` when the tree has nothing to serve yet. */
   async change(slug: string, changes: TreePolicyChanges): Promise<number | null> {
-    const { livingPolicy, livingPortraitsShown, legendCutoffYear } = changes
+    const { assistantsAllowed } = changes
     const tree = await this.registry.require(slug)
+    if (Object.values(changes).every((change) => change === undefined)) {
+      throw new TreeOperationError('E_INVALID_POLICY_OPTIONS', 'Say what to change')
+    }
+    // A rebuild can fail: nobody is let in before it is done, nor kept in until then.
+    if (assistantsAllowed === false) await this.#setAssistants(tree, false)
+    const version = await this.#apply(tree, changes)
+    if (assistantsAllowed) await this.#setAssistants(tree, true)
+    return version
+  }
+
+  async #apply(tree: Tree, changes: TreePolicyChanges): Promise<number | null> {
+    const { livingPolicy, livingPortraitsShown, legendCutoffYear } = changes
     if (livingPolicy !== undefined || legendCutoffYear !== undefined) {
       return this.#rebuild(tree, changes)
-    }
-    if (livingPortraitsShown === undefined) {
-      throw new TreeOperationError('E_INVALID_POLICY_OPTIONS', 'Say what to change')
     }
     // Nothing that is served depends on it: portraits are decided on each request.
     await savePortraitSetting(db, tree, livingPortraitsShown)
@@ -45,6 +58,14 @@ export class TreePolicyChanger {
       .select('version')
       .first()
     return served?.version ?? null
+  }
+
+  /** Served by nobody's snapshot: it is asked on every call of an assistant. */
+  async #setAssistants({ id }: Tree, assistantsAllowed: boolean): Promise<void> {
+    await db.transaction(async (trx) => {
+      await trx.from('trees').where('id', id).update({ assistants_allowed: assistantsAllowed })
+      if (!assistantsAllowed) await this.grants.revokeAllOf(id, trx)
+    })
   }
 
   async #rebuild(tree: Tree, changes: TreePolicyChanges): Promise<number | null> {

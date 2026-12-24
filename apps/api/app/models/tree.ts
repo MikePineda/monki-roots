@@ -34,6 +34,10 @@ export default class Tree extends BaseModel {
   @column({ consume: Boolean })
   declare livingPortraitsShown: boolean
 
+  /** Whether an assistant may be connected to it. Off until the owner says so. */
+  @column({ consume: Boolean })
+  declare assistantsAllowed: boolean
+
   @column()
   declare legendCutoffYear: number
 

@@ -398,7 +398,8 @@ test.group('Tree unlock', (group) => {
     const cookie = unlockCookieFor(tree)
     assert.equal(await snapshotStatus(tree.slug, cookie), 200)
 
-    await new TreeRegistry().changePassphrase(tree.slug, 'brisella hums at noon')
+    const registry = await app.container.make(TreeRegistry)
+    await registry.changePassphrase(tree.slug, 'brisella hums at noon')
 
     assert.equal(await snapshotStatus(tree.slug, cookie), 404)
     const old = await client.post(url(tree.slug, 'unlock')).json({ passphrase: FACTORY_PASSPHRASE })
@@ -412,7 +413,7 @@ test.group('Tree unlock', (group) => {
   test('test_a_restored_backup_does_not_revive_a_revoked_cookie', async ({ assert }) => {
     const tree = await TreeFactory.create()
     await files.import(tree, syntheticTree())
-    const registry = new TreeRegistry()
+    const registry = await app.container.make(TreeRegistry)
     const backup = await db.from('trees').where('id', tree.id).first()
     const revoked = unlockCookieFor(await registry.changePassphrase(tree.slug, 'second fizzy tea'))
     await registry.changePassphrase(tree.slug, 'third fizzy tea')

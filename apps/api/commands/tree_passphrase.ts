@@ -6,7 +6,8 @@ import { TreeRegistry } from '#services/tree_registry'
 
 export default class TreePassphrase extends BaseCommand {
   static override commandName = 'tree:passphrase'
-  static override description = 'Change the passphrase of a tree and lock every device'
+  static override description =
+    'Change the passphrase of a tree, lock every device and disconnect its assistants'
   static override options: CommandOptions = { startApp: true }
 
   @args.string({ description: 'Slug of the tree' })
@@ -17,7 +18,9 @@ export default class TreePassphrase extends BaseCommand {
       const registry = await this.app.container.make(TreeRegistry)
       await registry.require(this.slug)
       await registry.changePassphrase(this.slug, await askPassphrase(this))
-      this.logger.success(`Passphrase of ${this.slug} changed. Every device is locked.`)
+      this.logger.success(
+        `Passphrase of ${this.slug} changed. Every device is locked and every assistant disconnected.`
+      )
     })
   }
 }

@@ -1,6 +1,6 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
-import type Tree from '#models/tree'
+import Tree from '#models/tree'
 import {
   isUnlocked,
   parseUnlockedTrees,
@@ -24,6 +24,13 @@ export class UnlockCookie {
 
   has({ request }: HttpContext, tree: Tree): boolean {
     return isUnlocked(this.#read(request), keyOf(tree), this.clock.now().getTime())
+  }
+
+  /** The trees this browser may read, by name. */
+  async trees(ctx: HttpContext): Promise<Tree[]> {
+    const ids = this.#read(ctx.request).map(({ treeId }) => treeId)
+    const trees = await Tree.query().whereIn('id', ids).orderBy('name')
+    return trees.filter((tree) => this.has(ctx, tree))
   }
 
   add({ request, response }: HttpContext, tree: Tree): void {
