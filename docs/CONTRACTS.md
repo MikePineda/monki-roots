@@ -441,7 +441,14 @@ same name on another continent, and a few are true: the rule cannot tell, so not
   without a year passes on what its own children, or a death with a year, tell. The birth
   comes before that death as well, and an undated death within 120 years after the birth.
 - Without a year in the person nor below, the place is kept, and so is that of a marriage
-  without a year. Children are those of `TreeGraph.childrenOf`: preferred links, cycles cut.
+  without a year.
+- The links that bound are those of a **biological** or **unknown** lineage, whether ancestry
+  follows them or not: two fathers on record were both born before the child, whoever is the
+  right one. An **adoptive** or a **step** link does not bound, also when ancestry follows
+  it, because such a parent can be younger than the child. Links cut for closing a cycle do
+  not count, and when an alternate link closes one, it gives way and never a followed one.
+- So an undated ancestor can still be shown in such a land: above a step or an adoptive
+  link, or above somebody whose recorded birth is later than their own descendants allow.
 - That is worked out once for each `TreeGraph`, in one pass, when the first event without a
   year in such a land is asked for. It reads the years the graph holds and nothing else:
   under `name_only` a living child has none and bounds nobody.
