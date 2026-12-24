@@ -497,9 +497,30 @@ describe('MapPage', () => {
     tree.places = []
     const { find } = await render('', tree)
 
-    expect(find('map.empty')).not.toBeNull()
+    expect(find('map.empty')?.textContent).toContain('Nadie ha anotado')
     expect(find('map.world')).toBeNull()
   })
+
+  it.each([
+    ['is_out_of_its_time', { countryCode: 'BR' }],
+    ['has_no_known_country', { countryCode: null, lat: null, lng: null }],
+  ])(
+    'test_an_empty_map_never_says_that_nobody_wrote_a_place_when_each_one_%s',
+    async (_, known) => {
+      const tree = misplacedFamily()
+      for (const place of tree.places) Object.assign(place, known)
+      for (const { birth } of tree.persons) if (birth) Object.assign(birth, { year: 500 })
+      const { settle, find } = await render('', tree)
+      const said = () => find('map.empty')?.textContent
+
+      expect(said()).toContain('Ningún lugar llega al mapa')
+      expect(said()).toContain('de ninguno podemos decir en qué país fue')
+      expect(said()).not.toContain('Nadie ha anotado')
+      TestBed.inject(LanguageService).choose('en')
+      await settle()
+      await vi.waitFor(() => expect(said()).toContain('No place makes it onto the map'))
+    }
+  )
 
   it('test_the_map_speaks_english', async () => {
     const { settle, text, ranking, slide } = await render()

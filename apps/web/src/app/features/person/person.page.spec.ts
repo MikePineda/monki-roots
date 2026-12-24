@@ -377,7 +377,7 @@ describe('PersonPage', () => {
     expect(header()).toContain('Nació en Zandrobar, Quarzel, Brasil · lugar dudoso')
     expect(header()).toContain('Murió en Zandrobar, Quarzel, Brasil · lugar dudoso')
     expect(text(find('person.doubtfulPlace'))).toBe(
-      'Lugar dudoso: el nombre coincide con el de un pueblo que todavía no existía para estos registros.'
+      'Este lugar no cuadra con el año: los registros de esa tierra no llegan tan atrás. Por eso no lo ponemos en el mapa ni contamos su país. Puede ser otro lugar con el mismo nombre.'
     )
     expect(find('person.map')).toBeNull()
 
@@ -396,6 +396,20 @@ describe('PersonPage', () => {
     expect(find('person.doubtfulPlace')).toBeNull()
     expect(text(find('person.parents'))).toContain('Zandrobar, Quarzel, Brasil · lugar dudoso')
   })
+
+  it.each(['birth', 'death'] as const)(
+    'test_the_note_is_there_when_only_the_place_of_the_%s_is_doubtful',
+    async (doubtful) => {
+      const tree = misplacedFamily()
+      const old = tree.persons.find(({ id }) => id === 'old')!
+      old[doubtful === 'birth' ? 'death' : 'birth']!.placeId = 'home'
+      const { find, text } = await visit('old', tree)
+      await settledQuestions()
+
+      expect(find('person.doubtfulPlace')).not.toBeNull()
+      expect(text(find('person.header')).split('lugar dudoso')).toHaveLength(2)
+    }
+  )
 
   it('test_a_link_exists_only_where_the_timeline_or_the_map_opens_there', async () => {
     const tree = fictionalFamily()

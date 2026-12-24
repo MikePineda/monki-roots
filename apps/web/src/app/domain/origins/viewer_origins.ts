@@ -121,6 +121,9 @@ export class ViewerOrigins {
       whole: this.#period(null),
       centuries: centuriesBetween(dated).map((century) => this.#period(century)),
       undated: known.length - dated.length,
+      unplaced: this.#births.filter(
+        ({ countryCode, birthPlace }) => countryCode === null && birthPlace?.name.trim()
+      ).length,
       viewerCountry: this.#viewerCountry(),
     }
   }

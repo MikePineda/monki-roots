@@ -9,7 +9,7 @@ import type { Phrase } from '../phrase'
 /** The place of an event as somebody wrote it. */
 export interface WrittenPlace {
   name: string
-  /** It was taken for a namesake in a land the records had not reached: see `eventPlace`. */
+  /** It is in a land that the records had not reached in that year: see `eventPlace`. */
   doubtful: boolean
 }
 

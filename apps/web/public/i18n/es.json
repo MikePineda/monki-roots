@@ -262,7 +262,7 @@
     "goBack": "Volver",
     "bornIn": "Nació en {{place}}",
     "diedIn": "Murió en {{place}}",
-    "doubtfulPlace": "Lugar dudoso: el nombre coincide con el de un pueblo que todavía no existía para estos registros.",
+    "doubtfulPlace": "Este lugar no cuadra con el año: los registros de esa tierra no llegan tan atrás. Por eso no lo ponemos en el mapa ni contamos su país. Puede ser otro lugar con el mismo nombre.",
     "documented": {
       "one": "Con documentos: el árbol tiene {{count}} fuente de esta persona.",
       "other": "Con documentos: el árbol tiene {{count}} fuentes de esta persona."
@@ -882,6 +882,8 @@
     "today": "Usamos los países de hoy, aunque entonces tuvieran otro nombre u otras fronteras.",
     "emptyTitle": "Todavía no hay lugares",
     "emptyText": "Nadie ha anotado dónde nacieron tus antepasados. Si lo sabes, cuéntaselo a quien cuida el árbol para que lo agregue.",
+    "unplacedTitle": "Ningún lugar llega al mapa",
+    "unplacedText": "Hay lugares de nacimiento anotados, pero de ninguno podemos decir en qué país fue. Lo que está escrito se ve en la página de cada persona.",
     "andGuesses": {
       "one": "{{countries}}, y {{count}} más que es aproximado",
       "other": "{{countries}}, y {{count}} más que son aproximados"

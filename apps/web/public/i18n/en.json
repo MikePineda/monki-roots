@@ -262,7 +262,7 @@
     "goBack": "Back",
     "bornIn": "Born in {{place}}",
     "diedIn": "Died in {{place}}",
-    "doubtfulPlace": "Doubtful place: the name matches a town that did not exist yet for these records.",
+    "doubtfulPlace": "This place does not fit the year: the records of that land do not reach that far back. So we do not put it on the map or count its country. It may be another place with the same name.",
     "documented": {
       "one": "Documented: the tree has {{count}} source for this person.",
       "other": "Documented: the tree has {{count}} sources for this person."
@@ -882,6 +882,8 @@
     "today": "We use the countries of today, although they had other names or borders then.",
     "emptyTitle": "There are no places yet",
     "emptyText": "Nobody has recorded where your ancestors were born. If you know, tell whoever looks after the tree so they can add it.",
+    "unplacedTitle": "No place makes it onto the map",
+    "unplacedText": "Some birthplaces are written down, but we cannot tell which country any of them was in. What was written is on the page of each person.",
     "andGuesses": {
       "one": "{{countries}}, and {{count}} more that is approximate",
       "other": "{{countries}}, and {{count}} more that are approximate"
