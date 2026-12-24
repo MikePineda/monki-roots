@@ -114,7 +114,7 @@ describe('dispatch of tree questions', () => {
       answer: { filter, countryCodes: ['XA'], rows: [{ known: 2, located: 1 }, {}, {}, {}, {}] },
     })
     expect(send({ kind: 'journeyStep', generation: 1 })).toMatchObject({
-      answer: { places: [{ lat: 10, lng: 20, count: 1 }], routes: [] },
+      answer: { dots: [{ lat: 10, lng: 20, count: 1 }], routes: [] },
     })
     expect(
       send({ kind: 'journeyPersons', generation: 1, countryCode: 'XA', page: 0 })

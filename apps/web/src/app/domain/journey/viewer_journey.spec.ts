@@ -70,7 +70,7 @@ describe('ViewerJourney', () => {
   })
 
   it('test_the_places_of_a_step_and_of_the_one_before_are_added_up_by_place', () => {
-    const { places, before, withoutPoint } = journeyOf().step(WHOLE_JOURNEY, 3)
+    const { dots: places, before, withoutPoint } = journeyOf().step(WHOLE_JOURNEY, 3)
 
     expect(places.map(({ countryCode, count }) => [countryCode, count])).toEqual([
       ...[
@@ -101,7 +101,7 @@ describe('ViewerJourney', () => {
       },
     ])
     expect(journeyOf().step(WHOLE_JOURNEY, 1).routes).toEqual([])
-    expect(journeyOf().step(WHOLE_JOURNEY, 99)).toMatchObject({ places: [], before: [] })
+    expect(journeyOf().step(WHOLE_JOURNEY, 99)).toMatchObject({ dots: [], before: [] })
   })
 
   it('test_a_route_needs_two_countries_without_doubt', () => {

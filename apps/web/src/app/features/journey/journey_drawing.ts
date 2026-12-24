@@ -92,7 +92,7 @@ export class JourneyDrawing {
   protected readonly isStill = prefersReducedMotion()
 
   protected readonly dots = computed<JourneyDot[]>(() =>
-    this.step().places.map(({ lat, lng, countryCode, count }) => ({
+    this.step().dots.map(({ lat, lng, countryCode, count }) => ({
       point: projected(lat, lng),
       tone: countryTone(this.countryCodes(), countryCode),
       size: dotSize(count),

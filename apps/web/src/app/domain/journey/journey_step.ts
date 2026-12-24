@@ -22,7 +22,7 @@ export interface JourneyRoute {
 export interface JourneyStep {
   generation: number
   /** Most ancestors first. */
-  places: JourneyPlace[]
+  dots: JourneyPlace[]
   /** Of the step before, nearer to the viewer. */
   before: JourneyPlace[]
   /** Most repeated first, `MOST_ROUTES` at most. */
@@ -72,7 +72,7 @@ export function journeyStep(
   const located = here.filter((star) => countries[star] !== null).length
   return {
     generation,
-    places,
+    dots: places,
     before: placesOf(nearer.map(pointOf)),
     routes: mostFirst(routes).slice(0, MOST_ROUTES),
     crossings,
