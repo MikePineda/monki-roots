@@ -17,6 +17,10 @@ export interface TreeMark {
   name: string
   /** For a small card, the fullest first; the first one that fits is shown. */
   shortNames: readonly string[]
+  /** Given name and first surname, the fullest first, for a small card with room for two lines. */
+  cardNames?: readonly string[]
+  /** What the frame holds without a portrait: one or two letters. */
+  initials?: string
   /** Years, and a remark under them. */
   lines: readonly string[]
   /** Everything about it, for whoever does not see where it stands. */
@@ -45,4 +49,6 @@ export interface TreeDrawing {
   children: readonly TreeChild[]
   /** Generations drawn for everybody; an opened branch goes further. */
   generations: number
+  /** Generations known above the focus, drawn or not. */
+  known?: number
 }

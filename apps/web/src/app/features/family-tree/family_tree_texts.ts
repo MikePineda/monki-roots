@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { PortraitStore } from '../../core/portrait/portrait.store'
 import type { FamilyTree, FamilyTreePerson } from '../../core/tree/tree_view_models'
-import { shortNames } from '../../domain/fan/short_name'
+import { cardNames, monogram, shortNames } from '../../domain/fan/short_name'
 import type { FamilyTreePlace } from '../../domain/family_tree/family_tree'
 import { numberText } from '../../domain/number_text'
 import type { NestedPhrase } from '../../domain/phrase'
@@ -13,6 +13,9 @@ import type { TreeDrawing, TreeMark } from '../../shared/ui/family-tree/family-t
 
 /** After the number of a place, for what stands above it. */
 const ABOVE = '+'
+
+/** In the frame of somebody whose name nobody wrote, or who is living and hidden. */
+const NO_NAME = '?'
 
 /** The place that an edge opens: its mark says what is above that one. */
 export function openedBy(markId: string): string {
@@ -89,6 +92,7 @@ export class FamilyTreeTexts {
       this.mark(id, persons[person], (times.get(person) ?? 0) > 1, isFocus)
     return {
       generations,
+      known: persons[slots[0].person].above,
       ancestors: slots.map((place) => ({
         ...(place.kind === 'person'
           ? mark(markId(place), place.person, place.generation === 0)
@@ -103,6 +107,9 @@ export class FamilyTreeTexts {
     }
   }
 
+  /** For the edge of a drawing without room for all of it. */
+  readonly beyond = (count: number): string => this.counted('familyTree.beyond', count)
+
   private mark(id: string, person: FamilyTreePerson, isTwice: boolean, isFocus: boolean): TreeMark {
     const [name, lines] = [this.name(person), this.lines(person)]
     const actions = [
@@ -116,6 +123,9 @@ export class FamilyTreeTexts {
       ...{ id, key: person.id, kind: 'person', name, lines, actions },
       shortNames:
         short.length > 0 ? short : [this.key('fan.livingShort')].filter(() => person.living),
+      cardNames: cardNames(person),
+      // Of the name as it is shown, never of what the server hid.
+      initials: monogram(person.name) || NO_NAME,
       legendary: person.reliability === 'legendary',
       portrait: this.portraits.of(person.id),
       label: [

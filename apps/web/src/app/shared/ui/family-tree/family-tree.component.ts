@@ -18,6 +18,7 @@ import { RtIconComponent } from '../icon/icon.component'
 import { RtTreeCardComponent } from './family-tree-card.component'
 import {
   inSight,
+  isPressable,
   nearestMark,
   treeLayout,
   type PlacedMark,
@@ -144,11 +145,18 @@ interface Pressed {
             [openLabel]="openLabel()"
             [reachable]="placed.mark.id === cursor()"
             [found]="placed.mark.id === found()"
-            (lost)="lose($event)"
           />
         }
       </div>
     </div>
+    @if (beyond(); as count) {
+      <p
+        data-testid="familyTree.beyond"
+        class="type-caption pointer-events-none absolute inset-x-0 top-0 bg-surface-0 py-0.5 text-center text-ink-2"
+      >
+        {{ beyondLabel()(count) }}
+      </p>
+    }
     <p hidden [id]="keysId">{{ keysLabel() }}</p>
     <div class="flex justify-center gap-6 border-t border-hairline">
       <button
@@ -190,6 +198,9 @@ export class RtFamilyTreeComponent {
   readonly zoomInLabel = input.required<string>()
   readonly zoomOutLabel = input.required<string>()
 
+  /** Says that so many generations more are known, when the farthest have no room. */
+  readonly beyondLabel = input.required<(count: number) => string>()
+
   /** Somebody, or the way to what is not drawn. */
   readonly choose = output<TreeMark>()
   /** Everything but the way to another place of the same person, which it knows. */
@@ -212,7 +223,6 @@ export class RtFamilyTreeComponent {
   private readonly own = signal<TreeWindow | null>(null)
   protected readonly gliding = signal(false)
   private readonly glideFrom = signal<TreeWindow | null>(null)
-  private readonly lostImages = signal<ReadonlySet<string>>(new Set())
   protected readonly cursor = signal('')
   protected readonly found = signal<string | null>(null)
 
@@ -223,26 +233,17 @@ export class RtFamilyTreeComponent {
   private last: TreeDrawing | null = null
   private glideEnd: ReturnType<typeof setTimeout> | undefined
 
-  /** An image that failed takes its room with it. */
-  private readonly shown = computed<TreeDrawing>(() => {
-    const [drawing, lost] = [this.drawing(), this.lostImages()]
-    if (lost.size === 0) return drawing
-    const without = <Mark extends TreeMark>(mark: Mark): Mark =>
-      mark.portrait && lost.has(mark.portrait.src) ? { ...mark, portrait: undefined } : mark
-    return {
-      ...drawing,
-      ancestors: drawing.ancestors.map(without),
-      partners: drawing.partners.map(without),
-      children: drawing.children.map(without),
-    }
-  })
-  protected readonly focusId = computed(() => this.shown().ancestors[0].id)
-  private readonly fit = computed(() => treeFit(this.shown(), this.size(), this.text()))
+  protected readonly focusId = computed(() => this.drawing().ancestors[0].id)
+  private readonly fit = computed(() => treeFit(this.drawing(), this.size(), this.text()))
   private readonly leaf = computed(() => this.own()?.leaf ?? this.fit().leaf)
   private readonly layout = computed(() => this.layoutAt(this.leaf()))
   private readonly view = computed(
     () => this.own() ?? resting(this.leaf(), this.layout(), this.size())
   )
+  protected readonly beyond = computed(() => {
+    const { hidden, top } = this.layout()
+    return hidden === 0 ? 0 : Math.max(hidden, (this.drawing().known ?? 0) - top)
+  })
   protected readonly shift = computed(() => {
     const { x, y } = this.view()
     return `translate(${Math.round(x)}px, ${Math.round(y)}px)`
@@ -322,9 +323,10 @@ export class RtFamilyTreeComponent {
     const step = STEPS[event.key]
     if (step) {
       const to = stepOnTree(
-        this.shown(),
+        this.drawing(),
         this.cursor(),
-        step === 'father' && event.shiftKey ? 'mother' : step
+        step === 'father' && event.shiftKey ? 'mother' : step,
+        ({ id }) => this.layout().marks.some((one) => one.mark.id === id && isPressable(one))
       )
       if (to !== null) this.goTo(to)
     } else if (event.key === '+') this.zoom(ZOOM_STEP)
@@ -348,7 +350,10 @@ export class RtFamilyTreeComponent {
     const direct = target.closest<HTMLElement>('[data-mark]')?.dataset['mark']
     if (direct !== undefined) return this.pressMark(direct)
     const [at, { x, y }] = [this.pointOf(event), this.view()]
-    const { mark, distance } = nearestMark(this.mounted(), { x: at.x - x, y: at.y - y })
+    const { mark, distance } = nearestMark(
+      { marks: this.mounted().marks.filter(isPressable) },
+      { x: at.x - x, y: at.y - y }
+    )
     if (distance <= REACH) this.pressMark(mark.mark.id)
   }
 
@@ -426,19 +431,21 @@ export class RtFamilyTreeComponent {
     stage.scrollLeft = 0
   }
 
-  protected lose(src: string): void {
-    this.lostImages.update((lost) => new Set([...lost, src]))
-  }
-
   private isMark(target: EventTarget | null): boolean {
     return target instanceof Element && target.hasAttribute('data-mark')
   }
 
   private pressMark(id: string): void {
-    const [drawing, { marks }, window] = [this.shown(), this.layout(), this.view()]
-    const mark = marks.find((one) => one.mark.id === id)?.mark
-    if (mark === undefined || mark.kind === 'unknown' || mark.kind === 'end') return
+    const [drawing, { marks }, window] = [this.drawing(), this.layout(), this.view()]
+    const placed = marks.find((one) => one.mark.id === id)
+    if (placed === undefined) return
+    const { mark } = placed
     const ancestor = drawing.ancestors.find((one) => one.id === id)
+    // Too small to be a button: the person under it, whose drawing shows what is above.
+    if (mark.kind === 'more' && !isPressable(placed)) {
+      return this.pressMark(drawing.ancestors[ancestor!.child].id)
+    }
+    if (!isPressable(placed)) return
     // What an edge opens grows out of the person under it.
     const from = mark.kind === 'more' ? drawing.ancestors[ancestor!.child].id : id
     const { x, y } = marks.find((one) => one.mark.id === from)!
@@ -453,7 +460,7 @@ export class RtFamilyTreeComponent {
 
   private takeAction(id: string, action: TreeMarkAction): void {
     if (action === 'repeated') {
-      const other = otherPlace(this.shown(), id)
+      const other = otherPlace(this.drawing(), id)
       if (other !== null) {
         this.goTo(other)
         this.found.set(other)
@@ -495,10 +502,9 @@ export class RtFamilyTreeComponent {
     }
     const layout = this.layoutAt(window.leaf)
     const index = drawing.ancestors.findIndex(({ id }) => id === pressed.id)
-    const family = layout.marks.filter(
-      (_, one) => one === index || drawing.ancestors[one]?.child === index
-    )
-    const foot = layout.marks[index]
+    const near = drawing.ancestors.filter(({ child }, at) => at === index || child === index)
+    const family = layout.marks.filter(({ mark }) => near.some(({ id }) => id === mark.id))
+    const foot = layout.marks.find(({ mark }) => mark.id === pressed.id) ?? layout.marks[0]
     const start = { leaf: window.leaf, x: at.x - foot.x, y: at.y - foot.y }
     this.glideAfter(start, showing(start, boxAround(family), this.size()))
   }
@@ -580,7 +586,7 @@ export class RtFamilyTreeComponent {
   }
 
   private layoutAt(leaf: number): TreeLayout {
-    return treeLayout(this.shown(), scaleOf(leaf, this.fit(), this.size(), this.text()))
+    return treeLayout(this.drawing(), scaleOf(leaf, this.fit(), this.size(), this.text()))
   }
 
   private start(destroyed: DestroyRef): void {

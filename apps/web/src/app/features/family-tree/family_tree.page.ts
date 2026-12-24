@@ -124,6 +124,7 @@ import { OtherParentsSheet } from './other_parents_sheet'
               [label]="'familyTree.chartLabel' | transloco: { name: texts.name(centre()!) }"
               [keysLabel]="'familyTree.keys' | transloco"
               [openLabel]="'fan.seePerson' | transloco"
+              [beyondLabel]="texts.beyond"
               [wholeLabel]="'familyTree.whole' | transloco"
               [focusLabel]="'familyTree.toFocus' | transloco"
               [zoomInLabel]="'fan.zoomIn' | transloco"

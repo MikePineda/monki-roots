@@ -1,12 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core'
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core'
 import { RtIconComponent } from '../icon/icon.component'
 import { RtPortraitComponent } from '../portrait/portrait.component'
-import { fittingName, type PlacedMark } from './family-tree-layout'
+import { fittingName, isPressable, smallName, wordsOf, type PlacedMark } from './family-tree-layout'
 
 /**
- * One place of an `rt-family-tree`: a card of paper with the engraving of the person, their
- * name and years; farther away the portrait with a short name, and then only the portrait.
- * A gap is dashed and nobody can press it.
+ * One place of an `rt-family-tree`: a card of paper with a framed portrait, the name and the
+ * years; farther away a short name, then only the frame, and at last a dot. Without a portrait
+ * the frame has initials, so that a generation is even. A gap is dashed and nobody can press it.
  *
  * Every mark can be reached with the keyboard. The smallest are no larger than what they
  * draw: a finger reaches them through the stage, which takes the nearest one to it.
@@ -25,40 +25,62 @@ import { fittingName, type PlacedMark } from './family-tree-layout'
     '[attr.data-kind]': 'mark().kind',
   },
   template: `
-    @if (placed().size === 'mini') {
-      <span
-        [class]="frame() + ' min-h-0 overflow-hidden'"
-        [attr.role]="isOpen() ? 'button' : 'img'"
-        [attr.aria-label]="isOpen() ? null : mark().label"
-        [attr.tabindex]="isOpen() ? (reachable() ? 0 : -1) : null"
-        [attr.data-mark]="mark().id"
-        [attr.aria-current]="isFocus() || null"
-      >
-        <span class="sr-only">{{ mark().label }}</span>
-        @if (mark().portrait; as portrait) {
-          <rt-portrait size="fill" alt="" [source]="portrait" (lost)="lost.emit(portrait.src)" />
-        } @else if (mark().kind === 'more' && placed().width >= 14) {
-          <span aria-hidden="true" class="type-caption text-accent">+</span>
-        }
-      </span>
-    } @else if (isOpen()) {
-      <button
-        type="button"
-        [class]="frame() + ' cursor-pointer transition-colors ' + padding()"
-        [attr.tabindex]="reachable() ? 0 : -1"
-        [attr.data-mark]="mark().id"
-        [attr.aria-current]="isFocus() || null"
-      >
-        <span class="sr-only">{{ mark().label }}</span>
-        @if (mark().portrait; as portrait) {
+    @switch (look()) {
+      @case ('dot') {
+        <span
+          role="button"
+          [class]="dot()"
+          [attr.tabindex]="reachable() ? 0 : -1"
+          [attr.data-mark]="mark().id"
+        >
+          <span class="sr-only">{{ mark().label }}</span>
+        </span>
+      }
+      @case ('mini') {
+        <span
+          role="button"
+          [class]="frame() + ' min-h-0 cursor-pointer overflow-hidden'"
+          [attr.tabindex]="reachable() ? 0 : -1"
+          [attr.data-mark]="mark().id"
+        >
+          <span class="sr-only">{{ mark().label }}</span>
           <rt-portrait
+            size="fill"
             alt=""
-            [size]="placed().size === 'full' ? 'medium' : 'small'"
-            [source]="portrait"
-            (lost)="lost.emit(portrait.src)"
+            [source]="mark().portrait ?? null"
+            [initials]="mark().initials ?? ''"
+            (lost)="lose()"
           />
-        }
-        @if (mark().kind === 'more') {
+        </span>
+      }
+      @case ('note') {
+        <span
+          role="img"
+          class="type-caption block w-full text-center whitespace-nowrap text-ink-2"
+          [attr.aria-label]="mark().label"
+          [attr.data-mark]="mark().id"
+          >{{ short() }}</span
+        >
+      }
+      @case ('gap') {
+        <span
+          role="img"
+          [attr.aria-label]="mark().label"
+          [class]="
+            frame() + ' type-caption min-h-0 justify-center overflow-hidden px-0.5 text-ink-2'
+          "
+          [attr.data-mark]="mark().id"
+          >{{ placed().size === 'mini' ? '' : mark().name }}</span
+        >
+      }
+      @case ('more') {
+        <button
+          type="button"
+          [class]="frame() + ' cursor-pointer justify-center px-0.5 transition-colors'"
+          [attr.tabindex]="reachable() ? 0 : -1"
+          [attr.data-mark]="mark().id"
+        >
+          <span class="sr-only">{{ mark().label }}</span>
           <span
             aria-hidden="true"
             class="type-caption flex items-center justify-center gap-1 text-accent"
@@ -68,28 +90,54 @@ import { fittingName, type PlacedMark } from './family-tree-layout'
               placed().size === 'full' ? mark().name : short()
             }}</span>
           </span>
-        } @else if (placed().size === 'full') {
-          <span aria-hidden="true" [class]="name() + ' w-full wrap-anywhere'">{{
-            mark().name
-          }}</span>
-          @for (line of mark().lines; track $index) {
-            <span aria-hidden="true" class="type-caption tabular-nums text-ink-2">{{ line }}</span>
-          }
-          @if (isFocus()) {
-            <span aria-hidden="true" class="type-caption text-accent">{{ openLabel() }}</span>
-          }
-        } @else {
+        </button>
+      }
+      @default {
+        <button
+          type="button"
+          [class]="frame() + ' cursor-pointer transition-colors ' + inside()"
+          [attr.tabindex]="reachable() ? 0 : -1"
+          [attr.data-mark]="mark().id"
+          [attr.aria-current]="isFocus() || null"
+        >
+          <span class="sr-only">{{ mark().label }}</span>
+          <rt-portrait
+            alt=""
+            [size]="isFocus() ? 'large' : placed().size === 'full' ? 'medium' : 'small'"
+            [source]="mark().portrait ?? null"
+            [initials]="mark().initials ?? ''"
+            (lost)="lose()"
+          />
           <span
             aria-hidden="true"
             [class]="
-              'type-caption max-w-full wrap-anywhere ' +
-              (mark().legendary ? 'text-ink-2 italic' : '')
+              'flex min-w-0 flex-col items-center ' + (placed().beside ? 'flex-1' : 'mt-1 w-full')
             "
-            >{{ short() }}</span
           >
-        }
-      </button>
-      @if (placed().size === 'full') {
+            @if (placed().size === 'full') {
+              <span [class]="name() + ' w-full wrap-anywhere'">{{ mark().name }}</span>
+              @for (line of mark().lines; track $index) {
+                <span class="type-caption tabular-nums text-ink-2">{{ line }}</span>
+              }
+              @if (isFocus()) {
+                <span class="type-caption text-accent">{{ openLabel() }}</span>
+              }
+            } @else {
+              <span
+                [class]="
+                  'type-caption w-full wrap-anywhere ' +
+                  (mark().legendary ? 'text-ink-2 italic' : '')
+                "
+                >{{ small() }}</span
+              >
+              <span class="type-caption tabular-nums text-ink-2">{{ mark().lines[0] }}</span>
+            }
+          </span>
+        </button>
+      }
+    }
+    @if (placed().hang > 0) {
+      <div class="absolute top-full left-0 w-full">
         @for (action of mark().actions; track action.id) {
           <button
             type="button"
@@ -102,16 +150,7 @@ import { fittingName, type PlacedMark } from './family-tree-layout'
             {{ action.label }}
           </button>
         }
-      }
-    } @else {
-      <span
-        role="img"
-        [attr.aria-label]="mark().label"
-        [class]="frame() + ' type-caption text-ink-2 ' + padding()"
-        [attr.data-mark]="mark().id"
-      >
-        {{ placed().size === 'full' ? mark().name : short() }}
-      </span>
+      </div>
     }
   `,
 })
@@ -125,12 +164,33 @@ export class RtTreeCardComponent {
   readonly reachable = input(false)
   /** Just looked for, as the other place of a person. */
   readonly found = input(false)
-  /** The address of an image that could not be loaded. */
-  readonly lost = output<string>()
 
   protected readonly mark = computed(() => this.placed().mark)
   protected readonly left = computed(() => this.placed().x - this.placed().width / 2)
-  protected readonly isOpen = computed(() => ['person', 'more'].includes(this.mark().kind))
+  /** What it is drawn as: the size says it of a person, and the kind of the rest. */
+  protected readonly look = computed(() => {
+    const [{ kind }, { size }] = [this.mark(), this.placed()]
+    if (kind === 'person') return size === 'dot' || size === 'mini' ? size : 'card'
+    if (kind === 'more') return isPressable(this.placed()) ? 'more' : 'note'
+    return 'gap'
+  })
+  private readonly hasLost = linkedSignal({
+    source: () => this.mark().portrait?.src,
+    computation: () => false,
+  })
+  /** Full for whoever has a portrait, which is there to be seen from nearer. */
+  protected readonly dot = computed(() => {
+    const isFull = this.mark().portrait !== undefined && !this.hasLost()
+    const sought = this.found() ? ' outline-3 outline-accent' : ''
+    return (
+      'block w-full flex-1 cursor-pointer rounded-full border border-ink-3 ' +
+      (isFull ? 'bg-ink-3' : 'bg-surface-0') +
+      sought
+    )
+  })
+  protected readonly small = computed(
+    () => smallName(this.mark(), wordsOf(this.placed(), this.text()), this.text()).name
+  )
   protected readonly short = computed(() => {
     const { shortNames, name } = this.mark()
     return fittingName(shortNames, this.placed().width, this.text()) || name
@@ -138,8 +198,14 @@ export class RtTreeCardComponent {
   protected readonly name = computed(() =>
     this.mark().legendary ? 'type-card-name-legendary text-ink-2' : 'type-card-name'
   )
-  protected readonly padding = computed(() =>
-    this.placed().size === 'full' ? 'gap-0 px-2 py-2' : 'gap-0 px-0.5 py-1'
+  protected readonly inside = computed(() =>
+    this.isFocus()
+      ? 'flex-row gap-2 px-2 py-2'
+      : this.placed().beside
+        ? 'flex-row gap-1.5 px-1 py-1'
+        : this.placed().size === 'full'
+          ? 'flex-col px-2 py-2'
+          : 'flex-col px-0.5 py-1'
   )
   protected readonly frame = computed(() => {
     const { kind, legendary, actions } = this.mark()
@@ -155,17 +221,11 @@ export class RtTreeCardComponent {
             : legendary
               ? 'border border-dashed border-ink-3 bg-surface-0 hover:border-accent'
               : 'border border-hairline-strong bg-surface-0 hover:border-accent'
-    // A small mark without a portrait is a stroke of ink, and a gap an empty one.
-    const ink =
-      this.placed().size === 'mini' && kind === 'person' && !legendary && !this.mark().portrait
-        ? ' bg-surface-2'
-        : ''
     const sought = this.found() ? ' outline-3 outline-accent' : ''
-    return (
-      'flex w-full flex-1 flex-col items-center justify-center rounded-sm text-center text-ink-1 ' +
-      line +
-      ink +
-      sought
-    )
+    return 'flex w-full flex-1 items-center rounded-sm text-center text-ink-1 ' + line + sought
   })
+
+  protected lose(): void {
+    this.hasLost.set(true)
+  }
 }

@@ -1,6 +1,6 @@
 import {
   FULL_STEP,
-  SMALL_FROM,
+  LEAST_STEP,
   nearestMark,
   treeLayout,
   type TreeBox,
@@ -32,6 +32,8 @@ export interface TreeFit {
   taper: number
   /** `TreeScale.named`. */
   named: number
+  /** `TreeScale.beside`. */
+  beside: boolean
   /** `TreeScale.spread` of the whole drawing. */
   spread: number
   /** False for a drawing so tall that no size shows all of it. */
@@ -39,16 +41,22 @@ export interface TreeFit {
 }
 
 /** Sizes that the cards near the focus can have, the largest first. */
-const CAPS = [FULL_STEP, 128, 96, 72, 56, 40, 28]
-const SMALLEST_LEAF = 2.5
+const CAPS = [FULL_STEP, 128, 104, 84, 60, 48, 40]
+const NAMED_CAPS = 60
+/** So small that the farthest of seven generations have no room, and the nearer ones do. */
+const SMALLEST_LEAF = 1.2
+/** For the farthest when partners or children are wider than the stage by themselves. */
+const WITH_A_LARGE_FAMILY = 40
 const MARGIN = 10
-const SEARCH_STEPS = 12
-/** A larger card near the focus is worth this much of the farthest ones. */
-const WORTH = 0.85
-/** A portrait larger than this says no more, until there is room for a name. */
-const ENOUGH = 22
+const SEARCH_STEPS = 9
+/** What a generation says at each size; one that is asked for and not drawn is worse than any. */
+const SAYS = { full: 3, small: 2.3, mini: 1, dot: 0.2, hidden: -5 }
+/** What says how many generations have no room, at the top of the stage. */
+const NOTE = 24
 const MOST_SPREAD = 3
 const MOST_NAMED = 3
+/** From here on a stage is wide, and what it lacks is height. */
+const WIDE = 800
 const STEP_BACK = 1.15
 /** The part of the stage that the drawing cannot leave empty. */
 const KEPT = 0.3
@@ -56,61 +64,68 @@ const KEPT = 0.3
 export function scaleOf(leaf: number, fit: TreeFit, stage: TreeStage, text: number): TreeScale {
   return {
     ...{ leaf, text, width: stage.width, named: fit.named },
+    // From nearer there is no whole tree to fit, and each card has its usual shape.
+    beside: fit.beside && leaf <= fit.leaf,
     // Large cards fill the stage by themselves.
     spread: 1 + (fit.spread - 1) * Math.min(1, fit.leaf / leaf) ** 2,
     cap: Math.min(FULL_STEP * text, Math.max(leaf, leaf * fit.taper)),
   }
 }
 
-/** The largest sizes with everything in sight: first the farthest cards, then the nearest. */
+/**
+ * The sizes that say most with everything in sight: how large the nearest cards may be, how
+ * many generations keep a name when the rest is small, and as much for the farthest as fits.
+ */
 export function treeFit(drawing: TreeDrawing, stage: TreeStage, text: number): TreeFit {
   const [width, height] = [stage.width - 2 * MARGIN, stage.height - 2 * MARGIN]
+  const isOpened = drawing.ancestors.some(
+    ({ kind, generation }) => kind === 'person' && generation > drawing.generations
+  )
+  // An opened branch is there to be read, also when that takes more than the stage.
+  const smallest = isOpened ? LEAST_STEP : SMALLEST_LEAF
+  const beside = stage.width >= WIDE * text
+  const at = (leaf: number, cap: number, named: number) =>
+    treeLayout(drawing, { ...{ leaf, cap, text, width: stage.width, spread: 1, named, beside } })
   const largest = (cap: number, tall: number, named = 0): number | null => {
     const fits = (leaf: number) => {
-      const { box } = treeLayout(drawing, {
-        ...{ leaf, cap, text, width: stage.width, spread: 1, named },
-      })
-      return box.right - box.left <= width && box.bottom - box.top <= tall
+      const { box, hidden } = at(leaf, cap, named)
+      const note = hidden > 0 ? NOTE * text : 0
+      return box.right - box.left <= width && box.bottom - box.top + note <= tall
     }
-    if (!fits(SMALLEST_LEAF)) return null
+    if (!fits(smallest)) return null
     if (fits(cap)) return cap
-    let [low, high] = [SMALLEST_LEAF, cap]
+    let [low, high] = [smallest, cap]
     for (let step = 0; step < SEARCH_STEPS; step++) {
-      const middle = (low + high) / 2
+      const middle = Math.sqrt(low * high)
       if (fits(middle)) low = middle
       else high = middle
     }
     return low
   }
-  const worth = (leaf: number) => (leaf >= SMALL_FROM * text ? leaf : Math.min(leaf, ENOUGH))
-  let best: TreeFit | null = null
+  let best: { fit: TreeFit; says: number } | null = null
   for (const size of CAPS) {
-    const cap = size * text
-    const leaf = largest(cap, height)
-    if (leaf !== null && (best === null || worth(leaf) * WORTH > worth(best.leaf))) {
-      best = { leaf, taper: cap / leaf, isWhole: true, spread: 1, named: 0 }
+    const most = size > NAMED_CAPS ? 0 : Math.min(MOST_NAMED, drawing.generations)
+    for (let named = most; named >= 0; named--) {
+      const cap = size * text
+      const leaf = largest(cap, height, named)
+      if (leaf === null) continue
+      const says = saidBy(at(leaf, cap, named)) + leaf / 1000
+      if (best !== null && says <= best.says) continue
+      best = { says, fit: { leaf, taper: cap / leaf, isWhole: true, spread: 1, named, beside } }
     }
   }
-  // Portraits alone say little without a photograph: a few names cost the farthest ones little.
-  const names = (found: TreeFit): TreeFit => {
-    if (found.leaf * found.taper >= SMALL_FROM * text) return found
-    for (let named = Math.min(MOST_NAMED, drawing.generations); named > 0; named--) {
-      for (const cap of CAPS.map((size) => size * text)) {
-        if (cap > found.leaf * found.taper) continue
-        const leaf = largest(cap, height, named)
-        if (leaf !== null && worth(leaf) >= worth(found.leaf) * WORTH) {
-          return { ...found, leaf, taper: cap / leaf, named }
-        }
-      }
-    }
-    return found
-  }
-  if (best !== null) best = names(best)
-  if (best !== null) return { ...best, spread: spreadOf(drawing, best, stage, text) }
+  if (best !== null) return { ...best.fit, spread: spreadOf(drawing, best.fit, stage, text) }
   // Too tall, as an opened line is: as wide as the stage, and the rest is up there.
   const cap = 96 * text
-  const leaf = largest(cap, Infinity) ?? SMALLEST_LEAF
-  return { leaf, taper: cap / leaf, isWhole: false, spread: 1, named: 0 }
+  const leaf = Math.max(LEAST_STEP, largest(cap, Infinity) ?? WITH_A_LARGE_FAMILY * text)
+  return { leaf, taper: cap / leaf, isWhole: false, spread: 1, named: 0, beside: false }
+}
+
+function saidBy({ marks, hidden }: TreeLayout): number {
+  const sizes = new Map(
+    marks.filter(({ row, mark }) => row > 0 && mark.kind === 'person').map((one) => [one.row, one])
+  )
+  return [...sizes.values()].reduce((sum, { size }) => sum + SAYS[size], hidden * SAYS.hidden)
 }
 
 /** A wide stage has room between the branches. */
@@ -152,12 +167,13 @@ export function leafWithParents(
 }
 
 /** In the middle of the stage; what does not fit starts at the focus. */
-export function resting(leaf: number, { box }: TreeLayout, stage: TreeStage): TreeWindow {
+export function resting(leaf: number, { box, hidden }: TreeLayout, stage: TreeStage): TreeWindow {
+  const note = hidden > 0 ? NOTE : 0
   const [width, height] = [box.right - box.left, box.bottom - box.top]
   const x = width <= stage.width ? (stage.width - box.left - box.right) / 2 : stage.width / 2
   const y =
-    height <= stage.height
-      ? (stage.height - box.top - box.bottom) / 2
+    height + note <= stage.height
+      ? (stage.height + note - box.top - box.bottom) / 2
       : stage.height - MARGIN - Math.min(box.bottom, stage.height * 0.35)
   return { leaf, x, y }
 }
@@ -188,8 +204,10 @@ export function zoomedAround(
   after: TreeLayout,
   leaf: number
 ): TreeWindow {
-  const { mark } = nearestMark(before, { x: at.x - window.x, y: at.y - window.y })
-  const now = after.marks[before.marks.indexOf(mark)]
+  const nearest = nearestMark(before, { x: at.x - window.x, y: at.y - window.y }).mark
+  const same = after.marks.find((one) => one.mark.id === nearest.mark.id)
+  // Without room for its generation there is still the focus.
+  const [mark, now] = same ? [nearest, same] : [before.marks[0], after.marks[0]]
   const ratio = leaf / window.leaf
   const from = (point: number, origin: number, old: number, next: number) =>
     point - next - (point - origin - old) * ratio

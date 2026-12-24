@@ -2,13 +2,19 @@ import type { TreeDrawing, TreeMark } from './family-tree-marks'
 
 export type TreeStep = 'father' | 'mother' | 'down' | 'left' | 'right'
 
-const canTake = ({ kind }: TreeMark) => kind === 'person' || kind === 'more'
+const isSomewhere = ({ kind }: TreeMark) => kind === 'person' || kind === 'more'
 
 /**
  * Where a step of the keyboard leads, by the ids of the places; `null` when nobody is
  * there. A gap is no stop: there is nothing to do in it.
  */
-export function stepOnTree(drawing: TreeDrawing, from: string, step: TreeStep): string | null {
+export function stepOnTree(
+  drawing: TreeDrawing,
+  from: string,
+  step: TreeStep,
+  canStop: (mark: TreeMark) => boolean = () => true
+): string | null {
+  const canTake = (mark: TreeMark) => isSomewhere(mark) && canStop(mark)
   const { ancestors, partners, children } = drawing
   const above = ancestors.findIndex(({ id }) => id === from)
   if (step === 'left' || step === 'right') {

@@ -569,6 +569,9 @@ describe('TreeLayout', () => {
       await appears('journey.clear.follow')
       await harness.navigateByUrl('/t/glim/arbol?gen=2')
       await appears('familyTree.chart')
+      // From nearer, where the way to a branch is large enough to be a button.
+      id('familyTree.zoomIn')!.click()
+      await vi.waitFor(() => expect(host.querySelector('button[data-mark="4+"]')).not.toBeNull())
       host.querySelector<HTMLElement>('[data-mark="4+"]')!.click()
       await vi.waitFor(() => expect(TestBed.inject(Router).url).toContain('open=4'))
       host.querySelector<HTMLElement>('[data-mark="4"]')!.click()
