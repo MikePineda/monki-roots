@@ -534,14 +534,11 @@ describe('cards with a drawing are computed as if the living were absent', () =>
       twoSurnames: true,
     })
     const viewerId = tree.rootPersonId
-    const snapshot = fictionalSnapshot(tree)
-    const { rows } = new TreeQueryEngine(snapshot).answer({
-      ...{ kind: 'surnameRanking', viewerId, text: null, page: 0 },
-    })
     // An engine remembers its answers, so each round has a new one. The cheapest round is
     // the cost of the code; the others also pay for what else the machine is doing.
     const times = cpuMsInTurns(5, () => {
-      const engine = new TreeQueryEngine(snapshot)
+      const engine = engineOf(tree)
+      const { rows } = engine.answer({ kind: 'surnameRanking', viewerId, text: null, page: 0 })
       return {
         'every drawn card': () => {
           engine.answer({ kind: 'cardFan', viewerId })
