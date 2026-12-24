@@ -41,6 +41,8 @@ export interface ToolCaller {
 export interface ToolServices {
   logger: McpLogger
   slots: ToolSlots
+  /** Aborted when nobody waits for the answer any more. */
+  signal?: AbortSignal
 }
 
 /**
@@ -52,7 +54,7 @@ export interface ToolServices {
 export function registerTool<Input extends z.ZodObject, Output extends z.ZodObject>(
   server: McpServer,
   caller: ToolCaller,
-  { logger, slots }: ToolServices,
+  { logger, slots, signal }: ToolServices,
   tool: ToolDefinition<Input, Output>
 ): void {
   const call = async (args: z.output<Input>): Promise<CallToolResult> => {
@@ -68,13 +70,15 @@ export function registerTool<Input extends z.ZodObject, Output extends z.ZodObje
         'mcp tool call'
       )
     try {
-      const { content, text } = await slots.run(caller.grantId, async () => {
+      const work = async () => {
         const tree = await caller.open()
         // The work is all on the one thread: whoever waits for a page goes first.
         await setImmediate()
+        if (signal?.aborted) throw ToolError.abandoned()
         const answer = tool.output.parse(await tool.run(args, tree))
         return { content: answer as Record<string, unknown>, text: withinLimit(answer) }
-      })
+      }
+      const { content, text } = await slots.run(caller.grantId, work, signal)
       log('ok')
       return { content: [{ type: 'text', text }], structuredContent: content }
     } catch (error) {

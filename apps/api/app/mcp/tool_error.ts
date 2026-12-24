@@ -1,7 +1,14 @@
 import { QuestionError } from '#domain/tree_questions/question_error'
 
 export type ToolErrorCode =
-  'invalid_question' | 'busy' | 'too_large' | 'no_tree' | 'ended' | 'internal'
+  | 'invalid_question'
+  | 'busy'
+  | 'too_large'
+  | 'no_tree'
+  | 'ended'
+  | 'abandoned'
+  | 'stuck'
+  | 'internal'
 
 /** A failure the model may read: one plain sentence, never a detail of the inside. */
 export class ToolError extends Error {
@@ -11,6 +18,15 @@ export class ToolError extends Error {
     super(message)
     this.name = 'ToolError'
     this.code = code
+  }
+
+  /** Nobody waits for this answer any more. */
+  static abandoned(): ToolError {
+    return new ToolError('abandoned', 'The call ended before its answer.')
+  }
+
+  static stuck(): ToolError {
+    return new ToolError('stuck', 'It took too long. Try again.')
   }
 
   static busy(): ToolError {

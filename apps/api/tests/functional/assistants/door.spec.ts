@@ -193,6 +193,69 @@ test.group('Assistants: the door', (group) => {
     await Promise.all(held)
   })
 
+  test('test_a_call_that_was_given_up_leaves_the_line_and_opens_nothing', async ({
+    assert,
+    client,
+    cleanup,
+  }) => {
+    const { accessToken } = await connect(client, await openTree())
+    const { id: grantId } = await db.from('oauth_grants').orderBy('id', 'desc').first()
+    const slots = new ToolSlots()
+    let opened = 0
+    app.container.swap(AnswerTimeLimit, () => new AnswerTimeLimit(50))
+    app.container.swap(ToolSlots, () => slots)
+    app.container.swap(TreeOpener, () => ({ open: async () => void (opened += 1) }) as any)
+    const freed = Promise.withResolvers<void>()
+    cleanup(() => {
+      freed.resolve()
+      app.container.restoreAll([AnswerTimeLimit, ToolSlots, TreeOpener])
+    })
+    const held = Array.from({ length: MAX_RUNNING_PER_GRANT }, () =>
+      slots.run(grantId, () => freed.promise)
+    )
+
+    const response = await mcpPost(client, accessToken, toolCall('get_tree_overview'))
+
+    response.assertStatus(504)
+    assert.equal(slots.waiting, 0)
+    freed.resolve()
+    await Promise.all(held)
+    await setTimeout(10)
+    assert.equal(opened, 0)
+  })
+
+  test('test_a_call_given_up_while_its_tree_opened_works_nothing_out', async ({
+    assert,
+    client,
+    cleanup,
+  }) => {
+    const { accessToken } = await connect(client, await openTree())
+    const opening = Promise.withResolvers<void>()
+    let isAsked = false
+    const tree = {
+      get explored() {
+        isAsked = true
+        throw new Error('asked')
+      },
+    }
+    const slots = new ToolSlots()
+    app.container.swap(AnswerTimeLimit, () => new AnswerTimeLimit(50))
+    app.container.swap(ToolSlots, () => slots)
+    const open = () => opening.promise.then(() => tree)
+    app.container.swap(TreeOpener, () => ({ open }) as any)
+    cleanup(() => {
+      opening.resolve()
+      app.container.restoreAll([AnswerTimeLimit, ToolSlots, TreeOpener])
+    })
+
+    await answers(mcpPost(client, accessToken, toolCall('get_tree_overview')), 504)
+    opening.resolve()
+    await setTimeout(20)
+
+    assert.isFalse(isAsked)
+    assert.equal(slots.running, 0)
+  })
+
   test('test_a_call_that_waited_reads_what_is_true_when_its_turn_comes: {$self}')
     .with(['refused', 'hidden', 'another passphrase'] as const)
     .run(async ({ assert, client, cleanup }, change) => {

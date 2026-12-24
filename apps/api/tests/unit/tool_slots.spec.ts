@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import { ToolError } from '#mcp/tool_error'
 import {
+  MAX_HELD_MS,
   MAX_RUNNING_GLOBAL,
   MAX_RUNNING_PER_GRANT,
   MAX_WAITING_GLOBAL,
@@ -170,6 +171,89 @@ test.group('MCP tool slots', () => {
     assert.equal(error.code, 'busy')
     call.finish()
     await Promise.all(accepted)
+    assert.equal(slots.grants, 0)
+  })
+
+  test('test_a_waiting_call_that_nobody_waits_for_leaves_the_line', async ({ assert }) => {
+    const slots = new ToolSlots()
+    const call = heldCall()
+    const running = Array.from({ length: MAX_RUNNING_GLOBAL }, (_, n) =>
+      slots.run(n, () => call.held)
+    )
+    const started: string[] = []
+    const gone = new AbortController()
+    const queue = (grantId: number, name: string, signal?: AbortSignal) =>
+      slots.run(grantId, async () => void started.push(name), signal).catch((reason) => reason)
+    const [left, alone] = [queue(100, 'left', gone.signal), queue(200, 'alone', gone.signal)]
+    const kept = [queue(100, 'first'), queue(100, 'second'), queue(300, 'third')]
+    await settle()
+    assert.equal(slots.waiting, 5)
+
+    gone.abort()
+
+    for (const error of [await left, await alone]) {
+      assert.instanceOf(error, ToolError)
+      assert.equal(error.code, 'abandoned')
+    }
+    assert.equal(slots.waiting, 3)
+    assert.equal(slots.grants, MAX_RUNNING_GLOBAL + 2)
+    call.finish()
+    await Promise.all([...running, ...kept])
+    assert.sameMembers(started, ['first', 'second', 'third'])
+    assert.equal(slots.grants, 0)
+    assert.equal(slots.running, 0)
+    const late = await slots.run(1, async () => 'ran', gone.signal).catch((reason) => reason)
+    assert.equal(late.code, 'abandoned')
+  })
+
+  test('test_a_running_call_keeps_its_slot_when_nobody_waits_for_it', async ({ assert }) => {
+    const slots = new ToolSlots()
+    const call = heldCall()
+    const gone = new AbortController()
+    const running = slots.run(1, () => call.held, gone.signal)
+    await settle()
+
+    gone.abort()
+    await settle()
+
+    assert.equal(slots.running, 1)
+    call.finish()
+    await running
+    assert.equal(slots.running, 0)
+  })
+
+  test('test_giving_up_a_call_that_got_its_turn_leaves_the_line_as_it_is', async ({ assert }) => {
+    const slots = new ToolSlots()
+    const [first, second] = [heldCall(), heldCall()]
+    const gone = new AbortController()
+    const running = Array.from({ length: MAX_RUNNING_PER_GRANT }, (_, n) =>
+      slots.run(1, () => (n === 0 ? first.held : second.held))
+    )
+    const turned = slots.run(1, () => second.held, gone.signal)
+    const waiting = slots.run(1, async () => 'answered')
+    first.finish()
+    await settle()
+    assert.equal(slots.waiting, 1)
+
+    gone.abort()
+
+    assert.equal(slots.waiting, 1)
+    second.finish()
+    assert.equal(await waiting, 'answered')
+    await Promise.all([...running, turned])
+    assert.equal(slots.grants, 0)
+  })
+
+  test('test_work_that_never_ends_gives_its_slot_back', async ({ assert }) => {
+    const slots = new ToolSlots(20)
+    const stuck = Array.from({ length: MAX_RUNNING_GLOBAL }, (_, n) =>
+      slots.run(n, () => new Promise(() => {})).catch((reason) => reason)
+    )
+
+    assert.equal(await slots.run(9, async () => 'answered'), 'answered')
+
+    for (const error of (await Promise.all(stuck)) as ToolError[]) assert.equal(error.code, 'stuck')
+    assert.equal(MAX_HELD_MS, 60_000)
     assert.equal(slots.grants, 0)
   })
 
