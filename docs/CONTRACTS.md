@@ -870,14 +870,16 @@ The question of `/t/:slug/arbol`. Each field is checked in `tree_query_reader.ts
 | Input         | Rule                                                                 |
 | ------------- | -------------------------------------------------------------------- |
 | `focusId`     | A person of the tree, or `E_UNKNOWN_PERSON`                          |
-| `generations` | 1 to 7 above the focus                                               |
+| `generations` | 3 to 12 above the focus                                              |
 | `open`        | Up to 12 places, as Ahnentafel numbers in base 16 (`1` is the focus) |
 
 - **A place says what is known of it**: a `person`; `unknown`, the parent nobody recorded
   beside one who is known; `end`, when nobody recorded either; `more`, when the parents are
   known and not drawn. An `end` is never a person, and no name is made up for it.
-- An opened place shows its parents, two generations more, and every step that leads to it. A
-  place that nobody fills opens nothing.
+- An opened place shows its parents and those of everybody on the way to it, and nothing
+  beside the way. A place that nobody fills opens nothing.
+- A `more` has `leads`: the place to open for one step more, ten generations up the longest
+  line above it, or where that line ends.
 - `above` counts the generations known above somebody by their longest line, so the mark on
   an edge can say more than the shortest way up has.
 - **Parents are the preferred ones.** `otherParents` counts those of another record, and the
@@ -889,7 +891,7 @@ The question of `/t/:slug/arbol`. Each field is checked in `tree_query_reader.ts
 - "También en otra rama" is said of whoever is drawn twice. Somebody whose other place is not
   drawn has no mark.
 - The address has ids, numbers and modes: `?focus=<personId>&gen=<n>&open=<place>.<place>&look=table`.
-  What it leaves out is the viewer, 4 generations, nothing opened, and the drawing. What it
+  What it leaves out is the viewer, 6 generations, nothing opened, and the drawing. What it
   cannot read is the default. The title of the tab names nobody.
 - **The whole screen** is not in the address, and a page that is loaded again starts outside
   it. It keeps the focus, the zoom and the place. The table stays in the page: leaving the
