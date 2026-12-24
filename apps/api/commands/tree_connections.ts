@@ -4,6 +4,7 @@ import { clientTrust } from '#domain/oauth/redirect_uri'
 import { TreeOperationError } from '#domain/tree_operation_error'
 import { reportingFailures } from '#services/command_output'
 import { GrantRegistry } from '#services/oauth/grant_registry'
+import { OauthPruner } from '#services/oauth/oauth_pruner'
 import { TreeRegistry } from '#services/tree_registry'
 
 export default class TreeConnections extends BaseCommand {
@@ -26,6 +27,9 @@ export default class TreeConnections extends BaseCommand {
         this.logger.success(`Assistants disconnected: ${await grants.revokeAllOf(tree.id)}`)
         return
       }
+      // Or one that ended by itself would still look connected.
+      const pruner = await this.app.container.make(OauthPruner)
+      await pruner.prune()
       const connections = await grants.of(tree)
       if (this.revoke !== undefined) {
         const connection = connections.find(({ id }) => String(id) === this.revoke)

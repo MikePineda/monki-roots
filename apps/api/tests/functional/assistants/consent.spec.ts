@@ -432,7 +432,7 @@ test.group('Assistants: asking for access', (group) => {
       }
       const grants = await app.container.make(GrantRegistry)
       const clock = await app.container.make(Clock)
-      const service = new Overtaken(clock, grants, new OauthPruner(clock))
+      const service = new Overtaken(clock, grants, new OauthPruner(clock, grants))
 
       await assert.rejects(() => service.approve(requestId, tree), /no such request/)
 

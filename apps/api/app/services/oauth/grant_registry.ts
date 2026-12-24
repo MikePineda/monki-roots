@@ -8,6 +8,9 @@ import { affectedRows } from '#services/oauth/affected_rows'
 import { Clock } from '#services/clock'
 import { MAX_GRANTS_PER_TREE } from '#domain/oauth/limits'
 
+/** Longer than a code lives, so a grant that waits for its first token is never taken for an empty one. */
+const EMPTY_GRANT_MS = 60 * 60 * 1000
+
 type WhichGrants = (grants: DatabaseQueryBuilderContract) => DatabaseQueryBuilderContract
 
 /** Why a grant opens nothing. For the `WWW-Authenticate` of a client, never with details. */
@@ -61,6 +64,24 @@ export class GrantRegistry {
   /** Ends every connection of a tree and says how many there were. */
   revokeAllOf(treeId: number, trx?: TransactionClientContract): Promise<number> {
     return this.#end((grants) => grants.where('tree_id', treeId), trx)
+  }
+
+  /**
+   * Those without a token that still works, which nothing opens any more: nobody used them
+   * for sixty days, or their year went by, because no token outlives its grant.
+   */
+  endThoseThatAreOver(): Promise<number> {
+    const now = this.clock.now().getTime()
+    return this.#end((grants) =>
+      grants
+        .where('created_at', '<', now - EMPTY_GRANT_MS)
+        .whereNotExists((tokens) =>
+          tokens
+            .from('oauth_tokens')
+            .whereColumn('oauth_tokens.oauth_grant_id', 'oauth_grants.id')
+            .where('oauth_tokens.expires_at', '>', now)
+        )
+    )
   }
 
   /**
