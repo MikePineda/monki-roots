@@ -100,9 +100,9 @@ test.group('Environment schema', () => {
     assert.throws(() => boot({}), /APP_URL/)
     assert.doesNotThrow(() => boot({ APP_URL: plain }))
     assert.throws(() => boot({ APP_URL: plain, NODE_ENV: 'production' }), /https/)
-    assert.doesNotThrow(() =>
-      boot({ APP_URL: 'https://trees.example.com', NODE_ENV: 'production' })
-    )
+    for (const address of ['https://trees.example.com', 'http://127.0.0.1:3333']) {
+      assert.doesNotThrow(() => boot({ APP_URL: address, NODE_ENV: 'production' }))
+    }
     assert.doesNotThrow(() =>
       boot({ APP_URL: plain, NODE_ENV: 'production', MCP_ENABLED: 'false' })
     )

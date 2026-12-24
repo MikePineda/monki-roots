@@ -37,6 +37,8 @@ function isOrigin({ href, origin }: URL): boolean {
   return href === `${origin}/`
 }
 
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', '[::1]', 'localhost'])
+
 /**
  * What one variable asks of another. Everything an assistant reads about where to
  * go is made from `APP_URL`, and a token must not travel in the clear.
@@ -50,7 +52,10 @@ export function requireConnectorAddress(env: {
   if (env.APP_URL === undefined) {
     throw new Error('Invalid environment variables:\n- MCP_ENABLED=true needs APP_URL')
   }
-  if (env.NODE_ENV === 'production' && !env.APP_URL.startsWith('https://')) {
+  const { protocol, hostname } = new URL(env.APP_URL)
+  // What never leaves the machine needs no encryption.
+  const isSafe = protocol === 'https:' || LOOPBACK_HOSTS.has(hostname)
+  if (env.NODE_ENV === 'production' && !isSafe) {
     throw new Error('Invalid environment variables:\n- MCP_ENABLED=true needs an https APP_URL')
   }
 }
