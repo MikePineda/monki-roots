@@ -61,7 +61,9 @@ continue with the work in progress.
 - **Secrets only in the environment.** `apps/api/start/env_schema.ts` validates
   every variable at boot. Secrets are typed as secrets. A new variable is
   documented in `apps/api/.env.example` (a test checks it).
-- **No domains in source code**; docs and examples use `example.com`.
+- **No domains in source code**; docs and examples use `example.com`. One
+  exception: the two callback addresses of the chat vendor in
+  `apps/api/app/domain/oauth/redirect_uri.ts`, which prove who asks to connect.
 - **Tokens only.** `apps/web/src/tokens.css` is the only file with raw colours.
   Its values come from `docs/design/DESIGN.md`, which wins over any mock.
 - **Features never style.** Features and layouts use `rt-*` components, the
