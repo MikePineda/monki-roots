@@ -13,9 +13,8 @@ import { TranslocoPipe } from '@jsverse/transloco'
 import { CLOCK } from '../../core/clock'
 import { LanguageService } from '../../core/i18n/language.service'
 import { TreeGate } from '../../core/tree/tree_gate'
-import { numberText } from '../../domain/number_text'
 import type { Phrase } from '../../domain/phrase'
-import { pluralKey } from '../../domain/plural_key'
+import { waitingPhrase } from '../../domain/waiting_phrase'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtRiverComponent } from '../../shared/ui/river/river.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
@@ -23,9 +22,6 @@ import { RtTextFieldComponent } from '../../shared/ui/text-field/text-field.comp
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 
 type Attempt = 'idle' | 'submitting' | 'wrong' | 'limited' | 'offline' | 'failed'
-
-/** From here on a wait reads better in minutes. */
-const LONGEST_WAIT_IN_SECONDS = 90
 
 /**
  * Asks for the family's passphrase. The passphrase lives in this component
@@ -162,12 +158,6 @@ export class UnlockScreen {
   }
 
   private waiting(key: string, seconds: number): Phrase {
-    const inMinutes = seconds > LONGEST_WAIT_IN_SECONDS
-    const count = inMinutes ? Math.ceil(seconds / 60) : seconds
-    const language = this.language()
-    return {
-      key: pluralKey(`${key}${inMinutes ? 'Minutes' : 'Seconds'}`, count, language),
-      params: { count: numberText(count, language) },
-    }
+    return waitingPhrase(key, seconds, this.language())
   }
 }

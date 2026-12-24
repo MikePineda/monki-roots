@@ -23,6 +23,7 @@ import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { ViewerChoice } from '../people/viewer_choice'
 import { PreferencesComponent } from '../preferences/preferences'
+import { AssistantSection } from './assistant_section'
 
 type Closing = 'idle' | 'closing' | 'offline' | 'failed'
 
@@ -30,6 +31,7 @@ type Closing = 'idle' | 'closing' | 'offline' | 'failed'
 @Component({
   selector: 'app-more-sheet',
   imports: [
+    AssistantSection,
     PreferencesComponent,
     RouterLink,
     RtButtonComponent,
@@ -145,6 +147,9 @@ type Closing = 'idle' | 'closing' | 'offline' | 'failed'
           <app-viewer-choice (leave)="open.set(false)" />
         }
         <app-preferences scope="more" [listed]="true" />
+        @if (connectorUrl(); as address) {
+          <app-assistant-section [address]="address" />
+        }
         <rt-stack gap="sm">
           <button
             rt-button
@@ -174,6 +179,7 @@ export class MoreSheet {
   private readonly store = inject(TreeStore)
 
   readonly open = model(false)
+  protected readonly connectorUrl = this.gate.connectorUrl
   protected readonly links = computed(() => {
     const tree = treePath(this.store.slug() ?? '')
     return {

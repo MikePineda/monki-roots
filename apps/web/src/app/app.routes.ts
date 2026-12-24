@@ -27,6 +27,9 @@ import {
   WHO_PATH_IN_ENGLISH,
 } from './domain/address/tree_path'
 
+/** Where the server sends the browser when an assistant asks to read a tree. */
+export const CONNECT_PATH = 'connect'
+
 /** The ui-kit page, for development only. */
 export const KIT_PATH = '__kit'
 
@@ -55,6 +58,10 @@ export function appRoutes(devMode: boolean): Routes {
           path: '',
           pathMatch: 'full',
           loadComponent: () => import('./features/home/home.page'),
+        },
+        {
+          path: CONNECT_PATH,
+          loadComponent: () => import('./features/connect/connect.page'),
         },
         ...(devMode
           ? [{ path: KIT_PATH, loadComponent: () => import('./features/kit/kit.page') }]

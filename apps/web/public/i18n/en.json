@@ -1634,5 +1634,55 @@
     "partners": "Partners",
     "children": "Children",
     "generation": "Generation {{generation}}"
+  },
+  "assistant": {
+    "title": "Connect an assistant",
+    "text": "Ask your chat app about this tree. It can only read, and what it reads leaves this server for that assistant's provider.",
+    "address": "Address of the connector",
+    "copy": "Copy the address",
+    "copied": "Copied",
+    "copyFailed": "It could not be copied. Press and hold the address to copy it.",
+    "steps": "Steps",
+    "stepAdd": "In your chat app, add a custom connector and paste this address.",
+    "stepAllow": "A page of this site opens: choose the tree and allow it to read.",
+    "stepAsk": "Go back to the chat and ask, for example, who lived the longest."
+  },
+  "connect": {
+    "title": "Connect an assistant",
+    "loading": "Loading the request…",
+    "who": {
+      "known": "{{name}} wants to read a tree.",
+      "local": "A program on this computer wants to read a tree.",
+      "unknown": "We do not know who is asking to read a tree. The answer would go to {{host}}."
+    },
+    "started": "Only continue if you started this.",
+    "warning": "If you do not recognise that address, do not allow it: whoever is behind it would read about the whole family.",
+    "host": "The answer goes to {{host}}",
+    "tree": "Which tree?",
+    "otherTree": "Another tree",
+    "unlockedHere": "Open in this browser",
+    "address": "Address of the tree",
+    "addressHint": "What comes after /t/ in the address of its page.",
+    "canRead": "It will be able to read",
+    "reads": {
+      "people": "The names, dates, places and relationships you see in the tree",
+      "living": "Of living people, only what the tree shows about them",
+      "only": "Nothing else: it cannot change or delete anything, or see other trees"
+    },
+    "provider": "What it reads leaves this server for that assistant's provider, which handles it under its own terms. Whoever runs the tree can disconnect it.",
+    "allow": "Allow it to read",
+    "allowing": "Connecting…",
+    "deny": "Do not allow",
+    "denying": "Cancelling…",
+    "leaving": "Going back to the assistant…",
+    "refusedLead": "We could not connect that tree.",
+    "refused": "Check its address and its passphrase. It may also be a tree that takes no assistants.",
+    "offline": "Connect to the internet and try again.",
+    "failed": "Nothing was connected. Wait a moment and try again.",
+    "retry": "Try again",
+    "loadFailedTitle": "We could not load the request",
+    "loadFailed": "Check your connection and try again.",
+    "goneTitle": "This request is no longer valid",
+    "gone": "It expired or was already answered. Start again from the assistant."
   }
 }

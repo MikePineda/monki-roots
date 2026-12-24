@@ -12,6 +12,8 @@ export class FakeTreeServer {
   snapshot: TreeSnapshot = fictionalSnapshot()
   /** Who has a portrait. The images themselves are asked for by the browser, never by `fetch`. */
   portraits: PortraitEntry[] = []
+  /** Set when the tree takes assistants. */
+  connectorUrl: string | null = null
   /** Seconds to wait; every unlock is refused while it is set. */
   retryAfter: number | null = null
   /** Answers the next request for the summary instead of the server. */
@@ -44,6 +46,7 @@ export class FakeTreeServer {
       unlocked: this.unlocked,
       snapshotVersion: this.unlocked ? this.snapshotVersion : null,
       legendCutoffYear: this.unlocked ? 1400 : null,
+      ...(this.unlocked && this.connectorUrl !== null && { connectorUrl: this.connectorUrl }),
     }
   }
 

@@ -107,6 +107,22 @@ describe('TreeLayout', () => {
     expect(id('cover.tree')).toBeNull()
   })
 
+  it('test_the_address_for_an_assistant_is_shown_only_when_the_tree_takes_them', async () => {
+    server.unlocked = true
+    const closed = await visit()
+    await closed.appears('nav')
+    closed.id('nav.more')!.click()
+    await closed.appears('more.close')
+    expect(closed.id('assistant')).toBeNull()
+
+    server.connectorUrl = 'https://trees.example.com/mcp'
+    const open = await visit()
+    await open.appears('nav')
+    open.id('nav.more')!.click()
+    await open.appears('assistant')
+    expect(open.id('assistant.address')!.textContent).toBe('https://trees.example.com/mcp')
+  })
+
   it('test_without_an_update_the_page_says_this_copy_is_old', async () => {
     const reload = vi.fn()
     server.unlocked = true
