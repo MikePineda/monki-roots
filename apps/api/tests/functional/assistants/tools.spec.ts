@@ -61,6 +61,7 @@ test.group('Assistants: the catalog', () => {
         'list_line_ends',
         'query_people',
         'list_facts',
+        'get_journey',
         'get_coincidences',
       ]
     )
@@ -239,6 +240,35 @@ test.group('Assistants: what the tools answer', (group) => {
     )
   })
 
+  test('test_the_journey_counts_countries_by_generation', async ({ assert }) => {
+    const { generations } = await tree.ask('get_journey')
+
+    assert.deepEqual(
+      generations.map((step: any) => [step.generation, step.known, step.with_country]),
+      [
+        [1, 2, 0],
+        [2, 2, 2],
+        [3, 2, 0],
+        [4, 1, 0],
+      ]
+    )
+    assert.containsSubset(generations[1], {
+      countries: [
+        { country: 'ES', persons: 1 },
+        { country: 'MX', persons: 1 },
+      ],
+      ...{ possible: 4, typical_year_of_birth: { year: 1900, estimated: false } },
+    })
+    assert.isTrue(generations[3].mostly_legendary)
+
+    const through = await tree.ask('get_journey', {
+      ...{ through: 'fathersMother', generation_from: 2, generation_to: 2 },
+    })
+    assert.deepEqual(through.generations[0].countries, [{ country: 'MX', persons: 1 }])
+    const missing = await tree.call('get_journey', { through: 'mothersMother' })
+    assert.isTrue(missing.isError)
+  })
+
   test('test_an_id_the_tree_does_not_have_is_a_plain_sentence: {0}')
     .with([
       ['get_person', { person: 'nobody' }],
@@ -248,6 +278,7 @@ test.group('Assistants: what the tools answer', (group) => {
       ['list_descendants', { person: 'nobody' }],
       ['get_tree_overview', { viewer: 'nobody' }],
       ['query_people', { viewer: 'nobody' }],
+      ['get_journey', { viewer: 'nobody' }],
       ['list_facts', { viewer: '__proto__' }],
     ] as const)
     .run(async ({ assert }, [name, args]) => {

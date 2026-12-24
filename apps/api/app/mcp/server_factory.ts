@@ -4,6 +4,7 @@ import { registerTool } from '#mcp/tool'
 import type { ToolCaller, ToolServices } from '#mcp/tool'
 import { getCoincidences } from '#mcp/tools/get_coincidences'
 import { getLine } from '#mcp/tools/get_line'
+import { getJourney } from '#mcp/tools/get_journey'
 import { getLongestLines } from '#mcp/tools/get_longest_lines'
 import { getPerson } from '#mcp/tools/get_person'
 import { getRelationship } from '#mcp/tools/get_relationship'
@@ -28,6 +29,7 @@ export function createMcpServer(caller: ToolCaller, services: ToolServices): Mcp
   registerTool(server, caller, services, listDescendants)
   registerTool(server, caller, services, getLine)
   registerTool(server, caller, services, getLongestLines)
+  registerTool(server, caller, services, getJourney)
   registerTool(server, caller, services, listLineEnds)
   registerTool(server, caller, services, queryPeople)
   registerTool(server, caller, services, listFacts)
