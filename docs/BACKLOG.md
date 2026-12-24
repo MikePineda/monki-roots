@@ -125,3 +125,4 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 Database: `PRAGMA secure_delete` writes zeros over what is deleted, such as the salts of the assistants. It costs more writes in every delete, on every connection that opens the file, and does not clean the `-wal`, which also needs `wal_checkpoint(TRUNCATE)`. Measure an import before turning it on.
 - 2026-12-24 Assistants: decode a tree in a worker thread. It holds the thread of the server for 0.1 s at 35,000 persons and 0.2 s at 75,000 on a laptop.
 - 2026-12-24 Whole screen of the map: the slider of the centuries at its foot. It is as tall as half a phone on its side, so it needs a lower one.
+- 2026-12-24 `test_tabbing_back_a_row_is_never_under_the_header_at_200%` (J02, Chromium) fails about one time in twenty, on `main` too: the row stays 25px under the header of the thread. Find out whether a person can see it.
