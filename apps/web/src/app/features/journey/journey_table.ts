@@ -17,7 +17,6 @@ import { JourneyTexts } from './journey_texts'
         <tr>
           <th scope="col">{{ 'journey.column.generation' | transloco }}</th>
           <th scope="col">{{ 'journey.column.known' | transloco }}</th>
-          <th scope="col">{{ 'journey.column.located' | transloco }}</th>
           <th scope="col">{{ 'journey.column.countries' | transloco }}</th>
         </tr>
       </thead>
@@ -30,8 +29,12 @@ import { JourneyTexts } from './journey_texts'
                 <span rtText="caption" rtTextTone="secondary">{{ line.year }}</span>
               </rt-stack>
             </th>
-            <td>{{ line.known }}</td>
-            <td>{{ line.located }}</td>
+            <td>
+              <rt-stack gap="none">
+                <span>{{ line.known }}</span>
+                <span rtText="caption" rtTextTone="secondary">{{ line.located }}</span>
+              </rt-stack>
+            </td>
             <td>
               <rt-stack gap="none">
                 <span>{{ line.countries }}</span>
@@ -56,7 +59,7 @@ export class JourneyTable {
       generation: this.texts.number(row.generation),
       year: this.texts.year(row),
       known: this.texts.number(row.known),
-      located: this.texts.number(row.located),
+      located: this.texts.key('journey.located', { count: this.texts.number(row.located) }),
       countries: this.texts.number(row.countries.length),
       largest: this.texts.largest(row),
     }))
