@@ -447,28 +447,35 @@ FamilyTreePage ─┬─ rt-family-tree ───── TreeStore.familyTree   w
 ```
 
 - **The worker picks the places, the page draws them.** `familyTree` walks from the focus
-  up, as many generations as asked and along each opened branch, and never looks at the
-  rest: a tree of 75,000 costs what one of 100 does. How many generations are known above
-  each person is one pass over the tree, once for each worker (`generationsAbove`).
+  up, 3 to 12 generations and along each line that is followed, and never looks at the
+  rest: a tree of 75,000 costs what one of 100 does. Twelve complete generations are 8,191
+  persons, the most that a drawing can have besides its lines. How many generations are
+  known above each person is one pass over the tree, once for each worker (`generationsAbove`).
 - A place is its Ahnentafel number in base 16, exact at any depth. Whoever stands in two
   places is in both and is described once.
-- `treeLayout` is a tidy tree without recursion: branches come as close as their nearest
-  cards allow at each height. A row has one size and one height, with room for a frame in
-  every card, so nothing moves when portraits arrive or fail; heights are worked out from the
-  text, which nothing measures. A row without room for a dot each is not laid out, and
-  `hidden` counts those rows.
-- **Cards are elements and lines are one SVG**, moved together with one `transform`. While a
-  finger moves them nothing is laid out. Only what is in sight, and half a stage around it,
-  is in the page, and with it the images that are asked for. Elements were measured before
-  thinking of a canvas (Chrome, processor four times slower, seven generations in a
-  phone, 105 marks in sight): a step of panning takes 3 ms and one of pinching, which lays
-  out again, 20 ms, or 46 ms one time in twenty.
-  That is enough, and text, focus and screen readers come with it. No canvas was built to
-  compare.
-- `treeFit` tries sizes for the nearest cards, looks for the largest farthest ones that fit
-  with each, and keeps what says most: a name counts more than a frame, a frame more than a
-  dot, and leaving a generation out is worse than anything. On a wide stage the small
-  cards are half as tall (`beside`) and the branches stand farther apart.
+- **The layout does not know the zoom.** `treeLayout` is a tidy tree without recursion, in
+  "rooms": one is what a card near the focus has across, and the zoom is how many pixels that
+  is. Branches come as close as their nearest cards allow at each height. The room of a card
+  in a generation is that of the one below, or four rooms shared by all of it if that is less.
+  Rows are as high as their cards at any zoom, worked out from the text, which nothing
+  measures. It is worked out once for each drawing.
+- **`treeSight` says what has to be on the page** for a zoom and a part of the drawing: cards
+  for whoever has at least 34 px, up to 240 frames, and everybody else as points of a few
+  paths, with all lines in three. So the number of elements depends on the stage and not on
+  the family. `TreeSlots` gives the element of a card that leaves to one that comes. The
+  portrait is made anew each time, or it would show the face of the one before.
+- While a finger moves the drawing only one `transform` changes, until it has gone half a
+  stage. Measured with 35,000 persons on a processor four times slower, twelve generations
+  open: 70 to 185 ms to open the default six, 41 to 135 for one generation more or less, a
+  step of a pan 5 (44 when the cards change), one of a pinch 4 to 67, and 206 elements at
+  most in the chart.
+- The marks of the drawing (`PersonMark`, `EdgeMark`) work out names, years and labels when a
+  card asks for them. The table shows 300 rows at a time.
+- **Following a line** opens the place nine generations above the edge along the longest line
+  (`leads`), in the address too, where it replaces the step before: a hundred generations are
+  one place and not ten.
+- More or fewer generations leave whoever was in the middle of the stage where they were. If
+  they are no longer drawn, it is the last one below them who is.
 - Another focus is a new entry of the history; generations, branches and the table replace
   the one there is. `FamilyTreeWindows` keeps in memory how the last fifty drawings were
   left, so going back finds the same place.

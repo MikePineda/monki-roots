@@ -116,7 +116,8 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 Family tree: a card to share. It follows the rules of "Questions for the cards to share", so it needs a question of its own.
 - 2026-12-24 Family tree: say that somebody is also on a branch that is not drawn, and open it. Today the mark is only for whoever is drawn twice.
 - 2026-12-24 Family tree: open it from the page of a person, with them in focus.
-- 2026-12-24 Family tree: the table has every row of the branches that are open, 540 for a line of 270 generations. Read it in pages when somebody opens several.
+- 2026-12-24 Family tree: a small map of the whole drawing in a corner, beside the way back in words.
+- 2026-12-24 Family tree: follow a line other than the longest one from its edge, by the father or by the mother.
 - 2026-12-24 Portraits: initials in the frame of whoever has none also in lists, panels and the page of a person (`initials` of `rt-portrait` is ready). Today the design says that nothing stands there.
 - 2026-12-24 Assistants: list and end connections in the web app. Without accounts whoever knows the passphrase would see them all, so decide who may.
 - 2026-12-24 Assistants: Client ID Metadata Documents. The MCP specification of 2026-07-28 prefers them and deprecates dynamic registration, which it keeps for at least a year. They make the server fetch an address that a stranger gives, so they need a guard against requests to the inside.
