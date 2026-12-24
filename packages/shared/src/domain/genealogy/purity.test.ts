@@ -11,24 +11,23 @@ const FORBIDDEN: [string, RegExp][] = [
 ]
 
 const domain = `${import.meta.dirname}/..`
-/** Every folder there is, so a new one is judged from its first file. */
-const folders = readdirSync(domain, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
-  .map(({ name }) => name)
-const sourcesIn = (folder: string) =>
-  readdirSync(`${domain}/${folder}`, { recursive: true, encoding: 'utf8' })
-    .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
-    .map((name) => `${domain}/${folder}/${name}`)
+/** Every file there is, also one that is in no folder, so a new one is judged from the start. */
+const sources = readdirSync(domain, { recursive: true, encoding: 'utf8' }).filter(
+  (path) => path.endsWith('.ts') && !path.endsWith('.test.ts')
+)
+const placeOf = (path: string) => (path.includes('/') ? path.split('/')[0]! : 'loose')
+
+const places = [...new Set(sources.map(placeOf))]
 
 test('test_there_are_folders_to_judge', () => {
-  assert.ok(folders.length >= 4)
+  assert.ok(places.length >= 4)
 })
 
-for (const folder of folders) {
-  test(`test_the_${folder}_domain_is_pure`, () => {
-    const sources = sourcesIn(folder)
-    assert.ok(sources.length > 5)
-    assertPure(sources)
+for (const place of places) {
+  test(`test_the_${place}_domain_is_pure`, () => {
+    const paths = sources.filter((path) => placeOf(path) === place)
+    if (place !== 'loose') assert.ok(paths.length > 5)
+    assertPure(paths.map((path) => `${domain}/${path}`))
   })
 }
 
