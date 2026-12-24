@@ -52,7 +52,7 @@ const LANDS: Record<LateLand, Point[]> = {
 
 const ELSEWHERE: Point[] = [
   ['Flores, the westernmost of the Azores', 39.45, -31.27],
-  ['São Miguel, Azores', 37.74, -25.67],
+  ['Ponta Delgada, Azores', 37.74, -25.67],
   ['Madeira', 32.65, -16.91],
   ['El Hierro, Canary Islands', 27.74, -18.15],
   ['Santo Antão, Cape Verde', 17.07, -25.36],
