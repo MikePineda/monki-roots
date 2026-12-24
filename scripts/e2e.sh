@@ -56,6 +56,7 @@ source e2e/e2e.env
 set +a
 PORT="${E2E_PORT:-$(free_port 3334)}"
 export PORT
+export APP_URL="http://127.0.0.1:$PORT"
 KIT_PORT="$(free_port "$((PORT + 1))")"
 export KIT_PORT
 export DB_PATH="$RUN_DIR/monki-roots.sqlite"
@@ -69,6 +70,7 @@ root_person_id="$(node e2e/write-tree-document.mjs "$RUN_DIR/family.json")"
   cd "$API_BUILD"
   node ace tree:create "$E2E_TREE_SLUG" --name="$E2E_TREE_NAME" --root="$root_person_id"
   node ace tree:import "$E2E_TREE_SLUG" "$RUN_DIR/family.json"
+  node ace tree:policy "$E2E_TREE_SLUG" --assistants=allowed
 )
 echo "e2e: loading patterns in place of portraits"
 node e2e/write-portrait-pack.mjs "$RUN_DIR/family.json" "$RUN_DIR/portraits.tar"
