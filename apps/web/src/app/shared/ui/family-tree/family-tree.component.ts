@@ -411,7 +411,7 @@ export class RtFamilyTreeComponent {
         : this.isNarrow()
           ? 'z-5 min-h-7 box-content ' +
             'pt-[calc(max(--spacing(2),env(safe-area-inset-top))+var(--target)+--spacing(1))]'
-          : 'z-5 min-h-(--target) box-content px-72 pb-1 ' +
+          : 'z-5 min-h-(--target) box-content pl-72 pr-20 pb-1 lg:pr-72 ' +
             'pt-[max(--spacing(2),env(safe-area-inset-top))]')
   )
   protected readonly step = ZOOM_STEP
@@ -851,10 +851,12 @@ export class RtFamilyTreeComponent {
     if (before?.start !== drawing.start || this.pressed !== null) return false
     const stage = this.stageBox()
     const window = this.own() ?? openingFrame(was, stage)
-    const anchor = anchorOf(was, window, stage, {
+    let anchor = anchorOf(was, window, stage, {
       finger: [...this.fingers.values()][0] ?? null,
       cursor: this.hasFocus() ? this.cursor() : null,
     })
+    // A note that opened leaves its place to whoever is under it.
+    if (!layout.byId.has(anchor.mark.id)) anchor = was.spots[anchor.child] ?? was.spots[0]
     if (!layout.byId.has(anchor.mark.id)) return false
     const hadFocus = this.hasFocus()
     this.stopGliding()
@@ -870,9 +872,10 @@ export class RtFamilyTreeComponent {
       const at = layout.spots.findIndex(({ mark }) => mark.id === under)
       const next = layout.spots.find(({ child, mark }) => child === at && mark.kind !== 'more')
       this.cursor.set((next ?? layout.spots[Math.max(0, at)]).mark.id)
-      if (hadFocus) this.focusCursor()
       if (due !== null && 'climb' in due) this.goTo(this.cursor())
     }
+    // What is of another size can be another element.
+    if (hadFocus) this.focusCursor()
     if (due !== null && 'travel' in due) {
       if (layout.byId.has(due.travel)) this.find(due.travel)
     } else if (due !== null && 'raise' in due) this.raise(was)

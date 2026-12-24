@@ -29,6 +29,14 @@ describe('where the family tree grows', () => {
     expect(edgesNear(layout, windowWith('11+', 200, -9000), STAGE, true)).toHaveLength(8)
   })
 
+  it('test_among_dots_without_lines_nothing_opens_until_somebody_comes_nearer', () => {
+    // The room of the last generation is half of a card.
+    expect(layout.rows.get(4)!.room).toBe(0.5)
+    expect(edgesNear(layout, windowWith('11+', 200, 300, 5), STAGE)).toHaveLength(8)
+    expect(edgesNear(layout, windowWith('11+', 200, 300, 4.9), STAGE)).toEqual([])
+    expect(edgesNear(layout, windowWith('11+', 200, 300, 4.9), STAGE, true)).toHaveLength(8)
+  })
+
   it('test_the_nearest_to_the_middle_opens_first', () => {
     const [first, second] = edgesNear(layout, windowWith('9+', 200, 300), STAGE)
 
@@ -53,8 +61,8 @@ describe('where the family tree grows', () => {
     expect(held({ finger, cursor: '2' })).toBe('7')
     expect(held({ finger: null, cursor: '2' })).toBe('2')
     expect(held({ finger: null, cursor: null })).toBe('4')
-    // Not from out of the stage, and a note goes away.
-    expect(held({ finger: null, cursor: '4+' })).toBe('4')
+    // A note too, while somebody is on it, and nobody from out of the stage.
+    expect(held({ finger: null, cursor: '8+' })).toBe('8+')
     const away = windowWith('2', 200, 2000)
     expect(anchorOf(layout, away, STAGE, { finger: null, cursor: '1' }).mark.id).not.toBe('1')
   })

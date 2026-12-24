@@ -48,7 +48,7 @@ export interface TreeSight {
 /** More framed portraits than these at once say nothing and cost a lot: the farthest are dots. */
 export const MOST_FRAMES = 240
 /** Smaller than this, across: only the dots, which already touch, and no lines between them. */
-const LINES_FROM = 2.5
+export const LINES_FROM = 2.5
 /** Wide enough to be a ring. */
 const RING_FROM = 4
 /** How far above the foot of the cards the line of a couple is. */

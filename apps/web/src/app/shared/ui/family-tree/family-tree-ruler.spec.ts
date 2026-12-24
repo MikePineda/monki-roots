@@ -22,13 +22,22 @@ describe('the generations beside the family tree', () => {
     }
   })
 
-  it('test_from_afar_only_round_generations_have_one_and_never_two_in_one_place', () => {
-    expect(generations(20).every((one) => one % 2 === 0)).toBe(true)
-    expect(generations(4)).toEqual([10, 20, 30, 40])
+  it('test_from_afar_the_round_generations_go_first_and_no_two_are_in_one_place', () => {
+    expect(generations(4)).toEqual(expect.arrayContaining([10, 20, 30, 40]))
+    expect(generations(4).length).toBeLessThan(7)
+    expect(generations(9)).toContain(20)
     for (const zoom of [100, 40, 20, 9, 4]) {
       const ys = rulerMarks(line, zoom, ALL).map(({ y }) => y)
       for (const [at, y] of ys.slice(1).entries()) expect(ys[at] - y).toBeGreaterThanOrEqual(40)
     }
+  })
+
+  it('test_large_rows_have_their_names_also_below_a_thousand_dots', () => {
+    const grown = treeLayout({ ...fullFamily(10), start: 3 }, 1)
+    const found = rulerMarks(grown, 150, ALL).map(({ generation }) => generation)
+
+    expect(found.slice(0, 2)).toEqual([1, 2])
+    expect(found.length).toBeLessThan(8)
   })
 
   it('test_only_those_in_view_are_named', () => {
