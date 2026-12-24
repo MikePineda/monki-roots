@@ -38,6 +38,35 @@ async function openTree(page: Page, query = '') {
   await still(page)
 }
 
+/** What an edge of the stage, or a control over it, covers a part of. */
+const cutCards = (page: Page) =>
+  chart(page).evaluate((host) => {
+    const box = (one: Element) => one.getBoundingClientRect()
+    const stage = box(host.querySelector('[data-tree-stage]')!)
+    const over = [
+      ...host.querySelectorAll('button:not([data-tree-stage] *)'),
+      ...host.querySelectorAll(
+        '[data-testid="familyTree.higher"], [data-testid="familyTree.trail"]'
+      ),
+    ].map(box)
+    return [...host.querySelectorAll('rt-tree-card')]
+      .filter((card) => {
+        const { left, right, top, bottom } = box(card)
+        const isIn = right > stage.left && left < stage.right && bottom > stage.top
+        if (!isIn || top >= stage.bottom) return false
+        const line = over.at(-1)!
+        // Hidden by the line over the top, which goes from side to side.
+        if (line.width > stage.width - 2 && bottom <= line.bottom) return false
+        const isWhole =
+          left >= stage.left && right <= stage.right && top >= stage.top && bottom <= stage.bottom
+        const isUnder = over.some(
+          (one) => left < one.right && right > one.left && top < one.bottom && bottom > one.top
+        )
+        return !isWhole || isUnder
+      })
+      .map((card) => card.querySelector('[data-mark]')?.getAttribute('data-mark'))
+  })
+
 /** Up from whoever has the focus, by the fathers, until the line says that it goes on. */
 async function climb(page: Page) {
   const edge = chart(page).locator('[data-kind="more"] button[data-mark]:focus')
@@ -89,7 +118,7 @@ const VIEWS: { name: string; open: (page: Page) => Promise<void> }[] = [
     name: 'near',
     open: async (page) => {
       await openTree(page)
-      for (let times = 0; times < 2; times++) await page.getByTestId('familyTree.zoomIn').click()
+      await page.getByTestId('familyTree.zoomIn').click()
       await still(page)
       await expect(chart(page).locator('[data-size="full"]').nth(2)).toBeAttached()
     },
@@ -152,6 +181,7 @@ test.describe('J19 the family tree', () => {
     const first = page.url()
     const trail = page.getByTestId('familyTree.trail')
     await expect(trail).toContainText(/Generación \d+/)
+    expect(await cutCards(page)).toEqual([])
 
     // The next step is where the last one ended, and takes its place in the address.
     const opened = BigInt(`0x${first.split('open=')[1]}`)
@@ -172,6 +202,55 @@ test.describe('J19 the family tree', () => {
     await expect(trail).toHaveCount(0)
     await page.getByTestId('familyTree.close').click()
     await expect(page).toHaveURL(new RegExp(`${TREE}\\?gen=3$`))
+  })
+
+  for (const [name, viewport] of Object.entries({
+    phone: { width: 390, height: 844 },
+    landscape: { width: 844, height: 390 },
+    desk: { width: 1440, height: 900 },
+  })) {
+    test(`test_no_card_is_cut_before_anybody_moves_the_tree_${name}`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      const parents = async () => {
+        for (const id of ['1', '2', '3']) await expect(card(page, id)).toBeInViewport({ ratio: 1 })
+        expect(await cutCards(page)).toEqual([])
+      }
+      for (const query of ['', '?gen=12']) {
+        await openTree(page, query)
+        // In the page a low screen scrolls to all of the stage.
+        await chart(page).evaluate((host) => host.scrollIntoView({ block: 'start' }))
+        expect(await cutCards(page)).toEqual([])
+        await expect(page.getByTestId('familyTree.higher')).toHaveText(
+          /^\s*\d+ generaciones más arriba\s*$/
+        )
+        await enterWholeScreen(page)
+        await still(page)
+        await parents()
+        // Another depth, and somebody else in the middle.
+        const steps = page.getByTestId('familyTree.generations').getByRole('button')
+        await (query === '' ? steps.last() : steps.first()).click()
+        await expect(page).toHaveURL(query === '' ? /gen=7/ : /gen=11/)
+        await still(page)
+        await parents()
+        const father = await nameOf(page, '2')
+        await card(page, '2').click()
+        await expect(spoken(page, '1')).toHaveText(new RegExp(`^${father}`))
+        await still(page)
+        // Whoever has something to press below the card leaves less room above.
+        await expect(card(page, '1')).toBeInViewport({ ratio: 1 })
+        expect(await cutCards(page)).toEqual([])
+      }
+    })
+  }
+
+  test('test_the_tree_and_what_is_said_of_it_fit_a_phone_without_scrolling', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openTree(page)
+    const known = (await page.getByTestId('familyTree.known').boundingBox())!
+    const navigation = (await page.getByRole('navigation').last().boundingBox())!
+
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    expect(known.y + known.height).toBeLessThanOrEqual(navigation.y)
   })
 
   test('test_a_far_ancestor_is_read_by_coming_nearer_without_a_new_focus', async ({ page }) => {
