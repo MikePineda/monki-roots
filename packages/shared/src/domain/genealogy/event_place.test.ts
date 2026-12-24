@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { readsPlaces } from '../../testing/reads_places.ts'
 import { smallTree } from '../../testing/small_tree.ts'
 import type { SmallTreePlace } from '../../testing/small_tree.ts'
 import { eventPlace, isPlacedOutOfItsTime } from './event_place.ts'
@@ -22,6 +23,15 @@ test('test_an_event_out_of_its_time_keeps_only_what_was_written', () => {
     ...{ lat: null, lng: null, countryCode: null, precision: 'unknown', approximate: true },
   })
   assert.equal(isPlacedOutOfItsTime(graph, at(500)), true)
+})
+
+test('test_a_place_without_a_country_is_judged_by_its_point', () => {
+  const nameless = { ...NAMESAKE, countryCode: null }
+  const point = buildTreeGraph(smallTree({ me: {} }, { places: [nameless] }))
+
+  assert.equal(eventPlace(point, at(500))?.lat, null)
+  assert.equal(isPlacedOutOfItsTime(point, at(500)), true)
+  assert.deepEqual(eventPlace(point, at(1700)), nameless)
 })
 
 test('test_the_same_place_is_right_for_a_recent_event', () => {
@@ -46,9 +56,13 @@ test('test_the_domain_reads_a_place_of_the_graph_in_one_file', () => {
   const root = join(import.meta.dirname, '..')
   const readers = readdirSync(root, { recursive: true, encoding: 'utf8' })
     .filter((path) => path.endsWith('.ts') && !path.endsWith('.test.ts'))
-    .filter((path) => readFileSync(join(root, path), 'utf8').includes('placesById'))
+    .filter((path) => readsPlaces(readFileSync(join(root, path), 'utf8')))
     .map((path) => path.split(/[\\/]/).at(-1))
 
-  // Whoever else is here skips the rule: `eventPlace` gives the place of an event.
-  assert.deepEqual(readers.sort(), ['event_place.ts', 'tree_graph.ts'])
+  // Whoever else is here skips the rule: `eventPlace` gives the place of an event. The
+  // others carry the whole list, to write it down or to leave out the living.
+  assert.deepEqual(readers.sort(), [
+    ...['compact_snapshot_writer.ts', 'event_place.ts', 'living_redaction.ts'],
+    ...['snapshot_codec.ts', 'tree_graph.ts'],
+  ])
 })

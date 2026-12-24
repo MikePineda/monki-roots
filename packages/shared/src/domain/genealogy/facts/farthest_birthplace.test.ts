@@ -75,3 +75,25 @@ test('test_a_birthplace_out_of_its_time_is_at_no_distance', () => {
   // The viewer's own place is judged too.
   assert.equal(farthest(500), null)
 })
+
+test('test_a_point_out_of_its_time_is_at_no_distance_without_a_country', () => {
+  const born = (year: number, placeId: string) => ({ ...smallEvent(null, placeId), year })
+  const farthest = (year: number) =>
+    farthestBirthplace(
+      buildTreeGraph(
+        smallTree(
+          { me: { father: 'dad', born: born(1950, 'home') }, dad: { born: born(year, 'far') } },
+          {
+            places: [
+              { id: 'home', name: 'Vexmouth', countryCode: 'IT', lat: 42, lng: 12 },
+              { id: 'far', name: 'Zandrobar', countryCode: null, lat: -10, lng: -50 },
+            ],
+          }
+        )
+      ),
+      'me'
+    )
+
+  assert.equal(farthest(500), null)
+  assert.equal(farthest(1900)?.person.id, 'dad')
+})

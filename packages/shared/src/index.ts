@@ -106,6 +106,7 @@ export { certainCountry, eventCountry } from './domain/genealogy/event_country.t
 export type { EventCountry } from './domain/genealogy/event_country.ts'
 export { eventPlace, isPlacedOutOfItsTime } from './domain/genealogy/event_place.ts'
 export { bestKnownYear } from './domain/genealogy/known_year.ts'
+export { isWrittenInDoubt } from './domain/genealogy/written_doubt.ts'
 export { redactLiving } from './domain/genealogy/living_redaction.ts'
 export type { LivingPolicy } from './domain/genealogy/living_redaction.ts'
 export { longestLines } from './domain/genealogy/longest_lines.ts'

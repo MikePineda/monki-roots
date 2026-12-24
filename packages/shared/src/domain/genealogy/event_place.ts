@@ -8,12 +8,12 @@ type Places = Pick<TreeGraph, 'placesById'>
  * The place of an event as far as it can be believed: the only way to a place from an
  * event. When the event is out of the time of its land (`isOutOfItsTime`), only what was
  * written is left: no country, no coordinates and no standardised text, which names the
- * wrong land. It is asked for each event, because one place can be right for a person of
+ * same land. It is asked for each event, because one place can be right for a person of
  * 1700 and wrong for one of 500.
  */
 export function eventPlace(graph: Places, event: LifeEvent | null): Place | null {
   const place = recordedPlace(graph, event)
-  if (place === null || !isOutOfItsTime(place.countryCode, event!.year)) return place
+  if (place === null || !isOutOfItsTime(place, event!)) return place
   return {
     ...{ id: place.id, name: place.name, standardName: null },
     ...{ lat: null, lng: null, countryCode: null, precision: 'unknown', approximate: true },
@@ -23,7 +23,7 @@ export function eventPlace(graph: Places, event: LifeEvent | null): Place | null
 /** Whether the place of an event is doubtful for being in a land before its time. */
 export function isPlacedOutOfItsTime(graph: Places, event: LifeEvent | null): boolean {
   const place = recordedPlace(graph, event)
-  return place !== null && isOutOfItsTime(place.countryCode, event!.year)
+  return place !== null && isOutOfItsTime(place, event!)
 }
 
 function recordedPlace({ placesById }: Places, event: LifeEvent | null): Place | null {
