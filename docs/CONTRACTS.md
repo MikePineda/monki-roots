@@ -891,7 +891,7 @@ The question of `/t/:slug/arbol`. Each field is checked in `tree_query_reader.ts
 - "También en otra rama" is said of whoever is drawn twice. Somebody whose other place is not
   drawn has no mark.
 - What a card shows depends on the zoom alone, also for the focus and on any screen: from afar
-  the focus is a frame with initials and an accent edge. The view on opening always has its name.
+  the focus is a small card with its name, and then a frame with initials and an accent edge. The view on opening always has its name.
 - The address has ids, numbers and modes: `?focus=<personId>&gen=<n>&open=<place>.<place>&look=table`.
   What it leaves out is the viewer, 6 generations, nothing opened, and the drawing. What it
   cannot read is the default. The title of the tab names nobody.

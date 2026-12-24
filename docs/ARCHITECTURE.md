@@ -465,9 +465,9 @@ FamilyTreePage ─┬─ rt-family-tree ───── TreeStore.familyTree   w
   the family. `TreeSlots` gives the element of a card that leaves to one that comes. The
   portrait is made anew each time, or it would show the face of the one before.
 - **`openingFrame` and `frameOfLine` compose the view that nobody has moved** (`family-tree-frame.ts`):
-  the most generations that are whole and have a name on the free part of the stage, and then
-  the largest zoom for them. A frame that would cut the row below gives way to one with the
-  children or with a generation less. It is worked out again when the stage changes.
+  the most generations that are whole on the free part of the stage while the focus has its name
+  (`focusFrom`, 42 px for a room), and then the largest zoom for them. A line that is followed is
+  framed with names instead. Both are worked out again when the stage changes.
 - While a finger moves the drawing only one `transform` changes, until it has gone half a
   stage. Measured with 35,000 persons on a processor four times slower, twelve generations
   open: 75 to 190 ms to open the default six, 35 to 120 for one generation more, a step of a
