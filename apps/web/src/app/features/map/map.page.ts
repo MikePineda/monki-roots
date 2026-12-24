@@ -216,8 +216,8 @@ const ADDRESS_DELAY_MS = 300
         } @else {
           <rt-empty-state
             data-testid="map.empty"
-            [heading]="'map.emptyTitle' | transloco"
-            [text]="'map.emptyText' | transloco"
+            [heading]="(summary.unplaced > 0 ? 'map.unplacedTitle' : 'map.emptyTitle') | transloco"
+            [text]="(summary.unplaced > 0 ? 'map.unplacedText' : 'map.emptyText') | transloco"
           />
         }
         @if (store.staleReason(); as reason) {

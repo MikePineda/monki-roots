@@ -37,11 +37,12 @@ describe('ViewerOrigins', () => {
   })
 
   it('test_who_has_no_country_and_what_is_too_broad_is_counted', () => {
-    const { whole, centuries, undated } = origins.summary()
+    const { whole, centuries, undated, unplaced } = origins.summary()
 
     // `nobodyKnows` has no place, and `wanderer` one that several countries share.
     expect([whole.unknown, whole.tooBroadPlaces]).toEqual([2, 1])
     expect(centuries.map(({ unknown }) => unknown)).toEqual([2, 0])
+    expect(unplaced).toBe(1)
     expect(undated).toBe(1)
   })
 

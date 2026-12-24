@@ -20,6 +20,8 @@ export interface OriginsSummary {
   centuries: OriginsPeriod[]
   /** Ancestors with a country and no year of birth: they are in `whole` only. */
   undated: number
+  /** Ancestors without a country whose place of birth somebody did write. */
+  unplaced: number
   /** Where the viewer was born, when the tree tells it for certain. They are in no count. */
   viewerCountry: string | null
 }
