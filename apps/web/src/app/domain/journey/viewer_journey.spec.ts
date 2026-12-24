@@ -1,6 +1,6 @@
 import { redactLiving, type TreeData } from '@monkiroots/shared'
 import { cpuMsInTurns, smallTree, syntheticTree } from '@monkiroots/shared/testing'
-import { journeyingFamily } from '../../../testing/journeying-family'
+import { correctedJourney, journeyingFamily } from '../../../testing/journeying-family'
 import { annotateTree } from '../tree/annotated_tree'
 import { WHOLE_JOURNEY, type JourneyFilter } from './journey_filter'
 import { MOST_ROUTES } from './journey_step'
@@ -312,12 +312,60 @@ describe('ViewerJourney', () => {
 
     expect(ask(WHOLE_JOURNEY).rows.map(({ id, place }) => [id, place])).toEqual([
       ...[
-        ['ffm', 'Quarzel mx1'],
-        ['fmf', 'Quarzel mx1'],
+        ['ffm', { name: 'Quarzel mx1', doubtful: false }],
+        ['fmf', { name: 'Quarzel mx1', doubtful: false }],
       ],
     ])
     expect(ask({ branch: 'fathersFather', follow: null })).toMatchObject({ total: 1 })
     expect(ask(WHOLE_JOURNEY, 1)).toEqual({ total: 2, rows: [] })
+  })
+
+  it('test_a_corrected_birth_counts_in_its_country_in_the_rows_and_the_news', () => {
+    // Somebody written in Spain and somebody written in France, both located in Georgia.
+    const tree = correctedJourney('GE')
+    expect(lines(WHOLE_JOURNEY, tree)[2]).toBe('4/8 1900: GE 2,MX 2')
+    const { rows, news, countryCodes } = journeyOf(tree).journey(WHOLE_JOURNEY)
+
+    expect(rows[2].located).toBe(4)
+    expect(countryCodes).toContain('GE')
+    expect(news[2]).toEqual([{ kind: 'appear', countryCodes: ['GE'] }])
+    // Spain is met one step later than it was written.
+    expect(news[3]).toContainEqual({ kind: 'appear', countryCodes: ['ES'] })
+    expect(journeyOf(tree).journey(follow('GE', 3)).rows[2].countries).toEqual([
+      { countryCode: 'GE', count: 2 },
+    ])
+  })
+
+  it('test_a_corrected_birth_has_no_dot_nor_line_and_is_counted_as_without_a_point', () => {
+    const { dots, routes, crossings, withoutPoint } = journeyOf(correctedJourney('GE')).step(
+      WHOLE_JOURNEY,
+      3
+    )
+    expect(dots.map(({ countryCode, count }) => [countryCode, count])).toEqual([['MX', 2]])
+    expect(withoutPoint).toBe(2)
+    // They are still two children born in another country.
+    expect([crossings, routes]).toEqual([2, []])
+  })
+
+  it('test_a_doubted_birth_is_place_unknown_on_the_journey', () => {
+    const doubted = journeyOf(correctedJourney(null))
+    const [, , row] = doubted.journey(WHOLE_JOURNEY).rows
+
+    expect([row.known, row.located]).toEqual([4, 2])
+    expect(doubted.step(WHOLE_JOURNEY, 3).withoutPoint).toBe(0)
+  })
+
+  it('test_the_persons_of_a_corrected_country_say_who_put_them_there', () => {
+    const asked = { generation: 3, countryCode: 'GE', page: 0 }
+    const { total, rows } = journeyOf(correctedJourney('GE')).persons(WHOLE_JOURNEY, asked)
+
+    expect(total).toBe(2)
+    expect(rows.map(({ id, place }) => [id, place])).toEqual([
+      ...[
+        ['fff', { name: 'Quarzel es1', doubtful: false, locatedIn: 'GE' }],
+        ['mff', { name: 'Quarzel fr?', doubtful: false, locatedIn: 'GE' }],
+      ],
+    ])
   })
 
   it.each(['name_only', 'hidden'] as const)(

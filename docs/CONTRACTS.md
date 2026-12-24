@@ -364,6 +364,8 @@ places name, so the two add up to all of them.
   one, the father's side first, as on the star chart. A filter never moves them.
 - A birth has a country only when `certainCountry` gives one. An approximate country is
   "place unknown", and so is a birth without a place. Nothing tells why a place is missing.
+- A birth that the owner corrected counts in the corrected country, in the rows, the river and
+  the news. It has no dot: the page counts it among those whose point is not known.
 - The typical year is the one in the middle of the recorded births, the earlier of two. With
   none recorded it is the middle of the recorded deaths, 60 years earlier as on the timeline,
   with "c.". Neither the living nor the dead without a date give a year: one worked out from

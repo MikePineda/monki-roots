@@ -118,7 +118,9 @@ describe('dispatch of tree questions', () => {
     })
     expect(
       send({ kind: 'journeyPersons', generation: 1, countryCode: 'XA', page: 0 })
-    ).toMatchObject({ answer: { total: 1, rows: [{ id: 'dad', place: 'Port Glimmer' }] } })
+    ).toMatchObject({
+      answer: { total: 1, rows: [{ id: 'dad', place: { name: 'Port Glimmer' } }] },
+    })
   })
 
   it.each([

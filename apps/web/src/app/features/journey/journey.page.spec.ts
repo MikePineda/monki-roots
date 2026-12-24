@@ -7,9 +7,9 @@ import type { TreeData } from '@monkiroots/shared'
 import { smallTree, type SmallTreePerson } from '@monkiroots/shared/testing'
 import { FakeTreeServer } from '../../../testing/fake-tree-server'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
-import { fictionalSnapshot } from '../../../testing/fictional-family'
+import { fictionalSnapshot, servedSnapshot } from '../../../testing/fictional-family'
 import { i18nTesting } from '../../../testing/i18n-testing'
-import { journeyingFamily } from '../../../testing/journeying-family'
+import { correctedJourney, journeyingFamily } from '../../../testing/journeying-family'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { spokenText } from '../../../testing/spoken-text'
 import { appRoutes } from '../../app.routes'
@@ -44,8 +44,8 @@ describe('JourneyPage', () => {
   let world: () => Promise<WorldMap>
   let reducedMotion: boolean
 
-  async function render(address = '', tree: TreeData = journeyingFamily()) {
-    server.snapshot = fictionalSnapshot(tree)
+  async function render(address = '', tree: TreeData = journeyingFamily(), asServed = false) {
+    server.snapshot = asServed ? servedSnapshot(tree) : fictionalSnapshot(tree)
     TestBed.configureTestingModule({
       imports: [i18nTesting()],
       providers: [
@@ -191,6 +191,26 @@ describe('JourneyPage', () => {
     expect(url()).toBe('/t/glim/viaje?step=3&country=MX')
     await press(country('México'))
     expect(url()).toBe('/t/glim/viaje?step=3')
+  })
+
+  it('test_a_corrected_birth_counts_in_its_country_without_a_dot_and_says_who_put_it_there', async () => {
+    const page = await render('?step=3&country=GE', correctedJourney('GE'), true)
+    const { host, all, said, text, countries } = page
+    await vi.waitFor(() => expect(all('journey.person')).toHaveLength(2))
+
+    // Four known ancestors: two and two, and the two of Georgia are those without a point.
+    expect(text('journey.sentence')).toContain('conoce a 4 antepasados distintos')
+    expect(text('journey.sentence')).toContain('Nacieron 2 en Georgia y 2 en México.')
+    expect(countries()).toEqual([
+      ...[expect.stringContaining('Georgia 2'), expect.stringContaining('México 2')],
+    ])
+    expect(host.querySelectorAll('[data-dots]')).toHaveLength(1)
+    expect(text('journey.remark')).toBe(
+      'De 2 sabemos el país, pero no el punto, así que no están en el mapa.'
+    )
+    expect(said(all('journey.person')[0])).toContain(
+      '1900 · Quarzel es1 · ubicado en Georgia por quien cuida este árbol'
+    )
   })
 
   it('test_somebody_without_a_name_is_said_without_telling_why', async () => {
