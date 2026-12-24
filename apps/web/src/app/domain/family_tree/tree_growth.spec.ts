@@ -1,5 +1,5 @@
 import type { TreeData } from '@monkiroots/shared'
-import { smallTree, syntheticTree } from '@monkiroots/shared/testing'
+import { cpuMsInTurns, smallTree, syntheticTree } from '@monkiroots/shared/testing'
 import { fictionalFamily } from '../../../testing/fictional-family'
 import { annotateTree } from '../tree/annotated_tree'
 import { ViewerPerspective } from '../tree/viewer_perspective'
@@ -7,10 +7,13 @@ import { AncestorHomes } from './ancestor_homes'
 import { familyTree, familyTreeBranches, type FamilyTree } from './family_tree'
 import { generationsAbove } from './generations_above'
 import {
+  BRANCHES_PER_GROWTH,
   foldedGrowth,
+  GENERATIONS_PER_GROWTH,
   grownPlaces,
   grownTree,
   growthOver,
+  MOST_GROWN_PLACES,
   NO_GROWTH,
   withBranches,
   withSeen,
@@ -173,9 +176,41 @@ describe('a family tree that grows', () => {
     })
   })
 
+  it('test_the_ceiling_is_reached_kept_and_folded_within_its_budget', () => {
+    const { drawn, grow } = growing(
+      syntheticTree({
+        ...{ seed: 5, personCount: 35_000, depth: 24, spineLength: 280 },
+        ...{ collapseRate: 0.2, siblingRate: 0, realShape: true, twoSurnames: true },
+      })
+    )
+    const base = drawn(6)
+    let [tree, growth] = [base, NO_GROWTH]
+    while (grownPlaces(tree, growth) < MOST_GROWN_PLACES) {
+      growth = grow(growth, edges(tree).slice(0, BRANCHES_PER_GROWTH), GENERATIONS_PER_GROWTH)
+      tree = grownTree(base, growth)
+    }
+    const near = withSeen(growth, [tree.slots.at(-1)!.number])
+    let folded!: TreeGrowth
+    const { step } = cpuMsInTurns(5, () => ({
+      step: () => {
+        folded = foldedGrowth(near, grownTree(base, near))
+        grownTree(base, folded)
+      },
+    }))
+
+    console.info(
+      `tree growth: at ${tree.slots.length} places a step takes ${step[0].toFixed(1)} ms`
+    )
+    expect(grownPlaces(tree, folded)).toBeLessThanOrEqual(0.76 * MOST_GROWN_PLACES)
+    expect(step[0], step.join(', ')).toBeLessThan(CEILING_BUDGET_MS)
+  })
+
   it('test_somebody_without_known_parents_has_nothing_to_grow', () => {
     const { drawn, grow } = growing(smallTree({ me: {} }))
 
     expect(grownTree(drawn(3), grow(NO_GROWTH, ['1']))).toEqual(drawn(3))
   })
 })
+
+/** On the page, between two moves of a finger. */
+const CEILING_BUDGET_MS = 60

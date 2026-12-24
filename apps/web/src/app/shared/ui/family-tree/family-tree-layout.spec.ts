@@ -128,29 +128,35 @@ describe('the layout of the family tree', () => {
     expect(Math.max(...xs) - Math.min(...xs) + 1).toBeLessThanOrEqual(4.1)
   })
 
-  it('test_what_grows_on_the_first_drawing_changes_the_size_of_no_card', () => {
+  it('test_what_grows_changes_the_size_of_nobody_in_the_first_drawing', () => {
     const start = 4
-    const [before, after] = [4, 8].map((up) => treeLayout({ ...fullFamily(up), start }, 1))
-    const room = (layout: typeof before, row: number) => layout.rows.get(row)!.room
+    const rooms = [4, 8, 11].map((up) => {
+      const { rows } = treeLayout({ ...fullFamily(up), start }, 1)
+      return Array.from({ length: up + 1 }, (_, row) => rows.get(row)!.room)
+    })
 
-    // All of them by one factor at most, which the zoom takes back.
-    const factor = room(after, 4) / room(before, 4)
-    expect(room(after, 3) / room(before, 3)).toBeCloseTo(factor)
-    for (const row of [5, 6, 7, 8]) expect(room(after, row)).toBe(room(after, 4))
-    // Beyond the start they are as many as there are, side by side.
-    const top = after.spots.filter(({ row }) => row === 8).map(({ x }) => x)
-    expect(top.at(-1)! - top[0]).toBeGreaterThanOrEqual(255 * room(after, 8) - 1e-9)
-    expect(top.at(-1)! - top[0]).toBeLessThanOrEqual(4.1)
-    expect([0, 1, 2].map((row) => room(after, row))).toEqual([1, 1, 1])
+    for (const grown of rooms) expect(grown.slice(0, 5)).toEqual(rooms[0])
+    // Those that grew have one size, and it changes by whole steps only.
+    for (const grown of rooms.slice(1)) {
+      expect(new Set(grown.slice(5)).size).toBe(1)
+      const steps = Math.log(grown[5] / grown[4]) / Math.log(0.75)
+      expect(steps).toBeGreaterThanOrEqual(0)
+      expect(steps).toBeCloseTo(Math.round(steps))
+    }
+    const line = [...fullFamily(4).ancestors.map(({ id }) => id), '32', '64', '128']
+    const { rows } = treeLayout({ ...drawnFamily(line), start }, 1)
+    expect(rows.get(7)!.room).toBe(rooms[0][4])
   })
 
-  it('test_the_grandparents_stay_together_however_much_grows_over_one_of_them', () => {
-    const wide = fullFamily(11)
-    const { spots } = treeLayout({ ...wide, start: 3 }, 1)
-    const xs = spots.filter(({ row }) => row === 2).map(({ x }) => x)
+  it.each([3, 6])(
+    'test_the_grandparents_stay_together_however_much_grows_above: from %d',
+    (start) => {
+      const { spots } = treeLayout({ ...unevenFamily(12, 0.9), start }, 1)
+      const xs = spots.filter(({ row }) => row === 2).map(({ x }) => x)
 
-    expect(Math.max(...xs) - Math.min(...xs) + 1).toBeLessThanOrEqual(4.1 + 1)
-  })
+      expect(Math.max(...xs) - Math.min(...xs) + 1).toBeLessThanOrEqual(4.1)
+    }
+  )
 
   it('test_a_reference_takes_the_room_of_a_card', () => {
     const drawing = drawnFamily(['1', '2', '3', '4', '5=4', '6=4', '7=4', '8', '9', '9+'])
@@ -167,16 +173,24 @@ describe('the layout of the family tree', () => {
   })
 
   it('test_the_layout_of_the_deepest_drawings_stays_within_its_budget', () => {
-    const drawings = { twelve: unevenFamily(12, 0.97), line: deepFamily(280) }
+    const drawings = {
+      ...{ twelve: unevenFamily(12, 0.97), line: deepFamily(280) },
+      // More than the ceiling has.
+      grown: { ...fullFamily(11), start: 6 },
+    }
     const spent = cpuMsInTurns(5, () => ({
       twelve: () => treeLayout(drawings.twelve, 1),
       line: () => treeLayout(drawings.line, 1),
+      grown: () => treeLayout(drawings.grown, 1),
     }))
-    const { twelve, line } = spent
+    const { twelve, line, grown } = spent
 
-    console.info(`tree layout: 12 up ${twelve[0].toFixed(1)} ms, line ${line[0].toFixed(1)} ms`)
+    console.info(
+      `tree layout: 12 up ${twelve[0].toFixed(1)} ms, line ${line[0].toFixed(1)} ms, grown ${grown[0].toFixed(1)} ms`
+    )
     expect(twelve[0], twelve.join(', ')).toBeLessThan(LAYOUT_BUDGET_MS)
     expect(line[0], line.join(', ')).toBeLessThan(LAYOUT_BUDGET_MS)
+    expect(grown[0], grown.join(', ')).toBeLessThan(LAYOUT_BUDGET_MS)
   })
 })
 

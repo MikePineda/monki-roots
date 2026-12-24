@@ -1,5 +1,5 @@
 import type { TreeLayout, TreeSpot } from './family-tree-layout'
-import { nearestPerson } from './family-tree-sight'
+import { LINES_FROM, nearestPerson } from './family-tree-sight'
 import type { TreePoint, TreeStage, TreeWindow } from './family-tree-window'
 
 /** What opens is at most this far from the stage, as a part of it: half a screen away. */
@@ -9,7 +9,8 @@ const KEPT_WITHIN = 1
 
 /**
  * The notes of what is not drawn, on the stage or half of it away, by their ids and the
- * nearest to its middle first. With `anywhere`, however far away they are.
+ * nearest to its middle first. A line of dots without lines between them says nothing, so
+ * there it waits until somebody comes nearer. With `anywhere`, whatever is not drawn.
  */
 export function edgesNear(
   layout: TreeLayout,
@@ -22,7 +23,8 @@ export function edgesNear(
   for (const spot of layout.spots) {
     if (spot.mark.kind !== 'more') continue
     const { outside, middle } = away(spot)
-    if (anywhere || outside <= OPEN_WITHIN) near.push({ id: spot.mark.id, middle })
+    const isSeen = layout.rows.get(spot.row)!.room * window.zoom >= LINES_FROM
+    if (anywhere || (isSeen && outside <= OPEN_WITHIN)) near.push({ id: spot.mark.id, middle })
   }
   return near.sort((a, b) => a.middle - b.middle).map(({ id }) => id)
 }
@@ -50,7 +52,8 @@ function awayFrom({ rows }: TreeLayout, { zoom, x, y }: TreeWindow, stage: TreeS
 
 /**
  * Who stays where they are while the drawing grows: whoever is under the finger, then whoever
- * has the focus of the keyboard when they are on the stage, or whoever is nearest to its middle.
+ * has the focus of the keyboard when that is on the stage, a note too, or whoever is nearest to
+ * its middle.
  */
 export function anchorOf(
   layout: TreeLayout,
@@ -60,7 +63,7 @@ export function anchorOf(
 ): TreeSpot {
   const { zoom, x, y } = window
   const spot = cursor === null ? undefined : layout.byId.get(cursor)
-  if (finger === null && spot !== undefined && spot.mark.kind !== 'more') {
+  if (finger === null && spot !== undefined) {
     if (awayFrom(layout, window, stage)(spot).outside === 0) return spot
   }
   const at = finger ?? { x: stage.width / 2, y: (stage.top + stage.height) / 2 }

@@ -1,4 +1,4 @@
-import type { TreeBox, TreeLayout } from './family-tree-layout'
+import type { TreeBox, TreeLayout, TreeRow } from './family-tree-layout'
 import { heightOf, sizeOf, widthOf } from './family-tree-sizes'
 
 /** The name of a generation beside the drawing, in pixels from the foot of the focus. */
@@ -10,36 +10,44 @@ export interface RulerMark {
 
 /** Between two names, in pixels at the normal size of text. */
 const APART = 44
-/** A name every so many generations, so that a far view has round numbers. */
-const EVERY = [1, 2, 5, 10, 20, 50, 100, 200, 500]
+/** The generations that have a name first, so that a far view has round numbers. */
+const EVERY = [500, 200, 100, 50, 20, 10, 5, 2, 1]
 /** Of the text itself. */
 const LINE = 18
 
 /**
  * The generations above the focus that are in that part of the drawing. Each name stands in
- * the free space over its cards. When the rows are closer than two names, only some have one.
+ * the free space over its cards. Where the rows are closer than two names the round ones have
+ * theirs: a drawing can have large rows below and very low ones above.
  */
 export function rulerMarks(
   { rows, text, spots }: TreeLayout,
   zoom: number,
   box: TreeBox
 ): RulerMark[] {
-  const marks: RulerMark[] = []
-  let lowest = Infinity
   // The last row can have only what leads farther up.
   const last = spots.reduce(
     (top, { row, mark }) => (mark.kind === 'more' ? top : Math.max(top, row)),
     0
   )
-  for (const [generation, { foot, room, tall, full }] of rows) {
-    if (generation < 1 || generation > last) continue
-    const [top, bottom] = [(foot - tall * room) * zoom, foot * zoom]
-    lowest = Math.min(lowest, bottom - top)
-    if (bottom < box.top || top > box.bottom) continue
-    const size = sizeOf(room * zoom, text)
-    const free = bottom - top - heightOf(size, widthOf(size, room * zoom, text), full, text)
-    marks.push({ generation, y: Math.round(top + Math.max(LINE * text, free) / 2) })
+  const kept: RulerMark[] = []
+  for (const [at, every] of EVERY.entries()) {
+    for (let generation = every; generation <= last; generation += every) {
+      // It had its turn.
+      if (at > 0 && EVERY.slice(0, at).some((before) => generation % before === 0)) continue
+      const y = middleOver(rows.get(generation)!, zoom, text)
+      if (kept.every((one) => Math.abs(one.y - y) >= APART * text)) kept.push({ generation, y })
+    }
   }
-  const every = EVERY.find((step) => step * lowest >= APART * text) ?? EVERY.at(-1)!
-  return marks.filter(({ generation }) => generation % every === 0)
+  return kept
+    .filter(({ y }) => y >= box.top && y <= box.bottom)
+    .sort((a, b) => a.generation - b.generation)
+}
+
+/** Of the free space over the cards of a row, or of the first line of the row. */
+function middleOver({ foot, room, tall, full }: TreeRow, zoom: number, text: number): number {
+  const [top, pixels] = [(foot - tall * room) * zoom, room * zoom]
+  const size = sizeOf(pixels, text)
+  const free = tall * pixels - heightOf(size, widthOf(size, pixels, text), full, text)
+  return Math.round(top + Math.max(LINE * text, free) / 2)
 }

@@ -751,6 +751,19 @@ describe('RtFamilyTree', () => {
       expect(document.activeElement).toBe(page.card('8'))
     })
 
+    it('test_a_note_with_the_keyboard_stays_a_button_while_its_neighbours_open', async () => {
+      const page = await render(first(), { zoom: 300, x: 200, y: 900 })
+      page.card('1')!.focus()
+      for (let up = 0; up < 4; up++) await page.press('ArrowUp')
+      const at = exact(page, '8+')
+      await page.draw(more(all.slice(1)))
+      const now = exact(page, '8+')
+
+      expect(Math.hypot(now[0] - at[0], now[1] - at[1])).toBeLessThan(1)
+      expect(page.card('8+')!.tagName).toBe('BUTTON')
+      expect(document.activeElement).toBe(page.card('8+'))
+    })
+
     it('test_up_from_a_note_opens_it_and_goes_on_to_the_parent', async () => {
       const page = await render(first(), { zoom: 100, x: 200, y: 500 })
       page.card('1')!.focus()
