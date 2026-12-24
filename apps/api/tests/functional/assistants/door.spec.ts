@@ -1,0 +1,138 @@
+import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
+import { TreeFactory } from '#database/factories/tree_factory'
+import { RateLimiter } from '#domain/rate_limiter'
+import { CALLS_PER_MINUTE_PER_GRANT } from '#mcp/http/door'
+import env from '#start/env'
+import {
+  answers,
+  connect,
+  mcpPost,
+  ORIGIN,
+  RESOURCE_METADATA,
+  toolCall,
+  toolsList,
+} from '#tests/support/assistants'
+import { rawGet, unlockCookieFor } from '#tests/support/raw_http'
+
+const openTree = () => TreeFactory.merge({ assistantsAllowed: true }).create()
+
+test.group('Assistants: the door', (group) => {
+  group.each.setup(() => {
+    const limiter = new RateLimiter(() => 0)
+    app.container.swap(RateLimiter, () => limiter)
+    return () => app.container.restore(RateLimiter)
+  })
+
+  test('test_without_a_token_it_says_where_to_get_one: {$self}')
+    .with(['GET', 'POST', 'DELETE'])
+    .run(async ({ assert }, method) => {
+      const tree = await openTree()
+
+      // A browser that unlocked the tree is nobody here.
+      const { status, headers } = await rawGet('/mcp', { cookie: unlockCookieFor(tree) }, method)
+
+      assert.equal(status, 401)
+      assert.include(headers['www-authenticate'], 'Bearer')
+      assert.include(headers['www-authenticate'], `resource_metadata="${RESOURCE_METADATA}"`)
+      assert.equal(headers['cache-control'], 'no-store')
+      assert.equal(headers['x-robots-tag'], 'noindex, nofollow')
+    })
+
+  test('test_a_token_nobody_gave_is_refused', async ({ assert, client }) => {
+    const response = await mcpPost(client, 'mr_at_made-up')
+
+    response.assertStatus(401)
+    assert.include(response.header('www-authenticate'), 'error="invalid_token"')
+  })
+
+  test('test_there_is_no_stream_and_no_session: {$self}')
+    .with(['GET', 'DELETE'])
+    .run(async ({ assert, client }, method) => {
+      const { accessToken } = await connect(client, await openTree())
+
+      const { status } = await rawGet('/mcp', { authorization: `Bearer ${accessToken}` }, method)
+
+      assert.equal(status, 405)
+    })
+
+  test('test_no_page_of_another_site_may_call', async ({ client }) => {
+    const { accessToken } = await connect(client, await openTree())
+
+    const foreign = mcpPost(client, accessToken).header('origin', 'https://other.example.com')
+    await answers(foreign, 403)
+    await answers(mcpPost(client, accessToken).header('origin', ORIGIN), 200)
+  })
+
+  test('test_a_batch_is_refused', async ({ client }) => {
+    const { accessToken } = await connect(client, await openTree())
+
+    const response = await mcpPost(client, accessToken, [toolsList, toolsList])
+
+    response.assertStatus(400)
+    response.assertBodyContains({ error: { code: -32600 } })
+  })
+
+  test('test_answers_are_json_and_never_a_stream', async ({ assert, client }) => {
+    const { accessToken } = await connect(client, await openTree())
+
+    const response = await mcpPost(client, accessToken)
+
+    assert.include(response.header('content-type'), 'application/json')
+    assert.isAbove(response.body().result.tools.length, 10)
+    assert.isUndefined(response.header('mcp-session-id'))
+  })
+
+  test('test_a_large_body_is_not_read: {$self}')
+    .with(['/mcp', '/api/oauth/register', '/api/oauth/token'])
+    .run(async ({ client }, path) => {
+      const response = await client.post(path).json({ fizz: 'x'.repeat(65 * 1024) })
+
+      response.assertStatus(413)
+    })
+
+  test('test_one_connection_has_its_calls_per_minute', async ({ assert, client }) => {
+    const tree = await openTree()
+    const [busy, other] = [await connect(client, tree), await connect(client, tree)]
+    for (let n = 0; n < CALLS_PER_MINUTE_PER_GRANT; n++) await mcpPost(client, busy.accessToken)
+
+    const response = await mcpPost(client, busy.accessToken)
+
+    response.assertStatus(429)
+    assert.equal(response.header('retry-after'), '60')
+    await answers(mcpPost(client, other.accessToken), 200)
+  })
+
+  test('test_an_empty_text_reaches_the_tool_as_it_was_sent', async ({ assert, client }) => {
+    const { accessToken } = await connect(client, await openTree())
+
+    const response = await mcpPost(client, accessToken, toolCall('search_people', { name: '' }))
+
+    response.assertStatus(200)
+    assert.include(response.text(), 'Too small')
+  })
+
+  test('test_turned_off_none_of_it_exists: {$self}')
+    .with([
+      'POST /mcp',
+      'GET /mcp',
+      'GET /.well-known/oauth-protected-resource/mcp',
+      'GET /.well-known/oauth-authorization-server',
+      'GET /api/oauth/authorize',
+      'POST /api/oauth/register',
+      'POST /api/oauth/token',
+      'POST /api/oauth/revoke',
+      'GET /api/v1/oauth/requests/mr_rq_fizz',
+      'POST /api/v1/oauth/requests/mr_rq_fizz/approve',
+    ])
+    .run(async ({ assert, cleanup }, route) => {
+      env.set('MCP_ENABLED', false)
+      cleanup(() => env.set('MCP_ENABLED', true))
+      const [method, path] = route.split(' ')
+
+      const { status, body } = await rawGet(path, {}, method)
+
+      assert.equal(status, 404)
+      assert.equal(JSON.parse(body.toString()).code, 'E_ROUTE_NOT_FOUND')
+    })
+})

@@ -24,8 +24,12 @@ server.use([
   () => import('@adonisjs/static/static_middleware'),
 ])
 
-router.use([() => import('@adonisjs/core/bodyparser_middleware')])
+router.use([
+  () => import('#middleware/assistant_routes_middleware'),
+  () => import('#middleware/body_parser_middleware'),
+])
 
 export const middleware = router.named({
+  rateLimit: () => import('#middleware/rate_limit_middleware'),
   sameSiteJson: () => import('#middleware/same_site_json_middleware'),
 })

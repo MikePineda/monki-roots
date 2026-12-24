@@ -1,0 +1,73 @@
+import { inject } from '@adonisjs/core'
+import type { HttpContext } from '@adonisjs/core/http'
+import type { AssistantDecision, AssistantRequest } from '@monkiroots/shared'
+import Tree from '#models/tree'
+import { clientTrust } from '#domain/oauth/redirect_uri'
+import { TreeApiError } from '#exceptions/tree_api_error'
+import { AuthorizationService } from '#services/oauth/authorization_service'
+import { TreeRegistry } from '#services/tree_registry'
+import { UnlockAttempts } from '#services/unlock_attempts'
+import { UnlockCookie } from '#services/unlock_cookie'
+import { approveAssistantValidator } from '#validators/approve_assistant_validator'
+
+/** What the consent page asks and answers: who wants to read, and which tree. */
+@inject()
+export default class AssistantRequestsController {
+  constructor(
+    private readonly attempts: UnlockAttempts,
+    private readonly authorization: AuthorizationService,
+    private readonly cookie: UnlockCookie,
+    private readonly registry: TreeRegistry
+  ) {}
+
+  async show(ctx: HttpContext): Promise<AssistantRequest> {
+    const request = await this.authorization.pending(String(ctx.params.requestId))
+    const { trust, host, displayName } = clientTrust(
+      request.redirectUri,
+      request.oauthClient.clientName
+    )
+    const unlocked = await this.cookie.trees(ctx)
+    return {
+      trust,
+      name: displayName,
+      host,
+      expiresAt: new Date(request.expiresAt).toISOString(),
+      trees: unlocked
+        .filter(({ assistantsAllowed }) => assistantsAllowed)
+        .map(({ slug, name }) => ({ slug, name })),
+    }
+  }
+
+  async approve(ctx: HttpContext): Promise<AssistantDecision> {
+    const requestId = String(ctx.params.requestId)
+    const { tree: slug, passphrase } = await ctx.request.validateUsing(approveAssistantValidator)
+    // First, so that a question nobody can answer any more costs no attempt.
+    await this.authorization.pending(requestId)
+    const tree = await this.#provenTree(ctx, slug, passphrase)
+    return { redirectUrl: await this.authorization.approve(requestId, tree) }
+  }
+
+  async deny({ params }: HttpContext): Promise<AssistantDecision> {
+    return { redirectUrl: await this.authorization.deny(String(params.requestId)) }
+  }
+
+  /**
+   * The tree, for whoever has its passphrase or unlocked it in this browser. A
+   * tree that does not exist, one that takes no assistants and a wrong passphrase
+   * get the same answer, count the same and take as long.
+   */
+  async #provenTree(ctx: HttpContext, slug: string, passphrase?: string): Promise<Tree> {
+    const tree = await Tree.findBy('slug', slug)
+    if (passphrase === undefined) {
+      if (tree?.assistantsAllowed && this.cookie.has(ctx, tree)) return tree
+      throw new TreeApiError('E_TREE_NOT_FOUND')
+    }
+    const attempt = this.attempts.start(ctx, tree)
+    const isRight = await this.registry.verifyPassphrase(tree, passphrase)
+    if (tree === null || !isRight || !tree.assistantsAllowed) {
+      throw new TreeApiError('E_TREE_NOT_FOUND')
+    }
+    attempt.succeeded()
+    return tree
+  }
+}
