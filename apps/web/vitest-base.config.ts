@@ -17,6 +17,7 @@ export default defineConfig({
     setupFiles: [
       fileURLToPath(new URL('../../scripts/test/no-network.mjs', import.meta.url)),
       fileURLToPath(new URL('./src/testing/patient-waits.ts', import.meta.url)),
+      fileURLToPath(new URL('./src/testing/real-frames.ts', import.meta.url)),
     ],
     // No assertion about speed: budgets are asserted explicitly (`time-limits.ts`).
     testTimeout: TEST_LIMIT_MS,
