@@ -276,12 +276,13 @@ Self-host both in the product. The mocks load them from Google Fonts.
 | `caption`        | Source Sans 3          | 14 / 18     | 500    | Bottom navigation, ruler centuries. The floor: nothing smaller. |
 | `fan`            | Source Sans 3          | 14 / 14     | 600    | Inside the fan only, in the units of its drawing.               |
 | `fan-centre`     | Libre Caslon Condensed | 19 / 19     | 500    | "Tú" or initials in the middle of the fan.                      |
+| `card-name`      | Libre Caslon Condensed | 18 / 21     | 500    | A name on a card of the family tree. Italic 400 for legendary.  |
 
 Italic is reserved for legendary names and for "Tú" on the river drawing. Text must survive 200% zoom: rows grow, names wrap to two lines, and nothing is cut with an ellipsis.
 
 ## Layout & Spacing
 
-A 4px base with a 16px gutter. One column on phones, 480px at most; wider screens add margin, not columns. Rows are at least 64px and targets at least 48px, with 52px for buttons. The bottom navigation is 64px plus the safe area.
+A 4px base with a 16px gutter. One column on phones, 480px at most; wider screens add margin, not columns. Only the stage of the family tree leaves that column, up to 1280px: a pedigree is wide. Rows are at least 64px and targets at least 48px, with 52px for buttons. The bottom navigation is 64px plus the safe area.
 
 The thread uses fixed columns: century label 0 to 42px, ruler 48 to 58px, thread axis at 84px, text from 108px.
 
@@ -299,7 +300,7 @@ Lucide (ISC licence), 24px, 1.6 stroke, round caps. Ink by default; accent when 
 
 ## Motion
 
-- 120ms ease-out for press and selection; 180ms ease-out for opening a line or switching chart and table.
+- 120ms ease-out for press and selection; 180ms ease-out for opening a line or switching chart and table; 320ms ease-out for going from one person of the family tree to another.
 - The thread does not animate while scrolling. Nothing loops, pulses or counts up.
 - `prefers-reduced-motion: reduce` removes every transition.
 
@@ -413,6 +414,24 @@ The whole known ancestry on one engraved sky, on a canvas: the pole in the middl
 - One finger scrolls the page until the sky is enlarged, and from then on moves the sky. Two fingers, a double tap or the buttons enlarge it, up to 64 times. A corner button shows the whole sky. Nothing twinkles or moves by itself, so `prefers-reduced-motion` has nothing to turn off.
 - `rt-star-legend` says every mark in words. The page has the same persons in a list, by constellation.
 
+### rt-family-tree
+
+The chart a genealogist draws by hand: the focus, the ancestors above, partners beside, children below, on cards joined by lines with right angles.
+
+- **Vertical on every screen.** A phone is tall, a generation is a row, and names stay level. The father is on the left and the child under the middle of both parents.
+- **The nearer, the larger.** A generation has cards of one size and they shrink as the rows fill, so four generations and seven are both in sight whole. Three sizes: the _full_ card (portrait `medium`, whole name in `card-name`, years and marks in `caption`), the _small_ one (portrait `small` and the fullest short name that fits) and the _mini_ one (the portrait alone, or a small sheet of `surface-2`). The focus is always a full card, and up to three generations above it keep a name when there is room. On a wide stage the branches spread out.
+- **Paper:** `surface-0` with an edge of `hairline-strong` and 2px corners. The card is opaque and the lines run behind it. Without a portrait it is lower, and nothing stands in its place.
+- **Lines:** `hairline-strong`, 1px. A couple is a double line in `ink-3`, and the child hangs from its middle. Several partners each have a line of their own, one above another.
+- **What is not known is dashed:** the line to it and its frame, with "No se sabe" for one parent and "Hasta aquí sabemos" for both. A legendary person has a dashed edge in `ink-3` as well, with the name in italics.
+- **The same person twice** has a double edge in both places, and the full card says "También en otra rama". The place it leads to has an outline in `accent` until something else is pressed.
+- `accent` is for what can be done: the focus (its edge, the line under it and "Ver su página"), what opens a branch (an arrow and how many generations, or a "+" on a mini card), and the buttons.
+- One finger moves it and two enlarge it, and a row under the stage, never over it, has a button for smaller, larger, all of it and back to the focus. The last one steps back until both parents are in sight. A tap within 22px of a mini card means that card, which is smaller than a finger; the keyboard and the table reach the same persons. Outside its frame the page scrolls as always.
+- The next focus glides from where its card was, in 320ms. Nothing moves by itself, and with `prefers-reduced-motion` it is just there.
+
+### rt-stepper
+
+A small whole number between "−" and "+", each a button of 52px with a name, and the number in words between them ("4 generaciones hacia arriba"). At an end its button is disabled.
+
 ### rt-ranked-bar
 
 A row of a ranking that is not about people: name, number and a bar against the largest. The whole row is a button. Selected has wash, line and check.
@@ -452,9 +471,10 @@ A face is evidence, like a year: it is shown when the tree has one and never rep
 | Size     | Token               | Box       | Where                                                     |
 | -------- | ------------------- | --------- | --------------------------------------------------------- |
 | `small`  | `--portrait-small`  | 40 × 50   | A row: the thread, the results of a search, "¿Quién soy?" |
-| `medium` | `--portrait-medium` | 64 × 80   | `rt-fan-panel`                                            |
+| `medium` | `--portrait-medium` | 64 × 80   | `rt-fan-panel`, a full card of `rt-family-tree`           |
 | `large`  | `--portrait-large`  | 96 × 120  | `rt-person-header`                                        |
 | `full`   | `--portrait-full`   | 320 × 400 | Enlarged, in an `rt-sheet`                                |
+| `fill`   |                     | its frame | A mini card of `rt-family-tree`                           |
 
 - **Frame:** 1px of `hairline`, 2px corners, always 4:5, and the image fills it (`cover`). Never round, no shadow, no filter, no caption inside.
 - **The box has its size before the image is there.** While it loads it is flat `surface-2`: no spinner, no shimmer, no fade.

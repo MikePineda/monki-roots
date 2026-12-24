@@ -407,6 +407,39 @@ JourneyPage ─┬─ TreeStore.journey       every generation at once: how many
 - The query has numbers, modes and codes: `?step=14&river=size&grandparent=2&follow=ES&from=9`.
   How many pages of persons are open stays in the page.
 
+### The family tree (`/t/:slug/arbol`)
+
+```
+FamilyTreePage ─┬─ rt-family-tree ───── TreeStore.familyTree   who stands in each place
+                ├─ FamilyTreeTable                             the same places, in rows
+                ├─ OtherParentsSheet ── TreeStore.person       parents of another record
+                └─ FamilyTreeWindows                           how each drawing was left
+```
+
+- **The worker picks the places, the page draws them.** `familyTree` walks from the focus
+  up, as many generations as asked and along each opened branch, and never looks at the
+  rest: a tree of 75,000 costs what one of 100 does. How many generations are known above
+  each person is one pass over the tree, once for each worker (`generationsAbove`).
+- A place is its Ahnentafel number in base 16, exact at any depth. Whoever stands in two
+  places is in both and is described once.
+- `treeLayout` is a tidy tree without recursion: branches come as close as their nearest
+  cards allow at each height. The size of a card comes from its generation, not from what
+  is inside, so the drawing does not jump when portraits arrive; its height is worked out
+  from the text, which nothing measures.
+- **Cards are elements and lines are one SVG**, moved together with one `transform`. While a
+  finger moves them nothing is laid out. Only what is in sight, and half a stage around it,
+  is in the page, and with it the images that are asked for. Elements were measured before
+  thinking of a canvas (Chrome, processor four times slower, seven generations, 225 cards
+  in sight): a step of panning takes 3 ms and one of pinching, which lays out again, 19 ms.
+  That is enough, and text, focus and screen readers come with it. No canvas was built to
+  compare.
+- `treeFit` looks for the sizes that show the whole tree: the farthest cards first, then the
+  nearest, then a name for up to three generations when the rest is small. On a wide stage
+  the branches stand farther apart.
+- Another focus is a new entry of the history; generations, branches and the table replace
+  the one there is. `FamilyTreeWindows` keeps in memory how the last fifty drawings were
+  left, so going back finds the same place.
+
 ### The timeline (`/t/:slug/linea-del-tiempo`)
 
 ```

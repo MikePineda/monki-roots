@@ -110,3 +110,10 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 Corrections of places: a tool that proposes them, a way to edit them in the app, and a command that prints the stored list.
 - 2026-12-24 Corrections of places: coordinates of the right place, for a point on the map and the distance to it.
 - 2026-12-24 Corrections of places: one for a single person or a single kind of event. Today every event of the place and century gets the same.
+- 2026-12-24 Family tree: the descendants of an ancestor as a whole tree, not only the children of the focus.
+- 2026-12-24 Family tree: the brothers and sisters of the focus, beside them.
+- 2026-12-24 Family tree: print it, or save it as an image of one sheet, with the cards at the size of paper.
+- 2026-12-24 Family tree: a card to share. It follows the rules of "Questions for the cards to share", so it needs a question of its own.
+- 2026-12-24 Family tree: say that somebody is also on a branch that is not drawn, and open it. Today the mark is only for whoever is drawn twice.
+- 2026-12-24 Family tree: open it from the page of a person, with them in focus.
+- 2026-12-24 Family tree: the table has every row of the branches that are open, 540 for a line of 270 generations. Read it in pages when somebody opens several.
