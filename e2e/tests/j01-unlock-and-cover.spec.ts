@@ -176,7 +176,7 @@ test.describe('J01 unlock and cover', () => {
         // No service worker there (playwright.config.ts): only the API goes away.
         await context.route('**/api/**', (route) => route.abort())
       } else {
-        await expect.poll(isSaved, { timeout: 15_000 }).toBe(true)
+        await expect.poll(isSaved).toBe(true)
         await context.setOffline(true)
       }
       await page.reload()

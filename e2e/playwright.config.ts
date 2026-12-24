@@ -28,8 +28,20 @@ const chromiumLaunch = chromePath
   ? { launchOptions: { executablePath: chromePath } }
   : { channel: 'chromium' }
 
+/**
+ * How long a step may take, and a whole test, before the suite gives up. Neither says
+ * anything about the speed of the app: a busy laptop or a small runner needs more than
+ * Playwright's 5 and 30 seconds to open a page and draw a card, and a step that is done
+ * goes on at once. A test that needs longer than this for one step is waiting for
+ * something that is not coming.
+ */
+const STEP_LIMIT_MS = 20_000
+const TEST_LIMIT_MS = 120_000
+
 export default defineConfig({
   testDir: './tests',
+  timeout: TEST_LIMIT_MS,
+  expect: { timeout: STEP_LIMIT_MS },
   workers: workersFromEnv(process.env.E2E_WORKERS),
   fullyParallel: true,
   forbidOnly: !!process.env.CI,

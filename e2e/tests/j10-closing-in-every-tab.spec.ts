@@ -57,7 +57,7 @@ test.describe('J10 closing a tree', () => {
             (await caches.match(url)) !== undefined,
           script
         )
-      await expect.poll(isAppSaved, { timeout: 15_000 }).toBe(true)
+      await expect.poll(isAppSaved).toBe(true)
       // Past the service worker, so what answers is the cache of the browser.
       const cached = (cache: RequestCache) =>
         page.evaluate(
