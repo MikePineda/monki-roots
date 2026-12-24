@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, sep } from 'node:path'
 import { test } from '@japa/runner'
-import { readsPlaces } from '@monkiroots/shared/testing'
+import { readsCorrections, readsPlaces } from '@monkiroots/shared/testing'
 
 const root = join(import.meta.dirname, '../../..')
 
@@ -26,17 +26,30 @@ const REPORTERS = [
   'commands/tree_pack.ts',
 ]
 
+/** The one that marks an event with what the owner says, and the one that counts the marks. */
+const CORRECTORS = [
+  'app/domain/place_corrections/correct_places.ts',
+  'app/domain/place_corrections/correction_report.ts',
+]
+
+function filesThat(doIt: (source: string) => boolean): string[] {
+  return ['app', 'commands', 'start', 'providers']
+    .flatMap((folder) =>
+      readdirSync(join(root, folder), { recursive: true, encoding: 'utf8' }).map((path) =>
+        [folder, ...path.split(sep)].join('/')
+      )
+    )
+    .filter((path) => path.endsWith('.ts') && doIt(readFileSync(join(root, path), 'utf8')))
+}
+
 test.group('Place readers', () => {
   test('test_the_api_takes_the_place_of_an_event_from_the_core', ({ assert }) => {
-    const found = ['app', 'commands', 'start', 'providers']
-      .flatMap((folder) =>
-        readdirSync(join(root, folder), { recursive: true, encoding: 'utf8' }).map((path) =>
-          [folder, ...path.split(sep)].join('/')
-        )
-      )
-      .filter((path) => path.endsWith('.ts') && readsPlaces(readFileSync(join(root, path), 'utf8')))
-
     // Whoever else is here skips the rule of the places out of their time: ask `eventPlace`.
-    assert.sameMembers(found, [...READERS, ...REPORTERS])
+    assert.sameMembers(filesThat(readsPlaces), [...READERS, ...REPORTERS])
+  })
+
+  test('test_the_api_leaves_what_the_owner_says_of_an_event_to_the_core', ({ assert }) => {
+    // Whoever else is here weighs a correction on its own: ask `eventPlace`.
+    assert.sameMembers(filesThat(readsCorrections), CORRECTORS)
   })
 })
