@@ -310,7 +310,7 @@ The code prefix is `rt-`.
 
 ### rt-button
 
-Filled (one per screen), quiet (outlined) and text. 52px tall. Focus is a 3px accent ring with a 3px gap. Disabled has a dashed edge.
+Filled (one per screen), quiet (outlined) and text. 52px tall. Focus is a 3px accent ring with a 3px gap. Disabled has a dashed edge. A button without an edge (text, icon, the ends of a stepper) keeps its shape and only goes to `ink-3`: a dashed box is somebody whom nobody knows.
 
 ### rt-text-field
 
@@ -428,18 +428,19 @@ The whole known ancestry on one engraved sky, on a canvas: the pole in the middl
 The chart a genealogist draws by hand: the focus, the ancestors above, partners beside, children below, on cards joined by lines with right angles.
 
 - **Vertical on every screen.** A phone is tall, a generation is a row, and names stay level. The father is on the left and the child under the middle of both parents.
-- **As wide and as tall as the family.** Nothing is left out because it does not fit: one moves over the drawing and comes nearer. The first view is made for the names of the focus, the parents and the grandparents, and the rest goes on around it.
+- **As wide and as tall as the family.** Nothing is left out because it does not fit: one moves over the drawing and comes nearer. The rest goes on around the first view.
+- **The first view has whole cards.** On opening, with another focus and with another number of generations it has the focus, as many generations above as fit completely with their names, and the partners and children there is room for, as large as they fit and 6px from every edge. No card is cut: the next generation is above the edge, where a line says how much there is ("75 generaciones más arriba"). A phone has the parents in the page and the grandparents too on the whole screen. On the whole screen the frame is what the controls, the stepper and a notch leave free, and the line at the top is a band behind the controls. Moving it afterwards may cut whatever it wants. If somebody else was being read when the generations change, the frame is made for them.
 - **The zoom decides what a card is**, so anybody can be read without putting them in focus. By the room across for one card:
 
-  | Card    | From   | What it has                                                                                                        |
-  | ------- | ------ | ------------------------------------------------------------------------------------------------------------------ |
-  | Focus   | always | Portrait `large` with the words beside it from 84px on; nearer to the whole tree a frame with the edge in `accent` |
-  | _Full_  | 164px  | Portrait `medium`, whole name in `card-name`, years and marks in `caption`                                         |
-  | _Small_ | 84px   | Portrait `small`, given name and first surname on two lines (or the given name on one), the years                  |
-  | _Mini_  | 34px   | The frame alone, 56px wide at most                                                                                 |
-  | _Dot_   | less   | A dot of 1 to 10px in `ink-3`: full with a portrait, hollow without from 4px on. It asks for no image              |
+  | Card    | From  | What it has                                                                                                |
+  | ------- | ----- | ---------------------------------------------------------------------------------------------------------- |
+  | Focus   | 84px  | Portrait `large` with the words beside it. With less zoom a frame with the edge in `accent`, on any screen |
+  | _Full_  | 164px | Portrait `medium`, whole name in `card-name`, years and marks in `caption`                                 |
+  | _Small_ | 84px  | Portrait `small`, given name and first surname on two lines (or the given name on one), the years          |
+  | _Mini_  | 34px  | The frame alone, 56px wide at most                                                                         |
+  | _Dot_   | less  | A dot of 1 to 10px in `ink-3`: full with a portrait, hollow without from 4px on. It asks for no image      |
 
-- **Only who is known takes room.** The four grandparents have a room each, and a whole generation never takes more than four: with more persons each has less, never more than the generation below. A line that goes on alone is a narrow, tall branch.
+- **Only who is known takes room.** The four grandparents have a room each, and a whole generation never takes more than four: with more persons each has less, never more than the generation below. The grandparents stay together: branches that would push them apart have smaller cards from the great-grandparents up. A line that goes on alone is a narrow, tall branch.
 - **A generation is even.** All its cards have one width, one height and one layout: frame, name, years. Only the focus is larger than its partners. Couples are joined at one height.
 - **Everybody has the frame.** Without a portrait it holds one or two letters of the name in the display serif, `ink-2` on `surface-2`; "?" for a name that nobody wrote or that is hidden. Never the accent.
 - **Among dots there are only persons and hairlines:** no gaps, no edges, no double lines. Below 2.5px of room there are no lines either.
@@ -449,7 +450,7 @@ The chart a genealogist draws by hand: the focus, the ancestors above, partners 
 - **The same person twice** has a double edge in both places, and the full card says "También en otra rama". The place it leads to has an outline in `accent` until something else is pressed.
 - `accent` is for what can be done: the focus (its edge, the line under it and "Ver su página"), what opens a branch (an arrow and how many generations), and the buttons.
 - One finger moves it and two enlarge it, and a row under the stage, over it only on the whole screen, has a button for smaller, larger, all of it and back to the focus. The stepper of the generations goes with the drawing, also to the whole screen. A tap on a card with a name puts them in focus. One on a frame without a name, on a dot or within 22px of one comes nearer until the name reads, since nobody can choose whom they cannot tell. Outside its frame the page scrolls as always.
-- **A line that goes on** says how many generations more are known ("+64") and is a button of 44px or more, or a note: a tap on a note comes nearer to the button. It opens ten generations more of that one line and leaves the others alone, and the next step is where the last one ended.
+- **A line that goes on** says how many generations more are known ("+64") and is a button of 44px or more, or a note: a tap on a note comes nearer to the button. It opens ten generations more of that one line and leaves the others alone, and the next step is where the last one ended. After a step the stage has the new end of the line, with its button, whole and in the middle, and as many generations below it as fit.
 - **The way back.** Once the focus is out of sight and one is three generations up or more, a row says the way from the focus: the focus, the parent, the last person at a multiple of ten, and "Generación 34". Each name goes there.
 - The next focus glides from where its card was, in 320ms, and coming nearer takes 420ms. Nothing moves by itself, and with `prefers-reduced-motion` it is just there.
 
