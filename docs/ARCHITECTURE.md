@@ -43,7 +43,8 @@ opens every page under it.
 - `/api/*` answers JSON, errors included (`{ code, message }`). Any other GET
   that matches no file gets `index.html`.
 - `commands`: `tree:create`, `tree:passphrase`, `tree:policy`, `tree:pack`,
-  `tree:import`, `tree:rollback`, `tree:list`, `tree:portraits`, `db:snapshot`,
+  `tree:import`, `tree:rollback`, `tree:list`, `tree:portraits`,
+  `tree:places`, `db:snapshot`,
   `db:verify-snapshot`. They print counts and kinds of
   problems, never names of persons or whole places (`tree:import` lists the
   endings of places it does not know); an unexpected error shows its kind and stack only.
@@ -63,12 +64,13 @@ opens every page under it.
 `buildServedSnapshot` redacts and encodes. `TreeImporter` adds the file, the
 compression and the transaction.
 
-| Table       | Holds                                                                                          |
-| ----------- | ---------------------------------------------------------------------------------------------- |
-| `trees`     | slug, name, root person, passphrase hash and version, policies, the snapshot served now        |
-| `imports`   | one file each: hash, counts, warnings and the **unredacted** tree (private, no route reads it) |
-| `snapshots` | what is served: redacted, brotli, one version number per tree                                  |
-| `portraits` | who has which image: person id, hash, size. The images are files                               |
+| Table               | Holds                                                                                          |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| `trees`             | slug, name, root person, passphrase hash and version, policies, the snapshot served now        |
+| `imports`           | one file each: hash, counts, warnings and the **unredacted** tree (private, no route reads it) |
+| `snapshots`         | what is served: redacted, brotli, one version number per tree                                  |
+| `portraits`         | who has which image: person id, hash, size. The images are files                               |
+| `place_corrections` | what the owner says of the places of a tree, by their texts (private, no route reads it)       |
 
 The last 5 imports of a tree stay, with their snapshots. A policy change makes a
 new version from the stored source. A rollback never serves a version that
@@ -78,6 +80,15 @@ compressed, 768 MB of JSON, 1,000,000 persons, 1,000 generations in one line
 (`refuseTooManyGenerations`, after the cycles are cut), 20,000 cuts of cycles
 (`cycle_limit.ts`). `cutCyclesOnce` makes the cuts of the core's `cutCycles` without
 reading each cycle whole, so the time grows with the tree and not with its cycles.
+
+### Corrections of places
+
+`app/domain/place_corrections`, pure: `parsePlaceCorrections` reads the file of the owner and
+`correctPlaces` marks each event that one of them reaches with `correctedCountry`. They
+belong to the tree and not to an import, so `buildServedSnapshot` applies them each time it
+builds what is served, after the redaction, and the stored source stays as it was imported.
+`eventPlace` of the core decides what a mark does. `rebuildSnapshot` is the one way to a new
+version without a new file, for `tree:places` and `tree:policy`.
 
 ### Portraits
 
@@ -598,7 +609,9 @@ every generator and compares the answers.
 end) answer one view each, for the viewer it is given.
 
 `event_place.ts` is the only way from an event to its place: it takes the country and the
-point away from an event that is out of the time of its land (`out_of_its_time.ts`).
+point away from an event that is out of the time of its land (`out_of_its_time.ts`). What
+the owner of the tree says of the event comes first: the country they give, a doubt, or their
+word that the place is right.
 
 `domain/places` beside it tells the country of today from what somebody typed.
 It runs once, at import (`PlaceCatalog`), and the answer travels in the

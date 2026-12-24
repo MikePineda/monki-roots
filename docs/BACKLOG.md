@@ -27,6 +27,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 Portraits of the living, a setting of each tree that is off by default: `tree:policy --living-portraits`.
 - 2026-12-24 Portraits in the web app: on the page of a person, in the thread, in the results of a search and in the panel of the fan.
 - 2026-12-24 Portraits in the web app: on the page of a person, in the thread, in the results of a search, in "¿Quién soy?" (the closest family before any search too) and in the panel of the fan.
+- 2026-12-24 Corrections of places: `tree:places` loads the owner's list for a tree, and the app says who located each one.
 
 ## Next
 
@@ -100,9 +101,12 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 A gallery of all the portraits of a tree.
 - 2026-12-24 Portraits of the family on the page of a person (parents, siblings, children, the steps of a path) and of the persons seen lately on the search page: `withPortrait` of `PersonList` and `portrait` of `rt-thread-row` are ready.
 - 2026-12-24 Portraits: a tab that stays open does not read the index again until the tree is opened, unlocked or restored, so somebody withdrawn stays on it. Ask again when the tab comes back to the front.
-- 2026-12-24 Places out of their time: the rule also doubts the few true placements before those years (native lineages written down later, such as those of the Mexica and the Inca, and the Norse in Newfoundland around 1000). Let a source or the owner vouch for one. Left out too: other lands reached late, and guessing the right place.
 - 2026-12-24 The journey: a card to share it, with the river and the country it comes from.
 - 2026-12-24 The journey: follow several countries at once; today a second one asks to clear the first.
 - 2026-12-24 The journey: words for a step written by a model, from the counts alone.
 - 2026-12-24 The journey: walk back one line person by person. The longest thread does it without a map.
 - 2026-12-24 Country colours exist on the journey alone: the fan inks one chosen country and the map shades by number. Use the five colours there too, if they help.
+- 2026-12-24 Places out of their time: the rule also doubts the few true placements before those years (native lineages written down later, such as those of the Mexica and the Inca, and the Norse in Newfoundland around 1000). The owner can vouch for one with `tree:places`. Left out too: other lands reached late, and guessing the right place.
+- 2026-12-24 Corrections of places: a tool that proposes them, a way to edit them in the app, and a command that prints the stored list.
+- 2026-12-24 Corrections of places: coordinates of the right place, for a point on the map and the distance to it.
+- 2026-12-24 Corrections of places: one for a single person or a single kind of event. Today every event of the place and century gets the same.

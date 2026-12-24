@@ -67,7 +67,15 @@ itself, and it does not check the pixels, who is in the picture or that it belon
 that person. A damaged picture reaches the browser, which decodes
 it like one of any site, always as `image/webp` and never sniffed.
 
-The database holds the **unredacted** import. Its files are readable by their
+The corrections of places are a file typed by the owner on the server. Its shape, its size,
+the centuries and the country codes are checked, and a wrong file is refused whole. That a
+correction is **true** is not: the app says that the country comes from whoever keeps the
+tree. No route serves the list. What leaves the server is the country of each event that is
+shown anyway, applied after the redaction, so under `name_only` and `hidden` nothing tells
+that a correction reaches somebody living; under `full` theirs is shown like the rest. The
+command and the errors print counts and positions, never a place.
+
+The database holds the **unredacted** import, and those corrections. Its files are readable by their
 owner only, but not encrypted: protect the server, the volume and the backups.
 
 ## Known gaps
