@@ -1,6 +1,12 @@
 import { latestYear } from './latest_year.ts'
-import { LONGEST_ASSUMED_LIFE, yearsAfter, yearsBefore, YOUNGEST_PARENT_AGE } from './lifespan.ts'
+import { LONGEST_ASSUMED_LIFE, yearsAfter, yearsBefore } from './lifespan.ts'
 import type { LifeEvent, TreeGraph } from './tree_graph.ts'
+
+/**
+ * The youngest age at which somebody is taken for a parent. Lower than the one the facts
+ * believe (`parent_age_pairs.ts`): this one takes a place away, so in doubt it keeps it.
+ */
+export const EARLIEST_PARENTHOOD = 12
 
 /** Later than any year, so that the smallest of several needs no exception. */
 const NO_YEAR = 0x7fffffff
@@ -43,7 +49,7 @@ function latestBirthYears(graph: TreeGraph): Int32Array {
     if (born !== null) years[row] = born
     else if (death !== null) years[row] = Math.min(years[row], latestYear(death) ?? NO_YEAR)
     if (years[row] === NO_YEAR) continue
-    const ofParents = yearsBefore(years[row], YOUNGEST_PARENT_AGE)
+    const ofParents = yearsBefore(years[row], EARLIEST_PARENTHOOD)
     for (let at = offsets[row]; at < offsets[row + 1]; at++) {
       years[parents[at]] = Math.min(years[parents[at]], ofParents)
     }

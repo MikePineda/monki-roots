@@ -7,9 +7,9 @@ import { smallTree } from '../../testing/small_tree.ts'
 import type { SmallTreePerson } from '../../testing/small_tree.ts'
 import { syntheticTree } from '../../testing/synthetic_tree.ts'
 import { eventPlace, placeStanding } from './event_place.ts'
-import { latestUndatedYear } from './latest_undated_year.ts'
+import { EARLIEST_PARENTHOOD, latestUndatedYear } from './latest_undated_year.ts'
 import { latestYear } from './latest_year.ts'
-import { LONGEST_ASSUMED_LIFE, yearsAfter, yearsBefore, YOUNGEST_PARENT_AGE } from './lifespan.ts'
+import { LONGEST_ASSUMED_LIFE, yearsAfter, yearsBefore } from './lifespan.ts'
 import { redactLiving } from './living_redaction.ts'
 import { buildTreeGraph } from './tree_graph.ts'
 import type { LifeEvent, ParentLineage, ParentLink, TreeData, TreeGraph } from './tree_graph.ts'
@@ -48,9 +48,9 @@ test('test_an_undated_ancestor_with_a_later_child_keeps_the_place', () => {
   assert.equal(birthOfParent({ born: 1600 }), 'recorded')
 })
 
-test('test_a_parent_is_at_least_as_old_as_the_youngest_the_app_believes', () => {
-  assert.equal(birthOfParent({ born: 1491 + YOUNGEST_PARENT_AGE }), 'out_of_its_time')
-  assert.equal(birthOfParent({ born: 1492 + YOUNGEST_PARENT_AGE }), 'recorded')
+test('test_a_parent_may_have_been_twelve_and_no_younger', () => {
+  assert.equal(birthOfParent({ born: 1503 }), 'out_of_its_time')
+  assert.equal(birthOfParent({ born: 1504 }), 'recorded')
 })
 
 test('test_each_land_has_its_own_limit_and_the_old_world_has_none', () => {
@@ -80,14 +80,14 @@ test('test_the_bound_passes_through_several_undated_generations', () => {
       b: { father: 'c', born: undated('ES') },
       c: { born: undated() },
     })
-  assert.equal(standings(line(1491 + 3 * YOUNGEST_PARENT_AGE), 'c').birth, 'out_of_its_time')
-  assert.equal(standings(line(1492 + 3 * YOUNGEST_PARENT_AGE), 'c').birth, 'recorded')
+  assert.equal(standings(line(1491 + 3 * EARLIEST_PARENTHOOD), 'c').birth, 'out_of_its_time')
+  assert.equal(standings(line(1492 + 3 * EARLIEST_PARENTHOOD), 'c').birth, 'recorded')
 })
 
 test('test_a_doubt_about_the_date_of_the_child_is_not_taken_for_a_certainty', () => {
   assert.equal(birthOfParent({ born: smallEvent('+1480/+1500') }), 'out_of_its_time')
   assert.equal(birthOfParent({ born: smallEvent('+1480/+1520') }), 'recorded')
-  assert.equal(birthOfParent({ born: smallEvent('A+1495') }), 'out_of_its_time')
+  assert.equal(birthOfParent({ born: smallEvent('A+1493') }), 'out_of_its_time')
   assert.equal(birthOfParent({ born: smallEvent('A+1500') }), 'recorded')
 })
 
@@ -116,7 +116,7 @@ test('test_a_death_bounds_the_birth_of_the_same_person_and_of_those_above', () =
 test('test_an_undated_death_is_judged_by_the_longest_life_after_the_birth', () => {
   const deathOf = (born: number) =>
     standings(familyOf({ child: { father: 'old', born }, old: { died: undated() } }), 'old').death
-  const last = 1491 - LONGEST_ASSUMED_LIFE + YOUNGEST_PARENT_AGE
+  const last = 1491 - LONGEST_ASSUMED_LIFE + EARLIEST_PARENTHOOD
   assert.equal(deathOf(last), 'out_of_its_time')
   assert.equal(deathOf(last + 1), 'recorded')
 
@@ -244,7 +244,7 @@ function slowBirthYear(graph: TreeGraph, links: readonly ParentLink[], id: strin
       .filter(({ parentId, lineage }) => parentId === id && !/adoptive|step/.test(lineage))
       .map(({ childId }) => {
         const year = slowBirthYear(graph, links, childId)
-        return year === null ? null : yearsBefore(year, YOUNGEST_PARENT_AGE)
+        return year === null ? null : yearsBefore(year, EARLIEST_PARENTHOOD)
       }),
   ].filter((year) => year !== null)
   return bounds.length === 0 ? null : Math.min(...bounds)
