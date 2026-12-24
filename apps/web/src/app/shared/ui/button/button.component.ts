@@ -15,9 +15,12 @@ export type ButtonVariant = 'primary' | 'quiet' | 'step' | 'text' | 'icon'
 const BASE =
   'type-body-strong inline-flex min-h-(--button) cursor-pointer items-center justify-center gap-2 ' +
   'rounded-sm border text-center transition-colors aria-busy:cursor-progress ' +
-  'disabled:cursor-default disabled:border-dashed disabled:border-hairline-strong ' +
-  'disabled:bg-surface-2 disabled:text-ink-3'
+  'disabled:cursor-default disabled:text-ink-3'
+/** Of a button that has an edge or a fill: without either it only loses its colour. */
+const EDGE_DISABLED =
+  'disabled:border-dashed disabled:border-hairline-strong disabled:bg-surface-2 '
 const OUTLINED =
+  EDGE_DISABLED +
   'border-hairline-strong text-accent enabled:hover:border-accent enabled:hover:bg-accent-soft ' +
   'enabled:hover:text-accent-hover enabled:active:text-accent-pressed'
 const BARE =
@@ -25,6 +28,7 @@ const BARE =
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
+    EDGE_DISABLED +
     'border-transparent bg-accent-fill px-6 text-on-accent enabled:hover:bg-accent-fill-hover ' +
     'enabled:active:bg-accent-fill-pressed',
   quiet: `px-6 ${OUTLINED}`,
