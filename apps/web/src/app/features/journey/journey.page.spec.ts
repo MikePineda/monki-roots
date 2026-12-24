@@ -260,7 +260,7 @@ describe('JourneyPage', () => {
     )
 
     expect(rows).toHaveLength(6)
-    expect(rows[2]).toEqual(['3 hacia 1900', '4', '3', '2 México 2 España 1'])
+    expect(rows[2]).toEqual(['3 hacia 1900', '4 3 con lugar', '2 México 2 España 1'])
     expect(host.querySelector('rt-journey-map')).toBeNull()
     expect(url()).toBe('/t/glim/viaje?look=table')
   })

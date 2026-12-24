@@ -48,6 +48,18 @@ const VIEWS: { name: string; open: (page: Page) => Promise<void> }[] = [
     open: async (page) => {
       await page.goto(`${JOURNEY}?look=table`)
       await expect(page.getByTestId('journey.table')).toBeVisible()
+      // Each header is one word, and stays on one line.
+      const lines = await page
+        .getByTestId('journey.table')
+        .locator('thead th')
+        .evaluateAll((cells) =>
+          cells.map((cell) => {
+            const text = document.createRange()
+            text.selectNodeContents(cell)
+            return text.getClientRects().length
+          })
+        )
+      expect(lines).toEqual([1, 1, 1])
     },
   },
 ]
