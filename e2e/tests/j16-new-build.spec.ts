@@ -1,0 +1,146 @@
+import type { Page } from '@playwright/test'
+import {
+  expectLargeTargets,
+  expectNoOverflow,
+  expectNoSeriousViolations,
+} from '../accessibility.ts'
+import { FAMILY, UNLOCKED_STATE } from '../family.ts'
+import { expect, test } from '../fixtures.ts'
+import { LANGUAGES, THEMES } from '../preferences.ts'
+import { deploySecondBuild, isSecondBuild } from '../second-build.ts'
+
+/**
+ * Opens the app as on a later visit: its service worker is in control and has all of the
+ * first build. A deploy in the middle of the first download would break that one instead.
+ */
+async function openInstalled(page: Page, path: string) {
+  await page.goto(path)
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        if (navigator.serviceWorker.controller === null) return false
+        const { assetGroups } = await (await fetch('/ngsw.json?ngsw-bypass')).json()
+        const { urls } = assetGroups.find(({ name }: { name: string }) => name === 'app')
+        const saved = await Promise.all(urls.map((url: string) => caches.match(url)))
+        return saved.every((response) => response !== undefined)
+      })
+    )
+    .toBe(true)
+}
+
+/** How many times the page was loaded from now on. */
+function loadsOf(page: Page): () => number {
+  let loads = 0
+  page.on('domcontentloaded', () => loads++)
+  return () => loads
+}
+
+test.describe('J16 a new build', () => {
+  test.use({ storageState: UNLOCKED_STATE })
+  test.skip(
+    ({ browserName }) => browserName === 'webkit',
+    'no service worker there (playwright.config.ts)'
+  )
+
+  test('test_a_reload_after_a_deploy_ends_in_the_new_build_with_everything_in_its_place', async ({
+    page,
+    context,
+  }) => {
+    await openInstalled(page, `${FAMILY.path}/hilo?grandparent=4`)
+    await page.getByTestId('thread.person').nth(5).getByRole('link').click()
+    await page.getByTestId('person.seeAs').click()
+    await expect(page.getByTestId('viewer.notice')).toBeVisible()
+    await page.evaluate(() => {
+      localStorage.setItem('monkiroots:language', 'en')
+      localStorage.setItem('monkiroots:theme', 'dark')
+    })
+    const address = `${FAMILY.path}/linea-del-tiempo?year=1890`
+    await page.goto(address)
+    await expect(page.getByTestId('viewer.notice')).toBeVisible()
+    const viewer = await page.getByTestId('viewer.notice').textContent()
+    expect(await isSecondBuild(page)).toBe(false)
+
+    const deploy = await deploySecondBuild(context)
+    const loads = loadsOf(page)
+    await page.reload()
+
+    await expect(page.locator('meta[name="second-build"]')).toBeAttached()
+    await expect(page.getByTestId('timeline.count')).toBeVisible()
+    await expect(page.getByTestId('viewer.notice')).toHaveText(viewer!)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    expect(page.url()).toMatch(new RegExp(`${address.replace('?', '\\?')}$`))
+
+    // The new build looks too, finds itself, and stays.
+    await expect.poll(deploy.looks).toBeGreaterThan(1)
+    await expect(page.getByTestId('newBuild.notice')).toHaveCount(0)
+    expect(loads()).toBe(2)
+  })
+
+  test('test_a_page_in_use_says_it_and_the_next_screen_is_the_new_build', async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await openInstalled(page, FAMILY.path)
+    let arrive: () => void = () => undefined
+    const before = new Promise<void>((resolve) => (arrive = resolve))
+    await deploySecondBuild(context, { before })
+    await page.reload()
+    await expect(page.getByTestId('cover.fact')).toBeVisible()
+    await page.keyboard.press('Shift')
+    arrive()
+
+    const notice = page.getByTestId('newBuild.notice')
+    await expect(notice).toBeVisible()
+    expect(await isSecondBuild(page)).toBe(false)
+    for (const language of LANGUAGES) {
+      for (const theme of THEMES) {
+        await page.getByTestId('nav.more').click()
+        await page.getByTestId(`more.language.${language}`).click()
+        await page.getByTestId(`more.theme.${theme}`).click()
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('dialog')).toHaveCount(0)
+        await expect(notice).toContainText(
+          language === 'es' ? 'Hay una versión nueva' : 'There is a new version'
+        )
+        await expectNoOverflow(page, `${language} ${theme}`)
+        await expectLargeTargets(page)
+        await expectNoSeriousViolations(page)
+      }
+    }
+
+    const loads = loadsOf(page)
+    // From the sheet, which is open until the new screen is there.
+    await page.getByTestId('nav.more').click()
+    await page.getByTestId('more.timeline').click()
+
+    await expect(page.locator('meta[name="second-build"]')).toBeAttached()
+    await expect(page.getByTestId('timeline.count')).toBeVisible()
+    await expect(notice).toHaveCount(0)
+    expect(page.url()).toMatch(/\/linea-del-tiempo$/)
+    expect(loads()).toBe(1)
+
+    // The way back is still there.
+    await page.goBack()
+    await expect(page.getByTestId('cover.fact')).toBeVisible()
+  })
+
+  test('test_the_button_takes_the_new_build_and_keeps_the_place', async ({ page, context }) => {
+    await openInstalled(page, `${FAMILY.path}/hilo`)
+    let arrive: () => void = () => undefined
+    const before = new Promise<void>((resolve) => (arrive = resolve))
+    await deploySecondBuild(context, { before })
+    await page.reload()
+    await expect(page.getByTestId('thread.event').first()).toBeAttached()
+    await page.keyboard.press('Shift')
+    arrive()
+    await expect(page.getByTestId('newBuild.take')).toBeVisible()
+    await page.evaluate(() => scrollTo(0, 1500))
+    // Not a click of the mouse, which would scroll to the button first.
+    await page.getByTestId('newBuild.take').dispatchEvent('click')
+
+    await expect(page.locator('meta[name="second-build"]')).toBeAttached()
+    await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(1500)
+  })
+})
