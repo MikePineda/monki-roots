@@ -13,6 +13,14 @@ export function readsPlaces(source: string): boolean {
   return READS.test(withoutComments(source))
 }
 
+/**
+ * Whether it reads what the owner says of an event, which only `eventPlace` weighs. The
+ * type of the field, which is only a declaration, counts too.
+ */
+export function readsCorrections(source: string): boolean {
+  return /\bcorrectedCountry\b/.test(withoutComments(source))
+}
+
 /** The source without block comments and without the lines that are only a comment. */
 function withoutComments(source: string): string {
   let code = ''

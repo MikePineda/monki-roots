@@ -1,7 +1,7 @@
 export { CpuBudget } from './cpu_budget.ts'
 export { cpuMsInTurns } from './cpu_ms_in_turns.ts'
 export { placesByPosition } from './places_by_position.ts'
-export { readsPlaces } from './reads_places.ts'
+export { readsCorrections, readsPlaces } from './reads_places.ts'
 export { SeededRandom } from './seeded_random.ts'
 export { smallTree } from './small_tree.ts'
 export type { SmallTreePerson, SmallTreePlace } from './small_tree.ts'

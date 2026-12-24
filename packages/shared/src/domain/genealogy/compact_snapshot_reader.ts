@@ -16,6 +16,7 @@ import { WrittenDates } from './written_date.ts'
 
 /** Shared by everybody who has none: a tree may have a hundred thousand of them. */
 const NO_TEXTS: readonly string[] = Object.freeze([])
+const COUNTRY_CODE = /^[A-Z]{2}$/
 /** `JSON.parse` makes them ordinary properties, and nothing of ours has these names. */
 const PROTOTYPE_KEYS = ['__proto__', 'constructor', 'prototype']
 
@@ -33,7 +34,8 @@ export function decodeCompactSnapshot(snapshot: unknown): TreeData {
   const ids = stringsIn(personTable, 'id')
   const placeTable = tableIn(own(root, 'places'))
   const placeIds = listIn(placeTable, 'name').map((_, row) => String(row))
-  const events = new EventReader(tableIn(own(root, 'events')), placeIds, texts)
+  const corrections = readCorrections(own(root, 'corrections'))
+  const events = new EventReader(tableIn(own(root, 'events')), placeIds, texts, corrections)
   const persons = readPersons(personTable, ids, texts, events)
 
   // Everybody a link or a couple may name: those with a row, then the outsiders.
@@ -187,6 +189,29 @@ function readPlaces(table: Table, ids: readonly string[], texts: TextReader): Pl
   return places
 }
 
+/** The corrected country of some events, by the position of the event. */
+function readCorrections(value: unknown): ReadonlyMap<number, string | null> {
+  const corrections = new Map<number, string | null>()
+  if (value === undefined) return corrections
+  const table = tableIn(value)
+  const gap = integersIn(table, 'gap')
+  const country = integersIn(table, 'country', gap.length)
+  const countries = stringsIn(table, 'countries')
+  if (new Set(countries).size !== countries.length) throw damaged()
+  let named = 0
+  let event = -1
+  for (const [at, skipped] of gap.entries()) {
+    event += skipped + 1
+    if (skipped < 0 || country[at] < -1 || country[at] > named) throw damaged()
+    if (country[at] === named) named++
+    const code = country[at] === -1 ? null : itemAt(countries, country[at])
+    if (code !== null && !COUNTRY_CODE.test(code)) throw damaged()
+    corrections.set(event, code)
+  }
+  if (named !== countries.length) throw damaged()
+  return corrections
+}
+
 /** Gives the texts in the order in which the columns name them. */
 class TextReader {
   readonly #strings: readonly string[]
@@ -220,6 +245,7 @@ class TextReader {
 class EventReader {
   readonly #placeIds: readonly string[]
   readonly #texts: TextReader
+  readonly #corrections: ReadonlyMap<number, string | null>
   readonly #dates = new WrittenDates()
   readonly #years: readonly (number | null)[]
   readonly #months: readonly number[]
@@ -229,13 +255,20 @@ class EventReader {
   readonly #places: readonly number[]
   readonly #dateTexts: readonly unknown[]
   #at = 0
+  #corrected = 0
   #textAt = 0
   #lastYear = 0
   #nextPlace = 0
 
-  constructor(table: Table, placeIds: readonly string[], texts: TextReader) {
+  constructor(
+    table: Table,
+    placeIds: readonly string[],
+    texts: TextReader,
+    corrections: ReadonlyMap<number, string | null>
+  ) {
     this.#placeIds = placeIds
     this.#texts = texts
+    this.#corrections = corrections
     const count = listIn(table, 'year').length
     this.#years = numbersIn(table, 'year', count, isInteger)
     this.#months = codesIn(table, 'month', count, 13)
@@ -258,16 +291,23 @@ class EventReader {
     const month = this.#months[at] || null
     const day = this.#days[at] || null
     if ((month !== null && year === null) || (day !== null && month === null)) throw damaged()
-    return {
+    const event: LifeEvent = {
       year,
       formal: this.#formalOf(this.#formal[at], year, month, day),
       original: this.#originalOf(this.#original[at], year, month, day),
       placeId: this.#placeOf(this.#places[at]),
     }
+    const correctedCountry = this.#corrections.get(at)
+    if (correctedCountry === undefined) return event
+    // There is nothing to correct in an event without a place.
+    if (event.placeId === null) throw damaged()
+    this.#corrected++
+    return { ...event, correctedCountry }
   }
 
   assertAllRead(): void {
     if (this.#at !== this.#years.length || this.#textAt !== this.#dateTexts.length) throw damaged()
+    if (this.#corrected !== this.#corrections.size) throw damaged()
   }
 
   #formalOf(
