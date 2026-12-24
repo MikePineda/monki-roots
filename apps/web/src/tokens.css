@@ -90,6 +90,9 @@
   /* Inside the fan, whose units are about pixels: its zoom enlarges the text. */
   --type-fan: 600 14px / 1 var(--family-sans);
   --type-fan-centre: 500 19px / 1 var(--family-serif);
+  /* On a card of the family tree. */
+  --type-card-name: 500 1.125rem / 1.3125rem var(--family-serif); /* 18/21 */
+  --type-card-name-legendary: italic 400 1.125rem / 1.3125rem var(--family-serif); /* 18/21 */
   --type-number-hero-tracking: -0.01em;
 
   /* Spacing: multiples of 4px. */
@@ -125,9 +128,11 @@
   --focus-gap: 3px;
   --selected-line: 3px;
 
-  /* Press and selection; opening a line, or switching chart and table. */
+  /* Press and selection; opening a line, or switching chart and table; going from one
+     person of the family tree to another. */
   --motion-fast: 120ms;
   --motion-base: 180ms;
+  --motion-glide: 320ms;
 }
 
 [data-theme='light'] {
@@ -142,6 +147,7 @@
   :root {
     --motion-fast: 0ms;
     --motion-base: 0ms;
+    --motion-glide: 0ms;
   }
 }
 
