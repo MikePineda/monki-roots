@@ -18,6 +18,7 @@
     "#database/*": "./database/*.js",
     "#domain/*": "./app/domain/*.js",
     "#exceptions/*": "./app/exceptions/*.js",
+    "#mcp/*": "./app/mcp/*.js",
     "#middleware/*": "./app/middleware/*.js",
     "#models/*": "./app/models/*.js",
     "#providers/*": "./providers/*.js",
@@ -36,6 +37,7 @@
     "@japa/assert": "4.2.0",
     "@japa/plugin-adonisjs": "5.2.0",
     "@japa/runner": "5.4.0",
+    "@modelcontextprotocol/client": "2.6.0",
     "@poppinss/ts-exec": "1.5.2",
     "@types/better-sqlite3": "9.6.0",
     "@types/luxon": "3.7.6",
@@ -51,11 +53,13 @@
     "@adonisjs/core": "7.7.2",
     "@adonisjs/lucid": "22.7.0",
     "@adonisjs/static": "2.0.2",
+    "@modelcontextprotocol/server": "2.6.0",
     "@monkiroots/shared": "*",
     "@vinejs/vine": "4.4.0",
     "better-sqlite3": "13.2.0",
     "luxon": "3.7.2",
-    "reflect-metadata": "0.2.2"
+    "reflect-metadata": "0.2.2",
+    "zod": "4.6.7"
   },
   "hotHook": {
     "boundaries": [
