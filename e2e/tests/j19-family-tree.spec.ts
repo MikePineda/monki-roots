@@ -1,3 +1,5 @@
+import { encodeSnapshot } from '@monkiroots/shared'
+import { syntheticTree } from '@monkiroots/shared/testing'
 import type { Page } from '@playwright/test'
 import {
   expectLargeTargets,
@@ -30,6 +32,25 @@ async function still(page: Page) {
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   )
   await expect(chart(page)).not.toHaveAttribute('data-moving')
+}
+
+/** Still, and nothing more opens where one is. */
+async function grown(page: Page) {
+  await still(page)
+  await expect(chart(page)).not.toHaveAttribute('data-growing')
+  await still(page)
+}
+
+/** With a finger or a mouse over the middle of the drawing. */
+async function drag(page: Page, x: number, y: number) {
+  const box = (await page.locator('[data-tree-stage]').boundingBox())!
+  const [from, to] = [box.x + box.width / 2, box.y + box.height / 2 - y / 2]
+  await page.mouse.move(from, to)
+  await page.mouse.down()
+  for (let step = 1; step <= 4; step++) {
+    await page.mouse.move(from + (x * step) / 4, to + (y * step) / 4)
+  }
+  await page.mouse.up()
 }
 
 /** Presses somebody. From afar they have no name, and the first tap comes nearer to them. */
@@ -80,12 +101,16 @@ const cutCards = (page: Page) =>
       .map((card) => card.querySelector('[data-mark]')?.getAttribute('data-mark'))
   })
 
-/** Up from whoever has the focus, by the fathers, until the line says that it goes on. */
+/**
+ * Up by the fathers to the note of a line that goes on, faster than it opens by itself: that
+ * takes a moment without moving. Whoever stands on it follows the line with Enter or a tap.
+ */
 async function climb(page: Page) {
+  await card(page, '1').focus()
   const edge = chart(page).locator('[data-kind="more"] button[data-mark]:focus')
-  for (let steps = 0; steps < 15 && (await edge.count()) === 0; steps++) {
-    await page.keyboard.press('ArrowUp')
-    await still(page)
+  for (let tries = 0; tries < 8 && (await edge.count()) === 0; tries++) {
+    for (let step = 0; step < 4; step++) await page.keyboard.press('ArrowUp')
+    await grown(page)
   }
   await expect(edge).toBeInViewport()
   return edge
@@ -119,7 +144,6 @@ const VIEWS: { name: string; open: (page: Page) => Promise<void> }[] = [
     name: 'up a line',
     open: async (page) => {
       await openTree(page, '?gen=3')
-      await card(page, '1').focus()
       await climb(page)
       await page.keyboard.press('Enter')
       await expect(page).toHaveURL(/open=/)
@@ -186,7 +210,6 @@ test.describe('J19 the family tree', () => {
 
   test('test_a_line_is_followed_up_step_by_step_and_the_way_back_is_there', async ({ page }) => {
     await openTree(page, '?gen=3')
-    await card(page, '1').focus()
     const edge = await climb(page)
     await expect(edge.locator('.sr-only')).toHaveText(
       /^\d+ generaciones más arriba de .+\. Seguir esta línea$/
@@ -329,8 +352,15 @@ test.describe('J19 the family tree', () => {
     await expect.poll(async () => (await place(page))[0]).toBeGreaterThan(x + 30)
     // Nobody was pressed.
     await expect(page).toHaveURL(new RegExp(`${TREE}$`))
+    // All of it is what the drawing holds now, with what opened meanwhile.
+    await grown(page)
     await page.getByTestId('familyTree.whole').click()
-    await expect.poll(() => place(page)).toEqual(whole)
+    await still(page)
+    const again = await place(page)
+    expect(again[2]).toBeLessThanOrEqual(whole[2])
+    await page.getByTestId('familyTree.whole').click()
+    await still(page)
+    expect(await place(page)).toEqual(again)
   })
 
   test('test_the_keyboard_walks_from_relative_to_relative', async ({ page }) => {
@@ -468,6 +498,198 @@ test.describe('J19 the family tree', () => {
       await expect(page.getByRole('navigation').last()).toBeVisible()
     })
   }
+
+  test.describe('without a limit', () => {
+    test.use({ serviceWorkers: 'block' })
+
+    /** Invented like the other one, with many persons who are ancestors by several paths. */
+    const collapsed = syntheticTree({
+      ...{ seed: 5, personCount: 12_000, depth: 22, spineLength: 120 },
+      ...{ collapseRate: 0.2, siblingRate: 0, realShape: true, twoSurnames: true },
+    })
+    const body = JSON.stringify(encodeSnapshot(collapsed, '2026-01-01T00:00:00Z'))
+
+    test.beforeEach(({ page }) =>
+      page.route('**/snapshot', (route) =>
+        route.fulfill({ body, contentType: 'application/json', headers: { etag: '"collapsed"' } })
+      )
+    )
+
+    /** Walks up to a reference by the fathers and mothers that its place is made of. */
+    async function reference(page: Page) {
+      await page.getByTestId('familyTree.view.table').click()
+      const row = page.getByTestId('familyTree.row').filter({ hasText: 'Ya está en el árbol' })
+      const id = (await row.first().getAttribute('data-place'))!
+      await page.getByTestId('familyTree.view.chart').click()
+      await still(page)
+      await card(page, '1').focus()
+      for (const parent of parseInt(id, 16).toString(2).slice(1)) {
+        await page.keyboard.press(parent === '0' ? 'ArrowUp' : 'Shift+ArrowUp')
+        await still(page)
+      }
+      await grown(page)
+      await expect(card(page, id)).toBeFocused()
+      await expect(card(page, id)).toBeInViewport()
+      return card(page, id)
+    }
+
+    const allRows = async (page: Page) => {
+      await page.getByTestId('familyTree.view.table').click()
+      const text = await page.getByTestId('familyTree.moreRows').textContent()
+      await page.getByTestId('familyTree.view.chart').click()
+      await still(page)
+      return Number(/ de ([\d,]+)/.exec(text!)![1].replace(',', ''))
+    }
+
+    for (const isWhole of [false, true]) {
+      test(`test_a_reference_leads_to_the_one_full_card_${isWhole ? 'over_the_whole_screen' : 'in_the_page'}`, async ({
+        page,
+      }) => {
+        await openTree(page, '?gen=8')
+        const from = await reference(page)
+        if (isWhole) await enterWholeScreen(page)
+        await grown(page)
+        const spokenThere = await from.locator('.sr-only').textContent()
+        expect(spokenThere).toMatch(/Ya está en el árbol; ir a su lugar$/)
+        await from.click()
+        await grown(page)
+
+        const reached = chart(page).locator('[data-mark]:focus')
+        await expect(reached).toBeInViewport()
+        await expect(reached).toHaveClass(/outline-accent/)
+        await expect(chart(page).locator('rt-tree-card:has([data-mark]:focus)')).toHaveAttribute(
+          'data-kind',
+          'person'
+        )
+        await expect(reached.locator('.sr-only')).toContainText(spokenThere!.split('. ')[0])
+        await expect(reached.locator('.sr-only')).toContainText(/También en otra rama|ramas más/)
+        await expect(page).toHaveURL(new RegExp(`${TREE}\\?gen=8$`))
+      })
+    }
+
+    test('test_going_up_opens_more_and_whoever_is_in_the_middle_does_not_move', async ({
+      page,
+    }) => {
+      await openTree(page, '?gen=4')
+      await page.getByTestId('familyTree.zoomIn').click()
+      await grown(page)
+      const ruler = page.getByTestId('familyTree.ruler').locator('[data-generation]')
+      let highest = 0
+      for (let times = 0; times < 8; times++) {
+        await drag(page, 0, 220)
+        // Each frame from here on, until nothing opens any more.
+        const moved = await chart(page).evaluate(async (host) => {
+          const stage = host.querySelector('[data-tree-stage]')!.getBoundingClientRect()
+          const footOf = (one: Element) => {
+            const { left, right, bottom } = one.getBoundingClientRect()
+            return [(left + right) / 2, bottom]
+          }
+          const middle = [stage.left + stage.width / 2, stage.top + stage.height / 2]
+          const away = (one: Element) => {
+            const [x, y] = footOf(one)
+            return Math.hypot(x - middle[0], y - middle[1])
+          }
+          const cards = [...host.querySelectorAll('rt-tree-card:not([data-kind="more"])')]
+          if (cards.length === 0) return null
+          const nearest = cards.reduce((a, b) => (away(b) < away(a) ? b : a))
+          const id = nearest.querySelector('[data-mark]')!.getAttribute('data-mark')
+          const [x, y] = footOf(nearest)
+          let most = 0
+          for (let quiet = 0; quiet < 12;) {
+            await new Promise((next) => requestAnimationFrame(next))
+            const now = host.querySelector(`rt-tree-card:has([data-mark="${id}"])`)
+            if (now === null) return Infinity
+            const [left, foot] = footOf(now)
+            most = Math.max(most, Math.hypot(left - x, foot - y))
+            quiet = host.hasAttribute('data-growing') ? 0 : quiet + 1
+          }
+          return most
+        })
+        // The page rounds a card to a pixel, down and across.
+        if (moved !== null) expect(moved).toBeLessThanOrEqual(1.5)
+        // From afar it stops where nobody could tell one dot from the next.
+        if (times < 3) await page.getByTestId('familyTree.zoomIn').click()
+        await grown(page)
+        const inView = await ruler.evaluateAll((all) =>
+          all.map((one) => Number(one.getAttribute('data-generation')))
+        )
+        highest = Math.max(highest, ...inView)
+      }
+
+      expect(highest).toBeGreaterThan(5)
+      await expect(ruler.last()).toHaveText(/^\s*Gen\. \d+( · s\. [IVXL]+)?\s*$/)
+      await expect(page).toHaveURL(new RegExp(`${TREE}\\?gen=4$`))
+      await page.reload()
+      await expect(card(page, '1')).toBeVisible()
+      await expect(ruler).toHaveCount(0)
+    })
+
+    test('test_a_button_opens_one_step_more_also_from_the_keyboard', async ({ page }) => {
+      await openTree(page, '?gen=3')
+      const higher = page.getByTestId('familyTree.grow')
+      await expect(higher).toHaveAccessibleName('Abrir más arriba')
+      await higher.focus()
+      await page.keyboard.press('Enter')
+      await grown(page)
+      await expect(chart(page).locator('p[aria-live="polite"]')).toHaveText(
+        /^Se abrieron \d+ lugares más arriba\.$/
+      )
+      await expect(higher).toBeFocused()
+      // What opened is on the stage.
+      const beyond = [4, 5].map((generation) => `[data-generation="${generation}"]`)
+      const ruler = page.getByTestId('familyTree.ruler').locator(beyond.join())
+      await expect(ruler.last()).toBeInViewport()
+    })
+
+    test('test_at_the_ceiling_a_far_branch_folds_and_it_goes_on_where_one_is', async ({ page }) => {
+      await openTree(page)
+      const note = page.getByTestId('familyTree.note')
+      for (let times = 0; times < 60 && (await note.count()) === 0; times++) {
+        await page.getByTestId('familyTree.whole').click()
+        await still(page)
+        await page.getByTestId('familyTree.grow').click()
+        await grown(page)
+      }
+      await expect(note).toContainText('Ya son muchas personas')
+      await grown(page)
+      const most = await allRows(page)
+      expect(most).toBeGreaterThan(4000)
+
+      await page.getByTestId('familyTree.toFocus').click()
+      await still(page)
+      await page.getByTestId('familyTree.zoomIn').click()
+      await page.getByTestId('familyTree.zoomIn').click()
+      await grown(page)
+      await page.getByTestId('familyTree.grow').click()
+      await grown(page)
+      expect(await allRows(page)).toBeLessThan(most)
+    })
+
+    for (const theme of THEMES) {
+      test(`test_what_grew_and_its_references_fit_360_pixels_and_are_accessible_${theme}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: 360, height: 740 })
+        await prefer(page, 'es', theme)
+        await openTree(page, '?gen=8')
+        const check = async (name: string) => {
+          await expectNoOverflow(page, name, DRAWING)
+          await expectLargeTargets(page)
+          await expectNoSeriousViolations(page)
+        }
+        const from = await reference(page)
+        await check('a reference')
+        await from.click()
+        await grown(page)
+        await check('the full card')
+        await page.getByTestId('familyTree.view.table').click()
+        await expect(page.getByTestId('familyTree.row').first()).toBeVisible()
+        await page.getByTestId('familyTree.moreRows').click()
+        await expect(page.getByTestId('familyTree.earlierRows')).toBeVisible()
+        await check('the second part of the table')
+      })
+    }
+  })
 
   for (const language of LANGUAGES) {
     for (const theme of THEMES) {
