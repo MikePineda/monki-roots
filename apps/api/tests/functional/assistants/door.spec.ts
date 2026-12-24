@@ -1,8 +1,16 @@
+import { setTimeout } from 'node:timers/promises'
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
+import db from '@adonisjs/lucid/services/db'
+import { syntheticTree } from '@monkiroots/shared/testing'
 import { TreeFactory } from '#database/factories/tree_factory'
 import { RateLimiter } from '#domain/rate_limiter'
+import { ExploredTrees } from '#mcp/explored_trees'
+import { AnswerTimeLimit } from '#mcp/http/answer_time_limit'
 import { CALLS_PER_MINUTE_PER_GRANT } from '#mcp/http/door'
+import { MAX_RUNNING_PER_GRANT, MAX_WAITING_PER_GRANT, ToolSlots } from '#mcp/tool_slots'
+import { TreeOpener } from '#mcp/tree_opener'
+import { TreePolicyChanger } from '#services/tree_policy_changer'
 import env from '#start/env'
 import {
   answers,
@@ -14,6 +22,7 @@ import {
   toolsList,
 } from '#tests/support/assistants'
 import { rawGet, unlockCookieFor } from '#tests/support/raw_http'
+import { TreeFiles } from '#tests/support/tree_files'
 
 const openTree = () => TreeFactory.merge({ assistantsAllowed: true }).create()
 
@@ -102,6 +111,138 @@ test.group('Assistants: the door', (group) => {
     assert.equal(response.header('retry-after'), '60')
     await answers(mcpPost(client, other.accessToken), 200)
   })
+
+  test('test_what_it_does_not_serve_is_refused_at_once: {0} {1}')
+    .with([
+      ['subscriptions/listen', '2026-07-28'],
+      ['subscriptions/listen', '2025-06-18'],
+      ['resources/list', '2026-07-28'],
+      ['logging/setLevel', '2025-06-18'],
+      ['events/stream', '2026-07-28'],
+    ] as const)
+    .run(async ({ client }, [method, version]) => {
+      const { accessToken } = await connect(client, await openTree())
+      const params = {
+        notifications: { toolsListChanged: true },
+        _meta: {
+          'io.modelcontextprotocol/protocolVersion': version,
+          'io.modelcontextprotocol/clientInfo': { name: 'japa', version: '1.0.0' },
+          'io.modelcontextprotocol/clientCapabilities': {},
+        },
+      }
+
+      const response = await mcpPost(client, accessToken, {
+        ...{ jsonrpc: '2.0', id: 'fizz', method, params },
+      })
+        .header('mcp-protocol-version', version)
+        .header('mcp-method', method)
+
+      response.assertStatus(200)
+      response.assertBody({
+        ...{ jsonrpc: '2.0', id: 'fizz', error: { code: -32601, message: 'Method not found' } },
+      })
+    })
+
+  test('test_a_notification_nobody_needs_is_taken_and_forgotten', async ({ assert, client }) => {
+    const { accessToken } = await connect(client, await openTree())
+
+    for (const method of ['notifications/roots/list_changed', 'notifications/initialized']) {
+      const response = await mcpPost(client, accessToken, { jsonrpc: '2.0', method })
+      response.assertStatus(202)
+      assert.equal(response.text(), '')
+    }
+  })
+
+  test('test_an_answer_that_never_comes_is_ended', async ({ client, cleanup }) => {
+    const { accessToken } = await connect(client, await openTree())
+    const slots = new ToolSlots()
+    app.container.swap(AnswerTimeLimit, () => new AnswerTimeLimit(50))
+    app.container.swap(ToolSlots, () => slots)
+    app.container.swap(TreeOpener, () => ({ open: () => new Promise(() => {}) }) as any)
+    cleanup(() => app.container.restoreAll([AnswerTimeLimit, ToolSlots, TreeOpener]))
+
+    const response = await mcpPost(client, accessToken, toolCall('get_tree_overview'))
+
+    response.assertStatus(504)
+    response.assertBodyContains({ error: { code: -32603 } })
+  })
+
+  test('test_the_calls_of_a_connection_go_through_its_slots', async ({
+    assert,
+    client,
+    cleanup,
+  }) => {
+    const { accessToken } = await connect(client, await openTree())
+    const { id: grantId } = await db.from('oauth_grants').orderBy('id', 'desc').first()
+    const slots = new ToolSlots()
+    app.container.swap(ToolSlots, () => slots)
+    const freed = Promise.withResolvers<void>()
+    cleanup(() => {
+      freed.resolve()
+      app.container.restore(ToolSlots)
+    })
+    const held = Array.from({ length: MAX_RUNNING_PER_GRANT + MAX_WAITING_PER_GRANT }, () =>
+      slots.run(grantId, () => freed.promise)
+    )
+
+    const response = await mcpPost(client, accessToken, toolCall('get_tree_overview'))
+
+    assert.isTrue(response.body().result.isError)
+    assert.include(response.text(), 'Too many calls at once')
+    freed.resolve()
+    await Promise.all(held)
+  })
+
+  test('test_a_call_that_waited_reads_what_is_true_when_its_turn_comes: {$self}')
+    .with(['refused', 'hidden', 'another passphrase'] as const)
+    .run(async ({ assert, client, cleanup }, change) => {
+      const files = await TreeFiles.create()
+      const data = syntheticTree({ livingGenerations: 2 })
+      const trees = new ExploredTrees()
+      const slots = new ToolSlots()
+      app.container.swap(ExploredTrees, () => trees)
+      app.container.swap(ToolSlots, () => slots)
+      const freed = Promise.withResolvers<void>()
+      cleanup(() => {
+        freed.resolve()
+        app.container.restoreAll([ExploredTrees, ToolSlots])
+        return files.remove()
+      })
+      const tree = await TreeFactory.merge({
+        ...{ assistantsAllowed: true, livingPolicy: 'full', rootPersonId: data.rootPersonId },
+      }).create()
+      await files.import(tree, data)
+      const { accessToken } = await connect(client, tree)
+      const { id: grantId } = await db.from('oauth_grants').orderBy('id', 'desc').first()
+      const ask = () =>
+        mcpPost(client, accessToken, toolCall('get_person', { person: data.rootPersonId }))
+      const before = await ask()
+      assert.isNotNull(before.body().result.structuredContent.person.name)
+      const held = Array.from({ length: MAX_RUNNING_PER_GRANT }, () =>
+        slots.run(grantId, () => freed.promise)
+      )
+
+      const waiting = ask().then((response) => response.body().result)
+      while (slots.waiting === 0) await setTimeout(5)
+      const changer = await app.container.make(TreePolicyChanger)
+      if (change === 'refused') await changer.change(tree.slug, { assistantsAllowed: false })
+      else if (change === 'hidden') await changer.change(tree.slug, { livingPolicy: 'hidden' })
+      else {
+        await db.from('trees').where('id', tree.id).update({ passphrase_generation: 'fizz' })
+      }
+      freed.resolve()
+      const result = await waiting
+      await Promise.all(held)
+
+      if (change === 'hidden') {
+        assert.isNull(result.structuredContent.person.name)
+        assert.isNull(result.structuredContent.person.born)
+      } else {
+        assert.isTrue(result.isError)
+        assert.include(result.content[0].text, 'This connection has ended')
+        assert.isUndefined(result.structuredContent)
+      }
+    })
 
   test('test_an_empty_text_reaches_the_tool_as_it_was_sent', async ({ assert, client }) => {
     const { accessToken } = await connect(client, await openTree())

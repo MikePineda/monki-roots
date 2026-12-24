@@ -1,6 +1,7 @@
 import { QuestionError } from '#domain/tree_questions/question_error'
 
-export type ToolErrorCode = 'invalid_question' | 'busy' | 'too_large' | 'no_tree' | 'internal'
+export type ToolErrorCode =
+  'invalid_question' | 'busy' | 'too_large' | 'no_tree' | 'ended' | 'internal'
 
 /** A failure the model may read: one plain sentence, never a detail of the inside. */
 export class ToolError extends Error {

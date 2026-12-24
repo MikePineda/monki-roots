@@ -14,11 +14,15 @@ import type { AuthInfo } from '@modelcontextprotocol/server'
 import { RateLimiter } from '#domain/rate_limiter'
 import { TreeApiError } from '#exceptions/tree_api_error'
 import { isBatch, sendWebResponse, toWebRequest } from '#mcp/http/web_bridge'
+import { judgeMessage } from '#mcp/http/served_methods'
+import { AnswerTimeLimit } from '#mcp/http/answer_time_limit'
+import type { OpenTree } from '#mcp/open_tree'
+import { ToolError } from '#mcp/tool_error'
 import { createMcpServer } from '#mcp/server_factory'
 import type { ToolCaller, ToolServices } from '#mcp/tool'
 import { ToolSlots } from '#mcp/tool_slots'
 import { TreeOpener } from '#mcp/tree_opener'
-import { GrantRefused } from '#services/oauth/grant_registry'
+import { GrantRefused, GrantRegistry } from '#services/oauth/grant_registry'
 import { SCOPE } from '#domain/oauth/limits'
 import { oauthUrls } from '#services/oauth/oauth_urls'
 import { TokenService } from '#services/oauth/token_service'
@@ -32,10 +36,17 @@ const REQUIRED_SCOPES = [SCOPE]
 /** Who is behind each verified request, by the object the SDK hands on to the factory. */
 const callers = new WeakMap<AuthInfo, { caller: ToolCaller; services: ToolServices }>()
 
+/** There are no sessions to go on with or to end. */
 const methodNotAllowed = () =>
   Response.json(
     { jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed.' }, id: null },
     { status: 405, headers: { allow: 'POST' } }
+  )
+
+const tookTooLong = () =>
+  Response.json(
+    { jsonrpc: '2.0', error: { code: -32603, message: 'It took too long. Try again.' }, id: null },
+    { status: 504 }
   )
 
 function serverFor(authInfo: AuthInfo | undefined) {
@@ -48,6 +59,8 @@ function serverFor(authInfo: AuthInfo | undefined) {
 const handler = createMcpHandler(({ authInfo }) => serverFor(authInfo), {
   legacy: 'reject',
   responseMode: 'json',
+  // They hold a request open, and there is nothing to announce.
+  maxSubscriptions: 0,
   // Its kind only: the message may quote what was sent.
   onerror: ({ name }) => logger.debug({ mcp: { error: name } }, 'mcp request refused by the SDK'),
 })
@@ -78,13 +91,16 @@ async function serveLegacy(request: Request, authInfo: AuthInfo): Promise<Respon
  *    call: not revoked, the same passphrase, and a tree that takes assistants.
  * 3. One message per request: a batch of a hundred calls would count as one.
  * 4. A limit of calls per connection.
+ * 5. Only the methods it serves (`judgeMessage`), and never longer than `AnswerTimeLimit`.
  */
 @inject()
 export class McpDoor {
   constructor(
+    private readonly grants: GrantRegistry,
     private readonly limiter: RateLimiter,
     private readonly opener: TreeOpener,
     private readonly slots: ToolSlots,
+    private readonly timeLimit: AnswerTimeLimit,
     private readonly tokens: TokenService
   ) {}
 
@@ -111,8 +127,16 @@ export class McpDoor {
       throw new TreeApiError('E_TOO_MANY_REQUESTS')
     }
 
+    if (ctx.request.method() !== 'POST') return sendWebResponse(ctx, methodNotAllowed())
+    const verdict = judgeMessage(ctx.request.raw() ?? '')
+    if (verdict.kind === 'ignore') return ctx.response.status(202).send('')
+    if (verdict.kind === 'refuse') {
+      const { status, id, error } = verdict
+      return ctx.response.status(status).send({ jsonrpc: '2.0', error, id })
+    }
+
     callers.set(authInfo, {
-      caller: { grantId: access.grantId, open: () => this.opener.open(access.tree) },
+      caller: { grantId: access.grantId, open: () => this.#openNow(access.grantId) },
       services: { logger, slots: this.slots },
     })
     // Whoever hangs up does not get an answer worked out.
@@ -122,12 +146,21 @@ export class McpDoor {
       if (!nodeResponse.writableFinished) hungUp.abort()
     })
     const request = toWebRequest(ctx, origin, hungUp.signal)
-    // There are no sessions to go on with or to end.
-    if (request.method !== 'POST') return sendWebResponse(ctx, methodNotAllowed())
-    const response = (await isLegacyRequest(request))
-      ? await serveLegacy(request, authInfo)
-      : await handler.fetch(request, { authInfo })
-    return sendWebResponse(ctx, response)
+    const work = isLegacyRequest(request).then((isLegacy) =>
+      isLegacy ? serveLegacy(request, authInfo) : handler.fetch(request, { authInfo })
+    )
+    const response = await this.timeLimit.whole(work, () => hungUp.abort())
+    return sendWebResponse(ctx, response ?? tookTooLong())
+  }
+
+  /** Runs once the call has its slot: the tree and the grant may have changed while it waited. */
+  async #openNow(grantId: number): Promise<OpenTree> {
+    try {
+      return await this.opener.open(await this.grants.treeNow(grantId))
+    } catch (error) {
+      if (!(error instanceof GrantRefused)) throw error
+      throw new ToolError('ended', 'This connection has ended. The person has to connect again.')
+    }
   }
 
   /** The connection behind the token, or the answer that says how to get one (RFC 9728). */
