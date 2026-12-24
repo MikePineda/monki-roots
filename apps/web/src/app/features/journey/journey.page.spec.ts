@@ -327,6 +327,18 @@ describe('JourneyPage', () => {
     expect(find('journey.person')).toBeNull()
   })
 
+  it('test_a_filter_that_was_dropped_leaves_the_address_too', async () => {
+    // From the mother's mother on nobody else is known.
+    const { find, press, url } = await render('?step=2&grandparent=4&follow=ES&from=3')
+    await vi.waitFor(() => expect(url()).toBe('/t/glim/viaje?step=2&grandparent=4'))
+    expect(find('journey.clear.follow')).toBeNull()
+
+    await press(find('journey.clear.branch'))
+    await vi.waitFor(() => expect(find('journey.clear.branch')).toBeNull())
+    expect(url()).toBe('/t/glim/viaje?step=2')
+    expect(find('journey.clear.follow')).toBeNull()
+  })
+
   it('test_a_long_list_of_persons_comes_25_at_a_time', async () => {
     const { country, press, all, find, said } = await render('?step=6', wideFamily())
     await press(country('España'))
