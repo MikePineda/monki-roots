@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core'
 import type { BranchSlot } from '../branch/branch'
 import { RtBranchMarkerComponent } from '../branch/branch-marker.component'
 import { RtIconComponent } from '../icon/icon.component'
+import { RtCountryMarkComponent } from '../journey/country-mark.component'
+import type { CountryTone } from '../journey/country-tones'
 
 /**
  * A row that opens what comes right after it:
@@ -9,7 +11,7 @@ import { RtIconComponent } from '../icon/icon.component'
  */
 @Component({
   selector: 'button[rt-disclosure]',
-  imports: [RtBranchMarkerComponent, RtIconComponent],
+  imports: [RtBranchMarkerComponent, RtCountryMarkComponent, RtIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     'class':
@@ -19,6 +21,8 @@ import { RtIconComponent } from '../icon/icon.component'
   template: `
     @if (branch(); as slot) {
       <rt-branch-marker [slot]="slot" />
+    } @else if (country(); as tone) {
+      <rt-country-mark [tone]="tone" />
     }
     <span class="min-w-0 flex-1 wrap-anywhere">
       <span class="type-body-strong block">{{ heading() }}</span>
@@ -34,5 +38,7 @@ export class RtDisclosureComponent {
   readonly detail = input<string>()
   /** Its name belongs in the heading. */
   readonly branch = input<BranchSlot | null>(null)
+  /** The colour of a country, whose name is the heading. */
+  readonly country = input<CountryTone | null>(null)
   readonly expanded = input.required<boolean>()
 }

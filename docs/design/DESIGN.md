@@ -56,6 +56,11 @@ colors:
   branch-2: '#9d7b2a'
   branch-3: '#1e6534'
   branch-4: '#bb5c84'
+  country-1: '#4684c7'
+  country-2: '#b46b1c'
+  country-3: '#405b0b'
+  country-4: '#b35791'
+  country-5: '#4f4597'
   century-1: '#b99b83'
   century-2: '#a0826b'
   century-3: '#886b54'
@@ -201,6 +206,11 @@ Components use tokens only. Light values are the default on `:root`; dark values
 | `--branch-2`            | `#9d7b2a` | `#c88f34` | Data: second grandparent branch. Marker: square.                                              |
 | `--branch-3`            | `#1e6534` | `#42b389` | Data: third grandparent branch. Marker: diamond.                                              |
 | `--branch-4`            | `#bb5c84` | `#b16483` | Data: fourth grandparent branch. Marker: triangle.                                            |
+| `--country-1`           | `#4684c7` | `#4ca5e4` | Data: the country with the most ancestors of a journey. Always with its name.                 |
+| `--country-2`           | `#b46b1c` | `#c19322` | Data: the second one.                                                                         |
+| `--country-3`           | `#405b0b` | `#48812a` | Data: the third one.                                                                          |
+| `--country-4`           | `#b35791` | `#d97aa7` | Data: the fourth one.                                                                         |
+| `--country-5`           | `#4f4597` | `#825da5` | Data: the fifth one. The others share `ink-3`; nobody's country is hatched.                   |
 | `--century-1`           | `#b99b83` | `#675136` | Data ramp, oldest: 15th century and before. Ink fades with age.                               |
 | `--century-2`           | `#a0826b` | `#7c6449` | Data ramp: 16th century.                                                                      |
 | `--century-3`           | `#886b54` | `#91785d` | Data ramp: 17th century.                                                                      |
@@ -218,6 +228,7 @@ Dark is iron-gall ink at night, a blue-black page with paper-coloured text, and 
 The full output is in `palette-validation.txt`. Every run exits 0.
 
 - **Branches** pass with all pairs compared, on `surface-0` and `surface-1` in both themes. The worst colour-blind separation is ΔE 10.6 in light and 9.0 in dark (target 8). Under tritanopia, which the validator reports but does not gate, the light gold and rose come close (ΔE 3.4), so the marker shape and the name are mandatory.
+- **Countries** pass with all pairs compared on the same surfaces: ΔE 9.4 in light and 10.0 in dark. They never share a page with the branch colours, because the two sets look alike.
 - **Centuries** pass as an ordinal ramp on the same surfaces.
 
 | Pair                             | Light | Dark  | Minimum |
@@ -484,6 +495,23 @@ Something of the tree as an image for the family (`rt-share-card`), drawn on the
 - **Only what the page says now.** While the next answer is on its way there is no button, never the card of the year, list or viewer before.
 - **The accent is not on a card**, for the same reason as the mark is not red.
 - No emoji, gradient, photo or shadow. The card is not drawn until both fonts are there.
+
+### rt-journey-map
+
+One step of a journey: a dot for each place, on the map of the world, from edge to edge of the page.
+
+- A dot is in the colour of its country and in three sizes: one person, up to nine, ten or more. It has 1.5px of paper around it. The places of the step before are small hollow rings in `hairline-strong`.
+- A line goes from the birthplace of a parent to the one of a child in another country, in `ink-1` with paper around it and a tip at the child, in the three widths of `rt-world-map`. At most 24.
+- It frames all of that by itself, in 450ms, and jumps under `prefers-reduced-motion`. Nothing on it can be pressed.
+
+### rt-generation-river
+
+A column of 28px or more for each generation, the nearest on the left, so walking back goes to the right like the slider above it.
+
+- Bands from the floor up: the five country colours in their order, the others in `ink-3`, and whoever has no known country hatched in `hairline-strong`. 1px of paper between two.
+- In one mode all columns are 116px high, in the other the height is the number of persons, never under 3px.
+- `accent` frames the column on screen alone. The strip scrolls to keep it in sight. Every fifth column has its number.
+- `rt-journey-legend` names every mark of both. `rt-country-mark` is the sample next to the name of a country in a list.
 
 ## Charts
 
