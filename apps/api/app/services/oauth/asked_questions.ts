@@ -70,7 +70,8 @@ function cookie() {
     options: {
       ...{ path: '/', maxAge: OAUTH_LIFETIMES.request / 1000 },
       ...{ httpOnly: true, sameSite: 'lax' as const },
-      ...(isHttps && { secure: true }),
+      // Said both ways: WebKit drops a `Secure` cookie over http, even from this computer.
+      secure: isHttps,
     },
   }
 }

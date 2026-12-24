@@ -362,16 +362,40 @@ test.group('Assistants: asking for access', (group) => {
     const asked = await authorize(client, { client_id: clientId, resource: null })
     const requestId = parkedIn(asked)
 
-    const cookie = String([asked.header('set-cookie')].flat()[0])
-    assert.match(cookie, /^__Host-monkiroots_asking=/)
-    assert.match(cookie, /; Path=\/;/)
-    assert.match(cookie, /; Secure/)
-    assert.notMatch(cookie, /domain/i)
+    assert.match(
+      String([asked.header('set-cookie')].flat()[0]),
+      /^__Host-monkiroots_asking=[^; ]+; Max-Age=900; Path=\/; HttpOnly; Secure; SameSite=Lax$/
+    )
     const show = (sent: string) =>
       client.get(`/api/v1/oauth/requests/${requestId}`).header('cookie', sent)
     await answers(show(browserCookie(requestId)), 200)
     // The name without the prefix is one that a neighbour could set.
     await answers(show(browserCookie(requestId).replace('__Host-', '')), 404)
+  })
+
+  test('test_over_plain_http_the_cookie_does_not_ask_for_a_secure_address', async ({
+    assert,
+    client,
+    cleanup,
+  }) => {
+    // As in production, where WebKit drops a `Secure` cookie over http, even from 127.0.0.1.
+    const { cookie: defaults } = app.config.get<{ cookie: { secure: boolean } }>('app.http')
+    defaults.secure = true
+    cleanup(() => void (defaults.secure = false))
+    const tree = await openTree()
+    const clientId = await registerClient(client)
+
+    const asked = await authorize(client, { client_id: clientId })
+    const unlocked = await client
+      .post(`/api/v1/trees/${tree.slug}/unlock`)
+      .json({ passphrase: FACTORY_PASSPHRASE })
+
+    // The test did change what the others get.
+    assert.match(String([unlocked.header('set-cookie')].flat()[0]), /; Secure/)
+    assert.match(
+      String([asked.header('set-cookie')].flat()[0]),
+      /^monkiroots_asking=[^; ]+; Max-Age=900; Path=\/; HttpOnly; SameSite=Lax$/
+    )
   })
 
   test('test_two_decisions_at_once_have_one_winner: {$self}')
