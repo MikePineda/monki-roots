@@ -5,11 +5,15 @@ import type { TreeData } from '@monkiroots/shared'
 import { smallTree, type SmallTreePerson } from '@monkiroots/shared/testing'
 import { FakeTreeServer } from '../../../testing/fake-tree-server'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
-import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
+import {
+  fictionalFamily,
+  fictionalSnapshot,
+  servedSnapshot,
+} from '../../../testing/fictional-family'
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { installFakeDialog } from '../../../testing/fake-dialog'
-import { misplacedFamily } from '../../../testing/misplaced-family'
+import { correctedFamily, misplacedFamily } from '../../../testing/misplaced-family'
 import { movableView } from '../../../testing/movable-view'
 import { settledTree } from '../../../testing/settled-tree'
 import { spokenText } from '../../../testing/spoken-text'
@@ -49,8 +53,12 @@ const src = (personId: string) => `/api/v1/trees/glim/portraits/${personId}?v=aa
 describe('PersonPage', () => {
   let server: FakeTreeServer
 
-  async function visit(address: string, tree: TreeData = fictionalFamily()) {
-    server.snapshot = fictionalSnapshot(tree)
+  async function visit(
+    address: string,
+    tree: TreeData = fictionalFamily(),
+    snapshot = fictionalSnapshot(tree)
+  ) {
+    server.snapshot = snapshot
     TestBed.resetTestingModule()
     TestBed.configureTestingModule({
       imports: [i18nTesting()],
@@ -395,6 +403,51 @@ describe('PersonPage', () => {
     expect(header()).not.toContain('dudoso')
     expect(find('person.doubtfulPlace')).toBeNull()
     expect(text(find('person.parents'))).toContain('Zandrobar, Quarzel, Brasil · lugar dudoso')
+  })
+
+  it('test_a_corrected_place_says_who_locates_it_and_why', async () => {
+    const family = correctedFamily('GE')
+    const { harness, find, all, text } = await visit('old', family, servedSnapshot(family))
+    await vi.waitFor(() => expect(find('person.map')).not.toBeNull())
+
+    const header = () => text(find('person.header'))
+    const place = 'Zandrobar, Quarzel, Brasil'
+    expect(header()).toContain(`Nació en ${place} · ubicado en Georgia por quien cuida este árbol`)
+    expect(header()).toContain(`Murió en ${place} · ubicado en Georgia por quien cuida este árbol`)
+    expect(text(find('person.map'))).toContain('Georgia')
+    expect(all('person.correctedPlace').map((note) => text(note))).toEqual([
+      'Este lugar, como está escrito, no cuadraba. El país lo dice quien cuida este árbol, no el registro. Por eso contamos ese país, aunque no sabemos el punto exacto.',
+    ])
+    expect(find('person.doubtfulPlace')).toBeNull()
+
+    TestBed.inject(LanguageService).choose('en')
+    await harness.fixture.whenStable()
+    await vi.waitFor(() =>
+      expect(header()).toContain(`${place} · located in Georgia by whoever looks after this tree`)
+    )
+    TestBed.inject(LanguageService).choose('es')
+  })
+
+  it('test_a_place_the_keeper_doubts_does_not_blame_the_year', async () => {
+    const family = correctedFamily(null)
+    const { find, text } = await visit('old', family, servedSnapshot(family))
+    await settledQuestions()
+
+    expect(text(find('person.header'))).toContain('Zandrobar, Quarzel, Brasil · lugar dudoso')
+    expect(text(find('person.doubtedPlace'))).toContain('Quien cuida este árbol revisó este lugar')
+    expect(find('person.doubtfulPlace')).toBeNull()
+    expect(find('person.map')).toBeNull()
+  })
+
+  it('test_a_vouched_place_needs_no_note', async () => {
+    const family = correctedFamily('BR')
+    const { find, text } = await visit('old', family, servedSnapshot(family))
+    await vi.waitFor(() => expect(find('person.map')).not.toBeNull())
+
+    expect(text(find('person.header'))).not.toMatch(/dudoso|ubicado/)
+    for (const note of ['doubtful', 'doubted', 'corrected']) {
+      expect(find(`person.${note}Place`)).toBeNull()
+    }
   })
 
   it.each(['birth', 'death'] as const)(

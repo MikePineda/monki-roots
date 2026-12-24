@@ -93,7 +93,7 @@ export class FanSelection {
     const { person, repeated } = this.place()
     const { texts } = this
     const language = texts.language()
-    const place = writtenPlacePhrase(person.birthPlace)
+    const place = writtenPlacePhrase(person.birthPlace, language)
     const known = [...personYears(person, language), ...(place === null ? [] : [place])]
       .map((text) => texts.say(text))
       .join(' · ')

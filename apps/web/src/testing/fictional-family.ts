@@ -1,4 +1,9 @@
-import { encodeSnapshot, type TreeData, type TreeSnapshot } from '@monkiroots/shared'
+import {
+  encodeCompactSnapshot,
+  encodeSnapshot,
+  type TreeData,
+  type TreeSnapshot,
+} from '@monkiroots/shared'
 import { smallTree } from '@monkiroots/shared/testing'
 
 const place = (year: number, placeId: string) => ({
@@ -76,6 +81,12 @@ export function fictionalFamily(): TreeData {
       ],
     }
   )
+}
+
+/** What the server sends, which also has what the owner says of the places. */
+export function servedSnapshot(tree: TreeData): TreeSnapshot {
+  // The type of what is asked for is that of the first format; the core reads both.
+  return encodeCompactSnapshot(tree, '2026-01-01T00:00:00Z') as unknown as TreeSnapshot
 }
 
 export function fictionalSnapshot(

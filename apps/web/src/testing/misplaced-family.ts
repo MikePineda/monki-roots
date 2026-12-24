@@ -37,3 +37,11 @@ export function misplacedFamily(): TreeData {
     }
   )
 }
+
+/** The same family where the owner says in which country `old` was, or doubts it with `null`. */
+export function correctedFamily(correctedCountry: string | null): TreeData {
+  const tree = misplacedFamily()
+  const { birth, death } = tree.persons.find(({ id }) => id === 'old')!
+  for (const event of [birth, death]) Object.assign(event!, { correctedCountry })
+  return tree
+}

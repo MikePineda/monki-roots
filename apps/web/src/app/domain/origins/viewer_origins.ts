@@ -16,6 +16,7 @@ import { ancestorKinship } from '../tree/ancestor_kinship'
 import type { AnnotatedTree } from '../tree/annotated_tree'
 import { personRef, type PersonRef } from '../tree/person_ref'
 import { recordedYear } from '../tree/person_year'
+import { writtenPlace, type WrittenPlace } from '../tree/written_place'
 import { recordedAbout } from '../timeline/recorded_about'
 import { BIRTH_PAGE } from './birth_page_size'
 import { centuriesBetween, yearsOfCentury } from './century_span'
@@ -28,7 +29,7 @@ export interface BirthView extends PersonRef {
   /** By that generation: "8.º abuelo". */
   kinship: Record<KinshipLocale, string>
   year: EstimatedYear | null
-  place: string | null
+  place: WrittenPlace | null
   /** The country is only the most likely one. */
   approximate: boolean
   legendary: boolean
@@ -152,7 +153,7 @@ export class ViewerOrigins {
     }
   }
 
-  #view({ row, generation, approximate, birthPlace }: Birth): BirthView {
+  #view({ row, generation, approximate }: Birth): BirthView {
     const { graph, reliability } = this.tree
     const person = graph.persons[row]
     const year = recordedYear(person.birth)
@@ -161,7 +162,7 @@ export class ViewerOrigins {
       generation,
       kinship: ancestorKinship(generation, person.gender),
       year: year === null ? null : { year, isEstimate: recordedAbout(person.birth) },
-      place: birthPlace?.name ?? null,
+      place: writtenPlace(graph, person.birth),
       approximate,
       legendary: reliability.get(person.id) === 'legendary',
     }

@@ -7,11 +7,11 @@ import type { TreeData } from '@monkiroots/shared'
 import { smallTree, type SmallTreePerson } from '@monkiroots/shared/testing'
 import { FakeTreeServer } from '../../../testing/fake-tree-server'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
-import { fictionalSnapshot } from '../../../testing/fictional-family'
+import { fictionalSnapshot, servedSnapshot } from '../../../testing/fictional-family'
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { spokenText } from '../../../testing/spoken-text'
-import { misplacedFamily } from '../../../testing/misplaced-family'
+import { correctedFamily, misplacedFamily } from '../../../testing/misplaced-family'
 import { travellingFamily } from '../../../testing/travelling-family'
 import { appRoutes } from '../../app.routes'
 import { LanguageService } from '../../core/i18n/language.service'
@@ -62,8 +62,8 @@ describe('MapPage', () => {
   let world: () => Promise<WorldMap>
   let reducedMotion: boolean
 
-  async function render(address = '', tree: TreeData = travellingFamily()) {
-    server.snapshot = fictionalSnapshot(tree)
+  async function render(address = '', tree: TreeData = travellingFamily(), asServed = false) {
+    server.snapshot = asServed ? servedSnapshot(tree) : fictionalSnapshot(tree)
     TestBed.configureTestingModule({
       imports: [i18nTesting()],
       providers: [
@@ -404,6 +404,19 @@ describe('MapPage', () => {
     expect(all('map.note').map((note) => spokenText(note).trim())).toEqual([
       'De 1 antepasado no sabemos en qué país nació, así que no está en el mapa.',
     ])
+  })
+
+  it('test_a_corrected_birth_is_in_the_list_of_its_country_and_says_who_put_it_there', async () => {
+    const { all, find } = await render('?country=GE', correctedFamily('GE'), true)
+    await vi.waitFor(() => expect(find('map.births')).not.toBeNull())
+
+    const [row, ...others] = all('map.person')
+    expect(others).toEqual([])
+    expect(row.getAttribute('href')).toBe('/t/glim/persona/old')
+    expect(spokenText(row)).toContain(
+      'Zandrobar, Quarzel, Brasil · ubicado en Georgia por quien cuida este árbol'
+    )
+    expect(all('map.note')).toEqual([])
   })
 
   it('test_a_country_chosen_on_the_map_opens_its_panel', async () => {
