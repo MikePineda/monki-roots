@@ -14,14 +14,15 @@ export interface PortraitSource {
   height: number
 }
 
-/** In a row of a list, in a panel, on the page of a person, enlarged in a sheet. */
-export type PortraitSize = 'small' | 'medium' | 'large' | 'full'
+/** In a row of a list, in a panel, on the page of a person, enlarged in a sheet; `fill` is as wide as what holds it. */
+export type PortraitSize = 'small' | 'medium' | 'large' | 'full' | 'fill'
 
 const WIDTHS: Record<PortraitSize, string> = {
   small: 'w-(--portrait-small)',
   medium: 'w-(--portrait-medium)',
   large: 'w-(--portrait-large)',
   full: 'mx-auto w-(--portrait-full) max-w-full',
+  fill: 'w-full',
 }
 
 /**

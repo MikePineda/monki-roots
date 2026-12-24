@@ -114,6 +114,12 @@
   .type-fan-centre {
     font: var(--type-fan-centre);
   }
+  .type-card-name {
+    font: var(--type-card-name);
+  }
+  .type-card-name-legendary {
+    font: var(--type-card-name-legendary);
+  }
 }
 
 /* The accent line of a selected item: one of its cues besides the wash. */
