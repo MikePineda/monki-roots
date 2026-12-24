@@ -67,6 +67,46 @@ describe('ScrollReturn', () => {
     loaded()
   })
 
+  it('test_what_arrives_above_the_reader_does_not_leave_them_somewhere_else', async () => {
+    const loaded = TestBed.inject(PendingTasks).add()
+    arriveAt(3000)
+    growTo(3000 + SCREEN)
+    // The first list comes after the second one, and the browser moves the page along.
+    growTo(9000 + SCREEN)
+
+    expect(scrollTo).toHaveBeenCalledTimes(2)
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 3000)
+    loaded()
+  })
+
+  it('test_a_reader_who_moves_after_landing_is_left_where_they_are', async () => {
+    const loaded = TestBed.inject(PendingTasks).add()
+    arriveAt(3000)
+    growTo(3000 + SCREEN)
+    expect(scrollTo).toHaveBeenCalledTimes(1)
+
+    window.dispatchEvent(new Event('wheel'))
+    growTo(9000 + SCREEN)
+    loaded()
+    await wait(3000)
+    growTo(12_000 + SCREEN)
+
+    expect(scrollTo).toHaveBeenCalledTimes(1)
+  })
+
+  it('test_a_list_that_comes_long_after_everything_was_there_moves_nobody', async () => {
+    const loaded = TestBed.inject(PendingTasks).add()
+    arriveAt(3000)
+    growTo(3000 + SCREEN)
+    loaded()
+    await wait(2100)
+    const before = scrollTo.mock.calls.length
+    growTo(9000 + SCREEN)
+
+    expect(watching).toBe(false)
+    expect(scrollTo).toHaveBeenCalledTimes(before)
+  })
+
   it('test_a_page_that_came_back_shorter_goes_as_near_as_it_can_once_all_of_it_is_there', async () => {
     const loaded = TestBed.inject(PendingTasks).add()
     arriveAt(3000)
