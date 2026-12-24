@@ -307,6 +307,25 @@ describe('RtFamilyTree', () => {
     expect(place()[2]).toBe(end)
   })
 
+  it('test_coming_nearer_does_not_take_the_focus_back_from_where_it_went_meanwhile', async () => {
+    const steps: FrameRequestCallback[] = []
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    vi.stubGlobal('requestAnimationFrame', (step: FrameRequestCallback) => steps.push(step))
+    const { card, button, settle } = await render(small())
+    const elsewhere = document.createElement('button')
+    document.body.append(elsewhere)
+    for (const next of [elsewhere, null]) {
+      card('1')!.focus()
+      await button('zoomIn')
+      steps.at(-1)!(0)
+      next?.focus()
+      steps.at(-1)!(1000)
+      await settle()
+
+      expect(document.activeElement).toBe(next ?? card('1'))
+    }
+  })
+
   it('test_what_was_kept_is_not_moved_by_the_first_measure', async () => {
     const real = { clientWidth: 800, clientHeight: 700 }
     const spies = Object.entries(real).map(([name, value]) =>
