@@ -24,5 +24,10 @@ describe('RtStepper', () => {
 
     expect(buttons.map((button) => button.disabled)).toEqual(disabled)
     expect(values).toEqual(said)
+    // At an end it is the same button in another ink, and not the empty box of who is unknown.
+    for (const { className } of buttons) {
+      expect(className).toContain('disabled:text-ink-3')
+      expect(className).not.toMatch(/disabled:(border|bg)/)
+    }
   })
 })
