@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CpuBudget } from '../../../testing/cpu_budget.ts'
 import { cpuMsInTurns } from '../../../testing/cpu_ms_in_turns.ts'
 import { smallEvent } from '../../../testing/small_event.ts'
 import { smallTree } from '../../../testing/small_tree.ts'
 import { syntheticTree } from '../../../testing/synthetic_tree.ts'
 import { buildTreeGraph, UnknownPersonError } from '../tree_graph.ts'
 import { feedFacts } from './feed_facts.ts'
-import type { Person, Place } from '../tree_graph.ts'
+import type { Person, Place, TreeGraph } from '../tree_graph.ts'
 import type { FeedFact } from './feed_facts.ts'
 import { treeFacts } from './tree_facts.ts'
 
@@ -134,19 +133,35 @@ test('test_an_empty_tree_tells_nothing_and_a_stranger_is_refused', () => {
   assert.throws(() => feedFacts(graph, 'nobody'), UnknownPersonError)
 })
 
+/** For a tree of 100,000 persons, in milliseconds of the processor. */
+const FEED_BUDGET_MS = 2000
+
+/**
+ * The feed of a graph, and every round of working it out. The cheapest is the cost of the
+ * code; the others also pay for what else the machine is doing.
+ */
+function timedFeed(graph: TreeGraph, viewerId: string) {
+  let facts: FeedFact[] = []
+  const { feed } = cpuMsInTurns(5, () => {
+    // A graph of its own each time, or the facts would remember the answers.
+    const fresh = { ...graph }
+    return { feed: () => (facts = feedFacts(fresh, viewerId)) }
+  })
+  return { facts, cheapest: feed[0], report: `rounds of ${feed.map(Math.round).join(', ')} ms` }
+}
+
 test('test_the_feed_of_100_000_persons_stays_within_its_budget', (t) => {
-  const budget = new CpuBudget(2000)
   const tree = syntheticTree({
     ...{ personCount: 100_000, depth: 150, spineLength: 600, collapseRate: 0.3 },
     ...RATES,
   })
   const graph = buildTreeGraph(tree)
 
-  const facts = budget.measure('feed facts', () => feedFacts(graph, tree.rootPersonId))
+  const { facts, cheapest, report } = timedFeed(graph, tree.rootPersonId)
 
-  t.diagnostic(budget.report())
+  t.diagnostic(report)
   assert.ok(facts.length > 10)
-  budget.assertKept()
+  assert.ok(cheapest <= FEED_BUDGET_MS, report)
 })
 
 test('test_the_feed_of_a_collapsed_chain_of_100_000_persons_stays_within_its_budget', (t) => {
@@ -163,13 +178,12 @@ test('test_the_feed_of_a_collapsed_chain_of_100_000_persons_stays_within_its_bud
     ])
   )
   const graph = buildTreeGraph(smallTree(persons))
-  const budget = new CpuBudget(2000)
 
-  const facts = budget.measure('feed facts, collapsed', () => feedFacts(graph, id(0)))
+  const { facts, cheapest, report } = timedFeed(graph, id(0))
 
-  t.diagnostic(budget.report())
+  t.diagnostic(report)
   assert.ok(facts.some(({ kind }) => kind === 'known_ancestors_by_generation'))
-  budget.assertKept()
+  assert.ok(cheapest <= FEED_BUDGET_MS, report)
 })
 
 /**

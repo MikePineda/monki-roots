@@ -98,7 +98,7 @@ describe('the years of the living', () => {
     ])
   })
 
-  it('test_no_page_dates_or_places_a_living_person', { timeout: 30_000 }, () => {
+  it('test_no_page_dates_or_places_a_living_person', () => {
     const seen = new Set<string>()
     for (let seed = 1; seed <= 30; seed++) {
       const found = [...everythingSaidAboutTheLiving(seed, 'name_only', seen)]

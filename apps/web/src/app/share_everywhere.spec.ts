@@ -10,6 +10,7 @@ import { FakeTreeWorker } from '../testing/fake-tree-worker'
 import { fictionalFamily, fictionalSnapshot } from '../testing/fictional-family'
 import { i18nTesting } from '../testing/i18n-testing'
 import { MemorySnapshotCache } from '../testing/memory-snapshot-cache'
+import { answeredQuestions, settledTree } from '../testing/settled-tree'
 import { appRoutes } from './app.routes'
 import { CardSharing } from './core/sharing/card_sharing'
 import { SNAPSHOT_CACHE } from './core/tree/snapshot_cache'
@@ -38,6 +39,14 @@ const ACTIONS: [address: string, action: string, said: RegExp][] = [
   ['/carta-celeste', 'sky.share', /estrella/],
   ['/persona/grandpa', 'person.share', /^Íñigo Glimworth$/],
 ]
+
+/** The kinds of question that the worker was asked about a year. */
+const questionsAbout = (year: number) =>
+  FakeTreeWorker.started
+    .at(-1)!
+    .requests.flatMap((request) => (request.type === 'query' ? [request.query] : []))
+    .filter((query) => 'year' in query && query.year === year)
+    .map(({ kind }) => kind)
 
 describe('sharing from every section', () => {
   let world: () => Promise<WorldMap>
@@ -76,26 +85,27 @@ describe('sharing from every section', () => {
     await harness.navigateByUrl(`/t/glim${address}`)
     const find = (id: string) => host.querySelector<HTMLElement>(`[data-testid="${id}"]`)
     const appears = (id: string) => vi.waitFor(() => expect(find(id), id).not.toBeNull())
-    const settled = async () => {
-      await harness.fixture.whenStable()
-      await new Promise((resolve) => setTimeout(resolve, 20))
-      await harness.fixture.whenStable()
-    }
+    const settled = () => settledTree(harness.fixture)
     const press = async (id: string) => {
       await appears(id)
       const action = find(id)!
       ;(action.matches('button') ? action : action.querySelector<HTMLElement>('button')!).click()
       await settled()
     }
+    const sharing = TestBed.inject(CardSharing)
+    const pressForCard = async (id: string) => {
+      await press(id)
+      await vi.waitFor(() => expect(sharing.card(), id).not.toBeNull())
+    }
     return {
-      ...{ host, find, appears, press, settled, server, harness },
-      ...{ sharing: TestBed.inject(CardSharing), store: TestBed.inject(TreeStore) },
+      ...{ host, find, appears, press, pressForCard, settled, server, harness },
+      ...{ sharing, store: TestBed.inject(TreeStore) },
     }
   }
 
   it.each(ACTIONS)('test_every_section_has_a_card_to_send: %s, %s', async (address, id, said) => {
-    const { press, sharing } = await visit(address)
-    await press(id)
+    const { pressForCard, sharing } = await visit(address)
+    await pressForCard(id)
 
     expect(sharing.cards()).toHaveLength(1)
     expect(sharing.card()!.lines[0]).toMatch(said)
@@ -103,9 +113,9 @@ describe('sharing from every section', () => {
   })
 
   it('test_an_open_surname_has_a_card_of_its_own', async () => {
-    const { find, press, sharing } = await visit('/apellidos')
+    const { find, press, pressForCard, sharing } = await visit('/apellidos')
     await press('surnames.ranked')
-    await press('surnames.shareOne')
+    await pressForCard('surnames.shareOne')
 
     const name = find('surnames.panel')!.textContent!.match(/Quiénes llevan (\S+)/)![1]
     expect(sharing.card()!.headline).toBe(`El apellido ${name}`)
@@ -148,8 +158,8 @@ describe('sharing from every section', () => {
     ]) {
       const cards: unknown[] = []
       for (const tree of [fictionalFamily(), living]) {
-        const { press, sharing } = await visit(address, tree)
-        await press(action)
+        const { pressForCard, sharing } = await visit(address, tree)
+        await pressForCard(action)
         cards.push(sharing.card())
         TestBed.resetTestingModule()
         document.body.replaceChildren()
@@ -174,11 +184,11 @@ describe('sharing from every section', () => {
       })
 
     it('test_a_newer_tree_where_somebody_is_alive_takes_their_card_away', async () => {
-      const { find, press, settled, server, store, sharing } = await visit(
+      const { find, pressForCard, settled, server, store, sharing } = await visit(
         '/apellidos?count=2',
         parents(false)
       )
-      await press('surnames.share')
+      await pressForCard('surnames.share')
       expect(JSON.stringify(sharing.card())).toContain('Tarnablix')
 
       server.snapshot = fictionalSnapshot(parents(true))
@@ -230,7 +240,9 @@ describe('sharing from every section', () => {
       await vi.waitFor(() =>
         expect(document.querySelector<HTMLInputElement>('input[type="range"]')!.value).toBe('1980')
       )
-      await new Promise((resolve) => setTimeout(resolve, 50))
+      // The page as a whole is not settled: its count is held back.
+      await vi.waitFor(() => expect(questionsAbout(1980)).toContain('cardTimeline'))
+      await answeredQuestions()
       harness.fixture.detectChanges()
 
       // The card of 1980 is here, and the page still counts who was alive in 1990.
@@ -346,8 +358,8 @@ describe('sharing from every section', () => {
 
   it('test_without_the_shapes_the_map_is_told_in_words', async () => {
     world = () => Promise.reject(new Error('offline'))
-    const { press, sharing } = await visit('/mapa')
-    await press('map.share')
+    const { pressForCard, sharing } = await visit('/mapa')
+    await pressForCard('map.share')
 
     expect(sharing.card()!.drawing).toBeUndefined()
     expect(sharing.card()!.figure).toMatch(/país/)

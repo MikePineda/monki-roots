@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import {
   CpuBudget,
+  cpuMsInTurns,
   smallTree,
   syntheticImportDocument,
   syntheticTree,
@@ -124,21 +125,20 @@ test.group('Person details', () => {
 
   test('test_a_huge_fact_type_does_not_slow_the_import', ({ assert }) => {
     const huge = 'x'.repeat(1_000_000)
-    const budget = new CpuBudget(500)
-    const { droppedFacts } = budget.measure('huge types', () =>
-      parsePerson({
-        facts: [
-          { type: huge },
-          { type: `${huge}/` },
-          { type: `${OTHER}${huge}` },
-          { type: '/x'.repeat(500_000) },
-          { type: `${huge}#Caste` },
-        ],
-      })
-    )
+    let dropped: ReturnType<typeof parsePerson>['droppedFacts'] = {}
+    const { parse } = cpuMsInTurns(5, () => {
+      const facts = [
+        { type: huge },
+        { type: `${huge}/` },
+        { type: `${OTHER}${huge}` },
+        { type: '/x'.repeat(500_000) },
+        { type: `${huge}#Caste` },
+      ]
+      return { parse: () => (dropped = parsePerson({ facts }).droppedFacts) }
+    })
 
-    assert.deepEqual(droppedFacts, { other: 4, Caste: 1 })
-    budget.assertKept()
+    assert.deepEqual(dropped, { other: 4, Caste: 1 })
+    assert.isAtMost(parse[0], 500, `rounds of ${parse.map(Math.round).join(', ')} ms`)
   })
 
   test('test_a_huge_value_is_cut_before_it_is_read', ({ assert }) => {

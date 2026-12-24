@@ -1,6 +1,6 @@
-import { CpuBudget, cpuMsInTurns, smallTree, syntheticTree } from '@monkiroots/shared/testing'
+import { cpuMsInTurns, smallTree, syntheticTree } from '@monkiroots/shared/testing'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
-import type { TreeQuery, TreeQueryInput, TreeQueryKind } from './tree_queries'
+import type { TreeAnswer, TreeQuery, TreeQueryInput, TreeQueryKind } from './tree_queries'
 import { TreeQueryEngine } from './tree_query_engine'
 
 const engine = new TreeQueryEngine(fictionalSnapshot())
@@ -324,16 +324,18 @@ describe('TreeQueryEngine', () => {
       persons[`m${at}`] = { ...parents, gender: 'male' }
       persons[`f${at}`] = { ...parents, gender: 'female' }
     }
-    const budget = new CpuBudget(500)
-    const { pathCount, examplePaths } = budget.measure('2^40 paths', () =>
-      new TreeQueryEngine(fictionalSnapshot(smallTree(persons))).answer<'person'>({
-        ...{ kind: 'person', viewerId: 'm0', personId: 'm40' },
-      })
-    )
+    let person!: TreeAnswer<'person'>
+    const { answer } = cpuMsInTurns(5, () => ({
+      answer: () => {
+        person = new TreeQueryEngine(fictionalSnapshot(smallTree(persons))).answer<'person'>({
+          ...{ kind: 'person', viewerId: 'm0', personId: 'm40' },
+        })
+      },
+    }))
 
-    expect(pathCount).toBe(2n ** 39n)
-    expect(examplePaths).toHaveLength(5)
-    budget.assertKept()
+    expect(person.pathCount).toBe(2n ** 39n)
+    expect(person.examplePaths).toHaveLength(5)
+    expect(answer[0], `rounds of ${answer.map(Math.round).join(', ')} ms`).toBeLessThanOrEqual(500)
   })
 
   it('test_the_fan_puts_each_ancestor_in_its_ahnentafel_position', () => {
@@ -519,5 +521,5 @@ describe('TreeQueryEngine', () => {
     )
     expect(find('glim')).toHaveLength(20)
     expect(Math.max(...times)).toBeLessThan(30)
-  }, 60_000)
+  })
 })

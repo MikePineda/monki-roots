@@ -110,6 +110,16 @@ function keysOf(engine: TreeQueryEngine, viewerId: string): string[] {
 }
 
 describe('a living person anywhere in the family', () => {
+  /** What the tree of a seed sends. Three rules read the same cards, and none changes them. */
+  const known = new Map<string, ReturnType<typeof everythingSent>>()
+  function sentOf(seed: number, tree: TreeData, policy: LivingPolicy, viewerId: string) {
+    const key = `${seed} ${policy} ${viewerId}`
+    const cards = known.get(key) ?? everythingSent(engineOf(tree, policy), tree, viewerId)
+    known.set(key, cards)
+    return cards
+  }
+  afterAll(() => known.clear())
+
   it('test_these_families_have_the_cases_that_give_somebody_away', () => {
     const found = {
       betweenTheDead: 0,
@@ -148,7 +158,7 @@ describe('a living person anywhere in the family', () => {
         expect([...expected.keys()], 'control').toContain(what)
       }
       for (const policy of POLICIES) {
-        const cards = everythingSent(engineOf(tree, policy), tree, viewerId)
+        const cards = sentOf(seed, tree, policy, viewerId)
         for (const what of OF_PLACES) expect(cards.get(what), what).toEqual(all.get(what))
         // Every count alike, so also the difference between those of any two cards.
         for (const [what, counts] of countsOfPlaces(cards)) {
@@ -165,7 +175,7 @@ describe('a living person anywhere in the family', () => {
     for (const viewerId of firstGenerations(tree)) {
       const expected = everythingSent(control, unrecorded, viewerId)
       for (const policy of POLICIES) {
-        const cards = everythingSent(engineOf(tree, policy), tree, viewerId)
+        const cards = sentOf(seed, tree, policy, viewerId)
         for (const what of new Set([...cards.keys(), ...expected.keys()])) {
           // The next tests are about these.
           if (/^(surnames?[ ,]|largest_family)/.test(what)) continue
@@ -255,12 +265,12 @@ describe('a living person anywhere in the family', () => {
     const tree = mixedFamily(seed)
     // Other names, years and places for every one of them.
     const other = withUnmistakableLiving(tree).tree
-    const [engine, changed] = [engineOf(tree), engineOf(other)]
+    const changed = engineOf(other)
     // The page of each tree opens other surnames, so these are not the same ones.
     const isOfSurnames = (what: string) => what.startsWith('surname ')
     for (const viewerId of firstGenerations(tree)) {
       const expected = everythingSent(changed, other, viewerId)
-      for (const [what, card] of everythingSent(engine, tree, viewerId)) {
+      for (const [what, card] of sentOf(seed, tree, 'full', viewerId)) {
         if (!isOfSurnames(what)) expect(card, what).toEqual(expected.get(what))
         expected.delete(what)
       }
