@@ -21,6 +21,7 @@ const PAGES: [name: string, address: string, part: string, typed?: string][] = [
   ['line ends', '/donde-se-corta', 'lineEnds.halfOpen'],
   ['surnames', '/apellidos', 'surnames.inOrder'],
   ['star chart', '/carta-celeste?look=table&open=1', 'sky.row'],
+  ['journey', '/viaje?step=1&country=XA', 'journey.person'],
   ['search', '/buscar', 'people.person', 'zed'],
   ['who', '/quien-soy', 'who.person', 'zed'],
 ]

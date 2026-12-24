@@ -5,7 +5,7 @@ export type JourneyNews =
   /** Countries nobody nearer was born in. */
   | { kind: 'appear'; countryCodes: string[] }
   /** The country with the most ancestors is another one from here on. */
-  | { kind: 'largest'; countryCode: string; count: number; located: number }
+  | { kind: 'largest'; countryCode: string }
   /** Countries with somebody here and nobody any farther. */
   | { kind: 'left'; countryCodes: string[] }
   /** The typical year goes past the legendary cutoff. */
@@ -14,6 +14,7 @@ export type JourneyNews =
 /**
  * The news of each row, in this order: appear, largest, left, legend. `home` is the country the
  * journey starts from; without it, the largest one of the first row where a place is known.
+ * `met` are other countries that nearer steps, not among the rows, already had.
  *
  * - A country appears once: coming back after a gap is no news.
  * - The largest gives way only to a country that has more by itself. In a tie it stays.
@@ -23,10 +24,11 @@ export type JourneyNews =
 export function journeyNews(
   rows: readonly JourneyRow[],
   home: string | null,
-  legendCutoffYear: number
+  legendCutoffYear: number,
+  met: readonly string[] = []
 ): JourneyNews[][] {
   const start = home === null ? startOf(rows) : [home]
-  const first = new Map<string, number>(start.map((code) => [code, -1]))
+  const first = new Map<string, number>([...start, ...met].map((code) => [code, -1]))
   const last = new Map<string, number>()
   rows.forEach(({ countries }, at) => {
     for (const { countryCode } of countries) {
@@ -46,7 +48,7 @@ export function journeyNews(
     const [top, second] = row.countries
     if (top && top.count > (second?.count ?? 0) && top.countryCode !== largest) {
       largest = top.countryCode
-      news.push({ kind: 'largest', ...top, located: row.located })
+      news.push({ kind: 'largest', countryCode: top.countryCode })
     }
     const left = codes.filter((code) => last.get(code) === at && first.get(code)! < at)
     if (left.length > 0 && at < lastLocated) news.push({ kind: 'left', countryCodes: left })

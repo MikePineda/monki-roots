@@ -5,6 +5,7 @@ import { TreeGate } from '../../core/tree/tree_gate'
 import { TreeStore } from '../../core/tree/tree.store'
 import {
   FACTS_PATH,
+  JOURNEY_PATH,
   LINE_ENDS_PATH,
   MAP_PATH,
   STAR_CHART_PATH,
@@ -116,6 +117,17 @@ type Closing = 'idle' | 'closing' | 'offline' | 'failed'
               (click)="open.set(false)"
             ></a>
           </li>
+          <li>
+            <a
+              rt-list-row
+              icon="globe"
+              data-testid="more.journey"
+              [routerLink]="links().journey"
+              [heading]="'journey.title' | transloco"
+              [detail]="'journey.detail' | transloco"
+              (click)="open.set(false)"
+            ></a>
+          </li>
         </ul>
         @if (open()) {
           <app-viewer-choice (leave)="open.set(false)" />
@@ -159,6 +171,7 @@ export class MoreSheet {
       sky: `${tree}/${STAR_CHART_PATH}`,
       surnames: `${tree}/${SURNAMES_PATH}`,
       timeline: `${tree}/${TIMELINE_PATH}`,
+      journey: `${tree}/${JOURNEY_PATH}`,
     }
   })
   protected readonly closing = signal<Closing>('idle')

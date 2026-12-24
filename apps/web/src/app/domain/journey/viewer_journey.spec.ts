@@ -61,7 +61,7 @@ describe('ViewerJourney', () => {
     expect(news.map((step) => step.map(({ kind }) => kind))).toEqual([
       ...[[], [], ['appear'], ['largest', 'left'], ['appear', 'left'], ['largest', 'legend']],
     ])
-    expect(news[3][0]).toEqual({ kind: 'largest', countryCode: 'ES', count: 2, located: 3 })
+    expect(news[3][0]).toEqual({ kind: 'largest', countryCode: 'ES' })
   })
 
   it('test_a_step_without_a_recorded_birth_has_an_estimated_year', () => {
@@ -182,6 +182,30 @@ describe('ViewerJourney', () => {
     expect(news.map((step) => step.map(({ kind }) => kind))).toEqual([
       ...[[], [], ['appear'], [], ['appear', 'left'], ['largest', 'legend']],
     ])
+  })
+
+  it('test_a_country_of_the_steps_before_does_not_appear_again_among_the_followed', () => {
+    const born = (placeId: string) => ({ year: null, formal: null, original: null, placeId })
+    const place = (id: string) => ({
+      ...{ id, name: `Quarzel ${id}`, lat: null, lng: null, countryCode: id },
+    })
+    const tree = smallTree(
+      {
+        root: { father: 'dad', born: born('PT') },
+        dad: { father: 'grandpa', mother: 'grandma', born: born('MX') },
+        grandpa: { father: 'old', born: born('ES') },
+        grandma: { born: born('MX') },
+        old: { father: 'older', born: born('MX') },
+        older: { father: 'oldest', born: born('PT') },
+        oldest: { born: born('FR') },
+      },
+      { places: ['PT', 'MX', 'ES', 'FR'].map(place) }
+    )
+    const { news } = journeyOf(tree).journey(follow('ES', 2))
+    const appeared = news.map((step) =>
+      step.flatMap((one) => (one.kind === 'appear' ? one.countryCodes : []))
+    )
+    expect(appeared).toEqual([['MX'], [], [], [], ['FR']])
   })
 
   it('test_a_filter_that_leaves_nobody_is_let_go', () => {

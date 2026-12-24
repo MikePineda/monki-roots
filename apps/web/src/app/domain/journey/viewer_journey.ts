@@ -139,9 +139,17 @@ export class ViewerJourney {
     const { follow, branch } = filter
     const cutoff = this.tree.legendCutoffYear
     if (follow === null) return journeyNews(rows, this.#countries[0], cutoff)
-    const before = this.#viewOf({ branch, follow: null }).journey.news.slice(0, follow.from - 1)
+    const nearer = this.#viewOf({ branch, follow: null }).journey
+    const before = nearer.news.slice(0, follow.from - 1)
     const isLegend = before.flat().some(({ kind }) => kind === 'legend')
-    const after = journeyNews(rows.slice(follow.from - 1), follow.countryCode, cutoff)
+    const met = nearer.rows
+      .slice(0, follow.from - 1)
+      .flatMap(({ countries }) => countries.map(({ countryCode }) => countryCode))
+    const own = this.#countries[0]
+    const after = journeyNews(rows.slice(follow.from - 1), follow.countryCode, cutoff, [
+      ...met,
+      ...(own === null ? [] : [own]),
+    ])
     return [
       ...before,
       ...after.map((news) => news.filter(({ kind }) => !isLegend || kind !== 'legend')),
