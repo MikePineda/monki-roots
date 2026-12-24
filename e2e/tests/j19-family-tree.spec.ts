@@ -32,6 +32,19 @@ async function still(page: Page) {
   await expect(chart(page)).not.toHaveAttribute('data-moving')
 }
 
+/** Presses somebody. From afar they have no name, and the first tap comes nearer to them. */
+async function choose(page: Page, id: string) {
+  const size = await chart(page)
+    .locator('rt-tree-card', { has: page.locator(`[data-mark="${id}"]`) })
+    .getAttribute('data-size')
+  if (size === 'mini') {
+    await card(page, id).click()
+    await still(page)
+    await expect(card(page, id)).toBeInViewport()
+  }
+  await card(page, id).click()
+}
+
 async function openTree(page: Page, query = '') {
   await page.goto(`${TREE}${query}`)
   await expect(card(page, '1')).toBeVisible()
@@ -118,9 +131,12 @@ const VIEWS: { name: string; open: (page: Page) => Promise<void> }[] = [
     name: 'near',
     open: async (page) => {
       await openTree(page)
-      await page.getByTestId('familyTree.zoomIn').click()
-      await still(page)
-      await expect(chart(page).locator('[data-size="full"]').nth(2)).toBeAttached()
+      const whole = chart(page).locator('[data-size="full"]')
+      for (let times = 0; times < 5 && (await whole.count()) < 3; times++) {
+        await page.getByTestId('familyTree.zoomIn').click()
+        await still(page)
+      }
+      await expect(whole.nth(2)).toBeAttached()
     },
   },
   {
@@ -146,7 +162,7 @@ test.describe('J19 the family tree', () => {
 
     // Somebody else in the middle, with their own around them.
     const father = await nameOf(page, '2')
-    await card(page, '2').click()
+    await choose(page, '2')
     await expect(spoken(page, '1')).toHaveText(new RegExp(`^${father}`))
     await expect(page).toHaveURL(/\?focus=[^&]+$/)
     await expect(page.getByTestId('familyTree.focus')).toContainText(father)
@@ -212,7 +228,8 @@ test.describe('J19 the family tree', () => {
     test(`test_no_card_is_cut_before_anybody_moves_the_tree_${name}`, async ({ page }) => {
       await page.setViewportSize(viewport)
       const parents = async () => {
-        for (const id of ['1', '2', '3']) await expect(card(page, id)).toBeInViewport({ ratio: 1 })
+        // In sight, and then whole: WebKit rounds the ratio of a card between two pixels.
+        for (const id of ['1', '2', '3']) await expect(card(page, id)).toBeInViewport()
         expect(await cutCards(page)).toEqual([])
       }
       for (const query of ['', '?gen=12']) {
@@ -233,11 +250,10 @@ test.describe('J19 the family tree', () => {
         await still(page)
         await parents()
         const father = await nameOf(page, '2')
-        await card(page, '2').click()
+        await choose(page, '2')
         await expect(spoken(page, '1')).toHaveText(new RegExp(`^${father}`))
         await still(page)
-        // Whoever has something to press below the card leaves less room above.
-        await expect(card(page, '1')).toBeInViewport({ ratio: 1 })
+        await expect(card(page, '1')).toBeInViewport()
         expect(await cutCards(page)).toEqual([])
       }
     })
@@ -368,7 +384,7 @@ test.describe('J19 the family tree', () => {
   test('test_with_less_motion_the_next_focus_is_just_there', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await openTree(page)
-    await card(page, '2').click()
+    await choose(page, '2')
     await expect(page.getByTestId('familyTree.focus')).toBeVisible()
     await expect(chart(page).locator('[data-tree-stage] > div')).toHaveCSS(
       'transition-duration',
@@ -400,7 +416,7 @@ test.describe('J19 the family tree', () => {
     const father = await nameOf(page, '2')
     await page.getByTestId('familyTree.toFocus').click()
     await still(page)
-    await card(page, '2').click()
+    await choose(page, '2')
     await expect(spoken(page, '1')).toHaveText(new RegExp(`^${father}`))
     await expect(page.getByTestId('stage.leave')).toBeVisible()
     await page.goBack()
