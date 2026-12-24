@@ -7,6 +7,7 @@ import {
   focusHeight,
   focusSize,
   heightOf,
+  smallFocusHeight,
   sizeOf,
   widthOf,
   type TreeCardSize,
@@ -67,7 +68,12 @@ export function placed(layout: TreeLayout, spot: TreeSpot, zoom: number): Placed
   if (spot === layout.spots[0]) {
     const size = focusSize(focusHalf, zoom, text)
     const width = focusBox(size, focusHalf, zoom, text)
-    const height = size === 'full' ? focusHeight(mark, text) : heightOf(size, width, full, text)
+    const height =
+      size === 'full'
+        ? focusHeight(mark, text)
+        : size === 'small'
+          ? smallFocusHeight(text)
+          : heightOf(size, width, full, text)
     return { ...at, size, width, height, hang: size === 'full' ? actions : 0 }
   }
   const pixels = room * zoom
