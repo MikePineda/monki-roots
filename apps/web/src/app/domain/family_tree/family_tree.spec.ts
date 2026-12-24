@@ -168,14 +168,16 @@ describe('the family tree around somebody', () => {
       const other = graph.persons[3000].id
       const { first, again } = cpuMsInTurns(5, () => {
         const viewer = new ViewerPerspective(graph, viewerId)
+        // Another object, so that nothing kept for the graph makes the first time cheap.
+        const fresh = { ...tree, graph: { ...graph } }
         let above: Int32Array
         return {
           first: () => {
-            above = generationsAbove(graph)
-            familyTree(tree, viewer, above, { focusId: viewerId, generations: 7, open: [] })
+            above = generationsAbove(fresh.graph)
+            familyTree(fresh, viewer, above, { focusId: viewerId, generations: 7, open: [] })
           },
           again: () =>
-            familyTree(tree, viewer, above, { focusId: other, generations: 7, open: [] }),
+            familyTree(fresh, viewer, above, { focusId: other, generations: 7, open: [] }),
         }
       })
 
