@@ -52,6 +52,11 @@ function parseCorrection(entry: unknown, number: number): PlaceCorrection {
   if (standard !== null && !isText(standard)) {
     throw refusedCorrection(number, '"standard" is neither a text nor null')
   }
+  for (const [key, text] of Object.entries({ place, standard })) {
+    if (text !== null && !isWritable(text)) {
+      throw refusedCorrection(number, `"${key}" has a control character or half of a character`)
+    }
+  }
   if (centuries !== 'all' && !isCenturies(centuries)) {
     throw refusedCorrection(
       number,
@@ -97,6 +102,14 @@ function hasExactly(record: object, keys: readonly string[]): boolean {
 
 function isText(value: unknown): value is string {
   return typeof value === 'string' && value.trim() !== ''
+}
+
+/**
+ * SQLite would keep half of a surrogate pair as another character, and the correction would
+ * no longer be that of its place.
+ */
+function isWritable(text: string): boolean {
+  return text.isWellFormed() && !/\p{Cc}/u.test(text)
 }
 
 function isCenturies(value: unknown): value is number[] {
