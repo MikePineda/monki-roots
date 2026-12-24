@@ -6,6 +6,8 @@ export type TreeCardSize = 'full' | 'small' | 'mini' | 'dot'
 /** Pixels across that a card needs for each size; the first two at the normal size of text. */
 export const FULL_FROM = 164
 export const SMALL_FROM = 84
+/** The focus has its name from much farther away: it is always told apart. */
+const FOCUS_FROM = 42
 /** Below this a portrait is a stain and initials cannot be read: a dot for each person. */
 export const FRAME_FROM = 34
 
@@ -31,6 +33,10 @@ const FULL_FACE = 84
 const SMALL_FACE = 54
 /** The focus has the largest portrait, with the words beside it. */
 const FOCUS = { face: 96, tall: 138, around: 28, text: 146, least: 66 }
+const FOCUS_WIDEST = 190
+/** Across, of the portrait beside the name on the small card of the focus, with its margins. */
+export const FOCUS_FACE = 50
+const FOCUS_LETTERS = 8
 export const ACTION = 44
 const TARGET = 44
 const MOST_NAME_LINES = 2
@@ -116,18 +122,33 @@ export function edgeHeight(size: TreeCardSize, text: number): number {
   return size === 'small' ? Math.max(TARGET, SMALL_PADDING + LINE * text) : LINE * text
 }
 
-/** Of the focus: whole from much farther than the others, so that it is always told apart. */
+/** The least pixels for one room with which the focus still has its name. */
+export function focusFrom(text: number): number {
+  return Math.min(SMALL_FROM, FOCUS_FROM * text)
+}
+
+/** Of the focus: whole and with its name from much farther than the others. */
 export function focusSize(half: number, zoom: number, text: number): TreeCardSize {
   const least = FOCUS.face + FOCUS.around + FOCUS.least * text
   if (zoom >= SMALL_FROM * 0.98 && 2 * half * zoom >= least) return 'full'
+  if (zoom >= focusFrom(text)) return 'small'
   return zoom >= FRAME_FROM / 2 ? 'mini' : 'dot'
 }
 
 export function focusBox(size: TreeCardSize, half: number, zoom: number, text: number) {
   const most = FOCUS.face + FOCUS.around + FOCUS.text * text
   if (size === 'full') return Math.min(most, 2 * half * zoom - SMALL_GUTTER / 2)
+  if (size === 'small') return Math.min(FOCUS_WIDEST * text, 2 * half * zoom - SMALL_GUTTER / 2)
   return size === 'mini' ? Math.min(MINI.widest, zoom * 1.1) : DOT.widest
 }
+
+/** Of the small card of the focus: the portrait beside the name, or the name alone. */
+export function hasFocusFace(width: number, text: number): boolean {
+  return width - FOCUS_FACE - 4 >= FOCUS_LETTERS * CAPTION_LETTER * text
+}
+
+export const smallFocusHeight = (text: number) =>
+  SMALL_PADDING + Math.max(SMALL_FACE, (SMALL_LINES - 1) * LINE * text)
 
 export function focusHeight({ name }: TreeMark, text: number): number {
   const letters = Math.max(4, Math.floor((FOCUS.least * text) / (NAME_LETTER * text)))

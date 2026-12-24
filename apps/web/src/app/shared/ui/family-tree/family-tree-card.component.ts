@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } fro
 import { RtIconComponent } from '../icon/icon.component'
 import { RtPortraitComponent } from '../portrait/portrait.component'
 import { isPressable, type PlacedMark } from './family-tree-sight'
-import { fittingName, smallName } from './family-tree-sizes'
+import { FOCUS_FACE, fittingName, hasFocusFace, smallName } from './family-tree-sizes'
 
 /**
  * One place of an `rt-family-tree`: a card of paper with a framed portrait, the name and the
@@ -95,10 +95,10 @@ import { fittingName, smallName } from './family-tree-sizes'
           [attr.aria-current]="isFocus() || null"
         >
           <span class="sr-only">{{ mark().label }}</span>
-          @for (one of [mark()]; track one.id) {
+          @for (one of faces(); track one.id) {
             <rt-portrait
               alt=""
-              [size]="isFocus() ? 'large' : placed().size === 'full' ? 'medium' : 'small'"
+              [size]="placed().size !== 'full' ? 'small' : isFocus() ? 'large' : 'medium'"
               [source]="one.portrait ?? null"
               [initials]="one.initials ?? ''"
               (lost)="lose()"
@@ -182,9 +182,16 @@ export class RtTreeCardComponent {
       sought
     )
   })
-  protected readonly small = computed(() =>
-    smallName(this.mark(), this.placed().width, this.text())
-  )
+  /** The focus from afar, beside a partner, has room for its name and no more. */
+  protected readonly faces = computed(() => {
+    const { mark, size, width } = this.placed()
+    return this.isFocus() && size === 'small' && !hasFocusFace(width, this.text()) ? [] : [mark]
+  })
+  protected readonly small = computed(() => {
+    const { width } = this.placed()
+    const face = this.isFocus() && this.faces().length > 0 ? FOCUS_FACE : 0
+    return smallName(this.mark(), width - face, this.text())
+  })
   protected readonly short = computed(() => {
     const { shortNames, name } = this.mark()
     return fittingName(shortNames, this.placed().width, this.text()) || name
@@ -194,7 +201,7 @@ export class RtTreeCardComponent {
   )
   protected readonly inside = computed(() =>
     this.isFocus()
-      ? 'flex-row gap-2 px-2 py-2'
+      ? 'flex-row ' + (this.placed().size === 'full' ? 'gap-2 px-2 py-2' : 'gap-1 px-1 py-1')
       : this.placed().size === 'full'
         ? 'flex-col px-2 py-2'
         : 'flex-col px-0.5 py-1'

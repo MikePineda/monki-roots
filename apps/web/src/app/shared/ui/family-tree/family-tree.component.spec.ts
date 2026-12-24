@@ -326,6 +326,19 @@ describe('RtFamilyTree', () => {
     }
   })
 
+  it('test_the_focus_from_afar_has_its_name_and_a_portrait_when_there_is_room', async () => {
+    const window = { zoom: 45, x: 195, y: 400 }
+    const alone = await render(small(), window)
+    expect(alone.card('1')!.closest('rt-tree-card')!.getAttribute('data-size')).toBe('small')
+    expect(alone.card('1')!.querySelector('[aria-hidden] > span')!.textContent).toBe('Invented 1')
+    expect(alone.card('1')!.querySelector('rt-portrait')).not.toBeNull()
+
+    document.body.replaceChildren()
+    const beside = await render({ ...small(), partners: [treeMark('p')] }, window)
+    expect(beside.card('1')!.textContent).toContain('Invented 1')
+    expect(beside.card('1')!.querySelector('rt-portrait')).toBeNull()
+  })
+
   it('test_what_was_kept_is_not_moved_by_the_first_measure', async () => {
     const real = { clientWidth: 800, clientHeight: 700 }
     const spies = Object.entries(real).map(([name, value]) =>
@@ -456,10 +469,10 @@ describe('RtFamilyTree', () => {
     const page = await render(fullFamily(6), null, 76)
     const higher = () =>
       page.host.querySelector('[data-testid="familyTree.higher"]')?.textContent.trim()
-    // The focus and the parents fit, or the grandparents too.
-    expect(higher()).toMatch(/^7[45] above$/)
-    await page.button('whole')
+    // All that is drawn is in sight, and less of it from nearer.
     expect(higher()).toBe('70 above')
+    await page.button('zoomIn')
+    expect(higher()).toMatch(/^7[1-5] above$/)
   })
 
   it('test_it_says_nothing_when_everybody_known_is_in_sight', async () => {
@@ -484,7 +497,7 @@ describe('RtFamilyTree', () => {
     for (const name of ['clientWidth', 'clientHeight'] as const) {
       vi.spyOn(HTMLElement.prototype, name, 'get').mockImplementation(() => size[name])
     }
-    const page = await render(small())
+    const page = await render(small(), { zoom: 100, x: 195, y: 400 })
     page.card('3+')!.click()
     const line = Array.from({ length: 10 }, (_, up) => String(3n * 2n ** BigInt(up + 1)))
     const end = `${line.at(-1)}+`

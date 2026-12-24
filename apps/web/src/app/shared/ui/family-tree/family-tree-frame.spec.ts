@@ -6,7 +6,7 @@ import {
   unevenFamily,
 } from '../../../../testing/drawn-family'
 import { frameFrom, frameOfLine, openingFrame } from './family-tree-frame'
-import { treeLayout, type TreeLayout } from './family-tree-layout'
+import { treeLayout, type TreeLayout, type TreeSpot } from './family-tree-layout'
 import type { TreeDrawing } from './family-tree-marks'
 import { boxAround, placed } from './family-tree-sight'
 import type { TreeStage, TreeWindow } from './family-tree-window'
@@ -47,6 +47,8 @@ const CASES = STAGES.flatMap(([on, stage]) =>
   DRAWINGS.map(([name, drawing]) => ({ on, stage, name, drawing }))
 )
 
+const isPerson = ({ mark }: TreeSpot) => mark.kind === 'person'
+
 /** The ids of the cards that are whole on the stage, and of those that an edge cuts. */
 function onStage(layout: TreeLayout, { zoom, x, y }: TreeWindow, stage: TreeStage, least = 0) {
   const [whole, cut]: [string[], string[]] = [[], []]
@@ -79,29 +81,58 @@ describe('what the family tree shows before anybody moves it', () => {
       // With their parents, on every stage.
       const parents = ['2', '3'].filter((id) => layout.byId.has(id))
       expect(whole).toEqual(expect.arrayContaining(['1', ...parents]))
-      for (const id of whole.filter((id) => !id.startsWith('c'))) {
-        const { size } = placed(layout, layout.byId.get(id)!, window.zoom)
-        expect(NAMED).toContain(size)
-      }
+      expect(window.zoom).toBeGreaterThanOrEqual(42)
+      expect(NAMED).toContain(placed(layout, layout.spots[0], window.zoom).size)
       expect(window.x + focus.left).toBeGreaterThanOrEqual((stage.side ?? 0) + 6)
       expect(window.x + focus.right).toBeLessThanOrEqual(stage.width - (stage.side ?? 0) - 6)
       expect(window.y + focus.bottom).toBeLessThanOrEqual(stage.height - 6)
     }
   )
 
-  it.each([
-    ['a phone', PHONE, 1],
-    ['the whole screen of a phone', PHONE_WHOLE, 2],
-    ['a phone on its side', LANDSCAPE, 1],
-    ['a desk', DESK, 3],
-  ])('test_it_has_every_generation_that_fits: %s', (_name, stage, generations) => {
-    for (const drawing of [fullFamily(6), unevenFamily(8, 0.75)]) {
+  /** Of the full family and of an uneven one, whose far generations are narrow. */
+  const SHOWN: [string, TreeStage, Record<number, [number, number]>][] = [
+    ['phone', PHONE, { 3: [3, 3], 6: [6, 6], 10: [10, 10], 12: [12, 12] }],
+    ['phone, whole screen', PHONE_WHOLE, { 3: [3, 3], 6: [6, 6], 10: [10, 10], 12: [12, 12] }],
+    ['landscape', LANDSCAPE, { 3: [3, 3], 6: [6, 6], 10: [10, 10], 12: [12, 12] }],
+    ['desk', DESK, { 3: [3, 3], 6: [6, 6], 10: [10, 10], 12: [12, 12] }],
+  ]
+  it.each(
+    SHOWN.flatMap(([on, stage, depths]) =>
+      Object.entries(depths).map(([depth, shown]) => ({ on, stage, depth: Number(depth), shown }))
+    )
+  )('test_generations_come_before_large_cards: $depth on a $on', ({ stage, depth, shown }) => {
+    const found = [fullFamily(depth), unevenFamily(depth, 0.75)].map((drawing) => {
       const layout = treeLayout(drawing, 1)
       const { whole } = onStage(layout, openingFrame(layout, stage), stage)
-      const rows = whole.map((id) => layout.byId.get(id)!.row)
-      expect(Math.max(...rows)).toBeLessThanOrEqual(generations)
-      expect(Math.max(...rows)).toBeGreaterThanOrEqual(Math.min(2, generations))
+      const persons = whole.map((id) => layout.byId.get(id)!).filter(isPerson)
+      return Math.max(...persons.map(({ row }) => row))
+    })
+
+    expect(found).toEqual(shown)
+  })
+
+  it('test_a_line_alone_is_followed_until_the_name_of_the_focus_would_go', () => {
+    const layout = treeLayout(deepFamily(12), 1)
+    for (const [stage, shown] of [
+      [PHONE, 4],
+      [DESK, 10],
+    ] as const) {
+      const window = openingFrame(layout, stage)
+      const { whole } = onStage(layout, window, stage)
+
+      expect(whole).toHaveLength(shown + 1)
+      expect(window.zoom).toBeGreaterThanOrEqual(42)
     }
+  })
+
+  it('test_of_the_zooms_with_the_same_generations_it_has_the_largest', () => {
+    const layout = treeLayout(fullFamily(6), 1)
+    const { zoom, ...at } = openingFrame(layout, DESK)
+    const { box } = layout
+
+    expect(zoom).toBeGreaterThan(84)
+    expect(-box.top * zoom).toBeGreaterThan((DESK.height - DESK.top) * 0.9)
+    expect(at.x).toBeCloseTo(DESK.width / 2, 0)
   })
 
   it.each([
@@ -109,6 +140,11 @@ describe('what the family tree shows before anybody moves it', () => {
     ['three children', family(1, 3)],
     ['a row of nine', family(1, 9)],
     ['no partner', family(0, 2)],
+    ['four partners and a row of nine', family(4, 9)],
+    [
+      'four partners, their parents and a child',
+      { ...family(4, 1), ancestors: fullFamily(1).ancestors },
+    ],
   ])('test_the_children_are_whole_or_outside_on_a_stage_of_any_height: %s', (_name, drawing) => {
     for (const isRepeated of [false, true]) {
       const [focus] = drawing.ancestors
@@ -144,7 +180,7 @@ describe('what the family tree shows before anybody moves it', () => {
     const window = openingFrame(layout, { ...PHONE, top: 56 })
     const focus = placed(layout, layout.spots[0], window.zoom)
 
-    expect(focus.size).toBe('full')
+    expect(NAMED).toContain(focus.size)
     expect(window.x - focus.width / 2).toBeGreaterThanOrEqual(6)
     expect(window.x + focus.width / 2).toBeLessThanOrEqual(384)
   })
@@ -188,11 +224,16 @@ describe('what the family tree shows before anybody moves it', () => {
     }
   })
 
-  it('test_a_row_below_goes_outside_rather_than_a_card_of_the_frame', () => {
+  it('test_a_low_stage_has_the_generations_above_rather_than_the_child', () => {
     const layout = treeLayout(family(1, 1), 1)
-    const stage = { width: 390, height: 300, top: 28 }
+    const [low, high] = [360, 460].map((height) => {
+      const stage = { width: 390, height, top: 28 }
+      return onStage(layout, openingFrame(layout, stage), stage, -1).whole
+    })
 
-    expect(onStage(layout, openingFrame(layout, stage), stage, -1).whole).toHaveLength(2)
+    expect(low).toHaveLength(64)
+    expect(low).not.toContain('c0')
+    expect(high).toHaveLength(65)
   })
 
   it('test_the_children_below_a_short_line_are_never_cut', () => {
@@ -202,6 +243,15 @@ describe('what the family tree shows before anybody moves it', () => {
       const stage = { width: 1280, height, top: 28 }
       const { cut } = onStage(layout, frameOfLine(layout, end, stage)!, stage, -1)
       expect([height, cut]).toEqual([height, []])
+    }
+  })
+
+  it('test_a_generation_below_the_frame_of_somebody_else_is_never_cut', () => {
+    const layout = treeLayout({ ...family(4, 1), ancestors: fullFamily(1).ancestors }, 1)
+    for (let height = 400; height < 1300; height += 20) {
+      const stage = { width: 1280, height, top: 28 }
+      const window = frameFrom(layout, layout.byId.get('2')!, stage)!
+      expect([height, onStage(layout, window, stage, -1).cut]).toEqual([height, []])
     }
   })
 

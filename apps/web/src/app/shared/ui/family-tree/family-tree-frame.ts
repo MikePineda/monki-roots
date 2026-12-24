@@ -1,5 +1,5 @@
 import type { TreeBox, TreeLayout, TreeSpot } from './family-tree-layout'
-import { FULL_FROM, SMALL_FROM } from './family-tree-sizes'
+import { FULL_FROM, SMALL_FROM, focusFrom } from './family-tree-sizes'
 import { boxAround, placed } from './family-tree-sight'
 import type { TreeStage, TreeWindow } from './family-tree-window'
 
@@ -8,42 +8,33 @@ export const FRAME_MARGIN = 6
 /** Halvings between the smallest zoom and the largest. */
 const TRIES = 12
 
-/** A window with its cards whole, and whether the row below them stays outside. */
-interface Frame {
-  window: TreeWindow
-  isClean: boolean
-}
-
 /**
- * The view that nobody has moved yet: whole cards and no part of another generation. It has
- * the focus, as many generations over it as fit completely with their names, the partners,
- * and the children when there is room left, or when they would be cut without them. The rest
- * is reached by moving it.
+ * The view that nobody has moved yet: a whole tree, and no part of another generation. It has
+ * the focus with its name, as many generations over it as fit completely, however small the
+ * far ones are, the partners, and the children when there is room left, or when they would be
+ * cut without them. Of the zooms with the same generations it has the largest.
  */
 export function openingFrame(layout: TreeLayout, stage: TreeStage): TreeWindow {
   const { spots } = layout
   const [focus] = spots
   const beside = spots.filter(({ row, child }) => row === 0 && child < 0).slice(1)
   const children = spots.filter(({ row }) => row < 0)
-  const above = rowsAbove(layout, [focus])
-  let cut: Frame | null = null
+  const above = rowsAbove(layout, [focus]).map(outermost)
+  const zooms = { least: focusFrom(layout.text), most: FULL_FROM * layout.text }
   // Without the last partners rather than without the parents, and then without either.
   for (const least of above.length > 0 ? [1, 0] : [0]) {
     for (let partners = beside.length; partners >= 0; partners--) {
       const base = [focus, ...beside.slice(0, partners)]
-      const own = { ...stage, beyond: beside[partners] }
+      const own = { ...stage, zooms, beyond: beside[partners] }
       const found = growing(layout, own, base, above)
-      for (let count = found.length - 1; count >= least; count--) {
-        const cards = [...base, ...above.slice(0, count).flat()]
-        const family = children.length > 0 ? fitted(layout, own, [...cards, ...children]) : null
-        if (family !== null) return family.window
-        if (found[count].isClean) return found[count].window
-        cut ??= found[count]
-      }
+      const count = found.length - 1
+      if (count < least) continue
+      const cards = [...base, ...above.slice(0, count).flat()]
+      return fitted(layout, own, [...cards, ...children]) ?? found[count]
     }
   }
   // Not even the focus may fit: its foot does, in the middle.
-  return cut?.window ?? { zoom: SMALL_FROM, x: stage.width / 2, y: stage.height - FRAME_MARGIN }
+  return { zoom: zooms.least, x: stage.width / 2, y: stage.height - FRAME_MARGIN }
 }
 
 /** As the opening, for somebody who is not the focus: they, and whoever is above them. */
@@ -74,8 +65,12 @@ export function frameOfLine(
   )
 }
 
-/** Whoever is in the same row and has no room. */
-type FrameStage = TreeStage & { beyond?: TreeSpot }
+type FrameStage = TreeStage & {
+  /** Whoever is in the same row and has no room. */
+  beyond?: TreeSpot
+  /** Without them everybody in the frame has a name. */
+  zooms?: { least: number; most: number }
+}
 
 /** With one row more each time, for as long as they fit. */
 function growing(
@@ -83,8 +78,8 @@ function growing(
   stage: FrameStage,
   base: readonly TreeSpot[],
   rows: readonly TreeSpot[][]
-): Frame[] {
-  const frames: Frame[] = []
+): TreeWindow[] {
+  const frames: TreeWindow[] = []
   const cards = [...base]
   for (let count = 0; count <= rows.length; count++) {
     if (count > 0) cards.push(...rows[count - 1])
@@ -95,16 +90,25 @@ function growing(
   return frames
 }
 
-const tallest = (...given: Parameters<typeof growing>) => growing(...given).at(-1)?.window ?? null
+const tallest = (...given: Parameters<typeof growing>) => growing(...given).at(-1) ?? null
+
+function namingZooms({ spots, rows, text }: TreeLayout, cards: readonly TreeSpot[]) {
+  // Many children share the room of four, so they may be frames without a name.
+  const others = cards.filter((spot) => spot !== spots[0] && spot.row >= 0)
+  const smallest = Math.min(1, ...others.map(({ row }) => rows.get(row)!.room))
+  return {
+    least: (SMALL_FROM * (others.length > 0 ? text : 1)) / smallest,
+    most: (FULL_FROM * text) / smallest,
+  }
+}
 
 /** With those cards whole and as large as they fit, or nothing. */
-function fitted(layout: TreeLayout, stage: FrameStage, cards: readonly TreeSpot[]): Frame | null {
-  const { rows, text } = layout
-  // Many children share the room of four, so they may be frames without a name.
-  const others = cards.filter((spot) => spot !== layout.spots[0] && spot.row >= 0)
-  const smallest = Math.min(1, ...others.map(({ row }) => rows.get(row)!.room))
-  const least = (SMALL_FROM * (others.length > 0 ? text : 1)) / smallest
-  const most = (FULL_FROM * text) / smallest
+function fitted(
+  layout: TreeLayout,
+  stage: FrameStage,
+  cards: readonly TreeSpot[]
+): TreeWindow | null {
+  const { least, most } = stage.zooms ?? namingZooms(layout, cards)
   // Beside what is in the corner, or else over all of it.
   const stages = stage.corner
     ? [stage, { ...stage, corner: undefined, height: stage.height - stage.corner.height }]
@@ -130,7 +134,7 @@ function framed(
   stage: FrameStage,
   cards: readonly TreeSpot[],
   zoom: number
-): Frame | null {
+): TreeWindow | null {
   const [side, top, bottom] = [
     (stage.side ?? 0) + FRAME_MARGIN,
     stage.top + FRAME_MARGIN,
@@ -156,9 +160,13 @@ function framed(
   const lowest = below
     ? stage.height - (below.foot - below.tall * below.room) * zoom - GAP
     : -Infinity
-  y = Math.max(y, lowest)
-  if (above) y = Math.min(y, stage.top - (above.foot + above.hang * above.room) * zoom)
-  y = Math.min(bottom - box.bottom, Math.max(top - box.top, y))
+  y = Math.max(y, lowest, top - box.top)
+  if (above) {
+    // Among dots the next row is nearer than a margin, and they may use it.
+    const foot = (above.foot + above.hang * above.room) * zoom
+    y = Math.max(stage.top - box.top, Math.min(y, stage.top - foot))
+  }
+  y = Math.min(bottom - box.bottom, y)
   const { corner } = stage
   if (corner) {
     // Beside it, a little out of the middle, rather than without a generation.
@@ -167,7 +175,7 @@ function framed(
     x = Math.max(x, ...low.map(({ left }) => right - left))
     if (x + box.right > end) return null
   }
-  return { window: { zoom, x, y }, isClean: y >= lowest }
+  return { zoom, x, y }
 }
 
 /** A row is a little taller than its cards. */
@@ -186,6 +194,17 @@ function around(boxes: readonly TreeBox[]): TreeBox {
 function coupleOf({ spots }: TreeLayout, spot: TreeSpot): TreeSpot[] {
   if (spot.child < 0) return [spot]
   return spots.filter(({ child }) => child === spot.child)
+}
+
+/** Whoever says how far a row goes: a generation can have thousands and those of a kind are alike. */
+function outermost(row: readonly TreeSpot[]): TreeSpot[] {
+  const ends = new Map<string, [TreeSpot, TreeSpot]>()
+  for (const spot of row) {
+    const { kind } = spot.mark
+    const [left, right] = ends.get(kind) ?? [spot, spot]
+    ends.set(kind, [spot.x < left.x ? spot : left, spot.x > right.x ? spot : right])
+  }
+  return [...new Set([...ends.values()].flat())]
 }
 
 /** Whoever is above them, one generation after another. */
