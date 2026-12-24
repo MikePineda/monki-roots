@@ -701,6 +701,35 @@ Each field is checked in `tree_query_reader.ts`.
   no name. A year worked out from relatives comes from the dead ones and is an estimate.
 - Names are cleaned as in the pages of the surnames (`shownText`).
 
+### The family tree (`familyTree`)
+
+The question of `/t/:slug/arbol`. Each field is checked in `tree_query_reader.ts`.
+
+| Input         | Rule                                                                 |
+| ------------- | -------------------------------------------------------------------- |
+| `focusId`     | A person of the tree, or `E_UNKNOWN_PERSON`                          |
+| `generations` | 1 to 7 above the focus                                               |
+| `open`        | Up to 12 places, as Ahnentafel numbers in base 16 (`1` is the focus) |
+
+- **A place says what is known of it**: a `person`; `unknown`, the parent nobody recorded
+  beside one who is known; `end`, when nobody recorded either; `more`, when the parents are
+  known and not drawn. An `end` is never a person, and no name is made up for it.
+- An opened place shows its parents, two generations more, and every step that leads to it. A
+  place that nobody fills opens nothing.
+- `above` counts the generations known above somebody by their longest line, so the mark on
+  an edge can say more than the shortest way up has.
+- **Parents are the preferred ones.** `otherParents` counts those of another record, and the
+  page lists them.
+- **Partners** are whoever has a child with the focus, and then whom the tree calls a
+  partner. Nobody is called a wife or a husband. Children come with the partner who is their
+  other parent, eldest first; the living have no year to be ordered by and keep the order of
+  the source.
+- "También en otra rama" is said of whoever is drawn twice. Somebody whose other place is not
+  drawn has no mark.
+- The address has ids, numbers and modes: `?focus=<personId>&gen=<n>&open=<place>.<place>&look=table`.
+  What it leaves out is the viewer, 4 generations, nothing opened, and the drawing. What it
+  cannot read is the default. The title of the tab names nobody.
+
 ### Import document
 
 `TreeImportDocument` types the export file the API reads. An export without
