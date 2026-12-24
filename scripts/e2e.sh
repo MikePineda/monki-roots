@@ -73,6 +73,9 @@ root_person_id="$(node e2e/write-tree-document.mjs "$RUN_DIR/family.json")"
 echo "e2e: loading patterns in place of portraits"
 node e2e/write-portrait-pack.mjs "$RUN_DIR/family.json" "$RUN_DIR/portraits.tar"
 (cd "$API_BUILD" && node ace tree:portraits "$E2E_TREE_SLUG" "$RUN_DIR/portraits.tar")
+echo "e2e: correcting one place"
+node e2e/write-place-corrections.mjs "$RUN_DIR/corrections.json"
+(cd "$API_BUILD" && node ace tree:places "$E2E_TREE_SLUG" "$RUN_DIR/corrections.json")
 braces_root_id="$(node e2e/write-braces-document.mjs "$RUN_DIR/braces.json")"
 (
   cd "$API_BUILD"
