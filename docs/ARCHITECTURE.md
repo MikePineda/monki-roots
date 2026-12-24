@@ -368,6 +368,33 @@ SkyPage ─┬─ rt-star-chart ───── TreeStore.sky       positions, l
 - What the table shows is in the query, as numbers: `?look=table&open=3&from=12&pages=2`.
   The selected star stays in the page.
 
+### The journey (`/t/:slug/viaje`)
+
+```
+JourneyPage ─┬─ TreeStore.journey       every generation at once: how many, when, where, the news
+             ├─ JourneyControls         slider, one step back or forth, the walk by itself
+             ├─ JourneyDrawing ──────── TreeStore.journeyStep     places and lines of one step
+             ├─ JourneyStory            the step in words, a live region
+             ├─ JourneyRiver            rt-generation-river: a column for each generation
+             ├─ JourneyCountries ────── TreeStore.journeyPersons  25 at a time, for the open country
+             └─ JourneyTable            the same rows as a table
+```
+
+- **Everybody once**, in the generation of the shortest path, with the `spanningTree` of the
+  star chart. The rules are in `CONTRACTS.md`.
+- `ViewerJourney` keeps the table of the whole journey and the one of the last filter. A step
+  reads them and adds up only its own places: `viewer_journey.spec.ts` has a budget for each.
+- `birth_point.ts` is the only reader of coordinates here, and it asks `certainCountry` first,
+  so the counts, the colours and the map refuse the same places.
+- `map_projection.ts` puts a point on the plane of `/geo/world.json`. Its spec compares it
+  with the points that the script of the map wrote there.
+- `rt-journey-map` cannot be moved by hand: it glides to the places of the step, or jumps
+  under `prefers-reduced-motion`. `rt-generation-river` draws only the columns near the view.
+- A country keeps its colour in every filter: it comes from its place among the countries of
+  the whole journey (`journey_colours.ts`).
+- The query has numbers, modes and codes: `?step=14&river=size&grandparent=2&follow=ES&from=9`.
+  How many pages of persons are open stays in the page.
+
 ### The timeline (`/t/:slug/linea-del-tiempo`)
 
 ```

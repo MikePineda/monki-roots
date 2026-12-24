@@ -319,6 +319,26 @@ not included. `distinctBirthCountries` has the certain ones only;
 `approximateBirthCountries` counts the further ones that only `approximate`
 places name, so the two add up to all of them.
 
+**The journey** (`domain/journey` of the web app) counts generation by generation:
+
+- An ancestor reached by several paths counts once, in the generation of the **shortest**
+  one, the father's side first, as on the star chart. A filter never moves them.
+- A birth has a country only when `certainCountry` gives one. An approximate country is
+  "place unknown", and so is a birth without a place. Nothing tells why a place is missing.
+- The typical year is the one in the middle of the recorded births, the earlier of two. With
+  none recorded it is the middle of the years worked out, with "c.". Never of the living.
+- How many ancestors there could be is `2^g` up to generation 10, then nothing. Through one
+  grandparent it is `2^(g-2)` from the third on. From a followed country on, nothing.
+- **News.** A country _appears_ at the first step with somebody born there; the country of the
+  viewer, or without it the largest one of the first step with a known place, never does. It
+  _becomes the largest_ when it has more than each of the others and another one did before: in
+  a tie the one before stays. It _is left behind_ at its last step, if it was seen before that
+  one and places are known farther back. The _legend_ begins at the first step whose typical
+  year is before the cutoff of the tree. Choosing whom to follow is never news,
+  and a country of the steps before does not appear again.
+- Following a country from a step keeps those born there at that step and their own
+  ancestors; the steps before stay whole. A filter that leaves nobody is dropped.
+
 ### Places (`domain/places`)
 
 `placeCountry(text, coordinates?)` gives
