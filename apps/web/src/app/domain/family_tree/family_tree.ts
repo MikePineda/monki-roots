@@ -1,0 +1,190 @@
+import { NO_PERSON, personIndex, type TreeGraph } from '@monkiroots/shared'
+import type { AnnotatedTree } from '../tree/annotated_tree'
+import { eldestFirst } from '../tree/eldest_first'
+import { coParentRows } from '../tree/kinship_view'
+import { relatedPerson, type RelatedPerson } from '../tree/related_person'
+import type { ViewerPerspective } from '../tree/viewer_perspective'
+import { placeOfSteps, stepsOf, type PlaceNumber } from './tree_opening'
+
+/** More would be 255 places in one row, and the count doubles each time. */
+export const MOST_TREE_GENERATIONS = 7
+/** What one tap on the edge of the drawing brings. */
+export const GENERATIONS_PER_OPENING = 3
+
+/** Nobody: the place has no person. */
+export const NO_ONE = -1
+
+export interface FamilyTreePerson extends RelatedPerson {
+  givenName: string
+  /** Generations known above them, by the longest line. */
+  above: number
+  children: number
+  /** Parents of another record, which ancestry does not follow. */
+  otherParents: number
+}
+
+/**
+ * What stands in a place above the focus:
+ * - `person`: somebody known.
+ * - `unknown`: the parent whom nobody recorded, beside the one who is known.
+ * - `end`: nobody recorded either parent.
+ * - `more`: the parents are known and not drawn.
+ */
+export type FamilyTreePlaceKind = 'person' | 'unknown' | 'end' | 'more'
+
+export interface FamilyTreePlace {
+  kind: FamilyTreePlaceKind
+  /** Of the place; of the child for an `end` and for a `more`, which is what opening it takes. */
+  number: PlaceNumber
+  /** 0 for the focus. */
+  generation: number
+  /** `null` for the focus, and for what stands for both parents. */
+  side: 'father' | 'mother' | null
+  /** Where the child is in `places`; `NO_ONE` for the focus. */
+  child: number
+  /** Where they are in `persons`, or `NO_ONE`. */
+  person: number
+}
+
+export interface FamilyTree {
+  /** The focus first, then generation by generation, a father before a mother. */
+  places: FamilyTreePlace[]
+  /** Of the focus: whoever has a child with them, then whom the tree calls their partner. */
+  partners: { person: number; hadChildren: boolean }[]
+  /** Of the focus, those of each partner together. `partner` is `NO_ONE` when it is unknown. */
+  children: { person: number; partner: number }[]
+  /** Each one once, however many places they fill. */
+  persons: FamilyTreePerson[]
+}
+
+export interface FamilyTreeAsks {
+  focusId: string
+  /** Drawn above the focus. */
+  generations: number
+  /** Places whose parents are drawn as well, however far they are. */
+  open: readonly PlaceNumber[]
+}
+
+/** Works on what is drawn alone: the depth and the size of the tree cost nothing. */
+export function familyTree(
+  tree: AnnotatedTree,
+  viewer: ViewerPerspective,
+  above: Int32Array,
+  { focusId, generations, open }: FamilyTreeAsks
+): FamilyTree {
+  const { graph } = tree
+  const focus = personIndex(graph, focusId)
+  const people = new People(tree, viewer, above)
+  const isOpen = openPlaces(open)
+
+  const places: FamilyTreePlace[] = []
+  const steps = ['']
+  const rows = [focus]
+  places.push({
+    ...{ kind: 'person', number: placeOfSteps(''), generation: 0, side: null, child: NO_ONE },
+    person: people.at(focus),
+  })
+  // The list grows while it is read: a line of any length needs no recursion.
+  for (let at = 0; at < places.length; at++) {
+    const { kind, generation, number } = places[at]
+    if (kind !== 'person') continue
+    const parents = [graph.fatherOf[rows[at]], graph.motherOf[rows[at]]]
+    const isEnd = parents.every((row) => row === NO_PERSON)
+    if (isEnd || (generation >= generations && !isOpen(steps[at]))) {
+      places.push({
+        ...{ kind: isEnd ? 'end' : 'more', number, generation: generation + 1, side: null },
+        ...{ child: at, person: NO_ONE },
+      })
+      rows.push(NO_PERSON)
+      steps.push('')
+      continue
+    }
+    for (const [step, side] of (['father', 'mother'] as const).entries()) {
+      const row = parents[step]
+      const path = `${steps[at]}${step}`
+      places.push({
+        kind: row === NO_PERSON ? 'unknown' : 'person',
+        ...{ number: placeOfSteps(path), generation: generation + 1, side, child: at },
+        person: row === NO_PERSON ? NO_ONE : people.at(row),
+      })
+      rows.push(row)
+      steps.push(path)
+    }
+  }
+
+  return { places, ...familyBelow(graph, focus, people), persons: people.list }
+}
+
+/** The places on the way to an opened one, and those right above it, show their parents. */
+function openPlaces(open: readonly PlaceNumber[]): (steps: string) => boolean {
+  const opened = open.map(stepsOf)
+  return (steps) =>
+    opened.some(
+      (one) =>
+        one.startsWith(steps) ||
+        (steps.startsWith(one) && steps.length < one.length + GENERATIONS_PER_OPENING)
+    )
+}
+
+function familyBelow(
+  graph: TreeGraph,
+  focus: number,
+  people: People
+): Pick<FamilyTree, 'partners' | 'children'> {
+  const { fatherOf, motherOf, partnersOf } = graph
+  const coParents = coParentRows(graph, focus)
+  const recorded = partnersOf.values.subarray(
+    partnersOf.offsets[focus],
+    partnersOf.offsets[focus + 1]
+  )
+  const partners = [...new Set([...coParents, ...recorded])].filter((row) => row !== focus)
+  const otherParent = (child: number) =>
+    fatherOf[child] === focus ? motherOf[child] : fatherOf[child]
+  return {
+    partners: partners.map((row) => ({
+      person: people.at(row),
+      hadChildren: coParents.includes(row),
+    })),
+    children: childRows(graph, focus)
+      .map((row) => ({ person: people.at(row), partner: partners.indexOf(otherParent(row)) }))
+      .sort(
+        (a, b) => a.partner - b.partner || eldestFirst(people.list[a.person], people.list[b.person])
+      ),
+  }
+}
+
+function childRows({ childrenOf }: TreeGraph, row: number): number[] {
+  return [...childrenOf.values.subarray(childrenOf.offsets[row], childrenOf.offsets[row + 1])]
+}
+
+/** The persons of the drawing, each one described once. */
+class People {
+  readonly list: FamilyTreePerson[] = []
+  readonly #places = new Map<number, number>()
+
+  constructor(
+    private readonly tree: AnnotatedTree,
+    private readonly viewer: ViewerPerspective,
+    private readonly above: Int32Array
+  ) {}
+
+  at(row: number): number {
+    const known = this.#places.get(row)
+    if (known !== undefined) return known
+    const { graph } = this.tree
+    const { id, givenName } = graph.persons[row]
+    const others = (graph.alternateParentLinks.get(id) ?? [])
+      .map(({ parentId }) => graph.indexById.get(parentId))
+      .filter(
+        (parent) =>
+          parent !== undefined && parent !== graph.fatherOf[row] && parent !== graph.motherOf[row]
+      )
+    const place = this.list.push({
+      ...relatedPerson(this.tree, this.viewer, row),
+      ...{ givenName, above: this.above[row], children: childRows(graph, row).length },
+      otherParents: new Set(others).size,
+    })
+    this.#places.set(row, place - 1)
+    return place - 1
+  }
+}

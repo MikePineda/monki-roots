@@ -147,6 +147,18 @@ describe('dispatch of tree questions', () => {
     }
   )
 
+  it('test_the_question_of_the_family_tree_is_answered_across_the_boundary', () => {
+    const asked = { kind: 'familyTree', viewerId: 'root', focusId: 'dad', generations: 1, open: [] }
+    const response = loaded().handle(
+      structuredClone({ protocol: TREE_WORKER_PROTOCOL, id: 2, type: 'query', query: asked })
+    )
+
+    expect(structuredClone(response)).toMatchObject({
+      ...{ id: 2, ok: true },
+      answer: { places: [{ number: '1' }, { side: 'father' }, { side: 'mother' }, {}, {}] },
+    })
+  })
+
   const query = { kind: 'summary', viewerId: 'root' }
   const envelope = { protocol: TREE_WORKER_PROTOCOL, id: 3 }
   class Request {
