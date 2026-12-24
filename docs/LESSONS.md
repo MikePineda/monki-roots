@@ -130,3 +130,4 @@ One dated line per thing that did not work as written.
 - 2026-12-24 `--project` of Playwright takes every word after it as a project: name the files first, `npm run e2e -- -- j19 --project=mobile-chromium`.
 - 2026-12-24 An `aria-label` that says more than the visible text, in another order, fails `label-content-name-mismatch`. The cards of the family tree hide the drawn text from a screen reader and say theirs in an `sr-only` element.
 - 2026-12-24 A zoneless page draws after the click has returned. A journey that reads a number right after a click may keep the old one and blame the page later: wait until it has changed, then read it.
+- 2026-12-24 The fixtures of the E2E leave the living without a portrait, as the server does, so the focus and the parents of every screenshot had none and nobody saw how the largest card looks with one. Add some to the index with `page.route` before judging a view by its pictures.

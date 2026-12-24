@@ -423,9 +423,10 @@ FamilyTreePage ─┬─ rt-family-tree ───── TreeStore.familyTree   w
 - A place is its Ahnentafel number in base 16, exact at any depth. Whoever stands in two
   places is in both and is described once.
 - `treeLayout` is a tidy tree without recursion: branches come as close as their nearest
-  cards allow at each height. The size of a card comes from its generation, not from what
-  is inside, so the drawing does not jump when portraits arrive; its height is worked out
-  from the text, which nothing measures.
+  cards allow at each height. A row has one size and one height, with room for a frame in
+  every card, so nothing moves when portraits arrive or fail; heights are worked out from the
+  text, which nothing measures. A row without room for a dot each is not laid out, and
+  `hidden` counts those rows.
 - **Cards are elements and lines are one SVG**, moved together with one `transform`. While a
   finger moves them nothing is laid out. Only what is in sight, and half a stage around it,
   is in the page, and with it the images that are asked for. Elements were measured before
@@ -433,9 +434,10 @@ FamilyTreePage ─┬─ rt-family-tree ───── TreeStore.familyTree   w
   in sight): a step of panning takes 3 ms and one of pinching, which lays out again, 19 ms.
   That is enough, and text, focus and screen readers come with it. No canvas was built to
   compare.
-- `treeFit` looks for the sizes that show the whole tree: the farthest cards first, then the
-  nearest, then a name for up to three generations when the rest is small. On a wide stage
-  the branches stand farther apart.
+- `treeFit` tries sizes for the nearest cards, looks for the largest farthest ones that fit
+  with each, and keeps what says most: a name counts more than a frame, a frame more than a
+  dot, and leaving a generation out is worse than anything. On a wide stage the small
+  cards are half as tall (`beside`) and the branches stand farther apart.
 - Another focus is a new entry of the history; generations, branches and the table replace
   the one there is. `FamilyTreeWindows` keeps in memory how the last fifty drawings were
   left, so going back finds the same place.

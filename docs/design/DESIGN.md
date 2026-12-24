@@ -419,13 +419,26 @@ The whole known ancestry on one engraved sky, on a canvas: the pole in the middl
 The chart a genealogist draws by hand: the focus, the ancestors above, partners beside, children below, on cards joined by lines with right angles.
 
 - **Vertical on every screen.** A phone is tall, a generation is a row, and names stay level. The father is on the left and the child under the middle of both parents.
-- **The nearer, the larger.** A generation has cards of one size and they shrink as the rows fill, so four generations and seven are both in sight whole. Three sizes: the _full_ card (portrait `medium`, whole name in `card-name`, years and marks in `caption`), the _small_ one (portrait `small` and the fullest short name that fits) and the _mini_ one (the portrait alone, or a small sheet of `surface-2`). The focus is always a full card, and up to three generations above it keep a name when there is room. On a wide stage the branches spread out.
-- **Paper:** `surface-0` with an edge of `hairline-strong` and 2px corners. The card is opaque and the lines run behind it. Without a portrait it is lower, and nothing stands in its place.
+- **The nearer, the larger.** Rows shrink as they fill, so four generations and seven are both in sight whole. The room across for one card decides what it is:
+
+  | Card    | From   | What it has                                                                                       |
+  | ------- | ------ | ------------------------------------------------------------------------------------------------- |
+  | Focus   | always | Portrait `large` with the words beside it: `card-name`, years and marks, "Ver su página"          |
+  | _Full_  | 150px  | Portrait `medium`, whole name in `card-name`, years and marks in `caption`                        |
+  | _Small_ | 84px   | Portrait `small`, given name and first surname on two lines (or the given name on one), the years |
+  | _Mini_  | 34px   | The frame alone, 56px wide at most                                                                |
+  | _Dot_   | 5.75px | A dot of 4.5 to 10px in `ink-3`: full with a portrait, hollow without                             |
+  | Nothing | less   | The generation is left out, and a line at the top says how many more are known                    |
+
+- **A generation is even.** All its cards have one width, one height and one layout: frame, name, years. Only the focus is larger than its partners. Couples are joined at one height. Up to three generations keep a name when there is room. From 800px across, where what is missing is height, those small cards have the words beside the frame (148px of room each) and the branches spread out; from nearer they have the usual shape.
+- **Everybody has the frame.** Without a portrait it holds one or two letters of the name in the display serif, `ink-2` on `surface-2`; "?" for a name that nobody wrote or that is hidden. Never the accent.
+- **Among dots there are only persons and hairlines:** no gaps, no edges, no double lines, and no two dots touch.
+- **Paper:** `surface-0` with an edge of `hairline-strong` and 2px corners. The card is opaque and the lines run behind it. What it offers besides itself hangs under its foot, so the cards stay even.
 - **Lines:** `hairline-strong`, 1px. A couple is a double line in `ink-3`, and the child hangs from its middle. Several partners each have a line of their own, one above another.
 - **What is not known is dashed:** the line to it and its frame, with "No se sabe" for one parent and "Hasta aquí sabemos" for both. A legendary person has a dashed edge in `ink-3` as well, with the name in italics.
 - **The same person twice** has a double edge in both places, and the full card says "También en otra rama". The place it leads to has an outline in `accent` until something else is pressed.
-- `accent` is for what can be done: the focus (its edge, the line under it and "Ver su página"), what opens a branch (an arrow and how many generations, or a "+" on a mini card), and the buttons.
-- One finger moves it and two enlarge it, and a row under the stage, never over it, has a button for smaller, larger, all of it and back to the focus. The last one steps back until both parents are in sight. A tap within 22px of a mini card means that card, which is smaller than a finger; the keyboard and the table reach the same persons. Outside its frame the page scrolls as always.
+- `accent` is for what can be done: the focus (its edge, the line under it and "Ver su página"), what opens a branch (an arrow and how many generations), and the buttons.
+- One finger moves it and two enlarge it, and a row under the stage, never over it, has a button for smaller, larger, all of it and back to the focus. The last one steps back until both parents are in sight. What opens a branch is a button of 44px or more, or no button: on a mini row "+74" is a note, and a tap on it goes to the person below. A tap within 22px of a mini card or a dot means that person; the keyboard and the table reach the same persons. Outside its frame the page scrolls as always.
 - The next focus glides from where its card was, in 320ms. Nothing moves by itself, and with `prefers-reduced-motion` it is just there.
 
 ### rt-stepper
@@ -468,18 +481,18 @@ The finding as a title, a chart/table switch, the marks, and the name of the mea
 
 A face is evidence, like a year: it is shown when the tree has one and never replaced by anything. `rt-portrait` is the only component that draws one.
 
-| Size     | Token               | Box       | Where                                                     |
-| -------- | ------------------- | --------- | --------------------------------------------------------- |
-| `small`  | `--portrait-small`  | 40 × 50   | A row: the thread, the results of a search, "¿Quién soy?" |
-| `medium` | `--portrait-medium` | 64 × 80   | `rt-fan-panel`, a full card of `rt-family-tree`           |
-| `large`  | `--portrait-large`  | 96 × 120  | `rt-person-header`                                        |
-| `full`   | `--portrait-full`   | 320 × 400 | Enlarged, in an `rt-sheet`                                |
-| `fill`   |                     | its frame | A mini card of `rt-family-tree`                           |
+| Size     | Token               | Box       | Where                                                                                       |
+| -------- | ------------------- | --------- | ------------------------------------------------------------------------------------------- |
+| `small`  | `--portrait-small`  | 40 × 50   | A row: the thread, the results of a search, "¿Quién soy?"; a small card of `rt-family-tree` |
+| `medium` | `--portrait-medium` | 64 × 80   | `rt-fan-panel`, a full card of `rt-family-tree`                                             |
+| `large`  | `--portrait-large`  | 96 × 120  | `rt-person-header`, the focus of `rt-family-tree`                                           |
+| `full`   | `--portrait-full`   | 320 × 400 | Enlarged, in an `rt-sheet`                                                                  |
+| `fill`   |                     | its frame | A mini card of `rt-family-tree`                                                             |
 
 - **Frame:** 1px of `hairline`, 2px corners, always 4:5, and the image fills it (`cover`). Never round, no shadow, no filter, no caption inside.
 - **The box has its size before the image is there.** While it loads it is flat `surface-2`: no spinner, no shimmer, no fade.
 - **An image that cannot be loaded takes its frame with it.** No broken image and no second try.
-- **Nobody gets a silhouette, initials or an empty frame.** Without a portrait everything looks as if portraits did not exist.
+- **Nobody gets a silhouette or an empty frame.** In lists, panels and the page of a person nothing stands where there is no portrait. Only `rt-family-tree`, where a row of cards has to be even, gives everybody a frame, with initials in it (`initials` of `rt-portrait`), also when an image fails. They are in the display serif, 500, at 38 % of the width of the frame (`--portrait-initials`).
 - **In a row the portrait stands at the end, before the chevron.** So every name begins at the same edge and every chevron ends at the same one, with and without a face, and no row keeps an empty space for a missing one. Rows stay 64px tall: the portrait takes some of their padding. In the narrow column of the thread the text goes around it.
 - **Beside a name it is decorative** (`alt=""`). On the page of a person and enlarged it says whose it is: "Retrato de …". The large one is a button, because it opens the sheet.
 
