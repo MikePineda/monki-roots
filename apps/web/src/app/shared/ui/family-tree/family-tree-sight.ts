@@ -102,7 +102,7 @@ interface RowSight {
 export function treeSight(layout: TreeLayout, zoom: number, box: TreeBox): TreeSight {
   const { spots, text } = layout
   const cards: PlacedMark[] = []
-  const dots = new Map<string, DotsOfRow>()
+  const dots = new Map<number, DotsOfRow>()
   const lines = new Lines(box)
   const rows = rowsInSight(layout, zoom, box)
 
@@ -120,15 +120,18 @@ export function treeSight(layout: TreeLayout, zoom: number, box: TreeBox): TreeS
     const isDot = row.size === 'dot'
     // Among dots there is no room to say what is not drawn.
     if (isDot && spot.mark.kind === 'more') continue
+    // There can be thousands of these, at each step of a pinch.
+    if (isDot && at > 0) {
+      const half = row.width / 2
+      const isOut = x - half > box.right || x + half < box.left
+      if (!isOut && row.y - row.width <= box.bottom && row.y >= box.top) addDot(dots, spot, x, row)
+      if (row.pixels < LINES_FROM) continue
+    }
     const one = placed(layout, spot, zoom)
     if (isDot && at > 0) {
       one.size = 'dot'
       one.width = one.height = row.width
-    }
-    if (isSeen(one, box)) {
-      if (!isDot || at === 0) cards.push(one)
-      else addDot(dots, one)
-    }
+    } else if (isSeen(one, box)) cards.push(one)
     if (row.pixels < LINES_FROM) continue
     if (spot.child >= 0) {
       const childY = rows.get(spots[spot.child].row)!.y
@@ -202,14 +205,22 @@ interface DotsOfRow extends TreeDots {
 /** Two dots within a pixel are one stain: only the first is drawn. */
 const SAME_DOT = 0.75
 
-function addDot(dots: Map<string, DotsOfRow>, { mark, row, x, y, width }: PlacedMark): void {
+function addDot(
+  dots: Map<number, DotsOfRow>,
+  { mark, row }: TreeSpot,
+  x: number,
+  { y, width }: RowSight
+): void {
   const isHollow = width >= RING_FROM && mark.portrait === undefined
-  const id = `${row} ${isHollow}`
-  const group = dots.get(id) ?? { id, path: '', width, isHollow, last: -Infinity }
+  const key = row * 2 + (isHollow ? 1 : 0)
+  let group = dots.get(key)
+  if (group === undefined) {
+    group = { id: `${row} ${isHollow}`, path: '', width, isHollow, last: -Infinity }
+    dots.set(key, group)
+  }
   if (Math.abs(x - group.last) < SAME_DOT) return
   group.last = x
   group.path += `M${tenth(x)} ${tenth(y - width / 2)}h0`
-  dots.set(id, group)
 }
 
 const tenth = (value: number) => Math.round(value * 10) / 10
