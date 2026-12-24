@@ -34,11 +34,14 @@ export class ScrollReturn {
   private returnTo(top: number): void {
     const { window } = this
     const root = window.document.documentElement
+    let isLoaded = false
     const attempt = () => {
       // The height is a whole number and the position is not.
       if (root.scrollHeight - window.innerHeight < Math.floor(top)) return
       window.scrollTo(0, top)
-      this.stop()
+      // What still comes can go above the reader, and the browser then moves the page along
+      // with what is on screen. The place is only right once everything is there.
+      if (isLoaded) this.stop()
     }
     const observer = new ResizeObserver(attempt)
     // On a slow phone the answers of the tree alone can take longer than any fixed time,
@@ -46,6 +49,7 @@ export class ScrollReturn {
     const patience = this.isStable
       .pipe(
         tap((isStable) => {
+          isLoaded = isStable
           // A page can also come back shorter, as when a font arrived meanwhile: the browser
           // then goes as near as it can, which is the foot of the page.
           if (isStable) window.scrollTo(0, top)
