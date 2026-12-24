@@ -1651,10 +1651,11 @@
       "one": "Se abrió {{count}} lugar más arriba.",
       "other": "Se abrieron {{count}} lugares más arriba."
     },
-    "full": "Ya hay muchísimas personas a la vista. Acércate a una rama y se abre más arriba.",
+    "full": "Ya son muchas personas. Acércate a una rama.",
     "ruler": "Gen. {{generation}}",
     "rulerCentury": "Gen. {{generation}} · s. {{century}}",
-    "earlierRows": "Mostrar los de antes: del {{from}} en adelante"
+    "earlierRows": "Mostrar los de antes: del {{from}} en adelante",
+    "referenceRow": "Ya está en el árbol"
   },
   "assistant": {
     "title": "Conectar un asistente",

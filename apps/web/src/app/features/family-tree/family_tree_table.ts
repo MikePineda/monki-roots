@@ -105,7 +105,11 @@ interface Row {
                       type="button"
                       variant="text"
                       data-testid="familyTree.elsewhere"
-                      [attr.aria-label]="row.way + ': ' + texts.name(person)"
+                      [attr.aria-label]="
+                        (row.isReference ? ('familyTree.reference' | transloco) : row.way) +
+                        ': ' +
+                        texts.name(person)
+                      "
                       (click)="goTo(elsewhere)"
                     >
                       {{ row.way }}
@@ -209,7 +213,7 @@ export class FamilyTreeTable {
       return {
         ...{ id, person: persons[person] ?? null, isReference },
         elsewhere: place?.home ?? null,
-        way: isReference ? this.texts.key('familyTree.reference') : '',
+        way: isReference ? this.texts.key('familyTree.referenceRow') : '',
         text: place && person < 0 ? this.texts.gapOf(this.tree(), place) : '',
         opens:
           place?.kind === 'more'
