@@ -46,7 +46,7 @@ export const MAX_UNGRANTED_CLIENTS = 5000
 /** Questions of one client that may wait; one more deletes the oldest. */
 export const MAX_PENDING_REQUESTS_PER_CLIENT = 20
 
-/** Unanswered questions of one browser that its cookie remembers, the newest. */
+/** Unanswered questions that one browser holds, each in a cookie; one more takes the oldest away. */
 export const MAX_QUESTIONS_PER_BROWSER = 10
 
 export const MAX_REDIRECT_URIS = 10
