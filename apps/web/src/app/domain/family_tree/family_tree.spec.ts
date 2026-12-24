@@ -356,17 +356,15 @@ describe('the family tree around somebody', () => {
       const homes = new AncestorHomes(graph, focus)
       const drawn = familyTree(tree, viewer, above, homes, { generations: 12, open: [] })
       const from = drawn.slots.filter(isEdge).map(({ number }) => number)
-      const [wide, high] = [
-        from.slice(0, BRANCHES_PER_GROWTH),
-        [placeOfSteps(farthest(tree).slice(0, 240))],
-      ]
+      const way = farthest(tree)
+      const [wide, high] = [from.slice(0, BRANCHES_PER_GROWTH), [placeOfSteps(way.slice(0, 240))]]
       let families = 0
       const step = (from: string[], to: string | null = null) => {
         const asks = { from, generations: GENERATIONS_PER_GROWTH, to }
         families = familyTreeBranches(tree, viewer, above, homes, asks).families.length
       }
       const { grow, climb, travel } = cpuMsInTurns(5, () => ({
-        travel: () => step([], placeOfSteps(farthest(tree))),
+        travel: () => step([], placeOfSteps(way)),
         climb: () => step(high),
         grow: () => step(wide),
       }))

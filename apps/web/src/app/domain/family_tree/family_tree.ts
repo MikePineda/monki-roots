@@ -179,11 +179,10 @@ export function familyTreeBranches(
     }
   }
   const way = to === null ? '' : stepsOf(to)
-  for (let at = 0; at < way.length; at++) {
+  let next: Standing | undefined = { row: homes.focus, steps: '' }
+  for (let at = 1; at <= way.length && next !== undefined && above[next.row] > 0; at++) {
     const steps = way.slice(0, at)
-    const row = homes.rowAt(steps)
-    if (row === null || above[row] === 0) break
-    open({ row, steps })
+    next = open(next).find((parent) => parent.steps === steps)
   }
   return { families: [...families.values()], persons: people.list }
 }
