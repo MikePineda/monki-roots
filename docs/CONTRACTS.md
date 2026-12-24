@@ -937,9 +937,12 @@ The question of `/t/:slug/arbol`. Each field is checked in `tree_query_reader.ts
   near, nothing more opens and a line says so.
 - What grew is in memory for the last five drawings, so going back finds it. It is not in the
   address: a page that is loaded again starts at its depth. "Cerrar las líneas" closes it too.
-- **The names beside the drawing** ("Gen. 12 · s. XVI") are of the generations above the
-  focus. The century is the one of most of the births that somebody recorded in the persons
-  drawn there, never a year worked out, and nothing of the living; of two alike, the later.
+- **The names beside the drawing** are of the generations above the focus, and their century is
+  the one of whoever of that generation has any part of their card or dot in view at that
+  moment: "Gen. 12 · s. XVI", or from the first to the last of several, "Gen. 12 ·
+  s. XVI–XVII" ("Gen. 12 · 16th–17th c."). Only births that somebody recorded count, never a
+  year worked out and nothing of the living, and a reference is no second birth. Without any
+  such birth in view the generation is alone.
 - **The table has every place of the drawing**, what grew and the references too, in parts of
   300 rows.
 

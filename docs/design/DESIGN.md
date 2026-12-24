@@ -449,7 +449,7 @@ The chart a genealogist draws by hand: the focus, the ancestors above, partners 
 - **What is not known is a short dashed line**, beside the parent who is known or over whoever has neither. It has no frame and no words; the table says "No se sabe" and "Hasta aquí sabemos". A legendary person has a dashed edge in `ink-3`, with the name in italics.
 - **Each person is there once.** Wherever else a line leads to them there is a reference: a small card at any zoom, the portrait and the name with an arrow and "Ya está" in `accent`, and an edge of 3px in `accent` at its foot. From afar it is a frame or a dot two thirds or half as large as the others. Nobody stands above it. It goes to the full card, which has a double edge and says "También en otra rama" or "En 3 ramas más", and leads from there to each reference in turn. Whoever one arrives at has an outline in `accent` for four seconds.
 - **It goes on growing.** Once somebody moves the drawing, the next generations open by themselves where they look, a few branches at a time and only while nothing moves. Whoever is under the finger or in the middle stays where they are, as large as they are. The first drawing never changes its cards; what grows has cards of one size. "Abrir más arriba" (an arrow up, in the row of the buttons) does the same without moving.
-- **The ruler.** From the first move on, the left edge names the generations beside their rows, "Gen. 12 · s. XVI", in `type-caption`, `ink-2`, on `surface-0` over a hairline. Where rows are closer than 44px the round ones have their name first. It takes no finger and a screen reader does not say it: the way back does.
+- **The ruler.** From the first move on, the left edge names the generations beside their rows, with the century of the births in view, "Gen. 12 · s. XVI", or "Gen. 12 · s. XVI–XVII" when they are of several, in `type-caption`, `ink-2`, on `surface-0` over a hairline. Where rows are closer than 44px the round ones have their name first. It takes no finger and a screen reader does not say it: the way back does.
 - `accent` is for what can be done: the focus (its edge, the line under it and "Ver su página"), what opens a branch (an arrow and how many generations), and the buttons.
 - One finger moves it and two enlarge it, and a row under the stage, over it only on the whole screen, has a button for smaller, larger, all of it and back to the focus. The stepper of the generations goes with the drawing, also to the whole screen. A tap on a card with a name puts them in focus. One on a frame without a name, on a dot or within 22px of one comes nearer until the name reads, since nobody can choose whom they cannot tell. Outside its frame the page scrolls as always.
 - **A line that goes on** says how many generations more are known ("+64") until it opens, and is a button of 44px or more, or a note: a tap on a note comes nearer to the button. It opens ten generations more of that one line and leaves the others alone, and the next step is where the last one ended. After a step the stage has the new end of the line, with its button, whole and in the middle, and as many generations below it as fit.
@@ -487,6 +487,10 @@ Where the reader is, at the top of a page that scrolls: "Generación 13 de 68" w
 ### rt-legendary-line
 
 A double rule where the line passes 1500 or loses its dates: "Aquí empieza la leyenda", plus the reason. After it: no ruler fill, dashed ruler and thread, hollow nodes, italic names in `ink-2`, and "c." before uncertain years. The text stays at full size and above 7:1.
+
+### rt-table
+
+The first column is a name, the others are figures. Cells break anywhere, so that a table fits a phone; `rt-table-years` does not: "1885–c. 1968" goes on in a second line after its dash, and a year with its "c." stays whole.
 
 ### rt-chart-frame
 

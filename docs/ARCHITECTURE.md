@@ -483,8 +483,11 @@ FamilyTreePage ─┬─ rt-family-tree ───── TreeStore.familyTree   w
   stage. Measured with 35,000 persons and 280 generations on a processor four times slower:
   85 to 131 ms to open the default six (the first time 253); at the ceiling, 4,631 rows, a
   step of a pan 5 in the middle and 9 at the 95th percentile, one of a pinch 7 and 20; a step
-  of growth 85 in the middle and up to 150; 17 MB of heap against 12 at the opening, and 234
+  of growth 85 in the middle and up to 150; one that also folds a third of the drawing 217 to
+  322, over several turns of which the longest takes 57 to 75; 17 MB of heap against 12 at the opening, and 234
   elements at most in the chart.
+- The century beside a generation reads what `treeSight` left (`personsInView`): with 4,094
+  persons in view, 0.3 ms on a fast processor for each step of a pan.
 - The marks of the drawing (`PersonMark`, `EdgeMark`) work out names, years and labels when a
   card asks for them. The table shows 300 rows at a time.
 - **Following a line** opens the place nine generations above the edge along the longest line
