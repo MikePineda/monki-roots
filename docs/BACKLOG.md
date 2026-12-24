@@ -117,3 +117,4 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 Family tree: say that somebody is also on a branch that is not drawn, and open it. Today the mark is only for whoever is drawn twice.
 - 2026-12-24 Family tree: open it from the page of a person, with them in focus.
 - 2026-12-24 Family tree: the table has every row of the branches that are open, 540 for a line of 270 generations. Read it in pages when somebody opens several.
+- 2026-12-24 Portraits: initials in the frame of whoever has none also in lists, panels and the page of a person (`initials` of `rt-portrait` is ready). Today the design says that nothing stands there.
