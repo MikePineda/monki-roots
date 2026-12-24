@@ -7,6 +7,7 @@ import {
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
+import { enterWholeScreen, expectWholeScreen } from '../whole_screen.ts'
 
 const FAN = `${FAMILY.path}/abanico`
 const COLOURS = ['grandparent', 'country', 'century', 'longevity', 'completeness']
@@ -172,6 +173,24 @@ test.describe('J04 the fan', () => {
     await page.getByTestId('person.fan').click()
     await expect(page.getByTestId('fan.centre')).toBeVisible()
   })
+
+  for (const theme of THEMES) {
+    test(`test_the_fan_over_the_whole_screen_has_nothing_of_the_page_${theme}`, async ({
+      page,
+      browserName,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 740 })
+      await prefer(page, 'es', theme)
+      await openFan(page, '?place=4&colour=century')
+      await expect(panel(page)).toBeVisible()
+      await enterWholeScreen(page)
+      await expectWholeScreen(page, { drawing: '[data-testid="fan.chart"]', browserName })
+      await expect(panel(page)).toBeVisible()
+      await page.getByTestId('stage.leave').click()
+      await expect(page.getByTestId('stage.enter')).toBeFocused()
+      await expect(page.getByRole('navigation').last()).toBeVisible()
+    })
+  }
 
   for (const language of LANGUAGES) {
     for (const theme of THEMES) {

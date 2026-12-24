@@ -7,6 +7,7 @@ import {
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
+import { enterWholeScreen, expectWholeScreen } from '../whole_screen.ts'
 
 const TREE = `${FAMILY.path}/arbol`
 /** Larger than its frame on purpose once it is enlarged. */
@@ -197,6 +198,82 @@ test.describe('J19 the family tree', () => {
       '0s'
     )
   })
+
+  test('test_the_tree_takes_the_whole_screen_and_gives_it_back', async ({ page }) => {
+    await page.goto(FAMILY.path)
+    await page.getByTestId('nav.more').click()
+    await page.getByTestId('more.familyTree').click()
+    await still(page)
+    const steps = await page.evaluate(() => history.length)
+    const [, , fitted] = await place(page)
+    await page.getByTestId('familyTree.zoomIn').click()
+    await expect.poll(async () => (await place(page))[2]).not.toBe(fitted)
+    const [, , leaf] = await place(page)
+    await enterWholeScreen(page)
+    await expect(page.getByRole('navigation')).toHaveCount(0)
+    expect((await place(page))[2]).toBe(leaf)
+
+    // Turned on its side.
+    const { width, height } = page.viewportSize()!
+    await page.setViewportSize({ width: height, height: width })
+    await expect.poll(async () => (await chart(page).boundingBox())!.width).toBe(height)
+    await page.setViewportSize({ width, height })
+
+    const father = await nameOf(page, '2')
+    await page.getByTestId('familyTree.toFocus').click()
+    await still(page)
+    await card(page, '2').click()
+    await expect(spoken(page, '1')).toHaveText(new RegExp(`^${father}`))
+    await expect(page.getByTestId('stage.leave')).toBeVisible()
+    await page.goBack()
+    await expect(page.getByTestId('stage.enter')).toBeFocused()
+    await expect(page.getByTestId('familyTree.focus')).toContainText(father)
+    await expect(page).toHaveURL(/\?focus=[^&]+$/)
+
+    // In again, out with Escape, and in a last time: one step back is one step.
+    await enterWholeScreen(page)
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('stage.enter')).toBeFocused()
+    await enterWholeScreen(page)
+    expect(await page.evaluate(() => history.length)).toBe(steps + 1)
+    await page.reload()
+    await expect(page.getByTestId('stage.enter')).toBeVisible()
+    await expect(page.getByTestId('familyTree.focus')).toContainText(father)
+    await expect.poll(() => page.evaluate(() => 'wholeStage' in history.state)).toBe(false)
+    await page.goBack()
+    await expect(page).toHaveURL(new RegExp(`${FAMILY.path}$`))
+  })
+
+  test('test_a_person_met_from_the_whole_screen_leads_back_to_the_page', async ({ page }) => {
+    await openTree(page)
+    await enterWholeScreen(page)
+    await card(page, '1').click()
+    await expect(page.getByTestId('person.header')).toBeVisible()
+    await page.goBack()
+    await expect(card(page, '1')).toBeVisible()
+    await expect(page.getByTestId('stage.enter')).toBeVisible()
+    await expect.poll(() => page.evaluate(() => 'wholeStage' in history.state)).toBe(false)
+  })
+
+  for (const theme of THEMES) {
+    test(`test_the_tree_over_the_whole_screen_has_nothing_of_the_page_${theme}`, async ({
+      page,
+      browserName,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 740 })
+      await prefer(page, 'es', theme)
+      await openTree(page)
+      await enterWholeScreen(page)
+      await expectWholeScreen(page, {
+        drawing: '[data-testid="familyTree.chart"]',
+        ...DRAWING,
+        browserName,
+      })
+      await page.getByTestId('stage.leave').click()
+      await expect(page.getByTestId('stage.enter')).toBeFocused()
+      await expect(page.getByRole('navigation').last()).toBeVisible()
+    })
+  }
 
   for (const language of LANGUAGES) {
     for (const theme of THEMES) {
