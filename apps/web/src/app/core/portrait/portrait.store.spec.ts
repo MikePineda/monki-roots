@@ -11,6 +11,7 @@ import type { TreeEngine } from '../tree/tree_engine'
 import { TreeEngineLoader } from '../tree/tree_engine.loader'
 import { TREE_LOCK_CHANNEL, type TreeLockChannel } from '../tree/tree_lock_channel'
 import { TreeStore } from '../tree/tree.store'
+import { PortraitClient } from './portrait.client'
 import { PortraitStore } from './portrait.store'
 
 const entry = (personId: string, version = 'aaaa'): PortraitEntry => ({
@@ -30,6 +31,9 @@ describe('PortraitStore', () => {
   let known: (string | null)[]
   /** Answers the requests for the index instead of the server. */
   let instead: (() => Promise<Response>) | null
+  /** How many requests for the index were answered or failed, and how many the client has read. */
+  let answered: number
+  let read: number
 
   /** A page load on the same device. */
   const visit = async (providers: Provider[] = []) => {
@@ -49,9 +53,14 @@ describe('PortraitStore', () => {
     await settle()
     return { trees, portraits, src: (personId: string) => portraits.of(personId)?.src }
   }
+  /** Everything that is ready in memory has happened: it takes no longer than one turn. */
+  const turn = () => new Promise((resolve) => setTimeout(resolve))
+  /** The store has read every index that was answered. One that is held back stays so. */
   const settle = async () => {
     TestBed.tick()
-    await new Promise((resolve) => setTimeout(resolve, 5))
+    await turn()
+    await vi.waitFor(() => expect(read, 'indexes read').toBe(answered))
+    await turn()
   }
   const asked = () => server.requests.filter((request) => request === INDEX).length
 
@@ -63,11 +72,21 @@ describe('PortraitStore', () => {
     cache = new MemorySnapshotCache()
     known = []
     instead = null
+    answered = 0
+    read = 0
+    const readIndex = PortraitClient.prototype.fetch
+    vi.spyOn(PortraitClient.prototype, 'fetch').mockImplementation(function (
+      this: PortraitClient,
+      ...asked
+    ) {
+      return readIndex.apply(this, asked).finally(() => read++)
+    })
     vi.stubGlobal('Worker', FakeTreeWorker)
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       if (!String(input).endsWith('/portraits')) return server.fetch(input as string, init)
       known.push(new Headers(init?.headers).get('If-None-Match'))
-      return instead === null ? server.fetch(input as string, init) : instead()
+      const answer = instead === null ? server.fetch(input as string, init) : instead()
+      return answer.finally(() => answered++)
     })
   })
 

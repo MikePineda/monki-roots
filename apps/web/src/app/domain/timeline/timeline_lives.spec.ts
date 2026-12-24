@@ -217,6 +217,5 @@ describe('TimelineLives', () => {
 
     expect(times['open'][0], report).toBeLessThanOrEqual(1500)
     expect(times['slide over 100 years and read a page'][0], report).toBeLessThanOrEqual(600)
-    // The time on the clock is no part of the budget: this only stops a test that hangs.
-  }, 60_000)
+  })
 })

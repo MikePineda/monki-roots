@@ -14,6 +14,7 @@ import { movableView } from '../../../testing/movable-view'
 import { settledTree } from '../../../testing/settled-tree'
 import { spokenText } from '../../../testing/spoken-text'
 import { LanguageService } from '../../core/i18n/language.service'
+import { PortraitStore } from '../../core/portrait/portrait.store'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
 import { TreeStore } from '../../core/tree/tree.store'
 
@@ -601,7 +602,9 @@ describe('PersonPage', () => {
         await store.refresh()
         await harness.fixture.whenStable()
         await vi.waitFor(() => expect(server.requests.length).toBe(before + 2))
-        await new Promise((resolve) => setTimeout(resolve))
+        const { personId } = server.portraits.at(-1)!
+        const portraits = TestBed.inject(PortraitStore)
+        await vi.waitFor(() => expect(portraits.of(personId), 'the new index').toBeDefined())
         await harness.fixture.whenStable()
       }
       await press(find('person.portrait'))
