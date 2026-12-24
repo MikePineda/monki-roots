@@ -263,8 +263,10 @@ test.group('Assistants: what the tools answer', (group) => {
       const { country, approximate, doubtful, corrected } = row.birthplace
       return [country, approximate, doubtful, corrected ?? false]
     }
-    const matching = async (filter: object) =>
-      idsOf((await ask('query_people', { scope: 'all', ...filter })).people)
+    const matching = async (filter: object) => {
+      const { people } = await ask('query_people', { scope: 'all', ...filter })
+      return idsOf(people)
+    }
 
     const seen = {
       plain: await marks('plain'),

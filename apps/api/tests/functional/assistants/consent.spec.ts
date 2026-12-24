@@ -331,6 +331,7 @@ test.group('Assistants: asking for access', (group) => {
 
   test('test_a_tree_has_ten_connections_and_one_more_ends_the_oldest', async ({
     db: table,
+    assert,
     client,
   }) => {
     const [tree, other] = [await openTree(), await openTree()]
@@ -340,15 +341,16 @@ test.group('Assistants: asking for access', (group) => {
       await approved(client, tree)
     }
     await table.assertCount('oauth_grants', 11)
-    const live = () => db.from('oauth_grants').where('tree_id', tree.id).whereNull('revoked_at')
-    const [oldest] = await live().orderBy('id')
-    if ((await live()).length !== 10) throw new Error('Ten fit')
+    const live = () =>
+      db.from('oauth_grants').where('tree_id', tree.id).whereNull('revoked_at').orderBy('id')
+    const ten = await live()
+    assert.lengthOf(ten, 10)
 
     time.now += 1
     await approved(client, tree)
 
-    if ((await live()).length !== 10) throw new Error('An eleventh does not')
-    await table.assertHas('oauth_grants', { id: oldest.id, revoked_at: time.now })
+    assert.lengthOf(await live(), 10)
+    await table.assertHas('oauth_grants', { id: ten[0].id, revoked_at: time.now })
     await table.assertHas('oauth_grants', { tree_id: other.id, revoked_at: null })
   })
 
@@ -359,7 +361,8 @@ test.group('Assistants: asking for access', (group) => {
     for (let n = 0; n < 18; n++) await park(client, { client_id: clientId })
     const statusOf = async (requestId: string) => {
       const request = client.get(`/api/v1/oauth/requests/${requestId}`)
-      return (await request.header('cookie', browserCookie(requestId))).status()
+      const response = await request.header('cookie', browserCookie(requestId))
+      return response.status()
     }
     assert.equal(await statusOf(first), 200)
 
@@ -422,7 +425,10 @@ test.group('Assistants: asking for access', (group) => {
       app.container.swap(RateLimiter, () => limiter)
       cleanup(() => app.container.restore(RateLimiter))
       const seen = new Set<number>()
-      for (let n = 0; n < calls; n++) seen.add((await rawGet(path, {}, method)).status)
+      for (let n = 0; n < calls; n++) {
+        const { status } = await rawGet(path, {}, method)
+        seen.add(status)
+      }
 
       const { status, headers } = await rawGet(path, {}, method)
 
