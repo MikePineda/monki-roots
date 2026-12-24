@@ -44,17 +44,13 @@ export default class TreeConnections extends BaseCommand {
       }
       const table = this.ui.table().head(['Number', 'Client', 'Since', 'Last used', 'State'])
       for (const grant of connections) {
-        const isOpen =
-          grant.revokedAt === null &&
-          grant.passphraseGeneration === tree.passphraseGeneration &&
-          tree.assistantsAllowed
         table.row([
           String(grant.id),
           // By where its answers go. A name it gave itself would prove nothing.
           clientKind(grant.redirectUri),
           moment(grant.createdAt),
           grant.lastUsedAt === null ? '-' : moment(grant.lastUsedAt),
-          isOpen ? 'connected' : 'ended',
+          grants.isOpen(grant, tree) ? 'connected' : 'ended',
         ])
       }
       table.render()

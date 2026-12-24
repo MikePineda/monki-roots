@@ -3,7 +3,7 @@ import type { OAuthClientProvider } from '@modelcontextprotocol/client'
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import { syntheticTree } from '@monkiroots/shared/testing'
 import { FACTORY_PASSPHRASE, TreeFactory } from '#database/factories/tree_factory'
-import { decide, LOCAL_CALLBACK, ORIGIN, RESOURCE } from '#tests/support/assistants'
+import { decide, LOCAL_CALLBACK, ORIGIN, parkedIn, RESOURCE } from '#tests/support/assistants'
 import { TreeFiles } from '#tests/support/tree_files'
 
 test.group('Assistants: discovery', () => {
@@ -89,7 +89,7 @@ test.group('Assistants: a real client', () => {
       await assert.rejects(() => newClient().connect(first))
       assert.equal(consentPage?.pathname, '/api/oauth/authorize')
       const parked = await client.get(consentPage!.href.slice(ORIGIN.length)).redirects(0)
-      const requestId = new URL(parked.header('location')!).searchParams.get('request')!
+      const requestId = parkedIn(parked)
       const decision = await decide(client, requestId, 'approve', {
         ...{ tree: tree.slug, passphrase: FACTORY_PASSPHRASE },
       })

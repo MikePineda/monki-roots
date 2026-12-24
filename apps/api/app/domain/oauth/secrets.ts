@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, createHmac, randomBytes } from 'node:crypto'
 
 /**
  * Prefixes of the bearer-like values the authorization server hands out.
@@ -11,6 +11,7 @@ export const SECRET_PREFIXES = {
   refresh: 'mr_rt_',
   code: 'mr_ac_',
   request: 'mr_rq_',
+  browser: 'mr_br_',
 } as const
 
 export type SecretKind = keyof typeof SECRET_PREFIXES
@@ -18,6 +19,16 @@ export type SecretKind = keyof typeof SECRET_PREFIXES
 /** A new random value of `kind`: its prefix + 32 random bytes in base64url. */
 export function newSecret(kind: SecretKind): string {
   return `${SECRET_PREFIXES[kind]}${randomBytes(32).toString('base64url')}`
+}
+
+/**
+ * The value of `kind` that follows a used one: always the same for the same one, so a
+ * client that lost an answer gets that very answer again although only hashes are
+ * stored. Without `key`, a secret of this server, nobody works it out.
+ */
+export function successorSecret(kind: SecretKind, used: string, key: string): string {
+  const digest = createHmac('sha256', key).update(`successor ${kind} ${used}`).digest('base64url')
+  return `${SECRET_PREFIXES[kind]}${digest}`
 }
 
 /** What the database stores instead of a secret: its SHA-256, hex. */

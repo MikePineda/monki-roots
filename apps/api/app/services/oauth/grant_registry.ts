@@ -27,8 +27,27 @@ export class GrantRegistry {
       await this.revoke(grant.id)
       throw new GrantRefused('The connection was revoked')
     }
+    if (grant.expiresAt <= this.clock.now().getTime())
+      throw new GrantRefused('The connection is over')
     if (!tree.assistantsAllowed) throw new GrantRefused('The tree takes no assistants')
     return tree
+  }
+
+  /** What `treeOf` would say, without ending anything: for a list. */
+  isOpen(grant: OauthGrant, tree: Tree): boolean {
+    return (
+      grant.revokedAt === null &&
+      grant.expiresAt > this.clock.now().getTime() &&
+      grant.passphraseGeneration === tree.passphraseGeneration &&
+      tree.assistantsAllowed
+    )
+  }
+
+  /** The same for a call that had to wait: whatever was read before it waited may be old. */
+  async treeNow(grantId: number): Promise<Tree> {
+    const grant = await OauthGrant.find(grantId)
+    if (grant === null) throw new GrantRefused('The connection was revoked')
+    return this.treeOf(grant)
   }
 
   /** Whether this call is the one that ended it. */
@@ -78,6 +97,7 @@ export class GrantRegistry {
       .where('tree_id', treeId)
       .whereNull('revoked_at')
       .whereNot('id', keptId)
+      .where('expires_at', '>', this.clock.now().getTime())
       .orderByRaw('coalesce(last_used_at, created_at) desc, id desc')
       .select('id')
     const surplus = others.slice(MAX_GRANTS_PER_TREE - 1).map(({ id }) => id)

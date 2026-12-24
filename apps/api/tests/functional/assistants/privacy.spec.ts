@@ -8,6 +8,7 @@ import { ExploredTrees } from '#mcp/explored_trees'
 import type { McpLogger } from '#mcp/tool'
 import TreeImport from '#models/tree_import'
 import { decompressJson } from '#services/payload_compression'
+import { PortraitLoader } from '#services/portrait_loader'
 import { TreePolicyChanger } from '#services/tree_policy_changer'
 import {
   askServedTree,
@@ -17,7 +18,10 @@ import {
   openTreeOf,
   toolCall,
 } from '#tests/support/assistants'
+import { PortraitFolder } from '#tests/support/portrait_folder'
+import { portraitPack } from '#tests/support/tar_archive'
 import { TreeFiles } from '#tests/support/tree_files'
+import { losslessWebp } from '#tests/support/webp_image'
 
 /** Two trees with different persons under different ids. */
 const treeOf = (mark: string) => {
@@ -147,6 +151,46 @@ test.group('Assistants: privacy', (group) => {
       assert.isAbove(livingRows, 20)
       assert.isNull(sheet.birth)
       assert.deepEqual([sheet.titles, sheet.occupations, sheet.other_names], [[], [], []])
+    })
+
+  test('test_the_portraits_of_the_living_are_told_as_the_app_shows_them: {0} {1}')
+    .with([
+      ['name_only', false, false],
+      ['name_only', true, true],
+      ['hidden', false, false],
+      ['hidden', true, false],
+      ['full', false, true],
+    ] as const)
+    .run(async ({ assert, cleanup }, [livingPolicy, livingPortraitsShown, isTold]) => {
+      const folder = await PortraitFolder.create()
+      cleanup(() => folder.remove())
+      const data = treeOf('zz')
+      const { rootPersonId } = data
+      const dead = data.persons.find(({ living }) => !living)!.id
+      const tree = await TreeFactory.merge({
+        ...{ livingPolicy, livingPortraitsShown, rootPersonId },
+      }).create()
+      await files.import(tree, data)
+      const pack = portraitPack({
+        [rootPersonId]: losslessWebp({ width: 10, seed: 1 }),
+        [dead]: losslessWebp({ width: 20, seed: 2 }),
+      })
+      const loader = await app.container.make(PortraitLoader)
+      await loader.load(tree.slug, await files.write(pack, '.tar'))
+      const served = await askServedTree(tree)
+
+      const { people } = await served.ask('query_people', { scope: 'all', has_portrait: true })
+      const without = await served.ask('query_people', { scope: 'all', has_portrait: false })
+      const root = await served.ask('get_person', { person: rootPersonId })
+      const other = await served.ask('get_person', { person: dead })
+      await served.close()
+
+      assert.sameMembers(
+        people.map(({ id }: Person) => id),
+        isTold ? [rootPersonId, dead] : [dead]
+      )
+      assert.equal(without.total, data.persons.length - people.length)
+      assert.deepEqual([root.has_portrait, other.has_portrait], [isTold, true])
     })
 
   test('test_no_connection_reaches_another_tree: {$self}')

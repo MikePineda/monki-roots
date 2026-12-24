@@ -4,6 +4,7 @@ import type { AssistantDecision, AssistantRequest } from '@monkiroots/shared'
 import Tree from '#models/tree'
 import { clientTrust } from '#domain/oauth/redirect_uri'
 import { TreeApiError } from '#exceptions/tree_api_error'
+import { browserOf } from '#services/oauth/asking_browser'
 import { AuthorizationService } from '#services/oauth/authorization_service'
 import { TreeRegistry } from '#services/tree_registry'
 import { UnlockAttempts } from '#services/unlock_attempts'
@@ -21,7 +22,7 @@ export default class AssistantRequestsController {
   ) {}
 
   async show(ctx: HttpContext): Promise<AssistantRequest> {
-    const request = await this.authorization.pending(String(ctx.params.requestId))
+    const request = await this.authorization.pending(String(ctx.params.requestId), browserOf(ctx))
     const { trust, host, displayName } = clientTrust(
       request.redirectUri,
       request.oauthClient.clientName
@@ -42,13 +43,14 @@ export default class AssistantRequestsController {
     const requestId = String(ctx.params.requestId)
     const { tree: slug, passphrase } = await ctx.request.validateUsing(approveAssistantValidator)
     // First, so that a question nobody can answer any more costs no attempt.
-    await this.authorization.pending(requestId)
+    await this.authorization.pending(requestId, browserOf(ctx))
     const tree = await this.#provenTree(ctx, slug, passphrase)
-    return { redirectUrl: await this.authorization.approve(requestId, tree) }
+    return { redirectUrl: await this.authorization.approve(requestId, browserOf(ctx), tree) }
   }
 
-  async deny({ params }: HttpContext): Promise<AssistantDecision> {
-    return { redirectUrl: await this.authorization.deny(String(params.requestId)) }
+  async deny(ctx: HttpContext): Promise<AssistantDecision> {
+    const requestId = String(ctx.params.requestId)
+    return { redirectUrl: await this.authorization.deny(requestId, browserOf(ctx)) }
   }
 
   /**

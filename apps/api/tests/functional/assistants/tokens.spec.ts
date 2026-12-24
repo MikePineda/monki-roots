@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import type { ApiClient } from '@japa/api-client'
+import type { ApiClient, ApiResponse } from '@japa/api-client'
 import app from '@adonisjs/core/services/app'
 import ace from '@adonisjs/core/services/ace'
 import db from '@adonisjs/lucid/services/db'
@@ -7,8 +7,12 @@ import { syntheticTree } from '@monkiroots/shared/testing'
 import TreeConnections from '#commands/tree_connections'
 import TreePolicy from '#commands/tree_policy'
 import { FACTORY_PASSPHRASE, TreeFactory } from '#database/factories/tree_factory'
+import { MAX_TOKENS_PER_GRANT } from '#domain/oauth/limits'
+import { hashSecret } from '#domain/oauth/secrets'
+import type OauthGrant from '#models/oauth_grant'
 import type Tree from '#models/tree'
 import { Clock } from '#services/clock'
+import { GrantRegistry } from '#services/oauth/grant_registry'
 import { TreeRegistry } from '#services/tree_registry'
 import {
   answers,
@@ -20,11 +24,27 @@ import {
   pkcePair,
   refresh,
   registerClient,
+  tokenRequest,
 } from '#tests/support/assistants'
+import type { Connection } from '#tests/support/assistants'
 import { TreeFiles } from '#tests/support/tree_files'
 
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
+
+type Pair = Pick<Connection, 'clientId' | 'accessToken' | 'refreshToken'>
+
+/** The tokens of an answer, for the client that asked. */
+const pairOf = (response: ApiResponse, { clientId }: Pick<Pair, 'clientId'>) => ({
+  body: {
+    clientId,
+    accessToken: response.body().access_token as string,
+    refreshToken: response.body().refresh_token as string,
+  },
+})
+const thiefKnows = (refreshToken: string) => ({
+  ...{ grant_type: 'refresh_token', refresh_token: refreshToken },
+})
 
 test.group('Assistants: tokens', (group) => {
   const time = { now: 0 }
@@ -135,19 +155,173 @@ test.group('Assistants: tokens', (group) => {
     assert.equal(await statusOf(client, refreshToken), 401)
   })
 
-  test('test_a_lost_answer_can_be_asked_for_again_within_a_minute_and_three_times', async ({
+  test('test_a_lost_answer_is_given_again_and_nothing_new_is_made', async ({
+    db: table,
     assert,
     client,
   }) => {
     const connection = await connect(client, tree)
     time.now += MINUTE
-    await answers(refresh(client, connection), 200)
+    const first = await answers(refresh(client, connection), 200)
     time.now += MINUTE - 1
-    for (let n = 0; n < 3; n++) await answers(refresh(client, connection), 200)
 
-    // Too often, but no thief: the connection goes on.
+    for (let n = 0; n < 5; n++) {
+      const again = await answers(refresh(client, connection), 200)
+      assert.deepEqual(again.body(), { ...first.body(), expires_in: 3600 - 60 })
+    }
+
+    await table.assertCount('oauth_tokens', 4)
+    assert.equal(await statusOf(client, first.body().access_token), 200)
+  })
+
+  test('test_a_retry_after_the_new_pair_refreshed_is_a_theft', async ({ assert, client }) => {
+    const connection = await connect(client, tree)
+    const { body } = pairOf(await answers(refresh(client, connection), 200), connection)
+    const next = await answers(refresh(client, body), 200)
+
+    // Within the minute, but whoever used the new pair had the answer.
     await answers(refresh(client, connection), 400)
+
+    assert.equal(await statusOf(client, next.body().access_token), 401)
+  })
+
+  test('test_a_thief_with_one_refresh_token_never_gets_a_life_of_their_own', async ({
+    assert,
+    client,
+  }) => {
+    const owner = await connect(client, tree)
+    const first = pairOf(await answers(refresh(client, owner), 200), owner).body
+    time.now += 30_000
+    await answers(tokenRequest(client, thiefKnows(owner.refreshToken)), 400)
+    const thief = pairOf(await answers(refresh(client, owner), 200), owner).body
+    // The same pair and no second chain.
+    assert.deepEqual(thief, first)
+
+    time.now += 60 * MINUTE
+    const second = pairOf(await answers(refresh(client, first), 200), owner).body
+    time.now += 60 * MINUTE
+    await answers(refresh(client, thief), 400)
+
+    assert.equal(await statusOf(client, second.accessToken), 401)
+    await answers(refresh(client, second), 400)
+  })
+
+  test('test_a_connection_lasts_a_year_however_much_it_is_used', async ({
+    db: table,
+    assert,
+    client,
+  }) => {
+    let connection: Pair = await connect(client, tree)
+    const start = time.now
+    for (let days = 50; days <= 350; days += 50) {
+      time.now = start + days * DAY
+      connection = pairOf(await answers(refresh(client, connection), 200), connection).body
+    }
+    time.now = start + 365 * DAY - 10 * MINUTE
+    const last = await answers(refresh(client, connection), 200)
+    assert.equal(last.body().expires_in, 600)
+    connection = pairOf(last, connection).body
     assert.equal(await statusOf(client, connection.accessToken), 200)
+    time.now = start + 365 * DAY
+    // Even if a token said that it lives longer.
+    await db.from('oauth_tokens').update({ expires_at: time.now + DAY })
+
+    assert.equal(await statusOf(client, connection.accessToken), 401)
+    await answers(refresh(client, connection), 400)
+    const { output } = await run(TreeConnections, tree.slug)
+    assert.match(output, /ended/)
+    await table.assertHas('oauth_grants', { tree_id: tree.id, revoked_at: null })
+  })
+
+  test('test_refreshing_is_for_the_client_of_the_token_and_for_this_server', async ({ client }) => {
+    const connection = await connect(client, tree)
+    const other = await registerClient(client)
+
+    for (const [changes, error] of [
+      [{ client_id: other }, 'invalid_grant'],
+      [{ client_id: '' }, 'invalid_request'],
+      [{ resource: 'https://trees.example.com/mcp' }, 'invalid_target'],
+    ] as const) {
+      const response = await answers(refresh(client, connection, { ...changes }), 400)
+      response.assertBodyContains({ error })
+    }
+
+    await answers(refresh(client, connection), 200)
+  })
+
+  test('test_a_connection_that_ends_while_it_gets_tokens_gets_none: {$self}')
+    .with(['code', 'refresh'] as const)
+    .run(async ({ db: table, assert, client, cleanup }, kind) => {
+      const asked = await approved(client, tree)
+      const tokens = kind === 'refresh' ? await answers(exchange(client, asked), 200) : null
+      const before = await db.from('oauth_tokens').select('id')
+      // Revoked just after it was looked at.
+      class Overtaken extends GrantRegistry {
+        override async treeOf(grant: OauthGrant) {
+          const found = await super.treeOf(grant)
+          await this.revoke(grant.id)
+          return found
+        }
+      }
+      const clock = await app.container.make(Clock)
+      app.container.swap(GrantRegistry, () => new Overtaken(clock))
+      cleanup(() => app.container.restore(GrantRegistry))
+
+      const request =
+        tokens === null
+          ? exchange(client, asked)
+          : refresh(client, { ...asked, refreshToken: tokens.body().refresh_token })
+      const response = await answers(request, 400)
+
+      response.assertBodyContains({ error: 'invalid_grant' })
+      await table.assertCount('oauth_tokens', before.length)
+      assert.lengthOf(before, kind === 'refresh' ? 2 : 0)
+    })
+
+  test('test_a_code_opens_nothing_once_the_tree_takes_no_assistants', async ({
+    db: table,
+    client,
+  }) => {
+    const asked = await approved(client, tree)
+    await db.from('trees').where('id', tree.id).update({ assistants_allowed: false })
+
+    await answers(exchange(client, asked), 400)
+
+    await table.assertCount('oauth_tokens', 0)
+  })
+
+  test('test_refreshing_prunes_and_a_connection_keeps_only_so_many_rows', async ({
+    db: table,
+    assert,
+    client,
+  }) => {
+    let connection: Pair = await connect(client, tree)
+    for (let n = 0; n < 5; n++) {
+      time.now += 61 * MINUTE
+      connection = pairOf(await answers(refresh(client, connection), 200), connection).body
+    }
+    // One access token, and every refresh token to tell a replay.
+    await table.assertCount('oauth_tokens', 1 + 6)
+    const [{ oauth_grant_id: grantId }] = await db.from('oauth_tokens').select('oauth_grant_id')
+    const old = Array.from({ length: MAX_TOKENS_PER_GRANT }, (_, n) => ({
+      ...{ oauth_grant_id: grantId, kind: 'refresh', token_hash: `old ${n}` },
+      ...{ expires_at: time.now + DAY, used_at: time.now, created_at: time.now },
+    }))
+    for (let from = 0; from < old.length; from += 100) {
+      await db.table('oauth_tokens').multiInsert(old.slice(from, from + 100))
+    }
+
+    // The newest are kept, so the one in use has to be among them.
+    await db.from('oauth_tokens').where('token_hash', 'old 0').delete()
+    const other = await connect(client, tree)
+    await db
+      .from('oauth_tokens')
+      .where('token_hash', hashSecret(other.refreshToken))
+      .update({ oauth_grant_id: grantId })
+    await answers(refresh(client, { ...other, clientId: connection.clientId }), 200)
+
+    const kept = await db.from('oauth_tokens').where('oauth_grant_id', grantId)
+    assert.lengthOf(kept, MAX_TOKENS_PER_GRANT)
   })
 
   test('test_a_refresh_token_replayed_later_ends_the_connection', async ({ assert, client }) => {
@@ -171,9 +345,13 @@ test.group('Assistants: tokens', (group) => {
 
   test('test_a_client_can_end_its_own_connection', async ({ assert, client }) => {
     const connection = await connect(client, tree)
-    const revoke = (token: string) => client.post('/api/oauth/revoke').form({ token })
+    const revoke = (token: string, clientId = connection.clientId) =>
+      client.post('/api/oauth/revoke').form({ token, client_id: clientId })
 
     await answers(revoke('mr_rt_nothing'), 200)
+    // Another client learns nothing and ends nothing.
+    await answers(revoke(connection.refreshToken, await registerClient(client)), 200)
+    await answers(revoke(connection.refreshToken, ''), 400)
     assert.equal(await statusOf(client, connection.accessToken), 200)
     await answers(revoke(connection.refreshToken), 200)
     assert.equal(await statusOf(client, connection.accessToken), 401)

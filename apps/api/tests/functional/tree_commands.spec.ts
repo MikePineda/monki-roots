@@ -361,7 +361,10 @@ test.group('Tree commands', (group) => {
           return read
         }
       }
-      app.container.swap(TreeRegistry, () => new Overtaken(new GrantRegistry(new Clock())))
+      app.container.swap(
+        TreeRegistry,
+        () => new Overtaken(new GrantRegistry(new Clock()), new Clock())
+      )
       cleanup(() => app.container.restore(TreeRegistry))
 
       const { exitCode } = await run(TreePolicy, [

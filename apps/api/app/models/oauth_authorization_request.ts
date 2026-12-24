@@ -10,6 +10,10 @@ export default class OauthAuthorizationRequest extends BaseModel {
   @column({ serializeAs: null })
   declare requestHash: string
 
+  /** The browser it was asked in, the only one that may answer it. */
+  @column({ serializeAs: null })
+  declare browserHash: string
+
   @column()
   declare oauthClientId: number
 

@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
-import type { ApiClient, ApiRequest } from '@japa/api-client'
+import type { ApiClient, ApiRequest, ApiResponse } from '@japa/api-client'
 import app from '@adonisjs/core/services/app'
 import { Client } from '@modelcontextprotocol/client'
 import { InMemoryTransport } from '@modelcontextprotocol/server'
@@ -14,6 +14,7 @@ import type { McpLogger } from '#mcp/tool'
 import { ToolSlots } from '#mcp/tool_slots'
 import { TreeOpener } from '#mcp/tree_opener'
 import env from '#start/env'
+import { unlockCookieFor } from '#tests/support/raw_http'
 
 export const ORIGIN = env.get('APP_URL')!
 export const RESOURCE = `${ORIGIN}/mcp`
@@ -57,6 +58,26 @@ export function authorize(client: ApiClient, params: Record<string, string | nul
   return client.get(`/api/oauth/authorize?${new URLSearchParams(sent)}`).redirects(0)
 }
 
+/** The cookie of the browser that asked each question. */
+const browsers = new Map<string, string>()
+
+/** The id of a parked question. `browserCookie` gives the cookie that came with it. */
+export function parkedIn(response: ApiResponse): string {
+  const target = new URL(response.header('location')!)
+  if (target.pathname !== '/connect') throw new Error(`Not parked: ${target}`)
+  const requestId = target.searchParams.get('request')!
+  const [cookie] = [response.header('set-cookie') ?? []].flat()
+  browsers.set(requestId, String(cookie).split(';')[0])
+  return requestId
+}
+
+/** The `Cookie` header of the browser of a question, which may have unlocked trees too. */
+export function browserCookie(requestId: string, ...unlocked: Tree[]): string {
+  const cookies = [browsers.get(requestId) ?? '']
+  if (unlocked.length > 0) cookies.push(unlockCookieFor(...unlocked))
+  return cookies.filter((cookie) => cookie !== '').join('; ')
+}
+
 /** Asks for access and returns the id that the consent page gets. */
 export async function park(
   client: ApiClient,
@@ -64,18 +85,20 @@ export async function park(
 ): Promise<string> {
   const response = await authorize(client, params)
   response.assertStatus(302)
-  const target = new URL(response.header('location')!)
-  if (target.pathname !== '/connect') throw new Error(`Not parked: ${target}`)
-  return target.searchParams.get('request')!
+  return parkedIn(response)
 }
 
 export function decide(
   client: ApiClient,
   requestId: string,
   decision: 'approve' | 'deny',
-  body: Record<string, unknown> = {}
+  body: Record<string, unknown> = {},
+  unlocked: Tree[] = []
 ) {
-  return client.post(`/api/v1/oauth/requests/${requestId}/${decision}`).json(body)
+  return client
+    .post(`/api/v1/oauth/requests/${requestId}/${decision}`)
+    .header('cookie', browserCookie(requestId, ...unlocked))
+    .json(body)
 }
 
 export function tokenRequest(client: ApiClient, form: Record<string, string>) {
@@ -132,10 +155,12 @@ export function exchange(
 
 export function refresh(
   client: ApiClient,
-  { clientId, refreshToken }: Pick<Connection, 'clientId' | 'refreshToken'>
+  { clientId, refreshToken }: Pick<Connection, 'clientId' | 'refreshToken'>,
+  changes: Record<string, string> = {}
 ) {
   return tokenRequest(client, {
     ...{ grant_type: 'refresh_token', client_id: clientId, refresh_token: refreshToken },
+    ...changes,
   })
 }
 

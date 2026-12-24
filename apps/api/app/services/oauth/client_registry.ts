@@ -10,6 +10,7 @@ import {
   MAX_UNGRANTED_CLIENTS,
   SCOPE,
 } from '#domain/oauth/limits'
+import { liveQuestions } from '#services/oauth/live_questions'
 import { OAuthProtocolError } from '#services/oauth/oauth_protocol_error'
 
 const CLIENT_NAME_MAX = 200
@@ -51,7 +52,7 @@ export class ClientRegistry {
       lastGrantedAt: null,
       createdAt: now,
     })
-    await deleteOldestUngranted()
+    await deleteOldestUngranted(now)
     return {
       client_id: clientId,
       client_id_issued_at: Math.floor(now / 1000),
@@ -104,7 +105,7 @@ function isTextList(value: unknown): value is string[] {
 }
 
 /** What bounds the rows that anybody can make: the limit per address has to be generous. */
-async function deleteOldestUngranted(): Promise<void> {
+async function deleteOldestUngranted(now: number): Promise<void> {
   await db
     .from('oauth_clients')
     .whereIn('id', (query) =>
@@ -112,6 +113,8 @@ async function deleteOldestUngranted(): Promise<void> {
         .from('oauth_clients')
         .select('id')
         .whereNull('last_granted_at')
+        // Somebody is reading its question on the consent page.
+        .whereNotExists((questions) => liveQuestions(questions, now))
         .orderBy('id', 'desc')
         // SQLite takes no offset without a limit.
         .limit(-1)

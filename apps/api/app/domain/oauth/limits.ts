@@ -12,16 +12,21 @@ export const OAUTH_LIFETIMES = {
   access: HOUR,
   /** Rotated with every use. */
   refresh: 60 * DAY,
+  /** However much it is used, the person is asked again after this. */
+  grant: 365 * DAY,
 } as const
 
 /**
- * A refresh token that comes again this soon after its first use is a retry (a
- * lost answer, two refreshes at once) and not a theft.
+ * A refresh token that comes again this soon after its first use, while what it gave has
+ * not refreshed yet, is a retry (a lost answer, two refreshes at once) and not a theft.
  */
 export const REFRESH_RETRY_MS = MINUTE
 
-/** Extra pairs that the retries of one refresh token may get. */
-export const MAX_REFRESH_RETRIES = 3
+/**
+ * Rows of tokens that one grant keeps, the newest. The used ones are there to tell a
+ * replay: an hourly refresh takes a month and a half to fill this.
+ */
+export const MAX_TOKENS_PER_GRANT = 2000
 
 /** Active grants of a tree; one more revokes the least recently used. */
 export const MAX_GRANTS_PER_TREE = 10

@@ -24,9 +24,6 @@ export default class OauthToken extends BaseModel {
   declare usedAt: number | null
 
   @column()
-  declare retryCount: number
-
-  @column()
   declare createdAt: number
 
   @belongsTo(() => OauthGrant)

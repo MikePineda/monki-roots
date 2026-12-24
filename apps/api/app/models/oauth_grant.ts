@@ -28,6 +28,10 @@ export default class OauthGrant extends BaseModel {
   @column()
   declare revokedAt: number | null
 
+  /** Its tokens end with it, and the person is asked again. */
+  @column()
+  declare expiresAt: number
+
   @column()
   declare createdAt: number
 
