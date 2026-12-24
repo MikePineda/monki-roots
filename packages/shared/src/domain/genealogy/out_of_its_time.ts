@@ -35,16 +35,22 @@ const LANDS: ReadonlyMap<string, LateLand> = new Map([
  * Whether an event was placed in a land that the records reached later. It does not say
  * why: most are a namesake on another continent, and some are true. The country decides,
  * and the point only when there is no country. An event is judged by the last year it may
- * have happened, and not at all without a year.
+ * have happened. One without a year is not judged here: see `latestUndatedYear`.
  */
 export function isOutOfItsTime(
   place: Pick<Place, 'countryCode' | 'lat' | 'lng'>,
   event: LifeEvent
 ): boolean {
-  const land = landOf(place)
+  const firstYear = firstYearOf(place)
   // The year alone settles nearly all of them, without reading the date again.
-  if (land === null || event.year === null || event.year >= FIRST_YEARS[land]) return false
-  return latestYear(event)! < FIRST_YEARS[land]
+  if (firstYear === null || event.year === null || event.year >= firstYear) return false
+  return latestYear(event)! < firstYear
+}
+
+/** The first year in which an event of the family could be there; `null` for any year. */
+export function firstYearOf(place: Pick<Place, 'countryCode' | 'lat' | 'lng'>): number | null {
+  const land = landOf(place)
+  return land === null ? null : FIRST_YEARS[land]
 }
 
 function landOf({

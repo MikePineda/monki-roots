@@ -433,12 +433,24 @@ same name on another continent, and a few are true: the rule cannot tell, so not
 | Australia                                                                                   | 1606       |
 | New Zealand                                                                                 | 1642       |
 
-- Every other land is right at any year, and an event without a year is not judged.
+- Every other land is right at any year.
+- A birth or a death without a year is judged by the family (`latest_undated_year.ts`). A
+  person is born before their children, so the last year of the birth is the smallest, over
+  the children, of the last year of the child's birth minus `YOUNGEST_PARENT_AGE` (14). A
+  recorded birth counts by its own last year, read as below, whatever the children say; one
+  without a year passes on what its own children, or a death with a year, tell. The birth
+  comes before that death as well, and an undated death within 120 years after the birth.
+- Without a year in the person nor below, the place is kept, and so is that of a marriage
+  without a year. Children are those of `TreeGraph.childrenOf`: preferred links, cycles cut.
+- That is worked out once for each `TreeGraph`, in one pass, when the first event without a
+  year in such a land is asked for. It reads the years the graph holds and nothing else:
+  under `name_only` a living child has none and bounds nobody.
 - The country decides. A place with coordinates and no country is judged by its point, with
   coarse boxes around the same lands (`land_of_a_point.ts`).
-- An event is judged by the last year it may have happened (`latest_year.ts`), read from its
-  formal date, else from its text: the end of a range, 10 years more for "about", and
-  120 more, the longest assumed life, for a date with no end ("after 1480").
+- An event with a year is judged by the last one in which it may have happened
+  (`latest_year.ts`), read from its formal date, else from its text: the end of a range, 10
+  years more for "about", and 120 more, the longest assumed life, for a date with no end
+  ("after 1480").
 - It is judged for each event when it is read, never stored: one place can be right for a
   person of 1700 and wrong for one of 500. So a tree imported before the rule needs no new
   import, and `countryCode` of a `Place` in a snapshot is still what the import read.
@@ -465,6 +477,10 @@ nothing. `eventPlace` weighs it, before the rule above, and nothing else reads i
 
 - The app never says that the record names the corrected country: "… · ubicado en Georgia por
   quien cuida este árbol". The page of a person adds a note with the reason (`placeNote`).
+  The note of a doubtful place without a year speaks of the person and their descendants, not
+  of the year.
+- An event without a year that the owner corrected is never judged by the family: it is in
+  the country they say.
 - A distance needs a point, so none is measured to a corrected place.
 
 **Ambiguous names** (`ambiguous_names.ts`) take the country of another part

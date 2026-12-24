@@ -4,6 +4,9 @@ import type { Person, TreeGraph } from './tree_graph.ts'
 /** Without a birth or a death year, nobody is assumed to have lived longer than this. */
 export const LONGEST_ASSUMED_LIFE = 120
 
+/** Of a parent younger than this one of the dates is most likely wrong. */
+export const YOUNGEST_PARENT_AGE = 14
+
 /** Years from one signed year to another. From -1 to 1 is one year: there is no year 0. */
 export function yearsBetween(from: number, to: number): number {
   return yearsOnOneScale(to) - yearsOnOneScale(from)

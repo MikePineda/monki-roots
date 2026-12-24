@@ -1,4 +1,6 @@
 import { test } from '@japa/runner'
+import { buildTreeGraph } from '@monkiroots/shared'
+import type { TreeData } from '@monkiroots/shared'
 import { smallTree } from '@monkiroots/shared/testing'
 import { locatedPlace } from '#domain/tree_import/located_place'
 import { placeReport } from '#domain/tree_import/place_report'
@@ -7,6 +9,8 @@ const bornIn = (placeId: string) => ({ year: 1700, formal: null, original: null,
 /** The name is the id. */
 const place = (name: string, lat: number | null = null) =>
   locatedPlace({ id: name, name, standardName: null, lat, lng: lat })
+
+const reportOf = (tree: TreeData) => placeReport(buildTreeGraph(tree))
 
 /** One person per place, all born there. */
 function treeOf(names: string[], livingIn: string[] = []) {
@@ -29,7 +33,7 @@ test.group('Place report', () => {
     const tree = treeOf(names)
     tree.places.push(place('Villa Serena, Francia', 1), place('', 2))
 
-    const { unmatchedEndings, ...counts } = placeReport(tree)
+    const { unmatchedEndings, ...counts } = reportOf(tree)
 
     assert.deepEqual(counts, {
       total: 6,
@@ -43,7 +47,7 @@ test.group('Place report', () => {
   })
 
   test('test_the_import_report_lists_unmatched_fragments_without_personal_text', ({ assert }) => {
-    const report = placeReport(
+    const report = reportOf(
       treeOf(
         [
           'Villa Serena, Bramasol',
@@ -73,7 +77,7 @@ test.group('Place report', () => {
   test('test_places_larger_than_a_country_are_counted_and_not_listed_as_unmatched', ({
     assert,
   }) => {
-    const report = placeReport(
+    const report = reportOf(
       treeOf([
         ...['X, Soviet Union', 'Y, Soviet Union', 'X, Europe', 'Y, Europe', 'Africa'],
         ...['X, Bramasol', 'Y, Bramasol', 'Lusitania, Roman Empire'],
@@ -104,11 +108,25 @@ test.group('Place report', () => {
       }
     )
 
-    const { eventsOutOfTheirTime, withCountry } = placeReport(tree)
+    const { eventsOutOfTheirTime, withCountry } = reportOf(tree)
 
     assert.equal(eventsOutOfTheirTime, 3)
     // The place itself keeps its country: it is right for somebody else.
     assert.equal(withCountry, 2)
+  })
+
+  test('test_a_birth_without_a_year_counts_when_the_children_came_before_the_land', ({
+    assert,
+  }) => {
+    const undated = { ...bornIn('Zandrobar, Brazil'), year: null }
+    const familyOf = (year: number) =>
+      smallTree(
+        { child: { father: 'old', born: year }, old: { born: undated } },
+        { places: [place('Zandrobar, Brazil')] }
+      )
+
+    assert.equal(reportOf(familyOf(1200)).eventsOutOfTheirTime, 1)
+    assert.equal(reportOf(familyOf(1600)).eventsOutOfTheirTime, 0)
   })
 
   test('test_a_marriage_of_somebody_who_may_be_living_gives_no_fragment', ({ assert }) => {
@@ -123,7 +141,7 @@ test.group('Place report', () => {
       }
     )
 
-    assert.deepEqual(placeReport(tree).unmatchedEndings, [])
+    assert.deepEqual(reportOf(tree).unmatchedEndings, [])
   })
 
   test('test_the_fragments_come_from_the_text_that_decided', ({ assert }) => {
@@ -132,13 +150,13 @@ test.group('Place report', () => {
       locatedPlace({ ...entry, standardName: `${entry.id}, Bramasol` })
     )
 
-    assert.deepEqual(placeReport(tree).unmatchedEndings, [{ ending: 'Bramasol', places: 2 }])
+    assert.deepEqual(reportOf(tree).unmatchedEndings, [{ ending: 'Bramasol', places: 2 }])
   })
 
   test('test_at_most_twenty_fragments_are_listed', ({ assert }) => {
     const letters = [...'abcdefghijklmnopqrstuvwxy']
     const names = letters.flatMap((letter) => [`X, Bram${letter}`, `Y, Bram${letter}`])
 
-    assert.lengthOf(placeReport(treeOf(names)).unmatchedEndings, 20)
+    assert.lengthOf(reportOf(treeOf(names)).unmatchedEndings, 20)
   })
 })

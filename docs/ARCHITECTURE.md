@@ -633,7 +633,9 @@ every generator and compares the answers.
 end) answer one view each, for the viewer it is given.
 
 `event_place.ts` is the only way from an event to its place: it takes the country and the
-point away from an event that is out of the time of its land (`out_of_its_time.ts`). What
+point away from an event that is out of the time of its land (`out_of_its_time.ts`). The
+last year of an event without one comes from the family (`latest_undated_year.ts`), which
+is remembered for each `TreeGraph`, so whoever asks needs nothing but the graph. What
 the owner of the tree says of the event comes first: the country they give, a doubt, or their
 word that the place is right.
 
