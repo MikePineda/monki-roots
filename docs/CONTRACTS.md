@@ -97,7 +97,9 @@ Every address is made from `APP_URL`, never from the request.
 
 ### Routes
 
-None of these reads or sets a cookie, except the consent routes. All say `no-store`. A
+`authorize` sets the cookie `monkiroots_asking` (15 minutes, `HttpOnly`, `SameSite=Lax`, path
+`/api`) and the consent routes read it, with that of the unlocked trees. No other one reads or
+sets a cookie. All say `no-store`. A
 pinned test lists those that write without the same-site check of the POST routes above.
 
 | Method      | Route                                         | Answer                                                                                               |
@@ -109,23 +111,28 @@ pinned test lists those that write without the same-site check of the POST route
 | POST        | `/api/oauth/register`                         | RFC 7591, without a secret. 201 with the `client_id`.                                                |
 | GET         | `/api/oauth/authorize`                        | Keeps the question and sends the browser to `/connect?request=<id>`.                                 |
 | POST        | `/api/oauth/token`                            | `authorization_code` and `refresh_token`.                                                            |
-| POST        | `/api/oauth/revoke`                           | RFC 7009. Always 200; either token ends the whole connection.                                        |
+| POST        | `/api/oauth/revoke`                           | RFC 7009. 200 whatever the token is; either token ends the whole connection.                         |
 | GET         | `/api/v1/oauth/requests/:id`                  | `AssistantRequest`: who asks and the unlocked trees that take assistants. 404 `E_REQUEST_NOT_FOUND`. |
 | POST        | `/api/v1/oauth/requests/:id/approve`          | `{ tree, passphrase? }` → 200 `{ redirectUrl }`. Same-site JSON, like every POST of a tree.          |
 | POST        | `/api/v1/oauth/requests/:id/deny`             | `{}` → 200 `{ redirectUrl }`, with `error=access_denied`.                                            |
 
 **The door of `/mcp`**, in this order: an `Origin` other than the app's is 403; no valid
 access token is 401 with the `WWW-Authenticate` that names the metadata; a batch is 400;
-over 120 calls a minute from one connection is 429 with `Retry-After`. A body over 64 KB
+over 120 calls a minute from one connection is 429 with `Retry-After`; GET and DELETE are 405. Only `initialize`, `ping`, `server/discover`, `tools/list` and `tools/call` are served:
+any other request gets the JSON-RPC error -32601, and an unknown notification 202 and nothing
+else. After 30 s any answer is given up with 504. A body over 64 KB
 is 413, here and on the OAuth routes.
 
-**Consent.** A tree that does not exist, one that refuses assistants, a wrong passphrase
+**Consent.** Only the browser that was sent to `authorize` may see, approve or deny its question:
+in any other one it is `E_REQUEST_NOT_FOUND`, as if it did not exist. A tree that does not exist, one that refuses assistants, a wrong passphrase
 and a tree that is not unlocked in that browser all give the same 404 `E_TREE_NOT_FOUND`.
 Attempts count in the limit of `/unlock`, together with it. An answered or expired
 question is `E_REQUEST_NOT_FOUND`.
 
 **Who asks** is judged by the redirect address, never by the name that the client gives
-itself: `known` (the exact callbacks of one chat vendor), `local` (loopback) or `unknown`.
+itself: `known` (the two exact callbacks of one chat vendor, which are written in
+`redirect_uri.ts`: the one exception to "no domains in source code", because an address that
+could be configured would prove nothing), `local` (loopback) or `unknown`.
 Addresses must match exactly what was registered; only the port of a loopback one may
 change. Until the address is known to be registered, nothing is redirected: the browser
 gets a plain page. A mistake from an `unknown` client gets that page too.
@@ -134,22 +141,33 @@ gets a plain page. A mistake from an `unknown` client gets that page too.
 
 `app/domain/oauth/limits.ts`.
 
-| What                     | How long                                                            |
-| ------------------------ | ------------------------------------------------------------------- |
-| A question               | 15 minutes, 20 waiting per client                                   |
-| A code                   | 5 minutes, once. A second use ends the connection                   |
-| An access token          | 1 hour                                                              |
-| A refresh token          | 60 days, replaced at every use                                      |
-| A repeated refresh       | within 60 s a new pair, up to 3 times; later it ends the connection |
-| A client nobody approved | 24 hours, 5,000 at most (the oldest goes)                           |
-| Connections of a tree    | 10; one more ends the one that was used longest ago                 |
+| What                     | How long                                                                         |
+| ------------------------ | -------------------------------------------------------------------------------- |
+| A question               | 15 minutes, 20 waiting per client                                                |
+| A code                   | 5 minutes, once. A second use ends the connection                                |
+| An access token          | 1 hour                                                                           |
+| A connection             | a year from the consent, however much it is used; then the person is asked again |
+| A refresh token          | 60 days, replaced at every use                                                   |
+| A repeated refresh       | see below                                                                        |
+| A client nobody approved | 24 hours, 5,000 at most (the oldest goes, never one with a question waiting)     |
+| Rows of tokens           | 2,000 per connection, the newest                                                 |
+| Connections of a tree    | 10; one more ends the one that was used longest ago                              |
+
+**Refreshing.** `client_id` is required, here and to revoke, and has to be that of the token. A
+refresh token works once and gives one pair. The same token again within 60 s, while the
+refresh token of that pair is still unused, gets **the same pair** and nothing new is made: a
+lost answer. Later, or once that pair has refreshed, it is a theft and ends the connection. So
+a connection has one chain of tokens, and whoever copies a token collides with its owner at the
+next refresh. Only hashes are stored: the pair is worked out again from the used token and
+`APP_KEY`.
 
 Per address and minute: register 300, authorize 120, token 600, consent 120, `/mcp` 1,200.
 Codes, tokens and questions are kept as SHA-256 only. There is no scheduler: what is over is
-deleted when a client registers, asks or gets a token.
+deleted when a client registers, is approved, asks or gets a token.
 
 **A connection belongs to one tree** and is checked again on every call: not revoked, the
-same passphrase as when it was made, and a tree that still takes assistants. So
+same passphrase as when it was made, less than a year old, and a tree that still takes
+assistants. A call that waits for its turn is checked, and its tree read, when the turn comes. So
 `tree:passphrase`, `tree:policy --assistants=refused`, `tree:connections --revoke` and the
 revoke endpoint end it at once, and for good.
 
@@ -162,14 +180,16 @@ the import. One in-memory copy per snapshot, two at most.
 
 - A person is `{ id, name, living, gender, born, died, estimated_year, birthplace,
 reliability, generation?, relation?, path }`. `born` and `died` are `{ year, about }`,
-  signed. `birthplace` is `{ name, country, approximate, doubtful }`: a doubtful one has no
-  country. `relation` is `{ es, en }`. `path` is the address in the app, without the host.
+  signed. `birthplace` is `{ name, country, approximate, doubtful, corrected? }`: a doubtful one has no
+  country, and a corrected one has the country that whoever keeps the tree gave. `relation` is `{ es, en }`. `path` is the address in the app, without the host.
 - `viewer` is optional everywhere and means the root of the tree.
 - Pages have 25 rows, 100 at most, with `total` and `next_cursor`. A cursor only goes on
   with the same question on the same snapshot.
 - An answer is the structured content and the same JSON as text. Above 150,000 bytes of it
   the tool refuses in one sentence, as it does with everything that makes no sense
-  (`isError`). It reaches a single line of some 400 generations or more.
+  (`isError`). Arguments that do not fit the schema and unknown tools are answered by the SDK,
+  whose sentence names the argument or the tool that was sent: it tells the caller what the
+  caller wrote, and it is not logged. It is the size that reaches a single line of some 400 generations or more.
 - Counts of paths are text, because they can have more digits than a number holds.
 
 | Tool                                 | Takes, besides `viewer`                                                                                                                       | Gives                                                                                                                                       |
@@ -189,7 +209,7 @@ reliability, generation?, relation?, path }`. `born` and `died` are `{ year, abo
 
 **`query_people`** looks through a `scope`: `ancestors` (default), `descendants` of the
 viewer, or `all`. Filters add up: years of birth and death, countries, `surname` and
-`given_name` (whole words), `gender`, `reliability`, portrait, doubtful place, generation,
+`given_name` (whole words), `gender`, `reliability`, portrait, doubtful or corrected birthplace, generation,
 and the least and most `lifespan`, `children` and age at a child's birth. Then either
 `sort_by` and `direction` with pages, or `group_by` (century, decade, country, surname, given name,
 generation, gender) with a `measure` whose known count, least, median and greatest come

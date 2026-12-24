@@ -129,6 +129,9 @@ client ─ POST /mcp ─ McpDoor ─ TokenService ─ createMcpServer ─ tool �
   `packages/shared` (`domain/explorer`, facts, kinship) and both use it.
 - `ExploredTrees` keys a tree by its snapshot and legend cutoff. A snapshot never changes, and which one is
   served is asked on every call, so a stricter policy counts from the next one.
+- A call opens its tree inside its slot and asks the grant again there: what was read before
+  it waited may have changed. `served_methods.ts` lists what is served and
+  `AnswerTimeLimit` ends the rest, whatever a new SDK learns to do.
 - `services/oauth` is the authorization server; `domain/oauth` has its rules and lifetimes.
   The consent page is the web's `features/connect`; its API is behind the same-site check.
 - The SDK gets the raw body and headers (`web_bridge.ts`): the framework rewrites `Accept`
