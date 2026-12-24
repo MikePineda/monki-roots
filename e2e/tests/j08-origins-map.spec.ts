@@ -126,6 +126,18 @@ test.describe('J08 the origins map', () => {
     await expect(page.getByTestId('person.map')).toHaveCount(0)
   })
 
+  test('test_a_corrected_birth_is_in_its_country_and_says_who_put_it_there', async ({ page }) => {
+    const written = 'Vexmouth 11, España · ubicado en Malta por quien cuida este árbol'
+    await openMap(page, '?country=MT&century=20')
+    const someone = page.getByTestId('map.person').filter({ hasText: written })
+    await expect(someone).toHaveCount(1)
+    await someone.click()
+
+    await expect(page.getByTestId('person.header')).toContainText(`Nació en ${written}`)
+    await expect(page.getByTestId('person.correctedPlace')).toBeVisible()
+    await expect(page.getByTestId('person.map')).toContainText('Malta')
+  })
+
   test('test_a_finger_on_the_map_chooses_a_country', async ({ page }) => {
     await openMap(page)
     const stage = page.locator(STAGE)
