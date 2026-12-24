@@ -462,7 +462,7 @@ describe('TreeQueryEngine', () => {
     expect(known('dad')).toEqual([2, 1, 1, 1])
 
     const table = ask('journey', filter)
-    expect(ask('journeyStep', { ...filter, generation: 2 }).places).toMatchObject([
+    expect(ask('journeyStep', { ...filter, generation: 2 }).dots).toMatchObject([
       { countryCode: 'XA', count: 1 },
     ])
     ask('journeyPersons', { ...filter, generation: 2, countryCode: 'XA', page: 0 })
