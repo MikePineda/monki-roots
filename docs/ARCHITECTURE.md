@@ -441,6 +441,7 @@ JourneyPage ─┬─ TreeStore.journey       every generation at once: how many
 
 ```
 FamilyTreePage ─┬─ rt-family-tree ───── TreeStore.familyTree   who stands in each place
+                ├─ GrowingTree ──────── .familyTreeBranches    what opens while one moves
                 ├─ FamilyTreeTable                             the same places, in rows
                 ├─ OtherParentsSheet ── TreeStore.person       parents of another record
                 └─ FamilyTreeWindows                           how each drawing was left
@@ -449,16 +450,26 @@ FamilyTreePage ─┬─ rt-family-tree ───── TreeStore.familyTree   w
 - **The worker picks the places, the page draws them.** `familyTree` walks from the focus
   up, 3 to 12 generations and along each line that is followed, and never looks at the
   rest: a tree of 75,000 costs what one of 100 does. Twelve complete generations are 8,191
-  persons, the most that a drawing can have besides its lines. How many generations are
-  known above each person is one pass over the tree, once for each worker (`generationsAbove`).
-- A place is its Ahnentafel number in base 16, exact at any depth. Whoever stands in two
-  places is in both and is described once.
+  persons, so the first drawing goes no deeper; the rest opens as one moves. How many
+  generations are known above each person is one pass over the tree, once for each worker
+  (`generationsAbove`).
+- A place is its Ahnentafel number in base 16, exact at any depth. `AncestorHomes` walks up
+  from the focus by generations, only as far as somebody asks, and says which place of each
+  person is the full one. The worker keeps it for the last focus.
+- **The page joins what grew with the first drawing** (`grownTree`): `TreeGrowth` has the
+  families that opened, by the place of the child, and when each place was last near the
+  view. `foldedGrowth` decides what goes. All of it is pure (`domain/family_tree/tree_growth.ts`);
+  `GrowingTree` asks the worker and waits until the chart is at rest.
 - **The layout does not know the zoom.** `treeLayout` is a tidy tree without recursion, in
   "rooms": one is what a card near the focus has across, and the zoom is how many pixels that
   is. Branches come as close as their nearest cards allow at each height. The room of a card
   in a generation is that of the one below, or four rooms shared by all of it if that is less.
   Rows are as high as their cards at any zoom, worked out from the text, which nothing
   measures. It is worked out once for each drawing.
+- **What grows changes the size of nobody in the first drawing.** All that grew has cards of
+  one size, that of the last generation, and smaller by steps of a quarter when they would push
+  the grandparents apart. The zoom takes such a step back for whoever stays in place, so among
+  what grew nothing seems to change; between it and the first drawing the lines get longer.
 - **`treeSight` says what has to be on the page** for a zoom and a part of the drawing: cards
   for whoever has at least 34 px, up to 240 frames, and everybody else as points of a few
   paths, with all lines in three. So the number of elements depends on the stage and not on
@@ -476,7 +487,7 @@ FamilyTreePage ─┬─ rt-family-tree ───── TreeStore.familyTree   w
 - The marks of the drawing (`PersonMark`, `EdgeMark`) work out names, years and labels when a
   card asks for them. The table shows 300 rows at a time.
 - **Following a line** opens the place nine generations above the edge along the longest line
-  (`leads`), in the address too, where it replaces the step before: a hundred generations are
+  (`climb`), in the address too, where it replaces the step before: a hundred generations are
   one place and not ten.
 - More or fewer generations leave whoever was in the middle of the stage where they were. If
   they are no longer drawn, it is the last one below them who is.
