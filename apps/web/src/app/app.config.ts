@@ -4,6 +4,7 @@ import {
   isDevMode,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
+  provideEnvironmentInitializer,
   provideZonelessChangeDetection,
 } from '@angular/core'
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router'
@@ -11,11 +12,14 @@ import { provideServiceWorker } from '@angular/service-worker'
 import { appRoutes } from './app.routes'
 import { NewBuild } from './core/app_update/new_build'
 import { provideI18n } from './core/i18n/i18n.providers'
+import { StageSteps } from './shared/ui/stage-frame/stage-steps'
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
+    // Before the router: it has to hear of a step back first.
+    provideEnvironmentInitializer(() => void inject(StageSteps)),
     provideRouter(
       appRoutes(isDevMode()),
       withComponentInputBinding(),
