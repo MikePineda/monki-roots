@@ -297,7 +297,7 @@ export class PersonView {
   /** Why a place is not taken as it was written, once for each reason. */
   protected readonly placeNotes = computed(() => {
     const { birth, death } = this.sheet()
-    return new Set([birth, death].flatMap((event) => placeNote(event?.writtenPlace ?? null) ?? []))
+    return new Set([birth, death].flatMap((event) => placeNote(event) ?? []))
   })
   protected readonly lines = computed(() => {
     const { birth, death, year, living } = this.sheet()

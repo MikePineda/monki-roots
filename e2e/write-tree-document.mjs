@@ -39,6 +39,10 @@ for (const [at, place] of tree.places.entries()) {
   if (elsewhere) place.name = elsewhere(place.name)
   else if (country) place.name = `${at % 5 === 1 ? 'cerca de ' : ''}${place.name}, ${country}`
 }
+// Who was born in the kingdom died there too, and nobody wrote when.
+const { id: kingdom } = tree.places.find(({ standardName }) => standardName !== null)
+const born = tree.persons.find(({ birth }) => birth?.placeId === kingdom)
+born.death = { year: null, formal: null, original: null, placeId: kingdom }
 // Points inside their country, for the map of the journey. A place without a point stays so.
 const CORNERS = [
   [/México$/, 18, -103],

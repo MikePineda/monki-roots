@@ -13,7 +13,7 @@ import {
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { installFakeDialog } from '../../../testing/fake-dialog'
-import { correctedFamily, misplacedFamily } from '../../../testing/misplaced-family'
+import { correctedFamily, misplacedFamily, undatedFamily } from '../../../testing/misplaced-family'
 import { movableView } from '../../../testing/movable-view'
 import { settledTree } from '../../../testing/settled-tree'
 import { spokenText } from '../../../testing/spoken-text'
@@ -403,6 +403,26 @@ describe('PersonPage', () => {
     expect(header()).not.toContain('dudoso')
     expect(find('person.doubtfulPlace')).toBeNull()
     expect(text(find('person.parents'))).toContain('Zandrobar, Quarzel, Brasil · lugar dudoso')
+  })
+
+  it('test_a_doubtful_place_without_a_year_is_explained_by_the_family', async () => {
+    const { harness, find, all, text, settled } = await visit('elder', undatedFamily())
+    await settled()
+
+    const header = text(find('person.header'))
+    expect(header).toContain('Nació en Zandrobar, Quarzel, Brasil · lugar dudoso')
+    expect(header).toContain('Murió en Zandrobar, Quarzel, Brasil · lugar dudoso')
+    expect(all('person.doubtfulUndatedPlace').map((note) => text(note))).toEqual([
+      'No sabemos el año, pero esta persona o sus descendientes ya habían nacido antes de que alguien de la familia pudiera llegar a esa tierra. Por eso no ponemos este lugar en el mapa ni contamos su país. Puede ser otro lugar con el mismo nombre.',
+    ])
+    expect(find('person.doubtfulPlace')).toBeNull()
+    expect(find('person.map')).toBeNull()
+
+    TestBed.inject(LanguageService).choose('en')
+    await harness.fixture.whenStable()
+    await vi.waitFor(() =>
+      expect(text(find('person.doubtfulUndatedPlace'))).toContain('We do not know the year')
+    )
   })
 
   it('test_a_corrected_place_says_who_locates_it_and_why', async () => {

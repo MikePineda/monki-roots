@@ -122,6 +122,9 @@ test.describe('J08 the origins map', () => {
     const header = page.getByTestId('person.header')
     await expect(header).toContainText('Nació en Kingdom of Zandrobar · lugar dudoso')
     await expect(page.getByTestId('person.doubtfulPlace')).toBeVisible()
+    // Nobody wrote the year of the death: the birth is what tells.
+    await expect(header).toContainText('Murió en Kingdom of Zandrobar · lugar dudoso')
+    await expect(page.getByTestId('person.doubtfulUndatedPlace')).toBeVisible()
     await expect(header).not.toContainText(/Bra[sz]il/)
     await expect(page.getByTestId('person.map')).toHaveCount(0)
   })
