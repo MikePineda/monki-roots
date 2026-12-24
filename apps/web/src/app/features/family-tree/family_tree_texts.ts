@@ -2,6 +2,8 @@ import { Injectable, inject } from '@angular/core'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { PortraitStore } from '../../core/portrait/portrait.store'
 import type { FamilyTree, FamilyTreePerson } from '../../core/tree/tree_view_models'
+import { centuryText } from '../../domain/century'
+import { birthCenturies } from '../../domain/family_tree/birth_centuries'
 import type { FamilyTreePlace } from '../../domain/family_tree/family_tree'
 import { numberText } from '../../domain/number_text'
 import type { NestedPhrase } from '../../domain/phrase'
@@ -9,7 +11,7 @@ import { pluralKey } from '../../domain/plural_key'
 import { shortKinship } from '../../domain/tree/kinship_phrase'
 import { personYears } from '../../domain/tree/person_line'
 import type { TreeDrawing } from '../../shared/ui/family-tree/family-tree-marks'
-import { EdgeMark, PersonMark } from './family_tree_marks'
+import { EdgeMark, PersonMark, ReferenceMark } from './family_tree_marks'
 
 /** After the number of a place, for what stands above it. */
 const ABOVE = '+'
@@ -76,6 +78,18 @@ export class FamilyTreeTexts {
     return this.key(`familyTree.unknownOf.${place.side ?? 'both'}`, { name })
   }
 
+  /** What is beside each generation: "Gen. 12 · s. XVI". */
+  ruler(tree: FamilyTree): (generation: number) => string {
+    const centuries = birthCenturies(tree)
+    return (generation) => {
+      const century = centuries.get(generation)
+      const at = { generation: String(generation) }
+      if (century === undefined) return this.key('familyTree.ruler', at)
+      const text = centuryText(century, this.phrases.language())
+      return this.key('familyTree.rulerCentury', { ...at, century: text })
+    }
+  }
+
   /** The marks work out their words when a card asks for them: most are never read. */
   drawing(tree: FamilyTree): TreeDrawing {
     const { slots, partners, children, persons } = tree
@@ -83,21 +97,24 @@ export class FamilyTreeTexts {
     for (const { person } of [...slots, ...partners, ...children]) {
       if (person >= 0) times.set(person, (times.get(person) ?? 0) + 1)
     }
-    const [repeated, parents] = [
-      { id: 'repeated' as const, label: this.key('familyTree.repeated') },
-      { id: 'parents' as const, label: this.key('familyTree.otherParents') },
-    ]
-    const mark = (id: string, at: number) =>
-      new PersonMark(this, id, persons[at], this.portraits.of(persons[at].id), [
-        ...((times.get(at) ?? 0) > 1 ? [repeated] : []),
+    const parents = { id: 'parents' as const, label: this.key('familyTree.otherParents') }
+    const mark = (id: string, at: number) => {
+      const others = (times.get(at) ?? 1) - 1
+      const repeated = { id: 'repeated' as const, label: this.elsewhere(others) }
+      return new PersonMark(this, id, persons[at], this.portraits.of(persons[at].id), [
+        ...(others > 0 ? [repeated] : []),
         ...(persons[at].otherParents > 0 ? [parents] : []),
       ])
+    }
     return {
       ancestors: slots.map((place) => {
+        const person = persons[place.person]
         const one =
           place.kind === 'person'
             ? mark(markId(place), place.person)
-            : new EdgeMark(this, tree, place)
+            : place.kind === 'reference'
+              ? new ReferenceMark(this, place, person, this.portraits.of(person.id))
+              : new EdgeMark(this, tree, place)
         return Object.assign(one, { generation: place.generation, child: place.child })
       }),
       partners: partners.map(({ person }) => mark(`p ${persons[person].id}`, person)),
@@ -107,10 +124,21 @@ export class FamilyTreeTexts {
     }
   }
 
+  /** In how many more places of the drawing somebody is. */
+  elsewhere(others: number): string {
+    // It runs for everybody who is drawn, and most are there once.
+    return others > 0 ? this.counted('familyTree.repeated', others) : ''
+  }
+
   /** "Mostrar más: van 300 de 4,095". */
   rowsLeft(shown: number, all: number): string {
     const [some, total] = [shown, all].map((count) => numberText(count, this.phrases.language()))
     return this.key('familyTree.moreRows', { shown: some, all: total })
+  }
+
+  /** "Mostrar los de antes: del 301 en adelante". */
+  rowsBefore(from: number): string {
+    return this.key('familyTree.earlierRows', { from: numberText(from, this.phrases.language()) })
   }
 
   readonly higher = (count: number): string => this.counted('familyTree.higher', count)

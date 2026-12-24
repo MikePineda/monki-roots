@@ -1597,10 +1597,10 @@
     "startsFrom": "El árbol empieza en",
     "chart": "Árbol",
     "chartLabel": "Árbol genealógico. En el centro: {{name}}. La vista de tabla tiene los mismos datos.",
-    "keys": "Flecha arriba: a su papá. Mayúsculas y flecha arriba: a su mamá. Flecha abajo: a su hijo o hija. Izquierda y derecha: a otra persona de la misma fila. Enter: ponerla en el centro, o ver su página si ya está ahí. Más y menos: acercar y alejar. Cero: ver todo el árbol. Inicio: volver al centro.",
+    "keys": "Flecha arriba: a su papá, o abrir más arriba donde la línea sigue. Mayúsculas y flecha arriba: a su mamá. Flecha abajo: a su hijo o hija. Izquierda y derecha: a otra persona de la misma fila. Enter: ponerla en el centro, o ver su página si ya está ahí. Más y menos: acercar y alejar. Cero: ver todo el árbol. Inicio: volver al centro.",
     "whole": "Ver todo el árbol",
     "toFocus": "Ir a quien está en el centro",
-    "help": "Mueve el árbol con un dedo y acércalo con dos para leer a los de más arriba. Toca un nombre para ponerlo en el centro, y otra vez para ver su página. Donde dice cuántas generaciones más hay, toca para seguir esa línea. Las líneas punteadas llevan a quien no conocemos. Quien está en dos ramas tiene doble marco.",
+    "help": "Mueve el árbol con un dedo y acércalo con dos. Se abren más generaciones conforme subes. Toca un nombre para ponerlo en el centro, y otra vez para ver su página. Donde dice cuántas generaciones más hay, toca para seguir esa línea. Las líneas punteadas llevan a quien no conocemos. Cada persona está una sola vez: si llega por otra rama, ahí hay una tarjeta chica con una flecha que lleva a su lugar.",
     "unknown": "No se sabe",
     "end": "Hasta aquí sabemos",
     "unknownOf": {
@@ -1613,7 +1613,10 @@
       "other": "{{count}} generaciones más"
     },
     "moreOf": "{{more}} arriba de {{name}}",
-    "repeated": "También en otra rama",
+    "repeated": {
+      "one": "También en otra rama",
+      "other": "En {{count}} ramas más"
+    },
     "otherParents": "Otros papás",
     "otherParentsText": "Otro registro dice que sus papás fueron otras personas. El árbol sigue a los preferidos; toca a alguien para seguir su rama.",
     "generationsLabel": "Cuántas generaciones se ven",
@@ -1640,7 +1643,18 @@
       "other": "{{count}} generaciones más arriba"
     },
     "trail": "El camino desde el centro",
-    "moreRows": "Mostrar más: van {{shown}} de {{all}}"
+    "moreRows": "Mostrar más: van {{shown}} de {{all}}",
+    "reference": "Ya está en el árbol; ir a su lugar",
+    "referenceShort": "Ya está",
+    "grow": "Abrir más arriba",
+    "opened": {
+      "one": "Se abrió {{count}} lugar más arriba.",
+      "other": "Se abrieron {{count}} lugares más arriba."
+    },
+    "full": "Ya hay muchísimas personas a la vista. Acércate a una rama y se abre más arriba.",
+    "ruler": "Gen. {{generation}}",
+    "rulerCentury": "Gen. {{generation}} · s. {{century}}",
+    "earlierRows": "Mostrar los de antes: del {{from}} en adelante"
   },
   "assistant": {
     "title": "Conectar un asistente",

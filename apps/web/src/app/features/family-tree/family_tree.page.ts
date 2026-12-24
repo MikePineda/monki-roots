@@ -11,7 +11,6 @@ import {
 import { Router, RouterLink } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
-import { lastValue } from '../../core/last_value'
 import { TreeStore } from '../../core/tree/tree.store'
 import { treeEngineErrorCode } from '../../core/tree/tree_engine_error'
 import type { FamilyTreePerson } from '../../core/tree/tree_view_models'
@@ -22,7 +21,7 @@ import {
   readFamilyTreeAddress,
   type FamilyTreeChoice,
 } from '../../domain/family_tree/family_tree_address'
-import { withOpening } from '../../domain/family_tree/tree_opening'
+import { placeAlong, withOpening } from '../../domain/family_tree/tree_opening'
 import { kinshipSentence } from '../../domain/tree/kinship_phrase'
 import { BackButton } from '../../layouts/people/back_button'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
@@ -42,6 +41,7 @@ import { RtViewerRowComponent } from '../../shared/ui/viewer-row/viewer-row.comp
 import { FamilyTreeTable } from './family_tree_table'
 import { FamilyTreeTexts, markId } from './family_tree_texts'
 import { FamilyTreeWindows } from './family_tree_windows'
+import { GrowingTree } from './growing_tree'
 import { OtherParentsSheet } from './other_parents_sheet'
 
 /**
@@ -143,7 +143,14 @@ import { OtherParentsSheet } from './other_parents_sheet'
                 [zoomOutLabel]="'fan.zoomOut' | transloco"
                 (choose)="press($event)"
                 (act)="showParents($event.mark.key)"
+                [growLabel]="'familyTree.grow' | transloco"
+                [rulerLabel]="ruler()"
+                [busy]="growing.isBusy()"
+                [note]="growing.isFull() ? ('familyTree.full' | transloco) : null"
+                [news]="news()"
                 (windowChange)="keep($event)"
+                (rest)="growing.rest($event)"
+                (travel)="growing.openWayTo($event)"
               >
                 <ng-container [ngTemplateOutlet]="depth" />
               </rt-family-tree>
@@ -176,7 +183,7 @@ import { OtherParentsSheet } from './other_parents_sheet'
                 type="button"
                 variant="text"
                 data-testid="familyTree.close"
-                (click)="choose({ open: [] })"
+                (click)="closeBranches()"
               >
                 {{ 'familyTree.closeBranches' | transloco }}
               </button>
@@ -191,6 +198,7 @@ import { OtherParentsSheet } from './other_parents_sheet'
               (refocus)="refocus($event)"
               (openBranch)="openBranch($event)"
               (parents)="parentsOf.set($event)"
+              (travel)="growing.openWayTo($event)"
             />
           }
         }
@@ -236,6 +244,7 @@ export default class FamilyTreePage {
   private readonly windows = inject(FamilyTreeWindows)
 
   private readonly frame = viewChild(RtStageFrameComponent)
+  private readonly chart = viewChild(RtFamilyTreeComponent)
 
   protected readonly leastGenerations = LEAST_TREE_GENERATIONS
   protected readonly mostGenerations = MOST_TREE_GENERATIONS
@@ -258,8 +267,12 @@ export default class FamilyTreePage {
     return focusId === null ? undefined : { focusId, generations: gen, open }
   })
   protected readonly answer = this.store.familyTree(() => this.asked())
+  protected readonly growing = new GrowingTree(
+    ...([this.store, this.windows, this.answer, () => this.asked()] as const),
+    () => this.chart()?.isAtRest() ?? false
+  )
   /** The tree before stays until the next one is ready. */
-  protected readonly tree = lastValue(this.answer)
+  protected readonly tree = this.growing.tree
   protected readonly isUnknown = computed(
     () => treeEngineErrorCode(this.answer.error()) === 'E_UNKNOWN_PERSON'
   )
@@ -282,11 +295,21 @@ export default class FamilyTreePage {
   /** Generations above the focus by the longest line, drawn or not. */
   protected readonly known = computed(() => this.centre()?.above ?? 0)
 
-  protected readonly drawing = computed(() => this.texts.drawing(this.tree()!))
+  protected readonly drawing = computed(() => ({
+    ...this.texts.drawing(this.tree()!),
+    start: this.growing.drawn()!.generations,
+    growth: this.growing.revision(),
+  }))
+  protected readonly ruler = computed(() => this.texts.ruler(this.tree()!))
+  /** Said aloud after a step that somebody asked for. */
+  protected readonly news = computed(() => {
+    const opened = this.growing.opened()
+    return opened === null ? '' : this.texts.counted('familyTree.opened', opened)
+  })
 
   /** Whose other parents are listed. It closes when the tree changes. */
   protected readonly parentsOf = linkedSignal<unknown, Pick<FamilyTreePerson, 'id'> | null>({
-    source: () => this.tree(),
+    source: () => this.growing.drawn(),
     computation: () => null,
   })
 
@@ -313,8 +336,15 @@ export default class FamilyTreePage {
   }
 
   private follow(id: string): void {
-    const place = this.tree()!.slots.find((slot) => markId(slot) === id)
-    if (place?.leads) this.openBranch(place.leads)
+    const { slots, persons } = this.tree()!
+    const edge = slots.find((slot) => markId(slot) === id)
+    if (edge) this.openBranch(placeAlong(edge.number, persons[slots[edge.child].person].climb))
+  }
+
+  /** The lines that were followed, and what grew on them and beside them. */
+  protected closeBranches(): void {
+    this.growing.startAgain()
+    this.choose({ open: [] })
   }
 
   protected openBranch(place: string): void {

@@ -14,15 +14,15 @@ const NO_NAME = '?'
  * what only a card says is worked out when one asks.
  */
 export class PersonMark implements TreeMark {
-  readonly kind = 'person'
+  readonly kind: 'person' | 'reference' = 'person'
   readonly key: string
   readonly name: string
   readonly legendary: boolean
 
   constructor(
-    private readonly texts: FamilyTreeTexts,
+    protected readonly texts: FamilyTreeTexts,
     readonly id: string,
-    private readonly person: FamilyTreePerson,
+    protected readonly person: FamilyTreePerson,
     readonly portrait: PortraitSource | undefined,
     readonly actions: NonNullable<TreeMark['actions']>
   ) {
@@ -49,14 +49,42 @@ export class PersonMark implements TreeMark {
     return monogram(this.person.name) || NO_NAME
   }
 
+  /** Who they are, wherever they stand. */
+  protected get about(): string {
+    const { texts, person } = this
+    return [this.name, texts.kinship(person), ...texts.lines(person)].join('. ')
+  }
+
   get label(): string {
     return [
-      this.name,
-      this.texts.kinship(this.person),
-      ...this.lines,
+      this.about,
       ...this.actions.map(({ label }) => label),
       ...(this.id === '1' ? [this.texts.key('fan.seePerson')] : []),
     ].join('. ')
+  }
+}
+
+/** Somebody who is drawn in full in another place, and the way there. */
+export class ReferenceMark extends PersonMark {
+  override readonly kind = 'reference'
+  readonly home: string
+
+  constructor(
+    texts: FamilyTreeTexts,
+    { number, home }: FamilyTreePlace,
+    person: FamilyTreePerson,
+    portrait: PortraitSource | undefined
+  ) {
+    super(texts, number, person, portrait, [])
+    this.home = home!
+  }
+
+  override get lines(): string[] {
+    return [this.texts.key('familyTree.referenceShort')]
+  }
+
+  override get label(): string {
+    return [this.about, this.texts.key('familyTree.reference')].join('. ')
   }
 }
 
