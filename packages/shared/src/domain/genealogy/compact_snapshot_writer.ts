@@ -6,7 +6,13 @@ import {
   ORIGINAL,
   usualName,
 } from './compact_snapshot.ts'
-import type { CompactEvents, CompactSnapshot, CompactTexts, TextRef } from './compact_snapshot.ts'
+import type {
+  CompactCorrections,
+  CompactEvents,
+  CompactSnapshot,
+  CompactTexts,
+  TextRef,
+} from './compact_snapshot.ts'
 import { parseGedcomxDate } from './gedcomx_date.ts'
 import type { DatePoint } from './gedcomx_date.ts'
 import { GENDERS, LINEAGES, PRECISIONS, ROLES } from './snapshot_codes.ts'
@@ -55,6 +61,7 @@ export function encodeCompactSnapshot(tree: TreeData, generatedAt: string): Comp
     couples: coupleColumns,
     events: events.columns,
     places: placeColumns,
+    ...(events.corrections.gap.length > 0 && { corrections: events.corrections }),
   }
 }
 
@@ -195,11 +202,13 @@ class EventWriter {
     text: [],
     place: [],
   }
+  readonly corrections: CompactCorrections = { gap: [], country: [], countries: [] }
   readonly #dates = new WrittenDates()
   readonly #texts: TextCollector
   readonly #placeRows: ReadonlyMap<string, number>
   #lastYear = 0
   #nextPlace = 0
+  #nextCorrected = 0
 
   constructor(places: readonly Place[], texts: TextCollector) {
     this.#texts = texts
@@ -213,7 +222,21 @@ class EventWriter {
     columns.year.push(year === null ? null : year - (birth?.year ?? this.#lastYear))
     if (birth === null && year !== null) this.#lastYear = year
     this.#addDate(event)
-    columns.place.push(this.#place(event.placeId))
+    const place = this.#place(event.placeId)
+    columns.place.push(place)
+    if (place !== 0) this.#addCorrection(event)
+  }
+
+  #addCorrection({ correctedCountry }: LifeEvent): void {
+    if (correctedCountry === undefined) return
+    const { gap, country, countries } = this.corrections
+    const row = this.columns.place.length - 1
+    gap.push(row - this.#nextCorrected)
+    this.#nextCorrected = row + 1
+    if (correctedCountry !== null && !countries.includes(correctedCountry)) {
+      countries.push(correctedCountry)
+    }
+    country.push(correctedCountry === null ? -1 : countries.indexOf(correctedCountry))
   }
 
   #addDate({ year, formal, original }: LifeEvent): void {

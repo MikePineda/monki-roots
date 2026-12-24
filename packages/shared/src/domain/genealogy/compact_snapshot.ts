@@ -46,6 +46,20 @@ export interface CompactEvents {
 }
 
 /**
+ * What the owner of the tree said of the places of some events (`correctedCountry`). It came
+ * later: a snapshot without it has none, and a reader from before ignores it. That is why
+ * its texts are here and not in `strings`, where such a reader wants every text used.
+ */
+export interface CompactCorrections {
+  /** Events since the one before, less one, in the order of `CompactEvents`. */
+  gap: number[]
+  /** Position in `countries`, or -1 for a place that cannot be believed. */
+  country: number[]
+  /** Each country once, in the order in which `country` names them. */
+  countries: string[]
+}
+
+/**
  * The wire format since version 2: smaller than `TreeSnapshot` and the same tree.
  * `docs/CONTRACTS.md` explains every column.
  */
@@ -105,6 +119,8 @@ export interface CompactSnapshot {
     precision: number[]
     approximate: (0 | 1)[]
   }
+  /** Absent when there is none. */
+  corrections?: CompactCorrections
 }
 
 /** The display name of most persons. */

@@ -12,6 +12,12 @@ export interface LifeEvent {
   /** The date as somebody wrote it. */
   original: string | null
   placeId: string | null
+  /**
+   * What the owner of the tree says of its place, over what the file made of it: the
+   * country of today it was in, as ISO 3166-1 alpha-2 in capitals, or `null` for a place
+   * that cannot be believed. Absent when they said nothing. Only `eventPlace` reads it.
+   */
+  correctedCountry?: string | null
 }
 
 export interface Person {

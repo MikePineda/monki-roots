@@ -5,25 +5,72 @@ import type { LifeEvent, Place, TreeGraph } from './tree_graph.ts'
 type Places = Pick<TreeGraph, 'placesById'>
 
 /**
+ * How far the place of an event can be believed, and who says so:
+ * - `recorded`: nobody doubts it.
+ * - `out_of_its_time`: it is in a land that the records reached later (`isOutOfItsTime`).
+ * - `vouched`: the owner of the tree confirmed the country it has, whatever the year.
+ * - `corrected`: the owner said that it was in another country.
+ * - `doubted`: the owner does not believe it, or corrected it to a land before its time.
+ */
+export type PlaceStanding = 'recorded' | 'out_of_its_time' | 'vouched' | 'corrected' | 'doubted'
+
+/**
  * The place of an event as far as it can be believed: the only way to a place from an
- * event. When the event is out of the time of its land (`isOutOfItsTime`), only what was
- * written is left: no country, no coordinates and no standardised text, which names the
- * same land. It is asked for each event, because one place can be right for a person of
- * 1700 and wrong for one of 500.
+ * event. The word of the owner comes first (`LifeEvent.correctedCountry`), then the rule of
+ * the places out of their time. A place that is not believed keeps only what was written: no
+ * country, no coordinates and no standardised text, which names the same land. A corrected
+ * one keeps the same and has the country of the owner, for certain. It is asked for each
+ * event, because one place can be right for a person of 1700 and wrong for one of 500.
  */
 export function eventPlace(graph: Places, event: LifeEvent | null): Place | null {
   const place = recordedPlace(graph, event)
-  if (place === null || !isOutOfItsTime(place, event!)) return place
-  return {
-    ...{ id: place.id, name: place.name, standardName: null },
-    ...{ lat: null, lng: null, countryCode: null, precision: 'unknown', approximate: true },
+  if (place === null) return null
+  switch (standingOf(place, event!)) {
+    case 'recorded':
+      return place
+    case 'vouched':
+      return place.approximate ? { ...place, approximate: false } : place
+    case 'corrected':
+      return {
+        ...onlyWritten(place),
+        ...{ countryCode: event!.correctedCountry!, precision: 'country', approximate: false },
+      }
+    case 'doubted':
+    case 'out_of_its_time':
+      return onlyWritten(place)
   }
 }
 
-/** Whether the place of an event is doubtful for being in a land before its time. */
-export function isPlacedOutOfItsTime(graph: Places, event: LifeEvent | null): boolean {
+/** `null` for an event without a known place. */
+export function placeStanding(graph: Places, event: LifeEvent | null): PlaceStanding | null {
   const place = recordedPlace(graph, event)
-  return place !== null && isOutOfItsTime(place, event!)
+  return place === null ? null : standingOf(place, event!)
+}
+
+/**
+ * Whether the place of an event is doubtful for being in a land before its time. Not when
+ * the owner of the tree said something of it: see `placeStanding`.
+ */
+export function isPlacedOutOfItsTime(graph: Places, event: LifeEvent | null): boolean {
+  return placeStanding(graph, event) === 'out_of_its_time'
+}
+
+function standingOf(place: Place, event: LifeEvent): PlaceStanding {
+  const { correctedCountry } = event
+  if (correctedCountry === undefined) {
+    return isOutOfItsTime(place, event) ? 'out_of_its_time' : 'recorded'
+  }
+  if (correctedCountry === null) return 'doubted'
+  if (correctedCountry === place.countryCode?.toUpperCase()) return 'vouched'
+  const land = { countryCode: correctedCountry, lat: null, lng: null }
+  return isOutOfItsTime(land, event) ? 'doubted' : 'corrected'
+}
+
+function onlyWritten({ id, name }: Place): Place {
+  return {
+    ...{ id, name, standardName: null },
+    ...{ lat: null, lng: null, countryCode: null, precision: 'unknown', approximate: true },
+  }
 }
 
 function recordedPlace({ placesById }: Places, event: LifeEvent | null): Place | null {

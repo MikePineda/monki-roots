@@ -80,7 +80,10 @@ export interface TreeSnapshot {
   }
 }
 
-/** Encodes the tree as it is, in version 1: apply `redactLiving` first. */
+/**
+ * Encodes the tree as it is, in version 1: apply `redactLiving` first. It has no place for
+ * `correctedCountry`: a source is stored as it was read, and corrected when it is served.
+ */
 export function encodeSnapshot(tree: TreeData, generatedAt: string): TreeSnapshot {
   const strings = new StringTable()
   const rowOf = new Map<string, number>()

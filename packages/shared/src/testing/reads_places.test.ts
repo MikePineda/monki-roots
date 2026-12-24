@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { readsPlaces } from './reads_places.ts'
+import { readsCorrections, readsPlaces } from './reads_places.ts'
 
 const READERS = [
   'graph.placesById.get(id)',
@@ -35,3 +35,9 @@ for (const source of OTHERS) {
     assert.equal(readsPlaces(source), false)
   })
 }
+
+test('test_a_reader_of_what_the_owner_says_is_found', () => {
+  assert.equal(readsCorrections('person.birth?.correctedCountry'), true)
+  assert.equal(readsCorrections('const { correctedCountry: code } = event'), true)
+  assert.equal(readsCorrections('// not `correctedCountry`: ask `eventPlace`'), false)
+})

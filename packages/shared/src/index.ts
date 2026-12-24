@@ -109,7 +109,8 @@ export {
   eventCountry,
 } from './domain/genealogy/event_country.ts'
 export type { EventCountry } from './domain/genealogy/event_country.ts'
-export { eventPlace, isPlacedOutOfItsTime } from './domain/genealogy/event_place.ts'
+export { eventPlace, isPlacedOutOfItsTime, placeStanding } from './domain/genealogy/event_place.ts'
+export type { PlaceStanding } from './domain/genealogy/event_place.ts'
 export { bestKnownYear } from './domain/genealogy/known_year.ts'
 export { isWrittenInDoubt } from './domain/genealogy/written_doubt.ts'
 export { redactLiving } from './domain/genealogy/living_redaction.ts'
@@ -212,6 +213,7 @@ export type {
   TreeData,
   TreeGraph,
 } from './domain/genealogy/tree_graph.ts'
+export { COUNTRY_CODES } from './domain/places/country_codes.ts'
 export { placeCountry } from './domain/places/place_country.ts'
 export type { Coordinates, PlaceCountry, PlaceMatch } from './domain/places/place_country.ts'
 export { isTooBroadPlace } from './domain/places/too_broad_place.ts'

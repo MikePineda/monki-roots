@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { readsPlaces } from '../../testing/reads_places.ts'
+import { readsCorrections, readsPlaces } from '../../testing/reads_places.ts'
 import { smallTree } from '../../testing/small_tree.ts'
 import type { SmallTreePlace } from '../../testing/small_tree.ts'
 import { eventPlace, isPlacedOutOfItsTime } from './event_place.ts'
@@ -52,17 +52,29 @@ test('test_an_event_without_a_known_place_has_none', () => {
   }
 })
 
-test('test_the_domain_reads_a_place_of_the_graph_in_one_file', () => {
+/** The files of the domain that do it, tests aside. */
+function domainFiles(doIt: (source: string) => boolean): string[] {
   const root = join(import.meta.dirname, '..')
-  const readers = readdirSync(root, { recursive: true, encoding: 'utf8' })
+  return readdirSync(root, { recursive: true, encoding: 'utf8' })
     .filter((path) => path.endsWith('.ts') && !path.endsWith('.test.ts'))
-    .filter((path) => readsPlaces(readFileSync(join(root, path), 'utf8')))
-    .map((path) => path.split(/[\\/]/).at(-1))
+    .filter((path) => doIt(readFileSync(join(root, path), 'utf8')))
+    .map((path) => path.split(/[\\/]/).at(-1)!)
+    .sort()
+}
 
+test('test_the_domain_reads_a_place_of_the_graph_in_one_file', () => {
   // Whoever else is here skips the rule: `eventPlace` gives the place of an event. The
   // others carry the whole list, to write it down or to leave out the living.
-  assert.deepEqual(readers.sort(), [
+  assert.deepEqual(domainFiles(readsPlaces), [
     ...['compact_snapshot_writer.ts', 'event_place.ts', 'living_redaction.ts'],
     ...['snapshot_codec.ts', 'tree_graph.ts'],
+  ])
+})
+
+test('test_the_domain_reads_what_the_owner_says_of_an_event_in_one_file', () => {
+  // The others declare it or carry it.
+  assert.deepEqual(domainFiles(readsCorrections), [
+    ...['compact_snapshot_reader.ts', 'compact_snapshot_writer.ts', 'event_place.ts'],
+    'tree_graph.ts',
   ])
 })
