@@ -49,3 +49,12 @@ export function journeyingFamily(): TreeData {
     }
   )
 }
+
+/** The same family where the owner says in which country `fff` and `mff` were born, or doubts it. */
+export function correctedJourney(correctedCountry: string | null): TreeData {
+  const tree = journeyingFamily()
+  for (const { id, birth } of tree.persons) {
+    if (['fff', 'mff'].includes(id)) Object.assign(birth!, { correctedCountry })
+  }
+  return tree
+}

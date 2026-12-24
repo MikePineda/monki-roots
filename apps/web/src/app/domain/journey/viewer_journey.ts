@@ -1,7 +1,7 @@
-import { eventPlace } from '@monkiroots/shared'
 import { spanningTree, type SpanningTree } from '../sky/spanning_tree'
 import { surnamePerson, type SurnamePerson } from '../surnames/surname_person'
 import type { AnnotatedTree } from '../tree/annotated_tree'
+import { writtenPlace, type WrittenPlace } from '../tree/written_place'
 import { birthplaceOf, type Birthplace } from './birth_point'
 import { filterKey, WHOLE_JOURNEY, type JourneyFilter } from './journey_filter'
 import { journeyMembers } from './journey_members'
@@ -29,7 +29,7 @@ export interface Journey {
 
 /** Somebody of a step. */
 export interface JourneyPerson extends SurnamePerson {
-  place: string | null
+  place: WrittenPlace | null
 }
 
 export interface JourneyPersonsPage {
@@ -102,7 +102,7 @@ export class ViewerJourney {
         const { id, birth } = graph.persons[rows[star]]
         return {
           ...surnamePerson(this.tree, id, generations[star]),
-          place: eventPlace(graph, birth)?.name ?? null,
+          place: writtenPlace(graph, birth),
         }
       }),
     }

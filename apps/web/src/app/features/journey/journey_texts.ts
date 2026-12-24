@@ -8,6 +8,7 @@ import { listed } from '../../domain/listed'
 import { numberText } from '../../domain/number_text'
 import type { NestedPhrase } from '../../domain/phrase'
 import { pluralKey } from '../../domain/plural_key'
+import { writtenPlacePhrase } from '../../domain/tree/written_place'
 import { yearText } from '../../domain/year_text'
 
 /** A sentence names this many countries, and counts the others. */
@@ -135,6 +136,7 @@ export class JourneyTexts {
   /** "octavo abuelo · 1712 · Vexmouth, España". */
   personDetail({ kinship, year, place, legendary }: JourneyPersonsPage['rows'][number]): string {
     const language = this.phrases.language()
+    const written = writtenPlacePhrase(place, language)
     return [
       kinship[language],
       year === null
@@ -142,7 +144,7 @@ export class JourneyTexts {
         : year.event === 'death'
           ? this.key('thread.died', { year: yearText(year, language) })
           : yearText(year, language),
-      ...(place ? [place] : []),
+      ...(written === null ? [] : [this.phrases.say(written)]),
       ...(legendary ? [this.key('person.legendary')] : []),
     ].join(' · ')
   }

@@ -280,6 +280,19 @@ describe('architecture', () => {
     expect(readers.map(({ path }) => path)).toEqual([])
   })
 
+  it('test_a_place_is_printed_with_who_located_it', () => {
+    const askers = sources.filter(({ text }) => /\beventPlace\(/.test(text))
+
+    // For the country and the point. Whoever else is here prints a place without its mark:
+    // ask `writtenPlace`, and say it with `writtenPlacePhrase`.
+    expect(askers.map(({ path }) => path).sort()).toEqual([
+      'domain/journey/birth_point.ts',
+      'domain/origins/viewer_origins.ts',
+      'domain/tree/life_event_view.ts',
+      'domain/tree/written_place.ts',
+    ])
+  })
+
   it.each([
     ["import { estimatedYears as years } from '@monkiroots/shared'", 'estimatedYears'],
     ["export { bestKnownYear } from '@monkiroots/shared'", 'bestKnownYear'],
