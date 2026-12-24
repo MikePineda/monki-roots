@@ -5,15 +5,18 @@ import {
   afterNextRender,
   Injector,
   computed,
+  effect,
   inject,
   input,
   linkedSignal,
   output,
+  untracked,
 } from '@angular/core'
 import { RouterLink } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
 import type { FamilyTree, FamilyTreePerson } from '../../core/tree/tree_view_models'
 import { personPath } from '../../domain/address/tree_path'
+import { placeAlong } from '../../domain/family_tree/tree_opening'
 import type { FamilyTreePlace } from '../../domain/family_tree/family_tree'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtIconComponent } from '../../shared/ui/icon/icon.component'
@@ -22,7 +25,7 @@ import { RtTableGroupComponent } from '../../shared/ui/table/table-group.compone
 import { RtTablePersonComponent } from '../../shared/ui/table/table-person.component'
 import { FamilyTreeTexts, markId } from './family_tree_texts'
 
-/** Rows that the page holds at first, and that each "more" adds: the deepest tree has thousands. */
+/** Rows that the page holds, one part after another: a tree that grew has thousands. */
 const ROWS_AT_ONCE = 300
 
 /** The headings of the generations that have a name of their own. */
@@ -35,11 +38,17 @@ interface Row {
   text: string
   /** The place to open for the next step along the line. */
   opens: string | null
-  /** Where else the same person is: the id of another row. */
+  /** Where else the same person is: the id of another row, or of a place that is not open. */
   elsewhere: string | null
+  /** What the way there says. */
+  way: string
+  isReference: boolean
 }
 
-/** The drawing in rows: the focus, partners, children, and generation by generation. */
+/**
+ * The drawing in rows: the focus, partners, children, and generation by generation, with the
+ * places that only refer to somebody. The page holds one part of the rows at a time.
+ */
 @Component({
   selector: 'app-family-tree-table',
   imports: [
@@ -53,6 +62,17 @@ interface Row {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (first() > 0) {
+      <button
+        rt-button
+        type="button"
+        variant="text"
+        data-testid="familyTree.earlierRows"
+        (click)="showEarlier()"
+      >
+        {{ texts.rowsBefore(before() + 1) }}
+      </button>
+    }
     <table
       rt-table
       data-testid="familyTree.table"
@@ -85,15 +105,13 @@ interface Row {
                       type="button"
                       variant="text"
                       data-testid="familyTree.elsewhere"
-                      [attr.aria-label]="
-                        ('familyTree.repeated' | transloco) + ': ' + texts.name(person)
-                      "
+                      [attr.aria-label]="row.way + ': ' + texts.name(person)"
                       (click)="goTo(elsewhere)"
                     >
-                      {{ 'familyTree.repeated' | transloco }}
+                      {{ row.way }}
                     </button>
                   }
-                  @if (person.otherParents > 0) {
+                  @if (person.otherParents > 0 && !row.isReference) {
                     <button
                       rt-button
                       type="button"
@@ -147,7 +165,7 @@ interface Row {
         </tbody>
       }
     </table>
-    @if (all() > most()) {
+    @if (all() > end()) {
       <button
         rt-button
         type="button"
@@ -155,7 +173,7 @@ interface Row {
         data-testid="familyTree.moreRows"
         (click)="showMore()"
       >
-        {{ texts.rowsLeft(most(), all()) }}
+        {{ texts.rowsLeft(end(), all()) }}
       </button>
     }
   `,
@@ -172,18 +190,31 @@ export class FamilyTreeTable {
   /** The number of the place whose parents are asked for. */
   readonly openBranch = output<string>()
   readonly parents = output<FamilyTreePerson>()
+  /** The place where somebody is drawn, which is not open: it is wanted now. */
+  readonly travel = output<string>()
 
   protected readonly focus = computed(() => this.tree().persons[this.tree().slots[0].person])
 
   protected readonly groups = computed(() => {
     const { slots, partners, children, persons } = this.tree()
-    const rows = new Map<number, string[]>()
+    const rows = new Map<string, string[]>()
     const row = (id: string, person: number, place?: FamilyTreePlace): Row => {
-      if (person >= 0) rows.set(person, [...(rows.get(person) ?? []), id])
+      const key = persons[person]?.id
+      if (key !== undefined) {
+        const ids = rows.get(key)
+        if (ids === undefined) rows.set(key, [id])
+        else ids.push(id)
+      }
+      const isReference = place?.kind === 'reference'
       return {
-        ...{ id, person: persons[person] ?? null, elsewhere: null },
+        ...{ id, person: persons[person] ?? null, isReference },
+        elsewhere: place?.home ?? null,
+        way: isReference ? this.texts.key('familyTree.reference') : '',
         text: place && person < 0 ? this.texts.gapOf(this.tree(), place) : '',
-        opens: place?.leads ?? null,
+        opens:
+          place?.kind === 'more'
+            ? placeAlong(place.number, persons[slots[place.child].person].climb)
+            : null,
       }
     }
     const generations: { id: string; heading: string; rows: Row[] }[] = []
@@ -205,37 +236,53 @@ export class FamilyTreeTable {
       },
       ...above,
     ].filter((group) => group.rows.length > 0)
-    for (const ids of rows.values()) {
-      if (ids.length < 2) continue
-      for (const one of groups.flatMap((group) => group.rows)) {
-        const at = ids.indexOf(one.id)
-        if (at >= 0) one.elsewhere = ids[(at + 1) % ids.length]
-      }
+    for (const one of groups.flatMap((group) => group.rows)) {
+      const ids = (one.person && rows.get(one.person.id)) ?? []
+      if (ids.length < 2 || one.isReference) continue
+      one.elsewhere = ids[(ids.indexOf(one.id) + 1) % ids.length]
+      one.way = this.texts.elsewhere(ids.length - 1)
     }
     return groups
   })
 
-  protected readonly all = computed(() =>
-    this.groups().reduce((all, { rows }) => all + rows.length, 0)
-  )
-  /** Starts again with another tree. */
-  protected readonly most = linkedSignal({
-    source: () => this.tree(),
-    computation: () => ROWS_AT_ONCE,
-  })
+  private readonly rows = computed(() => this.groups().flatMap(({ rows }) => rows))
+  protected readonly all = computed(() => this.rows().length)
+  /** Of the part that the page holds. It starts again with another tree. */
+  protected readonly first = linkedSignal({ source: () => this.tree(), computation: () => 0 })
+  protected readonly end = computed(() => Math.min(this.all(), this.first() + ROWS_AT_ONCE))
+  protected readonly before = computed(() => Math.max(0, this.first() - ROWS_AT_ONCE))
   protected readonly shown = computed(() => {
-    let left = this.most()
+    const [first, end] = [this.first(), this.end()]
+    let at = 0
     return this.groups().flatMap((group) => {
-      const rows = group.rows.slice(0, left)
-      left -= rows.length
+      const from = at
+      at += group.rows.length
+      const rows = group.rows.slice(Math.max(0, first - from), Math.max(0, end - from))
       return rows.length === 0 ? [] : [{ ...group, rows }]
     })
   })
+  /** On its way: the row to go to once its place is open. */
+  private due: string | null = null
+
+  constructor() {
+    effect(() => {
+      const rows = this.rows()
+      untracked(() => {
+        const due = this.due
+        this.due = null
+        if (due !== null && rows.some(({ id }) => id === due)) this.goTo(due)
+      })
+    })
+  }
 
   protected showMore(): void {
-    const first = this.groups().flatMap(({ rows }) => rows)[this.most()].id
-    this.most.update((most) => most + ROWS_AT_ONCE)
-    this.focusRow(first)
+    this.first.set(this.end())
+    this.focusRow(this.rows()[this.first()].id)
+  }
+
+  protected showEarlier(): void {
+    this.first.set(this.before())
+    this.focusRow(this.rows()[this.first()].id)
   }
 
   protected link(person: FamilyTreePerson): string {
@@ -254,20 +301,24 @@ export class FamilyTreeTable {
   }
 
   protected goTo(id: string): void {
-    const at = this.groups()
-      .flatMap(({ rows }) => rows)
-      .findIndex((row) => row.id === id)
-    this.most.update((most) => Math.max(most, at + 1))
+    const at = this.rows().findIndex((row) => row.id === id)
+    if (at < 0) {
+      this.due = id
+      return this.travel.emit(id)
+    }
+    if (at < this.first() || at >= this.end()) this.first.set(at - (at % ROWS_AT_ONCE))
     this.focusRow(id)
   }
 
   private focusRow(id: string): void {
     afterNextRender(
-      () =>
-        [...this.host.querySelectorAll<HTMLElement>('[data-place]')]
-          .find(({ dataset }) => dataset['place'] === id)
-          ?.querySelector<HTMLElement>('a, button')
-          ?.focus(),
+      () => {
+        const rows = [...this.host.querySelectorAll<HTMLElement>('[data-place]')]
+        const at = rows.findIndex(({ dataset }) => dataset['place'] === id)
+        // A gap has nothing to press: then whoever comes after it.
+        const row = rows.slice(at).find((one) => one.querySelector('a, button'))
+        row?.querySelector<HTMLElement>('a, button')?.focus()
+      },
       { injector: this.injector }
     )
   }

@@ -943,6 +943,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                   [generationLabel]="generationOf"
                   [zoomInLabel]="'fan.zoomIn' | transloco"
                   [zoomOutLabel]="'fan.zoomOut' | transloco"
+                  [growLabel]="'familyTree.grow' | transloco"
                 />
               </rt-stage-frame>
               <h4 rtText="caption">{{ 'kit.stepper' | transloco }}</h4>
@@ -1144,7 +1145,7 @@ export default class KitPage {
   ]
   protected readonly year = signal(1712)
   protected readonly steps = signal(4)
-  /** One card of each kind: with a portrait and without, legendary, twice, and the gaps. */
+  /** One card of each kind: with a portrait and without, drawn elsewhere, and the gaps. */
   protected readonly familyTree: TreeDrawing = {
     ancestors: [
       { ...this.card('1', this.person, 1951), generation: 0, child: -1 },
@@ -1152,7 +1153,12 @@ export default class KitPage {
       { ...this.card('3', this.longName, 1925), generation: 1, child: 0 },
       { ...this.card('4', 'Orsavio de Monteniebla', 1890), generation: 2, child: 1 },
       { ...this.gapCard('5', 'unknown', '?'), generation: 2, child: 1 },
-      { ...this.gapCard('3+', 'more', '+7'), generation: 2, child: 2 },
+      {
+        ...this.card('6', 'Orsavio de Monteniebla', 1890),
+        ...{ key: '4', kind: 'reference', home: '4', lines: ['→ 4'], generation: 2, child: 2 },
+      },
+      { ...this.gapCard('7', 'unknown', '?'), generation: 2, child: 2 },
+      { ...this.gapCard('4+', 'more', '+7'), generation: 3, child: 3 },
     ],
     partners: [this.card('p', 'Ginés Montefrío', 1949, true)],
     children: [

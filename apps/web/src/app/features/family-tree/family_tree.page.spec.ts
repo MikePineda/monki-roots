@@ -18,6 +18,7 @@ import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
 import type { TreeQueryKind } from '../../core/tree/tree_queries'
 import { TreeStore } from '../../core/tree/tree.store'
 import { WorkerTreeEngine } from '../../core/tree/worker_tree_engine'
+import type { TreeMark } from '../../shared/ui/family-tree/family-tree-marks'
 import { RtFamilyTreeComponent } from '../../shared/ui/family-tree/family-tree.component'
 
 const HOME = '/t/glim/arbol'
@@ -84,6 +85,12 @@ describe('FamilyTreePage', () => {
           harness.fixture.debugElement.query(By.directive(RtFamilyTreeComponent))
             .componentInstance as RtFamilyTreeComponent
         ).drawing(),
+      /** As a tap on that card, wherever it is. */
+      tapOn: (mark: TreeMark) =>
+        (
+          harness.fixture.debugElement.query(By.directive(RtFamilyTreeComponent))
+            .componentInstance as RtFamilyTreeComponent
+        ).choose.emit(mark),
       window: () => find('chart')!.getAttribute('data-window'),
       back: async () => {
         TestBed.inject(Location).back()
@@ -233,9 +240,23 @@ describe('FamilyTreePage', () => {
         expect(+shown.replace(',', '')).toBe(first)
         expect(+all.replace(',', '')).toBe(drawn.length)
       }
-      while (more()) await page.press(more())
-
-      const rows = new Map(page.rows().map((row) => [row.dataset['place'], spokenText(row)]))
+      // One part of the rows after another, never all of them.
+      const rows = new Map<string | undefined, string>()
+      const read = () => {
+        expect(page.rows().length).toBeLessThanOrEqual(300)
+        for (const row of page.rows()) rows.set(row.dataset['place'], spokenText(row))
+      }
+      read()
+      while (more()) {
+        await page.press(more())
+        read()
+      }
+      if (rows.size > 300) {
+        const last = page.rows()[0].dataset['place']
+        await page.press(page.find('earlierRows'))
+        expect(document.activeElement!.closest('[data-place]')).not.toBeNull()
+        expect(page.rows()[0].dataset['place']).not.toBe(last)
+      }
       expect([...rows.keys()].sort()).toEqual(drawn.map(({ id }) => id).sort())
       expect(persons.length).toBeGreaterThan(gen === 3 ? 10 : 60)
       for (const { id, name, lines } of persons) {
@@ -270,10 +291,17 @@ describe('FamilyTreePage', () => {
     const read = () => rows().map(spokenText)
     expect(read()[0]).toContain('Zelpha Glimworth')
     expect(read()).toContain('No se sabe quién fue la mamá de Quorina Ñandrél')
-    const twice = rows().filter((row) => row.textContent.includes('También en otra rama'))
-    expect(twice.map((row) => row.dataset['place'])).toEqual(['8', 'c'])
-    await press(twice[0].querySelector<HTMLElement>('[data-testid="familyTree.elsewhere"]'))
-    expect(document.activeElement).toBe(twice[1].querySelector('a'))
+    const saying = (text: string) => rows().filter((row) => row.textContent.includes(text))
+    const [full] = saying('También en otra rama')
+    const [reference] = saying('Ya está en el árbol; ir a su lugar')
+    expect([full, reference].map((row) => row.dataset['place'])).toEqual(['8', 'c'])
+    for (const [from, to] of [
+      [full, reference],
+      [reference, full],
+    ]) {
+      await press(from.querySelector<HTMLElement>('[data-testid="familyTree.elsewhere"]'))
+      expect(document.activeElement).toBe(to.querySelector('a'))
+    }
     expect(find('otherParents')).not.toBeNull()
 
     await press(find('open'))
@@ -284,6 +312,127 @@ describe('FamilyTreePage', () => {
     expect(url()).toBe(`${HOME}?look=table&gen=3&focus=dad`)
     await press(find('view.chart'))
     await focusIs('Krellan')
+  })
+
+  describe('without a limit', () => {
+    /** Nobody asks for more, and nothing moves. */
+    const still = ({ find }: Awaited<ReturnType<typeof render>>) =>
+      vi.waitFor(() => expect(find('chart')!.hasAttribute('data-growing')).toBe(false))
+    const drag = async (page: Awaited<ReturnType<typeof render>>, down: number) => {
+      const stage = page.host.querySelector<HTMLElement>('[data-tree-stage]')!
+      stage.setPointerCapture = () => undefined
+      for (const [type, y] of [
+        ['pointerdown', 100],
+        ['pointermove', 100 + down],
+        ['pointerup', 100 + down],
+      ] as const) {
+        stage.dispatchEvent(
+          new PointerEvent(type, {
+            ...{ clientX: 100, clientY: y, pointerId: 1, buttons: 1, button: 0, bubbles: true },
+          })
+        )
+      }
+      await page.settle()
+      await still(page)
+    }
+    const highest = ({ drawing }: Awaited<ReturnType<typeof render>>) =>
+      Math.max(...drawing().ancestors.map(({ generation }) => generation))
+    const wide = () =>
+      syntheticTree({ seed: 3, personCount: 3000, depth: 12, collapseRate: 0.2, siblingRate: 0 })
+
+    it('test_moving_up_opens_the_next_generations_and_the_address_stays', async () => {
+      const page = await render(longLine(60), '?gen=3')
+      expect(highest(page)).toBe(4)
+      for (let times = 0; times < 6; times++) await drag(page, 400)
+
+      expect(highest(page)).toBeGreaterThan(8)
+      expect(page.url()).toBe(`${HOME}?gen=3`)
+      expect(page.text('generations')).toBe('3 generaciones')
+      // Another start is another drawing, and so is a reload.
+      await page.press(page.find('generations')!.querySelectorAll('button')[1])
+      await vi.waitFor(() => expect(highest(page)).toBe(5))
+    })
+
+    it('test_what_grew_is_there_after_going_back', async () => {
+      const page = await render(longLine(60), '?gen=3')
+      for (let times = 0; times < 4; times++) await drag(page, 400)
+      const [before, window] = [highest(page), page.window()]
+      expect(before).toBeGreaterThan(5)
+      await TestBed.inject(Router).navigateByUrl('/t/glim/persona/p2')
+      await page.settle()
+      await page.back()
+      await vi.waitFor(() => expect(page.find('chart')).not.toBeNull())
+      await page.settle()
+
+      expect(highest(page)).toBe(before)
+      expect(page.window()).toBe(window)
+    })
+
+    it('test_a_button_opens_one_step_and_says_how_much_came', async () => {
+      const page = await render(longLine(60), '?gen=3')
+      await page.press(page.find('grow'))
+      await vi.waitFor(() => expect(highest(page)).toBeGreaterThanOrEqual(6))
+
+      expect(page.find('grow')!.querySelector('[aria-label="Abrir más arriba"]')).not.toBeNull()
+      const news = page.host.querySelector('rt-family-tree [aria-live="polite"]')!
+      expect(news.textContent).toMatch(/^Se abrieron \d+ lugares más arriba\.$/)
+    })
+
+    it('test_a_line_is_followed_from_what_grew_and_closing_it_closes_both', async () => {
+      const page = await render(longLine(60), '?gen=3')
+      await page.press(page.find('grow'))
+      await still(page)
+      const top = highest(page)
+      const edge = page.drawing().ancestors.find(({ kind }) => kind === 'more')!
+      if (page.card(edge.id) === null) await page.press(page.find('grow'))
+      await still(page)
+      const [last] = page.drawing().ancestors.filter(({ kind }) => kind === 'more')
+      page.tapOn(last)
+      await vi.waitFor(() => expect(highest(page)).toBeGreaterThan(top + 8))
+      expect(page.url()).toContain('open=')
+      await page.press(page.find('close'))
+      await vi.waitFor(() => expect(highest(page)).toBe(4))
+    })
+
+    it('test_a_reference_says_whose_it_is_and_that_they_are_there_already', async () => {
+      const page = await render(fictionalFamily(), '?gen=4')
+      const who = page.label('8').replace(/\. También en otra rama.*$/, '')
+      expect(who).toContain('Quimbo Vexlantis')
+      expect(page.label('c')).toBe(`${who}. Ya está en el árbol; ir a su lugar`)
+      expect(page.label('8')).toContain('También en otra rama')
+      await page.press(page.card('c'))
+      await page.press(page.card('c'))
+      expect(page.url()).toBe(`${HOME}?gen=4`)
+    })
+
+    it('test_the_table_and_the_drawing_agree_after_it_grew_with_the_references', async () => {
+      const page = await render(wide(), '?gen=4')
+      await page.press(page.find('grow'))
+      await vi.waitFor(() => expect(highest(page)).toBeGreaterThan(5))
+      await still(page)
+      const { ancestors, partners, children } = page.drawing()
+      const all = [...ancestors, ...partners, ...children]
+      await page.press(page.find('view.table'))
+      const rows = new Set(page.rows().map((row) => row.dataset['place']))
+      while (page.find('moreRows')) {
+        await page.press(page.find('moreRows'))
+        for (const row of page.rows()) rows.add(row.dataset['place'])
+      }
+
+      expect(ancestors.some(({ kind }) => kind === 'reference')).toBe(true)
+      expect([...rows].sort()).toEqual(all.map(({ id }) => id).sort())
+    })
+
+    it('test_the_generations_beside_it_have_their_century', async () => {
+      const page = await render(fictionalFamily(), '?gen=4')
+      await drag(page, 30)
+      const names = [...page.host.querySelectorAll('[data-generation]')].map((one) =>
+        spokenText(one)
+      )
+
+      expect(names).toContain('Gen. 2 · s. XX')
+      expect(names).toContain('Gen. 3 · s. XIX')
+    })
   })
 
   it('test_the_living_have_only_what_the_snapshot_gives', async () => {
