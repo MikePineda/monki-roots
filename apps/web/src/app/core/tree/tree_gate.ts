@@ -3,6 +3,7 @@ import type { TreeSummary } from '@monkiroots/shared'
 import { UnfinishedWork } from '../app_update/unfinished_work'
 import { ON_PAGE_RESTORED } from '../navigation/page_restored'
 import { OpenedTrees } from '../opened_trees/opened_trees'
+import { VisitorAnswers } from '../visitor/visitor_answers'
 import { TreeAccessClient, type LockResult, type UnlockResult } from './tree_access.client'
 import { TREE_LOCK_CHANNEL } from './tree_lock_channel'
 import { TreeStore } from './tree.store'
@@ -31,6 +32,7 @@ export class TreeGate {
   private readonly store = inject(TreeStore)
   private readonly openedTrees = inject(OpenedTrees)
   private readonly work = inject(UnfinishedWork)
+  private readonly answers = inject(VisitorAnswers)
 
   private readonly currentSlug = signal<string | null>(null)
   private readonly tree = signal<TreeSummary | null>(null)
@@ -46,6 +48,18 @@ export class TreeGate {
     const tree = this.tree()
     return tree?.unlocked === true ? (tree.connectorUrl ?? null) : null
   })
+
+  /**
+   * The tree this browser keeps, by its slug: it came in with the passphrase, and may
+   * read what visitors said and sent. `null` for whoever came in by a link, and while the
+   * tree is locked.
+   */
+  readonly keeperOf = computed(() => {
+    const tree = this.tree()
+    return tree?.unlocked === true && tree.keeper === true ? tree.slug : null
+  })
+
+  readonly isKeeper = computed(() => this.keeperOf() !== null)
 
   readonly screen = computed<TreeScreen>(() => {
     const slug = this.currentSlug()
@@ -105,6 +119,17 @@ export class TreeGate {
   }
 
   /**
+   * The server opened the tree for this browser in another way than its passphrase: a
+   * personal link. The tree loads as after an unlock.
+   */
+  async entered(tree: TreeSummary): Promise<void> {
+    if (tree.slug !== this.currentSlug()) this.currentSlug.set(tree.slug)
+    this.asked++
+    this.found(tree)
+    await this.store.treeUnlocked(tree.slug)
+  }
+
+  /**
    * Locks the tree on the server, then wipes it from this device. When the
    * server cannot be asked the tree stays open: its cookie is out of reach,
    * so saying "closed" would be a lie.
@@ -153,6 +178,8 @@ export class TreeGate {
     this.lookUpState.set('found')
     if (!tree.unlocked) return
     this.openedTrees.remember(tree)
+    // What a visitor said while there was no connection goes now, without asking again.
+    void this.answers.sendWaiting(tree.slug)
     if (tree.legendCutoffYear !== null) {
       this.store.useLegendCutoff(tree.slug, tree.legendCutoffYear)
     }

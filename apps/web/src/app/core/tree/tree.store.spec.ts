@@ -9,6 +9,8 @@ import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { DEVICE_VIEWER_ID } from '../../domain/tree/device_only_person'
 import { rememberedDescendant } from '../../domain/tree/remembered_viewer'
 import { AppUpdater } from '../app_update/app_updater'
+import { UnsentNotes } from '../visitor/unsent_notes'
+import { waitingAnswerKey, WaitingAnswers } from '../visitor/waiting_answers'
 import { SNAPSHOT_CACHE } from './snapshot_cache'
 import type { TreeEngine } from './tree_engine'
 import { TreeEngineLoader } from './tree_engine.loader'
@@ -178,6 +180,47 @@ describe('TreeStore', () => {
 
     await store.treeLocked('other')
     expect(cache.entries.size).toBe(0)
+  })
+
+  it('test_locking_a_tree_forgets_what_a_visitor_said_and_what_they_did_not_send', async () => {
+    const store = await visitAndOpen()
+    const notes = TestBed.inject(UnsentNotes)
+    for (const slug of ['family', 'other']) {
+      TestBed.inject(WaitingAnswers).write(slug, '{"name":"Tavrik Glimworth"}')
+      notes.keep(slug, { personId: null, page: null, text: 'Falta mi abuela.' })
+    }
+
+    await store.treeLocked('family')
+
+    expect(Object.keys(localStorage)).toEqual([waitingAnswerKey('other')])
+    expect([notes.read('family'), notes.read('other')?.text]).toEqual([null, 'Falta mi abuela.'])
+  })
+
+  it('test_a_tree_locked_in_another_tab_forgets_them_here_too', async () => {
+    const tabs = new FakeBrowserTabs()
+    const otherTab = tabs.newTab()
+    TestBed.resetTestingModule()
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: SNAPSHOT_CACHE, useValue: cache },
+        { provide: TREE_LOCK_CHANNEL, useValue: tabs.newTab() },
+      ],
+    })
+    const store = TestBed.inject(TreeStore)
+    await store.open('family')
+    const notes = TestBed.inject(UnsentNotes)
+    // Kept in the memory of this tab: the storage is blocked.
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError')
+    })
+    const waiting = TestBed.inject(WaitingAnswers)
+    waiting.write('family', '{"name":"Tavrik Glimworth"}')
+    notes.keep('family', { personId: null, page: null, text: 'Falta mi abuela.' })
+
+    otherTab.announce('family')
+
+    await vi.waitFor(() => expect(store.state()).toBe('locked'))
+    expect([waiting.read('family'), notes.read('family')]).toEqual([null, null])
   })
 
   it('test_locking_during_a_download_keeps_nothing_of_it', async () => {

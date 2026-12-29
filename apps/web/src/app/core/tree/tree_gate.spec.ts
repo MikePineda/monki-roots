@@ -1,11 +1,14 @@
+import { provideHttpClient } from '@angular/common/http'
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing'
 import { TestBed } from '@angular/core/testing'
-import type { TreeSummary } from '@monkiroots/shared'
+import type { TreeSummary, VisitorAnswer } from '@monkiroots/shared'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { FakeTreeServer, PASSPHRASE } from '../../../testing/fake-tree-server'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { FakeBrowserTabs } from '../../../testing/fake-tree-lock-channel'
 import { ON_PAGE_RESTORED } from '../navigation/page_restored'
 import { OpenedTrees } from '../opened_trees/opened_trees'
+import { waitingAnswerKey } from '../visitor/waiting_answers'
 import { SNAPSHOT_CACHE } from './snapshot_cache'
 import { TreeGate } from './tree_gate'
 import { TREE_LOCK_CHANNEL, type TreeLockChannel } from './tree_lock_channel'
@@ -32,6 +35,9 @@ describe('TreeGate', () => {
             return () => undefined
           },
         },
+        // Whatever goes through `HttpClient` is answered by the test, and nothing does unasked.
+        provideHttpClient(),
+        provideHttpClientTesting(),
       ],
     })
     return TestBed.inject(TreeGate)
@@ -192,5 +198,108 @@ describe('TreeGate', () => {
     expect(gate.screen()).toBe('loading')
     await settled(gate, 'unlock')
     expect(cache.entries.size).toBe(0)
+  })
+
+  describe('by a personal link', () => {
+    it('test_coming_in_by_a_link_loads_the_tree_as_its_passphrase_does', async () => {
+      const gate = await visitAndOpen()
+      expect(gate.screen()).toBe('unlock')
+      // The server exchanged the link: this browser has the cookie of the tree.
+      server.unlocked = true
+
+      await gate.entered(server.summary())
+
+      await settled(gate, 'tree')
+      expect(TestBed.inject(OpenedTrees).list()).toEqual([
+        { slug: 'glim', name: 'Familia Glimworth' },
+      ])
+      expect(TestBed.inject(TreeStore).legendCutoffYear()).toBe(1400)
+      expect(server.requests.filter((request) => request.includes('/unlock'))).toEqual([])
+    })
+
+    it('test_a_link_opened_before_the_page_of_its_tree_shows_that_tree', async () => {
+      const gate = visit()
+      server.unlocked = true
+
+      await gate.entered(server.summary())
+
+      await settled(gate, 'tree')
+      expect(gate.treeName()).toBe('Familia Glimworth')
+    })
+
+    it('test_an_older_look_at_the_tree_does_not_close_it_again', async () => {
+      const gate = visit()
+      let answer!: (response: Response) => void
+      server.nextSummary = new Promise((resolve) => (answer = resolve))
+      const opened = gate.open('glim')
+      const locked = new Response(JSON.stringify(server.summary()), { status: 200 })
+      server.unlocked = true
+      await gate.entered(server.summary())
+      // What the server said before the link was exchanged arrives now.
+      answer(locked)
+      await opened
+
+      await settled(gate, 'tree')
+    })
+  })
+
+  describe('whoever keeps the tree', () => {
+    it('test_the_browser_that_has_the_passphrase_keeps_the_tree', async () => {
+      server.keeper = true
+      const gate = await visitAndOpen()
+      expect([gate.keeperOf(), gate.isKeeper()]).toEqual([null, false])
+
+      await gate.unlock(PASSPHRASE)
+      expect([gate.keeperOf(), gate.isKeeper()]).toEqual(['glim', true])
+
+      await gate.close()
+      expect([gate.keeperOf(), gate.isKeeper()]).toEqual([null, false])
+    })
+
+    it('test_whoever_came_in_by_a_link_does_not', async () => {
+      server.unlocked = true
+      const gate = await visitAndOpen()
+
+      await settled(gate, 'tree')
+      expect([gate.keeperOf(), gate.isKeeper()]).toEqual([null, false])
+    })
+  })
+
+  describe('what a visitor said while there was no connection', () => {
+    const answer: VisitorAnswer = {
+      ...{ name: 'Tavrik Glimworth', side: 'paternal' },
+      identity: { kind: 'person', personId: 'brother' },
+    }
+    const sent = () =>
+      TestBed.inject(HttpTestingController).match(
+        ({ method, url }) => method === 'PUT' && url === '/api/v1/trees/glim/visitor'
+      )
+
+    it('test_it_goes_when_the_tree_is_found_open_and_nobody_is_asked_again', async () => {
+      localStorage.setItem(waitingAnswerKey('glim'), JSON.stringify(answer))
+      server.unlocked = true
+      const gate = await visitAndOpen()
+      await settled(gate, 'tree')
+
+      const [request, ...others] = await vi.waitFor(() => {
+        const requests = sent()
+        expect(requests).toHaveLength(1)
+        return requests
+      })
+      request.flush({ ...answer, id: 1, invitationId: 2, createdAt: '', updatedAt: '' })
+
+      expect(request.request.body).toEqual(answer)
+      expect(others).toEqual([])
+      await vi.waitFor(() => expect(localStorage.getItem(waitingAnswerKey('glim'))).toBeNull())
+    })
+
+    it('test_it_waits_while_the_tree_is_locked', async () => {
+      localStorage.setItem(waitingAnswerKey('glim'), JSON.stringify(answer))
+      const gate = await visitAndOpen()
+      await settled(gate, 'unlock')
+      await new Promise((resolve) => setTimeout(resolve))
+
+      expect(sent()).toEqual([])
+    })
   })
 })
