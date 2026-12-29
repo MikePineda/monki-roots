@@ -107,10 +107,12 @@ export class RtThreadRowComponent {
   private readonly person = viewChild<ElementRef<HTMLElement>>('person')
 
   protected readonly compact = inject(RtThreadComponent).compact
-  protected readonly indent = computed(() => (this.compact() ? 'pl-[1.875rem]' : 'pl-[6.75rem]'))
+  protected readonly indent = computed(() =>
+    this.compact() ? 'pl-[min(1.875rem,38px)]' : 'pl-[6.75rem]'
+  )
   protected readonly nameClasses = computed(
     () =>
-      `block hyphens-auto ${this.legendary() ? 'type-name-legendary text-ink-2' : 'type-name-row text-ink-1'}`
+      `block ${this.compact() ? '' : 'hyphens-auto '}${this.legendary() ? 'type-name-legendary text-ink-2' : 'type-name-row text-ink-1'}`
   )
   protected readonly nodeClasses = computed(() => {
     const branch = this.branch()
@@ -119,8 +121,9 @@ export class RtThreadRowComponent {
       NODE +
       (this.compact() ? 'left-0 ' : 'left-[4.8125rem] ') +
       (this.legendary()
-        ? 'border-2 border-dashed border-ink-3 bg-surface-0'
-        : `border-3 border-surface-0 ${fill}`)
+        ? `border-2 border-dashed border-ink-3 ${this.compact() ? 'bg-surface-1' : 'bg-surface-0'}`
+        : // The halo is the ground it stands on: the short thread is on a card.
+          `border-3 ${this.compact() ? 'border-surface-1' : 'border-surface-0'} ${fill}`)
     )
   })
 

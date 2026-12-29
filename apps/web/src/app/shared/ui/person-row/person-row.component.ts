@@ -21,7 +21,8 @@ import { foundParts, type FoundRange } from './found-parts'
  * `action` ("Soy yo") the row is a choice among people, and `selected` checks the one taken:
  * every row of such a list sets `selected`, to `false` when it is not the one.
  *
- * A long name wraps and the row grows: nothing is cut and the type never shrinks.
+ * A long name wraps and the row grows: nothing is cut and the type never shrinks. With a very
+ * large text the chevron goes, and a word that needs the whole row takes it under the face.
  */
 @Component({
   selector: '[rt-person-row]',
@@ -35,7 +36,7 @@ import { foundParts, type FoundRange } from './found-parts'
     } @else {
       <rt-face size="small" alt="" [face]="face()" />
     }
-    <span class="min-w-0 flex-1">
+    <span class="min-w-0 flex-1 basis-[min-content]">
       <span [class]="nameClasses()">
         @for (part of parts(); track $index) {
           @if (part.found) {
@@ -57,11 +58,11 @@ import { foundParts, type FoundRange } from './found-parts'
           @if (branch(); as branch) {
             <rt-branch-marker [slot]="branch.slot" [label]="branch.name" />
           }
-          <span class="min-w-0 wrap-anywhere">{{ detail() }}</span>
+          <span class="min-w-0 wrap-break-word">{{ detail() }}</span>
         </span>
       }
       @if (note(); as note) {
-        <span class="type-label block font-bold wrap-anywhere text-ink-1">{{ note }}</span>
+        <span class="type-label block font-bold wrap-break-word text-ink-1">{{ note }}</span>
       }
     </span>
     @if (selected()) {
@@ -69,7 +70,7 @@ import { foundParts, type FoundRange } from './found-parts'
     } @else if (action()) {
       <span class="type-body-strong shrink-0 text-accent">{{ action() }}</span>
     } @else if (tappable) {
-      <rt-icon class="text-accent" name="chevron-right" />
+      <rt-icon class="text-accent @max-words:hidden" name="chevron-right" />
     }
   `,
 })
@@ -100,7 +101,7 @@ export class RtPersonRowComponent {
   protected readonly parts = computed(() => foundParts(this.name(), this.found()))
   protected readonly classes = computed(
     () =>
-      `flex w-full items-center gap-3 text-left text-ink-1 ${this.dense() ? 'min-h-11.5 py-1' : 'min-h-(--row) py-2'}` +
+      `@container flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-left text-ink-1 ${this.dense() ? 'min-h-11.5 py-1' : 'min-h-(--row) py-2'}` +
       (this.tappable ? ' ring-inside cursor-pointer transition-colors' : '') +
       // A choice is set in, so that its wash has room for the ring around a face.
       (this.selected() === undefined ? '' : ' rounded-sm px-2') +
@@ -112,7 +113,7 @@ export class RtPersonRowComponent {
   )
   protected readonly nameClasses = computed(
     () =>
-      'block wrap-anywhere ' +
+      'block wrap-break-word ' +
       (this.legendary() ? 'type-name-legendary text-ink-2' : 'type-name-row')
   )
 }

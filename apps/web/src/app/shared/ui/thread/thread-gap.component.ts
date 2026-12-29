@@ -27,11 +27,12 @@ import { RtIconComponent } from '../icon/icon.component'
     </span>
     <button
       type="button"
-      class="type-body-strong ring-inside flex min-h-(--target) w-full cursor-pointer items-center gap-2 py-2 pl-[1.875rem] text-left text-accent transition-colors hover:text-accent-hover active:text-accent-pressed"
+      class="type-body-strong ring-inside flex flex-wrap min-h-(--target) w-full cursor-pointer items-center gap-2 py-2 pl-[min(1.875rem,38px)] text-left text-accent transition-colors hover:text-accent-hover active:text-accent-pressed"
       [attr.aria-expanded]="expanded()"
       (click)="press.emit()"
     >
-      <span class="min-w-0 flex-1 wrap-anywhere">{{ label() }}</span>
+      <!-- With a very large text the chevron goes under words that need the whole row. -->
+      <span class="min-w-0 flex-1 basis-[min-content] wrap-break-word">{{ label() }}</span>
       <rt-icon [name]="expanded() ? 'chevron-up' : 'chevron-down'" />
     </button>
   `,

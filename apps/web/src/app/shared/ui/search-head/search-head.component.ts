@@ -35,7 +35,7 @@ import { onSlashKey } from '../keyboard/slash-key'
     }
     <div class="flex flex-wrap items-end gap-x-2">
       <div class="min-w-0 flex-1 basis-48"><ng-content /></div>
-      <span class="desktop:hidden">
+      <span class="mb-1 flex desktop:hidden">
         <button rt-button type="button" variant="text" (click)="cancelled.emit()">
           {{ cancelLabel() }}
         </button>
