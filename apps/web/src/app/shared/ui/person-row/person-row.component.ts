@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  booleanAttribute,
   computed,
   inject,
   input,
@@ -29,7 +30,11 @@ import { foundParts, type FoundRange } from './found-parts'
   host: { '[class]': 'classes()', '[attr.aria-pressed]': 'selected()' },
   template: `
     <!-- The name is next to it. -->
-    <rt-face size="small" alt="" [face]="face()" />
+    @if (dense()) {
+      <span class="w-9 shrink-0"><rt-face size="fill" alt="" [face]="face()" /></span>
+    } @else {
+      <rt-face size="small" alt="" [face]="face()" />
+    }
     <span class="min-w-0 flex-1">
       <span [class]="nameClasses()">
         @for (part of parts(); track $index) {
@@ -43,7 +48,12 @@ import { foundParts, type FoundRange } from './found-parts'
         }
       </span>
       @if (detail() || branch()) {
-        <span class="type-year flex items-baseline gap-1.5 leading-[1.375rem] text-ink-2">
+        <span
+          [class]="
+            'flex items-baseline gap-1.5 text-ink-2 ' +
+            (dense() ? 'type-caption' : 'type-year leading-[1.375rem]')
+          "
+        >
           @if (branch(); as branch) {
             <rt-branch-marker [slot]="branch.slot" [label]="branch.name" />
           }
@@ -70,6 +80,8 @@ export class RtPersonRowComponent {
   readonly branch = input<BranchRef>()
   /** A person past the legendary line: the name in italics. */
   readonly legendary = input(false)
+  /** For the side panel of a desktop, where a pointer chooses: 46px tall, with a face of 36. */
+  readonly dense = input(false, { transform: booleanAttribute })
   /** The letters of the name that somebody looked for: underlined, never coloured. */
   readonly found = input<readonly FoundRange[]>([])
   /** What pressing the row does, in a word or two, instead of the chevron. */
@@ -83,7 +95,7 @@ export class RtPersonRowComponent {
   protected readonly parts = computed(() => foundParts(this.name(), this.found()))
   protected readonly classes = computed(
     () =>
-      'flex min-h-(--row) w-full items-center gap-3 py-2 text-left text-ink-1' +
+      `flex w-full items-center gap-3 text-left text-ink-1 ${this.dense() ? 'min-h-11.5 py-1' : 'min-h-(--row) py-2'}` +
       (this.tappable ? ' ring-inside cursor-pointer transition-colors' : '') +
       // A choice is set in, so that its wash has room for the ring around a face.
       (this.selected() === undefined ? '' : ' rounded-sm px-2') +

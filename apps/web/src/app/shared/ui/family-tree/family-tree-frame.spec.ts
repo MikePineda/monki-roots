@@ -114,8 +114,8 @@ describe('what the family tree shows before anybody moves it', () => {
   it('test_a_line_alone_is_followed_until_the_name_of_the_focus_would_go', () => {
     const layout = treeLayout(deepFamily(12), 1)
     for (const [stage, shown] of [
-      [PHONE, 4],
-      [DESK, 10],
+      [PHONE, 5],
+      [DESK, 12],
     ] as const) {
       const window = openingFrame(layout, stage)
       const { whole } = onStage(layout, window, stage)
@@ -237,7 +237,7 @@ describe('what the family tree shows before anybody moves it', () => {
 
   it('test_a_low_stage_has_the_generations_above_rather_than_the_child', () => {
     const layout = treeLayout(family(1, 1), 1)
-    const [low, high] = [360, 460].map((height) => {
+    const [low, high] = [300, 460].map((height) => {
       const stage = { width: 390, height, top: 28 }
       return onStage(layout, openingFrame(layout, stage), stage, -1).whole
     })

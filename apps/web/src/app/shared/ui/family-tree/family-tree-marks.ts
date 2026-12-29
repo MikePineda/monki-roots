@@ -1,4 +1,5 @@
-import type { PortraitSource } from '../portrait/portrait.component'
+import type { BranchSlot } from '../branch/branch'
+import type { FaceImage } from '../face/face'
 
 /**
  * Somebody, the way to where somebody is drawn already, a parent nobody recorded, both of
@@ -6,7 +7,7 @@ import type { PortraitSource } from '../portrait/portrait.component'
  */
 export type TreeMarkKind = 'person' | 'reference' | 'unknown' | 'outside' | 'end' | 'more'
 
-/** What a card offers besides itself, in words. */
+/** What somebody offers besides itself, in words. */
 export type TreeMarkAction = 'repeated' | 'parents'
 
 /** One place of an `rt-family-tree`. */
@@ -18,17 +19,24 @@ export interface TreeMark {
   kind: TreeMarkKind
   /** Full name, or what the mark says: "no se sabe", "262 generaciones más". */
   name: string
-  /** For a small card, the fullest first; the first one that fits is shown. */
+  /** Under a small face, the fullest first; the first one that fits is shown. */
   shortNames: readonly string[]
-  /** Given name and first surname, the fullest first, for a small card with room for two lines. */
-  cardNames?: readonly string[]
-  /** What the frame holds without a portrait: one or two letters. */
+  /** What the circle holds without a portrait: one or two letters. */
   initials?: string
+  /** The grandparent whose tint is behind the initials; the warm wash without a single one. */
+  branch?: BranchSlot
+  /** Whoever looks at the tree: a ring of ink. */
+  you?: boolean
+  /**
+   * Not in the tree, and seen: an empty dashed ring with `name` under it. A gap without it takes
+   * no room. An `end` with it is a pair of rings, with one line of words under both.
+   */
+  missing?: boolean
   /** Years, and a remark under them. */
   lines: readonly string[]
   /** Everything about it, for whoever does not see where it stands. */
   label: string
-  portrait?: PortraitSource
+  portrait?: FaceImage
   legendary?: boolean
   /** Of a reference: the place where the person is, drawn or not. */
   home?: string

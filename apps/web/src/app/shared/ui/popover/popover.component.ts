@@ -27,7 +27,7 @@ const ALIGNS: Record<PopoverAlign, string> = { start: 'desktop:left-0', end: 'de
  * in the page under its trigger, where nothing can reach past the edge of a phone.
  */
 const PANEL =
-  'rounded-lg border border-hairline-strong bg-surface-0 p-4 text-ink-1 transition-opacity ' +
+  'rounded-lg border border-hairline-strong bg-surface-0 p-4 text-left text-ink-1 transition-opacity ' +
   'duration-(--motion-base) starting:opacity-0 max-desktop:mt-2 max-desktop:w-full desktop:absolute ' +
   'desktop:z-20 ' +
   'desktop:top-[calc(100%+var(--space-2))] desktop:max-w-[calc(100vw-var(--space-8))]'

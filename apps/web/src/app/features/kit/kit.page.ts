@@ -32,6 +32,8 @@ import { RtOptionGroupComponent } from '../../shared/ui/option/option-group.comp
 import { RtOptionComponent } from '../../shared/ui/option/option.component'
 import { RtPanelComponent } from '../../shared/ui/panel/panel.component'
 import { RtPersonChipComponent } from '../../shared/ui/person-chip/person-chip.component'
+import { RtPersonPanelComponent } from '../../shared/ui/person-panel/person-panel.component'
+import { RtPersonPeekComponent } from '../../shared/ui/person-peek/person-peek.component'
 import { RtPersonRowComponent } from '../../shared/ui/person-row/person-row.component'
 import { RtRelationPillComponent } from '../../shared/ui/relation-pill/relation-pill.component'
 import { RtRoundButtonComponent } from '../../shared/ui/round-button/round-button.component'
@@ -147,6 +149,8 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtNumberedRowComponent,
     RtPanelComponent,
     RtPersonChipComponent,
+    RtPersonPanelComponent,
+    RtPersonPeekComponent,
     RtPersonRowComponent,
     RtPortraitComponent,
     RtRankedLineComponent,
@@ -1596,8 +1600,8 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                   [drawing]="familyTree"
                   [label]="'familyTree.chartLabel' | transloco: { name: person }"
                   [keysLabel]="'familyTree.keys' | transloco"
-                  [openLabel]="'fan.seePerson' | transloco"
-                  [wholeLabel]="'familyTree.whole' | transloco"
+                  [wholeLabel]="'familyTree.seeAll' | transloco"
+                  [wholeScreenLabel]="'stage.whole' | transloco"
                   [focusLabel]="'familyTree.toFocus' | transloco"
                   [trailLabel]="'familyTree.trail' | transloco"
                   [generationLabel]="generationOf"
@@ -1606,6 +1610,33 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                   [growLabel]="'familyTree.grow' | transloco"
                 />
               </rt-stage-frame>
+              <h4 rtText="caption">{{ 'kitLayout.chosen.title' | transloco }}</h4>
+              <!-- As they stand in a page: /__kit/chosen. -->
+              <rt-stage-frame
+                [enterLabel]="'stage.enter' | transloco"
+                [leaveLabel]="'stage.leave' | transloco"
+              >
+                <rt-person-peek
+                  [label]="'person.chosen' | transloco"
+                  [name]="person"
+                  [face]="{ initials: 'AV' }"
+                  detail="1874–1951"
+                  [relation]="'relation.grandparent.fathersMother' | transloco"
+                  [closeLabel]="'more.dismiss' | transloco"
+                >
+                  <a rt-button variant="primary" routerLink=".">{{
+                    'fan.seePerson' | transloco
+                  }}</a>
+                </rt-person-peek>
+              </rt-stage-frame>
+              <rt-person-panel
+                [label]="'person.panel' | transloco"
+                [personLabel]="'person.panelTab' | transloco"
+                [listLabel]="'person.everybody' | transloco"
+                [nobodyHeading]="'person.nobodyTitle' | transloco"
+                [nobodyText]="'person.nobodyText' | transloco"
+                [seeListLabel]="'person.seeEverybody' | transloco"
+              />
               <h4 rtText="caption">{{ 'kit.stepper' | transloco }}</h4>
               <rt-stepper
                 [label]="'familyTree.generationsLabel' | transloco"
@@ -2145,7 +2176,6 @@ export default class KitPage {
     return {
       ...{ id, key: id, kind: 'person', name, label: name, lines: [String(year)] },
       shortNames: [name.split(' ')[0]],
-      cardNames: [name.split(' ').slice(0, 2).join(' ')],
       initials: name.replace(/\P{Lu}/gu, '').slice(0, 2),
       portrait: hasPortrait ? this.portrait : undefined,
       legendary: id === '4',

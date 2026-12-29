@@ -21,16 +21,3 @@ export function monogram(name: string): string {
   const letters = initials(name).replace(/[.\s]/gu, '')
   return letters || (/\p{L}/u.exec(name)?.[0].toLocaleUpperCase() ?? '')
 }
-
-/** Given name and first surname, the fullest first. Empty when one of the two is missing. */
-export function cardNames({
-  givenName,
-  surname,
-}: {
-  givenName: string
-  surname: string | null
-}): string[] {
-  const words = givenName.trim().split(/\s+/)
-  if (words[0] === '' || surname === null) return []
-  return [...new Set([`${words.join(' ')} ${surname}`, `${words[0]} ${surname}`])]
-}

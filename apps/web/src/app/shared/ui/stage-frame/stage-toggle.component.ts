@@ -30,7 +30,12 @@ import { RtStageFrameComponent } from './stage-frame.component'
       </button>
     } @else if (frame) {
       <button type="button" data-testid="stage.enter" [class]="look()" (click)="frame.enter()">
-        <rt-icon name="maximize" [label]="frame.enterLabel()" />
+        @if (words(); as words) {
+          <rt-icon name="maximize" />
+          {{ words }}
+        } @else {
+          <rt-icon name="maximize" [label]="frame.enterLabel()" />
+        }
       </button>
     }
   `,
@@ -38,6 +43,9 @@ import { RtStageFrameComponent } from './stage-frame.component'
 export class RtStageToggleComponent {
   /** In the corner of the drawing, or as one more of a row of controls with this look. */
   readonly inRow = input<string | null>(null)
+
+  /** Beside the icon, on a pill. Without it the button has the name that the frame gives. */
+  readonly words = input<string>()
 
   protected readonly frame = inject(RtStageFrameComponent, { optional: true })
   protected readonly exit = `${STAGE_CONTROL} ${WHOLE_STAGE_EXIT}`

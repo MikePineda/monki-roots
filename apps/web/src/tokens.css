@@ -124,9 +124,6 @@
   --type-face: 560 38cqi / 1 var(--family-serif);
   /* Until the fan has a face at its centre. */
   --type-fan-centre: 560 19px / 1 var(--family-serif);
-  /* Until the family tree is drawn with faces: on a card of it. */
-  --type-card-name: 560 1.125rem / 1.3125rem var(--family-serif); /* 18/21 */
-  --type-card-name-legendary: italic 460 1.125rem / 1.3125rem var(--family-serif); /* 18/21 */
   --type-number-hero-tracking: -0.0107em; /* -0.6px at 56px */
 
   /* Spacing: multiples of 4px. */

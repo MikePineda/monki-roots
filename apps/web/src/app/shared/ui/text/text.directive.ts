@@ -20,8 +20,6 @@ export const TEXT_STYLES = [
   'fan',
   'face',
   'fan-centre',
-  'card-name',
-  'card-name-legendary',
 ] as const
 
 export type TextStyle = (typeof TEXT_STYLES)[number]
@@ -50,9 +48,6 @@ const CLASSES: Record<TextStyle, string> = {
   // Initials in a face: as large as its container says.
   'face': 'type-face',
   'fan-centre': 'type-fan-centre',
-  // For the cards of `rt-family-tree`.
-  'card-name': 'type-card-name',
-  'card-name-legendary': 'type-card-name-legendary',
 }
 const TONES: Record<TextTone, string> = {
   primary: 'text-ink-1',
