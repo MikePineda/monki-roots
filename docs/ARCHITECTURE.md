@@ -359,7 +359,10 @@ YouPage ("Tú y este árbol") ── rt-who · PreferencesComponent · CloseTree
   somebody else would see it (with the way back, a strip on a phone and a pill on a desktop),
   and a device that only looks (with the way to say who it is). Looking as somebody else is
   for a while and in memory: `TreeStore.lookAs`, `lookAsYourself`. The search of the top line
-  is a link to the page that searches, and `/` follows it from anywhere but a field.
+  is a link to the page that searches on a phone and a field with its answers under it on a
+  desktop (`TopSearch`); `/` follows the one and goes to the other, from anywhere but a field.
+  The page that searches says so in its route (`data.searches`): a phone has its field in
+  place of the top line there, and a desktop has no second field over it.
 - **"Compartir" is once on a page**, in "Más opciones" (`PageHead`), which a page with nothing
   to offer does not show. `share_everywhere.spec.ts` asks every page for it. The popover is
   not in the page while it is closed: a test opens it first (`testing/more-options.ts`,
@@ -867,10 +870,13 @@ MapPage ─┬─ TreeStore.origins        every century at once: countries, mov
 
 ```
 PersonPage ── TreeStore.person ── PersonView ─┬─ PersonPaths ── PathThread (compact rt-thread)
-                                              ├─ PersonFamily ── PersonList
+                                              ├─ PersonFamily ─┬─ rt-family-figure          a phone
+                                              │                └─ PersonList                a desktop
                                               ├─ InvitationSheet ───────────┐       the living only
                                               └─ DescendantInvitationSheet ─┴─ InvitationHandOver ── DeviceSharing
-SearchPage ── PersonFinder ── TreeStore.search ── PersonList
+SearchPage ─┬─ SearchAnswers ─┬─ searchAnswer ── TreeStore.search
+TopSearch ──┘                 ├─ TreeStore.surnameRanking
+                              └─ rt-search-results
 WhoPage, WhoScreen ── WhoOrOutside ─┬─ WhoQuestion ───── PersonFinder ── PersonChooser
                                     └─ OutsideQuestion ─ PersonFinder ── PersonChooser
 TreeLayout ─┬─ WhoScreen ── TreeStore.viewerQuestion ── domain/invitation   before any page
@@ -880,6 +886,15 @@ CoverPage ─┬─ FamilyAlbumOfViewer ── domain/album ── ancestorFan  
 FanPage ── OneSideNote                                                      a viewer the tree does not have
 ```
 
+- The family of a person has two shapes, faces on a phone and rows on a desktop, and only
+  one of them is in the page (`rt-sized`). A spec is on a phone unless it says otherwise
+  (`testing/desktop-window.ts`). `family_word.ts` says what each one is, to the viewer
+  when they are related and to that person when not.
+- `personFaces()` is the one place that makes a name, a face and a branch of a person.
+- The search shows the five closest first. That all of them were asked for goes with the text
+  in the entry of the history (`search_entry.ts`), so going back finds them, and the popover
+  of the top line leads to them. `foundLetters` marks what was typed, as the search compares
+  it. A surname among the answers comes from the ranking of the ancestors.
 - `kinship_view.ts` says what a person is to the viewer; `kinship_phrase.ts`
   finds the sentence and its short form. Nobody is called a wife or a husband:
   the tree has no marriage records, so a partner "had children with" somebody,
