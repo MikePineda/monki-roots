@@ -169,6 +169,43 @@ A kit component that fills its own `<a>` or `<button>` from its inputs
 it: `BUTTON_COMPONENTS` in `src/testing/feature-style-rules.ts` and the allow list of
 `elements-content` in `eslint.config.js`.
 
+### The frame of a page (layout primitives)
+
+Four components of the kit arrange a whole page. Each has a page of its own under `/__kit`
+(`/__kit/app-frame`, `/split`, `/columns`, `/first-visit-frame`), outside the shell, because a
+frame needs the whole screen. The app does not stand in them yet: the shell and the frame of a
+tree still use `rt-page`, until the navigation of the redesign moves them.
+
+| Primitive              | Regions, in the order they are read                                                                             | From a desktop on                                                                                              |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `rt-app-frame`         | `rtFrameRail`, `rtFrameTopLine` (the banner), the page (the one `main`), `rtFrameNav`                           | the rail at the left, 88px wide and 264px from `wide`; no navigation at the foot; the content up to 1240px     |
+| `rt-split`             | the main part, then `rtSplitSide`                                                                               | two columns: `panel` (the rest and 360 to 400px), `column` (560px and the rest), `person` (540px and the rest) |
+| `rt-columns`           | its children, as they are given                                                                                 | two or three equal columns                                                                                     |
+| `rt-first-visit-frame` | `rtFirstVisitName` and the language (desktop), the page (the one `main`), the language (phone, in the `footer`) | one column of 920px; the name of the tree at the top left and the language at the top right                    |
+
+- **Two breakpoints, named once.** `desktop` (1024px) and `wide` (1280px) are theme values in
+  `tokens.css`, because a media query cannot read a custom property: Tailwind makes the
+  variants `desktop:`, `max-desktop:` and `wide:` of them. Every width of the layout is a token
+  beside them. `architecture.spec.ts` refuses a width of the window written as a number
+  anywhere else, a variant of these two outside the kit, and a feature or a layout that asks
+  the window how large it is.
+- **The document is the one thing that scrolls.** The top line and the navigation are
+  `sticky`, the rail as tall as the window. So the browser keeps its own bars, its search and
+  its way back to a place, and `scroll-padding` (`styles.css`) keeps what gets the focus clear
+  of both bars.
+- **What is not there is not displayed.** The rail and the bottom navigation are both in the
+  page and one has `display: none`, as has the part of a split that a phone does not show
+  (`phone="main"` or `"side"`, for a side that is a mode there): nobody reads or reaches it.
+- **What changes its place is drawn once, where it is seen.** The language of the first visit
+  stands after the page on a phone and before it on a desktop. Moving it with CSS would leave
+  the reader and the Tab key with the other order, so the frame asks the window
+  (`desktop-width.ts`, the one place that does, with the token) and draws it there.
+- **Reaching the foot of the window** is asked for, never automatic: the page of the frame is
+  a column whose children keep their height, `<rt-stack fill>` takes what is left of it, and
+  an `rt-split` of kind `panel` inside lets the last thing of each part grow.
+- The bottom navigation and the rail bring their own `nav` and their own paper, and pad
+  themselves over the safe area at the foot. The frame pads the top line and the gutters.
+
 ### Entering a tree (`/t/:slug`)
 
 ```
