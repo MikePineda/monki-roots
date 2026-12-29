@@ -132,7 +132,5 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-29 Somebody who is not in the tree says whose child or grandchild they are, and the tree is drawn from them on their device only; an invitation can say it for them.
 - 2026-12-29 "Something is wrong here" on the page of a person: the share sheet of the device with a ready message for whoever keeps the tree, nothing stored on the server.
 - 2026-12-29 A tree of one side of the family only (cut at pack time to the ancestors of one person) with its own passphrase, for relatives who should not receive the other side.
-- 2026-12-29 The first visit: the closest family is worded as the root sees it ("tu padre", "tú"), because the tree is its root's until somebody answers. Word those rows in the third person, with the name of the root when the tree shows it.
-- 2026-12-29 The first visit and the unlock screen have no way to the language or the theme: both are in "Más", which comes with the pages. A relative who reads English meets two screens in Spanish first.
-- 2026-12-29 An invitation pasted into the field of the home page loses its person: `typedTree` keeps the slug only.
-- 2026-12-29 An invitation for somebody who died is asked like any other ("Are you …?"), because a link only says an id. Ask only about the living, once the question can know it before it is drawn.
+- 2026-12-29 Under the `hidden` policy the living relatives of the first visit's list are all "Familiar vivo", with nothing to tell one from another now that a row says no kinship before an answer. Say what each one is to the root in the third person there ("su padre"), or leave them out of that list: an invitation is their way in.
+- 2026-12-29 A tab that already has a viewer does not follow a change of viewer made in another tab until it is loaded again; only a tab that still asks takes the answer.
