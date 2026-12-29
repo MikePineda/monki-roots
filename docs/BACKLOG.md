@@ -186,7 +186,6 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-29 `rt-popover` is 400px for "Más opciones" (`w-100`) and no token says so; `DESIGN.md` names the number twice. Give it a token with the next change of the popover.
 - 2026-12-29 The destination that is open has a heavier icon in `DESIGN.md` (a stroke of 2 against 1.6) and the pills of the bottom bar have corners of 18px: the sprite fixes one stroke for every icon and the pill is fully round. Both wait for the icon stroke as a custom property.
 - 2026-12-29 Every page of a tree but "Tú y este árbol", Mi gente and Lugares keeps one column of 560px on a desktop (`data.wide` of its route). Each screen takes the width when it is redone, and then its sticky parts and its running head have to be looked at again: they are placed over the column.
-- 2026-12-29 The tour ("Qué hay en cada página" as a walk through the five destinations) has no entry in "Tú y este árbol" yet: it comes with the tour itself.
 - 2026-12-29 `scripts/e2e.sh` and turbo drop a variable that `turbo.json` does not name: a flag for one run of Playwright (a folder for screenshots, a switch) never reaches it. Say so beside `passThroughEnv`, or pass `--` arguments.
 - 2026-12-29 In `rt-person-panel` the parents of a parent of the viewer have the warm wash, and the tint of their branch in the drawing: `PersonBrief` does not say which grandparent somebody is reached through. The sheet of a person could say it for each relative.
 - 2026-12-29 The list of the family tree has faces first now and is still a table, because it also says who comes twice and where a branch stops. Decide whether it becomes `rt-generation-list` with those as rows.
@@ -217,3 +216,4 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-30 `plainText` takes `<` and `>` out of a note, so "nació < 1900" arrives as "nació 1900". The web shows text only, so the server could keep them.
 - 2026-12-30 An inbox opened without a connection by a first load leads to the start page, as for a guest: whether somebody keeps the tree is not remembered on the device.
 - 2026-12-30 A note has no id of its own, so one whose answer was lost is stored twice when it is sent again. An id that the app makes for each note and the server keeps would let it drop the second, and the app say "Intentar de nuevo" without a warning.
+- 2026-12-30 With text at 200 % on a phone the first step of the tour lights only the first row of the album, so "abajo estás tú" is not in sight. The album could light the row of whoever looks there.

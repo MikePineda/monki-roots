@@ -309,3 +309,6 @@ One dated line per thing that did not work as written.
 - 2026-12-30 Spec files share `localStorage` with whatever ran before them in the same worker. "The secret is in no storage" failed in two specs, each in one full run and never alone: another file had made a link. `empty-device.ts` empties the storage before each file.
 - 2026-12-30 A page out of the back/forward cache is rechecked: the store is `loading` and every page is destroyed, though nothing was locked. What a component saves when it goes must ask whether the tree was closed, not whether it is `ready`.
 - 2026-12-30 Quotes do not hold what somebody typed: `primo». Dice ser … «ok` closes them. Text of others needs an element of its own.
+- 2026-12-30 `routerLinkActiveOptions: { exact: true }` compares the query too: with `?tour=1` no destination was the current one. `destinationMatch` ignores the query.
+- 2026-12-30 `focus()` scrolls what holds the element. A dialog whose content had no height yet opened with its title cut: `rtModalCover` focuses with `preventScroll`.
+- 2026-12-30 Hidden words count for `toHaveText`: a button with one text for a phone and one for a desktop needs `useInnerText`.

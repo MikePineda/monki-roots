@@ -560,6 +560,11 @@ Five steps, shown once after the first answer and again from "Tú y este árbol"
 - One card says what the piece is: `surface-0`, 1px `hairline-strong` edge, 24px corners, 358px wide on a phone and 440px on a desktop. A row with five dots (done and current in `ink-1`, the current one long; to come in `hairline-strong`), "Paso 2 de 5" and "Saltar"; a title in `title` type; two or three sentences at 18 / 25 in `ink-1`; "Atrás" (quiet) and "Siguiente" (filled), "Empezar" at the end.
 - The steps: the album; the five destinations; touching a person (on Mi gente); the search; "Tú". On a desktop steps 2 and 3 point at the rail and at the side panel.
 - The card never covers the lit piece. The page under the veil is inert. "Saltar" and `Esc` end it at any step, and nothing is lost by skipping.
+- **It is offered, never forced**: a card under the album ("¿Te enseñamos la app?", "Ver el recorrido (1 minuto)" filled, "Ahora no" quiet), once on a device for each tree, to whoever said who they are. At the foot of the rail it is a quiet row with `compass`.
+- **Where both do not fit** the piece is lit as far as the card leaves it (160px at least) and then the card scrolls, its buttons always in sight. The bar of a phone is never cut across: there the card scrolls first. A piece without an edge of its own (the drawing, the side panel) gets 6px of air inside the ring.
+- **A piece that is not there** has no hole: the card stands in the middle and says the same. Where there is nobody to touch the step is left out, and the count says so.
+- With large text the dots go, the title takes `name` type and the buttons take a row each. On a desktop the buttons say their keys ("Saltar (Esc)", "← Atrás", "Siguiente →") and the words say "haz clic" where a phone says "toca".
+- "Empezar" leaves on Inicio; skipping leaves where it was started. A press on the veil or on the lit piece does nothing.
 
 ### rt-who
 
