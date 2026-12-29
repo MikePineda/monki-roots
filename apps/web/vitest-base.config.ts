@@ -16,6 +16,7 @@ export default defineConfig({
     // No test may reach the internet (scripts/test/no-network.mjs).
     setupFiles: [
       fileURLToPath(new URL('../../scripts/test/no-network.mjs', import.meta.url)),
+      fileURLToPath(new URL('./src/testing/empty-device.ts', import.meta.url)),
       fileURLToPath(new URL('./src/testing/patient-waits.ts', import.meta.url)),
       fileURLToPath(new URL('./src/testing/real-frames.ts', import.meta.url)),
     ],
