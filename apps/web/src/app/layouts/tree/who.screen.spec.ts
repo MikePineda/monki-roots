@@ -1,3 +1,6 @@
+import { Location } from '@angular/common'
+import { MOCK_PLATFORM_LOCATION_CONFIG } from '@angular/common/testing'
+import type { EnvironmentProviders, Provider } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router'
 import { RouterTestingHarness } from '@angular/router/testing'
@@ -11,6 +14,7 @@ import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { settledTree } from '../../../testing/settled-tree'
 import { spokenText } from '../../../testing/spoken-text'
+import { FAKE_SECRET } from '../../../testing/visitor-requests'
 import { rememberViewer } from '../../../testing/who-is-asked'
 import { appRoutes } from '../../app.routes'
 import { LanguageService } from '../../core/i18n/language.service'
@@ -21,6 +25,7 @@ import { THEME_STORAGE_KEY } from '../../core/theme/theme.service'
 import { TREE_LOCK_CHANNEL } from '../../core/tree/tree_lock_channel'
 import { TreeStore } from '../../core/tree/tree.store'
 import { viewerStorageKey } from '../../core/tree/viewer.storage'
+import { KeptLink, provideLinkAtStart } from '../../core/visitor/kept_link'
 import { NOBODY_CHOSEN } from '../../domain/tree/viewer_choice'
 
 describe('who am I, before any page', () => {
@@ -28,7 +33,7 @@ describe('who am I, before any page', () => {
   let cache: MemorySnapshotCache
   let tabs: FakeBrowserTabs
 
-  async function visit(url = '/t/glim') {
+  async function visit(url = '/t/glim', startsWith: (Provider | EnvironmentProviders)[] = []) {
     TestBed.resetTestingModule()
     TestBed.configureTestingModule({
       imports: [i18nTesting()],
@@ -36,6 +41,7 @@ describe('who am I, before any page', () => {
         provideRouter(appRoutes(false), withComponentInputBinding()),
         { provide: SNAPSHOT_CACHE, useValue: cache },
         { provide: TREE_LOCK_CHANNEL, useValue: tabs.newTab() },
+        ...startsWith,
       ],
     })
     const harness = await RouterTestingHarness.create()
@@ -676,6 +682,37 @@ describe('who am I, before any page', () => {
       expect([id('invited.title'), id('who.title')]).toEqual([null, null])
       expect(store.viewer()).toBe('dad')
       await vi.waitFor(() => expect(address()).toBe('/t/glim/hilo?grandparent=2'))
+    })
+
+    it('test_a_personal_link_read_at_the_start_outlives_the_invitation_leaving_the_address', async () => {
+      rememberViewer('dad')
+      const opened = `/t/glim/hilo?you=dad#${FAKE_SECRET}`
+      // The app reads the link before its first navigation, and the layout then takes the
+      // invitation out of the query: a navigation that keeps no fragment.
+      const { appears, address, settled } = await visit(opened, [
+        provideLinkAtStart(),
+        // The address the page was opened at, for what reads it before anything navigates.
+        {
+          provide: MOCK_PLATFORM_LOCATION_CONFIG,
+          useValue: { startUrl: `http://localhost${opened}` },
+        },
+      ])
+      await appears('thread.person')
+      await settled()
+
+      await vi.waitFor(() => expect(address()).toBe('/t/glim/hilo'))
+      expect(TestBed.inject(Location).path(true)).toBe('/t/glim/hilo')
+      expect(TestBed.inject(KeptLink).of('glim')).toBe(FAKE_SECRET)
+    })
+
+    it('test_a_personal_link_that_nobody_read_leaves_the_address_with_the_invitation', async () => {
+      rememberViewer('dad')
+      const { appears, address, settled } = await visit(`/t/glim/hilo?you=dad#${FAKE_SECRET}`)
+      await appears('thread.person')
+      await settled()
+
+      await vi.waitFor(() => expect(address()).toBe('/t/glim/hilo'))
+      expect(TestBed.inject(KeptLink).of('glim')).toBeNull()
     })
 
     it('test_an_invitation_for_somebody_the_tree_does_not_serve_asks_the_plain_question', async () => {
