@@ -56,12 +56,13 @@ describe('RtStatTileComponent', () => {
     }
   })
 
-  it('test_only_a_plain_number_has_figures_of_one_width', async () => {
+  it('test_a_number_in_the_serif_never_asks_for_figures_of_one_width', async () => {
+    // The serif has proportional figures only (DESIGN.md, errata 1): asking would do nothing.
     const tabular = (await tiles()).map((tile) =>
       tile.querySelector('dd')!.classList.contains('tabular-nums')
     )
 
-    expect(tabular).toEqual([true, false])
+    expect(tabular).toEqual([false, false])
   })
 
   it('test_hero_stat_tile_is_the_largest_number', async () => {

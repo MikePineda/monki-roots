@@ -1,5 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core'
-import { isPlainNumber } from '../text/plain-number'
+import { ChangeDetectionStrategy, Component, input } from '@angular/core'
 
 /**
  * One fact of a feed: what it is about, its number for the eye, and the
@@ -26,7 +25,7 @@ import { isPlainNumber } from '../text/plain-number'
     </div>
     @if (figure()) {
       <!-- The sentence has it too: read aloud, it would be heard twice. -->
-      <p [class]="figureClasses()" aria-hidden="true" data-figure>
+      <p [class]="figureClasses" aria-hidden="true" data-figure>
         {{ figure() }}
       </p>
     }
@@ -42,9 +41,5 @@ export class RtFactCardComponent {
   /** Heading level, so it fits the outline of its page. */
   readonly level = input(2)
 
-  protected readonly figureClasses = computed(
-    () =>
-      'type-number lining-nums wrap-anywhere' +
-      (isPlainNumber(this.figure() ?? '') ? ' tabular-nums' : '')
-  )
+  protected readonly figureClasses = 'type-number lining-nums wrap-anywhere'
 }
