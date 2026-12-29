@@ -28,6 +28,64 @@ test('test_a_name_is_kept_as_plain_text_of_at_most_120_characters', () => {
   for (const name of ['x'.repeat(121), 7, ['Zelpha'], {}, true]) assert.equal(named(name), null)
 })
 
+test('test_a_name_or_a_note_with_nothing_to_see_is_none', () => {
+  const named = (name: unknown) => readVisitorAnswer({ name, identity: person })
+  for (const name of [
+    '\u200B',
+    '\u200B \u200D',
+    '\u3164',
+    '\u{E0041}\u{E0042}',
+    '\u0301',
+    '\u2028',
+  ]) {
+    assert.deepEqual(
+      named(name),
+      { name: null, side: null, identity: person },
+      JSON.stringify(name)
+    )
+    const other = readVisitorAnswer({ identity: { kind: 'other', note: name } })
+    assert.deepEqual(other?.identity, { kind: 'other', personId: null, note: null })
+  }
+  // And what is seen is kept without what is not.
+  assert.equal(named('Zel\u200Bpha\u202E \u{E0041}Glimworth\u2028')?.name, 'Zelpha Glimworth')
+  assert.equal(
+    named(`Zelpha${'\u0301'.repeat(100)}`)?.name,
+    `Zelpha${'\u0301'.repeat(4)}`.normalize('NFC')
+  )
+})
+
+test('test_only_a_plain_object_is_an_answer_or_says_who_somebody_is', () => {
+  // What a request carries is a plain object. Anything else may answer for keys it does not have.
+  class Answer {
+    identity = person
+  }
+  class Identity {
+    kind = 'person'
+    personId = 'p7'
+  }
+  assert.deepEqual(readVisitorAnswer({ identity: person })?.identity, person)
+  assert.deepEqual(
+    readVisitorAnswer(Object.assign(Object.create(null), { identity: person }))?.identity,
+    person
+  )
+  for (const value of [
+    new Answer(),
+    Object.create({ identity: person }),
+    Object.assign([], { identity: person }),
+    Object.assign(new Map(), { identity: person }),
+  ]) {
+    assert.equal(readVisitorAnswer(value), null)
+  }
+  for (const identity of [
+    new Identity(),
+    Object.create(person),
+    Object.assign([], person),
+    Object.assign(Object.create({ kind: 'person' }), { personId: 'p7' }),
+  ]) {
+    assert.equal(readVisitorAnswer({ identity }), null)
+  }
+})
+
 test('test_a_visitor_is_a_person_of_the_tree', () => {
   assert.deepEqual(personsOfVisitor(person), ['p7'])
 })
