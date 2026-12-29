@@ -5,6 +5,7 @@ import { quotedText } from '#domain/quoted_text'
 import { readRowId } from '#domain/row_id'
 import { TreeOperationError } from '#domain/tree_operation_error'
 import { reportingFailures } from '#services/command_output'
+import { InvitationRegistry } from '#services/invitation_registry'
 import { TreeRegistry } from '#services/tree_registry'
 import { VisitorBook } from '#services/visitor_book'
 import { visitorRecord } from '#services/visitor_record'
@@ -27,11 +28,32 @@ export default class TreeVisitors extends BaseCommand {
   @flags.string({ description: 'Number of the visitor to erase for good, or all' })
   declare forget?: string
 
+  @flags.string({
+    description: 'Number of a link: erase whoever came in with it or with a link made through it',
+  })
+  declare forgetLink?: string
+
   override async run() {
     await reportingFailures(this, async () => {
       const registry = await this.app.container.make(TreeRegistry)
       const book = await this.app.container.make(VisitorBook)
       const tree = await registry.require(this.slug)
+      if (this.forgetLink !== undefined) {
+        const invitations = await this.app.container.make(InvitationRegistry)
+        const id = readRowId(this.forgetLink)
+        const line = id === null ? null : await invitations.lineOf(tree, id)
+        if (line === null) {
+          throw new TreeOperationError(
+            'E_UNKNOWN_INVITATION',
+            'This tree has no link with that number'
+          )
+        }
+        const erased = await book.forgetCameThrough(tree, line)
+        this.logger.success(
+          `Visitors erased: ${erased}, who came in with link ${id} or with one of the ${line.length - 1} made through it.`
+        )
+        return
+      }
       if (this.forget === 'all') {
         this.logger.success(`Visitors erased: ${await book.forgetAllOf(tree)}`)
         return

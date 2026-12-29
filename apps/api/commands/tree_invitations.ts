@@ -4,6 +4,7 @@ import { invitationState } from '@monkiroots/shared'
 import { readRowId } from '#domain/row_id'
 import { TreeOperationError } from '#domain/tree_operation_error'
 import { Clock } from '#services/clock'
+import type TreeInvitation from '#models/tree_invitation'
 import { reportingFailures } from '#services/command_output'
 import { InvitationRegistry } from '#services/invitation_registry'
 import { TreeRegistry } from '#services/tree_registry'
@@ -52,12 +53,13 @@ export default class TreeInvitations extends BaseCommand {
       const now = clock.now().getTime()
       const table = this.ui
         .table()
-        .head(['Number', 'Made', 'Made through', 'Expires', 'Uses', 'Last used', 'State'])
+        .head(['Number', 'Made', 'Made through', 'Line', 'Expires', 'Uses', 'Last used', 'State'])
       for (const link of links) {
         table.row([
           String(link.id),
           moment(link.createdAt),
           link.parentInvitationId === null ? 'passphrase' : `link ${link.parentInvitationId}`,
+          lineOf(link),
           moment(link.expiresAt),
           `${link.usedCount}/${link.maxUses}`,
           link.lastUsedAt === null ? '-' : moment(link.lastUsedAt),
@@ -67,6 +69,16 @@ export default class TreeInvitations extends BaseCommand {
       table.render()
     })
   }
+}
+
+/**
+ * The link made with the passphrase that this one descends from, which is itself for
+ * such a link: what guests may make is counted for each line, and withdrawing that link
+ * ends the whole of it. `-` for a link that an older version made and nobody counted yet.
+ */
+function lineOf(link: TreeInvitation): string {
+  const root = link.rootInvitationId ?? (link.parentInvitationId === null ? link.id : null)
+  return root === null ? '-' : String(root)
 }
 
 function moment(epochMs: number): string {

@@ -2,6 +2,7 @@ import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import type { VisitorAnswer } from '@monkiroots/shared'
 import { LIST_PAGE_SIZE } from '#domain/list_page'
+import { keepsTheTree } from '#domain/tree_keeper'
 import { MAX_VISITORS_PER_TREE } from '#domain/visitor_limits'
 import type Tree from '#models/tree'
 import TreeVisitor from '#models/tree_visitor'
@@ -36,7 +37,8 @@ export class VisitorBook {
       // The write comes first, so that SQLite gives its lock before the count. It changes nothing.
       await trx.from('trees').where('id', tree.id).update({ id: tree.id })
       const before = await trx.from('tree_visitors').where(own).select('id').first()
-      if (!before) {
+      // Whoever keeps the tree is the one who makes room: a full book never refuses them.
+      if (!before && !keepsTheTree(session)) {
         const [{ kept }] = await trx
           .from('tree_visitors')
           .where('tree_id', tree.id)
@@ -89,6 +91,24 @@ export class VisitorBook {
   async forgetAllOf(tree: Tree): Promise<number> {
     const erased = await TreeVisitor.query().where('tree_id', tree.id).delete()
     return affectedRows(erased)
+  }
+
+  /**
+   * Erases for good what the sessions that came in with any of these links said, and
+   * says how many there were.
+   */
+  async forgetCameThrough(tree: Tree, invitationIds: readonly number[]): Promise<number> {
+    let erased = 0
+    // In parts: a statement takes so many values and no more.
+    for (let from = 0; from < invitationIds.length; from += 500) {
+      const part = invitationIds.slice(from, from + 500)
+      const gone = await TreeVisitor.query()
+        .where('tree_id', tree.id)
+        .whereIn('invitation_id', part)
+        .delete()
+      erased += affectedRows(gone)
+    }
+    return erased
   }
 
   #lastFirst(tree: Tree) {
