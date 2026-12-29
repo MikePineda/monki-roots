@@ -8,7 +8,7 @@ import {
   SURNAMES_PATH,
   treePath,
 } from '../address/tree_path'
-import { fanQuery, type FanColour, type FanQuery } from '../fan/fan_address'
+import { fanQuery, readFanAddress, type FanColour, type FanQuery } from '../fan/fan_address'
 import type { NestedPhrase } from '../phrase'
 import { threadQuery, type ThreadQuery } from '../thread/thread_address'
 import { THREAD_PATH } from '../thread/thread_path'
@@ -49,7 +49,7 @@ export function toFan(
 ): FactDestination {
   const label = { grandparent: 'fan', century: 'centuries' }[colour]
   return to(label, fanPath(slug), {
-    query: fanQuery({ colour, look: 'chart', place: null, country: 0 }),
+    query: fanQuery({ ...readFanAddress({}), colour }),
   })
 }
 

@@ -144,10 +144,6 @@
     font: var(--type-face);
     font-variation-settings: var(--family-serif-axes);
   }
-  .type-fan-centre {
-    font: var(--type-fan-centre);
-    font-variation-settings: var(--family-serif-axes);
-  }
 }
 
 /* The accent line of a selected item: one of its cues besides the wash. */

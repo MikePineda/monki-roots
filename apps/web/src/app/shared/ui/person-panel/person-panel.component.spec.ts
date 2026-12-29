@@ -61,6 +61,21 @@ describe('RtPersonPanel', () => {
     }
   }
 
+  it('test_somebody_else_is_read_from_their_name_and_the_same_person_from_where_one_was', async () => {
+    const { fixture, find } = await render(ZELPHA)
+    const about = find('panel.person') as HTMLElement
+    about.scrollTop = 120
+
+    // The same person again, as when their portrait arrives.
+    fixture.componentInstance.person.set({ ...ZELPHA })
+    await fixture.whenStable()
+    expect(about.scrollTop).toBe(120)
+
+    fixture.componentInstance.person.set({ ...ZELPHA, name: 'Krellan Vexlantis' })
+    await fixture.whenStable()
+    expect((find('panel.person') as HTMLElement).scrollTop).toBe(0)
+  })
+
   it('test_it_says_who_was_chosen_how_one_gets_there_and_their_family', async () => {
     const { host, tabs, find } = await render(ZELPHA)
 

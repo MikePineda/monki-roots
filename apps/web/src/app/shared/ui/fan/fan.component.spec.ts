@@ -13,8 +13,14 @@ describe('RtFanComponent', () => {
   async function render() {
     const fixture = TestBed.createComponent(RtFanComponent)
     for (const [name, value] of Object.entries({
-      ...{ sectors: SECTORS, centre: 'Tú', label: 'Abanico', keysLabel: 'Flechas' },
-      ...{ zoomInLabel: 'Acercar', zoomOutLabel: 'Alejar', resetLabel: 'Completo' },
+      ...{
+        sectors: SECTORS,
+        centre: { initials: 'Tú', you: true },
+        label: 'Abanico',
+        keysLabel: 'Flechas',
+      },
+      ...{ zoomInLabel: 'Acercar', zoomOutLabel: 'Alejar', resetLabel: 'Ver todo' },
+      wholeScreenLabel: 'Pantalla completa',
     })) {
       fixture.componentRef.setInput(name, value)
     }
@@ -59,6 +65,25 @@ describe('RtFanComponent', () => {
     expect(scale()).toBe(1)
     await control('zoomOut')
     expect(scale()).toBe(1)
+  })
+
+  it('test_the_face_in_the_middle_goes_with_the_drawing', async () => {
+    const { host, control, fixture } = await render()
+    const face = host.querySelector<HTMLElement>('[data-testid="fan.face"]')!
+    expect(face.textContent!.trim()).toBe('Tú')
+    expect(face.style.transform).toContain('scale(1)')
+
+    fixture.componentRef.setInput('selected', 9)
+    await control('zoomIn')
+
+    const [, x, , scale] = /translate\((-?[\d.]+)px(, 0px)?\) scale\(([\d.]+)\)/
+      .exec(host.querySelector<SVGElement>('svg > g')!.style.transform)!
+      .map(Number)
+    // Where the centre of the drawing is now, from the middle of the stage.
+    const away = ((180 * scale + x - 180) / 360) * 100
+    const [, moved] = /-50% \+ (-?[\d.]+)cqmin/.exec(face.style.transform)!
+    expect(Number(moved)).toBeCloseTo(away, 2)
+    expect(face.style.transform).toContain(`scale(${scale})`)
   })
 
   it('test_the_buttons_enlarge_towards_the_selected_sector', async () => {

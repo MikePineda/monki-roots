@@ -421,9 +421,7 @@ describe('somebody the tree does not have, before any page', () => {
   })
 
   describe('what the tree does not have of such a viewer', () => {
-    const oneSide = (names: string) =>
-      `Este árbol solo tiene a la familia de ${names}. El resto de tu familia no está aquí.`
-    /** The note of the first page also says which side is not here. */
+    /** The first page and the fan say which side is here and which one is not. */
     const otherSide = (names: string, relative: 'mamá' | 'papá') =>
       `Este árbol conoce la familia de ${names}. Tu otro lado, el de tu ${relative}, no está aquí.`
 
@@ -489,7 +487,12 @@ describe('somebody the tree does not have, before any page', () => {
       await settled()
 
       expect(all('viewer.oneSide')).toHaveLength(1)
-      expect(spokenText(id('viewer.oneSide'))).toBe(oneSide('Íñigo Glimworth'))
+      expect(spokenText(id('viewer.oneSide'))).toBe(otherSide('Íñigo Glimworth', 'papá'))
+      expect(id('viewer.oneSide')!.tagName).toBe('RT-NOTE')
+      expect(id('pageHead.lead')).toBeNull()
+      expect(spokenText(id('fan.missingSide'))).toBe(
+        'La mitad punteada es el lado de tu papá. Nadie la ha escrito aquí.'
+      )
       expect([id('fan.empty'), id('fan.failed'), id('fan.unknown')]).toEqual([null, null, null])
       expect(spokenText(host)).not.toMatch(/pista|cuéntasela|añad|agrega|falta/i)
     })

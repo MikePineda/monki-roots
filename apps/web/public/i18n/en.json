@@ -375,7 +375,6 @@
     "hidden": "a living relative",
     "unnamed": "a relative without a name",
     "change": "Change",
-    "oneSide": "This tree only has the family of {{names}}. The rest of your family is not here.",
     "you": "You",
     "between": "A relative who is not in the tree",
     "both": "{{first}} and {{second}}"
@@ -681,11 +680,10 @@
       "longevity": "How long they lived",
       "completeness": "How many of their parents, grandparents and great-grandparents we know"
     },
-    "chartLabel": "Fan of seven generations of ancestors. In the middle: {{name}}. The table view has the same data.",
+    "chartLabel": "Fan of seven generations of ancestors. In the middle: {{name}}. The list has the same people.",
     "keys": "Fan. Up arrow: to their parents. Down arrow: to their child. Left and right: to somebody else of the same generation. Enter opens their page.",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
-    "zoomReset": "See the whole fan",
     "legend": "What each colour means",
     "unknown": "Unknown",
     "parents": "Parents",
@@ -715,7 +713,6 @@
     "knowSome": "Less than half",
     "knowNone": "None",
     "summary": "We know {{known}} of the {{total}} ancestors that fit in these seven generations.",
-    "summaryTap": "We know {{known}} of the {{total}} ancestors that fit in these seven generations. Tap somebody to see who they are.",
     "livingShort": "Living",
     "livingYears": "living",
     "selected": "Selected person",
@@ -729,7 +726,6 @@
       "mother": "Mother"
     },
     "seePerson": "See their page",
-    "fromHere": "See the fan from here",
     "valueOf": "{{name}}: {{value}}",
     "repeated": "Appears several times in this fan.",
     "repeatedShort": "several times",
@@ -751,7 +747,57 @@
     "emptyTitle": "We do not know your parents yet",
     "emptyTitleOther": "We do not know their parents",
     "emptyText": "This is as far as we know. If you have a clue, tell whoever looks after the tree.",
-    "unknownText": "The link may be incomplete, or somebody removed them."
+    "unknownText": "The link may be incomplete, or somebody removed them.",
+    "lead": "You are in the middle and each ring is a generation. Choose anybody.",
+    "leadOther": "{{name}} is in the middle and each ring is a generation. Choose anybody.",
+    "leadTable": "Everybody in the fan, one generation after another.",
+    "seeAll": "See all",
+    "toCentre": "Put in the middle",
+    "howToRead": "How to read the fan",
+    "help": "Above is the family of the father of whoever is in the middle, and below that of the mother. Dashed outlines are people we do not know. Enlarge it with two fingers or with the buttons.",
+    "nobodyText": "Choose somebody in the fan and who they are opens here, or find them in the list.",
+    "missingSide": {
+      "mother": "The dashed half is your mother's side. Nobody has written it here.",
+      "father": "The dashed half is your father's side. Nobody has written it here."
+    },
+    "colouredBy": "Coloured by: {{colour}}"
+  },
+  "people": {
+    "yours": {
+      "0": "You",
+      "1": "Your parents",
+      "2": "Your grandparents",
+      "3": "Your great-grandparents",
+      "4": "Your 2nd great-grandparents",
+      "5": "Your 3rd great-grandparents",
+      "6": "Your 4th great-grandparents",
+      "7": "Your 5th great-grandparents"
+    },
+    "theirs": {
+      "0": "Whoever is in the middle",
+      "1": "Their parents",
+      "2": "Their grandparents",
+      "3": "Their great-grandparents",
+      "4": "Their 2nd great-grandparents",
+      "5": "Their 3rd great-grandparents",
+      "6": "Their 4th great-grandparents",
+      "7": "Their 5th great-grandparents"
+    },
+    "short": {
+      "0": "The middle",
+      "1": "Parents",
+      "2": "Grandparents",
+      "3": "Great-grandparents",
+      "4": "2nd great-grandparents",
+      "5": "3rd great-grandparents",
+      "6": "4th great-grandparents",
+      "7": "5th great-grandparents"
+    },
+    "group": "{{who}} · {{persons}}",
+    "known": "We know {{known}} of {{total}}.",
+    "which": "Which generation is shown",
+    "farther": "Those who come next, branch by branch",
+    "fartherDetail": "All known ancestors, up to the farthest"
   },
   "number": {
     "moreThan": {
@@ -1489,7 +1535,6 @@
     "loading": "Drawing your sky…",
     "emptyTitle": "We do not know your parents yet",
     "emptyText": "Your sky starts with them. If you know who they are, tell whoever looks after the tree so they can add them.",
-    "chart": "Sky",
     "summary": {
       "one": "{{count}} known ancestor: a single star.",
       "other": "{{count}} known ancestors, each one a single star."
@@ -1502,9 +1547,8 @@
       "one": "You reach {{count}} person by several paths. They appear only once, by the shortest.",
       "other": "You reach {{count}} people by several paths. Each appears only once, by the shortest."
     },
-    "chartLabel": "Star chart of your ancestors: you in the middle and a star for each person. The table view has the same data.",
-    "keys": "Star chart. Arrows: move the sky. Plus and minus: zoom in and out. Zero: see the whole sky. To go from person to person, use the table view.",
-    "whole": "See the whole sky",
+    "chartLabel": "Star chart of your ancestors: you in the middle and a star for each person. The list has the same people.",
+    "keys": "Star chart. Arrows: move the sky. Plus and minus: zoom in and out. Zero: see the whole sky. To go from person to person, use the list.",
     "legend": "What each star means",
     "mark": {
       "pole": "You",
@@ -1547,7 +1591,16 @@
       "other": "{{count}} generations farther"
     },
     "towardsYou": "Towards you",
-    "repeated": "You reach them by several paths. Here they are by the shortest."
+    "repeated": "You reach them by several paths. Here they are by the shortest.",
+    "lead": "You are in the middle and each star is an ancestor. Choose one to see who it is.",
+    "leadOther": "{{name}} is in the middle and each star is an ancestor. Choose one to see who it is.",
+    "leadTable": "Everybody in the sky, branch by branch.",
+    "nameless": "The stars carry no names.",
+    "toNames": "See the names in a list",
+    "howToRead": "How to read the sky",
+    "person": "A person",
+    "legendBefore": "Legend, before {{year}}",
+    "nobodyText": "Choose a star and who it is opens here, or find somebody in the list."
   },
   "share": {
     "action": "Share",

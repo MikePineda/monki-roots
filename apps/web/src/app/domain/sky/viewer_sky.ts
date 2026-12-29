@@ -54,6 +54,8 @@ export interface StarView {
   child: number
   father: number
   mother: number
+  /** Their parents, their children and who they had them with, as far as they are stars. */
+  near: { id: string; star: number }[]
 }
 
 /** Somebody in the list of a constellation. */
@@ -127,6 +129,7 @@ export class ViewerSky {
       child: this.#starOf(foundFrom[row]),
       father: this.#starOf(graph.fatherOf[row]),
       mother: this.#starOf(graph.motherOf[row]),
+      near: this.#near(row),
     }
   }
 
@@ -150,6 +153,24 @@ export class ViewerSky {
         severalPaths: severalPaths[star] === 1,
       })),
     }
+  }
+
+  #near(row: number): StarView['near'] {
+    const { persons, fatherOf, motherOf, childrenOf } = this.tree.graph
+    const children = childrenOf.values.subarray(
+      childrenOf.offsets[row],
+      childrenOf.offsets[row + 1]
+    )
+    const near = new Set([fatherOf[row], motherOf[row]])
+    for (const child of children) {
+      if (this.#starOf(child) === NO_STAR) continue
+      for (const one of [child, fatherOf[child], motherOf[child]]) near.add(one)
+    }
+    near.delete(row)
+    return [...near]
+      .map((one) => ({ one, star: this.#starOf(one) }))
+      .filter(({ star }) => star !== NO_STAR)
+      .map(({ one, star }) => ({ id: persons[one].id, star }))
   }
 
   #starOf(row: number): number {

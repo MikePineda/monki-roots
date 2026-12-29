@@ -228,7 +228,7 @@ test.describe('the app on a desktop', () => {
       const action = await shareAction(page, 'fan.share')
 
       // A popover under the pill, from its right edge: no veil, and the page stays in reach.
-      const panel = page.getByTestId('moreOptions').getByRole('group')
+      const panel = page.getByTestId('moreOptions').getByRole('group', { name: 'Más opciones' })
       const [options, trigger] = [(await panel.boundingBox())!, (await pill.boundingBox())!]
       expect(options.width).toBe(400)
       expect(options.y).toBeGreaterThanOrEqual(trigger.y + trigger.height)
@@ -301,29 +301,49 @@ test.describe('the app on a desktop', () => {
     test('test_a_page_not_drawn_for_a_desktop_yet_keeps_one_column_and_the_others_take_the_width', async ({
       page,
     }) => {
-      await page.goto(addressOf('people', 'fan'))
-      await expect(page.getByTestId('fan.chart')).toBeVisible()
+      await page.goto(addressOf('places', 'map'))
+      await expect(page.getByTestId('map.world')).toBeVisible()
       const [rail, column] = [await box(page, 'rail'), await box(page, 'content')]
       expect(column.width).toBe(COLUMN_MAX)
       // Centred in what the rail leaves, and nothing of the page reaches under the rail.
       const room = await page.evaluate(() => document.documentElement.clientWidth)
       expect(Math.abs(column.x - rail.width - (room - column.x - column.width))).toBeLessThan(1)
-      const stage = (await page.getByTestId('fan.chart').boundingBox())!
+      const stage = (await page.getByTestId('map.world').boundingBox())!
       expect(stage.x).toBeGreaterThanOrEqual(rail.width)
       expect(stage.x + stage.width).toBeLessThanOrEqual(room)
-      await expectNoOverflow(page, 'the fan')
+      await expectNoOverflow(page, 'the map', { movableIn: '[data-map-stage]' })
 
-      // The drawing of the family tree, and beside it the panel, as tall as each other.
-      await page.goto(addressOf('people', 'familyTree'))
-      await expect(page.getByTestId('familyTree.panel')).toBeVisible()
-      expect((await box(page, 'content')).width).toBeGreaterThan(1000)
-      const [tree, panel] = [
-        (await page.getByTestId('familyTree.chart').boundingBox())!,
-        (await page.getByTestId('familyTree.panel').boundingBox())!,
-      ]
-      expect(panel.x).toBeGreaterThan(tree.x + tree.width)
-      expect(Math.abs(panel.y + panel.height - tree.y - tree.height)).toBeLessThan(2)
-      await expectNoOverflow(page, 'the family tree')
+      // A drawing of Mi gente, and beside it the panel, as tall as each other.
+      for (const [mode, chart, side] of [
+        ['familyTree', 'familyTree.chart', 'familyTree.panel'],
+        ['fan', 'fan.chart', 'fan.panel'],
+        ['sky', 'sky.stars', 'sky.panel'],
+      ] as const) {
+        await page.goto(addressOf('people', mode))
+        await expect(page.getByTestId(side)).toBeVisible()
+        expect((await box(page, 'content')).width).toBeGreaterThan(1000)
+        const [drawing, panel] = [
+          (await page.getByTestId(chart).boundingBox())!,
+          (await page.getByTestId(side).boundingBox())!,
+        ]
+        expect(panel.x).toBeGreaterThan(drawing.x + drawing.width)
+        expect(Math.abs(panel.y + panel.height - drawing.y - drawing.height)).toBeLessThan(2)
+        await expectNoOverflow(page, mode)
+      }
+
+      // In the window of a small laptop no button stands on what it moves.
+      await page.setViewportSize({ width: 1024, height: 768 })
+      for (const [mode, chart, stage] of [
+        ['fan', 'fan.chart', '[role="application"]'],
+        ['sky', 'sky.stars', '[data-star-stage]'],
+      ] as const) {
+        await page.goto(addressOf('people', mode))
+        const pill = (await page.getByTestId('stage.enter').boundingBox())!
+        const drawing = (await page.getByTestId(chart).locator(stage).boundingBox())!
+        expect(drawing.y, mode).toBeGreaterThanOrEqual(pill.y + pill.height)
+        expect(drawing.height, mode).toBeGreaterThan(250)
+      }
+      await page.setViewportSize({ width: 1440, height: 900 })
 
       await openYou(page)
       expect((await box(page, 'content')).width).toBeGreaterThan(1000)

@@ -5,11 +5,12 @@ import { lastValue } from '../../core/last_value'
 import { focusFirstLinkWhen } from '../../core/navigation/focus_when'
 import { TreeStore } from '../../core/tree/tree.store'
 import { personPath } from '../../domain/address/person_path'
+import { rowFace } from '../../layouts/people/row_face'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtListComponent } from '../../shared/ui/list/list.component'
-import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
+import { RtPersonRowComponent } from '../../shared/ui/person-row/person-row.component'
 import { SkyTexts } from './sky_texts'
 
 /** One page of the persons of a constellation, which it asks the worker for. */
@@ -19,7 +20,7 @@ import { SkyTexts } from './sky_texts'
     RouterLink,
     RtButtonComponent,
     RtListComponent,
-    RtListRowComponent,
+    RtPersonRowComponent,
     RtLoadingStateComponent,
     RtNoteComponent,
     TranslocoPipe,
@@ -36,11 +37,11 @@ import { SkyTexts } from './sky_texts'
         @for (row of rows; track row.id) {
           <li>
             <a
-              rt-list-row
-              kind="person"
+              rt-person-row
               data-testid="sky.row"
               [routerLink]="row.link"
-              [heading]="row.name"
+              [name]="row.name"
+              [face]="row.face"
               [detail]="row.detail"
               [legendary]="row.legendary"
             ></a>
@@ -55,6 +56,7 @@ import { SkyTexts } from './sky_texts'
 export class ConstellationPart {
   protected readonly store = inject(TreeStore)
   private readonly texts = inject(SkyTexts)
+  private readonly face = rowFace()
 
   readonly constellation = input.required<number>()
   readonly generation = input.required<number>()
@@ -74,6 +76,7 @@ export class ConstellationPart {
     this.shown()?.rows.map((row) => ({
       id: row.id,
       name: this.texts.person(row),
+      face: this.face(row),
       detail: this.texts.personDetail(row),
       legendary: row.legendary,
       link: personPath(this.store.slug() ?? '', row.id),

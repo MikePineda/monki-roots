@@ -6,14 +6,17 @@ import {
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
-import { goTo } from '../navigation.ts'
+import { closeMoreOptions } from '../family_tree.ts'
+import { goTo, openMoreOptions } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 import { enterWholeScreen, expectWholeScreen } from '../whole_screen.ts'
 
 const SKY = `${FAMILY.path}/mi-gente/cielo`
 
 const chart = (page: Page) => page.getByTestId('sky.stars')
-const panel = (page: Page) => page.getByTestId('sky.panel')
+/** Without the row of buttons that a phone has under it. */
+const stage = (page: Page) => chart(page).locator('[data-star-stage]')
+const chosen = (page: Page) => page.getByTestId('sky.peek')
 const scale = async (page: Page) => Number(await chart(page).getAttribute('data-scale'))
 
 /** Different colours on the canvas: an empty one has a single one. */
@@ -40,12 +43,12 @@ async function openSky(page: Page, query = '') {
  * is far enough from it for a second tap not to be a double one.
  */
 async function chooseGreatGrandfather(page: Page) {
-  const { width, height } = (await chart(page).boundingBox())!
-  await chart(page).tap({ position: { x: width / 2, y: height / 2 } })
-  await expect(panel(page)).toContainText('Eres tú.')
+  const { width, height } = (await stage(page).boundingBox())!
+  await stage(page).tap({ position: { x: width / 2, y: height / 2 } })
+  await expect(chosen(page)).toContainText('Eres tú.')
   for (const relation of ['Es tu padre.', 'Es tu abuelo paterno.', 'Es tu bisabuelo']) {
     await page.getByTestId('sky.step.father').click()
-    await expect(panel(page)).toContainText(relation)
+    await expect(chosen(page)).toContainText(relation)
   }
 }
 
@@ -56,10 +59,18 @@ const VIEWS: { name: string; open: (page: Page) => Promise<void> }[] = [
     name: 'selected star',
     open: async (page) => {
       await openSky(page)
-      const { width, height } = (await chart(page).boundingBox())!
-      await chart(page).tap({ position: { x: width / 2, y: height / 2 } })
+      const { width, height } = (await stage(page).boundingBox())!
+      await stage(page).tap({ position: { x: width / 2, y: height / 2 } })
       await page.getByTestId('sky.step.father').click()
       await expect(page.getByTestId('sky.step.child')).toBeEnabled()
+    },
+  },
+  {
+    name: 'options',
+    open: async (page) => {
+      await openSky(page)
+      await openMoreOptions(page)
+      await expect(page.getByTestId('sky.view')).toBeVisible()
     },
   },
   {
@@ -84,18 +95,20 @@ test.describe('J14 the star chart', () => {
     await chooseGreatGrandfather(page)
     // Where the ring is, there is the star.
     const [x, y] = (await chart(page).getAttribute('data-selected-at'))!.split(' ').map(Number)
-    const ancestor = (await panel(page).getByRole('heading').textContent())!.trim()
-    await page.getByTestId('fan.close').click()
-    await expect(panel(page)).toHaveCount(0)
-    await chart(page).tap({ position: { x, y } })
-    await expect(panel(page).getByRole('heading')).toHaveText(ancestor)
-    await expect(page.getByTestId('sky.person')).toBeInViewport()
+    const ancestor = (await chosen(page).getByRole('heading').textContent())!.trim()
+    await page.getByTestId('peek.close').click()
+    await expect(chosen(page)).toHaveCount(0)
+    await stage(page).tap({ position: { x, y } })
+    await expect(chosen(page).getByRole('heading')).toHaveText(ancestor)
+    await expect(page.getByTestId('sky.peek.page')).toBeInViewport()
     await expect(page).toHaveURL(new RegExp(`${SKY}$`))
-    await page.getByTestId('sky.person').click()
+    await page.getByTestId('sky.peek.page').click()
     await expect(page.getByTestId('person.header')).toContainText(ancestor)
     await page.getByTestId('back').click()
 
+    await openMoreOptions(page)
     await page.getByTestId('sky.view.table').click()
+    await closeMoreOptions(page)
     const groups = page.getByTestId('sky.group')
     await expect(groups.first()).toContainText('Tú, tus papás y tus abuelos')
     await groups.nth(1).click()
@@ -117,8 +130,8 @@ test.describe('J14 the star chart', () => {
     test.skip(browserName !== 'chromium', 'Two fingers need the DevTools protocol of Chrome')
     await openSky(page)
     // Under the head of the page and its tabs, the middle of the sky can be below the fold.
-    await chart(page).scrollIntoViewIfNeeded()
-    const box = (await chart(page).boundingBox())!
+    await stage(page).scrollIntoViewIfNeeded()
+    const box = (await stage(page).boundingBox())!
     const y = box.y + box.height / 2
     const middle = box.x + box.width / 2
     const devtools = await page.context().newCDPSession(page)
@@ -150,10 +163,9 @@ test.describe('J14 the star chart', () => {
 
   test('test_a_finger_still_scrolls_the_page_over_the_whole_sky', async ({ page }) => {
     await openSky(page)
-    const stage = chart(page).locator('[data-star-stage]')
-    await expect(stage).toHaveCSS('touch-action', 'pan-y')
+    await expect(stage(page)).toHaveCSS('touch-action', 'pan-y')
     await page.getByTestId('stars.zoomIn').click()
-    await expect(stage).toHaveCSS('touch-action', 'none')
+    await expect(stage(page)).toHaveCSS('touch-action', 'none')
   })
 
   for (const theme of THEMES) {
