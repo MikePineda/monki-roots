@@ -144,6 +144,25 @@ describe('LivingLink', () => {
     expect(await made(other, 5)).toMatchObject({ invitation: { id: 5 } })
   })
 
+  it('test_a_link_that_was_on_its_way_when_somebody_came_in_by_another_is_not_stored', async () => {
+    const late = living.ask('glim')
+    // Not a lock: `TreeGate.entered` forgets the link and counts no closing.
+    TestBed.inject(LivingLinkStore).forget('glim')
+    answer('POST', { invitation, secret: FAKE_SECRET })
+
+    expect(await late).toMatchObject({ kind: 'made' })
+    expect(stored()).toBeNull()
+  })
+
+  it('test_what_is_forgotten_of_another_tree_does_not_keep_a_link_from_being_stored', async () => {
+    const link = living.ask('glim')
+    TestBed.inject(LivingLinkStore).forget('moor')
+    answer('POST', { invitation, secret: FAKE_SECRET })
+    await link
+
+    expect(stored()).not.toBeNull()
+  })
+
   it('test_a_lock_while_the_known_link_is_asked_about_gives_no_address', async () => {
     await made()
     const late = living.ask('glim')

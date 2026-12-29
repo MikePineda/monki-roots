@@ -633,10 +633,11 @@
       "working": "Retirando el enlace…",
       "keep": "Dejarlo como está",
       "done": "Listo. Ese enlace ya no abre el árbol.",
-      "offline": "No hay conexión, así que no se retiró. Conéctate y vuelve a intentar.",
-      "failed": "No pudimos retirarlo y todo sigue igual. Vuelve a intentar en un momento.",
+      "offline": "No llegó respuesta, así que no sabemos si se retiró. Conéctate y vuelve a intentar.",
+      "failed": "Algo falló, así que no sabemos si se retiró. Vuelve a intentar en un momento.",
       "gone": "No pudimos retirar ese enlace y puede seguir abierto: este aparato ya no lo reconoce como suyo. Pide a quien cuida el árbol que lo retire.",
-      "goneForKeeper": "No pudimos retirar ese enlace y puede seguir abierto: este aparato ya no lo reconoce como suyo. Lo puede retirar quien administra el servidor del árbol."
+      "goneForKeeper": "No pudimos retirar ese enlace y puede seguir abierto: este aparato ya no lo reconoce como suyo. Lo puede retirar quien administra el servidor del árbol.",
+      "notWithdrawn": "No pudimos retirarlo. Vuelve a intentar en un momento."
     }
   },
   "search": {

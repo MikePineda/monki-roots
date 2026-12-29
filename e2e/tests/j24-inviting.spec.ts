@@ -154,6 +154,12 @@ test.describe('J24 inviting the family with one link', () => {
     expect(new URL(shown).hash.length > 20, 'the whole link is there').toBe(true)
     await expectNoOverflow(page, 'a link to copy by hand')
 
+    // One of another tree, whose day came: any page of the app takes it away.
+    const old = 'monkiroots:living-link:moor'
+    await page.evaluate((key) => localStorage.setItem(key, '{}'), old)
+    await page.reload()
+    await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), old)).toBeNull()
+
     // The device keeps its link until the tree is locked, also when nobody asked again.
     const keepsLink = () =>
       page.evaluate(() => JSON.stringify({ ...localStorage }).includes('mr_in_'))

@@ -1,4 +1,10 @@
-import { DOCUMENT, Injectable, inject } from '@angular/core'
+import {
+  DOCUMENT,
+  Injectable,
+  inject,
+  provideAppInitializer,
+  type EnvironmentProviders,
+} from '@angular/core'
 import {
   readLivingLinkRecord,
   writeLivingLinkRecord,
@@ -18,7 +24,8 @@ export const livingLinkKey = (slug: string) => `${PREFIX}${slug}`
  *
  * It never outlives the visit it is of. `TreeGate` forgets it when the tree is locked here or
  * in another tab, found locked or gone, or entered by another link; `InvitationLinks` when it
- * is withdrawn or listed as anything but open; and it is dropped here once its day came.
+ * is withdrawn or listed as anything but open; and once its day came it is dropped here, at
+ * the next start of the app at the latest, whatever tree that start is for.
  * Nobody shows it before the server says that it is open (`LivingLink`).
  *
  * It asks for nothing but the clock, so that the gate can forget a link that no page of this
@@ -30,18 +37,19 @@ export class LivingLinkStore {
   private readonly clock = inject(CLOCK)
   /** Only what the storage did not take. */
   private readonly unsaved = new Map<string, string>()
+  private readonly forgotten = new Map<string, number>()
 
   /** `null` when there is none. One whose day came, or that is no link, is deleted. */
   read(slug: string): LivingLinkRecord | null {
     const text = this.unsaved.get(slug) ?? this.saved(slug)
     const link = readLivingLinkRecord(text, this.clock())
-    if (link === null && text !== null) this.forget(slug)
+    if (link === null && text !== null) this.drop(slug)
     return link
   }
 
   write(slug: string, link: LivingLinkRecord): void {
     // Whatever was there is older, also when the storage takes nothing more.
-    this.forget(slug)
+    this.drop(slug)
     const text = writeLivingLinkRecord(link)
     try {
       const storage = this.window?.localStorage
@@ -55,6 +63,29 @@ export class LivingLinkStore {
   /** Whichever link of this tree there is or, with an `id`, that one only. */
   forget(slug: string, id?: number): void {
     if (id !== undefined && this.read(slug)?.id !== id) return
+    this.forgotten.set(slug, this.timesForgotten(slug) + 1)
+    this.drop(slug)
+  }
+
+  /**
+   * Grows each time a link of this tree is forgotten: one that was asked for before and
+   * arrives after is of whoever was inside then, and is not stored.
+   */
+  timesForgotten(slug: string): number {
+    return this.forgotten.get(slug) ?? 0
+  }
+
+  /** Drops every stored link whose day came, of whatever tree. */
+  sweep(): void {
+    try {
+      const keys = Object.keys(this.window?.localStorage ?? {})
+      for (const key of keys) if (key.startsWith(PREFIX)) this.read(key.slice(PREFIX.length))
+    } catch {
+      // Storage blocked: nothing was saved.
+    }
+  }
+
+  private drop(slug: string): void {
     this.unsaved.delete(slug)
     try {
       this.window?.localStorage.removeItem(livingLinkKey(slug))
@@ -70,4 +101,12 @@ export class LivingLinkStore {
       return null
     }
   }
+}
+
+/**
+ * For the start of the app: a link of a tree that nobody opens again would stay stored for
+ * ever. It looks at the names of a few keys and reads its own, and asks nobody anything.
+ */
+export function provideLivingLinkSweep(): EnvironmentProviders {
+  return provideAppInitializer(() => inject(LivingLinkStore).sweep())
 }

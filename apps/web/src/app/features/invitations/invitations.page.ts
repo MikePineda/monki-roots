@@ -36,7 +36,7 @@ import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { WithdrawSheet, type NamedLink } from './withdraw_sheet'
 
 /** A link the server has not for this device, for whoever keeps the tree and for the rest. */
-type NotDone = 'gone' | 'goneForKeeper' | 'failed'
+type NotDone = 'gone' | 'goneForKeeper' | 'notWithdrawn'
 type Read =
   | { kind: 'loading' }
   | { kind: 'listed'; invitations: InvitationView[]; areRemembered: boolean }
@@ -225,7 +225,7 @@ type Read =
     <app-withdraw-sheet
       [slug]="slug()"
       [link]="asking()"
-      (kept)="asking.set(null)"
+      (kept)="kept($event.isUnsure)"
       (withdrawn)="withdrawn()"
       (refused)="refused($event)"
     />
@@ -287,9 +287,30 @@ export default class InvitationsPage {
     })
   }
 
-  protected withdraw({ invitation, name }: NamedLink): void {
+  /**
+   * It asks at once, with what the list knew, and corrects the question when the server says
+   * how many came in since. An answer that does not come changes nothing.
+   */
+  protected async withdraw({ invitation, name }: NamedLink): Promise<void> {
     this.saidNothing()
     this.asking.set({ invitation, name })
+    const slug = this.slug()
+    const asked = ++this.asked
+    const listed = await this.invitations.list(slug)
+    if (asked !== this.asked || listed.kind !== 'listed') return
+    this.read.set(listed)
+    const row = this.rows().find(({ id }) => id === invitation.id)
+    if (row === undefined || this.asking()?.invitation.id !== row.id) return
+    this.asking.set({ invitation: row.invitation, name: row.name })
+  }
+
+  protected async kept(isUnsure: boolean): Promise<void> {
+    const link = this.asking()
+    this.asking.set(null)
+    if (!isUnsure || link === null) return
+    await this.load()
+    if (this.listed(link)?.state === 'withdrawn') this.isDone.set(true)
+    this.takeFocus()
   }
 
   protected async withdrawn(): Promise<void> {
@@ -300,14 +321,12 @@ export default class InvitationsPage {
   }
 
   /** This device no longer has that link. Only the list, read again, knows what became of it. */
-  protected async refused({ invitation }: NamedLink): Promise<void> {
+  protected async refused(link: NamedLink): Promise<void> {
     this.asking.set(null)
     await this.load()
-    const read = this.read()
-    const listed =
-      read.kind === 'listed' ? read.invitations.find(({ id }) => id === invitation.id) : undefined
+    const listed = this.listed(link)
     if (listed?.state === 'withdrawn') this.isDone.set(true)
-    else if (listed !== undefined) this.notDone.set('failed')
+    else if (listed !== undefined) this.notDone.set('notWithdrawn')
     else this.notDone.set(this.gate.isKeeper() ? 'goneForKeeper' : 'gone')
     this.takeFocus()
   }
@@ -322,6 +341,14 @@ export default class InvitationsPage {
     this.inviting.set(isOpen)
     this.saidNothing()
     if (!isOpen) void this.load()
+  }
+
+  /** What the list says of that link, or `undefined`. */
+  private listed({ invitation }: NamedLink): InvitationView | undefined {
+    const read = this.read()
+    return read.kind === 'listed'
+      ? read.invitations.find(({ id }) => id === invitation.id)
+      : undefined
   }
 
   /** What was read stays on screen until the answer comes. */

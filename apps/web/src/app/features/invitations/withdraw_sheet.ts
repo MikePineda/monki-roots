@@ -30,8 +30,9 @@ type Working = 'idle' | 'working' | 'offline' | 'failed'
 
 /**
  * "¿Retirar este enlace?": asked once, with who loses the tree. It stays until the answer
- * comes, since a withdrawal that was sent cannot be taken back, and also when there was none
- * to try again.
+ * comes, since a withdrawal that was sent cannot be taken back, and also when none came or the
+ * server failed. Nobody knows then what became of the link, so it says that and offers to try
+ * again, which is safe: withdrawing twice is the same as once.
  */
 @Component({
   selector: 'app-withdraw-sheet',
@@ -54,7 +55,7 @@ type Working = 'idle' | 'working' | 'offline' | 'failed'
       [closeKeyLabel]="'more.dismissKey' | transloco"
       [open]="link() !== null"
       [busy]="working() === 'working'"
-      (openChange)="kept.emit()"
+      (openChange)="close()"
     >
       <rt-stack gap="md">
         <p rtText="body" data-testid="withdraw.text">{{ text() }}</p>
@@ -84,7 +85,7 @@ type Working = 'idle' | 'working' | 'offline' | 'failed'
             type="button"
             data-testid="withdraw.keep"
             [loading]="working() === 'working'"
-            (click)="kept.emit()"
+            (click)="close()"
           >
             {{ 'inviting.withdraw.keep' | transloco }}
           </button>
@@ -103,8 +104,8 @@ export class WithdrawSheet {
   readonly slug = input.required<string>()
   /** Whom it asks about; `null` while it is closed. */
   readonly link = input.required<NamedLink | null>()
-  /** Closed without withdrawing. */
-  readonly kept = output<void>()
+  /** Closed. `isUnsure` when one was sent and nobody knows whether it was withdrawn. */
+  readonly kept = output<{ isUnsure: boolean }>()
   readonly withdrawn = output<void>()
   /**
    * The server has no such link for this device, and the link may still be open: whoever
@@ -114,13 +115,21 @@ export class WithdrawSheet {
 
   protected readonly working = linkedSignal<NamedLink | null, Working>({
     source: this.link,
-    computation: () => 'idle',
+    // The same link with its count of now is the same question.
+    computation: (link, before) =>
+      before !== undefined && before.source?.invitation.id === link?.invitation.id
+        ? before.value
+        : 'idle',
   })
   protected readonly text = computed(() => {
     const link = this.link()
     if (link === null) return ''
     return this.texts.say(withdrawingPhrase(link.invitation, this.texts.language()))
   })
+
+  protected close(): void {
+    this.kept.emit({ isUnsure: this.working() !== 'idle' })
+  }
 
   protected async withdraw(): Promise<void> {
     const link = this.link()
