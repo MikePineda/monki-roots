@@ -978,7 +978,9 @@ eight (`NAMES_OFFERED`) and adds the year from `CLOCK`.
     son of an Anselm Thorn, for a grandson called like him), and a partner with whom a
     child would carry both typed surnames, also where a record has two surnames as one.
     "Ana Thorn Wexby", daughter of Ana Wexby, is not her mother's name at all: the
-    surnames count in their order.
+    surnames count in their order. The living who share a name are judged once
+    (`namesakes.ts`): the families they made are kept as numbers side by side, with
+    each kind of relative (first surname, partner or not, father or mother) once.
   - _Order._ The kind (couple, one parent, grandparents); the living first; how near
     their generation is to that of the root's parents, or grandparents for
     `grandparents`; the chosen side; born most recently. The side sits below what the
@@ -1012,7 +1014,8 @@ eight (`NAMES_OFFERED`) and adds the year from `CLOCK`.
     from a seed: an absent child finds a parent, two parents of the whole name are
     offered together, and nobody of the family a recorded visitor made is a whole
     answer. The exceptions have a name and an exact count in the spec, so a change of
-    the rules that adds one fails.
+    the rules that adds one fails. So do the real parents who come in one press, those
+    who come with a question, and the wrong ones in one press, by who they are.
 - **Who could have a living child** (`living_descendant_span.ts`, with "today" passed
   in): the living; the dead born late enough that a child of theirs could still be
   alive (a child by 50 for a woman and 70 for a man, a life of 120 years: born from
@@ -1083,7 +1086,10 @@ nothing) and `failed` (later it may work). No request waits longer than
     spent: `KeptLink` remembers it with its tree in the memory of the page, `hasLink`
     is false for it wherever it appears, and `LinkEntry` takes the fragment out as soon
     as a navigation ends on an address that has it, and as soon as it is spent, for
-    whoever went back while the answer was on its way. Another link works as ever. A
+    whoever went back while the answer was on its way. Where that way back never ends
+    the Router cannot do it: after `ADDRESS_LIMIT_MS` the bar is cleaned without it,
+    and if even so something has the link, no tree opens (`failed`). Another link works
+    as ever. A
     reload forgets what was spent, so going back after one finds the link again.
   - _Kept or forgotten._ `tooMany`, `offline`, `full` and `failed` keep it in the page
     for another press. It is forgotten when it let somebody in, at `closedLink` and
