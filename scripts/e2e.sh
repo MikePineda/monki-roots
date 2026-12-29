@@ -84,6 +84,14 @@ braces_root_id="$(node e2e/write-braces-document.mjs "$RUN_DIR/braces.json")"
   node ace tree:create "$E2E_BRACES_SLUG" --name="{{name}}" --root="$braces_root_id"
   node ace tree:import "$E2E_BRACES_SLUG" "$RUN_DIR/braces.json"
 )
+echo "e2e: importing the family once more for the inbox of each project"
+for project in mobile-chromium desktop-chromium mobile-webkit; do
+  (
+    cd "$API_BUILD"
+    node ace tree:create "$E2E_INBOX_SLUG-$project" --name="$E2E_TREE_NAME" --root="$root_person_id"
+    node ace tree:import "$E2E_INBOX_SLUG-$project" "$RUN_DIR/family.json"
+  )
+done
 
 echo "e2e: running Playwright on port $PORT"
 (cd e2e && npx --no-install playwright test "$@")

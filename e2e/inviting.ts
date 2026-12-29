@@ -1,5 +1,5 @@
 import type { Browser, BrowserContext, Page } from '@playwright/test'
-import { FAMILY, VIEWER_KEY } from './family.ts'
+import { FAMILY, type Family } from './family.ts'
 import { expect } from './fixtures.ts'
 
 /**
@@ -28,10 +28,13 @@ export function handed(page: Page): Promise<string[]> {
  * The message of the last link handed over, and its secret, apart: a test compares the
  * message and never prints the secret, which would leave it in a report.
  */
-export async function lastInvitation(page: Page): Promise<{ message: string; secret: string }> {
+export async function lastInvitation(
+  page: Page,
+  family: Family = FAMILY
+): Promise<{ message: string; secret: string }> {
   const [message, link] = ((await handed(page)).at(-1) ?? '').split('\n')
   const [address, secret] = (link ?? '').split('#')
-  expect(new URL(address).pathname).toBe(`${FAMILY.path}/invitacion`)
+  expect(new URL(address).pathname).toBe(`${family.path}/invitacion`)
   expect(secret.length > 20, 'the link has its secret in its fragment').toBe(true)
   return { message, secret }
 }
@@ -40,11 +43,31 @@ export async function lastInvitation(page: Page): Promise<{ message: string; sec
 export async function comeInBy(
   browser: Browser,
   baseURL: string,
-  secret: string
+  secret: string,
+  family: Family = FAMILY
+): Promise<BrowserContext> {
+  return enter(browser, baseURL, family, '/invitations/redeem', { secret })
+}
+
+/** Another device, whose person has the passphrase and so keeps the tree. */
+export function comeInAsKeeper(
+  browser: Browser,
+  baseURL: string,
+  family: Family
+): Promise<BrowserContext> {
+  return enter(browser, baseURL, family, '/unlock', { passphrase: family.passphrase })
+}
+
+async function enter(
+  browser: Browser,
+  baseURL: string,
+  family: Family,
+  route: string,
+  data: object
 ): Promise<BrowserContext> {
   // A context of a test starts with the cookies of its file: this device has none.
   const door = await browser.newContext({ storageState: { cookies: [], origins: [] } })
-  const response = await door.request.post(`${FAMILY.api}/invitations/redeem`, { data: { secret } })
+  const response = await door.request.post(`${family.api}${route}`, { data })
   expect(response.status()).toBe(200)
   const { cookies } = await door.storageState()
   await door.close()
@@ -52,7 +75,7 @@ export async function comeInBy(
     storageState: {
       // WebKit would not send a `Secure` cookie over plain http.
       cookies: cookies.map((cookie) => ({ ...cookie, secure: false })),
-      origins: [{ origin: baseURL, localStorage: [{ name: VIEWER_KEY, value: '' }] }],
+      origins: [{ origin: baseURL, localStorage: [{ name: family.viewerKey, value: '' }] }],
     },
   })
 }
