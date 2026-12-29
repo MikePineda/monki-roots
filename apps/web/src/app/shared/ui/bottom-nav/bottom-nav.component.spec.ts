@@ -60,7 +60,7 @@ describe('RtBottomNavComponent', () => {
   it('test_each_destination_is_a_pill_as_tall_as_a_finger_needs_that_can_be_found_by_its_id', async () => {
     const { host, links } = await render('/')
 
-    expect(links.every((link) => link.classList.contains('min-h-15.5'))).toBe(true)
+    expect(links.every((link) => link.classList.contains('min-h-[62px]'))).toBe(true)
     expect(host.querySelector('[data-testid="nav.places"]')).toBe(links[1])
   })
 

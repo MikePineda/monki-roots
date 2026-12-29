@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
-import { expectNoOverflow } from '../accessibility.ts'
+import { cutWords, expectLargeTargets, expectNoOverflow } from '../accessibility.ts'
 import { expect, test } from '../fixtures.ts'
+import { LANGUAGES, prefer } from '../preferences.ts'
 
 /**
  * The navigation of the app on its page of the kit (`/__kit/navigation`), against the
@@ -41,6 +42,42 @@ const sayWhoLooks = (page: Page, who: (typeof CASES)[number]) =>
   page.getByTestId(`kitLayout.case.${who}`).click()
 
 test.describe('the navigation of the kit', () => {
+  for (const width of PHONES) {
+    for (const language of LANGUAGES) {
+      test(`test_with_text_at_200_percent_no_word_of_the_two_bars_is_cut_on_a_phone_of_${width}_px_${language}`, async ({
+        page,
+      }) => {
+        await prefer(page, language, 'light')
+        await open(page, width, 740)
+        await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
+        const bars = page.locator('[data-region="top-line"] a, [data-region="top-line"] button')
+        const pills = page.locator('[data-testid^="nav."]')
+        const search = page.getByTestId('topLine.search')
+
+        for (const who of CASES) {
+          await sayWhoLooks(page, who)
+          await expect(page.getByTestId('topLine.strip')).toHaveCount(who === 'looking' ? 1 : 0)
+          expect(await cutWords(bars), who).toEqual([])
+          await expectNoOverflow(page, `${who} at 200 %`)
+          await expectLargeTargets(page)
+          // Its word gave its room to who looks, and is still its name.
+          await expect(search).toHaveAccessibleName(language === 'es' ? 'Buscar' : 'Search')
+          expect((await search.boundingBox())!.width).toBe(52)
+          const [line, nav] = [await box(page, 'top-line'), await box(page, 'nav')]
+          // What the two keep of a phone of 740px: less than half, the strip included.
+          expect(line.height + nav.height, who).toBeLessThan(740 / 2)
+        }
+
+        // Every destination keeps its word, whole, in two rows.
+        expect(await cutWords(pills)).toEqual([])
+        const tops = await pills.evaluateAll((all) =>
+          all.map((pill) => pill.getBoundingClientRect().top)
+        )
+        expect(new Set(tops).size).toBe(2)
+      })
+    }
+  }
+
   for (const width of PHONES) {
     test(`test_a_phone_of_${width}_px_has_five_words_of_one_line_at_its_foot_and_no_rail`, async ({
       page,
