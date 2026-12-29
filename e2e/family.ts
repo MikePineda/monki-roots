@@ -6,13 +6,22 @@ function setting(name: string): string {
   return value
 }
 
-/** The invented family scripts/e2e.sh imports (see write-tree-document.mjs). */
-export const FAMILY = {
-  name: setting('E2E_TREE_NAME'),
-  path: `/t/${setting('E2E_TREE_SLUG')}`,
-  api: `/api/v1/trees/${setting('E2E_TREE_SLUG')}`,
-  passphrase: setting('TREE_PASSPHRASE'),
+/** A tree of the run: where it is, and what opens it. */
+export interface Family {
+  path: string
+  api: string
+  passphrase: string
+  /** Where a device keeps who looks at it, or that it said "not now". */
+  viewerKey: string
 }
+
+const familyOf = (slug: string): Family => ({
+  ...{ path: `/t/${slug}`, api: `/api/v1/trees/${slug}` },
+  ...{ passphrase: setting('TREE_PASSPHRASE'), viewerKey: `monkiroots:viewer:${slug}` },
+})
+
+/** The invented family scripts/e2e.sh imports (see write-tree-document.mjs). */
+export const FAMILY = { name: setting('E2E_TREE_NAME'), ...familyOf(setting('E2E_TREE_SLUG')) }
 
 /** The family whose names look like `{{name}}` (see write-braces-document.mjs). */
 export const BRACES = {
@@ -20,8 +29,15 @@ export const BRACES = {
   passphrase: setting('TREE_PASSPHRASE'),
 }
 
+/**
+ * The same family in a tree of its own for each project of the suite
+ * (`testInfo.project.name`), where a journey fills the inbox of whoever keeps it.
+ */
+export const inboxFamily = (project: string): Family =>
+  familyOf(`${setting('E2E_INBOX_SLUG')}-${project}`)
+
 /** Where a device keeps who looks at the family tree, or that it said "not now". */
-export const VIEWER_KEY = `monkiroots:viewer:${setting('E2E_TREE_SLUG')}`
+export const VIEWER_KEY = FAMILY.viewerKey
 
 /**
  * A device that already entered the tree and said "not now" when it was asked who it is, so

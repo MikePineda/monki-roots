@@ -131,6 +131,29 @@ test.describe('the navigation of the kit', () => {
     })
   }
 
+  for (const language of LANGUAGES) {
+    test(`test_the_count_of_the_inbox_takes_no_room_from_who_looks_on_a_phone_of_360_px_${language}`, async ({
+      page,
+    }) => {
+      await prefer(page, language, 'light')
+      await open(page, 360, 740)
+      await page.getByTestId('kitLayout.news').click()
+      const bars = page.locator('[data-region="top-line"] a')
+
+      for (const isLarge of [false, true]) {
+        if (isLarge) await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
+        for (const who of CASES) {
+          await sayWhoLooks(page, who)
+          const chip = page.getByTestId('topLine.you')
+          await expect(chip.locator('rt-state-pill')).toBeVisible()
+          expect(await cutWords(bars), who).toEqual([])
+          await expectNoOverflow(page, who)
+          if (!isLarge) expect((await chip.boundingBox())!.height, who).toBe(52)
+        }
+      }
+    })
+  }
+
   for (const [width, rail] of [
     [1024, RAIL_NARROW],
     [1440, RAIL],
