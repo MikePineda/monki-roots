@@ -1,3 +1,4 @@
+import { Location } from '@angular/common'
 import { provideHttpClient } from '@angular/common/http'
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing'
 import { TestBed } from '@angular/core/testing'
@@ -6,8 +7,10 @@ import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { FakeTreeServer, PASSPHRASE } from '../../../testing/fake-tree-server'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { FakeBrowserTabs } from '../../../testing/fake-tree-lock-channel'
+import { FAKE_SECRET } from '../../../testing/visitor-requests'
 import { ON_PAGE_RESTORED } from '../navigation/page_restored'
 import { OpenedTrees } from '../opened_trees/opened_trees'
+import { KeptLink } from '../visitor/kept_link'
 import { VisitorAnswers } from '../visitor/visitor_answers'
 import { waitingAnswerKey } from '../visitor/waiting_answers'
 import { SNAPSHOT_CACHE } from './snapshot_cache'
@@ -342,6 +345,61 @@ describe('TreeGate', () => {
 
       await vi.waitFor(() => expect(ended).toHaveBeenCalledWith('glim'))
       expect(gate.timesClosed()).toBeGreaterThan(closed)
+    })
+  })
+
+  describe('a personal link that the page kept', () => {
+    /** A page that came in by a link, read at its start, whose address no longer has it. */
+    const visitByLink = (slug = 'glim') => {
+      const gate = visit()
+      const address = TestBed.inject(Location)
+      address.replaceState(`/t/${slug}/invitacion#${FAKE_SECRET}`)
+      const kept = TestBed.inject(KeptLink)
+      kept.read()
+      address.replaceState(`/t/${slug}/invitacion`)
+      return { gate, kept }
+    }
+
+    it('test_a_tree_that_is_found_locked_keeps_it_as_every_newcomer_is_found', async () => {
+      const { gate, kept } = visitByLink()
+      await gate.open('glim')
+      await settled(gate, 'unlock')
+      await gate.open('glim')
+
+      expect(kept.of('glim')).toBe(FAKE_SECRET)
+    })
+
+    it('test_locking_the_tree_here_forgets_it', async () => {
+      server.unlocked = true
+      const { gate, kept } = visitByLink()
+      await gate.open('glim')
+      await settled(gate, 'tree')
+      expect(kept.of('glim')).toBe(FAKE_SECRET)
+
+      expect(await gate.close()).toEqual({ kind: 'locked' })
+      expect(kept.of('glim')).toBeNull()
+    })
+
+    it('test_a_lock_in_another_tab_forgets_it_and_the_lock_of_another_tree_does_not', async () => {
+      server.unlocked = true
+      const { gate, kept } = visitByLink()
+      await gate.open('glim')
+      await settled(gate, 'tree')
+
+      otherTab.announce('moor')
+      expect(kept.of('glim')).toBe(FAKE_SECRET)
+      otherTab.announce('glim')
+      expect(kept.of('glim')).toBeNull()
+    })
+
+    it('test_a_tree_that_is_not_there_forgets_it', async () => {
+      server.exists = false
+      const { gate, kept } = visitByLink()
+      expect(kept.of('glim')).toBe(FAKE_SECRET)
+      await gate.open('glim')
+      await settled(gate, 'not_found')
+
+      expect(kept.of('glim')).toBeNull()
     })
   })
 })

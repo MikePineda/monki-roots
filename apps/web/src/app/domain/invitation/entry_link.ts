@@ -32,3 +32,30 @@ export function readEntrySecret(fragment: string): string | null {
   const text = fragment.startsWith('#') ? fragment.slice(1) : fragment
   return SECRET.test(text) ? text : null
 }
+
+/** A personal link as an address has it: the tree it opens and its secret. */
+export interface EntryLink {
+  slug: string
+  secret: string
+}
+
+/** An address of a tree with a fragment: its slug, as it is written, and the fragment. */
+const TREE_ADDRESS = /^\/t\/([^/?#]+)(?:[/?][^#]*)?#(.*)$/
+
+/**
+ * The link in an address without its origin (path, query and fragment), or `null` when
+ * the address has none. The secret belongs to the tree of the address it came in, and to
+ * no other: whoever reads it keeps the two together. It counts on whatever page of that
+ * tree it is, since a redirect may have moved it from the page of the link.
+ */
+export function readEntryLink(address: string): EntryLink | null {
+  const [, written, fragment] = TREE_ADDRESS.exec(address) ?? []
+  const secret = fragment === undefined ? null : readEntrySecret(fragment)
+  if (secret === null) return null
+  try {
+    return { slug: decodeURIComponent(written), secret }
+  } catch {
+    // A slug that is no text: no tree has it.
+    return null
+  }
+}

@@ -3,6 +3,7 @@ import type { TreeSummary } from '@monkiroots/shared'
 import { UnfinishedWork } from '../app_update/unfinished_work'
 import { ON_PAGE_RESTORED } from '../navigation/page_restored'
 import { OpenedTrees } from '../opened_trees/opened_trees'
+import { KeptLink } from '../visitor/kept_link'
 import { VisitorAnswers } from '../visitor/visitor_answers'
 import { TreeAccessClient, type LockResult, type UnlockResult } from './tree_access.client'
 import { TREE_LOCK_CHANNEL } from './tree_lock_channel'
@@ -33,6 +34,7 @@ export class TreeGate {
   private readonly openedTrees = inject(OpenedTrees)
   private readonly work = inject(UnfinishedWork)
   private readonly answers = inject(VisitorAnswers)
+  private readonly keptLink = inject(KeptLink)
 
   private readonly currentSlug = signal<string | null>(null)
   private readonly tree = signal<TreeSummary | null>(null)
@@ -166,6 +168,8 @@ export class TreeGate {
 
   private closed(slug: string): void {
     this.openedTrees.forget(slug)
+    // Locked here or in another tab: a link that the page kept does not outlive it.
+    this.keptLink.forget(slug)
     this.over(slug)
     if (slug !== this.currentSlug()) return
     this.asked++
@@ -202,6 +206,7 @@ export class TreeGate {
     this.tree.set(null)
     this.lookUpState.set('not_found')
     this.openedTrees.forget(slug)
+    this.keptLink.forget(slug)
     this.over(slug)
     void this.store.treeLocked(slug)
   }
