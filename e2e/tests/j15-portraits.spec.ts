@@ -7,6 +7,7 @@ import {
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { kept } from '../kept.ts'
+import { closeTheTree } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 import { openThread } from '../thread.ts'
 
@@ -148,11 +149,11 @@ test.describe('J15 the portraits', () => {
     )
     expect(new Set(edges).size).toBe(1)
 
-    await page.goto(`${FAMILY.path}/abanico`)
+    await page.goto(`${FAMILY.path}/mi-gente/abanico`)
     await expect(page.locator('[data-position="4"]')).toBeVisible()
     const seen = new Set<boolean>()
     for (const position of [4, 5, 6, 7, 8, 9]) {
-      await page.goto(`${FAMILY.path}/abanico?place=${position}`)
+      await page.goto(`${FAMILY.path}/mi-gente/abanico?place=${position}`)
       const panel = page.getByTestId('fan.panel')
       await expect(panel).toBeVisible()
       const href = (await page.getByTestId('fan.person').getAttribute('href'))!
@@ -250,8 +251,7 @@ test.describe('J15 the portraits', () => {
       expect(await face(page).getByRole('img').getAttribute('src')).toBe(image)
       await context.setOffline(false)
 
-      await page.getByTestId('nav.more').click()
-      await page.getByTestId('more.close').click()
+      await closeTheTree(page)
       await expect(page.getByTestId('unlock.name')).toHaveText(FAMILY.name)
       await expect.poll(() => kept(page)).toEqual({ records: [], trees: null, viewers: [] })
       expect(await saved()).toEqual([])

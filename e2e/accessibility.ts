@@ -39,10 +39,15 @@ export async function expectNoOverflow(
   expect(overflow, message).toBeLessThanOrEqual(0)
 }
 
-/** Everything that can be pressed is at least 44 by 44 pixels. */
+/**
+ * Everything that can be pressed is at least 44 by 44 pixels. The navigation of the other
+ * size of screen is in the page and not displayed (the rail on a phone, the bar at the foot
+ * on a desktop): what is not displayed cannot be pressed, and has no size to measure.
+ */
 export async function expectLargeTargets(page: Page): Promise<void> {
   const small = await page.evaluate(() =>
     [...document.querySelectorAll('button, a, input')]
+      .filter((element) => element.checkVisibility())
       .map((element) => ({ element, box: element.getBoundingClientRect() }))
       .filter(({ box }) => box.width < 44 || box.height < 44)
       .map(({ element, box }) => `${box.width}x${box.height} ${element.textContent}`)

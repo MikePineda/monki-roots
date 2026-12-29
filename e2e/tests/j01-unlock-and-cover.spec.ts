@@ -7,6 +7,7 @@ import {
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { kept } from '../kept.ts'
+import { closeTheTree, openYou } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 import { sayNotNow } from '../who.ts'
 
@@ -57,8 +58,7 @@ test.describe('J01 unlock and cover', () => {
     await page.getByRole('link', { name: FAMILY.name }).click()
     await expect(page.getByTestId('cover.tree')).toHaveText(FAMILY.name)
 
-    await page.getByTestId('nav.more').click()
-    await page.getByTestId('more.close').click()
+    await closeTheTree(page)
     await expect(page.getByTestId('unlock.name')).toHaveText(FAMILY.name)
     await expect.poll(() => kept(page)).toEqual({ records: [], trees: null, viewers: [] })
 
@@ -118,9 +118,8 @@ test.describe('J01 unlock and cover', () => {
           await expectLargeTargets(page)
           await expectNoSeriousViolations(page)
 
-          await page.getByTestId('nav.more').click()
-          await expect(page.getByTestId('more.close')).toBeVisible()
-          await expectNoOverflow(page, 'more')
+          await openYou(page)
+          await expectNoOverflow(page, 'you')
           await expectLargeTargets(page)
           await expectNoSeriousViolations(page)
         })
@@ -133,15 +132,18 @@ test.describe('J01 unlock and cover', () => {
       await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
       await expectNoOverflow(page, 'cover')
 
-      await page.getByTestId('nav.more').click()
-      await page.getByTestId('more.close').scrollIntoViewIfNeeded()
-      await expectNoOverflow(page, 'more')
+      await openYou(page)
+      await page.getByTestId('you.close').scrollIntoViewIfNeeded()
+      await expectNoOverflow(page, 'you')
     })
 
     test('test_the_sheet_keeps_the_focus_and_gives_it_back', async ({ page }) => {
       await openCover(page)
-      await page.getByTestId('nav.more').click()
-      const dialog = page.getByRole('dialog', { name: 'Más' })
+      // The sheet of the page about whoever looks: "¿Quién eres?", under "Cambiar".
+      await openYou(page)
+      const change = page.getByTestId('who.change')
+      await change.click()
+      const dialog = page.getByRole('dialog', { name: '¿Quién eres?' })
       await expect(dialog).toBeVisible()
       const inside = () =>
         dialog.evaluate(
@@ -155,9 +157,9 @@ test.describe('J01 unlock and cover', () => {
       await page.keyboard.press('Escape')
 
       await expect(dialog).toBeHidden()
-      await expect(page.getByTestId('nav.more')).toBeFocused()
+      await expect(change).toBeFocused()
 
-      await page.getByTestId('nav.more').click()
+      await change.click()
       await expect(dialog).toBeVisible()
       await page.mouse.click(100, 40)
       await expect(dialog).toBeHidden()

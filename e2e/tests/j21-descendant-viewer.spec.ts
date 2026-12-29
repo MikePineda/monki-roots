@@ -7,6 +7,7 @@ import {
 import { FAMILY, FIRST_VISIT_STATE, UNLOCKED_STATE, VIEWER_KEY } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { tabKey } from '../keyboard.ts'
+import { closeTheTree, expectWhoLooks, openSearch, whoLooks } from '../navigation.ts'
 import { prefer } from '../preferences.ts'
 import { aGrandparentOfTheRoot, inviteADescendant } from '../who.ts'
 
@@ -24,7 +25,7 @@ const answers = (page: Page) => page.locator('[data-testid^="outsider.is."]')
  */
 async function sayFromNobodyElse(page: Page) {
   const asked = page.getByTestId('outsider.partner')
-  await expect(asked.or(page.getByTestId('viewer.notice')).first()).toBeVisible()
+  await expect(asked.or(page.getByTestId('topLine.search')).first()).toBeVisible()
   if (await asked.isVisible()) await page.getByTestId('outsider.partner.none').click()
 }
 
@@ -34,11 +35,13 @@ async function expectNothingOfTheDevice(page: Page) {
   expect(await page.locator('body').innerHTML()).not.toMatch(OF_THE_DEVICE)
 }
 
-/** The notice over every page: a label and a name, each in an element of its own. */
+/**
+ * Who looks is "you", a child, grandchild or great-grandchild of somebody the tree has: the
+ * words and the name, where each width says them.
+ */
 async function expectSeenAsDescendant(page: Page, words: string, name: string) {
-  const notice = page.getByTestId('viewer.notice')
-  await expect(notice).toContainText(words)
-  await expect(notice).toContainText(name)
+  await expect(whoLooks(page)).toContainText(/Tú|You/)
+  await expectWhoLooks(page, words, name)
 }
 
 /** "I am not in the tree", and somebody of it found by their name. */
@@ -105,7 +108,7 @@ test.describe('J21 somebody who is not in the tree', () => {
       await page.getByTestId('outsider.partner.none').click()
 
       // The cover, from somebody the tree does not have.
-      await expectSeenAsDescendant(page, 'Ves el árbol como descendiente de', grandparent)
+      await expectSeenAsDescendant(page, 'Nieto o nieta de', grandparent)
       await expect(page.getByTestId('viewer.oneSide')).toHaveText(
         `Este árbol solo tiene a la familia de ${grandparent}. El resto de tu familia no está aquí.`
       )
@@ -117,14 +120,14 @@ test.describe('J21 somebody who is not in the tree', () => {
       const ownAncestors = await ancestors(page).innerText()
 
       // The root of the tree is a cousin now.
-      await page.getByTestId('nav').getByRole('link', { name: 'Buscar' }).click()
+      await openSearch(page)
       await field(page).fill(root)
       await page.getByTestId('people.person').filter({ hasText: root }).first().click()
       await expect(page.getByTestId('person.header')).toContainText(/Es tu prim[ao] herman[ao]\./)
       await expectNothingOfTheDevice(page)
 
       // The fan draws half of a family and says why, without calling it a gap to fill.
-      await page.goto(`${FAMILY.path}/abanico`)
+      await page.goto(`${FAMILY.path}/mi-gente/abanico`)
       await expect(page.getByTestId('fan.known')).toBeVisible()
       await expect(page.getByTestId('viewer.oneSide')).toHaveCount(1)
       await expect(page.getByTestId('fan.empty')).toHaveCount(0)
@@ -135,19 +138,18 @@ test.describe('J21 somebody who is not in the tree', () => {
       await page.goto(FAMILY.path)
       await page.reload()
       await expect(page.getByTestId('who.title')).toHaveCount(0)
-      await expectSeenAsDescendant(page, 'Ves el árbol como descendiente de', grandparent)
+      await expectSeenAsDescendant(page, 'Nieto o nieta de', grandparent)
       await expect(ancestors(page)).toHaveText(ownAncestors)
 
       // A lock forgets it, and the next visit is asked again.
-      await page.getByTestId('nav.more').click()
-      await page.getByTestId('more.close').click()
+      await closeTheTree(page)
       await expect(page.getByTestId('unlock.name')).toHaveText(FAMILY.name)
       expect(await remembered(page)).toBeNull()
       const passphrase = page.getByTestId('unlock.passphrase').locator('input')
       await passphrase.fill(FAMILY.passphrase)
       await passphrase.press('Enter')
       await expect(page.getByTestId('who.title')).toHaveText('¿Quién eres?')
-      await expect(page.getByTestId('viewer.notice')).toHaveCount(0)
+      await expect(page.getByTestId('topLine')).toHaveCount(0)
     })
 
     test('test_the_question_for_somebody_outside_fits_and_is_accessible_in_english_and_dark', async ({
@@ -191,7 +193,7 @@ test.describe('J21 somebody who is not in the tree', () => {
       await expectLargeTargets(page)
       await expectNoSeriousViolations(page)
       await page.getByTestId('outsider.partner.0').click()
-      await expectSeenAsDescendant(page, 'You see the tree as a descendant of', grandparent)
+      await expectSeenAsDescendant(page, 'A great-grandchild of', grandparent)
       await expectNoOverflow(page, 'cover of a descendant')
       await expectLargeTargets(page)
       await expectNoSeriousViolations(page)
@@ -240,7 +242,7 @@ test.describe('J21 somebody who is not in the tree', () => {
     await expect(page.getByTestId('invited.yes')).toHaveText('Soy yo')
     await page.keyboard.press('Enter')
 
-    await expectSeenAsDescendant(page, 'Ves el árbol como descendiente de', name)
+    await expectSeenAsDescendant(page, 'Hijo o hija de', name)
     await expect(page).toHaveURL(FAMILY.path)
     await expectNothingOfTheDevice(page)
 
@@ -269,7 +271,7 @@ test.describe('J21 somebody who is not in the tree', () => {
 
       await expect(page.getByTestId('cover.fact')).toBeVisible()
       await expect(ancestors(page)).toHaveText('384')
-      await expect(page.getByTestId('viewer.notice')).toHaveCount(0)
+      await expect(whoLooks(page)).toContainText('Solo miras')
       await expect(page).toHaveURL(FAMILY.path)
       expect(await remembered(page)).toBe('')
 
@@ -299,13 +301,13 @@ test.describe('J21 somebody who is not in the tree', () => {
       await expect(page.getByTestId('outsider.relation')).toBeFocused()
       await expect(answers(page).first()).toHaveText(/^\s*Es mi abuel[ao]: .+ de mi mamá\s*$/)
       await expect(answers(page).filter({ hasText: 'bisabuel' })).toHaveCount(0)
-      await expect(page.getByTestId('viewer.notice')).toHaveCount(0)
+      await expect(page.getByTestId('topLine')).toHaveCount(0)
       expect(page.url()).toBe(link)
       await expectNoSeriousViolations(page)
       await answers(page).first().click()
       await sayFromNobodyElse(page)
 
-      await expectSeenAsDescendant(page, 'Ves el árbol como descendiente de', name)
+      await expectSeenAsDescendant(page, 'Nieto o nieta de', name)
       await expect(page).toHaveURL(FAMILY.path)
       await expect(ancestors(page)).not.toHaveText('384')
       await expectNothingOfTheDevice(page)
@@ -313,7 +315,7 @@ test.describe('J21 somebody who is not in the tree', () => {
 
     test('test_the_invitation_for_a_descendant_fits_and_is_accessible', async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 })
-      await page.goto(`${FAMILY.path}/hilo`)
+      await page.goto(`${FAMILY.path}/tiempo/la-linea`)
       await page.getByTestId('thread.person').last().getByRole('link').click()
       await page.getByTestId('person.inviteDescendant').click()
       await expect(page.getByTestId('invite.passphrase')).toBeVisible()

@@ -1,6 +1,7 @@
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { kept } from '../kept.ts'
+import { closeTheTree, openSearch } from '../navigation.ts'
 
 test.describe('J10 closing a tree', () => {
   test.use({ storageState: UNLOCKED_STATE })
@@ -11,7 +12,7 @@ test.describe('J10 closing a tree', () => {
       await page.goto(FAMILY.path)
       await expect(page.getByTestId('cover.generations')).toBeVisible()
     }
-    await there.getByTestId('nav').getByRole('link', { name: 'Buscar' }).click()
+    await openSearch(there)
     await there.getByTestId('search.field').locator('input').fill('glim')
     await expect(there.getByTestId('people.person').first()).toBeVisible()
     await expect.poll(async () => (await kept(there)).records).toHaveLength(1)
@@ -21,8 +22,7 @@ test.describe('J10 closing a tree', () => {
     const listed = home.getByRole('link', { name: FAMILY.name })
     await expect(listed).toBeVisible()
 
-    await here.getByTestId('nav.more').click()
-    await here.getByTestId('more.close').click()
+    await closeTheTree(here)
 
     for (const page of [here, there]) {
       await expect(page.getByTestId('unlock.name')).toHaveText(FAMILY.name)
@@ -71,8 +71,7 @@ test.describe('J10 closing a tree', () => {
       expect(await cached('default')).toBe(true)
       expect(await cached('only-if-cached')).toBe(true)
 
-      await page.getByTestId('nav.more').click()
-      await page.getByTestId('more.close').click()
+      await closeTheTree(page)
       await expect(page.getByTestId('unlock.name')).toHaveText(FAMILY.name)
 
       await expect.poll(() => cached('only-if-cached')).toBe(false)

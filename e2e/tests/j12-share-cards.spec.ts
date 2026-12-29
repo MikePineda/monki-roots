@@ -7,6 +7,7 @@ import {
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
+import { shareAction } from '../navigation.ts'
 import { readPng } from '../png.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 import { violationsOf } from '../violations.ts'
@@ -167,8 +168,8 @@ test.describe('J12 cards to share', () => {
   test('test_a_fan_goes_to_a_story_with_a_text_and_a_link', async ({ page }) => {
     const violations = await violationsOf(page)
     await deviceSharing(page, true)
-    await openAndSettle(page, `${FAMILY.path}/abanico`)
-    const action = page.getByTestId('fan.share').getByRole('button')
+    await openAndSettle(page, `${FAMILY.path}/mi-gente/abanico`)
+    const action = await shareAction(page, 'fan.share')
     await expect(action).toBeVisible()
     const requests = tellingRequests(page)
 
@@ -289,19 +290,24 @@ test.describe('J12 cards to share', () => {
   })
 
   test('test_every_other_source_of_cards_opens_its_card', async ({ page }) => {
+    // The card of a page is in its "Más opciones"; the fact of the day has a button of its own.
+    const OF_AN_ITEM = ['cover.shareFact']
     for (const [path, id] of [
       ['', 'cover.shareNumbers'],
       ['', 'cover.shareFact'],
-      ['/hilo', 'thread.share'],
-      ['/mapa', 'map.share'],
-      ['/abanico', 'fan.share'],
-      ['/linea-del-tiempo', 'timeline.share'],
-      ['/donde-se-corta', 'lineEnds.share'],
+      ['/tiempo/la-linea', 'thread.share'],
+      ['/lugares/mapa', 'map.share'],
+      ['/mi-gente/abanico', 'fan.share'],
+      ['/tiempo/quien-vivia', 'timeline.share'],
+      ['/tiempo/donde-se-corta', 'lineEnds.share'],
       ['/apellidos', 'surnames.share'],
-      ['/carta-celeste', 'sky.share'],
+      ['/mi-gente/cielo', 'sky.share'],
     ]) {
       await page.goto(`${FAMILY.path}${path}`)
-      await page.getByTestId(id).getByRole('button').click()
+      const action = OF_AN_ITEM.includes(id)
+        ? page.getByTestId(id).getByRole('button')
+        : await shareAction(page, id)
+      await action.click()
       await expect(preview(page), id).toBeVisible()
     }
   })
@@ -312,7 +318,7 @@ test.describe('J12 cards to share', () => {
     await page.getByTestId('surnames.shareOne').getByRole('button').click()
     await expect(preview(page)).toBeVisible()
 
-    await page.goto(`${FAMILY.path}/hilo`)
+    await page.goto(`${FAMILY.path}/tiempo/la-linea`)
     await page.getByTestId('thread.person').last().getByRole('link').click()
     await page.getByTestId('person.share').getByRole('button').click()
     await expect(preview(page)).toHaveAttribute('alt', /^Mi /)

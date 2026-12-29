@@ -8,7 +8,7 @@ import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 
-const JOURNEY = `${FAMILY.path}/viaje`
+const JOURNEY = `${FAMILY.path}/lugares/viaje`
 /** The frames that cut off a map and a strip of columns larger than the screen. */
 const FRAMES = '[data-journey-stage], [data-river-stage]'
 
