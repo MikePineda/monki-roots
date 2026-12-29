@@ -1515,6 +1515,18 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
           </rt-stack>
         </rt-theme-frame>
       }
+      <!-- After everything else: what is first in the kit is what the keyboard meets first. -->
+      <rt-stack gap="sm" data-testid="kit.layout">
+        <h3 rtText="label">{{ 'kitLayout.title' | transloco }}</h3>
+        <p rtText="body" rtTextTone="secondary">{{ 'kitLayout.lead' | transloco }}</p>
+        <ul rt-list>
+          @for (page of layoutPages; track page.path) {
+            <li>
+              <a rt-list-row [routerLink]="page.path" [heading]="page.title | transloco"></a>
+            </li>
+          }
+        </ul>
+      </rt-stack>
     </rt-stack>
   `,
 })
@@ -1524,6 +1536,13 @@ export default class KitPage {
   protected readonly styles = TEXT_STYLES
 
   // Every person here is invented.
+  /** The layout primitives need the whole screen: each has a page of its own. */
+  protected readonly layoutPages = [
+    { path: '/__kit/app-frame', title: 'kitLayout.appFrame.title' },
+    { path: '/__kit/split', title: 'kitLayout.split.title' },
+    { path: '/__kit/columns', title: 'kitLayout.columns.title' },
+    { path: '/__kit/first-visit-frame', title: 'kitLayout.firstVisit.title' },
+  ]
   protected readonly person = 'Aldara Montefrío'
   protected readonly longName = 'Benigno Valdeluna de la Peñaluz y Monteniebla'
   protected readonly surname = 'Glimworth'

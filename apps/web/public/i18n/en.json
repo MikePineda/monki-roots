@@ -1873,6 +1873,54 @@
     "stepAllow": "A page of this site opens: choose the tree and allow it to read.",
     "stepAsk": "Go back to the chat and ask, for example, who lived the longest."
   },
+  "kitLayout": {
+    "title": "The frames of a page",
+    "lead": "Each has a page of its own, because it needs the whole screen. Look at them 360, 1024 and 1440 px wide.",
+    "back": "Back to the kit",
+    "skip": "Skip to the content",
+    "rail": "Rail",
+    "topLine": "Top line",
+    "content": "Content",
+    "nav": "Navigation",
+    "row": "Row {{n}}",
+    "appFrame": {
+      "title": "The frame of the app",
+      "lead": "On a phone: the top line, the page and the navigation at the foot. From 1024 px: the rail at the left, the top line and the page."
+    },
+    "split": {
+      "title": "Two parts",
+      "lead": "The main part and the side: next to each other from 1024 px, one under the other on a phone.",
+      "main": "Main part",
+      "side": "Side part",
+      "kind": {
+        "label": "What the parts are",
+        "panel": "Drawing and panel",
+        "column": "Column and the rest",
+        "person": "Person and family"
+      },
+      "phone": {
+        "label": "What a phone shows",
+        "both": "Both",
+        "main": "Only the main part",
+        "side": "Only the side"
+      }
+    },
+    "columns": {
+      "title": "Columns",
+      "lead": "Two or three equal columns from 1024 px, a single one on a phone.",
+      "groups": "Three groups",
+      "cards": "Two cards",
+      "list": "A list in three columns",
+      "column": "Column {{n}}"
+    },
+    "firstVisit": {
+      "title": "The frame of the first visit",
+      "lead": "No rail and no top line: one column in the middle. The language is at the foot on a phone and at the top right from 1024 px.",
+      "tree": "The tree of the family",
+      "living": "Living",
+      "grandparents": "The grandparents"
+    }
+  },
   "connect": {
     "title": "Connect an assistant",
     "loading": "Loading the request…",
