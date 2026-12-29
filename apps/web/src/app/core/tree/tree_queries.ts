@@ -1,12 +1,8 @@
-import type {
-  FeedFact,
-  GrandparentBranch,
-  LineRanking,
-  TreeFact,
-  VisitorSide,
-} from '@monkiroots/shared'
+import type { FeedFact, GrandparentBranch, LineRanking, TreeFact } from '@monkiroots/shared'
 import type { FamilyTreeAsks, FamilyTreeBranchesAsks } from '../../domain/family_tree/family_tree'
 import type { DescendantViewer } from '../../domain/tree/descendant_viewer'
+import type { ParentsAsked } from '../../domain/visitor/parent_suggestions'
+import type { TypedName } from '../../domain/visitor/typed_name'
 import type {
   AlivePage,
   AncestorFan,
@@ -71,13 +67,6 @@ interface TimelineAsks {
   untilYear: number
 }
 
-/** A full name as a visitor typed it, and the side of the root's family they said they are on. */
-interface TypedName {
-  name: string
-  side: VisitorSide
-  limit: number
-}
-
 /** Every question the tree answers: what it needs besides the viewer, and what comes back. */
 export interface TreeQuestions {
   summary: { asks: object; answer: TreeSummary }
@@ -106,14 +95,18 @@ export interface TreeQuestions {
    * asks on which of them a visitor is.
    */
   sides: { asks: object; answer: TreeSides }
-  /** "Is this you?": the living persons of the tree that a typed full name may be. */
+  /**
+   * "Is this you?": the living persons of the tree that a typed full name may be, a page
+   * of them. `page` counts from 0.
+   */
   whoMayBe: { asks: TypedName; answer: WhoMayBe }
   /**
    * "Are you a child of these two?", for somebody the tree does not have: the couples,
    * the parents alone and the grandparents that the surnames of a typed name point at,
-   * among those who could have a living child in `thisYear`.
+   * among those who could have an adult child alive in `thisYear`, the likeliest first
+   * and a page of them. `except` is never among them.
    */
-  parentsMayBe: { asks: TypedName & { thisYear: number }; answer: ParentsMayBe }
+  parentsMayBe: { asks: ParentsAsked; answer: ParentsMayBe }
   completeness: { asks: object; answer: Completeness }
   pedigreeCollapse: { asks: object; answer: PedigreeCollapse }
   /** Around the viewer, or around `centreId`; what each person is to the viewer in both cases. */

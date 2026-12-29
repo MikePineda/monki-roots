@@ -205,9 +205,14 @@ function* everythingSaidAboutTheLiving(
       ],
       // The first visit names the living, and says nothing of when or where.
       sides: [ask('sides', {})],
-      whoMayBe: someNames.map((name) => ask('whoMayBe', { name, side: 'paternal', limit: 50 })),
+      whoMayBe: someNames.map((name) =>
+        ask('whoMayBe', { name, side: 'paternal', limit: 50, page: 0 })
+      ),
       parentsMayBe: someNames.map((name) =>
-        ask('parentsMayBe', { name, side: 'unknown', thisYear: untilYear, limit: 50 })
+        ask('parentsMayBe', {
+          ...{ name, side: 'unknown', limit: 50, page: 0 },
+          ...{ thisYear: untilYear, except: null },
+        })
       ),
       completeness: [ask('completeness', {})],
       pedigreeCollapse: [ask('pedigreeCollapse', {})],

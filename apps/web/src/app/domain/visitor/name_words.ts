@@ -1,17 +1,15 @@
 import { canEndSurname, foldName } from '@monkiroots/shared'
-
-/** More words than a name has, and more letters: what is pasted is cut there before any work. */
-const MOST_WORDS = 12
-const LONGEST_TEXT = 400
+import { MOST_TYPED_WORDS, typedNameRead } from './typed_name'
 
 /**
  * The words of a name as they are compared: no case, no accents, no punctuation, one
  * space where there were several. The same folding as the search by name, for what
- * is typed and for what the tree has.
+ * is typed and for what the tree has. What is pasted is cut before any work: at the
+ * letters of `typedNameRead`, then at `MOST_TYPED_WORDS`.
  */
 export function nameWords(text: string): string[] {
-  const folded = foldName(text.slice(0, LONGEST_TEXT))
-  return folded === '' ? [] : folded.split(' ').slice(0, MOST_WORDS)
+  const folded = foldName(typedNameRead(text))
+  return folded === '' ? [] : folded.split(' ').slice(0, MOST_TYPED_WORDS)
 }
 
 /**

@@ -56,7 +56,9 @@ const isDescendantViewer: Check = (value) => {
   return isOfTheTree(personId) && (partnerId === null || isOfTheTree(partnerId))
 }
 /** As long as the search takes a text: nobody types a longer name. */
-const TYPED_NAME = { name: isText, side: oneOf(VISITOR_SIDES), limit: isLimit }
+const TYPED_NAME = { name: isText, side: oneOf(VISITOR_SIDES), limit: isLimit, page: isPage }
+/** Somebody of the tree, never of the device. */
+const isTreePersonId: Check = (value) => isId(value) && !isDeviceOnly(value as string)
 const JOURNEY_FILTER = { branch: orNull(isGrandparent), follow: orNull(isFollow) }
 
 /** One check for every field of every question: a new one does not compile without its own. */
@@ -75,7 +77,7 @@ const FIELDS: { [K in TreeQueryKind]: Record<keyof TreeQueryInput<K>, Check> } =
   living: {},
   sides: {},
   whoMayBe: TYPED_NAME,
-  parentsMayBe: { ...TYPED_NAME, thisYear: isYear },
+  parentsMayBe: { ...TYPED_NAME, thisYear: isYear, except: orNull(isTreePersonId) },
   completeness: {},
   pedigreeCollapse: {},
   ancestorFan: { generations: wholeNumber(0, MAX_FAN_GENERATIONS), centreId: orMissing(isId) },

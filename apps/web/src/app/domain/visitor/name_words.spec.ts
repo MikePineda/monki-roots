@@ -16,6 +16,12 @@ describe('the words of a name', () => {
     expect(nameWords('zel '.repeat(5000))).toHaveLength(12)
   })
 
+  it('test_a_word_beyond_the_letters_that_are_read_is_no_word_of_the_name', () => {
+    // 399 letters and a space are read; the surname after them is not.
+    expect(nameWords(`${'z'.repeat(399)} Glimworth`)).toEqual(['z'.repeat(399)])
+    expect(nameWords(`${'z'.repeat(390)} Glimworth`)).toEqual(['z'.repeat(390), 'glimworth'])
+  })
+
   it('test_particles_and_conjunctions_tell_nothing', () => {
     expect(tellingWords(['maria', 'de', 'los', 'angeles'])).toEqual(['maria', 'angeles'])
     expect(tellingWords(['van', 'der', 'krell'])).toEqual(['krell'])

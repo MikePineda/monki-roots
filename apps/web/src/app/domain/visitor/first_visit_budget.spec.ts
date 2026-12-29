@@ -6,6 +6,9 @@ import { treeSides } from './tree_sides'
 import { VisitorFamily } from './visitor_family'
 
 const TODAY = 2026
+/** The first page, as the store asks for it. */
+const PAGE = { limit: 8, page: 0 }
+const NOW = { thisYear: TODAY, except: null }
 
 describe('the first visit to a tree of 100,000 persons', () => {
   it('test_every_question_of_the_first_visit_stays_within_its_budget', () => {
@@ -30,16 +33,19 @@ describe('the first visit to a tree of 100,000 persons', () => {
     }))
     const turns = cpuMsInTurns(BUDGET_ROUNDS, () => ({
       sides: () => treeSides(tree.graph, rootId),
-      who: () => whoMayBe(family, typed, 'paternal', 8),
-      parents: () => parentsMayBe(family, typed, 'paternal', TODAY, 8),
+      who: () => whoMayBe(family, { name: typed, side: 'paternal', ...PAGE }),
+      parents: () => parentsMayBe(family, { name: typed, side: 'paternal', ...PAGE, ...NOW }),
       // A name that is all surnames: as many readings as a name of its length can have.
-      manyReadings: () => parentsMayBe(family, `${typed} ${typed}`, 'unknown', TODAY, 8),
+      manyReadings: () =>
+        parentsMayBe(family, { name: `${typed} ${typed}`, side: 'unknown', ...PAGE, ...NOW }),
     }))
     const rounds = (all: number[]) => `rounds of ${all.map((ms) => ms.toFixed(1)).join(', ')} ms`
 
     expect(living.length).toBeGreaterThan(19_000)
-    expect(whoMayBe(family, typed, 'paternal', 8).total).toBeGreaterThan(0)
-    expect(parentsMayBe(family, typed, 'paternal', TODAY, 8).total).toBeGreaterThan(0)
+    expect(whoMayBe(family, { name: typed, side: 'paternal', ...PAGE }).total).toBeGreaterThan(0)
+    expect(
+      parentsMayBe(family, { name: typed, side: 'paternal', ...PAGE, ...NOW }).total
+    ).toBeGreaterThan(0)
     expect(index[0], rounds(index)).toBeLessThan(INDEX_BUDGET_MS)
     expect(turns.sides[0], rounds(turns.sides)).toBeLessThan(SIDES_BUDGET_MS)
     for (const name of ['who', 'parents', 'manyReadings'] as const) {
@@ -52,7 +58,51 @@ describe('the first visit to a tree of 100,000 persons', () => {
     // A typed name is answered from the index: far from reading the tree again.
     const dearest = Math.max(middle(turns.who), middle(turns.parents), middle(turns.manyReadings))
     expect(dearest).toBeLessThan(middle(index) / 8)
-  }, 60_000)
+  })
+
+  it('test_a_family_where_everybody_alive_shares_two_surnames_stays_within_the_budget', () => {
+    const data = syntheticTree({
+      ...{ personCount: 100_000, depth: 150, spineLength: 600, collapseRate: 0.3 },
+      twoSurnames: true,
+    })
+    for (const [row, person] of data.persons.entries()) {
+      if (row % 5 !== 0) continue
+      person.living = true
+      person.surname = 'Glimworth Skrindle'
+      person.displayName = `${person.givenName} Glimworth Skrindle`
+    }
+    const tree = annotateTree(data)
+    const rootId = data.rootPersonId
+    const family = new VisitorFamily(tree, rootId)
+    family.possibleParents(TODAY)
+    const given = data.persons.find(({ id }) => id === rootId)!.givenName
+    // Every surname of the name is everybody's: as many parents and couples as a name can find.
+    const [typed, couples] = [`${given} Glimworth Skrindle`, `${given} Glimworth Glimworth`]
+    const turns = cpuMsInTurns(BUDGET_ROUNDS, () => ({
+      who: () => whoMayBe(family, { name: typed, side: 'paternal', ...PAGE }),
+      parents: () => parentsMayBe(family, { name: typed, side: 'paternal', ...PAGE, ...NOW }),
+      couples: () => parentsMayBe(family, { name: couples, side: 'paternal', ...PAGE, ...NOW }),
+      // A plain pass over the same data: what reading every name once costs on this machine.
+      plain: () =>
+        data.persons.reduce((sum, person) => sum + foldName(person.displayName).length, 0),
+    }))
+    const rounds = (all: number[]) => `rounds of ${all.map((ms) => ms.toFixed(1)).join(', ')} ms`
+
+    expect(whoMayBe(family, { name: typed, side: 'paternal', ...PAGE }).total).toBeGreaterThan(10)
+    expect(
+      parentsMayBe(family, { name: typed, side: 'paternal', ...PAGE, ...NOW }).total
+    ).toBeGreaterThan(5_000)
+    expect(
+      parentsMayBe(family, { name: couples, side: 'paternal', ...PAGE, ...NOW }).total
+    ).toBeGreaterThan(1_000)
+    for (const name of ['who', 'parents', 'couples'] as const) {
+      expect(turns[name][0], `${name}: ${rounds(turns[name])}`).toBeLessThan(NAME_BUDGET_MS)
+    }
+    // Twenty thousand found and a page shown: less than reading every name of the tree once.
+    const middle = (all: number[]) => all[Math.floor(all.length / 2)]
+    const dearest = Math.max(middle(turns.who), middle(turns.parents), middle(turns.couples))
+    expect(dearest, rounds(turns.plain)).toBeLessThan(middle(turns.plain))
+  })
 })
 
 /** The index is built once for a tree: a few rounds say what it costs. */
@@ -69,5 +119,8 @@ const INDEX_BUDGET_MS = 600
 const INDEX_TIMES_A_PLAIN_PASS = 13
 /** The sides of the root: 0.02 ms. */
 const SIDES_BUDGET_MS = 2
-/** A typed name: 2.6 ms for who it may be, 0.14 to 0.23 ms for whose child. */
+/**
+ * A typed name: 0.9 ms for who it may be, 0.4 ms for whose child. Where everybody alive
+ * shares its two surnames: 0.5 ms, and 2 to 4 ms for whose child, with 20,000 found.
+ */
 const NAME_BUDGET_MS = 20

@@ -20,8 +20,11 @@ const GOOD: { [K in TreeQueryKind]: Omit<TreeQuery<K>, 'kind' | 'viewerId'> } = 
   viewer: {},
   living: {},
   sides: {},
-  whoMayBe: { name: 'Tavrik Glimworth', side: 'paternal', limit: 8 },
-  parentsMayBe: { name: 'Tavrik Glimworth', side: 'unknown', thisYear: untilYear, limit: 8 },
+  whoMayBe: { name: 'Tavrik Glimworth', side: 'paternal', limit: 8, page: 0 },
+  parentsMayBe: {
+    ...{ name: 'Tavrik Glimworth', side: 'unknown', limit: 8, page: 2 },
+    ...{ thisYear: untilYear, except: 'uncle' },
+  },
   completeness: {},
   pedigreeCollapse: {},
   ancestorFan: { generations: 7, centreId: 'dad' },
@@ -72,6 +75,7 @@ const BAD_TYPED_NAME = {
   name: [undefined, null, 7, TOO_LONG, ['Tavrik']],
   side: [undefined, null, 'constructor', 'fathers', 1, ['paternal']],
   limit: BAD_COUNT,
+  page: BAD_PAGE,
 }
 const BAD_FILTER = {
   branch: BAD_BRANCH,
@@ -101,7 +105,11 @@ const BAD: Partial<Record<TreeQueryKind, Record<string, readonly unknown[]>>> = 
   },
   surnames: { like: [undefined, 7, TOO_LONG, ['a']], limit: BAD_COUNT },
   whoMayBe: BAD_TYPED_NAME,
-  parentsMayBe: { ...BAD_TYPED_NAME, thisYear: BAD_YEAR },
+  parentsMayBe: {
+    ...{ ...BAD_TYPED_NAME, thisYear: BAD_YEAR },
+    // Nobody, or somebody of the tree: never somebody who exists on a device only.
+    except: [undefined, 7, '', TOO_LONG, ['uncle'], DEVICE_VIEWER_ID, relativeBetweenId(1)],
+  },
   ancestorFan: {
     generations: [undefined, null, '7', -1, 0.5, NaN, Infinity, 13],
     centreId: BAD_ID.slice(1),

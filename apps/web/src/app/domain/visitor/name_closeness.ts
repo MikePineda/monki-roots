@@ -58,6 +58,20 @@ export function nameCloseness(
   return missing.some((surname) => surname === null) ? UNCONFIRMED + unsaid : null
 }
 
+const NO_PARENTS: ParentSurnames = { father: null, mother: null }
+
+/**
+ * Whether a typed name is the whole name of a person, both surnames included: every
+ * word of it is in the record, and the record has two surnames that were both typed.
+ * Whoever carries it is that person or a namesake, and never the parent of whoever typed
+ * it: a child has the first surname of the mother where a father has his own mother's.
+ */
+export function isWholeNameOf(typed: readonly string[], names: PersonNames): boolean {
+  const hasTwo = names.second.length > 0 || (names.isWhole && names.first.length > 1)
+  if (!hasTwo || names.given.length === 0 || !typed.includes(names.given[0])) return false
+  return nameCloseness(typed, names, () => NO_PARENTS) === SAME_NAME
+}
+
 /**
  * What is left of `words` once each of `wanted` was found among them; `null` when one is
  * missing. A word that is wanted twice has to be there twice.

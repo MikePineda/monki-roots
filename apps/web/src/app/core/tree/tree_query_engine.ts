@@ -158,12 +158,9 @@ export class TreeQueryEngine {
         // Of the root, and of the tree as it is served: a viewer changes neither.
         return treeSides(this.#served.graph, this.#facts.rootPersonId)
       case 'whoMayBe':
-        return whoMayBe(this.#visitorsOf(), query.name, query.side, query.limit)
+        return whoMayBe(this.#visitorsOf(), query)
       case 'parentsMayBe':
-        return parentsMayBe(
-          ...[this.#visitorsOf(), query.name, query.side],
-          ...([query.thisYear, query.limit] as const)
-        )
+        return parentsMayBe(this.#visitorsOf(), query)
       case 'viewer':
         return treeViewer(graph, viewerId, this.#facts.rootPersonId, viewerDescends?.personId)
       case 'completeness':
