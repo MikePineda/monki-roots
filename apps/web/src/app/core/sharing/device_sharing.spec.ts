@@ -75,6 +75,11 @@ describe('DeviceSharing', () => {
     expect(await device().share([file])).toBe('failed')
   })
 
+  it('test_a_second_press_while_the_sheet_of_the_device_is_open_is_not_an_error', async () => {
+    offer({ share: failWith('InvalidStateError') })
+    expect(await device().share([file])).toBe('dismissed')
+  })
+
   it('test_a_text_that_cannot_be_copied_is_told', async () => {
     const writeText = vi.fn(async () => undefined)
     offer({ clipboard: { writeText } })

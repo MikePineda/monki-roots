@@ -13,6 +13,7 @@ import { RtDialogComponent } from './dialog.component'
       closeLabel="Cerrar"
       [closeKeyLabel]="withKey()"
       [backLabel]="backLabel()"
+      [busy]="busy()"
       [(open)]="open"
       (back)="wentBack.set(true)"
     >
@@ -24,6 +25,7 @@ class Host {
   readonly open = signal(false)
   readonly withKey = signal<string | undefined>('Cerrar (Esc)')
   readonly backLabel = signal<string | undefined>(undefined)
+  readonly busy = signal(false)
   readonly wentBack = signal(false)
 }
 
@@ -83,6 +85,27 @@ describe('RtDialogComponent', () => {
       expect(fixture.componentInstance.open()).toBe(false)
       expect(document.activeElement).toBe(opener)
     }
+  })
+
+  it('test_while_it_is_busy_no_way_out_closes_it', async () => {
+    const { fixture, dialog, openIt } = await render()
+    await openIt()
+    fixture.componentInstance.busy.set(true)
+    await fixture.whenStable()
+    const way = dialog.querySelector('button')!
+    expect(way.getAttribute('aria-disabled')).toBe('true')
+
+    way.click()
+    dialog.click()
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await fixture.whenStable()
+    expect(dialog.open).toBe(true)
+
+    fixture.componentInstance.busy.set(false)
+    await fixture.whenStable()
+    way.click()
+    await fixture.whenStable()
+    expect(dialog.open).toBe(false)
   })
 
   it('test_it_is_a_sheet_on_a_phone_and_a_dialog_in_the_middle_from_a_desktop_on', async () => {

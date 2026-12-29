@@ -575,7 +575,7 @@
         "one": "Many links were made in a row. The ones you already sent still work. You can make another in {{count}} hour.",
         "other": "Many links were made in a row. The ones you already sent still work. You can make another in {{count}} hours."
       },
-      "full": "There are too many open links. Withdraw one you no longer use and try again.",
+      "full": "There are too many open links. Withdraw one you no longer use, on the device where you made it, and try again.",
       "fullOfTheFamily": "The family already has many open links. If you made one you no longer use, withdraw it. If not, ask whoever invited you to send theirs.",
       "failed": "We could not get the link ready. Try again in a moment."
     },
@@ -608,8 +608,8 @@
       "back": "Back to You and this tree",
       "rows": "Your links",
       "loading": "Looking for your links…",
-      "emptyTitle": "There are no links yet",
-      "emptyText": "One is enough for your whole family to come in. Here you will see how many have.",
+      "emptyTitle": "There are no links on this device",
+      "emptyText": "One is enough for your whole family to come in. Here you will see the ones you make on this device and how many have come in.",
       "offlineTitle": "There is no connection",
       "offlineText": "Connect to see the links you have made.",
       "failedTitle": "We could not get your links",
@@ -626,15 +626,17 @@
       "title": "Withdraw this link?",
       "text": {
         "none": "Nobody has come in with it. Whoever has it will not be able to use it.",
-        "one": "The person who came in with it can no longer see the tree. The links they made stop working too, and so does the way in of whoever used them.",
-        "other": "The {{count}} people who came in with it can no longer see the tree. The links they made stop working too, and so does the way in of whoever used them."
+        "one": "It has been used {{count}} time to come in. Whoever came in with it can no longer see the tree. The links they made stop working too, and so does the way in of whoever used them.",
+        "other": "It has been used {{count}} times to come in. Whoever came in with it can no longer see the tree. The links they made stop working too, and so does the way in of whoever used them."
       },
       "confirm": "Withdraw the link",
       "working": "Withdrawing the link…",
       "keep": "Leave it as it is",
       "done": "Done. That link no longer opens the tree.",
-      "offline": "There is no connection, so the link is still open. Connect and try again.",
-      "failed": "We could not withdraw it and it is still open. Try again in a moment."
+      "offline": "There is no connection, so it was not withdrawn. Connect and try again.",
+      "failed": "We could not withdraw it and nothing has changed. Try again in a moment.",
+      "gone": "We could not withdraw that link and it may still be open: this device no longer knows it as its own. Ask whoever looks after the tree to withdraw it.",
+      "goneForKeeper": "We could not withdraw that link and it may still be open: this device no longer knows it as its own. Whoever runs the server of the tree can withdraw it."
     }
   },
   "search": {

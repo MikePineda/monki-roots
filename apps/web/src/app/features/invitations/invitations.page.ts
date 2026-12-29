@@ -35,6 +35,8 @@ import { RtTableComponent } from '../../shared/ui/table/table.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { WithdrawSheet, type NamedLink } from './withdraw_sheet'
 
+/** A link the server has not for this device, for whoever keeps the tree and for the rest. */
+type NotDone = 'gone' | 'goneForKeeper' | 'failed'
 type Read =
   | { kind: 'loading' }
   | { kind: 'listed'; invitations: InvitationView[]; areRemembered: boolean }
@@ -93,7 +95,7 @@ type Read =
           variant="primary"
           aria-haspopup="dialog"
           data-testid="invitations.invite"
-          (click)="inviting.set(true)"
+          (click)="invited(true)"
         >
           <rt-icon name="user-plus" />
           {{ 'inviting.action' | transloco }}
@@ -104,6 +106,15 @@ type Read =
           {{ 'inviting.withdraw.done' | transloco }}
         }
       </p>
+      <div aria-live="polite">
+        @if (notDone(); as notDone) {
+          <rt-note
+            icon="circle-alert"
+            data-testid="invitations.notDone"
+            [text]="'inviting.withdraw.' + notDone | transloco"
+          />
+        }
+      </div>
       <!-- Takes the focus when the button that had it is gone with its row. -->
       <section #links tabindex="-1" [attr.aria-label]="'inviting.list.rows' | transloco">
         <rt-stack gap="md">
@@ -216,6 +227,7 @@ type Read =
       [link]="asking()"
       (kept)="asking.set(null)"
       (withdrawn)="withdrawn()"
+      (refused)="refused($event)"
     />
   `,
 })
@@ -236,6 +248,8 @@ export default class InvitationsPage {
   protected readonly asking = signal<NamedLink | null>(null)
   /** A link was withdrawn, until something else is done. */
   protected readonly isDone = signal(false)
+  /** Why one was not, until something else is done. */
+  protected readonly notDone = signal<NotDone | null>(null)
   /** Grows with every reading: an older answer is dropped. */
   private asked = 0
 
@@ -274,7 +288,7 @@ export default class InvitationsPage {
   }
 
   protected withdraw({ invitation, name }: NamedLink): void {
-    this.isDone.set(false)
+    this.saidNothing()
     this.asking.set({ invitation, name })
   }
 
@@ -282,6 +296,19 @@ export default class InvitationsPage {
     this.asking.set(null)
     this.isDone.set(true)
     await this.load()
+    this.takeFocus()
+  }
+
+  /** This device no longer has that link. Only the list, read again, knows what became of it. */
+  protected async refused({ invitation }: NamedLink): Promise<void> {
+    this.asking.set(null)
+    await this.load()
+    const read = this.read()
+    const listed =
+      read.kind === 'listed' ? read.invitations.find(({ id }) => id === invitation.id) : undefined
+    if (listed?.state === 'withdrawn') this.isDone.set(true)
+    else if (listed !== undefined) this.notDone.set('failed')
+    else this.notDone.set(this.gate.isKeeper() ? 'goneForKeeper' : 'gone')
     this.takeFocus()
   }
 
@@ -293,7 +320,7 @@ export default class InvitationsPage {
   /** Closed: the link that it may have made is one more of the list. */
   protected invited(isOpen: boolean): void {
     this.inviting.set(isOpen)
-    this.isDone.set(false)
+    this.saidNothing()
     if (!isOpen) void this.load()
   }
 
@@ -307,6 +334,11 @@ export default class InvitationsPage {
     if (listed.kind === 'locked') void this.gate.open(slug)
     if (listed.kind === 'listed') this.read.set(listed)
     else this.read.set({ kind: listed.kind === 'offline' ? 'offline' : 'failed' })
+  }
+
+  private saidNothing(): void {
+    this.isDone.set(false)
+    this.notDone.set(null)
   }
 
   private takeFocus(): void {

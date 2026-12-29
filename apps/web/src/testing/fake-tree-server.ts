@@ -25,6 +25,8 @@ export class FakeTreeServer {
   invitations: InvitationView[] = []
   /** Answers every request about the links in place of the server, while it is set. */
   refusedLinks: { status: number; code: string; retryAfter?: number } | null = null
+  /** Links it lists and does not withdraw: they answer as if they were of another device. */
+  goneLinks: number[] = []
   #served: TreeSnapshot | null = null
   /** Method and path of every request. */
   readonly requests: string[] = []
@@ -71,7 +73,7 @@ export class FakeTreeServer {
     }
     if (method === 'GET') return json(200, { invitations: this.invitations })
     if (method === 'DELETE') {
-      if (!this.invitations.some((one) => one.id === id)) {
+      if (!this.invitations.some((one) => one.id === id) || this.goneLinks.includes(id)) {
         return json(404, { code: 'E_INVITATION_NOT_FOUND' })
       }
       this.invitations = this.invitations.map((one) =>

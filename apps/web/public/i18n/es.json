@@ -575,7 +575,7 @@
         "one": "Se hicieron muchos enlaces seguidos. Los que ya mandaste siguen sirviendo. Podrás hacer otro en {{count}} hora.",
         "other": "Se hicieron muchos enlaces seguidos. Los que ya mandaste siguen sirviendo. Podrás hacer otro en {{count}} horas."
       },
-      "full": "Ya hay demasiados enlaces abiertos. Retira uno que ya no uses y vuelve a intentar.",
+      "full": "Ya hay demasiados enlaces abiertos. Retira uno que ya no uses, desde el aparato donde lo hiciste, y vuelve a intentar.",
       "fullOfTheFamily": "La familia ya tiene muchos enlaces abiertos. Si hiciste uno que ya no usas, retíralo. Si no, pide a quien te invitó que mande el suyo.",
       "failed": "No pudimos preparar el enlace. Vuelve a intentar en un momento."
     },
@@ -608,8 +608,8 @@
       "back": "Volver a Tú y este árbol",
       "rows": "Tus enlaces",
       "loading": "Buscando tus enlaces…",
-      "emptyTitle": "Todavía no hay enlaces",
-      "emptyText": "Con uno solo puede entrar toda tu familia. Aquí verás cuántos han entrado.",
+      "emptyTitle": "En este aparato no hay enlaces",
+      "emptyText": "Con uno solo puede entrar toda tu familia. Aquí verás los que hagas en este aparato y cuántos han entrado.",
       "offlineTitle": "No hay conexión",
       "offlineText": "Conéctate para ver los enlaces que has hecho.",
       "failedTitle": "No pudimos traer tus enlaces",
@@ -626,15 +626,17 @@
       "title": "¿Retirar este enlace?",
       "text": {
         "none": "Nadie ha entrado con él. Quien lo tenga ya no podrá usarlo.",
-        "one": "La persona que entró con él deja de ver el árbol. También dejan de servir los enlaces que hizo, y quien entró con ellos deja de verlo.",
-        "other": "Las {{count}} personas que entraron con él dejan de ver el árbol. También dejan de servir los enlaces que hicieron, y quien entró con ellos deja de verlo."
+        "one": "Con él se ha entrado {{count}} vez. Quien entró con él deja de ver el árbol. También dejan de servir los enlaces que hizo, y quien entró con ellos deja de verlo.",
+        "other": "Con él se ha entrado {{count}} veces. Quien entró con él deja de ver el árbol. También dejan de servir los enlaces que hizo, y quien entró con ellos deja de verlo."
       },
       "confirm": "Retirar el enlace",
       "working": "Retirando el enlace…",
       "keep": "Dejarlo como está",
       "done": "Listo. Ese enlace ya no abre el árbol.",
-      "offline": "No hay conexión, así que el enlace sigue abierto. Conéctate y vuelve a intentar.",
-      "failed": "No pudimos retirarlo y sigue abierto. Vuelve a intentar en un momento."
+      "offline": "No hay conexión, así que no se retiró. Conéctate y vuelve a intentar.",
+      "failed": "No pudimos retirarlo y todo sigue igual. Vuelve a intentar en un momento.",
+      "gone": "No pudimos retirar ese enlace y puede seguir abierto: este aparato ya no lo reconoce como suyo. Pide a quien cuida el árbol que lo retire.",
+      "goneForKeeper": "No pudimos retirar ese enlace y puede seguir abierto: este aparato ya no lo reconoce como suyo. Lo puede retirar quien administra el servidor del árbol."
     }
   },
   "search": {

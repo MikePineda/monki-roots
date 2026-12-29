@@ -3,6 +3,7 @@ import type { CreatedInvitation, InvitationList, InvitationView } from '@monkiro
 import { entryLinkAddress } from '../../domain/invitation/entry_link'
 import type { Refusal } from '../../domain/visitor/refusal'
 import { DeviceKey } from './device_key'
+import { LivingLinkStore } from './living_link_store'
 import { TreeRequests } from './tree_requests'
 
 /**
@@ -18,18 +19,23 @@ export type MadeLink = { kind: 'made'; invitation: InvitationView; address: stri
 export type ListedLinks =
   { kind: 'listed'; invitations: InvitationView[]; areRemembered: boolean } | Refusal
 
-/** `gone`: no such link of this device. Withdrawing one twice is `withdrawn` both times. */
+/**
+ * `gone`: the server has no such link for the key this device has now. The link may well be
+ * open: a cleared storage changes the key. Withdrawing one twice is `withdrawn` both times.
+ */
 export type WithdrawnLink = { kind: 'withdrawn' } | Refusal
 
 /**
  * The links somebody inside a tree gives to relatives: making one, listing those of this
  * device and withdrawing one. The tree has to be open in this browser (`locked`
- * otherwise). No method rejects, and none keeps or logs a secret.
+ * otherwise). No method rejects, and none keeps or logs a secret; what the server says of the
+ * link this device keeps (`LivingLinkStore`) drops it once that link is no longer open.
  */
 @Injectable({ providedIn: 'root' })
 export class InvitationLinks {
   private readonly requests = inject(TreeRequests)
   private readonly device = inject(DeviceKey)
+  private readonly living = inject(LivingLinkStore)
   private readonly location = inject(DOCUMENT).location
 
   /**
@@ -52,9 +58,13 @@ export class InvitationLinks {
 
   async list(slug: string): Promise<ListedLinks> {
     const deviceKey = this.device.read()
+    const kept = this.living.read(slug)
     const answered = await this.requests.read<InvitationList>(slug, '/invitations', { deviceKey })
     if (!answered.ok) return answered.refusal
     const { invitations } = answered.value
+    const isOpen = invitations.some(({ id, state }) => id === kept?.id && state === 'open')
+    // Only the one that was there when this was asked: a later one may not be in the answer.
+    if (kept !== null && !isOpen) this.living.forget(slug, kept.id)
     return { kind: 'listed', invitations, areRemembered: this.device.isKept() }
   }
 
@@ -63,7 +73,10 @@ export class InvitationLinks {
       ...(['DELETE', slug, `/invitations/${invitationId}`, null] as const),
       { deviceKey: this.device.read() }
     )
-    if (answered.ok) return { kind: 'withdrawn' }
+    if (answered.ok) {
+      this.living.forget(slug, invitationId)
+      return { kind: 'withdrawn' }
+    }
     // The code of a link that opens nothing: here it says that this device has no such link.
     return answered.refusal.kind === 'closedLink' ? { kind: 'gone' } : answered.refusal
   }

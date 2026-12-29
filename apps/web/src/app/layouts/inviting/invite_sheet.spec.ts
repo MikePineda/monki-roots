@@ -2,6 +2,7 @@ import { FakeTreeServer } from '../../../testing/fake-tree-server'
 import { fakeDevice, leaveInside, visitInside } from '../../../testing/inviting-visit'
 import { spokenText } from '../../../testing/spoken-text'
 import { FAKE_SECRET } from '../../../testing/visitor-requests'
+import { livingLinkKey } from '../../core/visitor/living_link_store'
 import type { Language } from '../../domain/language'
 
 const ADDRESS = () => `${location.origin}/t/glim/invitacion#${FAKE_SECRET}`
@@ -110,7 +111,9 @@ describe('InviteSheet', () => {
     await press('invite.copy')
     await says('invite.handed', 'No pudimos copiarlo. Selecciona este enlace y cópialo tú:')
     await says('invite.address', ADDRESS())
-    for (const place of [location.href, document.title, JSON.stringify({ ...localStorage })]) {
+    const { [livingLinkKey('glim')]: own, ...rest } = { ...localStorage }
+    expect(own).toContain('mr_in_')
+    for (const place of [location.href, document.title, JSON.stringify(rest)]) {
       expect(place).not.toContain('mr_in_')
     }
   })
@@ -134,6 +137,10 @@ describe('InviteSheet', () => {
     const { press, says } = await visitInside('/tu')
     await press('you.invite')
     share.mockRejectedValueOnce(new DOMException('no', 'AbortError'))
+    await press('invite.share')
+    await says('invite.handed', '')
+    // A second press while the sheet of the device is open.
+    share.mockRejectedValueOnce(new DOMException('no', 'InvalidStateError'))
     await press('invite.share')
     await says('invite.handed', '')
 
