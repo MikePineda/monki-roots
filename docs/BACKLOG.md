@@ -216,7 +216,6 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-30 An old link with `?you=` or `?ancestor=` asks a guest its own question, and that answer is not sent to whoever keeps the tree.
 - 2026-12-30 In "No me encuentro" two living namesakes look the same until one is pressed: only then are their parents shown.
 - 2026-12-30 "Han entrado 6 de 50" in the list and in the sheet counts entries and reads like persons, as the design has it. The question before withdrawing already says "veces".
-- 2026-12-30 J17 (a new build) can end a green E2E run in red: `second-build.ts` still answers a request of the service worker when its test ends ("Test ended" while running a route callback, seen once in a full run). It should let go of its routes before the end (`unrouteAll`).
 - 2026-12-30 The inbox cannot say which entries are new: `tree_visitors` has no "seen". A `seen_at` that the list sets would give the entries their "Nuevo" and their part of the count, as the design has it.
 - 2026-12-30 `plainText` takes `<` and `>` out of a note, so "nació < 1900" arrives as "nació 1900". The web shows text only, so the server could keep them.
 - 2026-12-30 An inbox opened without a connection by a first load leads to the start page, as for a guest: whether somebody keeps the tree is not remembered on the device.
