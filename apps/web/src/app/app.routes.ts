@@ -34,6 +34,24 @@ export const CONNECT_PATH = 'connect'
 export const KIT_PATH = '__kit'
 
 /**
+ * The layout primitives of the kit, each on a page of its own, outside the shell: a frame
+ * needs the whole screen. Development only, as the kit is.
+ */
+const KIT_LAYOUT_ROUTES: Routes = [
+  {
+    path: `${KIT_PATH}/app-frame`,
+    loadComponent: () => import('./features/kit/app_frame.page'),
+  },
+  { path: `${KIT_PATH}/split`, loadComponent: () => import('./features/kit/split.page') },
+  { path: `${KIT_PATH}/columns`, loadComponent: () => import('./features/kit/columns.page') },
+  {
+    path: `${KIT_PATH}/first-visit-frame`,
+    loadComponent: () => import('./features/kit/first_visit_frame.page'),
+  },
+]
+export const KIT_LAYOUT_PATHS = KIT_LAYOUT_ROUTES.map((route) => route.path!)
+
+/**
  * The fan around the viewer, or around the person behind it. One route for
  * both, so the page stays while its centre changes.
  */
@@ -50,6 +68,7 @@ export function fanRoute(segments: UrlSegment[]) {
  */
 export function appRoutes(devMode: boolean): Routes {
   return [
+    ...(devMode ? KIT_LAYOUT_ROUTES : []),
     {
       path: '',
       loadComponent: () => import('./layouts/shell/shell.layout'),
