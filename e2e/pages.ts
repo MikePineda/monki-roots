@@ -27,6 +27,7 @@ export const MAIN_PAGES = [
   { path: '/quien-soy', ready: 'who.person' },
   { path: '/tu', ready: 'you.close' },
   { path: '/tu/invitaciones', ready: 'invitations.empty' },
+  { path: '/tu/buzon?list=notes', ready: 'inbox.empty' },
 ] as const
 
 /** Opens every main page, then the page of the last person of the thread. */

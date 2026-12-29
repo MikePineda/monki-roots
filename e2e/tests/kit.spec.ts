@@ -103,12 +103,12 @@ test.describe('ui-kit', () => {
     for (const theme of THEMES) {
       for (const piece of [
         ...['faces', 'card', 'round', 'passphrase', 'people', 'who', 'options', 'relation'],
-        ...['modes', 'look', 'note', 'table'],
+        ...['modes', 'look', 'note', 'table', 'message'],
       ]) {
         const past = await page.getByTestId(`kit.${theme}.${piece}`).evaluate((root) =>
           [root, ...root.querySelectorAll('*')]
             // What is typed in a field moves inside it: that is not a cut.
-            .filter((element) => element.localName !== 'input')
+            .filter(({ localName }) => localName !== 'input' && localName !== 'textarea')
             .filter(({ scrollWidth, clientWidth }) => {
               const box = root.getBoundingClientRect()
               return box.right > innerWidth + 0.5 || scrollWidth > clientWidth + 1
