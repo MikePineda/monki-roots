@@ -43,6 +43,9 @@ export const entryFamily = (project: string): Family =>
 /** Where a device keeps who looks at the family tree, or that it said "not now". */
 export const VIEWER_KEY = FAMILY.viewerKey
 
+/** Where a device keeps that the tour of the family tree was taken or turned down. */
+export const TOUR_KEY = `monkiroots:tour:${setting('E2E_TREE_SLUG')}`
+
 /**
  * A device that already entered the tree and said "not now" when it was asked who it is, so
  * a journey about something else starts on its page: its cookies and what it remembers,
