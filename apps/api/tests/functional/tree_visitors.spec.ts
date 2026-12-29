@@ -330,8 +330,8 @@ test.group('Tree visitors', (group) => {
     const seen = await say(client, tree, cookie, { name: piled, identity })
 
     seen.assertStatus(200)
-    assert.equal(seen.body().name, `Zelpha Glimworth${'\u0336'.repeat(4)}`)
-    assert.equal(await nameOf(client, tree, cookie), `Zelpha Glimworth${'\u0336'.repeat(4)}`)
+    assert.equal(seen.body().name, `Zelpha Glimworth${'\u0336'.repeat(8)}`)
+    assert.equal(await nameOf(client, tree, cookie), `Zelpha Glimworth${'\u0336'.repeat(8)}`)
   })
 
   test('test_a_tree_keeps_five_thousand_visitors_and_one_more_is_refused', async ({
