@@ -96,7 +96,8 @@ describe('RtOptionComponent', () => {
     const { options, groups } = await render()
     const [, , , off, on] = options
 
-    expect(groups[1].classList).toContain('grid-cols-2')
+    // Two columns that become one where a word would not fit: `J26` measures it at 200 %.
+    expect(groups[1].className).toMatch(/grid-cols-\[repeat\(auto-fit,.*50%/)
     expect(groups[0].classList).toContain('grid-cols-1')
     for (const short of [off, on]) expect(short.classList).toContain('min-h-(--control)')
     expect(icons(off)).toEqual([])

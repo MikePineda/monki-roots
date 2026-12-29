@@ -12,6 +12,7 @@ const BUTTON_COMPONENTS = [
   'rt-door',
   'rt-list-row',
   'rt-option',
+  'rt-people-option',
   'rt-person-chip',
   'rt-person-row',
   'rt-ranked-bar',

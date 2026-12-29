@@ -9,8 +9,9 @@ import { RtSplitLastDirective } from './split-last.directive'
  *   Both reach the foot of the window.
  * - `column`: the column of a phone, and beside it the rest, 32px apart (Inicio).
  * - `person`: who somebody is, and beside it the rest, 40px apart (the page of a person).
+ * - `halves`: a question and its answers, as wide as each other, 40px apart (the first visit).
  */
-export type SplitKind = 'panel' | 'column' | 'person'
+export type SplitKind = 'panel' | 'column' | 'person' | 'halves'
 
 /** What a phone shows: both parts, the side after the main one, or the one the page is on. */
 export type SplitOnPhone = 'both' | 'main' | 'side'
@@ -21,6 +22,7 @@ const KINDS: Record<SplitKind, string> = {
     'desktop:grid-cols-[minmax(0,1fr)_clamp(var(--side-panel-min),var(--side-panel-share),var(--side-panel-max))]',
   column: 'desktop:gap-8 desktop:grid-cols-[var(--column-max)_minmax(0,1fr)]',
   person: 'desktop:gap-10 desktop:grid-cols-[var(--person-lead)_minmax(0,1fr)]',
+  halves: 'desktop:gap-10 desktop:grid-cols-2',
 }
 /** A part is a column of its own: a row of tabs over a card. */
 const PART = 'flex min-w-0 flex-col gap-3'
