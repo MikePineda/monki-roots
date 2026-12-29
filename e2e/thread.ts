@@ -13,8 +13,11 @@ export async function expectWholeThread(page: Page) {
   await expect(page.getByTestId('moreOptions.open')).toBeVisible()
 }
 
-/** Opens the first line of a grandparent, after the two files that it is made of have arrived. */
-export async function openThread(page: Page, query = '') {
+/**
+ * Opens the first line of a grandparent, after the two files that it is made of have arrived.
+ * The page folds the middle of a long one: here everybody is on it, unless the test asks.
+ */
+export async function openThread(page: Page, query = '?whole=1') {
   const files = [/\/api\/v1\/trees\/[^/]+\/snapshot$/, /\/content\/history\/\w+\.json$/].map(
     (file) => page.waitForResponse(file)
   )

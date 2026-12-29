@@ -6,7 +6,7 @@ import {
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
-import { goTo, modeTab, openFacts } from '../navigation.ts'
+import { goTo, modeTab, openFacts, openMoreOptions } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 
 const FACTS = `${FAMILY.path}/datos`
@@ -35,7 +35,9 @@ const VIEWS: { name: string; open: (page: Page) => Promise<void> }[] = [
     name: 'known generations as a table',
     open: async (page) => {
       await openLineEnds(page)
-      await page.getByTestId('lineEnds.generations').getByRole('button').last().click()
+      await openMoreOptions(page)
+      await page.getByTestId('charts.asTable').click()
+      await page.keyboard.press('Escape')
       await expect(page.getByTestId('lineEnds.generations').getByRole('table')).toBeVisible()
     },
   },
@@ -68,6 +70,9 @@ test.describe('J05b the facts and where the lines end', () => {
     await goTo(page, 'time', 'lineEnds')
     await expect(page).toHaveTitle(`Dónde se corta · ${FAMILY.name}`)
     await expect(page.getByTestId('lineEnds.tile')).toHaveCount(4)
+    // The nearest ones first, then as many as somebody asks for.
+    await expect(ends(page)).toHaveCount(5)
+    await page.getByTestId('lineEnds.endsMore').click()
     await expect(ends(page)).toHaveCount(50)
 
     // The first grandparent has more than one page of ends.
@@ -75,6 +80,8 @@ test.describe('J05b the facts and where the lines end', () => {
     await expect(page).toHaveURL(new RegExp(`${LINE_ENDS}\\?grandparent=1$`))
     await expect(page.getByTestId('lineEnds.endsCount')).toContainText('Por ')
     await page.getByTestId('lineEnds.all').click()
+    await page.getByTestId('lineEnds.endsMore').click()
+    await expect(ends(page)).toHaveCount(50)
     await page.getByTestId('lineEnds.endsMore').click()
     await expect.poll(() => ends(page).count()).toBeGreaterThan(50)
     const open = await ends(page).count()

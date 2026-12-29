@@ -23,7 +23,15 @@ export const DESTINATIONS = {
     path: '/tiempo',
     modes: { thread: '/la-linea', lineEnds: '/donde-se-corta', timeline: '/quien-vivia' },
   },
-  surnames: { path: '/apellidos', modes: {} },
+  surnames: {
+    path: '/apellidos',
+    modes: {
+      yours: '',
+      reach: '/hasta-donde-llegan',
+      common: '/mas-comunes',
+      generations: '/por-generacion',
+    },
+  },
 } as const
 
 /** From this width on the rail and the wide top line are shown (`desktop:` in the tokens). */

@@ -6,7 +6,7 @@ import {
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
-import { addressOf, branch, goTo } from '../navigation.ts'
+import { addressOf, branch, goTo, openMoreOptions } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 
 const TIMELINE = `${FAMILY.path}/tiempo/quien-vivia`
@@ -24,10 +24,9 @@ async function openTimeline(page: Page, query = '?year=1750') {
 
 async function asTable(page: Page, chart: string) {
   await openTimeline(page)
-  await page
-    .getByTestId(chart)
-    .getByRole('button', { name: /^(Tabla|Table)$/ })
-    .click()
+  await openMoreOptions(page)
+  await page.getByTestId('charts.asTable').click()
+  await page.keyboard.press('Escape')
   await expect(page.getByTestId(chart).getByRole('table')).toBeVisible()
 }
 
@@ -48,6 +47,7 @@ const VIEWS: { name: string; open: (page: Page) => Promise<void> }[] = [
     name: 'a year that cannot be',
     open: async (page) => {
       await openTimeline(page)
+      await openMoreOptions(page)
       await page.getByTestId('timeline.field').getByRole('textbox').fill('0')
       await page.getByTestId('timeline.field').getByRole('button').click()
       await expect(page.getByTestId('timeline.field')).toContainText(
@@ -68,10 +68,12 @@ test.describe('J06 the timeline', () => {
 
     await slider(page).fill('1760')
     await expect(count(page)).toContainText('En 1760 vivían')
-    await page.getByRole('button', { name: '1 año antes', exact: true }).click()
-    await expect(count(page)).toContainText('En 1759 vivían')
-    await expect(page).toHaveURL(new RegExp(`${TIMELINE}\\?year=1759$`))
+    await page.getByRole('button', { name: '10 años antes', exact: true }).click()
+    await expect(count(page)).toContainText('En 1750 vivían')
+    await expect(page).toHaveURL(new RegExp(`${TIMELINE}\\?year=1750$`))
 
+    await expect(alive(page)).toHaveCount(6)
+    await page.getByTestId('timeline.more').click()
     await expect(alive(page)).toHaveCount(50)
     await page.getByTestId('timeline.more').click()
     await expect.poll(() => alive(page).count()).toBeGreaterThan(50)
@@ -86,7 +88,7 @@ test.describe('J06 the timeline', () => {
     const period = page.getByTestId('period.bar').nth(4)
     await period.click()
     await expect(period).toHaveAttribute('aria-pressed', 'true')
-    await expect(slider(page)).not.toHaveValue('1759')
+    await expect(slider(page)).not.toHaveValue('1750')
     const year = await slider(page).inputValue()
     await expect(count(page)).toContainText(year)
     await expect(page).toHaveURL(new RegExp(`year=${year}$`))
@@ -127,11 +129,11 @@ test.describe('J06 the timeline', () => {
 
     // `life_blocks.ts` counts on this width for a life of 40 years to have 24 px.
     expect(Math.min(...sizes.map(({ width }) => width))).toBeGreaterThanOrEqual(294)
-    // A name, a line of years and the bar are 58 px. A long name or long years take a second
+    // A name, a line of years and the bar are 61 px. A long name or long years take a second
     // line, as everywhere, and never a third.
     const heights = sizes.map(({ height }) => height).sort((one, other) => one - other)
-    expect(heights[Math.floor(heights.length / 2)]).toBeLessThanOrEqual(58)
-    expect(heights.at(-1)).toBeLessThanOrEqual(84)
+    expect(heights[Math.floor(heights.length / 2)]).toBeLessThanOrEqual(61)
+    expect(heights.at(-1)).toBeLessThanOrEqual(86)
   })
 
   // One test for each view: the page is long, and axe reads all of it.

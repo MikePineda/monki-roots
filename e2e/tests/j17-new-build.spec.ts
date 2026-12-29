@@ -47,7 +47,7 @@ test.describe('J17 a new build', () => {
     page,
     context,
   }) => {
-    await openInstalled(page, `${FAMILY.path}/tiempo/la-linea?grandparent=4`)
+    await openInstalled(page, `${FAMILY.path}/tiempo/la-linea?grandparent=4&whole=1`)
     await page.getByTestId('thread.person').nth(5).getByRole('link').click()
     await page.getByTestId('person.seeAs').click()
     await expect(wayBackToYourself(page)).toBeVisible()
@@ -128,7 +128,7 @@ test.describe('J17 a new build', () => {
   })
 
   test('test_the_button_takes_the_new_build_and_keeps_the_place', async ({ page, context }) => {
-    await openInstalled(page, `${FAMILY.path}/tiempo/la-linea`)
+    await openInstalled(page, `${FAMILY.path}/tiempo/la-linea?whole=1`)
     let arrive: () => void = () => undefined
     const before = new Promise<void>((resolve) => (arrive = resolve))
     await deploySecondBuild(context, { before })

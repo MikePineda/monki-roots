@@ -69,7 +69,10 @@ const PLACES: {
   { destination: 'time', mode: 'thread', ready: 'thread.person' },
   { destination: 'time', mode: 'lineEnds', ready: 'lineEnds.ends' },
   { destination: 'time', mode: 'timeline', ready: 'timeline.count' },
-  { destination: 'surnames', ready: 'surnames.ranked' },
+  { destination: 'surnames', mode: 'yours', ready: 'surnames.inOrder' },
+  { destination: 'surnames', mode: 'reach', ready: 'surnames.thread' },
+  { destination: 'surnames', mode: 'common', ready: 'surnames.ranked' },
+  { destination: 'surnames', mode: 'generations', ready: 'surnames.generations' },
 ]
 
 const region = (page: Page, name: string) => page.locator(`[data-region="${name}"]`)
@@ -275,7 +278,7 @@ test.describe('the app on a desktop', () => {
     test('test_the_keyboard_skips_to_the_page_and_meets_the_frame_in_the_order_of_the_eye', async ({
       page,
     }) => {
-      await page.goto(addressOf('time', 'thread'))
+      await page.goto(`${addressOf('time', 'thread')}?whole=1`)
       await expect(page.getByTestId('thread.person').first()).toBeVisible()
 
       await page.keyboard.press('Tab')
@@ -308,11 +311,11 @@ test.describe('the app on a desktop', () => {
       await expect(links.last()).toBeInViewport()
       const running = page.locator('rt-running-head[data-shown] > div')
       await expect(running).toBeVisible()
-      await links.nth(2).evaluate((link) => link.scrollIntoView({ block: 'start' }))
+      await links.nth(4).evaluate((link) => link.scrollIntoView({ block: 'start' }))
       const [line, head, brought] = [
         await box(page, 'top-line'),
         (await running.boundingBox())!,
-        (await links.nth(2).boundingBox())!,
+        (await links.nth(4).boundingBox())!,
       ]
       expect(line.y).toBe(0)
       expect(Math.abs(head.y - (line.y + line.height))).toBeLessThan(1)
