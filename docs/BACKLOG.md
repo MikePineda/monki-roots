@@ -212,3 +212,5 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-30 Inviting: the address of the living link is only in the memory of the page, so after a reload the next "Invitar a la familia" makes another link, and a guest meets the limit of 10 a day and 20 open sooner. Decide whether a device may store the address of its own link.
 - 2026-12-30 Inviting: withdrawing a link that expired is not offered, as the design says, though whoever came in by it is still inside. Decide whether "Retirar" stays for those with entries.
 - 2026-12-30 "Cerrar este árbol" says "Para volver necesitas la frase" to a guest too, who came in by a link and does not know of one.
+- 2026-12-30 "Han entrado 6 de 50" in the list and in the sheet counts entries and reads like persons, as the design has it. The question before withdrawing already says "veces".
+- 2026-12-30 J17 (a new build) can end a green E2E run in red: `second-build.ts` still answers a request of the service worker when its test ends ("Test ended" while running a route callback, seen once in a full run). It should let go of its routes before the end (`unrouteAll`).
