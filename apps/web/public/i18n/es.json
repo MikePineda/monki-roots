@@ -2363,7 +2363,10 @@
     "albumMother": "Tu mamá",
     "doors": "Puertas",
     "message": "Algo que alguien mandó",
-    "messageText": "Nació en Villa Serena, no en Puerto Almendro.\nLo dice su acta."
+    "messageText": "Nació en Villa Serena, no en Puerto Almendro.\nLo dice su acta.",
+    "tour": "Recorrido",
+    "showTour": "Ver el recorrido",
+    "tourPiece": "Una pieza de la página"
   },
   "journey": {
     "title": "El viaje",
@@ -2749,6 +2752,64 @@
       "1": "Cada paso va una generación más atrás.",
       "2": "Cada círculo es un lugar donde nacieron: entre más grande, más personas.",
       "3": "Las líneas van de donde nació un papá o una mamá a donde nació su hijo o hija."
+    }
+  },
+  "tour": {
+    "count": "Paso {{step}} de {{total}}",
+    "skip": "Saltar",
+    "skipKey": "Saltar (Esc)",
+    "back": "Atrás",
+    "backKey": "← Atrás",
+    "next": "Siguiente",
+    "nextKey": "Siguiente →",
+    "done": "Empezar",
+    "action": "Ver el recorrido",
+    "actionDetail": "Un minuto, y lo dejas cuando quieras.",
+    "failed": "No pudimos abrir el recorrido. Revisa tu conexión y vuelve a intentarlo.",
+    "offer": {
+      "title": "¿Te enseñamos la app?",
+      "text": "Es un minuto y lo puedes dejar cuando quieras.",
+      "see": "Ver el recorrido (1 minuto)",
+      "no": "Ahora no"
+    },
+    "album": {
+      "title": {
+        "yours": "El álbum de tu familia",
+        "looking": "El álbum de {{name}}",
+        "watching": "El álbum de la familia"
+      },
+      "you": "Abajo estás tú. Arriba, tus papás y tus abuelos.",
+      "outside": "Abajo estás tú, y arriba tu familia.",
+      "dashed": "Un círculo punteado es alguien que no está en el árbol.",
+      "looking": "Ahora ves el árbol como lo vería {{name}}.",
+      "watching": "Abajo está {{name}}. Arriba, sus papás y sus abuelos.",
+      "touch": "Toca una cara y sabrás quién es."
+    },
+    "places": {
+      "title": "Cinco lugares para mirar",
+      "phone": "Esta barra siempre está abajo.",
+      "desktop": "Esta lista siempre está a la izquierda.",
+      "each": "Cada lugar cuenta algo distinto de la familia.",
+      "lost": "¿Te perdiste? Toca Inicio."
+    },
+    "person": {
+      "title": "Toca a una persona",
+      "piece": "Cada pedazo del dibujo es una persona.",
+      "phone": "Toca una, y abajo te decimos quién es.",
+      "desktop": "Toca una, y aquí te decimos quién es."
+    },
+    "search": {
+      "title": "Busca a alguien",
+      "type": "Escribe un nombre o un apellido.",
+      "accents": "No importan los acentos ni las mayúsculas."
+    },
+    "you": {
+      "title": "Tú y este árbol",
+      "change": "Aquí cambias quién eres, los colores y el idioma.",
+      "looking": "Aquí vuelves a ser tú, y cambias los colores y el idioma.",
+      "watching": "Aquí dices quién eres, cuando quieras, y cambias los colores y el idioma.",
+      "invite": "También invitas a tu familia y vuelves a ver este recorrido.",
+      "keeper": "Las notas que te manda tu familia llegan aquí."
     }
   }
 }
