@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core'
-import { isPlainNumber } from '../text/plain-number'
 import type { BranchSlot } from '../branch/branch'
 import { RtBranchMarkerComponent } from '../branch/branch-marker.component'
 
@@ -24,13 +23,7 @@ export type StatTileSize = 'hero' | 'normal'
       {{ label() }}
       <ng-content select="[rt-stat-link]" />
     </dt>
-    <dd
-      [class]="
-        'whitespace-nowrap lining-nums ' +
-        (isPlainNumber() ? 'tabular-nums ' : '') +
-        (hero() ? 'type-number-hero' : 'type-number')
-      "
-    >
+    <dd [class]="'whitespace-nowrap lining-nums ' + (hero() ? 'type-number-hero' : 'type-number')">
       {{ value() }}
     </dd>
     @if (detail()) {
@@ -48,7 +41,6 @@ export class RtStatTileComponent {
   /** A second line under the label of a `normal` tile. */
   readonly detail = input<string>()
 
-  protected readonly isPlainNumber = computed(() => isPlainNumber(this.value()))
   protected readonly hero = computed(() => this.size() === 'hero')
   // Reversed: the label comes first for a screen reader, the number for the eye.
   protected readonly classes = computed(() =>

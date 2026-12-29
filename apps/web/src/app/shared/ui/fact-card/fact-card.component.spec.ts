@@ -19,13 +19,14 @@ describe('RtFactCardComponent', () => {
     expect(host.textContent).toContain(fact.sentence)
   })
 
-  it('test_only_a_plain_number_has_figures_of_one_width', async () => {
+  it('test_a_figure_in_the_serif_never_asks_for_figures_of_one_width', async () => {
+    // The serif has proportional figures only (DESIGN.md, errata 1): asking would do nothing.
     const isTabular = async (figure: string) =>
       (await render({ ...fact, figure }))
         .querySelector('[data-figure]')!
         .classList.contains('tabular-nums')
 
-    expect(await isTabular('1,284')).toBe(true)
+    expect(await isTabular('1,284')).toBe(false)
     expect(await isTabular('50 a. C.')).toBe(false)
   })
 
