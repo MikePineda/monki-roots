@@ -1301,7 +1301,7 @@ nothing) and `failed` (later it may work). No request waits longer than
 | `LivingLink`      | `ask(slug)`                                                                                  | `made`                                             |
 | `LinkEntry`       | `hasLink(slug)`, `enter(slug)`                                                               | `entered`, `noLink`                                |
 | `VisitorAnswers`  | `say(slug, answer)`, `sendWaiting(slug)`, `own(slug)`, `waiting(slug)`, `forget(slug)`       | `sent`, `waiting`, `refused`, `nothing`, `own`     |
-| `FeedbackNotes`   | `send(slug, note)`, `unsent(slug)`, `discard(slug)`                                          | `sent`                                             |
+| `FeedbackNotes`   | `send(slug, note)`, `keep(slug, note)`, `unsent(slug)`, `discard(slug)`                      | `sent`                                             |
 | `KeeperInbox`     | `visitors`, `notes`, `countNew`, `newNotes`, `mark`, `eraseNote`, `eraseVisitor`, `isKeeper` | `visitors`, `notes`, `counted`, `marked`, `erased` |
 
 - **Inviting** (`layouts/inviting`, `features/invitations`). `InviteSheet` asks
@@ -1401,6 +1401,26 @@ nothing) and `failed` (later it may work). No request waits longer than
   answers `keeperOnly`. The server has no count of new notes: `countNew` reads up to
   ten pages and says whether that was all (`isWhole`); `mark` and `eraseNote` take the
   note as it was read and keep `newNotes(slug)` right.
+- **"¿Algo no cuadra?"** (`layouts/feedback`). `NoteRow` offers it, on the page of a
+  person and in "Tú y este árbol", and makes its `NoteSheet` at the first press. What
+  was typed and not sent goes to `FeedbackNotes.keep`: the memory of the tab, one note
+  for each tree. While there is one, `UnfinishedWork` holds a new build back. A lock
+  drops it, and a sheet that is open then keeps nothing.
+- **"Buzón"** (`features/inbox`, `domain/inbox`). The route has a `canMatch`
+  (`keeperRoute`, loaded when it is needed), so for a guest the address has no page
+  and goes where any unknown address goes, without a request for the inbox. The page
+  leaves by itself when the tree is entered again as a guest. `/you/inbox` is a plain
+  redirect to it.
+  - `NewNotes` counts once the keeper is known and when somebody comes back to the
+    app, never more often than `SHORTEST_COUNT_MS`. It asks nothing for a guest.
+  - `PagedRows` reads again from the first page to the one that was open, because a
+    row that arrived or went moves all the others, and drops an answer that a later
+    change made old. A list that is read again quietly keeps its rows when it cannot be.
+  - The entries and the notes live in the memory of the page. Their address says which
+    list (`?list=notes`) and nothing else, and so does the title.
+  - The sentences come from `domain/inbox/said_phrases.ts`; what somebody typed goes
+    into them between isolates (`isolated_text.ts`), so a name in another script does
+    not turn the sentence around.
 
 ### The tree on the device (`core/tree`, `domain/tree`)
 
