@@ -982,7 +982,8 @@ FanPage ── OneSideNote                                                      
   says so beside the button, with the name of the root or the words for a name
   that the tree hides. Closing the tree forgets the answer with the rest, so the
   next opening asks. "Cambiar" on the page about whoever looks (`YouPage`) and
-  `/quien-soy` stay the way back to the question.
+  `/quien-soy` stay the way back to the question, for whoever keeps the tree; a guest
+  is asked in "Coming in by a link".
 - **An answer stands while the tree has its person** (`standingAnswer`).
   Somebody who left the tree is not seen as its root in silence: the device is
   asked again, and the id is deleted once the server has confirmed a tree
@@ -1128,11 +1129,50 @@ family and search. No name is asked and nothing is typed but the search.
   recorded child; further below, the cards about all the ancestors are the
   child's; and none names "you", a relative in between or an id of the device.
 
+### Coming in by a link (`layouts/entry`)
+
+`/t/:slug/invitacion` is a route of its own beside the tree (`EntryLayout`), in the frame
+of a first visit and with none of the pages. `TreeGate.screen` says whether the tree is
+open here, and the layout shows one of: the welcome, a link that opens nothing, "open your
+link again", the questions, or `TreeTrouble`, which `TreeLayout` shares.
+
+```
+EntryLayout ─┬─ WelcomeScreen ─ LinkEntry.enter      only from its button
+             ├─ *.question.ts ─ EntryVisit ─ TreeStore.choose… + VisitorAnswers.say
+             └─ ResultScreen  ─ EntryVisit.enterTree
+```
+
+- **One question is one entry of the history**, `?step=` (`domain/entry/entry_step.ts`), so
+  the back gesture goes one question back. The address says which question and never an
+  answer. `entryStep` shows the first question that was not answered whenever an address
+  asks for one that lost what it needs, as after a reload.
+- **What was typed and chosen lives in `EntryVisit`**, provided by the layout, and nowhere
+  else: no storage, no address, no `history.state` (which has only how many questions are
+  behind, `entryDepth`). It leaves the page once, in the answer that is sent, and is
+  emptied when the tree is closed. An answer without a connection waits on the device
+  (`WaitingAnswers`, below).
+- **The link** is never read by a screen. Coming in takes it out of the address before it
+  is sent (`LinkEntry`), and every question writes its address anew without a fragment.
+- **A press on a suggestion does not answer**: `confirm` asks first. `asks` and
+  `parentOrGrandparent` go to `kinship`, `through` and `partner`, which are also the
+  questions about somebody chosen in "No me encuentro".
+- **Going into the tree** goes back to the first entry of the visit and replaces it: the
+  back button does not walk through the questions again.
+- **Who is not asked**: whoever keeps the tree, and a guest whose device has an answer.
+  They go on to the tree, and the link they opened is not used. `?step=side` asks again:
+  "Corregir" in "Tú y este árbol" and `/quien-soy` lead a guest there.
+- **A guest never sees the door or the question of whoever keeps the tree.** `TreeGate.isGuest`
+  is what the server said in this visit; `wasGuest` stays when the tree is closed.
+  `TreeLayout` leads both here (`comesByLink`). A device that opens the plain address
+  of a tree with a link that was withdrawn while the app was closed still finds the
+  passphrase: the server cannot tell it from anybody else.
+- **The tour** starts from `ResultScreen`, before "Entrar", which has its place.
+
 ### The first visit, under its screens (`domain/visitor`, `core/visitor`)
 
-Somebody who comes in by a personal link is asked who they are. Everything below is
-logic: no component, route, template or catalog key. A later package draws the screens
-and binds to it. Where a screen needs a label, a type has a `kind` to choose it by.
+Somebody who comes in by a personal link is asked who they are. This section is the
+logic; its screens are in "Coming in by a link", above. Where a screen needs a label, a
+type has a `kind` to choose it by.
 
 ```
 address #secret ─ KeptLink (read at the app's start) ─ LinkEntry ─ TreeGate.entered ─ TreeStore

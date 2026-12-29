@@ -31,6 +31,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-29 Text at 200 % on a phone: whole words in the bottom navigation (two rows) and in the top line (the search as its magnifier). Closes the two notes of that day about words that ran into each other or were cut.
 - 2026-12-29 The page of a person and the search of the album: faces, the family as a figure or as lists, the answers under the field of a desktop with surnames among them. Closes the note of that day about the width of that popover.
 - 2026-12-30 "¿Algo no cuadra?" and "Buzón": a note from the page of a person or about the tree, and the inbox of whoever keeps it.
+- 2026-12-30 Coming in by a link: the welcome, who somebody is in a few questions, and "Tú y este árbol" for a guest. Closes the note about "Cerrar este árbol" and the phrase.
 
 ## Next
 
@@ -210,7 +211,10 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-30 `rt-numbered-row` names the person a surname comes from and has no face: "Quimbo Glimworth · tu bisabuelo". With a face the number, the marker and the face would be three things before the word.
 - 2026-12-30 `hyphens-auto` is still on the names of `rt-family-figure`, `rt-album`, `rt-branch-picker` and `rt-rail`: Safari may cut a word there that would fit whole in the next line. Each needs a look at its narrowest column on a Mac, as the chip of the top line had.
 - 2026-12-30 In the window of an iPhone with the bars of Safari (390 by 664 px) the family tree has a stage of 288px, and the line over its top takes 36 of them.
-- 2026-12-30 "Cerrar este árbol" says "Para volver necesitas la frase" to a guest too, who came in by a link and does not know of one.
+- 2026-12-30 A guest whose link was withdrawn while the app was closed finds the passphrase at the plain address of the tree: the server cannot tell them from anybody else, and the device does not remember how it came in.
+- 2026-12-30 Without a connection the app does not know whether this device is a guest (`TreeGate.isGuest`), so a guest without a place in the tree reads "Solo miras" on the top line until it is back.
+- 2026-12-30 An old link with `?you=` or `?ancestor=` asks a guest its own question, and that answer is not sent to whoever keeps the tree.
+- 2026-12-30 In "No me encuentro" two living namesakes look the same until one is pressed: only then are their parents shown.
 - 2026-12-30 "Han entrado 6 de 50" in the list and in the sheet counts entries and reads like persons, as the design has it. The question before withdrawing already says "veces".
 - 2026-12-30 J17 (a new build) can end a green E2E run in red: `second-build.ts` still answers a request of the service worker when its test ends ("Test ended" while running a route callback, seen once in a full run). It should let go of its routes before the end (`unrouteAll`).
 - 2026-12-30 The inbox cannot say which entries are new: `tree_visitors` has no "seen". A `seen_at` that the list sets would give the entries their "Nuevo" and their part of the count, as the design has it.
