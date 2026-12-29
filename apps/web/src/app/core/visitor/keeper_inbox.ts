@@ -31,7 +31,8 @@ const PAGES_COUNTED = 10
 export class KeeperInbox {
   private readonly requests = inject(TreeRequests)
   private readonly gate = inject(TreeGate)
-  private readonly counted = signal<{ slug: string; count: number } | null>(null)
+  /** With how many times the gate had found a tree closed by then: a count does not outlive a lock. */
+  private readonly counted = signal<{ slug: string; count: number; closed: number } | null>(null)
 
   /** Whether this browser keeps the tree on screen. */
   readonly isKeeper = this.gate.isKeeper
@@ -63,7 +64,8 @@ export class KeeperInbox {
       count += feedback.filter(({ state }) => state === 'new').length
       const isWhole = page * perPage >= total || feedback.length === 0
       if (isWhole || page === PAGES_COUNTED) {
-        this.counted.set({ slug, count })
+        // The tree may have been locked while the pages came: asKeeper refused then.
+        this.counted.set({ slug, count, closed: this.gate.timesClosed() })
         return { kind: 'counted', count, isWhole }
       }
     }
@@ -71,11 +73,16 @@ export class KeeperInbox {
 
   /**
    * The count of new notes of a tree as it was last counted, then kept right by what is
-   * marked and erased here; `null` before the first count.
+   * marked and erased here; `null` before the first count, and again once the tree was
+   * locked: what its keeper read is nothing a later visitor of this browser may see.
    */
   newNotes(slug: string): number | null {
     const counted = this.counted()
-    return counted?.slug === slug ? counted.count : null
+    const isCurrent =
+      counted?.slug === slug &&
+      counted.closed === this.gate.timesClosed() &&
+      this.gate.keeperOf() === slug
+    return isCurrent ? counted.count : null
   }
 
   /** Marks a note seen or done, or new again. Takes the note as it was read, for the count. */
@@ -121,7 +128,7 @@ export class KeeperInbox {
 
   private recount(slug: string, change: number): void {
     this.counted.update((counted) =>
-      counted?.slug === slug ? { slug, count: Math.max(0, counted.count + change) } : counted
+      counted?.slug === slug ? { ...counted, count: Math.max(0, counted.count + change) } : counted
     )
   }
 }

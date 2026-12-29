@@ -14,10 +14,11 @@ describe('why the server did not do what was asked', () => {
     ['E_VALIDATION_ERROR', 422, 'invalid'],
     ['E_VISITOR_NOT_FOUND', 404, 'gone'],
     ['E_FEEDBACK_NOT_FOUND', 404, 'gone'],
-    ['E_DEVICE_KEY_REQUIRED', 400, 'failed'],
-    ['E_CROSS_SITE_REQUEST', 403, 'failed'],
-    ['E_UNSUPPORTED_MEDIA_TYPE', 415, 'failed'],
-    ['E_INVALID_JSON', 400, 'failed'],
+    ['E_DEVICE_KEY_REQUIRED', 400, 'rejected'],
+    ['E_CROSS_SITE_REQUEST', 403, 'rejected'],
+    ['E_UNSUPPORTED_MEDIA_TYPE', 415, 'rejected'],
+    ['E_INVALID_JSON', 400, 'rejected'],
+    ['E_REQUEST_NOT_FOUND', 404, 'rejected'],
   ])('test_%s_is_one_named_outcome', (code, status, kind) => {
     expect(refusalOf(status, code, null)).toEqual({ kind })
   })
@@ -53,12 +54,25 @@ describe('why the server did not do what was asked', () => {
   })
 
   it.each([
-    [500, undefined],
+    [400, undefined],
     [404, 'E_SOMETHING_NEW'],
     [404, 'constructor'],
     [403, { code: 'E_KEEPER_ONLY' }],
+    [413, null],
+    [415, '<html>'],
+    [499, undefined],
+  ])('test_a_refusal_nobody_named_is_a_request_the_server_never_takes: %i %j', (status, code) => {
+    expect(refusalOf(status, code, null)).toEqual({ kind: 'rejected' })
+  })
+
+  it.each([
+    [500, undefined],
+    [502, '<html>'],
+    [503, 'E_SOMETHING_NEW'],
+    // The server gave up waiting for the request: the same one may arrive later.
+    [408, undefined],
     [200, 7],
-  ])('test_anything_else_has_failed: %i %j', (status, code) => {
+  ])('test_anything_else_has_failed_and_may_work_later: %i %j', (status, code) => {
     expect(refusalOf(status, code, null)).toEqual({ kind: 'failed' })
   })
 })

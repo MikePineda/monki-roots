@@ -8,8 +8,10 @@ export const waitingAnswerKey = (slug: string) => `${PREFIX}${slug}`
 /**
  * Where an answer waits for a connection: one text for each tree, the last one said.
  * Kept in `localStorage`, so that closing the app loses nothing, and in memory when the
- * storage is blocked. It holds a typed name: locking the tree deletes it (`TreeStore`),
- * like everything else of that tree on this device. It knows nothing of what the text is.
+ * storage is blocked or full. The last one wins everywhere: one that the storage does not
+ * take removes the older one it has, so the next start never sends what was said before.
+ * It holds a typed name: locking the tree deletes it (`TreeStore`), like everything else
+ * of that tree on this device. It knows nothing of what the text is.
  */
 @Injectable({ providedIn: 'root' })
 export class WaitingAnswers {
@@ -34,13 +36,19 @@ export class WaitingAnswers {
       storage.setItem(waitingAnswerKey(slug), text)
       this.unsaved.delete(slug)
     } catch {
-      // Storage blocked: the answer waits for as long as this visit lasts.
+      // Storage blocked or full: the answer waits for as long as this visit lasts, and
+      // whatever the storage still has of this tree is older.
       this.unsaved.set(slug, text)
+      this.removeSaved(slug)
     }
   }
 
   delete(slug: string): void {
     this.unsaved.delete(slug)
+    this.removeSaved(slug)
+  }
+
+  private removeSaved(slug: string): void {
     try {
       this.window?.localStorage.removeItem(waitingAnswerKey(slug))
     } catch {

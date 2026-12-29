@@ -9,6 +9,13 @@ export type Answered<T> = { ok: true; value: T } | { ok: false; refusal: Refusal
 
 type Write = 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
+/**
+ * How long any of these requests may take. They carry a few lines of JSON: one that has
+ * no answer by then never gets one, and ends as `offline`. Without it a request that
+ * hangs would hold whatever waits for it, such as the turn of every tab to send an answer.
+ */
+export const REQUEST_LIMIT_MS = 30_000
+
 /** What goes with a request beside its body. Neither is ever part of the address of a page. */
 export interface Sent {
   /** The key of this device, for the routes of its links. It travels in a header only. */
@@ -19,7 +26,8 @@ export interface Sent {
 
 /**
  * The one way the visitor services ask the server about a tree: the routes under
- * `/api/v1/trees/:slug`. No method rejects, retries, logs or keeps anything, and nothing
+ * `/api/v1/trees/:slug`. No method rejects, retries, logs or keeps anything, none waits
+ * longer than `REQUEST_LIMIT_MS`, and nothing
  * of an answer that is not a success goes further than its code (`refusalOf`): neither a
  * message, an address nor what was sent.
  */
@@ -58,7 +66,7 @@ export class TreeRequests {
       const response = await firstValueFrom(
         this.http.request<T>(method, `${API_V1_PREFIX}/trees/${encodeURIComponent(slug)}${route}`, {
           ...{ body, headers, observe: 'response', responseType: 'json' },
-          ...{ credentials: 'same-origin', cache: 'no-store' },
+          ...{ credentials: 'same-origin', cache: 'no-store', timeout: REQUEST_LIMIT_MS },
           ...(page !== undefined && { params: { page } }),
         })
       )
