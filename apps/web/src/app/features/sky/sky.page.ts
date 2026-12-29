@@ -290,7 +290,9 @@ export default class SkyPage {
     const person = isDeviceOnly(id) ? this.ofTheDevice(star.person) : this.person()
     if (person?.id !== id) return null
     const remarks = [
-      ...(living && !isDeviceOnly(id) ? [this.texts.key('person.livingHidden')] : []),
+      ...(living && !isDeviceOnly(id) && this.store.withholdsLiving()
+        ? [this.texts.key('person.livingHidden')]
+        : []),
       ...(star.severalPaths ? [this.texts.key('sky.repeated')] : []),
     ]
     return {

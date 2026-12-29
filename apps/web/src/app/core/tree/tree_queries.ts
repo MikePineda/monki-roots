@@ -87,9 +87,10 @@ export interface TreeQuestions {
   viewer: { asks: object; answer: TreeViewer }
   /**
    * The ids of the persons the tree says are alive, as the core read them from the
-   * snapshot: the page asks, and never reads that column itself.
+   * snapshot, and whether it tells anything more of them than their names: the page asks,
+   * and never reads that column itself.
    */
-  living: { asks: object; answer: string[] }
+  living: { asks: object; answer: { ids: string[]; told: boolean } }
   /**
    * The two sides of the family of the root, whoever looks at the tree: the first visit
    * asks on which of them a visitor is.

@@ -1000,7 +1000,7 @@ describe('TreeStore', () => {
       // Who is alive is asked while the tree opens, and answered at once: the slow ones are the rest.
       ask: ({ kind, viewerId }) =>
         kind === 'living'
-          ? Promise.resolve([] as never)
+          ? Promise.resolve({ ids: [], told: false } as never)
           : new Promise((resolve) =>
               pending.push({ viewerId, answer: resolve as (value: unknown) => void })
             ),

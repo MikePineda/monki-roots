@@ -57,6 +57,7 @@ import { parentsMayBe } from '../../domain/visitor/parent_suggestions'
 import { treeSides } from '../../domain/visitor/tree_sides'
 import { VisitorFamily } from '../../domain/visitor/visitor_family'
 import { ViewerPerspective } from '../../domain/tree/viewer_perspective'
+import { tellsOfTheLiving } from '../../domain/tree/living_told'
 import { TreeEngineError } from './tree_engine_error'
 import type { LongestLinesView, TreeAnswer, TreeQuery, TreeQueryKind } from './tree_queries'
 
@@ -153,7 +154,10 @@ export class TreeQueryEngine {
           : similarSurnames(this.#surnames, query.like, query.limit)
       case 'living':
         // Of the tree as it is served: nobody of the device is a person of it.
-        return this.#served.graph.persons.flatMap(({ id, living }) => (living ? [id] : []))
+        return {
+          ids: this.#served.graph.persons.flatMap(({ id, living }) => (living ? [id] : [])),
+          told: tellsOfTheLiving(this.#data),
+        }
       case 'sides':
         // Of the root, and of the tree as it is served: a viewer changes neither.
         return treeSides(this.#served.graph, this.#facts.rootPersonId)
