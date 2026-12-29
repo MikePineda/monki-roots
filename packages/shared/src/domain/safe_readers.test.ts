@@ -19,7 +19,7 @@ const sources = readdirSync(import.meta.dirname, { recursive: true, encoding: 'u
 
 test('test_a_new_folder_of_the_domain_is_looked_at_before_it_goes_in', () => {
   // The web follows the values of the judged ones too: `architecture.spec.ts`.
-  assert.deepEqual(folders.sort(), ['explorer', 'genealogy', 'journey', 'places'])
+  assert.deepEqual(folders.sort(), ['explorer', 'genealogy', 'journey', 'places', 'visitor'])
 })
 
 test('test_only_one_file_takes_the_year_of_a_person', () => {

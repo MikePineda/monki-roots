@@ -15,6 +15,57 @@ export type {
   TreeSummary,
   UnlockTreeRequest,
 } from './tree_api.ts'
+export { DEVICE_KEY_HEADER } from './invitation_api.ts'
+export type {
+  CreatedInvitation,
+  InvitationList,
+  InvitationView,
+  RedeemInvitationRequest,
+} from './invitation_api.ts'
+export type { OwnVisitorRecord, VisitorPage, VisitorRecord } from './visitor_api.ts'
+export type {
+  FeedbackEntry,
+  FeedbackPageOfEntries,
+  FeedbackReceipt,
+  FeedbackStateChange,
+} from './feedback_api.ts'
+export { INVITATION_TERMS } from './domain/visitor/invitation_terms.ts'
+export {
+  invitationState,
+  keepsItsSessions,
+  letsSomebodyIn,
+} from './domain/visitor/invitation_state.ts'
+export type { InvitationStanding, InvitationState } from './domain/visitor/invitation_state.ts'
+export {
+  DESCENDANT_STEPS,
+  isDescendantLine,
+  isDescendantSteps,
+  lineCode,
+  linesTo,
+  readLineCode,
+} from './domain/visitor/descendant_line.ts'
+export type { DescendantLine, DescendantSteps, LineStep } from './domain/visitor/descendant_line.ts'
+export { plainText } from './domain/visitor/plain_text.ts'
+export {
+  personsOfVisitor,
+  readVisitorAnswer,
+  VISITOR_NAME_MAX,
+  VISITOR_NOTE_MAX,
+  VISITOR_SIDES,
+} from './domain/visitor/visitor_answer.ts'
+export type {
+  VisitorAnswer,
+  VisitorIdentity,
+  VisitorSide,
+} from './domain/visitor/visitor_answer.ts'
+export {
+  FEEDBACK_PAGES,
+  FEEDBACK_STATES,
+  FEEDBACK_TEXT_MAX,
+  isFeedbackState,
+  readFeedbackNote,
+} from './domain/visitor/feedback_note.ts'
+export type { FeedbackNote, FeedbackPage, FeedbackState } from './domain/visitor/feedback_note.ts'
 export type {
   ImportChildAndParents,
   ImportFact,
