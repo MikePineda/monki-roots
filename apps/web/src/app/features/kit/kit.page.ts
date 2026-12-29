@@ -21,9 +21,7 @@ import { RtFaceComponent } from '../../shared/ui/face/face.component'
 import { ICON_NAMES } from '../../shared/ui/icon/icon-names'
 import { RtFactCardComponent } from '../../shared/ui/fact-card/fact-card.component'
 import { RtFanComponent, type FanSector } from '../../shared/ui/fan/fan.component'
-import { RtFanDockComponent } from '../../shared/ui/fan/fan-dock.component'
 import { RtFanLegendComponent } from '../../shared/ui/fan/fan-legend.component'
-import { RtFanPanelComponent } from '../../shared/ui/fan/fan-panel.component'
 import { RtGenerationListComponent } from '../../shared/ui/generation-list/generation-list.component'
 import { RtIconComponent } from '../../shared/ui/icon/icon.component'
 import { RtLegendMarkerComponent } from '../../shared/ui/legend-marker/legend-marker.component'
@@ -38,6 +36,8 @@ import { RtOptionComponent } from '../../shared/ui/option/option.component'
 import { RtPanelComponent } from '../../shared/ui/panel/panel.component'
 import { RtPersonChipComponent } from '../../shared/ui/person-chip/person-chip.component'
 import { RtPersonPanelComponent } from '../../shared/ui/person-panel/person-panel.component'
+import { RtPlacePanelComponent } from '../../shared/ui/place-panel/place-panel.component'
+import { RtPlacePeekComponent } from '../../shared/ui/place-peek/place-peek.component'
 import { RtPersonPeekComponent } from '../../shared/ui/person-peek/person-peek.component'
 import { RtPersonRowComponent } from '../../shared/ui/person-row/person-row.component'
 import { RtRelationPillComponent } from '../../shared/ui/relation-pill/relation-pill.component'
@@ -142,9 +142,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtFaceComponent,
     RtFactCardComponent,
     RtFanComponent,
-    RtFanDockComponent,
     RtFanLegendComponent,
-    RtFanPanelComponent,
     RtGenerationListComponent,
     RtIconComponent,
     RtLegendMarkerComponent,
@@ -160,6 +158,8 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtPersonChipComponent,
     RtPersonPanelComponent,
     RtPersonPeekComponent,
+    RtPlacePanelComponent,
+    RtPlacePeekComponent,
     RtPersonRowComponent,
     RtPortraitComponent,
     RtRankedLineComponent,
@@ -1586,10 +1586,33 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 [zoomOutLabel]="'fan.zoomOut' | transloco"
                 [fitLabel]="'map.fit' | transloco"
                 [wholeLabel]="'map.whole' | transloco"
+                [wholeScreenLabel]="'stage.whole' | transloco"
                 (choose)="mapCountry.set($event)"
               />
               <rt-world-map-caption [text]="'map.allInView' | transloco" />
               <rt-world-map-legend [label]="'map.legend' | transloco" [entries]="mapLegend" />
+              <rt-place-peek
+                name="Glimoria"
+                [label]="'map.selected' | transloco"
+                [detail]="'map.births.other' | transloco: { count: 12 }"
+                [people]="[
+                  { id: 'a', name: 'Zelpha', face: { initials: 'ZG' } },
+                  { id: 'b', name: 'Krellan', face: { initials: 'KV' } },
+                ]"
+                [peopleLabel]="'map.bornIn' | transloco: { country: 'Glimoria' }"
+                [closeLabel]="'more.dismiss' | transloco"
+              >
+                <button rt-button type="button" variant="primary">
+                  {{ 'map.seePeople' | transloco }}
+                </button>
+              </rt-place-peek>
+              <rt-place-panel
+                [label]="'map.panel' | transloco"
+                [placeLabel]="'map.panelTab' | transloco"
+                [listLabel]="'map.everyCountry' | transloco"
+                [nowhereHeading]="'map.nowhereTitle' | transloco"
+                [nowhereText]="'map.nowhereText' | transloco"
+              />
               <h4 rtText="caption">{{ 'kit.sky' | transloco }}</h4>
               <rt-star-chart
                 [sky]="sky"
@@ -1621,7 +1644,9 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 [before]="[[420, 330]]"
                 [lines]="journeyLines"
                 [label]="'journey.mapLabel' | transloco"
-              />
+              >
+                <span rtJourneyWords rtText="body">{{ 'journey.stayed' | transloco }}</span>
+              </rt-journey-map>
               <rt-generation-river
                 [columns]="journeyColumns"
                 mode="size"
@@ -1820,27 +1845,6 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                   { id: '?', tone: 'unknown', label: ('fan.unknown' | transloco), count: '125' },
                 ]"
               />
-              <rt-fan-dock>
-                <rt-fan-panel
-                  [label]="'fan.selected' | transloco"
-                  [closeLabel]="'kit.closeSheet' | transloco"
-                  [name]="person"
-                  [lines]="['1712–1780']"
-                  [branch]="1"
-                >
-                  <button rt-button rtFanStep type="button" variant="step">
-                    <rt-icon name="arrow-down" />
-                    {{ 'fan.step.child.male' | transloco }}
-                  </button>
-                  <button rt-button rtFanStep type="button" variant="step" disabled>
-                    <rt-icon name="arrow-up" />
-                    {{ 'fan.step.father' | transloco }}
-                  </button>
-                  <a rt-button variant="primary" routerLink="/__kit">{{
-                    'fan.seePerson' | transloco
-                  }}</a>
-                </rt-fan-panel>
-              </rt-fan-dock>
               <rt-generation-list
                 [generations]="[
                   {

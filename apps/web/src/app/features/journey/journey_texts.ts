@@ -1,6 +1,7 @@
 import { Injectable, computed, inject } from '@angular/core'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
-import type { JourneyPersonsPage } from '../../core/tree/tree_view_models'
+import { TreeStore } from '../../core/tree/tree.store'
+import type { JourneyPersonsPage, JourneyStep } from '../../core/tree/tree_view_models'
 import { countryName } from '../../domain/fan/country_name'
 import type { JourneyNews } from '../../domain/journey/journey_news'
 import type { CountryBirths, JourneyRow } from '../../domain/journey/journey_row'
@@ -14,11 +15,16 @@ import { namePlaceholderKey } from '../../domain/tree/name_placeholder'
 
 /** A sentence names this many countries, and counts the others. */
 const MOST_NAMED = 4
+/** The words under the map have room for so many moves. */
+const MOST_MOVES = 2
+/** Farther than "Tus sextos abuelos" a generation is a number. */
+const FARTHEST_NAMED = 7
 
 /** What this page says of a step, in the language of the app. */
 @Injectable()
 export class JourneyTexts {
   private readonly phrases = inject(PhraseTexts)
+  private readonly store = inject(TreeStore)
   /** Asking the browser for a name is slow, and every step asks for the same ones. */
   private readonly names = computed(() => {
     const language = this.phrases.language()
@@ -53,6 +59,34 @@ export class JourneyTexts {
     if (year === null) return this.key('thread.undated')
     const text = yearText(year, this.phrases.language())
     return year.isEstimate ? text : this.key('journey.around', { year: text })
+  }
+
+  /** "Tus bisabuelos"; "Sus bisabuelos" to whoever looks at somebody else's. */
+  relatives(generation: number): string {
+    const who = this.store.whoLooks()
+    const whose = who === 'looking' || who === 'watching' ? 'theirs' : 'yours'
+    return generation <= FARTHEST_NAMED
+      ? this.key(`people.${whose}.${generation}`)
+      : this.key('journey.generation', { generation: this.number(generation) })
+  }
+
+  /** "Tus bisabuelos, hacia 1900"; far back they have no name, only a number. */
+  who(row: JourneyRow): string {
+    return `${this.relatives(row.generation)}, ${this.year(row)}`
+  }
+
+  /** "De España a México: 3 veces." Who moved between two generations, the largest first. */
+  moved({ moves }: JourneyStep): string {
+    if (moves.length === 0) return this.key('journey.stayed')
+    const said = moves
+      .slice(0, MOST_MOVES)
+      .map(({ from, to, count }) =>
+        this.counted('journey.moved', count, { from: this.country(from), to: this.country(to) })
+      )
+    const others = moves.slice(MOST_MOVES).reduce((sum, { count }) => sum + count, 0)
+    return [...said, ...(others > 0 ? [this.counted('journey.movedElsewhere', others)] : [])].join(
+      ' '
+    )
   }
 
   /** "Generación 9 · hacia 1710". */

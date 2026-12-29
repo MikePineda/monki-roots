@@ -15,7 +15,7 @@ import type { BirthsPage } from '../../core/tree/tree_view_models'
 import { centuryText } from '../../domain/century'
 import { BIRTH_PAGE } from '../../domain/origins/birth_page_size'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
-import { RtSectionComponent } from '../../shared/ui/section/section.component'
+import { RtCardComponent } from '../../shared/ui/card/card.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { BirthsPart } from './births_part'
@@ -29,30 +29,32 @@ import { CountryTexts } from './country_texts'
     BirthsPart,
     BirthsRows,
     RtButtonComponent,
-    RtSectionComponent,
+    RtCardComponent,
     RtStackComponent,
     RtTextDirective,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <rt-section data-testid="map.births" [heading]="heading()">
-      <p #count rtText="body" rtTextTone="secondary" tabindex="-1" data-testid="map.birthCount">
+    <rt-stack gap="sm" data-testid="map.births">
+      <p #count rtText="label" tabindex="-1" data-testid="map.birthCount">
         {{ sentence() }}
       </p>
       @if (answer().total > 0) {
-        <rt-stack gap="none">
-          <app-births-rows [rows]="answer().rows" [label]="partLabel(0)" />
-          @for (page of parts(); track page) {
-            <app-births-part
-              [countryCode]="answer().countryCode"
-              [century]="answer().century"
-              [page]="page"
-              [label]="partLabel(page)"
-              [takesFocus]="page === asked()"
-            />
-          }
-        </rt-stack>
+        <rt-card inPanel padding="rows">
+          <rt-stack gap="none">
+            <app-births-rows [rows]="answer().rows" [label]="partLabel(0)" />
+            @for (page of parts(); track page) {
+              <app-births-part
+                [countryCode]="answer().countryCode"
+                [century]="answer().century"
+                [page]="page"
+                [label]="partLabel(page)"
+                [takesFocus]="page === asked()"
+              />
+            }
+          </rt-stack>
+        </rt-card>
       }
       @if (pagesInAll() > 1) {
         <p rtText="label" aria-live="polite" data-testid="map.shown">{{ shown() }}</p>
@@ -64,7 +66,7 @@ import { CountryTexts } from './country_texts'
           </button>
         </rt-stack>
       }
-    </rt-section>
+    </rt-stack>
   `,
 })
 export class BirthsSection {
@@ -84,9 +86,6 @@ export class BirthsSection {
     computation: () => null,
   })
 
-  protected readonly heading = computed(() =>
-    this.texts.key('map.bornIn', { country: this.countries.name(this.answer().countryCode) })
-  )
   protected readonly sentence = computed(() => {
     const { total, century } = this.answer()
     if (century === null) return this.countries.counted('map.nearestFirst', total)
@@ -110,7 +109,7 @@ export class BirthsSection {
     })
   })
 
-  /** Brings the reader here, from the map or from the list below. */
+  /** Brings the reader here, from the sheet over the map or from the list. */
   focus(): void {
     this.count().nativeElement.focus()
   }

@@ -59,7 +59,13 @@ const PLACES: {
     ready: 'journey.map',
     movableIn: '[data-journey-stage], [data-river-stage]',
   },
-  { destination: 'places', mode: 'countries', ready: 'map.table' },
+  // The map stands beside its countries.
+  {
+    destination: 'places',
+    mode: 'countries',
+    ready: 'map.table',
+    movableIn: '[data-map-stage]',
+  },
   { destination: 'time', mode: 'thread', ready: 'thread.person' },
   { destination: 'time', mode: 'lineEnds', ready: 'lineEnds.ends' },
   { destination: 'time', mode: 'timeline', ready: 'timeline.count' },
@@ -301,17 +307,17 @@ test.describe('the app on a desktop', () => {
     test('test_a_page_not_drawn_for_a_desktop_yet_keeps_one_column_and_the_others_take_the_width', async ({
       page,
     }) => {
-      await page.goto(addressOf('places', 'map'))
-      await expect(page.getByTestId('map.world')).toBeVisible()
+      await page.goto(addressOf('time', 'lineEnds'))
+      await expect(page.getByTestId('lineEnds.summary')).toBeVisible()
       const [rail, column] = [await box(page, 'rail'), await box(page, 'content')]
       expect(column.width).toBe(COLUMN_MAX)
       // Centred in what the rail leaves, and nothing of the page reaches under the rail.
       const room = await page.evaluate(() => document.documentElement.clientWidth)
       expect(Math.abs(column.x - rail.width - (room - column.x - column.width))).toBeLessThan(1)
-      const stage = (await page.getByTestId('map.world').boundingBox())!
-      expect(stage.x).toBeGreaterThanOrEqual(rail.width)
-      expect(stage.x + stage.width).toBeLessThanOrEqual(room)
-      await expectNoOverflow(page, 'the map', { movableIn: '[data-map-stage]' })
+      const summary = (await page.getByTestId('lineEnds.summary').boundingBox())!
+      expect(summary.x).toBeGreaterThanOrEqual(rail.width)
+      expect(summary.x + summary.width).toBeLessThanOrEqual(room)
+      await expectNoOverflow(page, 'where the lines end')
 
       // A drawing of Mi gente, and beside it the panel, as tall as each other.
       for (const [mode, chart, side] of [
@@ -354,6 +360,48 @@ test.describe('the app on a desktop', () => {
         )
       )
       expect(new Set(tops.map(Math.round)).size).toBe(1)
+    })
+
+    test('test_the_places_take_the_width_with_their_countries_beside_the_drawing', async ({
+      page,
+    }) => {
+      const drawings = [
+        ['map', 'map.world', '[data-map-stage]', 'map.side', 'map.country'],
+        ['journey', 'journey.map', '[data-journey-stage]', 'journey.side', 'journey.country'],
+      ] as const
+      for (const size of [
+        { width: 1440, height: 900 },
+        { width: 1024, height: 768 },
+      ]) {
+        await page.setViewportSize(size)
+        for (const [mode, chart, stage, side, country] of drawings) {
+          // Of the parents nobody knows the country: a step with some.
+          await page.goto(`${addressOf('places', mode)}?step=4`)
+          const map = page.getByTestId(chart)
+          const panel = page.getByTestId(side)
+          await expect(map).toBeVisible()
+          await expect(panel.getByTestId(country).first()).toBeVisible()
+          const [drawing, beside] = [
+            (await map.locator(stage).boundingBox())!,
+            (await panel.boundingBox())!,
+          ]
+          expect(beside.x, mode).toBeGreaterThan(drawing.x + drawing.width)
+          expect(drawing.height, mode).toBeGreaterThan(250)
+          if (mode === 'map') {
+            // No button stands on what it moves.
+            const pill = (await page.getByTestId('stage.enter').boundingBox())!
+            expect(drawing.y).toBeGreaterThanOrEqual(pill.y + pill.height)
+          }
+
+          // A country opens in the panel, and nothing comes up over the drawing.
+          await panel.getByTestId(country).first().click()
+          await expect(panel.getByTestId('panel.place')).toBeVisible()
+          await expect(page.getByTestId('map.panel')).toBeHidden()
+          await expectNoOverflow(page, mode, {
+            movableIn: '[data-map-stage], [data-journey-stage], [data-river-stage]',
+          })
+        }
+      }
     })
 
     test('test_beside_the_narrow_rail_the_top_line_keeps_its_search_and_nothing_is_cut', async ({

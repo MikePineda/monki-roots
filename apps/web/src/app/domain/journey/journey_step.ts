@@ -18,6 +18,13 @@ export interface JourneyRoute {
   count: number
 }
 
+/** Children born in another country than a parent of this step, from country to country. */
+export interface CountryMove {
+  from: string
+  to: string
+  count: number
+}
+
 /** What the map of a step draws. */
 export interface JourneyStep {
   generation: number
@@ -27,6 +34,8 @@ export interface JourneyStep {
   before: JourneyPlace[]
   /** Most repeated first, `MOST_ROUTES` at most. */
   routes: JourneyRoute[]
+  /** Most repeated first, all of them: also those without a point, which no line can show. */
+  moves: CountryMove[]
   /** Pairs of a parent of this step and their child, born in two countries. All of them. */
   crossings: number
   /** Those whose country is known but not the point. */
@@ -53,14 +62,18 @@ export function journeyStep(
   const [here, nearer] = [starsAt(generation), starsAt(generation - 1)]
 
   const routes = new Map<string, JourneyRoute>()
+  const moves = new Map<string, CountryMove>()
   let crossings = 0
   for (const child of nearer) {
     for (const parentRow of [graph.fatherOf[rows[child]], graph.motherOf[rows[child]]]) {
       const parent = parentRow === NO_PERSON ? NO_STAR : starOf[parentRow]
       if (parent === NO_STAR || generations[parent] !== generation) continue
-      if (members[parent] === 0 || !countryOf(parent) || !countryOf(child)) continue
-      if (countryOf(parent) === countryOf(child)) continue
+      const [parents, childs] = [countryOf(parent), countryOf(child)]
+      if (members[parent] === 0 || !parents || !childs || parents === childs) continue
       crossings++
+      const move = moves.get(`${parents} ${childs}`) ?? { from: parents, to: childs, count: 0 }
+      move.count++
+      moves.set(`${parents} ${childs}`, move)
       const [from, to] = [pointOf(parent), pointOf(child)]
       if (from === null || to === null) continue
       const key = `${keyOf(from)} ${keyOf(to)}`
@@ -76,6 +89,7 @@ export function journeyStep(
     dots: places,
     before: placesOf(nearer.map(pointOf)),
     routes: mostFirst(routes).slice(0, MOST_ROUTES),
+    moves: mostFirst(moves),
     crossings,
     withoutPoint: located - places.reduce((sum, { count }) => sum + count, 0),
   }

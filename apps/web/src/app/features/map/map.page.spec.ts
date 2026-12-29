@@ -9,7 +9,7 @@ import { FakeTreeServer } from '../../../testing/fake-tree-server'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { fictionalSnapshot, servedSnapshot } from '../../../testing/fictional-family'
 import { i18nTesting } from '../../../testing/i18n-testing'
-import { offered } from '../../../testing/more-options'
+import { offered, openMoreOptions } from '../../../testing/more-options'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { spokenText } from '../../../testing/spoken-text'
 import { correctedFamily, misplacedFamily, undatedFamily } from '../../../testing/misplaced-family'
@@ -63,6 +63,7 @@ describe('MapPage', () => {
   let server: FakeTreeServer
   let world: () => Promise<WorldMap>
   let reducedMotion: boolean
+  let isDesktop: boolean
 
   async function render(address = '', tree: TreeData = travellingFamily(), asServed = false) {
     server.snapshot = asServed ? servedSnapshot(tree) : fictionalSnapshot(tree)
@@ -146,9 +147,14 @@ describe('MapPage', () => {
     server.unlocked = true
     world = async () => WORLD
     reducedMotion = false
+    isDesktop = false
+    document.documentElement.style.setProperty('--breakpoint-desktop', '64rem')
     vi.stubGlobal('Worker', FakeTreeWorker)
     vi.stubGlobal('matchMedia', (media: string) => ({
-      ...{ media, matches: reducedMotion && media.includes('reduce') },
+      ...{
+        media,
+        matches: media.includes('reduce') ? reducedMotion : isDesktop && media.includes('64rem'),
+      },
       ...{ addEventListener: vi.fn(), removeEventListener: vi.fn() },
     }))
     vi.spyOn(globalThis, 'fetch').mockImplementation(server.fetch)
@@ -156,6 +162,7 @@ describe('MapPage', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    document.documentElement.removeAttribute('style')
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
     document.body.replaceChildren()
@@ -210,7 +217,7 @@ describe('MapPage', () => {
   })
 
   it('test_the_first_view_shades_every_country_with_ancestors', async () => {
-    const { shades, text, host, all } = await render()
+    const { shades, text, host, all, settle } = await render()
 
     expect(shades()).toEqual({
       ...{ MX: 'class-1', ES: 'class-1', MT: 'class-1', MA: 'class-1', VA: 'class-1' },
@@ -224,6 +231,9 @@ describe('MapPage', () => {
       mark.getAttribute('data-mark')
     )
     expect(marks).toEqual(expect.arrayContaining(['MT', 'VA']))
+    // The marks are in words behind the button; a desktop has them under the map as well.
+    openMoreOptions(host)
+    await settle()
     expect(all('map.legend').map((entry) => spokenText(entry).trim())).toEqual([
       ...['1 a 9', '10 a 99', '100 a 999', '1,000 o más', 'Solo aproximado'],
     ])
@@ -352,8 +362,10 @@ describe('MapPage', () => {
   })
 
   it('test_moves_between_countries_follow_the_chosen_century', async () => {
-    const { find, press, lines, slide, text } = await render()
+    const { host, find, settle, press, lines, slide, text } = await render()
     expect(lines()).toEqual([])
+    openMoreOptions(host)
+    await settle()
     await press(find('map.layer.moves'))
 
     expect(lines()).toContain('ES-MX')
@@ -367,16 +379,20 @@ describe('MapPage', () => {
   })
 
   it('test_the_table_says_everything_the_map_says', async () => {
-    const { find, press, cells, shades, lines, url } = await render('?layer=moves')
+    const { host, find, settle, press, cells, ranking, shades, lines, url } =
+      await render('?layer=moves')
     const [drawn, moves] = [Object.keys(shades()), lines()]
+    openMoreOptions(host)
+    await settle()
     await press(find('map.look.table'))
 
-    const countries = cells('map.table')
+    const countries = ranking()
+    expect(find('map.table')!.querySelectorAll('li')).toHaveLength(drawn.length)
     expect(countries).toHaveLength(drawn.length)
     expect(countries).toEqual(
       expect.arrayContaining([
-        [expect.stringMatching(/^México\s*1899\s–\s1955$/), '4', '0'],
-        [expect.stringMatching(/^Francia\s*1835$/), '0', '1'],
+        expect.stringMatching(/^\s*México\s+4 antepasados\s+1899\s–\s1955\s*$/),
+        expect.stringMatching(/^\s*Francia\s+1 antepasado\s+1835 · Solo aproximado\s*$/),
       ])
     )
     expect(cells('map.movesTable')).toHaveLength(moves.length)
@@ -454,10 +470,52 @@ describe('MapPage', () => {
     ])
     await press(find('map.seePeople'))
     expect(document.activeElement).toBe(find('map.birthCount'))
-    await press(find('fan.close'))
+    await press(find('peek.close'))
     await vi.waitFor(() => expect(find('map.births')).toBeNull())
     expect(url()).toBe('/t/glim/lugares/mapa')
-    await vi.waitFor(() => expect(document.activeElement).toBe(find('map.fit')))
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(host.querySelector('[data-map-stage]'))
+    )
+  })
+
+  it('test_the_largest_countries_are_named_in_words_over_the_map_and_no_guess_is_among_them', async () => {
+    const { text, slide } = await render()
+    expect(text('map.largest').trim()).toMatch(
+      /^Sobre todo de México \(4\), España \(\d\) y .+ \(\d\)\.$/
+    )
+    expect(text('map.largest')).not.toContain('Francia')
+    await slide(2)
+    expect(text('map.largest').trim()).toBe('De México (3).')
+  })
+
+  it('test_the_sheet_of_a_country_has_the_faces_and_names_of_who_was_born_there', async () => {
+    const { find } = await render('?country=MX')
+    await vi.waitFor(() => expect(find('map.panel')).not.toBeNull())
+    const faces = [...find('map.panel')!.querySelectorAll('li')]
+    expect(faces).toHaveLength(4)
+    for (const one of faces) {
+      expect(one.querySelector('rt-face')).not.toBeNull()
+      expect(one.textContent.trim()).not.toBe('')
+    }
+  })
+
+  it('test_a_desktop_has_the_countries_beside_the_map_and_the_chosen_one_in_a_tab', async () => {
+    isDesktop = true
+    const { find, all, country, press } = await render()
+    const tabs = () => all('panel.tab')[0].textContent.trim()
+    expect(country('ES')).not.toBeNull()
+    expect(tabs()).toContain('Todos los países')
+    await press(country('ES'))
+    await vi.waitFor(() => expect(document.activeElement).toBe(find('map.birthCount')))
+    expect(tabs()).toContain('España')
+    expect(country('ES')).toBeNull()
+
+    // The list again, and the same country from it.
+    await press(find('panel.tab.list'))
+    await press(country('ES'))
+    await vi.waitFor(() => expect(document.activeElement).toBe(find('map.birthCount')))
+    await press(find('map.leave'))
+    await vi.waitFor(() => expect(country('ES')).not.toBeNull())
   })
 
   it('test_a_country_chosen_in_the_list_takes_the_reader_to_its_persons', async () => {

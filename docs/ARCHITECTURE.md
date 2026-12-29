@@ -270,12 +270,12 @@ passphrase, the question of who looks and the pages outside a tree in `rt-first-
   root, `--frame-top` (the top line, which grows with the text and with the strip of whoever
   looks as somebody else), `--frame-foot` (the bottom navigation) and `--frame-left` (the
   rail). `scroll-padding` reads the first two; so does whatever stands still under the top
-  line (`rt-sticky`, `rt-running-head`, the dock of the fan) or sizes itself to what is left
+  line (`rt-sticky`, `rt-running-head`) or sizes itself to what is left
   of the window (the stage of the family tree). Under the frame `--frame-safe-top` is 0: the
   top line already cleared the safe area.
 - **A page that was not drawn for a desktop keeps one column there** (`column`, 560px in the
   middle of what the rail leaves). A route says that its page takes the width with
-  `data.wide`; `TreeLayout` hands it to the frame. Today "Tú y este árbol" and the four modes of Mi gente do: each
+  `data.wide`; `TreeLayout` hands it to the frame. Today "Tú y este árbol", the four modes of Mi gente and the three of Lugares do: each
   screen says so when it is redone.
 
 ### Entering a tree (`/t/:slug`)
@@ -644,10 +644,14 @@ SkyPage ─┬─ rt-star-chart ───── TreeStore.sky       positions, l
 ```
 JourneyPage ─┬─ TreeStore.journey       every generation at once: how many, when, where, the news
              ├─ JourneyControls         slider, one step back or forth, the walk by itself
-             ├─ JourneyDrawing ──────── TreeStore.journeyStep     places and lines of one step
-             ├─ JourneyStory            the step in words, a live region
+             ├─ rt-journey-map ──────── TreeStore.journeyStep     places and lines of one step
+             │    JourneyMarks          the step as marks, their legend and what they leave out
+             ├─ rt-place-panel          beside the map on a desktop, under it on a phone
+             │    ├─ JourneyStory       the step in words, a live region
+             │    ├─ JourneyCountries   the countries of the step, largest first
+             │    └─ JourneyPeople ──── TreeStore.journeyPersons  25 at a time, for the open country
              ├─ JourneyRiver            rt-generation-river: a column for each generation
-             ├─ JourneyCountries ────── TreeStore.journeyPersons  25 at a time, for the open country
+             ├─ JourneyOptions          behind "Más opciones"
              └─ JourneyTable            the same rows as a table
 ```
 
@@ -662,6 +666,8 @@ JourneyPage ─┬─ TreeStore.journey       every generation at once: how many
   with the points that the script of the map wrote there.
 - `rt-journey-map` cannot be moved by hand: it glides to the places of the step, or jumps
   under `prefers-reduced-motion`. `rt-generation-river` draws only the columns near the view.
+- Under the map, "Tus bisabuelos, hacia 1900" and "De España a México: 3 veces" (`moves` of the
+  step): every pair of countries counts, also those without a point, which no line can show.
 - A country keeps its colour in every filter: it comes from its place among the countries of
   the whole journey (`journey_colours.ts`).
 - The query has numbers, modes and codes: `?step=14&river=size&grandparent=2&follow=ES&from=9`.
@@ -790,11 +796,17 @@ TimelinePage ─┬─ TreeStore.timeline      range, periods, how many have no 
 
 ```
 MapPage ─┬─ TreeStore.origins        every century at once: countries, moves, what has no country
-         ├─ OriginsDrawing ── WorldMapClient (/geo/world.json) ── rt-world-map
+         ├─ rt-world-map ──────────── WorldMapClient (/geo/world.json), OriginsMarks
          ├─ CenturyChooser           rt-year-slider over "all" and each century, and the play button
-         ├─ TreeStore.bornInCountry  BirthsSection, BirthsPart (one per page after the first)
-         └─ CountryRanking, or OriginsTables for the other view
+         ├─ rt-place-peek            the chosen country over the map of a phone
+         ├─ rt-place-panel           beside the map on a desktop, under it on a phone
+         │    ├─ TreeStore.bornInCountry  BirthsSection, BirthsPart (one per page after the first)
+         │    └─ CountryRanking      every country, and MovesTable on "Países"
+         └─ MapOptions               behind "Más opciones"
 ```
+
+- "Países" is the same page (`look=table`): on a phone the panel alone, on a desktop the map
+  with the whole list beside it.
 
 - The worker counts all the centuries once for each viewer (`ViewerOrigins`, over
   the core's `originsByCountry` and `migrations`). The slider asks it for nothing.
@@ -826,7 +838,7 @@ MapPage ─┬─ TreeStore.origins        every century at once: countries, mov
 - The browser is asked for the real full screen of the whole document, because a sheet over the
   drawing has to be on the screen too. The mode does not wait for the answer. When the
   browser ends one, the mode ends.
-- What stands over the foot of a drawing (`rt-person-peek`) tells the frame (`standing`), and
+- What stands over the foot of a drawing (`rt-person-peek`, `rt-place-peek`: `peekPlace`) tells the frame (`standing`), and
   the drawing takes what is covered from its free part, so whoever was chosen stays in sight
   above it. Below 200px of what would be left it is ignored.
 - In the page of a phone the same sheet covers the foot of the window: `keepClearOfThePeek`

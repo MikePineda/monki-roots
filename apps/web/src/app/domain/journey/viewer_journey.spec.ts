@@ -180,6 +180,11 @@ describe('ViewerJourney', () => {
     expect(journeyOf().step(WHOLE_JOURNEY, 99)).toMatchObject({ dots: [], before: [] })
   })
 
+  it('test_every_move_between_two_countries_is_counted_also_without_a_point_on_the_map', () => {
+    expect(journeyOf().step(WHOLE_JOURNEY, 3).moves).toEqual([{ from: 'ES', to: 'MX', count: 1 }])
+    expect(journeyOf().step(WHOLE_JOURNEY, 1).moves).toEqual([])
+  })
+
   it('test_a_route_needs_two_countries_without_doubt', () => {
     // The founder born in Spain is the father of somebody whose France is a guess.
     const codes = journeyOf()
@@ -218,6 +223,7 @@ describe('ViewerJourney', () => {
 
     expect(step.crossings).toBe(64)
     expect(step.routes).toHaveLength(MOST_ROUTES)
+    expect(step.moves).toEqual([{ from: 'ES', to: 'MX', count: 64 }])
   })
 
   it('test_through_one_grandparent_only_that_line_counts', () => {

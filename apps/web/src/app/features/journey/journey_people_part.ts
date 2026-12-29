@@ -6,11 +6,12 @@ import { focusFirstLinkWhen } from '../../core/navigation/focus_when'
 import { TreeStore } from '../../core/tree/tree.store'
 import type { JourneyFilter } from '../../core/tree/tree_view_models'
 import { personPath } from '../../domain/address/person_path'
+import { rowFace } from '../../layouts/people/row_face'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtListComponent } from '../../shared/ui/list/list.component'
-import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
+import { RtPersonRowComponent } from '../../shared/ui/person-row/person-row.component'
 import { JourneyTexts } from './journey_texts'
 
 /** One page of the persons of a step born in a country, which it asks the worker for. */
@@ -20,9 +21,9 @@ import { JourneyTexts } from './journey_texts'
     RouterLink,
     RtButtonComponent,
     RtListComponent,
-    RtListRowComponent,
     RtLoadingStateComponent,
     RtNoteComponent,
+    RtPersonRowComponent,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,11 +38,11 @@ import { JourneyTexts } from './journey_texts'
         @for (row of rows; track row.id) {
           <li>
             <a
-              rt-list-row
-              kind="person"
+              rt-person-row
               data-testid="journey.person"
               [routerLink]="row.link"
-              [heading]="row.name"
+              [name]="row.name"
+              [face]="row.face"
               [detail]="row.detail"
               [legendary]="row.legendary"
             ></a>
@@ -56,6 +57,7 @@ import { JourneyTexts } from './journey_texts'
 export class JourneyPeoplePart {
   protected readonly store = inject(TreeStore)
   private readonly texts = inject(JourneyTexts)
+  private readonly faceOf = rowFace()
 
   readonly filter = input.required<JourneyFilter>()
   readonly generation = input.required<number>()
@@ -75,6 +77,7 @@ export class JourneyPeoplePart {
     this.shown()?.rows.map((row) => ({
       id: row.id,
       name: this.texts.person(row),
+      face: this.faceOf(row),
       detail: this.texts.personDetail(row),
       legendary: row.legendary,
       link: personPath(this.store.slug() ?? '', row.id),
