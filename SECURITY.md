@@ -42,10 +42,13 @@ reproduce and the affected version (`GET /api/health` reports `version` and
   and the web keeps it after the `#` of the address, which no server receives. Withdrawing
   a link locks whoever came in with it and with every link made through it; a new
   passphrase withdraws them all. A wrong link, an expired one and one of another tree get
-  the same answer, limited like wrong passphrases.
+  the same answer, limited like wrong passphrases. Whoever came in with a link makes
+  links from a pool of their own (100 open, 30 in a day for the whole tree), counted in
+  the database, so no number of sessions fills the tree or the pool of the passphrase.
+  The session of a link is written so that a version from before links cannot read it.
 - A visitor may say who they are, and send a note about something that is not right. Both
-  are stored as the plain text they typed, with the link they came in with: no address, no
-  browser. Only whoever typed the passphrase reads them, in the app or with a command, and
+  are stored as the plain text they typed, without any character that nobody sees, with
+  the link they came in with: no address, no browser. Only whoever typed the passphrase reads them, in the app or with a command, and
   erases them. No log line and no error repeats them.
 - Living persons are redacted before anything is stored to be served. By default
   they keep their name, gender and links; dates, places, marriages and whether
@@ -145,6 +148,8 @@ owner only, but not encrypted: protect the server, the volume and the backups.
   they typed.
 - Withdrawing a link does not reach a device that stays offline, like a new passphrase.
 - What a visitor typed is in the database as text, and in its backups.
+- A restore from a backup opens again the links that were withdrawn since the copy
+  ([RUNBOOK.md](docs/RUNBOOK.md#restore) says what to run).
 - A passphrase that leaves the family opens the tree until the owner changes it, and on a tree
   that takes assistants it can connect one: look at `tree:connections` from time to time.
 - A device keeps a copy of the tree to work offline, with the list of who has a portrait

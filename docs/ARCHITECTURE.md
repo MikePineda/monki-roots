@@ -160,7 +160,12 @@ request ─ TreeDoor.inside ─ UnlockCookie.session ─ entry of the cookie: tr
   `tree_door.spec.ts` pins who each route answers (`tests/support/tree_routes.ts`) and
   walks them all with the session of a withdrawn link, with no cookie and with the
   cookie of another tree. A new route with a slug fails it until it is listed.
-- **A session remembers its link** in its entry of the encrypted cookie. The row is
+- **A session remembers its link** in its entry of the encrypted cookie. That entry has
+  a shape of its own, without a `treeId`, which the version from before links cannot
+  read: a rollback runs that code on these cookies, and it would take a link for the
+  passphrase. `parseUnlockedTrees` and `cookieEntries` are the two sides, in
+  `unlocked_trees.ts`, and `tests/support/previous_unlocked_trees.ts` is the old reader,
+  frozen, that the tests ask. The row is
   asked on every request: of this tree, of its current passphrase, not withdrawn.
   Withdrawing marks a link and all that descend from it in one recursive statement, so
   the check reads one row and never climbs. `make` takes the write lock first and asks
@@ -176,10 +181,15 @@ request ─ TreeDoor.inside ─ UnlockCookie.session ─ entry of the cookie: tr
   with a random `sid` that every way in makes new. It keys what a visitor said
   (`tree_visitors`), ties a note to its sender (`tree_feedback`), and counts what a
   session does in an hour (`SessionAllowance`, in memory like the other limiters:
-  20 links, 30 changes of an answer, 10 notes).
+  20 links, 30 changes of an answer, 10 notes). That is the cheap first line. A link
+  gives fifty sessions, so what a tree holds is counted in the tables, inside the
+  transaction that writes: links in two pools (`invitation_limits.ts`), visitors
+  (`visitor_limits.ts`), waiting notes (`feedback_limits.ts`).
 - **What visitors type** goes through one reader for each body
   (`readVisitorAnswer`, `readFeedbackNote` in `packages/shared`), which keeps plain
-  text only (`plain_text.ts`). Controllers log numbers of rows, never a field of a
+  text only (`plain_text.ts`). The two commands that print it put each typed value
+  between quotes that nothing typed can close (`domain/quoted_text.ts`), on a line or in
+  a cell of its own. Controllers log numbers of rows, never a field of a
   body, and every refusal has a fixed text: `visitor_privacy.spec.ts` records the log
   of real requests, unmasked, and looks for what was typed.
 - **Assistants** are for whoever typed the passphrase: a session from a link is not

@@ -42,13 +42,18 @@ sibling subdomain counting as another site; otherwise `Origin` must name the
 400 `E_INVALID_JSON`; neither counts as an attempt.
 
 **The cookie** `monkiroots_unlocked` is encrypted, `HttpOnly`, `SameSite=Lax`,
-`Secure` in production, `Path=/api`, 180 days. It holds a list of
-`{ treeId, generation, issuedAt, sid }`, with `invitationId` besides when the
-browser came in with a link. `generation` is a random token that every
+`Secure` in production, `Path=/api`, 180 days. It holds a list with two shapes of
+entry: `{ treeId, generation, issuedAt, sid }` for whoever typed the passphrase,
+and `{ invitedTo, invitationId, generation, issuedAt, sid }` for whoever came in
+with a link, where `invitedTo` is the tree. A version from before links reads an
+entry by its `treeId`, so after a rollback it takes the second shape for nobody's
+key and never for the passphrase; an entry with both a `treeId` and an
+`invitationId` is nobody's key in any version (`unlocked_trees.ts` reads and
+writes both shapes, and nothing else does). `generation` is a random token that every
 new passphrase replaces. A tree is unlocked when its entry has the tree's
 current token and is younger than 180 days, so changing the passphrase locks
 every device, and restoring an older database does not bring back a cookie
-issued for a later passphrase. An entry with an `invitationId` opens the tree
+issued for a later passphrase. An entry of a link opens the tree
 only while nobody withdrew that link, which is asked to the database on every
 request. `sid` is random and new with every way in: it tells two sessions
 apart, and nothing else reads it. A cookie that does not decrypt counts as
@@ -99,12 +104,12 @@ A link that lets somebody into one tree without its passphrase. Types in
 `invitation_api.ts`, rules in `domain/visitor/invitation_*.ts`. Every link is the same:
 **50 entries, 30 days**. Anybody inside may make one, also who came in with a link.
 
-| Method | Route     | Answer                                                                                                                                                                                      |
-| ------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | `/redeem` | `{ secret }`, from anybody → 200 with the summary of the tree and the cookie. 404 `E_INVITATION_NOT_FOUND` for everything that opens nothing. 429 `E_TOO_MANY_REQUESTS` with `Retry-After`. |
-| POST   | `/`       | `{}` → 201 `{ invitation, secret }`. 429 `E_TOO_MANY_INVITATIONS` with `Retry-After`, 409 `E_TREE_INVITATIONS_FULL`.                                                                        |
-| GET    | `/`       | 200 `{ invitations }`: those this device made, newest first.                                                                                                                                |
-| DELETE | `/:id`    | 204, also the second time. 404 `E_INVITATION_NOT_FOUND` for a link this device did not make, as for one that does not exist.                                                                |
+| Method | Route     | Answer                                                                                                                                                                                         |
+| ------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/redeem` | `{ secret }`, from anybody → 200 with the summary of the tree and the cookie. 404 `E_INVITATION_NOT_FOUND` for everything that opens nothing. 429 `E_TOO_MANY_REQUESTS` with `Retry-After`.    |
+| POST   | `/`       | `{}` → 201 `{ invitation, secret }`. 429 `E_TOO_MANY_INVITATIONS` or `E_TOO_MANY_GUEST_INVITATIONS` with `Retry-After`, 409 `E_TREE_INVITATIONS_FULL` or `E_GUEST_INVITATIONS_FULL`: "Limits". |
+| GET    | `/`       | 200 `{ invitations }`: those this device made, newest first.                                                                                                                                   |
+| DELETE | `/:id`    | 204, also the second time. 404 `E_INVITATION_NOT_FOUND` for a link this device did not make, as for one that does not exist.                                                                   |
 
 Every answer is `Cache-Control: no-store`. The three last ones need the tree unlocked
 (else the 404 `E_TREE_NOT_FOUND` of a locked tree, before anything else is looked at)
@@ -131,8 +136,18 @@ from the address). `POST` and `DELETE` follow the rules of the POST routes above
 - **`invitation`** is `{ id, createdAt, expiresAt, usedCount, maxUses, lastUsedAt,
 withdrawnAt, state }`; `state` is `open`, `expired`, `used_up` or `withdrawn`. It
   says nothing about who opened it.
-- **Limits**: a session makes 20 links in an hour, withdrawn ones included, and a tree
-  holds 200 that are neither withdrawn nor expired.
+- **Limits**. A session makes 20 links in an hour, withdrawn ones included (429
+  `E_TOO_MANY_INVITATIONS`, in memory). The rest is counted in the table, in two pools
+  that never mix, because one link gives fifty sessions:
+  - links made with the **passphrase**: 100 of a tree that are neither withdrawn nor
+    expired (409 `E_TREE_INVITATIONS_FULL`);
+  - links made by whoever **came in with a link**, all of them together: 30 of a tree in
+    24 hours, withdrawn ones included (429 `E_TOO_MANY_GUEST_INVITATIONS`, with
+    `Retry-After` until the oldest of them is a day old), and 100 that are neither
+    withdrawn nor expired (409 `E_GUEST_INVITATIONS_FULL`).
+
+  Nothing done with a link ever makes the passphrase meet "full".
+
 - **Withdrawing** a link withdraws every link made by whoever came in through it, to any
   depth, in one statement, and locks every session that came in with any of them on its
   next request. A link that expires or is used up lets nobody else in and locks nobody
@@ -146,10 +161,10 @@ withdrawnAt, state }`; `state` is `open`, `expired`, `used_up` or `withdrawn`. I
 What whoever uses a session says about themselves: one record for each session, changed
 in place. Types in `visitor_api.ts`, the reader in `domain/visitor/visitor_answer.ts`.
 
-| Method | Route      | Answer                                                                                                                 |
-| ------ | ---------- | ---------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/visitor` | 200 `{ visitor }`, `null` when this session said nothing.                                                              |
-| PUT    | `/visitor` | A `VisitorAnswer` → 200 with the record. 422 `E_INVALID_VISITOR`, 429 `E_TOO_MANY_VISITOR_CHANGES` with `Retry-After`. |
+| Method | Route      | Answer                                                                                                                                             |
+| ------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/visitor` | 200 `{ visitor }`, `null` when this session said nothing.                                                                                          |
+| PUT    | `/visitor` | A `VisitorAnswer` → 200 with the record. 422 `E_INVALID_VISITOR`, 429 `E_TOO_MANY_VISITOR_CHANGES` with `Retry-After`, 409 `E_TREE_VISITORS_FULL`. |
 
 Both need the tree unlocked, by a link or by the passphrase, and are `no-store`.
 
@@ -170,10 +185,15 @@ Both need the tree unlocked, by a link or by the passphrase, and are `no-store`.
   `through` is a letter `m` or `f` for each of one to three steps up, the ancestor last,
   as the web writes it (`descendant_line.ts`); `partner` is never the ancestor.
 - Every person named has to be in the snapshot that the tree serves now.
-- Text is kept as plain text: no `<` or `>`, no control character, no mark that turns
-  the direction of the text, one space where there were several.
+- Text is kept as plain text (`plain_text.ts`): no `<` or `>`; no character that nobody
+  sees (control and format characters, among them the zero width ones, the marks of a
+  direction and the tag characters, private use, the fillers); one ordinary space for
+  spaces of any kind; four marks on a character at most. A text with nothing to see in it
+  is an empty one: such a name is no name, and such a note is refused.
 - Whatever cannot be kept is one 422 that repeats nothing of it. A session changes its
   answer 30 times in an hour; a refused one does not count.
+- A tree keeps what 5,000 visitors said. One more is 409 `E_TREE_VISITORS_FULL` until
+  whoever keeps the tree erases some; whoever already has a record still changes it.
 - The record outlives the link its visitor came in with and a new passphrase. It holds
   what was typed and chosen, the link, and two moments: no address, no browser. The
   session is kept as a hash of its cookie entry, which no answer tells.
