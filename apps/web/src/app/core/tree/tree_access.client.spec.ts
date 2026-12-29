@@ -35,6 +35,33 @@ describe('TreeAccessClient', () => {
     expect(await client().lookUp('glim')).toEqual(result)
   })
 
+  it.each(['the request', 'its body'])(
+    'test_looking_up_a_tree_ends_as_offline_after_30_seconds_without_an_answer: %s',
+    async (hangs) => {
+      vi.useFakeTimers()
+      try {
+        let signal: AbortSignal | null | undefined
+        vi.spyOn(globalThis, 'fetch').mockImplementation((_, init) => {
+          signal = init?.signal
+          const never = new Promise<never>(() => undefined)
+          if (hangs === 'the request') return never
+          const response = new Response('{}', { status: 200 })
+          return Promise.resolve(Object.assign(response, { json: () => never }))
+        })
+        const ended = vi.fn()
+        void client().lookUp('glim').then(ended)
+        await vi.advanceTimersByTimeAsync(29_000)
+        expect(ended).not.toHaveBeenCalled()
+        await vi.advanceTimersByTimeAsync(1_000)
+
+        expect(ended).toHaveBeenCalledExactlyOnceWith({ kind: 'offline' })
+        expect(signal?.aborted).toBe(true)
+      } finally {
+        vi.useRealTimers()
+      }
+    }
+  )
+
   it.each([
     ['success', answer(200, TREE), { kind: 'unlocked', tree: TREE }],
     ['a wrong passphrase', answer(401, {}), { kind: 'wrong_passphrase' }],

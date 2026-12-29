@@ -266,6 +266,7 @@ export class TreeGate {
     this.lookUpState.set('not_found')
     this.openedTrees.forget(slug)
     this.keptLink.forget(slug)
+    this.cameByLink.forget(slug)
     this.over(slug)
     void this.store.treeLocked(slug)
   }

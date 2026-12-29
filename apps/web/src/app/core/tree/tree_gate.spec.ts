@@ -317,6 +317,15 @@ describe('TreeGate', () => {
       expect([later.wasGuest(), later.isGuest()]).toEqual([true, false])
     })
 
+    it('test_a_tree_that_is_not_there_any_more_is_forgotten_with_how_they_came', async () => {
+      localStorage.setItem(cameByLinkKey('gone'), '1')
+      localStorage.setItem(cameByLinkKey('glim'), '1')
+      await visitAndOpen('gone')
+
+      expect(localStorage.getItem(cameByLinkKey('gone'))).toBeNull()
+      expect(localStorage.getItem(cameByLinkKey('glim'))).toBe('1')
+    })
+
     it('test_the_passphrase_makes_a_keeper_of_whoever_was_a_guest_for_good', async () => {
       server.unlocked = true
       const gate = await visitAndOpen()
