@@ -258,6 +258,20 @@
     }
   }
 
+  /*
+   * The frame of the app keeps its top line over the page and, on a phone, the navigation
+   * under it: what gets the focus stops clear of both. A desktop has nothing at its foot.
+   */
+  html:has(rt-app-frame) {
+    scroll-padding-top: calc(var(--top-line) + env(safe-area-inset-top) + var(--space-2));
+    scroll-padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom) + var(--space-2));
+
+    @variant desktop {
+      scroll-padding-top: calc(var(--top-line-desktop) + var(--space-2));
+      scroll-padding-bottom: auto;
+    }
+  }
+
   /* A running head is over the top of the page: what gets the focus stops below it. */
   html:has(rt-running-head[data-shown]) {
     scroll-padding-top: calc(var(--running-head, 0px) + var(--space-2));

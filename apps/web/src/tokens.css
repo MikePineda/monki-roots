@@ -1,6 +1,7 @@
 /*
  * The design tokens of docs/design/DESIGN.md: the only file with raw colours,
- * font names and font sizes (architecture.spec.ts).
+ * font names, font sizes and the widths at which the layout changes
+ * (architecture.spec.ts).
  *
  * Three kinds of token are still here for what a later package of the redesign
  * redraws, and go with it: the two families of a share card, the type of the
@@ -147,15 +148,25 @@
   --top-line: 68px;
   --top-line-desktop: 64px;
 
-  /* Widths. Below `desktop-from` a page is one column; from it on, a rail (narrow up to
-     1279px), padded content of two or three columns, a side panel, and a dialog for a sheet. */
+  /* Widths. Below the `desktop` breakpoint a page is one column; from it on, a rail (narrow
+     below `wide`), padded content of two or three columns, a side panel, and a dialog for a
+     sheet. With the narrow rail the padding is `--space-6`. */
   --column-max: 560px;
-  --desktop-from: 1024px;
   --rail: 264px;
   --rail-narrow: 88px;
   --page-pad-desktop: 32px;
   --content-max: 1240px;
+  /* The side of a split page (rt-split): its share of the content, kept between two ends.
+     The share is 380 of the 1112px that a window of 1440px leaves, the one size the design
+     draws, and `--side-panel` is that size. */
   --side-panel: 380px;
+  --side-panel-min: 360px;
+  --side-panel-max: 400px;
+  --side-panel-share: 34.173%;
+  /* Who a person is, beside their family, on their own page. */
+  --person-lead: 540px;
+  /* The one column of the first visit on a desktop. */
+  --first-visit-max: 920px;
   --dialog: 520px;
 
   /* Width of a portrait, always 4:5: in a row, in a panel, on the page of a person, enlarged. */
@@ -182,6 +193,19 @@
   --motion-fast: 120ms;
   --motion-base: 180ms;
   --motion-glide: 320ms;
+}
+
+/*
+ * The two widths at which the layout changes: DESIGN.md's `desktop-from`, and where the rail
+ * has room for its words. A media query cannot read a custom property, so they are theme
+ * values: Tailwind makes a variant of each (`desktop:`, `max-desktop:`, `wide:`), and `static`
+ * keeps them on the root for the one place that asks in script (`desktop-width.ts`). In rem,
+ * as Tailwind's own breakpoints are, so that they sort together: whoever sets a larger text
+ * in the browser gets the one column sooner.
+ */
+@theme static {
+  --breakpoint-desktop: 64rem; /* 1024px */
+  --breakpoint-wide: 80rem; /* 1280px */
 }
 
 [data-theme='light'] {
