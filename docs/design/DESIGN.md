@@ -337,7 +337,7 @@ Self-host both in the product, as variable files with the axes above; the mocks 
 | `fan`            | Nunito Sans | 14 / 14          | 600    | Inside the fan only, in the units of its drawing. The one text under the floor: the same name is in the sheet, the panel and the list. |
 | `sky`            | Nunito Sans | 16 / 20          | 700    | Names of constellations and "Tú" on the sky, on a halo of the plate.                                                                   |
 
-Italic is reserved for legendary names. Text must survive 200% zoom: rows grow, names wrap to two lines, and nothing is cut with an ellipsis. A long name never makes the type smaller: a row with a two-line name is 86px tall instead of 64.
+Italic is reserved for legendary names. Text must survive 200% zoom: rows grow, names wrap to two lines, and nothing is cut with an ellipsis. A long name never makes the type smaller: a row with a two-line name is 86px tall instead of 64. A word is never cut in two while the line has room for it: what stands beside it goes under it first. The two bars of a phone have a rule of their own ("Large text in the bars").
 
 ## Layout & Spacing
 
@@ -348,6 +348,7 @@ A 4px base. Gaps between cards are 8px, between a label and its card 4 to 6px, b
 - **One column** with a 16px gutter. From 600px up the column is 560px at most and centred; a sheet is then 560px wide and centred at the foot.
 - **Top line**, 68px, on every page after the first visit: the "Tú" chip (52px tall: face 44, "Tú" over the first name) and the search pill (52px, takes the rest). It does not scroll away.
 - **Bottom navigation**, 68px plus the safe area: five destinations, each a pill of 62px with icon over label.
+- **Large text in the bars.** Both bars stay in sight, so they grow as little as they can and still say whole words. The bottom navigation keeps its five words: those that do not fit in the row go to a second one (three and two at 200 %), icon over label as ever. The top line stays one row: once it is narrower than 15 times the text (a phone of 360px from about 140 % on) the search is its magnifier in a circle of 52px, the chip says only its first line ("Tú", "Como Krellia", "Solo miras"), and the strip only "Volver a ti". What is not seen there is still read aloud. The heights in px, the faces and the gaps do not grow with the text. At 200 % the two take at most half of a phone of 740px.
 - **Page head**: the title (`display`) with "Más opciones" at its right in a row of at least 48px; one lead sentence under it (`body`, `ink-2`), one or two lines. Then the modes, then the one main thing.
 - **The stage of a drawing** is a card from gutter to gutter. Its controls sit in **one row under it**: round 48px buttons at the left (smaller, larger, all of it; or the stepper), the whole screen at the right. Nothing floats over a drawing on a phone.
 - **A person chosen in a drawing** opens the peek sheet at the foot, above the navigation; the drawing stays in sight above it.
@@ -447,7 +448,7 @@ What it says depends on who looks, and only on that:
 | The owner looking as somebody   | that person's face, "Como Krellia"; under the top line a 48px strip on `accent-soft`: "Ves lo que vería Krellia" and "Volver a ti" | face, "Estás viendo el árbol como lo vería" over the name, and a filled pill "Volver a ti"                           |
 | Somebody who only looks         | `eye` on `warm-soft`, "Solo miras"                                                                                                 | the same icon, "Solo miras. El árbol se dibuja desde" over the name of the root, and a filled pill "Decir quién soy" |
 
-The chip is a link to "Tú y este árbol" and is washed in `accent-soft` while that page is open. The strip exists in the third case only; nobody who chose themself ever reads "Ves el árbol como" followed by their own name.
+The chip is a link to "Tú y este árbol" and is washed in `accent-soft` while that page is open. Somebody who only looks is told of the tree and never of themself: "los antepasados de este árbol", where the others read "tus antepasados" (Inicio, the curious facts), and whoever the tree is drawn from is "la persona al pie del árbol". The strip exists in the third case only; nobody who chose themself ever reads "Ves el árbol como" followed by their own name.
 
 ### rt-bottom-nav, rt-rail
 

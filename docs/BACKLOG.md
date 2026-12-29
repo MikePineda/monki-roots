@@ -28,6 +28,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 Portraits in the web app: on the page of a person, in the thread, in the results of a search and in the panel of the fan.
 - 2026-12-24 Portraits in the web app: on the page of a person, in the thread, in the results of a search, in "¿Quién soy?" (the closest family before any search too) and in the panel of the fan.
 - 2026-12-24 Corrections of places: `tree:places` loads the owner's list for a tree, and the app says who located each one.
+- 2026-12-29 Text at 200 % on a phone: whole words in the bottom navigation (two rows) and in the top line (the search as its magnifier). Closes the two notes of that day about words that ran into each other or were cut.
 
 ## Next
 
@@ -170,7 +171,6 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-29 First visit: the son of a living man whose record splits a compound surname ("Montel de Ocra" read as two surnames), with the same given name and that one surname typed, gets an empty answer.
 - 2026-12-29 Nunito Sans never leaves optical size 12 at the sizes of the app (its axis ends there, and nothing is under 14px): the weight-only file of the same package draws the same and is 21 kB smaller on the first visit. `DESIGN.md` asks for both axes.
 - 2026-12-29 A file of Fraunces of our own, cut at `SOFT` 100 and `WONK` 0 with the optical size and the weight left free: smaller than the 126 kB of every axis, and the only way a canvas can draw it soft, since a canvas sets no axis. Needed before the share cards change their faces. The licence allows it under the same name (no reserved font name).
-- 2026-12-29 At 200 % the five words of the bottom navigation run into each other ("AbanicoBuscar"): they are wider than a fifth of a phone. Nothing leaves the page, so no test sees it. For the new navigation: words that wrap, or icons alone past a text size.
 - 2026-12-29 Tabular figures for the big numbers in Fraunces (stat tiles, the year of the timeline): the packaged file has none. Either figures in cells, as a share card draws them, or the family's own build with `tnum` if it has one.
 - 2026-12-29 Icons: `DESIGN.md` asks for a stroke of 1.8 inside a circle and 22px in a row, and the sprite fixes the stroke of every icon at 1.6 (`build-icon-sprite.mjs`). A stroke from a custom property (`stroke-width: var(--icon-stroke, 1.6)`) and a size input on `rt-icon` would let `rt-icon-circle` say both.
 - 2026-12-29 `rt-relation-pill` is 18px at 600, which no style of the type table of `DESIGN.md` is: `--type-relation` was added for it. Either the table gets the style or the pill takes `label` (17px).
@@ -193,4 +193,4 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-29 "Poner en el centro" of `rt-person-panel` has nothing to do in the family tree, where whoever is chosen is in the middle already: it says "Volver a ti" there. The fan and the sky need the other one.
 - 2026-12-29 The list of the family tree is still a table with underlined names; `DESIGN.md` asks for faces first in rows (`rt-table`, "in a card, faces").
 - 2026-12-29 Inicio: `DESIGN.md` draws no "Más opciones" on it and asks for one on every page. The three things to share are there for now; decide whether "Mi árbol en 5 tarjetas" deserves a place somebody finds without looking.
-- 2026-12-29 At 200 % on a phone the top line breaks "Buscar" and "Solo miras" inside a word, and the bottom navigation breaks "Inicio": the cure of the page head (`basis-[min-content]`) may serve both.
+- 2026-12-29 With nobody chosen, Inicio and "Datos curiosos" speak of the tree, and the cards they share still say "mis antepasados". Decide whether whoever only looks shares cards of the tree. The other pages (thread, fan, timeline, map, surnames) say "tus antepasados" to them as well.
