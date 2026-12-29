@@ -1,6 +1,10 @@
-import type { Routes, UrlSegment } from '@angular/router'
+import type { Route, Routes, UrlSegment } from '@angular/router'
+import type { DestinationId } from './domain/address/destination'
+import { OLD_ADDRESSES } from './domain/address/old_address'
 import { THREAD_PATH, THREAD_PATH_IN_ENGLISH } from './domain/thread/thread_path'
 import {
+  COUNTRIES_PATH,
+  COUNTRIES_PATH_IN_ENGLISH,
   FACTS_PATH,
   FACTS_PATH_IN_ENGLISH,
   FAMILY_TREE_PATH,
@@ -13,8 +17,14 @@ import {
   LINE_ENDS_PATH_IN_ENGLISH,
   MAP_PATH,
   MAP_PATH_IN_ENGLISH,
+  PEOPLE_LIST_PATH,
+  PEOPLE_LIST_PATH_IN_ENGLISH,
+  PEOPLE_PATH,
+  PEOPLE_PATH_IN_ENGLISH,
   PERSON_PATH,
   PERSON_PATH_IN_ENGLISH,
+  PLACES_PATH,
+  PLACES_PATH_IN_ENGLISH,
   SEARCH_PATH,
   SEARCH_PATH_IN_ENGLISH,
   STAR_CHART_PATH,
@@ -23,8 +33,12 @@ import {
   SURNAMES_PATH_IN_ENGLISH,
   TIMELINE_PATH,
   TIMELINE_PATH_IN_ENGLISH,
+  TIME_PATH,
+  TIME_PATH_IN_ENGLISH,
   WHO_PATH,
   WHO_PATH_IN_ENGLISH,
+  YOU_PATH,
+  YOU_PATH_IN_ENGLISH,
 } from './domain/address/tree_path'
 
 /** Where the server sends the browser when an assistant asks to read a tree. */
@@ -52,13 +66,173 @@ const KIT_LAYOUT_ROUTES: Routes = [
 export const KIT_LAYOUT_PATHS = KIT_LAYOUT_ROUTES.map((route) => route.path!)
 
 /**
+ * The navigation of the kit in a frame of its own: the rail, the top line of each who can
+ * look, the head of a page and the bottom navigation, as wide as the window. Development
+ * only, and outside the shell as the layout primitives are.
+ */
+export const KIT_NAVIGATION_PATH = `${KIT_PATH}/navigation`
+
+const FAN_SEGMENTS = FAN_PATH.split('/')
+
+/**
  * The fan around the viewer, or around the person behind it. One route for
  * both, so the page stays while its centre changes.
  */
 export function fanRoute(segments: UrlSegment[]) {
-  const [page, personId, ...rest] = segments
-  if (page?.path !== FAN_PATH || rest.length > 0) return null
+  const [personId, ...rest] = segments.slice(FAN_SEGMENTS.length)
+  const isFan = FAN_SEGMENTS.every((part, at) => segments[at]?.path === part)
+  if (!isFan || rest.length > 0) return null
   return { consumed: segments, posParams: personId ? { personId } : undefined }
+}
+
+/** Another address of the same page: it leads there with whatever its query says. */
+const alias = (path: string, home: string): Route => ({
+  ...{ path, redirectTo: home },
+  // The whole address, or what comes after it would be carried to the new one.
+  pathMatch: 'full',
+})
+
+/**
+ * A page of one of the five destinations. `mode` is its tab there, for a destination that
+ * has tabs. `view` is the catalog key of what the tab of the browser says.
+ */
+function pageOf(
+  destination: DestinationId,
+  mode: string | null,
+  view: string,
+  page: Pick<Route, 'path' | 'matcher' | 'loadComponent' | 'pathMatch'>,
+  more: Record<string, unknown> = {}
+): Route {
+  return { ...page, data: { view, destination, ...(mode === null ? {} : { mode }), ...more } }
+}
+
+/**
+ * The pages of a tree: the five destinations (Inicio, Mi gente, Lugares, Tiempo, Apellidos)
+ * with their modes under them, the pages reached from another, every English word, and
+ * every address a page had before (`OLD_ADDRESSES`). A redirect is relative, so that the
+ * query of an address goes with it.
+ */
+function treeRoutes(): Routes {
+  return [
+    pageOf('home', null, 'cover.title', {
+      path: '',
+      pathMatch: 'full',
+      loadComponent: () => import('./features/cover/cover.page'),
+    }),
+
+    // Mi gente.
+    alias(PEOPLE_PATH, FAN_PATH),
+    pageOf('people', 'fan', 'fan.title', {
+      matcher: fanRoute,
+      loadComponent: () => import('./features/fan/fan.page'),
+    }),
+    pageOf('people', 'familyTree', 'familyTree.title', {
+      path: FAMILY_TREE_PATH,
+      loadComponent: () => import('./features/family-tree/family_tree.page'),
+    }),
+    pageOf('people', 'sky', 'sky.title', {
+      path: STAR_CHART_PATH,
+      loadComponent: () => import('./features/sky/sky.page'),
+    }),
+    // The ancestors as rows: the table of the fan, and nothing to switch it with.
+    pageOf(
+      'people',
+      'list',
+      'nav.mode.list',
+      { path: PEOPLE_LIST_PATH, loadComponent: () => import('./features/fan/fan.page') },
+      { look: 'table', lookIsSet: true }
+    ),
+    alias(PEOPLE_PATH_IN_ENGLISH, FAN_PATH),
+    alias(FAN_PATH_IN_ENGLISH, FAN_PATH),
+    alias(`${FAN_PATH_IN_ENGLISH}/:personId`, `${FAN_PATH}/:personId`),
+    alias(FAMILY_TREE_PATH_IN_ENGLISH, FAMILY_TREE_PATH),
+    alias(STAR_CHART_PATH_IN_ENGLISH, STAR_CHART_PATH),
+    alias(PEOPLE_LIST_PATH_IN_ENGLISH, PEOPLE_LIST_PATH),
+
+    // Lugares.
+    alias(PLACES_PATH, MAP_PATH),
+    pageOf('places', 'map', 'map.title', {
+      path: MAP_PATH,
+      loadComponent: () => import('./features/map/map.page'),
+    }),
+    pageOf('places', 'journey', 'journey.title', {
+      path: JOURNEY_PATH,
+      loadComponent: () => import('./features/journey/journey.page'),
+    }),
+    // The countries as rows: the table of the map, and nothing to switch it with.
+    pageOf(
+      'places',
+      'countries',
+      'nav.mode.countries',
+      { path: COUNTRIES_PATH, loadComponent: () => import('./features/map/map.page') },
+      { look: 'table', lookIsSet: true }
+    ),
+    alias(PLACES_PATH_IN_ENGLISH, MAP_PATH),
+    alias(MAP_PATH_IN_ENGLISH, MAP_PATH),
+    alias(JOURNEY_PATH_IN_ENGLISH, JOURNEY_PATH),
+    alias(COUNTRIES_PATH_IN_ENGLISH, COUNTRIES_PATH),
+
+    // Tiempo.
+    alias(TIME_PATH, THREAD_PATH),
+    pageOf('time', 'thread', 'thread.title', {
+      path: THREAD_PATH,
+      loadComponent: () => import('./features/thread/thread.page'),
+    }),
+    pageOf('time', 'lineEnds', 'lineEnds.title', {
+      path: LINE_ENDS_PATH,
+      loadComponent: () => import('./features/line-ends/line_ends.page'),
+    }),
+    pageOf('time', 'timeline', 'timeline.title', {
+      path: TIMELINE_PATH,
+      loadComponent: () => import('./features/timeline/timeline.page'),
+    }),
+    alias(TIME_PATH_IN_ENGLISH, THREAD_PATH),
+    alias(THREAD_PATH_IN_ENGLISH, THREAD_PATH),
+    alias(LINE_ENDS_PATH_IN_ENGLISH, LINE_ENDS_PATH),
+    alias(TIMELINE_PATH_IN_ENGLISH, TIMELINE_PATH),
+
+    // Apellidos.
+    pageOf('surnames', null, 'surnames.title', {
+      path: SURNAMES_PATH,
+      loadComponent: () => import('./features/surnames/surnames.page'),
+    }),
+    alias(SURNAMES_PATH_IN_ENGLISH, SURNAMES_PATH),
+
+    // Reached from another page.
+    {
+      path: `${PERSON_PATH}/:personId`,
+      data: { view: 'person.title' },
+      loadComponent: () => import('./features/person/person.page'),
+    },
+    alias(`${PERSON_PATH_IN_ENGLISH}/:personId`, `${PERSON_PATH}/:personId`),
+    {
+      path: SEARCH_PATH,
+      data: { view: 'search.title' },
+      loadComponent: () => import('./features/search/search.page'),
+    },
+    alias(SEARCH_PATH_IN_ENGLISH, SEARCH_PATH),
+    {
+      path: FACTS_PATH,
+      data: { view: 'facts.title' },
+      loadComponent: () => import('./features/facts/facts.page'),
+    },
+    alias(FACTS_PATH_IN_ENGLISH, FACTS_PATH),
+    {
+      path: WHO_PATH,
+      data: { view: 'who.title' },
+      loadComponent: () => import('./features/search/who.page'),
+    },
+    alias(WHO_PATH_IN_ENGLISH, WHO_PATH),
+    {
+      path: YOU_PATH,
+      // Three columns of groups: the one page so far that was drawn for the width of a desktop.
+      data: { view: 'you.title', wide: true },
+      loadComponent: () => import('./features/you/you.page'),
+    },
+    alias(YOU_PATH_IN_ENGLISH, YOU_PATH),
+
+    ...OLD_ADDRESSES.map(([old, home]) => alias(old, home)),
+  ]
 }
 
 /**
@@ -68,7 +242,15 @@ export function fanRoute(segments: UrlSegment[]) {
  */
 export function appRoutes(devMode: boolean): Routes {
   return [
-    ...(devMode ? KIT_LAYOUT_ROUTES : []),
+    ...(devMode
+      ? [
+          ...KIT_LAYOUT_ROUTES,
+          {
+            path: KIT_NAVIGATION_PATH,
+            loadComponent: () => import('./features/kit/navigation.page'),
+          },
+        ]
+      : []),
     {
       path: '',
       loadComponent: () => import('./layouts/shell/shell.layout'),
@@ -90,93 +272,7 @@ export function appRoutes(devMode: boolean): Routes {
     {
       path: 't/:slug',
       loadComponent: () => import('./layouts/tree/tree.layout'),
-      children: [
-        {
-          path: '',
-          pathMatch: 'full',
-          data: { view: 'cover.title' },
-          loadComponent: () => import('./features/cover/cover.page'),
-        },
-        {
-          path: THREAD_PATH,
-          data: { view: 'thread.title' },
-          loadComponent: () => import('./features/thread/thread.page'),
-        },
-        { path: THREAD_PATH_IN_ENGLISH, redirectTo: THREAD_PATH },
-        {
-          path: `${PERSON_PATH}/:personId`,
-          data: { view: 'person.title' },
-          loadComponent: () => import('./features/person/person.page'),
-        },
-        { path: `${PERSON_PATH_IN_ENGLISH}/:personId`, redirectTo: `${PERSON_PATH}/:personId` },
-        {
-          matcher: fanRoute,
-          data: { view: 'fan.title' },
-          loadComponent: () => import('./features/fan/fan.page'),
-        },
-        { path: FAN_PATH_IN_ENGLISH, redirectTo: FAN_PATH },
-        { path: `${FAN_PATH_IN_ENGLISH}/:personId`, redirectTo: `${FAN_PATH}/:personId` },
-        {
-          path: SEARCH_PATH,
-          data: { view: 'search.title' },
-          loadComponent: () => import('./features/search/search.page'),
-        },
-        { path: SEARCH_PATH_IN_ENGLISH, redirectTo: SEARCH_PATH },
-        {
-          path: FACTS_PATH,
-          data: { view: 'facts.title' },
-          loadComponent: () => import('./features/facts/facts.page'),
-        },
-        { path: FACTS_PATH_IN_ENGLISH, redirectTo: FACTS_PATH },
-        {
-          path: LINE_ENDS_PATH,
-          data: { view: 'lineEnds.title' },
-          loadComponent: () => import('./features/line-ends/line_ends.page'),
-        },
-        { path: LINE_ENDS_PATH_IN_ENGLISH, redirectTo: LINE_ENDS_PATH },
-        {
-          path: TIMELINE_PATH,
-          data: { view: 'timeline.title' },
-          loadComponent: () => import('./features/timeline/timeline.page'),
-        },
-        { path: TIMELINE_PATH_IN_ENGLISH, redirectTo: TIMELINE_PATH },
-        {
-          path: MAP_PATH,
-          data: { view: 'map.title' },
-          loadComponent: () => import('./features/map/map.page'),
-        },
-        { path: MAP_PATH_IN_ENGLISH, redirectTo: MAP_PATH },
-        {
-          path: SURNAMES_PATH,
-          data: { view: 'surnames.title' },
-          loadComponent: () => import('./features/surnames/surnames.page'),
-        },
-        { path: SURNAMES_PATH_IN_ENGLISH, redirectTo: SURNAMES_PATH },
-        {
-          path: STAR_CHART_PATH,
-          data: { view: 'sky.title' },
-          loadComponent: () => import('./features/sky/sky.page'),
-        },
-        { path: STAR_CHART_PATH_IN_ENGLISH, redirectTo: STAR_CHART_PATH },
-        {
-          path: JOURNEY_PATH,
-          data: { view: 'journey.title' },
-          loadComponent: () => import('./features/journey/journey.page'),
-        },
-        { path: JOURNEY_PATH_IN_ENGLISH, redirectTo: JOURNEY_PATH },
-        {
-          path: WHO_PATH,
-          data: { view: 'who.title' },
-          loadComponent: () => import('./features/search/who.page'),
-        },
-        { path: WHO_PATH_IN_ENGLISH, redirectTo: WHO_PATH },
-        {
-          path: FAMILY_TREE_PATH,
-          data: { view: 'familyTree.title' },
-          loadComponent: () => import('./features/family-tree/family_tree.page'),
-        },
-        { path: FAMILY_TREE_PATH_IN_ENGLISH, redirectTo: FAMILY_TREE_PATH },
-      ],
+      children: treeRoutes(),
     },
     { path: '**', redirectTo: '' },
   ]
