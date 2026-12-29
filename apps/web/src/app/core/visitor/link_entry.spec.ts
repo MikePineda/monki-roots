@@ -3,7 +3,13 @@ import type { HttpTestingController, TestRequest } from '@angular/common/http/te
 import { Component } from '@angular/core'
 import type { MockInstance } from 'vitest'
 import { TestBed } from '@angular/core/testing'
-import { provideRouter, Router, type Routes } from '@angular/router'
+import {
+  NavigationCancel,
+  NavigationEnd,
+  provideRouter,
+  Router,
+  type Routes,
+} from '@angular/router'
 import type { TreeSummary } from '@monkiroots/shared'
 import {
   FAKE_SECRET,
@@ -15,6 +21,7 @@ import {
 import { TreeGate } from '../tree/tree_gate'
 import { KeptLink } from './kept_link'
 import { FORGET_TRIES, LinkEntry } from './link_entry'
+import { ADDRESS_LIMIT_MS } from './time_limits'
 
 const tree: TreeSummary = {
   ...{ slug: 'glim', name: 'Familia Glimworth', unlocked: true },
@@ -243,6 +250,70 @@ describe('LinkEntry', () => {
     })
   })
 
+  describe('the entries of the history behind the one somebody came in on', () => {
+    /** Opens the link, goes to another page of the tree and comes in there. */
+    const enterElsewhere = async (...answer: Parameters<TestRequest['flush']>) => {
+      TestBed.inject(KeptLink).read()
+      await open('/t/glim')
+      const coming = entry.enter('glim')
+      ;(await asked()).flush(...answer)
+      return coming
+    }
+    const back = async () => {
+      history.back()
+      await vi.waitFor(() => expect(location.pathname).toBe('/t/glim/invitacion'))
+      await vi.waitFor(() => expect(router.url).toBe('/t/glim/invitacion?lang=en'))
+    }
+
+    it.each([
+      ['used', [tree], 'entered'],
+      ['refused', refusal(404, 'E_INVITATION_NOT_FOUND'), 'closedLink'],
+      ['never to be taken', refusal(422, 'E_VALIDATION_ERROR'), 'failed'],
+    ] as const)('test_going_back_to_a_link_that_was_%s_cleans_it', async (_, answer, kind) => {
+      const [body, ...rest] = answer
+      expect(await enterElsewhere(body, ...rest)).toMatchObject({ kind })
+      const seen: boolean[] = []
+      const heard = router.events.subscribe(() => seen.push(entry.hasLink('glim')))
+      await back()
+      heard.unsubscribe()
+
+      expect(addresses()).not.toContain('mr_in_')
+      // Not for a moment either: nobody is offered to come in by it again.
+      expect(seen.length).toBeGreaterThan(0)
+      expect(seen).not.toContain(true)
+      expect(await entry.enter('glim')).toEqual({ kind: 'noLink' })
+      // It is out of that entry for good, and the page after it is still there.
+      history.forward()
+      await vi.waitFor(() => expect(router.url).toBe('/t/glim'))
+      await back()
+      expect(addresses()).not.toContain('mr_in_')
+    })
+
+    it('test_a_link_that_waits_for_another_try_is_still_one_there', async () => {
+      const failed = refusal(500, 'E_ANYTHING')
+      expect(await enterElsewhere(...failed)).toEqual({ kind: 'failed' })
+      history.back()
+      await vi.waitFor(() => expect(router.url).toContain(FAKE_SECRET))
+
+      expect(entry.hasLink('glim')).toBe(true)
+    })
+
+    it('test_a_new_link_works_after_one_that_was_used', async () => {
+      await enterElsewhere(tree)
+      await open(`/t/glim/invitacion#${NEWER_SECRET}`)
+      await settled()
+
+      // It is left where it is until somebody asks to come in.
+      expect(location.hash).toBe(`#${NEWER_SECRET}`)
+      expect(entry.hasLink('glim')).toBe(true)
+      const coming = entry.enter('glim')
+      const sent = await asked()
+      sent.flush(tree)
+      expect(sent.request.body).toEqual({ secret: NEWER_SECRET })
+      expect(await coming).toEqual({ kind: 'entered' })
+    })
+  })
+
   it.each([
     [
       'too many tries',
@@ -455,6 +526,107 @@ describe('LinkEntry', () => {
       expect(addresses()).not.toContain('mr_in_')
       sent.flush(tree)
       expect(await coming).toEqual({ kind: 'entered' })
+    })
+
+    it('test_what_only_the_history_has_counts_as_the_address', async () => {
+      await open('/t/glim/invitacion')
+      // As when somebody goes back, before the Router has heard of it.
+      history.replaceState(history.state, '', `/t/glim/invitacion#${FAKE_SECRET}`)
+      expect(router.url).toBe('/t/glim/invitacion')
+
+      const coming = entry.enter('glim')
+      const sent = await asked()
+      expect(addresses()).not.toContain('mr_in_')
+      sent.flush(tree)
+      expect(await coming).toEqual({ kind: 'entered' })
+    })
+
+    it('test_what_takes_the_place_of_the_last_try_is_waited_for_too', async () => {
+      refusals = FORGET_TRIES - 1
+      const navigate = router.navigateByUrl.bind(router)
+      let tries = 0
+      vi.spyOn(router, 'navigateByUrl').mockImplementation((to, extras) => {
+        const going = navigate(to, extras)
+        // Somebody presses a link of the page during the last try.
+        if (extras?.replaceUrl === true && ++tries === FORGET_TRIES) void navigate('/slow')
+        return going
+      })
+      const coming = entry.enter('glim')
+      await vi.waitFor(() => expect(tries).toBe(FORGET_TRIES))
+      await settled()
+      server.expectNone(() => true)
+      goOn(true)
+
+      // It led away from the address of the link: there is nothing left to take out.
+      ;(await asked()).flush(tree)
+      expect(router.url).toBe('/slow')
+      expect(await coming).toEqual({ kind: 'entered' })
+    })
+
+    it('test_a_navigation_that_begins_as_another_ends_is_waited_for_too', async () => {
+      const first = router.navigateByUrl('/slow')
+      let second: Promise<boolean> | null = null
+      let hasBegun = false
+      const heard = router.events.subscribe((event) => {
+        // The Router may say it twice, the second time while this one begins.
+        if (!(event instanceof NavigationCancel) || hasBegun) return
+        hasBegun = true
+        second = router.navigateByUrl('/slow')
+      })
+      const coming = entry.enter('glim')
+      await settled()
+      goOn(false)
+      expect(await first).toBe(false)
+      await settled()
+      await settled()
+
+      // The second is on its way, and the link still in the address: nothing cancels it.
+      server.expectNone(() => true)
+      goOn(true)
+      expect(await second).toBe(true)
+      heard.unsubscribe()
+      ;(await asked()).flush(tree)
+      expect(await coming).toEqual({ kind: 'entered' })
+      expect(router.url).toBe('/slow')
+    })
+
+    it('test_coming_in_while_the_router_says_that_a_navigation_ended_waits_for_nothing', async () => {
+      let coming: Promise<unknown> | null = null
+      const heard = router.events.subscribe((event) => {
+        if (event instanceof NavigationEnd) coming ??= entry.enter('glim')
+      })
+      await open(`/t/glim/invitacion#${NEWER_SECRET}`)
+      ;(await asked()).flush(tree)
+
+      expect(await coming).toEqual({ kind: 'entered' })
+      heard.unsubscribe()
+    })
+
+    it('test_a_navigation_that_never_ends_is_not_waited_for_for_ever', async () => {
+      vi.useFakeTimers()
+      try {
+        const going = router.navigateByUrl('/slow')
+        let result: unknown = null
+        void entry.enter('glim').then((ended) => (result = ended))
+        await vi.advanceTimersByTimeAsync(ADDRESS_LIMIT_MS - 1)
+        expect(result).toBeNull()
+        await vi.advanceTimersByTimeAsync(1)
+
+        expect(result).toEqual({ kind: 'failed' })
+        server.expectNone(() => true)
+        expect(entry.hasLink('glim')).toBe(true)
+        // Whatever ends later finds nobody waiting: the address is as it was left.
+        goOn(false)
+        expect(await going).toBe(false)
+        await vi.advanceTimersByTimeAsync(0)
+        expect(location.hash).toBe(`#${FAKE_SECRET}`)
+        expect(vi.getTimerCount()).toBe(0)
+      } finally {
+        vi.useRealTimers()
+      }
+      const again = entry.enter('glim')
+      ;(await asked()).flush(tree)
+      expect(await again).toEqual({ kind: 'entered' })
     })
 
     it('test_a_navigation_on_its_way_that_is_refused_leaves_the_link_to_be_asked_out', async () => {
