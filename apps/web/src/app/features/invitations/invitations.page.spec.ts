@@ -87,7 +87,8 @@ describe('InvitationsPage', () => {
     await press('withdraw.keep')
     expect(dialog()).toBeNull()
     expect(document.activeElement).toBe(all('invitations.withdraw')[1])
-    expect(sent()).toEqual(['GET /invitations'])
+    // Asked again for the count, and nothing was withdrawn.
+    expect(sent()).toEqual(['GET /invitations', 'GET /invitations'])
 
     await press('invitations.withdraw', 1)
     await press('withdraw.confirm')
@@ -108,7 +109,7 @@ describe('InvitationsPage', () => {
     await press('withdraw.confirm')
     await says(
       'withdraw.failed',
-      'No hay conexión, así que no se retiró. Conéctate y vuelve a intentar.'
+      'No llegó respuesta, así que no sabemos si se retiró. Conéctate y vuelve a intentar.'
     )
     expect(dialog()).not.toBeNull()
 
@@ -147,11 +148,7 @@ describe('InvitationsPage', () => {
 
   it.each([
     ['withdrawn', 'invitations.said', 'Listo. Ese enlace ya no abre el árbol.'],
-    [
-      'open',
-      'invitations.notDone',
-      'No pudimos retirarlo y todo sigue igual. Vuelve a intentar en un momento.',
-    ],
+    ['open', 'invitations.notDone', 'No pudimos retirarlo. Vuelve a intentar en un momento.'],
   ] as const)(
     'test_after_a_refusal_the_list_decides_what_is_said_of_a_link_that_is_%s',
     async (state, where, words) => {
@@ -195,7 +192,7 @@ describe('InvitationsPage', () => {
       server.online = how === 'works'
       release()
       if (how === 'works') await says('invitations.said', 'Listo. Ese enlace ya no abre el árbol.')
-      else await says('withdraw.failed', /^No hay conexión/)
+      else await says('withdraw.failed', /^No llegó respuesta/)
       expect(dialog() === null).toBe(how === 'works')
     }
   )
@@ -219,6 +216,74 @@ describe('InvitationsPage', () => {
     await vi.waitFor(() => expect(server.invitations[0].state).toBe('withdrawn'))
     await harness.fixture.whenStable()
   })
+
+  it('test_the_question_opens_at_once_and_its_count_is_corrected_when_the_list_answers', async () => {
+    const { says, server, appears, all, dialog } = await visitInside(
+      '/tu/invitaciones',
+      withLinks()
+    )
+    await appears('invitations.withdraw')
+    server.invitations = server.invitations.map((one) =>
+      one.id === 2 ? { ...one, usedCount: 9 } : one
+    )
+    const answered = vi.mocked(globalThis.fetch).getMockImplementation()!
+    let release!: () => void
+    const held = new Promise<void>((resolve) => (release = resolve))
+    vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+      await held
+      return answered(input, init)
+    })
+    all('invitations.withdraw')[1].click()
+    await says('withdraw.text', /^Con él se ha entrado 6 veces/)
+
+    release()
+    await says('withdraw.text', /^Con él se ha entrado 9 veces/)
+    expect(dialog()).not.toBeNull()
+  })
+
+  it('test_a_count_that_cannot_be_read_again_leaves_the_question_and_the_list_as_they_were', async () => {
+    const { press, server, find, all, sent } = await visitInside('/tu/invitaciones', withLinks())
+    await vi.waitFor(() => expect(all('invitations.withdraw')).toHaveLength(3))
+    server.online = false
+    await press('invitations.withdraw', 1)
+    await vi.waitFor(() => expect(sent()).toHaveLength(2))
+    await press('withdraw.keep')
+
+    expect(find('invitations.unread')).toBeNull()
+    expect(all('invitations.withdraw')).toHaveLength(3)
+  })
+
+  it.each([
+    [
+      'offline',
+      'No llegó respuesta, así que no sabemos si se retiró. Conéctate y vuelve a intentar.',
+    ],
+    ['failed', 'Algo falló, así que no sabemos si se retiró. Vuelve a intentar en un momento.'],
+  ])(
+    'test_an_answer_that_was_lost_is_not_called_undone_and_closing_reads_what_became_of_it: %s',
+    async (why, words) => {
+      const { press, says, find, all } = await visitInside('/tu/invitaciones', withLinks())
+      const answered = vi.mocked(globalThis.fetch).getMockImplementation()!
+      vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+        const response = await answered(input, init)
+        if (init?.method !== 'DELETE') return response
+        // The server withdrew it, and nobody was told.
+        if (why === 'offline') throw new TypeError('fetch failed')
+        return new Response(JSON.stringify({ code: 'E_ANY' }), { status: 500 })
+      })
+      await press('invitations.withdraw')
+      await press('withdraw.confirm')
+      await says('withdraw.failed', words)
+
+      await press('withdraw.keep')
+      await says('invitations.said', 'Listo. Ese enlace ya no abre el árbol.')
+      expect(all('invitations.withdraw')).toHaveLength(2)
+      // The button that had asked is gone with its link: the list takes the focus.
+      await vi.waitFor(() =>
+        expect(document.activeElement).toBe(find('invitations.rows')!.closest('section'))
+      )
+    }
+  )
 
   it('test_without_links_it_says_what_will_be_here_and_the_link_made_here_appears', async () => {
     const { harness, press, says, appears, dialog, all, find } =

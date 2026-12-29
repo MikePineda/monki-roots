@@ -49,12 +49,15 @@ export class LivingLink {
       }
       if (known !== null) return known
     }
+    const forgotten = this.store.timesForgotten(slug)
     const made = await this.links.make(slug)
     if (made.kind !== 'made') return made
     if (this.gate.timesClosed() !== closed) return { kind: 'locked' }
     const { id, expiresAt } = made.invitation
     const secret = readEntrySecret(new URL(made.address).hash)
-    if (secret !== null) this.store.write(slug, { id, secret, expiresAt })
+    // Somebody came in by another link meanwhile: this one works, and is not the device's.
+    const isOfThisVisit = this.store.timesForgotten(slug) === forgotten
+    if (secret !== null && isOfThisVisit) this.store.write(slug, { id, secret, expiresAt })
     return made
   }
 

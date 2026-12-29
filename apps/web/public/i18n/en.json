@@ -633,10 +633,11 @@
       "working": "Withdrawing the link…",
       "keep": "Leave it as it is",
       "done": "Done. That link no longer opens the tree.",
-      "offline": "There is no connection, so it was not withdrawn. Connect and try again.",
-      "failed": "We could not withdraw it and nothing has changed. Try again in a moment.",
+      "offline": "No answer came, so we do not know whether it was withdrawn. Connect and try again.",
+      "failed": "Something failed, so we do not know whether it was withdrawn. Try again in a moment.",
       "gone": "We could not withdraw that link and it may still be open: this device no longer knows it as its own. Ask whoever looks after the tree to withdraw it.",
-      "goneForKeeper": "We could not withdraw that link and it may still be open: this device no longer knows it as its own. Whoever runs the server of the tree can withdraw it."
+      "goneForKeeper": "We could not withdraw that link and it may still be open: this device no longer knows it as its own. Whoever runs the server of the tree can withdraw it.",
+      "notWithdrawn": "We could not withdraw it. Try again in a moment."
     }
   },
   "search": {
