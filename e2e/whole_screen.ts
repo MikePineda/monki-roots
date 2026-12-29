@@ -21,7 +21,7 @@ const seenOutside = (page: Page, drawing: string) =>
           const box = element.getBoundingClientRect()
           return box.width > 0 && box.height > 0
         })
-        .filter((element) => !element.closest(`${selector}, rt-fan-dock, dialog`))
+        .filter((element) => !element.closest(`${selector}, rt-fan-dock, rt-person-peek, dialog`))
         .map((element) => element.outerHTML.slice(0, 120)),
     drawing
   )
@@ -67,7 +67,7 @@ export async function expectWholeScreen(
     const isLost = await page.evaluate((selector) => {
       const { activeElement } = document
       const isNowhere = activeElement === document.body || activeElement === null
-      return !isNowhere && !activeElement.closest(`${selector}, rt-fan-dock`)
+      return !isNowhere && !activeElement.closest(`${selector}, rt-fan-dock, rt-person-peek`)
     }, drawing)
     expect(isLost).toBe(false)
   }

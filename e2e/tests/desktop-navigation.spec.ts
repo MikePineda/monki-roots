@@ -117,7 +117,9 @@ test.describe('the app on a desktop', () => {
         // The tabs are those of the destination, and the one pressed keeps the focus.
         const modes = Object.keys(DESTINATIONS[name].modes)
         for (const tab of modes) await expect(modeTab(page, tab)).toBeVisible()
-        await expect(page.getByRole('tab')).toHaveCount(modes.length)
+        // Its own row of tabs: a page can have others, as the panel beside the family tree.
+        const row = page.getByRole('tablist').filter({ has: modeTab(page, mode) })
+        await expect(row.getByRole('tab')).toHaveCount(modes.length)
         await expect(modeTab(page, mode)).toBeFocused()
       })
     }
@@ -296,19 +298,31 @@ test.describe('the app on a desktop', () => {
       expect(brought.y).toBeLessThan(head.y + head.height + 48)
     })
 
-    test('test_a_page_not_drawn_for_a_desktop_yet_keeps_one_column_and_the_one_about_you_takes_the_width', async ({
+    test('test_a_page_not_drawn_for_a_desktop_yet_keeps_one_column_and_the_others_take_the_width', async ({
       page,
     }) => {
-      await page.goto(addressOf('people', 'familyTree'))
-      await expect(page.getByTestId('familyTree.chart')).toBeVisible()
+      await page.goto(addressOf('people', 'fan'))
+      await expect(page.getByTestId('fan.chart')).toBeVisible()
       const [rail, column] = [await box(page, 'rail'), await box(page, 'content')]
       expect(column.width).toBe(COLUMN_MAX)
       // Centred in what the rail leaves, and nothing of the page reaches under the rail.
       const room = await page.evaluate(() => document.documentElement.clientWidth)
       expect(Math.abs(column.x - rail.width - (room - column.x - column.width))).toBeLessThan(1)
-      const stage = (await page.getByTestId('familyTree.chart').boundingBox())!
+      const stage = (await page.getByTestId('fan.chart').boundingBox())!
       expect(stage.x).toBeGreaterThanOrEqual(rail.width)
       expect(stage.x + stage.width).toBeLessThanOrEqual(room)
+      await expectNoOverflow(page, 'the fan')
+
+      // The drawing of the family tree, and beside it the panel, as tall as each other.
+      await page.goto(addressOf('people', 'familyTree'))
+      await expect(page.getByTestId('familyTree.panel')).toBeVisible()
+      expect((await box(page, 'content')).width).toBeGreaterThan(1000)
+      const [tree, panel] = [
+        (await page.getByTestId('familyTree.chart').boundingBox())!,
+        (await page.getByTestId('familyTree.panel').boundingBox())!,
+      ]
+      expect(panel.x).toBeGreaterThan(tree.x + tree.width)
+      expect(Math.abs(panel.y + panel.height - tree.y - tree.height)).toBeLessThan(2)
       await expectNoOverflow(page, 'the family tree')
 
       await openYou(page)
