@@ -22,7 +22,7 @@ import { RtIconComponent } from '../icon/icon.component'
       }
     </span>
     <span class="min-w-0 flex-1 wrap-anywhere">
-      <span [class]="missing() ? 'type-body block text-ink-2' : 'type-name block'">{{
+      <span [class]="missing() ? 'type-body block text-ink-2' : 'type-name-row block'">{{
         heading()
       }}</span>
       @if (detail()) {

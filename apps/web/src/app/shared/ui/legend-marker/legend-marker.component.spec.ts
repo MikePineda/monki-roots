@@ -14,6 +14,10 @@ describe('RtLegendMarkerComponent', () => {
     expect(note.getAttribute('role')).toBe('note')
     expect(byId('aria-labelledby')).toBe('Aquí empieza la leyenda')
     expect(byId('aria-describedby')).toBe('Antes de 1500 o sin fechas.')
-    expect(note.classList.contains('rule-double')).toBe(true)
+    for (const rule of ['border-t', 'border-dashed', 'border-hairline-strong']) {
+      expect(note.classList, rule).toContain(rule)
+    }
+    // A note, not a name: no line of it is in the serif of a person.
+    expect(note.innerHTML).not.toMatch(/type-name/)
   })
 })

@@ -127,7 +127,7 @@ describe('SurnamesPage', () => {
     expect(host.querySelector('h1')?.textContent).toBe('Apellidos')
     expect(text('surnames.orderSummary')).toBe('Conoces 6 de tus 8 apellidos; 5 son distintos.')
     const headings = () =>
-      all('surnames.inOrder').map((row) => row.querySelector('.type-name')?.textContent ?? null)
+      all('surnames.inOrder').map((row) => row.querySelector('.type-name-row')?.textContent ?? null)
     expect(headings()).toEqual([
       ...['Glimworth', 'Tarnablix', 'Skrindel', 'Quazzle'],
       ...['Morplin', 'Morplin', null, null],

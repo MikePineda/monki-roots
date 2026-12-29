@@ -35,13 +35,48 @@ describe('RtSegmentedControlComponent', () => {
     expect(fixture.componentInstance.value()).toBe('ofelia')
   })
 
-  it('test_selected_segment_has_three_cues', async () => {
-    const [selected, other] = (await render()).options
+  it('test_the_chosen_segment_is_a_pill_filled_with_ink_and_heavier', async () => {
+    const { fixture, host } = await render()
+    fixture.componentRef.setInput('options', [
+      { value: 'aurelio', label: 'Claro' },
+      { value: 'ofelia', label: 'Oscuro' },
+    ])
+    await fixture.whenStable()
+    const [chosen, other] = [...host.querySelectorAll('button')].map((one) => one.classList)
 
-    for (const cue of ['bg-accent-soft', 'line-selected', 'font-bold']) {
-      expect(selected.classList.contains(cue), cue).toBe(true)
-      expect(other.classList.contains(cue), cue).toBe(false)
+    for (const cue of ['bg-ink-1', 'text-surface-0', 'font-bold']) {
+      expect(chosen, cue).toContain(cue)
+      expect(other, cue).not.toContain(cue)
     }
+    expect(other).toContain('border-hairline-strong')
+    expect(other).toContain('text-ink-1')
+  })
+
+  it('test_segments_are_pills_of_48_px_in_equal_columns_6_px_apart', async () => {
+    const { host, options } = await render()
+
+    for (const name of ['grid', 'auto-cols-fr', 'grid-flow-col', 'gap-1.5']) {
+      expect(host.classList, name).toContain(name)
+    }
+    for (const option of options) {
+      expect(option.classList).toContain('min-h-(--target)')
+      expect(option.classList).toContain('rounded-lg')
+    }
+  })
+
+  it('test_a_segment_of_a_grandparent_is_on_the_tint_where_its_marker_reads', async () => {
+    const [chosen, other] = (await render()).options.map((option) => option.classList)
+
+    expect(chosen).toContain('bg-branch-1-soft')
+    expect(other).toContain('bg-branch-2-soft')
+    // No marker reads on a fill of ink: the chosen one has an edge of ink and the weight.
+    for (const cue of ['border-ink-1', 'font-bold']) {
+      expect(chosen, cue).toContain(cue)
+      expect(other, cue).not.toContain(cue)
+    }
+    expect(chosen).not.toContain('bg-ink-1')
+    expect(chosen).toContain('border-2')
+    expect(other).toContain('border-2')
   })
 
   it('test_a_disabled_segment_is_shown_and_cannot_be_chosen', async () => {
@@ -56,6 +91,8 @@ describe('RtSegmentedControlComponent', () => {
 
     expect(missing.disabled).toBe(true)
     expect(missing.textContent).toContain('sin datos')
+    expect(missing.classList).toContain('disabled:border-dashed')
+    expect(missing.classList).toContain('disabled:text-ink-3')
     expect(fixture.componentInstance.value()).toBe('aurelio')
   })
 

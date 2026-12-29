@@ -5,10 +5,13 @@ import { type Bar, RtBarChartComponent } from '../../shared/ui/bar-chart/bar-cha
 import type { BranchRef } from '../../shared/ui/branch/branch'
 import { RtBottomNavComponent } from '../../shared/ui/bottom-nav/bottom-nav.component'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
+import { RtCardComponent } from '../../shared/ui/card/card.component'
 import { RtChartFrameComponent } from '../../shared/ui/chart-frame/chart-frame.component'
 import { RtChartTableDirective } from '../../shared/ui/chart-frame/chart-table.directive'
 import { RtChartViewDirective } from '../../shared/ui/chart-frame/chart-view.directive'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
+import type { Face } from '../../shared/ui/face/face'
+import { RtFaceComponent } from '../../shared/ui/face/face.component'
 import { ICON_NAMES } from '../../shared/ui/icon/icon-names'
 import { RtFactCardComponent } from '../../shared/ui/fact-card/fact-card.component'
 import { RtFanComponent, type FanSector } from '../../shared/ui/fan/fan.component'
@@ -20,10 +23,18 @@ import { RtLegendMarkerComponent } from '../../shared/ui/legend-marker/legend-ma
 import { RtListComponent } from '../../shared/ui/list/list.component'
 import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
+import { RtModeTabsComponent } from '../../shared/ui/mode-tabs/mode-tabs.component'
 import { RtNumberedRowComponent } from '../../shared/ui/numbered-row/numbered-row.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
+import { RtOptionGroupComponent } from '../../shared/ui/option/option-group.component'
+import { RtOptionComponent } from '../../shared/ui/option/option.component'
 import { RtPanelComponent } from '../../shared/ui/panel/panel.component'
 import { RtPersonChipComponent } from '../../shared/ui/person-chip/person-chip.component'
+import { RtPersonRowComponent } from '../../shared/ui/person-row/person-row.component'
+import { RtRelationPillComponent } from '../../shared/ui/relation-pill/relation-pill.component'
+import { RtRoundButtonComponent } from '../../shared/ui/round-button/round-button.component'
+import { RtSectionLabelComponent } from '../../shared/ui/section-label/section-label.component'
+import { RtStatRowComponent } from '../../shared/ui/stat-row/stat-row.component'
 import { type RiverBranch, RtRiverComponent } from '../../shared/ui/river/river.component'
 import { RtPortraitComponent } from '../../shared/ui/portrait/portrait.component'
 import { RtRankedLineComponent } from '../../shared/ui/ranked-line/ranked-line.component'
@@ -95,11 +106,13 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtBarChartComponent,
     RtBottomNavComponent,
     RtButtonComponent,
+    RtCardComponent,
     RtChartFrameComponent,
     RtChartTableDirective,
     RtChartViewDirective,
     RtEmptyStateComponent,
     RtEventNoteComponent,
+    RtFaceComponent,
     RtFactCardComponent,
     RtFanComponent,
     RtFanDockComponent,
@@ -110,20 +123,28 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtListComponent,
     RtListRowComponent,
     RtLoadingStateComponent,
+    RtModeTabsComponent,
     RtNoteComponent,
+    RtOptionComponent,
+    RtOptionGroupComponent,
     RtNumberedRowComponent,
     RtPanelComponent,
     RtPersonChipComponent,
+    RtPersonRowComponent,
     RtPortraitComponent,
     RtRankedLineComponent,
+    RtRelationPillComponent,
     RtRiverComponent,
+    RtRoundButtonComponent,
     RtRunningHeadComponent,
+    RtSectionLabelComponent,
     RtSegmentedControlComponent,
     RtShareBarsComponent,
     RtSheetComponent,
     RtStackComponent,
     RtStatGroupComponent,
     RtStatLinkComponent,
+    RtStatRowComponent,
     RtStatTileComponent,
     RtSwitchComponent,
     RtTableComponent,
@@ -176,6 +197,47 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
             </rt-stack>
 
             <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.faces' | transloco }}</h4>
+              <rt-stack direction="row" [attr.data-testid]="'kit.' + theme + '.faceSizes'">
+                @for (size of faceSizes; track size) {
+                  <rt-face
+                    [size]="size"
+                    [face]="{ portrait: portrait }"
+                    [alt]="'person.portrait' | transloco: { name: person }"
+                  />
+                }
+              </rt-stack>
+              <rt-stack direction="row" [attr.data-testid]="'kit.' + theme + '.faces'">
+                @for (one of faces; track one.id) {
+                  <rt-face size="medium" [face]="one.face" />
+                }
+                <rt-face size="medium" [face]="{ initials: ('kit.you' | transloco), you: true }" />
+              </rt-stack>
+              <rt-stack direction="row" gap="sm">
+                <rt-face [face]="{ missing: true }" />
+                <rt-face [face]="{ missing: true }" />
+                <p rtText="label">{{ 'kit.face.missing' | transloco }}</p>
+              </rt-stack>
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.cards' | transloco }}</h4>
+              <rt-card
+                [attr.data-testid]="'kit.' + theme + '.card'"
+                [level]="5"
+                [label]="'kit.card.label' | transloco"
+              >
+                <p rtText="body">{{ 'kit.fact' | transloco }}</p>
+              </rt-card>
+              <rt-stack gap="none">
+                <h5 rt-section-label>{{ 'kit.card.known' | transloco }}</h5>
+                <rt-card padding="snug">
+                  <rt-note tone="plain" [text]="'kit.notePlain' | transloco" />
+                </rt-card>
+              </rt-stack>
+            </rt-stack>
+
+            <rt-stack gap="sm">
               <h4 rtText="caption">{{ 'kit.buttons' | transloco }}</h4>
               <rt-stack direction="row" gap="sm">
                 <button rt-button type="button" variant="primary">
@@ -203,6 +265,34 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                   {{ 'kit.primary' | transloco }}
                 </button>
               </rt-stack>
+              <rt-stack direction="row" gap="sm" [attr.data-testid]="'kit.' + theme + '.round'">
+                <button
+                  rt-round-button
+                  type="button"
+                  icon="minus"
+                  [label]="'fan.zoomOut' | transloco"
+                ></button>
+                <button
+                  rt-round-button
+                  type="button"
+                  icon="plus"
+                  [label]="'fan.zoomIn' | transloco"
+                ></button>
+                <button
+                  rt-round-button
+                  type="button"
+                  icon="square-square"
+                  [label]="'map.fit' | transloco"
+                  disabled
+                ></button>
+                <button
+                  rt-round-button
+                  type="button"
+                  size="large"
+                  icon="maximize"
+                  [label]="'stage.enter' | transloco"
+                ></button>
+              </rt-stack>
             </rt-stack>
 
             <rt-stack>
@@ -214,6 +304,8 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 [hint]="'kit.field.hint' | transloco"
                 [revealLabel]="'kit.field.reveal' | transloco"
                 [hideLabel]="'kit.field.hide' | transloco"
+                [revealText]="'kit.field.revealShort' | transloco"
+                [hideText]="'kit.field.hideShort' | transloco"
                 [(value)]="passphrase"
               />
               <rt-text-field
@@ -252,78 +344,305 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
 
             <rt-stack gap="sm">
               <h4 rtText="caption">{{ 'kit.rows' | transloco }}</h4>
-              <ul rt-list>
-                <li>
-                  <button
-                    rt-list-row
-                    type="button"
-                    icon="git-commit-vertical"
-                    [heading]="'kit.row.thread' | transloco"
-                    [detail]="'kit.row.threadDetail' | transloco"
-                  ></button>
-                </li>
-                <li>
-                  <button
-                    rt-list-row
-                    type="button"
-                    icon="book-open"
-                    trailing="312"
-                    [heading]="'kit.row.surnames' | transloco"
-                  ></button>
-                </li>
-                <li>
-                  <button
-                    rt-list-row
-                    type="button"
-                    kind="person"
-                    trailing="68"
-                    [heading]="person"
-                    [branch]="branches[0]"
-                    [detail]="'kit.row.aldara' | transloco"
-                  ></button>
-                </li>
-                <li>
-                  <button
-                    rt-list-row
-                    type="button"
-                    kind="person"
-                    trailing="22"
-                    [heading]="longName"
-                    [branch]="branches[2]"
-                    [detail]="'kit.row.benigno' | transloco"
-                  ></button>
-                </li>
-                <li>
-                  <button
-                    rt-list-row
-                    type="button"
-                    kind="person"
-                    [heading]="person"
-                    [detail]="'kit.row.aldara' | transloco"
-                    [note]="'who.chosen' | transloco"
-                    [selected]="true"
-                  ></button>
-                </li>
-                <li>
-                  <button
-                    rt-list-row
-                    type="button"
-                    kind="person"
-                    [heading]="lines[0].name"
-                    detail="c. 1452"
-                    [legendary]="true"
-                    [action]="'who.choose' | transloco"
-                  ></button>
-                </li>
-                <li>
-                  <div
-                    rt-list-row
-                    icon="globe"
-                    trailing="9"
-                    [heading]="'kit.row.countries' | transloco"
-                  ></div>
-                </li>
-              </ul>
+              <rt-card
+                padding="rows"
+                [attr.data-testid]="'kit.' + theme + '.people'"
+                [level]="5"
+                [label]="'kit.peopleRows' | transloco"
+              >
+                <ul rt-list>
+                  <li>
+                    <a
+                      rt-person-row
+                      routerLink="/__kit"
+                      [name]="person"
+                      [detail]="'kit.row.grandmother' | transloco"
+                      [face]="{ portrait: portrait }"
+                      [branch]="branches[1]"
+                      [found]="[[7, 12]]"
+                    ></a>
+                  </li>
+                  <li>
+                    <a
+                      rt-person-row
+                      routerLink="/__kit"
+                      [name]="longName"
+                      [detail]="'kit.row.benigno' | transloco"
+                      [face]="{ initials: 'BV', branch: 3 }"
+                      [branch]="branches[2]"
+                    ></a>
+                  </li>
+                  <li>
+                    <a
+                      rt-person-row
+                      routerLink="/__kit"
+                      detail="c. 1452"
+                      [name]="lines[0].name"
+                      [face]="{ initials: 'OM', branch: 1 }"
+                      [legendary]="true"
+                    ></a>
+                  </li>
+                  <li>
+                    <div
+                      rt-person-row
+                      name="Ofelia Montefrío"
+                      detail="1980"
+                      [face]="{ initials: 'OM', branch: 4 }"
+                    ></div>
+                  </li>
+                </ul>
+              </rt-card>
+              <rt-card padding="snug" [attr.data-testid]="'kit.' + theme + '.who'">
+                <ul rt-list>
+                  <li>
+                    <button
+                      rt-person-row
+                      type="button"
+                      name="Ginés Montefrío"
+                      [face]="{ initials: 'GM' }"
+                      [action]="'who.choose' | transloco"
+                      [selected]="false"
+                    ></button>
+                  </li>
+                  <li>
+                    <button
+                      rt-person-row
+                      type="button"
+                      [name]="person"
+                      [detail]="'kit.row.aldara' | transloco"
+                      [face]="{ initials: 'AM', branch: 2, you: true }"
+                      [action]="'who.choose' | transloco"
+                      [selected]="true"
+                    ></button>
+                  </li>
+                </ul>
+              </rt-card>
+              <rt-card padding="rows">
+                <ul rt-list>
+                  <li>
+                    <button
+                      rt-list-row
+                      type="button"
+                      icon="git-commit-vertical"
+                      [heading]="'kit.row.thread' | transloco"
+                      [detail]="'kit.row.threadDetail' | transloco"
+                    ></button>
+                  </li>
+                  <li>
+                    <button
+                      rt-list-row
+                      type="button"
+                      icon="book-open"
+                      trailing="312"
+                      [heading]="'kit.row.surnames' | transloco"
+                    ></button>
+                  </li>
+                  <li>
+                    <button
+                      rt-list-row
+                      type="button"
+                      kind="person"
+                      trailing="68"
+                      [heading]="person"
+                      [branch]="branches[0]"
+                      [detail]="'kit.row.aldara' | transloco"
+                    ></button>
+                  </li>
+                  <li>
+                    <button
+                      rt-list-row
+                      type="button"
+                      kind="person"
+                      trailing="22"
+                      [heading]="longName"
+                      [branch]="branches[2]"
+                      [detail]="'kit.row.benigno' | transloco"
+                    ></button>
+                  </li>
+                  <li>
+                    <button
+                      rt-list-row
+                      type="button"
+                      kind="person"
+                      [heading]="person"
+                      [detail]="'kit.row.aldara' | transloco"
+                      [note]="'who.chosen' | transloco"
+                      [selected]="true"
+                    ></button>
+                  </li>
+                  <li>
+                    <button
+                      rt-list-row
+                      type="button"
+                      kind="person"
+                      [heading]="lines[0].name"
+                      detail="c. 1452"
+                      [legendary]="true"
+                      [action]="'who.choose' | transloco"
+                    ></button>
+                  </li>
+                  <li>
+                    <div
+                      rt-list-row
+                      icon="globe"
+                      trailing="9"
+                      [heading]="'kit.row.countries' | transloco"
+                    ></div>
+                  </li>
+                  <li>
+                    <a
+                      rt-list-row
+                      routerLink="/__kit"
+                      kind="setting"
+                      icon="route"
+                      [heading]="'kit.row.tour' | transloco"
+                    ></a>
+                  </li>
+                  <li>
+                    <a
+                      rt-list-row
+                      routerLink="/__kit"
+                      kind="setting"
+                      icon="book-open"
+                      [heading]="'kit.row.help' | transloco"
+                    ></a>
+                  </li>
+                </ul>
+              </rt-card>
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.options' | transloco }}</h4>
+              <h5 rtText="title">{{ 'kit.option.question' | transloco }}</h5>
+              <rt-option-group [attr.data-testid]="'kit.' + theme + '.options'">
+                <button
+                  rt-option
+                  type="button"
+                  [heading]="'kit.option.me' | transloco"
+                  [detail]="'kit.option.meDetail' | transloco"
+                  [face]="{ initials: 'ZT', branch: 1 }"
+                  [selected]="answer() === 'me'"
+                  (click)="answer.set('me')"
+                ></button>
+                <button
+                  rt-option
+                  type="button"
+                  [heading]="'kit.option.father' | transloco"
+                  [selected]="answer() === 'father'"
+                  (click)="answer.set('father')"
+                ></button>
+                <button
+                  rt-option
+                  type="button"
+                  [heading]="'kit.option.notHere' | transloco"
+                  [detail]="'kit.option.notHereDetail' | transloco"
+                  [face]="{ missing: true }"
+                  [selected]="answer() === 'notHere'"
+                  (click)="answer.set('notHere')"
+                ></button>
+                <a
+                  rt-option
+                  routerLink="/__kit"
+                  icon="eye"
+                  [heading]="'kit.option.look' | transloco"
+                  [detail]="'kit.option.lookDetail' | transloco"
+                ></a>
+              </rt-option-group>
+              <rt-option-group [columns]="2" [label]="'kit.option.through' | transloco">
+                <button
+                  rt-option
+                  type="button"
+                  size="short"
+                  [heading]="'kit.option.byFather' | transloco"
+                  [selected]="side() === 'father'"
+                  (click)="side.set('father')"
+                ></button>
+                <button
+                  rt-option
+                  type="button"
+                  size="short"
+                  [heading]="'kit.option.byMother' | transloco"
+                  [selected]="side() === 'mother'"
+                  (click)="side.set('mother')"
+                ></button>
+              </rt-option-group>
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.relations' | transloco }}</h4>
+              <rt-relation-pill
+                [attr.data-testid]="'kit.' + theme + '.relation'"
+                [text]="'kit.relation.grandmother' | transloco"
+                [branch]="branches[1]"
+              />
+              <rt-relation-pill [text]="'kit.relation.uncle' | transloco" />
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.modes' | transloco }}</h4>
+              <rt-mode-tabs
+                [testId]="'kit.' + theme + '.modes'"
+                [label]="'kit.mode.people' | transloco"
+                [tabs]="[
+                  { value: 'fan', label: ('kit.mode.fan' | transloco) },
+                  { value: 'tree', label: ('kit.mode.tree' | transloco) },
+                  { value: 'sky', label: ('kit.mode.sky' | transloco) },
+                  { value: 'list', label: ('kit.mode.list' | transloco) },
+                ]"
+                [(value)]="mode"
+              />
+              <rt-mode-tabs
+                [columns]="3"
+                [label]="'kit.mode.time' | transloco"
+                [tabs]="[
+                  { value: 'line', label: ('kit.mode.line' | transloco) },
+                  { value: 'ends', label: ('kit.mode.ends' | transloco) },
+                  { value: 'alive', label: ('kit.mode.alive' | transloco) },
+                ]"
+                [(value)]="timeMode"
+              />
+              <rt-mode-tabs
+                [columns]="2"
+                [label]="'kit.mode.people' | transloco"
+                [tabs]="[
+                  { value: 'fan', label: ('kit.mode.fan' | transloco) },
+                  { value: 'tree', label: ('kit.mode.tree' | transloco) },
+                  { value: 'sky', label: ('kit.mode.sky' | transloco) },
+                  { value: 'list', label: ('kit.mode.list' | transloco) },
+                ]"
+                [(value)]="mode"
+              />
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.statRows' | transloco }}</h4>
+              <rt-card padding="rows">
+                <ul rt-list>
+                  <li>
+                    <a
+                      rt-stat-row
+                      routerLink="/__kit"
+                      [label]="'kit.statRow.oldest' | transloco"
+                      [value]="'kit.stat.oldestValue' | transloco"
+                    ></a>
+                  </li>
+                  <li>
+                    <a
+                      rt-stat-row
+                      routerLink="/__kit"
+                      [label]="'kit.statRow.longest' | transloco"
+                      [value]="'kit.statRow.longestValue' | transloco"
+                    ></a>
+                  </li>
+                  <li>
+                    <div
+                      rt-stat-row
+                      [label]="'kit.statRow.name' | transloco"
+                      [value]="'kit.statRow.nameValue' | transloco"
+                    ></div>
+                  </li>
+                </ul>
+              </rt-card>
             </rt-stack>
 
             <rt-stack gap="sm">
@@ -389,6 +708,21 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
 
             <rt-stack gap="sm">
               <h4 rtText="caption">{{ 'kit.segments' | transloco }}</h4>
+              <rt-segmented-control
+                [testId]="'kit.' + theme + '.look'"
+                [label]="'theme.label' | transloco"
+                [options]="[
+                  { value: 'light', label: ('theme.light' | transloco) },
+                  { value: 'dark', label: ('theme.dark' | transloco) },
+                  { value: 'system', label: ('theme.system' | transloco) },
+                ]"
+                [(value)]="look"
+              />
+              <rt-segmented-control
+                [label]="'kit.segment.surnames' | transloco"
+                [options]="surnameCounts"
+                [(value)]="surnameCount"
+              />
               <rt-segmented-control
                 [label]="'kit.grandparents' | transloco"
                 [options]="[
@@ -538,10 +872,12 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
               }
             </rt-stack>
 
-            <rt-stack gap="none">
+            <rt-stack gap="sm">
               <h4 rtText="caption">{{ 'kit.switch' | transloco }}</h4>
-              <rt-switch [label]="'share.addLink' | transloco" [checked]="false" />
-              <rt-switch [label]="'share.sendText' | transloco" [checked]="true" />
+              <rt-card padding="rows">
+                <rt-switch [label]="'share.addLink' | transloco" [checked]="false" />
+                <rt-switch [label]="'share.sendText' | transloco" [checked]="true" />
+              </rt-card>
             </rt-stack>
 
             <rt-stack gap="sm">
@@ -561,7 +897,12 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
 
             <rt-stack gap="sm">
               <h4 rtText="caption">{{ 'kit.note' | transloco }}</h4>
-              <rt-note icon="hourglass" [text]="'kit.noteText' | transloco" />
+              <rt-note
+                [attr.data-testid]="'kit.' + theme + '.note'"
+                [text]="'kit.noteSide' | transloco"
+              />
+              <rt-note icon="key-round" [text]="'kit.noteKey' | transloco" />
+              <rt-note icon="hourglass" tone="plain" [text]="'kit.noteText' | transloco" />
             </rt-stack>
 
             <rt-stack>
@@ -1114,6 +1455,56 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
             </rt-stack>
 
             <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.tables' | transloco }}</h4>
+              <rt-card padding="snug">
+                <table
+                  rt-table
+                  [attr.data-testid]="'kit.' + theme + '.table'"
+                  [attr.aria-label]="'kit.tables' | transloco"
+                >
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ 'kit.table.person' | transloco }}</th>
+                      <th scope="col">{{ 'kit.table.years' | transloco }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr
+                      rt-table-group
+                      detail="2/4"
+                      [columns]="2"
+                      [heading]="'kit.table.group' | transloco"
+                    ></tr>
+                    <tr>
+                      <th scope="row">
+                        <a
+                          rt-table-person
+                          routerLink="/__kit"
+                          name="Aurelio Montefrío"
+                          [detail]="'kit.table.grandfather' | transloco"
+                          [face]="{ initials: 'AM', branch: 1 }"
+                        ></a>
+                      </th>
+                      <td rt-table-years years="1920–c.&nbsp;1968"></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">
+                        <a
+                          rt-table-person
+                          routerLink="/__kit"
+                          [name]="longName"
+                          [detail]="'kit.table.grandmother' | transloco"
+                          [face]="{ portrait: portrait }"
+                        ></a>
+                      </th>
+                      <td rt-table-years years="1925–2004"></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </rt-card>
+            </rt-stack>
+
+            <rt-stack gap="sm">
               <h4 rtText="caption">{{ 'kit.icons' | transloco }}</h4>
               <rt-stack direction="row">
                 @for (icon of icons; track icon) {
@@ -1137,6 +1528,27 @@ export default class KitPage {
   protected readonly longName = 'Benigno Valdeluna de la Peñaluz y Monteniebla'
   protected readonly surname = 'Glimworth'
   protected readonly portraitSizes = ['small', 'medium', 'large', 'full'] as const
+  protected readonly faceSizes = ['small', 'medium', 'large', 'xl'] as const
+  /** One face of each kind: a portrait, the four tints, nobody's branch, and whoever looks. */
+  protected readonly faces: { id: string; face: Face }[] = [
+    { id: 'portrait', face: { portrait: { src: '/icons/icon-512.png', width: 512, height: 512 } } },
+    { id: 'branch-1', face: { initials: 'AM', branch: 1 } },
+    { id: 'branch-2', face: { initials: 'OV', branch: 2 } },
+    { id: 'branch-3', face: { initials: 'FV', branch: 3 } },
+    { id: 'branch-4', face: { initials: 'C', branch: 4 } },
+    { id: 'none', face: { initials: 'GM' } },
+    { id: 'you', face: { initials: 'AM', branch: 1, you: true } },
+  ]
+  protected readonly answer = signal<'me' | 'father' | 'notHere'>('me')
+  protected readonly side = signal<'father' | 'mother'>('mother')
+  protected readonly mode = signal('fan')
+  protected readonly timeMode = signal('ends')
+  protected readonly look = signal('light')
+  protected readonly surnameCounts = ['2', '4', '8', '16', '32', '64'].map((count) => ({
+    value: count,
+    label: count,
+  }))
+  protected readonly surnameCount = signal('8')
   /** The icon of the app: no face belongs in the code. */
   protected readonly portrait = { src: '/icons/icon-512.png', width: 512, height: 512 }
   protected readonly branches: BranchRef[] = [

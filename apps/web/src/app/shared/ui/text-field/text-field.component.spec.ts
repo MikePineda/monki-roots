@@ -163,4 +163,96 @@ describe('RtTextFieldComponent', () => {
     expect(live.querySelector('rt-icon')).not.toBeNull()
     expect(described).toEqual(['Con acentos', 'Esa no es la frase.'])
   })
+
+  it('test_a_field_is_a_pill_as_tall_as_a_button_on_the_paper_of_a_card', async () => {
+    const box = (await render()).field.parentElement!.classList
+
+    for (const name of [
+      ...['rounded-full', 'min-h-(--control)', 'bg-surface-1'],
+      ...['border', 'border-hairline-strong'],
+    ]) {
+      expect(box, name).toContain(name)
+    }
+  })
+
+  it('test_the_label_stands_above_the_pill_in_bold_ink', async () => {
+    const { host, field } = await render()
+    const label = host.querySelector('label')!
+
+    expect(label.classList).toContain('type-body-strong')
+    expect(label.classList).toContain('text-ink-1')
+    expect(label.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(field.classList).toContain('type-body')
+  })
+
+  it.each([
+    [{ kind: 'search' }, 'search'],
+    [passphrase, 'key-round'],
+    [{ kind: 'text', icon: 'users' }, 'users'],
+  ])('test_the_pill_begins_with_its_icon_in_the_accent: %o', async (inputs, name) => {
+    const { field } = await render(inputs)
+    const icon = field.parentElement!.firstElementChild!
+
+    expect(icon.localName).toBe('rt-icon')
+    expect(icon.classList).toContain('text-accent')
+    expect(icon.querySelector('use')!.getAttribute('href')).toMatch(new RegExp(`#${name}$`))
+    expect(icon.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('test_a_plain_field_begins_with_its_text', async () => {
+    const { field } = await render()
+
+    expect(field.parentElement!.firstElementChild).toBe(field)
+  })
+
+  it('test_a_field_in_use_shows_it_all_round_its_pill', async () => {
+    const box = (await render()).field.parentElement!.classList
+
+    // The utility is an edge of 2px in the accent while the input has the focus.
+    expect(box).toContain('ring-field')
+  })
+
+  it('test_what_was_typed_wrong_has_a_heavier_edge_in_ink_never_in_the_accent', async () => {
+    const box = (await render({ error: 'Esa no es la frase.' })).field.parentElement!.classList
+
+    expect(box).toContain('border-2')
+    expect(box).toContain('border-ink-1')
+    expect([...box].some((name) => name.includes('accent'))).toBe(false)
+  })
+
+  it('test_a_field_that_is_off_has_a_dashed_edge_on_the_sunken_tone', async () => {
+    const { field } = await render({ ...passphrase, disabled: true })
+    const box = field.parentElement!.classList
+
+    for (const name of ['border-dashed', 'border-hairline-strong', 'bg-surface-2']) {
+      expect(box, name).toContain(name)
+    }
+    expect(field.parentElement!.firstElementChild!.classList).toContain('text-ink-3')
+  })
+
+  it('test_the_passphrase_button_can_say_a_word_after_its_icon_and_keeps_its_whole_name', async () => {
+    const { fixture, host } = await render({
+      ...passphrase,
+      ...{ revealText: 'Mostrar', hideText: 'Ocultar' },
+    })
+    const toggle = host.querySelector('button')!
+    expect(toggle.textContent.trim()).toBe('Mostrar')
+    expect(toggle.getAttribute('aria-label')).toBe('Mostrar la frase')
+    expect(toggle.querySelector('use')!.getAttribute('href')).toMatch(/#eye$/)
+
+    toggle.click()
+    await fixture.whenStable()
+
+    expect(toggle.textContent.trim()).toBe('Ocultar')
+    expect(toggle.getAttribute('aria-label')).toBe('Ocultar la frase')
+  })
+
+  it('test_a_passphrase_can_be_pasted', async () => {
+    const { field } = await render(passphrase)
+    const paste = new Event('paste', { cancelable: true, bubbles: true })
+    field.dispatchEvent(paste)
+
+    expect(paste.defaultPrevented).toBe(false)
+    expect(field.hasAttribute('onpaste')).toBe(false)
+  })
 })
