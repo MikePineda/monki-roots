@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DOCUMENT,
   DestroyRef,
   ElementRef,
   afterRenderEffect,
@@ -15,7 +14,7 @@ import {
   viewChild,
 } from '@angular/core'
 import { TranslocoPipe } from '@jsverse/transloco'
-import { FEEDBACK_TEXT_MAX, type FeedbackNote } from '@monkiroots/shared'
+import { FEEDBACK_TEXT_MAX, personsOfVisitor, type FeedbackNote } from '@monkiroots/shared'
 import { UnfinishedWork } from '../../core/app_update/unfinished_work'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { TreeGate } from '../../core/tree/tree_gate'
@@ -42,7 +41,7 @@ import type { NoteAbout } from './note_about'
 type Step =
   | { kind: 'writing' }
   | { kind: 'sending' }
-  | { kind: 'refused'; refusal: Refusal; wasOnline: boolean }
+  | { kind: 'refused'; refusal: Refusal }
   | { kind: 'sent'; text: string }
 
 /**
@@ -95,7 +94,7 @@ type Step =
         </section>
       } @else {
         <rt-stack gap="md">
-          @if (isAnother()) {
+          @if (isAnother() && !isInDoubt()) {
             <rt-note data-testid="note.unfinished" [text]="'note.unfinished' | transloco" />
           }
           <rt-text-area
@@ -159,7 +158,6 @@ export class NoteSheet {
   private readonly work = inject(UnfinishedWork)
   private readonly texts = inject(PhraseTexts)
   private readonly destroyed = inject(DestroyRef)
-  private readonly document = inject(DOCUMENT)
   private readonly faces = personFaces()
   private readonly thanks = viewChild<ElementRef<HTMLElement>>('thanks')
   private readonly area = viewChild(RtTextAreaComponent)
@@ -174,9 +172,9 @@ export class NoteSheet {
   private readonly subject = signal<Omit<FeedbackNote, 'text'>>({ personId: null, page: null })
   /** The name this session gave, once the server said it. */
   private readonly ownName = signal<string | null>(null)
-  /** The server said that this session gave none. */
+  /** The server said that this session gave none, and that it named nobody of the tree. */
   private readonly isNameless = signal(false)
-  /** The tree the open sheet belongs to, and how many times one had been closed by then. */
+  /** The tree the open sheet belongs to, and how many times it had been closed by then. */
   private begun: { slug: string; closed: number } | null = null
 
   protected readonly isSending = computed(() => this.step().kind === 'sending')
@@ -188,6 +186,12 @@ export class NoteSheet {
   protected readonly isAnother = computed(
     () => this.subject().personId !== (this.about()?.id ?? null)
   )
+
+  /** The unsent note may have arrived already: it is not called unfinished. */
+  protected readonly isInDoubt = computed(() => {
+    const slug = this.store.slug()
+    return slug !== null && this.notes.mayHaveArrived(slug)
+  })
 
   private readonly others = this.store.persons(() => {
     const { personId } = this.subject()
@@ -238,7 +242,7 @@ export class NoteSheet {
   protected readonly refused = computed(() => {
     const step = this.step()
     if (step.kind !== 'refused') return null
-    return this.texts.say(refusedNotePhrase(step.refusal, this.texts.language(), step.wasOnline))
+    return this.texts.say(refusedNotePhrase(step.refusal, this.texts.language(), this.isInDoubt()))
   })
 
   /** From when on the tree is more than legend, where the note may be about that. */
@@ -263,7 +267,6 @@ export class NoteSheet {
     if (begun === null) return
     this.step.set({ kind: 'sending' })
     const text = this.text()
-    const wasOnline = this.document.defaultView?.navigator.onLine !== false
     const done = this.work.begin()
     const result = await this.notes.send(begun.slug, { ...this.subject(), text }).finally(done)
     // The tree was closed meanwhile, here or in another tab: nothing typed in it stays.
@@ -275,7 +278,7 @@ export class NoteSheet {
       this.step.set({ kind: 'sent', text: sent.kind === 'ready' ? sent.note.text : text })
       return
     }
-    this.step.set({ kind: 'refused', refusal: result, wasOnline })
+    this.step.set({ kind: 'refused', refusal: result })
     if (result.kind === 'locked') void this.gate.open(begun.slug)
   }
 
@@ -289,13 +292,17 @@ export class NoteSheet {
   private begin(): void {
     const slug = this.store.slug()
     if (slug === null) return
-    this.begun = { slug, closed: this.gate.timesClosed() }
+    this.begun = { slug, closed: this.gate.timesClosed(slug) }
     this.startAfresh()
     const unsent = this.notes.unsent(slug)
     if (unsent !== null) {
       const { text, ...subject } = unsent
       this.subject.set(subject)
       this.text.set(text)
+      // Whoever sends it again is told first, as when the answer was lost.
+      if (this.notes.mayHaveArrived(slug)) {
+        this.step.set({ kind: 'refused', refusal: { kind: 'offline' } })
+      }
     }
     void this.askWhoWrites(this.begun)
   }
@@ -324,10 +331,11 @@ export class NoteSheet {
     )
   }
 
-  private isStillOpen({ closed }: { closed: number }): boolean {
+  private isStillOpen({ slug, closed }: { slug: string; closed: number }): boolean {
     // Whichever of the two hears first that it was locked. A tree that is asked for again, as
     // when the browser brings the page back, is not closed: nothing typed is lost for that.
-    return this.store.state() !== 'locked' && this.gate.timesClosed() === closed
+    const isLocked = this.store.slug() === slug && this.store.state() === 'locked'
+    return !isLocked && this.gate.timesClosed(slug) === closed
   }
 
   private async askWhoWrites(begun: { slug: string }): Promise<void> {
@@ -336,6 +344,8 @@ export class NoteSheet {
     if (this.destroyed.destroyed || begun !== this.begun || own.kind !== 'own') return
     const name = own.visitor?.name?.trim() || null
     this.ownName.set(name)
-    this.isNameless.set(name === null)
+    // With a person chosen, whoever reads it does know who they say they are.
+    const isSomebody = own.visitor !== null && personsOfVisitor(own.visitor.identity).length > 0
+    this.isNameless.set(name === null && !isSomebody)
   }
 }

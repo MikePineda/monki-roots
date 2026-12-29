@@ -43,14 +43,7 @@ export class TreeGate {
   private readonly lookUpState = signal<LookUp>('pending')
   /** Grows when the tree is asked for, unlocked or closed: an older answer does not count. */
   private asked = 0
-  private readonly closedTimes = signal(0)
-
-  /**
-   * Grows each time a tree is found closed in this browser: locked here, in another tab
-   * or by the server. What somebody kept of an open tree, such as a count read as its
-   * keeper, is of the time it was read at and of no later one.
-   */
-  readonly timesClosed = this.closedTimes.asReadonly()
+  private readonly closedTimes = signal<ReadonlyMap<string, number>>(new Map())
 
   /** Known before the tree is unlocked, unlike everything else in it. */
   readonly treeName = computed(() => this.tree()?.name ?? '')
@@ -178,6 +171,16 @@ export class TreeGate {
     return result
   }
 
+  /**
+   * Grows each time this tree is found closed in this browser: locked here, in another tab
+   * or by the server. What somebody kept of an open tree, such as a count read as its
+   * keeper, is of the time it was read at and of no later one. Another tree that is closed
+   * says nothing of this one. Read in a `computed` or an effect, it is followed.
+   */
+  timesClosed(slug: string): number {
+    return this.closedTimes().get(slug) ?? 0
+  }
+
   /** It may have been closed while the browser kept this page aside. */
   private async recheck(): Promise<void> {
     const slug = this.currentSlug()
@@ -236,7 +239,7 @@ export class TreeGate {
    * does the link that this device gave, whose secret is stored.
    */
   private over(slug: string): void {
-    this.closedTimes.update((times) => times + 1)
+    this.closedTimes.update((times) => new Map(times).set(slug, (times.get(slug) ?? 0) + 1))
     this.answers.forget(slug)
     this.livingLink.forget(slug)
   }

@@ -356,11 +356,11 @@ describe('TreeGate', () => {
 
       expect(sending.mock.calls).toEqual([['glim']])
       expect(ended).not.toHaveBeenCalled()
-      const closed = gate.timesClosed()
+      const closed = gate.timesClosed('glim')
 
       await gate.close()
       expect(ended).toHaveBeenCalledWith('glim')
-      expect(gate.timesClosed()).toBeGreaterThan(closed)
+      expect(gate.timesClosed('glim')).toBeGreaterThan(closed)
       expect(sending.mock.calls).toEqual([['glim']])
     })
 
@@ -370,13 +370,25 @@ describe('TreeGate', () => {
       const ended = vi.spyOn(TestBed.inject(VisitorAnswers), 'forget')
       await gate.open('glim')
       await settled(gate, 'tree')
-      const closed = gate.timesClosed()
+      const closed = gate.timesClosed('glim')
 
       server.unlocked = false
       otherTab.announce('glim')
 
       await vi.waitFor(() => expect(ended).toHaveBeenCalledWith('glim'))
-      expect(gate.timesClosed()).toBeGreaterThan(closed)
+      expect(gate.timesClosed('glim')).toBeGreaterThan(closed)
+    })
+
+    it('test_another_tree_locked_in_another_tab_closes_nothing_of_this_one', async () => {
+      server.unlocked = true
+      const gate = await visitAndOpen()
+      await settled(gate, 'tree')
+      const closed = gate.timesClosed('glim')
+
+      otherTab.announce('other')
+
+      expect(gate.timesClosed('other')).toBe(1)
+      expect(gate.timesClosed('glim')).toBe(closed)
     })
   })
 

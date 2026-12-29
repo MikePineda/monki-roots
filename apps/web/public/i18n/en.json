@@ -645,6 +645,7 @@
     "detail": "Tell whoever looks after the tree.",
     "detailForKeeper": "Write it down in your inbox.",
     "waiting": "You have a note that is not finished. Tap here to go on. If you close the app, it is lost.",
+    "unsure": "We do not know whether your note arrived. Tap here to see it. If you close the app, it is lost.",
     "about": "About {{name}}",
     "aboutTree": "About the tree in general",
     "label": "What is not right?",
@@ -683,7 +684,7 @@
       "noAnswer": "No answer came, so we do not know whether your note arrived. What you wrote is still here. If you send it again, it may arrive twice."
     },
     "onItsWay": "Your note is on its way…",
-    "readerNameless": "Only whoever looks after the tree reads it. It arrives without your name, because you have not said it."
+    "readerNameless": "Only whoever looks after the tree reads it. It arrives without your name."
   },
   "inbox": {
     "title": "Inbox",
@@ -800,7 +801,8 @@
       "offline": "No answer came, so we do not know whether it was erased. Connect and try again.",
       "failed": "Something failed, so we do not know whether it was erased. Try again in a moment."
     },
-    "typedName": "They say their name is"
+    "typedName": "They say their name is",
+    "typedNameOf": "They say their name is {{name}}"
   },
   "search": {
     "title": "Search",

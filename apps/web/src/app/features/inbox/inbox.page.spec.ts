@@ -135,6 +135,30 @@ describe('InboxPage', () => {
       expect(find('inbox.empty')).toBeNull()
     })
 
+    it.each(['phone', 'desktop'])(
+      'test_no_label_passes_a_typed_name_off_as_the_words_of_the_app: %s',
+      async (size) => {
+        if (size === 'desktop') leaveTheDesktop = asDesktop()
+        const nameless = fakeVisitor({ id: 6, name: null })
+        const { read, all, press, dialog } = await visit(
+          ENTRIES,
+          kept({ visitors: size === 'desktop' ? [BRIXA] : [BRIXA, nameless] })
+        )
+        await read(size === 'desktop' ? 1 : 2)
+        const labels = (id: string) =>
+          all(id).map((one) => plain(one.getAttribute('aria-label') ?? ''))
+        const none = size === 'desktop' ? [] : ['No dijo su nombre']
+
+        expect(labels('inbox.card')).toEqual(['Dice llamarse Brixa Solmarín', ...none])
+        expect(labels('inbox.erase')).toEqual([
+          'Borrar: Dice llamarse Brixa Solmarín',
+          ...none.map((name) => `Borrar: ${name}`),
+        ])
+        await press('inbox.erase')
+        expect(plain(spokenText(dialog()))).toContain('Dice llamarse Brixa Solmarín')
+      }
+    )
+
     it('test_an_entry_whose_person_left_the_tree_does_not_say_that_they_are_in_it', async () => {
       const gone = fakeVisitor({ identity: { kind: 'person', personId: 'nobody' } })
       const { cards, read } = await visit(ENTRIES, kept({ visitors: [gone] }))

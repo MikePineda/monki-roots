@@ -3,6 +3,7 @@ import type { VisitorRecord } from '@monkiroots/shared'
 import { personsOfVisitor } from '@monkiroots/shared'
 import { CLOCK } from '../../core/clock'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
+import { isolatedText } from '../../domain/inbox/isolated_text'
 import { momentPhrase } from '../../domain/inbox/moment_phrase'
 import { saidPhrases } from '../../domain/inbox/said_phrases'
 import type { InboxCard } from './inbox_card'
@@ -22,6 +23,9 @@ export function entryCards(visitors: () => readonly VisitorRecord[]): Signal<Inb
       return {
         id: visitor.id,
         heading: name || texts.key('inbox.nameless'),
+        called: name
+          ? texts.key('inbox.typedNameOf', { name: isolatedText(name) })
+          : texts.key('inbox.nameless'),
         ...{ link: null, face: null, icon: 'user' as const },
         ...{ label: name ? texts.key('inbox.typedName') : null, isTypedHeading: !!name },
         ...{ state: null, marks: [] },

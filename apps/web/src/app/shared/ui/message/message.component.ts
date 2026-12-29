@@ -35,7 +35,7 @@ const QUOTE = 'min-w-0 border-l-2 border-hairline-strong pl-3 wrap-break-word te
   host: {
     '[class]': 'classes()',
     'role': 'group',
-    '[attr.aria-labelledby]': 'headingId',
+    '[attr.aria-labelledby]': 'namedBy()',
   },
   template: `
     <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
@@ -49,7 +49,7 @@ const QUOTE = 'min-w-0 border-l-2 border-hairline-strong pl-3 wrap-break-word te
       }
       <div class="min-w-0 flex-1 basis-[min-content]">
         @if (label(); as label) {
-          <p class="type-caption wrap-break-word text-ink-2">{{ label }}</p>
+          <p class="type-caption wrap-break-word text-ink-2" [id]="labelId">{{ label }}</p>
         }
         <div role="heading" [class]="headingLook()" [attr.aria-level]="level()" [id]="headingId">
           @if (link(); as link) {
@@ -110,6 +110,11 @@ export class RtMessageComponent {
 
   protected readonly quote = QUOTE
   protected readonly headingId = `rt-message-${++created}`
+  protected readonly labelId = `${this.headingId}-label`
+  /** With the label: it tells a name that somebody typed from the words of the app. */
+  protected readonly namedBy = computed(() =>
+    this.label() ? `${this.labelId} ${this.headingId}` : this.headingId
+  )
   protected readonly classes = computed(
     () =>
       'flex min-w-0 flex-col rounded-md bg-surface-1 text-ink-1 ' +

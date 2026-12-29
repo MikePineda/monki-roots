@@ -47,9 +47,9 @@ export function noteCards(notes: () => readonly FeedbackEntry[]): Signal<InboxCa
     notes().map((note) => {
       const about = note.personId === null ? null : people.shown(note.personId)
       const when = texts.say(momentPhrase(new Date(note.createdAt), clock(), texts.language()))
+      const heading = about?.name ?? texts.key('inbox.tree')
       return {
-        id: note.id,
-        heading: about?.name ?? texts.key('inbox.tree'),
+        ...{ id: note.id, heading, called: heading },
         ...{ link: about?.path ?? null, face: about?.face ?? null },
         icon: about === null ? ('feather' as const) : undefined,
         ...{ label: texts.key('inbox.noteAbout'), isTypedHeading: false },

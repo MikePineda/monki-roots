@@ -26,7 +26,7 @@ export class LivingLink {
 
   /** The link of this device that still works, as the server says now, or a new one. */
   async ask(slug: string): Promise<MadeLink> {
-    const closed = this.gate.timesClosed()
+    const closed = this.gate.timesClosed(slug)
     if (this.asked?.slug === slug && this.asked.closed === closed) return this.asked.link
     const done = this.work.begin()
     const asked = { slug, closed, link: this.find(slug, closed) }
@@ -42,7 +42,7 @@ export class LivingLink {
     if (kept !== null) {
       const known = await this.stillOpen(slug, kept.id)
       // Of the time before a lock: its address is not given to whoever came in after it.
-      if (known !== null && this.gate.timesClosed() !== closed) return { kind: 'locked' }
+      if (known !== null && this.gate.timesClosed(slug) !== closed) return { kind: 'locked' }
       if (known !== null && 'state' in known) {
         const address = entryLinkAddress(this.location.origin, slug, kept.secret)
         return { kind: 'made', invitation: known, address }
@@ -52,7 +52,7 @@ export class LivingLink {
     const forgotten = this.store.timesForgotten(slug)
     const made = await this.links.make(slug)
     if (made.kind !== 'made') return made
-    if (this.gate.timesClosed() !== closed) return { kind: 'locked' }
+    if (this.gate.timesClosed(slug) !== closed) return { kind: 'locked' }
     const { id, expiresAt } = made.invitation
     const secret = readEntrySecret(new URL(made.address).hash)
     // Somebody came in by another link meanwhile: this one works, and is not the device's.

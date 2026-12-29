@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core'
+import { DOCUMENT, Injectable, inject, signal } from '@angular/core'
 import type { FeedbackNote, FeedbackReceipt } from '@monkiroots/shared'
 import { noteToSend } from '../../domain/visitor/note_to_send'
 import type { Refusal } from '../../domain/visitor/refusal'
@@ -22,6 +22,7 @@ export type SentNote = { kind: 'sent'; receipt: FeedbackReceipt } | Refusal
 export class FeedbackNotes {
   private readonly requests = inject(TreeRequests)
   private readonly notes = inject(UnsentNotes)
+  private readonly window = inject(DOCUMENT).defaultView
   private readonly sending = signal<ReadonlySet<string>>(new Set())
 
   /**
@@ -37,6 +38,8 @@ export class FeedbackNotes {
       return { kind: 'invalid' }
     }
     this.sending.update((slugs) => new Set(slugs).add(slug))
+    // Without a connection it never leaves. The browser may be wrong the other way only.
+    const wasOnline = this.window?.navigator.onLine !== false
     const answered = await this.requests.write<FeedbackReceipt>(
       ...(['POST', slug, '/feedback'] as const),
       toSend.note
@@ -48,7 +51,7 @@ export class FeedbackNotes {
     }
     // A tree that is closed keeps nothing typed in it.
     if (answered.refusal.kind === 'locked') this.notes.forget(slug)
-    else this.notes.keep(slug, toSend.note)
+    else this.notes.keep(slug, toSend.note, wasOnline && answered.refusal.kind === 'offline')
     return answered.refusal
   }
 
@@ -66,6 +69,14 @@ export class FeedbackNotes {
   keep(slug: string, note: FeedbackNote): void {
     if (noteToSend(note).kind === 'empty') this.notes.forget(slug)
     else this.notes.keep(slug, note)
+  }
+
+  /**
+   * The unsent note of a tree left the device once and no answer came: nobody knows whether
+   * it arrived, until it is sent or given up.
+   */
+  mayHaveArrived(slug: string): boolean {
+    return this.notes.mayHaveArrived(slug)
   }
 
   /** Whoever wrote it gave up on it. */

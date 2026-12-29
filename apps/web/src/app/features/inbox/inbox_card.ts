@@ -16,6 +16,8 @@ export interface NamedPerson {
 export interface InboxCard {
   id: number
   heading: string
+  /** The heading where it stands without its label: "Dice llamarse Brixa" when it was typed. */
+  called: string
   /** The page of whom a note is about; `null` for the tree, and for somebody who left it. */
   link: string | null
   face: Face | null

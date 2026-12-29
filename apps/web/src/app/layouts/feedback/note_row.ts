@@ -16,8 +16,8 @@ import type { NoteAbout } from './note_about'
 import { NoteSheet } from './note_sheet'
 
 /**
- * The row "¿Algo no cuadra?" and the sheet it opens. While a note of this tree waits unsent
- * it says so, wherever it stands: that is where whoever closed the sheet finds it again.
+ * The row "¿Algo no cuadra?" and the sheet it opens. While a note of this tree waits unsent,
+ * or nobody knows whether it arrived, it says so, wherever it stands: that is where whoever closed the sheet finds it again.
  */
 @Component({
   selector: 'app-note-row',
@@ -63,6 +63,7 @@ export class NoteRow {
   protected readonly detail = computed(() => {
     const slug = this.store.slug()
     if (this.isSending()) return 'note.onItsWay'
+    if (slug !== null && this.notes.mayHaveArrived(slug)) return 'note.unsure'
     if (slug !== null && this.notes.unsent(slug) !== null) return 'note.waiting'
     return this.gate.isKeeper() ? 'note.detailForKeeper' : 'note.detail'
   })

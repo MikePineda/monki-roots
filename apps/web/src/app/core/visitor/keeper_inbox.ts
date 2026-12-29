@@ -65,7 +65,7 @@ export class KeeperInbox {
       const isWhole = page * perPage >= total || feedback.length === 0
       if (isWhole || page === PAGES_COUNTED) {
         // The tree may have been locked while the pages came: asKeeper refused then.
-        this.counted.set({ slug, count, closed: this.gate.timesClosed() })
+        this.counted.set({ slug, count, closed: this.gate.timesClosed(slug) })
         return { kind: 'counted', count, isWhole }
       }
     }
@@ -80,7 +80,7 @@ export class KeeperInbox {
     const counted = this.counted()
     const isCurrent =
       counted?.slug === slug &&
-      counted.closed === this.gate.timesClosed() &&
+      counted.closed === this.gate.timesClosed(slug) &&
       this.gate.keeperOf() === slug
     return isCurrent ? counted.count : null
   }
