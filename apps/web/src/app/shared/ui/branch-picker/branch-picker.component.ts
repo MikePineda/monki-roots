@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core'
 import type { BranchSlot } from '../branch/branch'
 import { RtBranchMarkerComponent } from '../branch/branch-marker.component'
+import { BRANCH_TINTS } from '../branch/branch-tint'
 import { RtIconComponent } from '../icon/icon.component'
 
 /** One of the four grandparents, as something to choose. */
@@ -13,13 +14,6 @@ export interface BranchOption<T extends string = string> {
   branch: BranchSlot
   /** Shown, but there is nothing to see there; say why in `detail`. */
   disabled?: boolean
-}
-
-const TINTS: Record<BranchSlot, string> = {
-  1: 'bg-branch-1-soft',
-  2: 'bg-branch-2-soft',
-  3: 'bg-branch-3-soft',
-  4: 'bg-branch-4-soft',
 }
 
 /** A tile of 56px on the tint of its branch; the chosen one has an edge of ink. */
@@ -118,14 +112,14 @@ export class RtBranchPickerComponent<T extends string = string> {
 
   protected readonly open = signal(false)
   protected readonly groupId = `rt-branch-picker-${++created}`
-  protected readonly tints = TINTS
+  protected readonly tints = BRANCH_TINTS
   protected readonly chosen = computed(
     () => this.options().find((option) => option.value === this.value()) ?? null
   )
 
   protected classes(option: BranchOption<T>): string {
     const edge = option.value === this.value() ? 'border-ink-1' : 'border-transparent'
-    return `${TILE} ${TINTS[option.branch]} ${edge}`
+    return `${TILE} ${BRANCH_TINTS[option.branch]} ${edge}`
   }
 
   protected choose(value: T): void {

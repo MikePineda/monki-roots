@@ -10,21 +10,26 @@ import { Router } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
 import type { GrandparentBranch, LineRanking } from '@monkiroots/shared'
 import { HistoryClient } from '../../core/history/history.client'
-import { LanguageService } from '../../core/i18n/language.service'
+import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { lastValue } from '../../core/last_value'
 import { TreeStore } from '../../core/tree/tree.store'
 import { numberText } from '../../domain/number_text'
-import { pluralKey } from '../../domain/plural_key'
 import { lineShareCard } from '../../domain/sharing/line_share_card'
 import {
   readThreadAddress,
   threadQuery,
   type ThreadChoice,
 } from '../../domain/thread/thread_address'
+import { speaksToYou } from '../../domain/tree/viewer_choice'
 import { yearText } from '../../domain/year_text'
 import { PageHead } from '../../layouts/page_head/page_head'
 import { grandparentChoice } from '../../layouts/people/grandparent_choice'
-import { RtBranchMarkerComponent } from '../../shared/ui/branch/branch-marker.component'
+import { HowToRead } from '../../layouts/reading/how_to_read'
+import { RtCardComponent } from '../../shared/ui/card/card.component'
+import { RtIconComponent } from '../../shared/ui/icon/icon.component'
+import { RtSectionLabelComponent } from '../../shared/ui/section-label/section-label.component'
+import { RtSplitComponent } from '../../shared/ui/split/split.component'
+import { RtStatRowComponent } from '../../shared/ui/stat-row/stat-row.component'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { RtListComponent } from '../../shared/ui/list/list.component'
@@ -50,7 +55,12 @@ const LINES_PER_GRANDPARENT = 5
   imports: [
     PageHead,
     LineThread,
-    RtBranchMarkerComponent,
+    HowToRead,
+    RtCardComponent,
+    RtIconComponent,
+    RtSectionLabelComponent,
+    RtSplitComponent,
+    RtStatRowComponent,
     RtButtonComponent,
     RtEmptyStateComponent,
     RtListComponent,
@@ -63,6 +73,7 @@ const LINES_PER_GRANDPARENT = 5
     RtTextDirective,
     TranslocoPipe,
   ],
+  providers: [PhraseTexts],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (reach.error() || lines.error()) {
@@ -80,82 +91,120 @@ const LINES_PER_GRANDPARENT = 5
     } @else if (grandparents(); as grandparents) {
       <rt-stack gap="md">
         <app-page-head
+          #head
           [heading]="'thread.title' | transloco"
+          [lead]="lead()"
           [share]="shareable()"
           shareId="thread.share"
-        />
-        @if (chosen(); as chosen) {
-          <rt-stack gap="sm">
-            <p rtText="body" rtTextTone="secondary">{{ 'thread.question' | transloco }}</p>
-            <rt-branch-picker
-              testId="thread.grandparent"
-              [label]="'thread.question' | transloco"
-              [summary]="chosen.summary"
-              [options]="grandparents"
-              [value]="chosen.branch"
-              (valueChange)="$event && choose({ grandparent: $event, line: 0 })"
-            />
-          </rt-stack>
-          <rt-stack gap="sm">
-            <rt-segmented-control
-              testId="thread.ranking"
-              [label]="'thread.ranking' | transloco"
-              [options]="[
-                { value: 'total', label: ('thread.total' | transloco) },
-                { value: 'documented', label: ('thread.documented' | transloco) },
-              ]"
-              [value]="choice().ranking"
-              (valueChange)="choose({ ranking: $event, line: 0 })"
-            />
-            <p rtText="label">{{ 'thread.rankingHelp' | transloco }}</p>
-          </rt-stack>
-          @if (shownLine(); as line) {
-            <ol rt-list data-testid="thread.lines" [attr.aria-label]="'thread.lines' | transloco">
-              @for (option of options(); track option.id) {
-                <li>
-                  <button
-                    rt-ranked-line
-                    type="button"
-                    [rank]="$index + 1"
-                    [name]="option.name || ('thread.unnamed' | transloco)"
-                    [length]="'thread.generationsShort' | transloco: { count: option.count }"
-                    [reach]="
-                      option.year
-                        ? ('thread.until' | transloco: { year: option.year })
-                        : ('thread.undated' | transloco)
-                    "
-                    [legendaryLabel]="
-                      option.legendary ? ('thread.endsInLegend' | transloco) : undefined
-                    "
-                    [share]="option.share"
-                    [branch]="chosen.slot"
-                    [selected]="$index === lineIndex()"
-                    (click)="choose({ line: $index })"
-                  ></button>
-                </li>
-              }
-            </ol>
-            <rt-stack gap="none" aria-live="polite">
-              <h2 rtText="title" data-testid="thread.heading">
-                @if (line.persons.at(-1)?.name?.trim(); as name) {
-                  {{ 'thread.heading' | transloco: { name: name } }}
-                } @else {
-                  {{ 'thread.headingHidden' | transloco }}
-                }
-              </h2>
-              <rt-stack direction="row" gap="sm">
-                <rt-branch-marker [slot]="chosen.slot" />
-                <p rtText="label">
-                  {{ generationsKey() | transloco: { name: chosen.name, count: line.generations } }}
-                </p>
-              </rt-stack>
+          [options]="chosen() !== null"
+        >
+          @if (chosen(); as chosen) {
+            <rt-stack gap="sm">
+              <rt-segmented-control
+                testId="thread.ranking"
+                [label]="'thread.ranking' | transloco"
+                [options]="[
+                  { value: 'total', label: ('thread.total' | transloco) },
+                  { value: 'documented', label: ('thread.documented' | transloco) },
+                ]"
+                [value]="choice().ranking"
+                (valueChange)="choose({ ranking: $event, line: 0 })"
+              />
+              <p rtText="label">{{ 'thread.rankingHelp' | transloco }}</p>
             </rt-stack>
-            <app-line-thread
-              [line]="line"
-              [slot]="chosen.slot"
-              [history]="history.hasValue() ? history.value() : []"
-              [legendCutoffYear]="legendCutoffYear()"
-            />
+            @if (options().length > 0) {
+              <rt-card padding="rows" [label]="'thread.lines' | transloco">
+                <ol
+                  rt-list
+                  data-testid="thread.lines"
+                  [attr.aria-label]="'thread.lines' | transloco"
+                >
+                  @for (option of options(); track option.id) {
+                    <li>
+                      <button
+                        rt-ranked-line
+                        type="button"
+                        [rank]="$index + 1"
+                        [name]="option.name || ('thread.unnamed' | transloco)"
+                        [length]="'thread.generationsShort' | transloco: { count: option.count }"
+                        [reach]="
+                          option.year
+                            ? ('thread.until' | transloco: { year: option.year })
+                            : ('thread.undated' | transloco)
+                        "
+                        [legendaryLabel]="
+                          option.legendary ? ('thread.endsInLegend' | transloco) : undefined
+                        "
+                        [share]="option.share"
+                        [branch]="chosen.slot"
+                        [selected]="$index === lineIndex()"
+                        (click)="choose({ line: $index })"
+                      ></button>
+                    </li>
+                  }
+                </ol>
+              </rt-card>
+            }
+          }
+        </app-page-head>
+        @if (chosen(); as chosen) {
+          <rt-branch-picker
+            testId="thread.grandparent"
+            [label]="'thread.question' | transloco"
+            [summary]="chosen.summary"
+            [options]="grandparents"
+            [value]="chosen.branch"
+            (valueChange)="$event && choose({ grandparent: $event, line: 0 })"
+          />
+          @if (shownLine(); as line) {
+            <rt-split kind="panel">
+              <rt-stack gap="md">
+                <app-how-to-read at="page" page="thread" [params]="{ year: cutoff() }" />
+                <rt-stack gap="sm">
+                  <h2 rt-section-label data-testid="thread.heading" aria-live="polite">
+                    @if (line.persons.at(-1)?.name?.trim(); as name) {
+                      {{ 'thread.heading' | transloco: { name: name } }}
+                    } @else {
+                      {{ 'thread.headingHidden' | transloco }}
+                    }
+                  </h2>
+                  <rt-card padding="rows">
+                    <app-line-thread
+                      [line]="line"
+                      [slot]="chosen.slot"
+                      [history]="history.hasValue() ? history.value() : []"
+                      [legendCutoffYear]="legendCutoffYear()"
+                      [whole]="choice().whole"
+                      (wholeChange)="choose({ whole: $event })"
+                    />
+                  </rt-card>
+                </rt-stack>
+              </rt-stack>
+              <rt-stack rtSplitSide gap="md">
+                <app-how-to-read at="side" page="thread" [params]="{ year: cutoff() }" />
+                <rt-card padding="rows">
+                  <ul rt-list data-testid="thread.facts">
+                    @for (fact of facts(); track fact.label) {
+                      <li rt-stat-row [label]="fact.label" [value]="fact.value"></li>
+                    }
+                  </ul>
+                </rt-card>
+                @if (shareable(); as card) {
+                  <rt-stack shown="desktop">
+                    <button
+                      rt-button
+                      type="button"
+                      aria-haspopup="dialog"
+                      data-testid="thread.shareLine"
+                      (click)="head.shareCard(card)"
+                    >
+                      <rt-icon name="share-2" />
+                      {{ 'thread.shareLine' | transloco }}
+                    </button>
+                  </rt-stack>
+                }
+              </rt-stack>
+            </rt-split>
           } @else if (shownLines()) {
             <rt-note
               icon="feather"
@@ -188,19 +237,22 @@ const LINES_PER_GRANDPARENT = 5
 export default class ThreadPage {
   protected readonly store = inject(TreeStore)
   private readonly router = inject(Router)
-  private readonly language = inject(LanguageService).language
+  private readonly texts = inject(PhraseTexts)
+  private readonly language = this.texts.language
   private readonly historyClient = inject(HistoryClient)
 
   // From the query of the address: see `thread_address.ts`.
   readonly grandparent = input<unknown>()
   readonly ranking = input<unknown>()
   readonly line = input<unknown>()
+  readonly whole = input<unknown>()
 
   protected readonly choice = computed(() =>
     readThreadAddress({
       grandparent: this.grandparent(),
       ranking: this.ranking(),
       line: this.line(),
+      whole: this.whole(),
     })
   )
   private readonly chosenRanking = computed(() => this.choice().ranking)
@@ -271,13 +323,46 @@ export default class ThreadPage {
           ]
     })
   })
-  protected readonly generationsKey = computed(() =>
-    pluralKey('thread.branch', this.shownLine()?.generations ?? 0, this.language())
+  /** Whoever only watches has no ancestors here: the page speaks of the tree. */
+  protected readonly lead = computed(() =>
+    this.texts.key(speaksToYou(this.store.whoLooks()) ? 'thread.lead.yours' : 'thread.lead.other')
   )
+  protected readonly cutoff = computed(() =>
+    yearText({ year: this.legendCutoffYear(), isEstimate: false }, this.language())
+  )
+  /** How far the line on screen goes, in three rows at most. */
+  protected readonly facts = computed(() => {
+    const line = this.shownLine()
+    if (line === undefined) return []
+    const language = this.language()
+    const { generations, persons, legendStartsAt } = line
+    const oldest = [...persons].reverse().find(({ year }) => year !== null)?.year
+    return [
+      { label: this.texts.key('thread.known'), value: numberText(generations, language) },
+      ...(oldest
+        ? [{ label: this.texts.key('thread.oldest'), value: yearText(oldest, language) }]
+        : []),
+      ...(legendStartsAt === null
+        ? []
+        : [
+            {
+              label: this.texts.key('thread.legendFrom'),
+              value: this.texts.key('thread.atGeneration', {
+                generation: numberText(legendStartsAt, language),
+              }),
+            },
+          ]),
+    ]
+  })
 
   /** Every choice names its grandparent, so the address means the same after the tree grows. */
   protected choose(
-    change: Partial<{ grandparent: GrandparentBranch; ranking: LineRanking; line: number }>
+    change: Partial<{
+      grandparent: GrandparentBranch
+      ranking: LineRanking
+      line: number
+      whole: boolean
+    }>
   ): void {
     const choice: ThreadChoice = {
       ...this.choice(),

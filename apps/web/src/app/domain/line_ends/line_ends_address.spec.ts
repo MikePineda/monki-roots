@@ -1,10 +1,10 @@
 import { lineEndsQuery, readLineEndsAddress } from './line_ends_address'
 
 describe('the address of the line ends', () => {
-  it('test_the_defaults_stay_out_of_the_address', () => {
+  it('test_a_list_begins_with_its_preview_which_stays_out_of_the_address', () => {
     const choice = readLineEndsAddress({})
 
-    expect(choice).toEqual({ grandparent: null, pages: { ends: 1, halfOpen: 1 } })
+    expect(choice).toEqual({ grandparent: null, pages: { ends: 0, halfOpen: 0 } })
     expect(lineEndsQuery(choice)).toEqual({ grandparent: null, ends: null, half: null })
   })
 

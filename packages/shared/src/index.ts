@@ -232,6 +232,7 @@ export { surnameThreadsOfGrandparents } from './domain/genealogy/surnames/surnam
 export type { GrandparentSurnameThread } from './domain/genealogy/surnames/surname_threads_of_grandparents.ts'
 export type { ExactYear } from './domain/genealogy/surnames/exact_year.ts'
 export { ancestorSurnames } from './domain/genealogy/surnames/ancestor_surnames.ts'
+export { surnameKey } from './domain/genealogy/surnames/surname_key.ts'
 export type {
   AncestorSurname,
   AncestorSurnames,

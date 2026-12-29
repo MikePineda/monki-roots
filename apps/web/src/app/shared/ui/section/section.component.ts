@@ -6,7 +6,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core'
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-3 border-t border-ink-1 pt-3' },
   template: `
-    <div class="type-title text-balance wrap-anywhere" role="heading" [attr.aria-level]="level()">
+    <div class="type-title text-pretty wrap-break-word" role="heading" [attr.aria-level]="level()">
       {{ heading() }}
     </div>
     <ng-content />

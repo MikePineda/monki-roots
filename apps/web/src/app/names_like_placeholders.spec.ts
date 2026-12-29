@@ -74,7 +74,7 @@ describe('names that look like placeholders', () => {
       field.value = text
       field.dispatchEvent(new Event('input'))
     }
-    return { host, all, appears, type }
+    return { host, all, appears, type, harness }
   }
 
   const NAMES = ['Zed {{ more.close }}', 'Zed{{ foo }}y', 'Zed{{name}}', '{{count}}Zed{{', 'Zed$&']
@@ -106,19 +106,25 @@ describe('names that look like placeholders', () => {
   it.each(['{{surname}}', '{{name}} {{father}}x', '<img src=x>'])(
     'test_a_surname_like_a_placeholder_is_shown_as_it_is: %s',
     async (surname) => {
-      const { host, all, appears } = await visit('Zorvan', '/apellidos', surname)
+      const { host, all, appears, harness } = await visit('Zorvan', '/apellidos', surname)
+      await appears('surnames.line')
+      expect(spokenText(all('surnames.line')[0])).toContain(surname)
+
+      await harness.navigateByUrl('/t/glim/apellidos/hasta-donde-llegan')
+      await appears('surnames.chain')
+      all('surnames.chain')[0].click()
+      await appears('surnames.chainPerson')
+      expect(spokenText(all('surnames.longest')[0])).toContain(surname)
+      expect(spokenText(all('surnames.threadStop')[0])).toContain(`Zorvan ${surname}`)
+      expect(spokenText(all('surnames.chainPerson')[0])).toContain(`Zorvan ${surname}`)
+      expect(host.querySelector('img')).toBeNull()
+
+      await harness.navigateByUrl('/t/glim/apellidos/mas-comunes')
       await appears('surnames.ranked')
       all('surnames.ranked')[0].click()
       await appears('surnames.carrier')
-      all('surnames.chain')[0].click()
-      await appears('surnames.chainPerson')
-
-      expect(spokenText(all('surnames.line')[0])).toContain(surname)
-      expect(spokenText(all('surnames.longest')[0])).toContain(surname)
-      expect(spokenText(all('surnames.threadStop')[0])).toContain(`Zorvan ${surname}`)
       expect(spokenText(all('surnames.ranked')[0])).toContain(surname)
       expect(spokenText(all('surnames.panel')[0])).toContain(`Quiénes llevan ${surname}`)
-      expect(spokenText(all('surnames.chainPerson')[0])).toContain(`Zorvan ${surname}`)
       expect(host.querySelector('img')).toBeNull()
     }
   )

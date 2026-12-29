@@ -11,7 +11,11 @@ import { lifeAxis, type LifeAxis } from '../../domain/timeline/life_axis'
 import type { GrandparentSlot } from '../../domain/tree/grandparent_slot'
 import { yearsText } from '../../domain/timeline/period_text'
 import { yearText } from '../../domain/year_text'
-import { RtChartFrameComponent } from '../../shared/ui/chart-frame/chart-frame.component'
+import { rowFace } from '../../layouts/people/row_face'
+import {
+  RtChartFrameComponent,
+  type ChartShows,
+} from '../../shared/ui/chart-frame/chart-frame.component'
 import { RtChartTableDirective } from '../../shared/ui/chart-frame/chart-table.directive'
 import { RtChartViewDirective } from '../../shared/ui/chart-frame/chart-view.directive'
 import { RtLifeBarsComponent, type LifeBar } from '../../shared/ui/life-bars/life-bars.component'
@@ -44,9 +48,7 @@ import { isSaidToLive } from '../../domain/tree/said_to_live'
       [level]="3"
       [heading]="heading()"
       [measure]="'timeline.line.measure' | transloco"
-      [viewLabel]="'fan.view' | transloco"
-      [chartLabel]="'fan.chart' | transloco"
-      [tableLabel]="'fan.table' | transloco"
+      [shows]="shows()"
     >
       <rt-stack rtChartView>
         @for (block of blocks(); track block.id) {
@@ -58,11 +60,12 @@ import { isSaidToLive } from '../../domain/tree/said_to_live'
             [branch]="slot()"
             [marks]="block.marks"
             [rule]="block.rule()"
+            [ruleLabel]="yearOf(year())"
             [legend]="$first ? legend() : null"
           />
         }
       </rt-stack>
-      <table rt-table rtChartTable [attr.aria-label]="heading()">
+      <table rt-table roomy rtChartTable [attr.aria-label]="heading()">
         <thead>
           <tr>
             <th scope="col">{{ 'fan.nameColumn' | transloco }}</th>
@@ -77,6 +80,7 @@ import { isSaidToLive } from '../../domain/tree/said_to_live'
                   rt-table-person
                   [routerLink]="row.link"
                   [name]="row.name"
+                  [face]="row.face"
                   [detail]="row.relation"
                   [legendary]="row.legendary"
                 ></a>
@@ -92,6 +96,7 @@ import { isSaidToLive } from '../../domain/tree/said_to_live'
 export class LifeLineChart {
   private readonly store = inject(TreeStore)
   private readonly texts = inject(PhraseTexts)
+  private readonly face = rowFace()
 
   /** Everybody of the line, the viewer first: the table has them all. */
   readonly persons = input.required<readonly LifeLinePerson[]>()
@@ -101,6 +106,7 @@ export class LifeLineChart {
   /** The year of the rule. */
   readonly year = input.required<number>()
   readonly untilYear = input.required<number>()
+  readonly shows = input.required<ChartShows>()
 
   protected readonly rows = computed(() => this.persons().map((person) => this.row(person)))
 
@@ -160,7 +166,7 @@ export class LifeLineChart {
   }
 
   private bar(person: LifeLinePerson, axis: LifeAxis | null): LifeBar {
-    const { id, name, link, legendary, years, life } = this.row(person)
+    const { id, name, link, legendary, years, life, face } = this.row(person)
     const isLegend = legendary ? [this.texts.key('person.legendary')] : []
     // The heading has the generations: here they would not fit in one line.
     const relation =
@@ -168,7 +174,8 @@ export class LifeLineChart {
         ? this.texts.key('timeline.line.start')
         : this.texts.key('person.step', { kinship: person.kinship[this.texts.language()] })
     return {
-      ...{ id, name, link, legendary, detail: [years, relation, ...isLegend].join(' · ') },
+      ...{ id, name, link, legendary, face },
+      detail: [years, relation, ...isLegend].join(' · '),
       life: axis &&
         life && {
           start: axis.at(life.from.year) ?? 0,
@@ -187,6 +194,7 @@ export class LifeLineChart {
     const lived = life && { birth: life.from, death: life.to, year: null }
     return {
       ...{ id, life, legendary, link: personPath(this.store.slug() ?? '', id) },
+      face: this.face({ id, name: person.name }, this.slot()),
       name: isViewer
         ? texts.key('thread.you')
         : person.name.trim() || texts.key(namePlaceholderKey({ id, living })),
@@ -207,7 +215,7 @@ export class LifeLineChart {
     }
   }
 
-  private yearOf(year: number): string {
+  protected yearOf(year: number): string {
     return yearText({ year, isEstimate: false }, this.texts.language())
   }
 }

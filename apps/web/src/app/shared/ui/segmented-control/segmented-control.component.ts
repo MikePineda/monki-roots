@@ -16,7 +16,7 @@ export interface Segment<T extends string = string> {
 
 /** 24px corners make a pill of a segment of one line, and keep one of two lines soft. */
 const SEGMENT =
-  'type-label flex min-h-(--target) min-w-0 cursor-pointer flex-col items-center justify-center ' +
+  'type-label flex min-h-(--target) min-w-min flex-1 cursor-pointer flex-col items-center justify-center ' +
   'rounded-lg px-1 py-1 transition-colors disabled:cursor-default disabled:border-dashed ' +
   'disabled:border-hairline-strong disabled:bg-surface-2 disabled:text-ink-3'
 const CHOSEN = 'border border-ink-1 bg-ink-1 font-bold text-surface-0'
@@ -30,8 +30,8 @@ const TINTS: Record<BranchSlot, string> = {
 }
 
 /**
- * A choice among two to four settings, or up to six numbers: pills in equal columns, 6px
- * apart. The chosen one is filled with ink and heavier. A segment of a grandparent stands on
+ * A choice among two to four settings, or up to six numbers: pills that share the row,
+ * 6px apart; with large text the ones that do not fit take the next, and no word is cut. The chosen one is filled with ink and heavier. A segment of a grandparent stands on
  * the tint of the branch, and the chosen one has an edge of ink instead of the fill.
  *
  * For the modes of a page use `rt-mode-tabs`.
@@ -41,7 +41,7 @@ const TINTS: Record<BranchSlot, string> = {
   imports: [RtBranchMarkerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    'class': 'grid auto-cols-fr grid-flow-col gap-1.5',
+    'class': 'flex flex-wrap gap-1.5',
     'role': 'group',
     '[attr.aria-label]': 'label()',
     '[attr.data-testid]': 'testId()',
@@ -61,7 +61,7 @@ const TINTS: Record<BranchSlot, string> = {
           @if (option.branch; as slot) {
             <rt-branch-marker [slot]="slot" />
           }
-          <span class="min-w-0 wrap-anywhere hyphens-auto">{{ option.label }}</span>
+          <span class="min-w-0 wrap-break-word">{{ option.label }}</span>
         </span>
         @if (option.detail) {
           <span [class]="'type-caption tabular-nums ' + detailInk(option)">{{

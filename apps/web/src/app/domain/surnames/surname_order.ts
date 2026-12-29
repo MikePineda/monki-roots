@@ -1,5 +1,6 @@
 import {
   personIndex,
+  surnameKey,
   surnamesInOrder,
   type GrandparentBranch,
   type KinshipLocale,
@@ -19,6 +20,8 @@ export type SurnameLevel = (typeof SURNAME_LEVELS)[number]
 export interface OrderedSurname {
   /** `null` when nobody can say it; `missing` says why. */
   surname: string | null
+  /** Asks for its carriers, as in the ranking. `null` without a surname. */
+  key: string | null
   missing: MissingSurname | null
   /** The ancestor who carries it, or who would. */
   person: PersonRef | null
@@ -78,6 +81,7 @@ function orderedSurname(
   const gender = path[path.length - 1] === 'father' ? 'male' : 'female'
   return {
     surname,
+    key: surname === null ? null : surnameKey(surname),
     // Outside the tree there is nobody whom somebody forgot to record.
     missing: surname !== null ? null : outside ? 'outside' : missingSurname(person),
     person,

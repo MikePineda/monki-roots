@@ -7,6 +7,7 @@ import { RtAlbumComponent } from '../../shared/ui/album/album.component'
 import type { BranchRef, BranchSlot } from '../../shared/ui/branch/branch'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { RtBottomNavComponent } from '../../shared/ui/bottom-nav/bottom-nav.component'
+import { RtBranchBarComponent } from '../../shared/ui/branch-bar/branch-bar.component'
 import { RtBranchPickerComponent } from '../../shared/ui/branch-picker/branch-picker.component'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtCardComponent } from '../../shared/ui/card/card.component'
@@ -23,6 +24,7 @@ import { RtFactCardComponent } from '../../shared/ui/fact-card/fact-card.compone
 import { RtFanComponent, type FanSector } from '../../shared/ui/fan/fan.component'
 import { RtFanLegendComponent } from '../../shared/ui/fan/fan-legend.component'
 import { RtGenerationListComponent } from '../../shared/ui/generation-list/generation-list.component'
+import { RtHowToReadComponent } from '../../shared/ui/how-to-read/how-to-read.component'
 import { RtIconComponent } from '../../shared/ui/icon/icon.component'
 import { RtLegendMarkerComponent } from '../../shared/ui/legend-marker/legend-marker.component'
 import { RtListComponent } from '../../shared/ui/list/list.component'
@@ -129,6 +131,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RouterLink,
     RtBarChartComponent,
     RtBottomNavComponent,
+    RtBranchBarComponent,
     RtBranchPickerComponent,
     RtMoreOptionsComponent,
     RtPageHeadComponent,
@@ -150,6 +153,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtFanComponent,
     RtFanLegendComponent,
     RtGenerationListComponent,
+    RtHowToReadComponent,
     RtIconComponent,
     RtLegendMarkerComponent,
     RtListComponent,
@@ -1357,49 +1361,53 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                   {{ 'thread.toYou' | transloco }}
                 </button>
               </rt-running-head>
-              <ol rt-thread [label]="'kit.thread' | transloco">
-                <li
-                  rt-thread-row
-                  stretch="begins"
-                  mark="XVI"
-                  detail="1518–1583"
-                  [name]="'kit.you' | transloco"
-                  [origin]="true"
-                  [branch]="1"
-                  [century]="2"
-                ></li>
-                <li
-                  rt-thread-row
-                  detail="1490–1541"
-                  link="/__kit"
-                  [name]="longName"
-                  [note]="'kit.generationsShort' | transloco: { count: 1 }"
-                  [branch]="1"
-                  [century]="2"
-                ></li>
-                <li
-                  rt-thread-row
-                  stretch="ends"
-                  mark="XV"
-                  detail="c. 1452"
-                  name="Tancredo de Monteniebla"
-                  [note]="'kit.generationsShort' | transloco: { count: 2 }"
-                  [branch]="1"
-                  [century]="1"
-                  [legendary]="true"
-                >
-                  <rt-event-note
-                    year="1492"
-                    [text]="'kit.eventText' | transloco"
+              <rt-card padding="rows">
+                <ol rt-thread [label]="'kit.thread' | transloco">
+                  <li
+                    rt-thread-row
+                    detail="1518–1583"
+                    [number]="'kit.you' | transloco"
+                    [name]="person"
+                    [origin]="true"
                     [branch]="1"
-                    [century]="2"
-                  />
-                  <rt-legend-marker
-                    [heading]="'kit.legendTitle' | transloco"
-                    [text]="'kit.legendText' | transloco"
-                  />
-                </li>
-              </ol>
+                  ></li>
+                  <li
+                    rt-thread-row
+                    number="1"
+                    detail="1490–1541"
+                    link="/__kit"
+                    [numberLabel]="'thread.generation' | transloco: { generation: 1 }"
+                    [name]="longName"
+                    [branch]="1"
+                  ></li>
+                  <li
+                    rt-thread-gap
+                    [label]="'thread.showAll' | transloco: { count: 73 }"
+                    [expanded]="false"
+                  ></li>
+                  <li
+                    rt-thread-row
+                    number="2"
+                    detail="c. 1452"
+                    name="Tancredo de Monteniebla"
+                    [numberLabel]="'thread.generation' | transloco: { generation: 2 }"
+                    [branch]="1"
+                    [legendary]="true"
+                  >
+                    <rt-event-note year="1492" [text]="'kit.eventText' | transloco" />
+                    <rt-legend-marker
+                      [heading]="'kit.legendTitle' | transloco"
+                      [text]="'kit.legendText' | transloco"
+                    />
+                  </li>
+                </ol>
+              </rt-card>
+              <rt-how-to-read
+                [heading]="'reading.title' | transloco"
+                [level]="5"
+                [sentences]="['reading.thread.1' | transloco, 'reading.thread.2' | transloco]"
+                [open]="true"
+              />
             </rt-stack>
 
             <rt-stack>
@@ -1583,11 +1591,15 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 [stepsLabel]="'timeline.steps' | transloco"
                 [steps]="[
                   {
-                    years: -25,
-                    label: '−25',
-                    name: ('timeline.earlier.other' | transloco: { count: 25 }),
+                    years: -10,
+                    label: '−10',
+                    name: ('timeline.earlier.other' | transloco: { count: 10 }),
                   },
-                  { years: 1, label: '+1', name: ('timeline.later.one' | transloco: { count: 1 }) },
+                  {
+                    years: 10,
+                    label: '+10',
+                    name: ('timeline.later.other' | transloco: { count: 10 }),
+                  },
                 ]"
                 (positionChange)="year.set($event)"
               />
@@ -1793,7 +1805,34 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                     [heading]="'surnames.order.missing.person' | transloco"
                   ></div>
                 </li>
+                <li>
+                  <button
+                    rt-numbered-row
+                    type="button"
+                    number="3"
+                    [heading]="surname"
+                    [branch]="branches[1]"
+                    [selected]="true"
+                  ></button>
+                </li>
               </ol>
+              <rt-card padding="rows" [level]="5" [label]="'lineEnds.byWhom' | transloco">
+                <ul rt-list>
+                  @for (branch of branches; track branch.slot) {
+                    <li>
+                      <button
+                        rt-branch-bar
+                        type="button"
+                        [name]="branch.name"
+                        [value]="'' + 60 / branch.slot"
+                        [share]="1 / branch.slot"
+                        [branch]="branch.slot"
+                        [selected]="branch.slot === 2"
+                      ></button>
+                    </li>
+                  }
+                </ul>
+              </rt-card>
               <h4 rtText="caption">{{ 'kit.periods' | transloco }}</h4>
               <rt-period-bars
                 selected="1701"

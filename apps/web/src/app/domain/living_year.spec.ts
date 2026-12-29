@@ -49,11 +49,13 @@ describe('the years of the living', () => {
     const [me, dad, grandpa, founder] = threadRows(overall[0], history, 'es')
 
     for (const row of [dad, grandpa]) {
-      expect(row).toMatchObject({ living: true, century: null, mark: null, event: null })
+      expect(row).toMatchObject({ living: true, event: null })
+      // No year in any field of the row.
+      expect(JSON.stringify(row)).not.toMatch(/\b1\d{3}\b/)
       expect(row.years).toEqual({ key: 'thread.undated', params: {} })
     }
     expect(me.years?.params).toEqual({ birth: '1990', death: '2015' })
-    expect([me.century, founder.century].includes(null)).toBe(false)
+    expect(founder.years?.params).toEqual({ birth: '1900', death: '1970' })
   })
 
   it('test_living_siblings_are_not_ordered_by_a_guessed_year', () => {

@@ -13,7 +13,7 @@ import { TranslocoPipe } from '@jsverse/transloco'
 import type { SurnameRanking } from '../../core/tree/tree_view_models'
 import { SURNAME_PAGE } from '../../domain/surnames/surname_page_size'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
-import { RtSectionComponent } from '../../shared/ui/section/section.component'
+import { RtCardComponent } from '../../shared/ui/card/card.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { RtTextFieldComponent } from '../../shared/ui/text-field/text-field.component'
@@ -25,7 +25,7 @@ import { SurnameTexts } from './surname_texts'
   selector: 'app-surname-ranking-section',
   imports: [
     RtButtonComponent,
-    RtSectionComponent,
+    RtCardComponent,
     RtStackComponent,
     RtTextDirective,
     RtTextFieldComponent,
@@ -34,8 +34,8 @@ import { SurnameTexts } from './surname_texts'
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <rt-section [heading]="'surnames.ranking.title' | transloco">
-      <p rtText="lead" data-testid="surnames.totals">{{ totals() }}</p>
+    <rt-stack gap="md">
+      <p rtText="body" data-testid="surnames.totals">{{ totals() }}</p>
       <rt-text-field
         kind="search"
         data-testid="surnames.field"
@@ -46,7 +46,7 @@ import { SurnameTexts } from './surname_texts'
       <p #count rtText="label" tabindex="-1" aria-live="polite" data-testid="surnames.found">
         {{ found() }}
       </p>
-      <rt-stack gap="none">
+      <rt-card padding="rows">
         @for (part of parts(); track part.page) {
           <app-surname-ranking-part
             [text]="ranking().text"
@@ -54,11 +54,12 @@ import { SurnameTexts } from './surname_texts'
             [label]="part.label"
             [selected]="selected()"
             [people]="people()"
+            [panelInside]="panelInside()"
             (peopleChange)="peopleChange.emit($event)"
             (choose)="choose.emit($event)"
           />
         }
-      </rt-stack>
+      </rt-card>
       @if (ranking().total > pageSize) {
         <p rtText="label" aria-live="polite" data-testid="surnames.shown">{{ shown() }}</p>
       }
@@ -74,7 +75,7 @@ import { SurnameTexts } from './surname_texts'
           </button>
         </rt-stack>
       }
-    </rt-section>
+    </rt-stack>
   `,
 })
 export class SurnameRankingSection {
@@ -91,6 +92,8 @@ export class SurnameRankingSection {
   readonly people = input.required<number>()
   readonly peopleChange = output<number>()
   readonly choose = output<string>()
+  /** The persons of the chosen surname stand under its row; on a desktop, beside the list. */
+  readonly panelInside = input(true)
 
   protected readonly pageSize = SURNAME_PAGE
   protected readonly totals = computed(() => {

@@ -1,6 +1,6 @@
 import { readTimelineAddress, timelineQuery, type TimelineChoice } from './timeline_address'
 
-const DEFAULTS: TimelineChoice = { year: null, pages: 1, grandparent: null, wholeLine: false }
+const DEFAULTS: TimelineChoice = { year: null, pages: 0, grandparent: null, wholeLine: false }
 
 describe('the address of the timeline', () => {
   it('test_the_defaults_stay_out_of_the_address', () => {

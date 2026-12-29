@@ -1,7 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core'
-import { TranslocoPipe } from '@jsverse/transloco'
 import type { SurnameThreadView } from '../../core/tree/tree_view_models'
-import { RtSectionComponent } from '../../shared/ui/section/section.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { SurnameTexts } from './surname_texts'
@@ -10,23 +8,17 @@ import { SurnameThreadBlock } from './surname_thread_block'
 /** "How far back does my surname go?", for the viewer and for each grandparent, the longest first. */
 @Component({
   selector: 'app-surname-threads-section',
-  imports: [
-    RtSectionComponent,
-    RtStackComponent,
-    RtTextDirective,
-    SurnameThreadBlock,
-    TranslocoPipe,
-  ],
+  imports: [RtStackComponent, RtTextDirective, SurnameThreadBlock],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <rt-section [heading]="'surnames.threads.title' | transloco">
+    <rt-stack gap="md">
       <p rtText="lead" data-testid="surnames.longest">{{ sentence() }}</p>
-      <rt-stack gap="lg">
+      <rt-stack gap="md">
         @for (thread of threads(); track thread.owner) {
           <app-surname-thread-block data-testid="surnames.thread" [thread]="thread" />
         }
       </rt-stack>
-    </rt-section>
+    </rt-stack>
   `,
 })
 export class SurnameThreadsSection {

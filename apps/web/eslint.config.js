@@ -43,6 +43,7 @@ export default tseslint.config(
         'error',
         {
           allowList: [
+            'rt-branch-bar',
             'rt-disclosure',
             'rt-door',
             'rt-list-row',

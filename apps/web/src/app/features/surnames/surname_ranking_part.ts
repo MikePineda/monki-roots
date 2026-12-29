@@ -48,7 +48,7 @@ import { SurnameTexts } from './surname_texts'
               [selected]="row.key === selected()"
               (click)="choose.emit(row.key)"
             ></button>
-            @if (row.key === selected()) {
+            @if (panelInside() && row.key === selected()) {
               <app-surname-carriers-panel
                 [key]="row.key"
                 [pages]="people()"
@@ -80,6 +80,7 @@ export class SurnameRankingPart {
   readonly peopleChange = output<number>()
   /** A surname to open, or to close when it is the open one. */
   readonly choose = output<string>()
+  readonly panelInside = input(true)
 
   protected readonly answer = this.store.surnameRanking(() => ({
     text: this.text(),

@@ -24,6 +24,8 @@ import { RtPersonRowComponent } from './person-row.component'
           href="#b"
           name="Yortu Tarnáblix"
           detail="1909–1973"
+          note="Es a quien elegiste"
+          remark="No conocemos a sus papás"
           [face]="{ initials: 'YT', branch: 1 }"
         ></a>
       </li>
@@ -102,6 +104,16 @@ describe('RtPersonRowComponent', () => {
     expect(person.querySelector('.type-year')!.textContent.trim()).toBe('1931–c. 1974 · tu abuela')
     expect(person.querySelector('.type-name-row')!.classList).toContain('wrap-break-word')
     expect(person.innerHTML).not.toMatch(/truncate|line-clamp|text-ellipsis/)
+  })
+
+  it('test_a_note_is_noticed_and_a_remark_stays_quiet_under_it', async () => {
+    const [plain, known] = await rows()
+
+    expect(known.querySelector('.type-label')!.textContent.trim()).toBe('Es a quien elegiste')
+    expect(known.querySelector('.type-caption')!.textContent.trim()).toBe(
+      'No conocemos a sus papás'
+    )
+    expect(plain.querySelector('.type-caption')).toBeNull()
   })
 
   it('test_the_marker_of_the_branch_stands_before_the_years_with_its_name', async () => {
