@@ -3,13 +3,13 @@ import { RtIconComponent } from '../icon/icon.component'
 
 let created = 0
 
-/** The double rule where records end and legend begins. It always says why. */
+/** The dashed rule where records end and legend begins, and a note that always says why. */
 @Component({
   selector: 'rt-legend-marker',
   imports: [RtIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    'class': 'rule-double flex gap-3 py-3',
+    'class': 'flex gap-3 border-t border-dashed border-hairline-strong py-3 text-ink-1',
     'role': 'note',
     '[attr.aria-labelledby]': 'headingId',
     '[attr.aria-describedby]': 'textId',
@@ -17,7 +17,7 @@ let created = 0
   template: `
     <rt-icon name="feather" />
     <div class="min-w-0 wrap-anywhere">
-      <p class="type-name" [id]="headingId">{{ heading() }}</p>
+      <p class="type-body-strong" [id]="headingId">{{ heading() }}</p>
       <p class="type-label text-ink-2" [id]="textId">{{ text() }}</p>
     </div>
   `,

@@ -33,4 +33,23 @@ describe('rt-switch', () => {
     expect(on.querySelector('rt-icon')).not.toBeNull()
     expect(off.querySelector('rt-icon')).toBeNull()
   })
+
+  it('test_a_switch_is_a_whole_row_of_56_px_with_its_label_first', async () => {
+    const { button } = await render(true)
+
+    expect(button.classList).toContain('min-h-(--row-setting)')
+    expect(button.classList).toContain('w-full')
+    expect(button.firstElementChild!.textContent).toBe('Añadir el enlace')
+    expect(button.lastElementChild!.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('test_on_has_the_side_of_the_thumb_its_tick_and_the_fill', async () => {
+    const trackOf = (button: HTMLElement) => button.lastElementChild!.classList
+    const [off, on] = [(await render(false)).button, (await render(true)).button]
+
+    expect(trackOf(on)).toContain('justify-end')
+    expect(trackOf(off)).toContain('justify-start')
+    expect(trackOf(on)).toContain('bg-accent-fill')
+    expect(trackOf(off)).not.toContain('bg-accent-fill')
+  })
 })

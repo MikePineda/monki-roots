@@ -1522,7 +1522,9 @@
       "hide": "Ocultar la frase",
       "error": "Esa no es la frase. Revisa los acentos o pregúntale a quien te invitó.",
       "search": "Nombre o apellido",
-      "sample": "Montefrío"
+      "sample": "Montefrío",
+      "revealShort": "Mostrar",
+      "hideShort": "Ocultar"
     },
     "rows": "Listas",
     "row": {
@@ -1531,7 +1533,10 @@
       "surnames": "Los apellidos",
       "countries": "Países en el mapa",
       "aldara": "1712–1780 · Villa Serena",
-      "benigno": "1744–1801 · Puerto Almendro"
+      "benigno": "1744–1801 · Puerto Almendro",
+      "grandmother": "1931–c. 1974 · tu abuela",
+      "tour": "Ver el recorrido otra vez",
+      "help": "Qué hay en cada página"
     },
     "stats": "Números",
     "stat": {
@@ -1612,7 +1617,70 @@
     "sky": "Carta celeste",
     "journey": "Viaje por generaciones",
     "familyTree": "Árbol genealógico",
-    "stepper": "Un número entre dos botones"
+    "stepper": "Un número entre dos botones",
+    "faces": "Caras",
+    "face": {
+      "missing": "No están en el árbol"
+    },
+    "cards": "Tarjetas",
+    "card": {
+      "label": "¿Qué quieres saber?",
+      "known": "Qué tan seguro es"
+    },
+    "peopleRows": "Personas en una lista",
+    "options": "Respuestas",
+    "option": {
+      "question": "¿Qué es Zorbel de ti?",
+      "me": "Soy yo",
+      "meDetail": "Yo soy Zorbel.",
+      "father": "Es mi papá",
+      "notHere": "No está aquí",
+      "notHereDetail": "Mi papá o mi mamá es otro hijo de Yortu.",
+      "look": "Solo quiero mirar",
+      "lookDetail": "El árbol se dibuja desde quien lo armó.",
+      "through": "¿Por quién es nieto de Zorbel?",
+      "byFather": "Por su papá",
+      "byMother": "Por su mamá"
+    },
+    "noteSide": "Este árbol conoce la familia de Yortu y de Krellia. Tu otro lado, el de tu mamá, no está aquí.",
+    "noteKey": "La frase de la familia no va en el enlace. Mándala aparte, por otro medio.",
+    "notePlain": "Usamos los países de hoy, aunque entonces tuvieran otro nombre u otras fronteras.",
+    "relations": "Lo que alguien es de ti",
+    "relation": {
+      "grandmother": "Es tu abuela paterna",
+      "uncle": "Es tu tío, hermano de tu papá"
+    },
+    "modes": "Modos de una página",
+    "mode": {
+      "people": "Mi gente",
+      "fan": "Abanico",
+      "tree": "Árbol",
+      "sky": "Cielo",
+      "list": "Lista",
+      "time": "Tiempo",
+      "line": "La línea",
+      "ends": "Dónde se corta",
+      "alive": "Quién vivía"
+    },
+    "segment": {
+      "surnames": "Cuántos apellidos"
+    },
+    "statRows": "Datos en una línea",
+    "statRow": {
+      "oldest": "El año más antiguo",
+      "longest": "La vida más larga",
+      "longestValue": "85 años",
+      "name": "El nombre que más se repite",
+      "nameValue": "Yortu, 31 veces"
+    },
+    "tables": "Tablas",
+    "table": {
+      "person": "Persona",
+      "years": "Años",
+      "group": "Tus abuelos",
+      "grandfather": "tu abuelo",
+      "grandmother": "tu abuela"
+    }
   },
   "journey": {
     "title": "El viaje",

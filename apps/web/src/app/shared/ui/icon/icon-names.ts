@@ -20,6 +20,8 @@ export const ICON_NAMES = [
   'globe',
   'hourglass',
   'house',
+  'info',
+  'key-round',
   'landmark',
   'lock',
   'map',

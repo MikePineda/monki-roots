@@ -16,9 +16,10 @@ export type TextFieldKind = 'text' | 'passphrase' | 'search'
 let created = 0
 
 /**
- * A labelled text input. The `passphrase` kind hides what is typed and adds a
- * button to reveal it; the `search` kind adds one to empty it. An error is said
- * in ink, with an icon and a sentence: red only means "you can tap this".
+ * A labelled text input: its label above, then a pill with its icon first in the accent.
+ * The `passphrase` kind hides what is typed and adds a button to reveal it; the `search`
+ * kind adds one to empty it. While it is in use its edge is the accent. An error is said in
+ * ink, with a heavier edge, an icon and a sentence: red only means "you can tap this".
  */
 @Component({
   selector: 'rt-text-field',
@@ -26,10 +27,10 @@ let created = 0
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-2' },
   template: `
-    <label class="type-label text-ink-2" [attr.for]="id">{{ label() }}</label>
+    <label class="type-body-strong wrap-anywhere text-ink-1" [attr.for]="id">{{ label() }}</label>
     <div [class]="boxClasses()">
-      @if (searching()) {
-        <rt-icon class="pl-3" name="search" />
+      @if (leading(); as name) {
+        <rt-icon [class]="'pl-2 ' + (disabled() ? 'text-ink-3' : 'text-accent')" [name]="name" />
       }
       <input
         #field
@@ -55,7 +56,7 @@ let created = 0
       @if (searching() && value()) {
         <button
           type="button"
-          class="ring-inside inline-flex size-(--target) shrink-0 cursor-pointer items-center justify-center text-accent hover:text-accent-hover active:text-accent-pressed"
+          class="ring-inside inline-flex size-(--target) shrink-0 cursor-pointer items-center justify-center rounded-full text-accent hover:text-accent-hover active:text-accent-pressed"
           [attr.aria-label]="clearLabel()"
           (click)="value.set(''); field.focus()"
         >
@@ -65,30 +66,33 @@ let created = 0
       @if (secret()) {
         <button
           type="button"
-          class="ring-inside inline-flex size-(--target) shrink-0 cursor-pointer items-center justify-center text-accent hover:text-accent-hover active:text-accent-pressed disabled:cursor-default disabled:text-ink-3"
+          class="type-label ring-inside inline-flex min-h-(--target) min-w-(--target) shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-accent hover:text-accent-hover active:text-accent-pressed disabled:cursor-default disabled:text-ink-3"
           [disabled]="disabled()"
           [attr.aria-label]="revealed() ? hideLabel() : revealLabel()"
           (mousedown)="$event.preventDefault()"
           (click)="revealed.set(!revealed())"
         >
           <rt-icon [name]="revealed() ? 'eye-off' : 'eye'" />
+          @if (revealed() ? hideText() : revealText(); as word) {
+            <span>{{ word }}</span>
+          }
         </button>
       }
       @if (submitLabel()) {
         <button
           type="submit"
-          class="type-body-strong ring-inside min-h-(--target) min-w-(--target) shrink-0 cursor-pointer px-4 text-accent hover:text-accent-hover active:text-accent-pressed"
+          class="type-body-strong ring-inside min-h-(--target) min-w-(--target) shrink-0 cursor-pointer rounded-full px-4 text-accent hover:text-accent-hover active:text-accent-pressed"
         >
           {{ submitLabel() }}
         </button>
       }
     </div>
     @if (hint()) {
-      <p class="type-label text-ink-2" [id]="hintId">{{ hint() }}</p>
+      <p class="type-caption px-1 wrap-anywhere text-ink-2" [id]="hintId">{{ hint() }}</p>
     }
     <div aria-live="polite">
       @if (error()) {
-        <p class="type-body flex gap-3 pt-1 text-ink-1">
+        <p class="type-body flex gap-3 px-1 pt-1 text-ink-1">
           <rt-icon [name]="errorIcon()" />
           <span class="min-w-0 wrap-anywhere" [id]="errorId">
             @if (errorLead()) {
@@ -119,6 +123,14 @@ export class RtTextFieldComponent {
   /** Accessible names of the passphrase button. */
   readonly revealLabel = input<string>()
   readonly hideLabel = input<string>()
+  /**
+   * The word the passphrase button shows after its icon, such as "Mostrar". Its name for
+   * assistive technology stays `revealLabel`, which has to begin with or hold this word.
+   */
+  readonly revealText = input<string>()
+  readonly hideText = input<string>()
+  /** The icon the pill begins with. A search and a passphrase have their own. */
+  readonly icon = input<IconName>()
   /** Accessible name of the button that empties a search. */
   readonly clearLabel = input<string>()
 
@@ -138,12 +150,15 @@ export class RtTextFieldComponent {
   }
 
   protected readonly searching = computed(() => this.kind() === 'search')
+  protected readonly leading = computed(
+    () => this.icon() ?? (this.searching() ? 'search' : this.secret() ? 'key-round' : null)
+  )
   protected readonly description = computed(
     () =>
       [this.hint() && this.hintId, this.error() && this.errorId].filter(Boolean).join(' ') || null
   )
   protected readonly boxClasses = computed(() => {
-    const box = 'ring-field flex min-h-(--control) items-center rounded-sm'
+    const box = 'ring-field flex min-h-(--control) items-center rounded-full pr-1 pl-2'
     if (this.disabled()) return `${box} border border-dashed border-hairline-strong bg-surface-2`
     const isWrong = this.error() && this.errorKind() === 'value'
     const edge = isWrong ? 'border-2 border-ink-1' : 'border border-hairline-strong'

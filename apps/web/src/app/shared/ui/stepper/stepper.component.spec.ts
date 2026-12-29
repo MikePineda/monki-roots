@@ -29,5 +29,16 @@ describe('RtStepper', () => {
       expect(className).toContain('disabled:text-ink-3')
       expect(className).not.toMatch(/disabled:(border|bg)/)
     }
+    // Two round buttons, each with a name, and the number in words between them.
+    for (const { classList } of buttons) expect(classList).toContain('rounded-full')
+    const names = buttons.map((button) => button.querySelector('svg')!.getAttribute('aria-label'))
+    expect(names).toEqual(['Fewer', 'More'])
+    const host = fixture.nativeElement as HTMLElement
+    expect([...host.children].map(({ localName }) => localName)).toEqual([
+      'button',
+      'span',
+      'button',
+    ])
+    expect(host.querySelector('span')!.textContent.trim()).toBe(`${value} up`)
   })
 })

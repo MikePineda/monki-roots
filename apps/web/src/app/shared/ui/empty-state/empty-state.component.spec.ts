@@ -25,4 +25,17 @@ describe('RtEmptyStateComponent', () => {
     expect(host.textContent).toContain('Nadie los encontró.')
     expect(host.querySelector('button')?.textContent).toBe('Volver')
   })
+
+  it('test_empty_state_is_a_calm_card_with_its_icon_in_a_warm_circle', async () => {
+    const fixture = TestBed.createComponent(Probe)
+    await fixture.whenStable()
+    const card = (fixture.nativeElement as HTMLElement).querySelector('rt-empty-state')!
+
+    expect(card.classList).toContain('bg-surface-1')
+    expect(card.classList).toContain('rounded-md')
+    expect(card.className).not.toMatch(/\bborder/)
+    expect(card.firstElementChild!.localName).toBe('rt-icon-circle')
+    expect(card.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true')
+    expect(card.outerHTML).not.toContain('accent')
+  })
 })
