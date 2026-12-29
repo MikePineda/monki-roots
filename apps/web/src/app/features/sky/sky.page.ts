@@ -14,8 +14,7 @@ import { lastValue } from '../../core/last_value'
 import { TreeStore } from '../../core/tree/tree.store'
 import { skyShareCard } from '../../domain/sharing/sky_share_card'
 import { readSkyAddress, skyQuery, type SkyChoice } from '../../domain/sky/sky_address'
-import { BackButton } from '../../layouts/people/back_button'
-import { ShareButton } from '../../layouts/sharing/share_button'
+import { PageHead } from '../../layouts/page_head/page_head'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { RtFanDockComponent } from '../../shared/ui/fan/fan-dock.component'
@@ -35,13 +34,13 @@ import { SkyTexts } from './sky_texts'
 import { StarSelection } from './star_selection'
 
 /**
- * Every known ancestor at once, each one a star: `/t/:slug/carta-celeste`. The viewer is
+ * Every known ancestor at once, each one a star: `/t/:slug/mi-gente/cielo`. The viewer is
  * the pole. What the table shows is in the address; the selected star is only here.
  */
 @Component({
   selector: 'app-sky',
   imports: [
-    BackButton,
+    PageHead,
     RtButtonComponent,
     RtEmptyStateComponent,
     RtFanDockComponent,
@@ -53,7 +52,6 @@ import { StarSelection } from './star_selection'
     RtStarChartComponent,
     RtStarLegendComponent,
     RtTextDirective,
-    ShareButton,
     SkyTable,
     StarSelection,
     TranslocoPipe,
@@ -75,8 +73,11 @@ import { StarSelection } from './star_selection'
       </rt-empty-state>
     } @else if (chart(); as chart) {
       <rt-stack gap="sm">
-        <app-back-button />
-        <h1 rtText="display">{{ 'sky.title' | transloco }}</h1>
+        <app-page-head
+          [heading]="'sky.title' | transloco"
+          [share]="chart.ancestors === 0 ? null : shareable()"
+          shareId="sky.share"
+        />
         @if (chart.ancestors === 0) {
           <rt-empty-state
             data-testid="sky.empty"
@@ -130,11 +131,6 @@ import { StarSelection } from './star_selection'
             <p rtText="label" data-testid="sky.several">
               {{ texts.counted('sky.several', chart.severalPaths) }}
             </p>
-          }
-          @if (shareable(); as card) {
-            <rt-stack direction="row">
-              <app-share-button data-testid="sky.share" [card]="card" />
-            </rt-stack>
           }
           @if (choice().look === 'table') {
             <app-sky-table [chart]="chart" [choice]="choice()" (choose)="choose($event)" />

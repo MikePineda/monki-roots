@@ -64,6 +64,20 @@ describe('who am I, before any page', () => {
   }
 
   const remembered = () => localStorage.getItem(viewerStorageKey('glim'))
+  type Found = (name: string) => HTMLElement | null
+  /** Who looks, as the top line of every page says it. */
+  const whoLooks = (id: Found) => spokenText(id('topLine.who'))
+  /** "Cerrar este árbol" is on the page about whoever looks. */
+  const closeTheTree = async (page: {
+    harness: RouterTestingHarness
+    appears: (name: string) => Promise<unknown>
+    press: (element: HTMLElement | null | undefined) => Promise<unknown>
+    id: Found
+  }) => {
+    await page.harness.navigateByUrl('/t/glim/tu')
+    await page.appears('you.close')
+    await page.press(page.id('you.close'))
+  }
   const policy = (living: 'hidden' | 'name_only') => {
     server.snapshot = fictionalSnapshot(redactLiving(fictionalFamily(), living))
   }
@@ -99,7 +113,7 @@ describe('who am I, before any page', () => {
 
   it.each([
     ['/t/glim', 'cover.tree'],
-    ['/t/glim/hilo', 'thread.person'],
+    ['/t/glim/tiempo/la-linea', 'thread.person'],
     ['/t/glim/persona/dad', 'person.header'],
     ['/t/glim/buscar', 'search.surnames'],
   ])('test_a_first_visit_is_asked_who_it_is_before_any_page: %s', async (url, page) => {
@@ -118,7 +132,7 @@ describe('who am I, before any page', () => {
     expect(spokenText(id('who.notNow'))).toBe('Ahora no')
     expect(spokenText(id('who.outside'))).toBe('No estoy en el árbol')
     // Nothing of the page that was asked for, nor a way around the question.
-    expect([id(page), id('nav'), id('viewer.notice'), id('back')]).toEqual([null, null, null, null])
+    expect([id(page), id('nav'), id('topLine'), id('back')]).toEqual([null, null, null, null])
     expect(host.querySelector('dialog')).toBeNull()
     expect(address()).toBe(url)
     expect(document.title).toBe('Familia Glimworth')
@@ -141,7 +155,7 @@ describe('who am I, before any page', () => {
     ['/t/glim', '/t/glim', 'cover.tree'],
     [
       '/t/glim/thread?grandparent=3&ranking=documented',
-      '/t/glim/hilo?grandparent=3&ranking=documented',
+      '/t/glim/tiempo/la-linea?grandparent=3&ranking=documented',
       'thread.line',
     ],
     ['/t/glim/persona/grandpa', '/t/glim/persona/grandpa', 'person.header'],
@@ -154,7 +168,7 @@ describe('who am I, before any page', () => {
     expect(address()).toBe(lands)
     expect(id('who.title')).toBeNull()
     expect([store.viewer(), remembered()]).toEqual(['dad', 'dad'])
-    expect(spokenText(id('viewer.notice'))).toContain('Ves el árbol como Krellan Glimworth')
+    await vi.waitFor(() => expect(whoLooks(id)).toContain('Tú eres Krellan Glimworth'))
     expect(id('nav')).not.toBeNull()
   })
 
@@ -182,30 +196,35 @@ describe('who am I, before any page', () => {
 
     expect([id('who.title'), id('invited.title')]).toEqual([null, null])
     expect(store.viewer()).toBe('dad')
-    expect(spokenText(id('viewer.notice'))).toContain('Krellan Glimworth')
+    await vi.waitFor(() => expect(whoLooks(id)).toContain('Tú eres Krellan Glimworth'))
     expect(remembered()).toBe('dad')
   })
 
   it('test_not_now_keeps_the_root_and_is_not_asked_again', async () => {
-    const first = await visit('/t/glim/hilo')
+    const first = await visit('/t/glim/tiempo/la-linea')
     await first.appears('who.notNow')
     await first.press(first.id('who.notNow'))
     await first.appears('thread.person')
 
     expect([first.store.viewer(), remembered()]).toEqual(['root', NOBODY_CHOSEN])
-    expect([first.id('who.title'), first.id('viewer.notice')]).toEqual([null, null])
-    expect(first.address()).toBe('/t/glim/hilo')
+    // Nobody else looks: the top line has no strip, and says from whom the tree is drawn.
+    expect([first.id('who.title'), first.id('topLine.strip')]).toEqual([null, null])
+    await vi.waitFor(() =>
+      expect(whoLooks(first.id)).toContain('Solo miras. El árbol se dibuja desde Zelpha Glimworth')
+    )
+    expect(first.address()).toBe('/t/glim/tiempo/la-linea')
 
     const later = await visit()
     await later.appears('cover.tree')
     await later.settled()
     expect(later.id('who.title')).toBeNull()
     expect(later.store.viewer()).toBe('root')
-    // The way back to the question is where it was.
-    later.id('nav.more')!.click()
-    await later.appears('viewer.choice')
-    expect(spokenText(later.id('viewer.choice'))).toBe('Ves el árbol como Zelpha Glimworth Cambiar')
-    await later.press(later.id('viewer.choice')!.querySelector('a'))
+    // The way back to the question is on every page: the top line of whoever only looks.
+    await vi.waitFor(() =>
+      expect(whoLooks(later.id)).toContain('Solo miras. El árbol se dibuja desde Zelpha Glimworth')
+    )
+    expect(spokenText(later.id('topLine.act'))).toBe('Decir quién soy')
+    await later.press(later.id('topLine.act'))
     await later.appears('who.person')
     expect(later.address()).toBe('/t/glim/quien-soy')
     expect(spokenText(later.id('who.title'))).toBe('¿Quién soy?')
@@ -218,11 +237,9 @@ describe('who am I, before any page', () => {
 
   it('test_closing_the_tree_forgets_the_answer_and_the_next_opening_asks_again', async () => {
     rememberViewer('dad')
-    const { appears, id, press, enter } = await visit()
+    const { harness, appears, id, press, enter } = await visit()
     await appears('cover.tree')
-    id('nav.more')!.click()
-    await appears('more.close')
-    await press(id('more.close'))
+    await closeTheTree({ harness, appears, press, id })
     await appears('unlock.name')
 
     expect(remembered()).toBeNull()
@@ -391,7 +408,7 @@ describe('who am I, before any page', () => {
     'test_a_name_typed_in_the_question_is_not_kept_with_the_page_that_comes: %s',
     async (answer) => {
       // A page that has no search of its own to empty what the entry keeps.
-      const { appears, id, all, press, host, address } = await visit('/t/glim/hilo')
+      const { appears, id, all, press, host, address } = await visit('/t/glim/tiempo/la-linea')
       await appears('who.person')
       type(host, 'zorvan')
       await vi.waitFor(() => expect(all('who.person').map(spokenText)).toHaveLength(1))
@@ -400,7 +417,7 @@ describe('who am I, before any page', () => {
       await press(answer === 'not now' ? id('who.notNow') : all('who.person')[0])
       await appears('nav')
 
-      expect(address()).toBe('/t/glim/hilo')
+      expect(address()).toBe('/t/glim/tiempo/la-linea')
       expect(TestBed.inject(EntryText).isHeld()).toBe(false)
     }
   )
@@ -447,13 +464,13 @@ describe('who am I, before any page', () => {
 
   it('test_a_remembered_viewer_the_tree_no_longer_has_is_asked_again', async () => {
     rememberViewer('zz-left-the-tree')
-    const { appears, id, press, settled, store, host } = await visit('/t/glim/hilo')
+    const { appears, id, press, settled, store, host } = await visit('/t/glim/tiempo/la-linea')
     await appears('who.person')
     await settled()
 
     // Not seen as the root in silence: asked, with nobody marked, and the old answer is gone.
     expect(spokenText(id('who.title'))).toBe('¿Quién eres?')
-    expect([id('thread.person'), id('viewer.notice'), id('nav')]).toEqual([null, null, null])
+    expect([id('thread.person'), id('topLine'), id('nav')]).toEqual([null, null, null])
     expect(store.hasChosenViewer()).toBe(false)
     expect(remembered()).toBeNull()
     expect(host.innerHTML).not.toContain('zz-left-the-tree')
@@ -492,7 +509,7 @@ describe('who am I, before any page', () => {
 
         // Out of the tree and in again, without loading the app once more.
         await harness.navigateByUrl('/')
-        await harness.navigateByUrl('/t/glim/hilo')
+        await harness.navigateByUrl('/t/glim/tiempo/la-linea')
         await appears('thread.person')
         await settled()
         expect([id('who.title'), store.viewer()]).toEqual([
@@ -503,13 +520,11 @@ describe('who am I, before any page', () => {
     )
 
     it('test_with_storage_blocked_closing_the_tree_still_forgets_the_answer', async () => {
-      const { appears, id, press, person, enter } = await visit()
+      const { harness, appears, id, press, person, enter } = await visit()
       await appears('who.person')
       await press(person('Krellan'))
       await appears('cover.tree')
-      id('nav.more')!.click()
-      await appears('more.close')
-      await press(id('more.close'))
+      await closeTheTree({ harness, appears, press, id })
       await appears('unlock.name')
 
       await enter(PASSPHRASE)
@@ -536,15 +551,24 @@ describe('who am I, before any page', () => {
     ])(
       'test_an_answer_given_in_another_tab_is_taken_by_the_one_that_still_asks: %j',
       async (answer, viewer) => {
-        const { appears, id, store, address, harness } = await visit('/t/glim/hilo')
+        const { appears, id, store, address, harness } = await visit('/t/glim/tiempo/la-linea')
         await appears('who.person')
 
         answeredInTheOtherTab(answer)
         await harness.fixture.whenStable()
         await appears('thread.person')
 
-        expect([id('who.title'), store.viewer(), address()]).toEqual([null, viewer, '/t/glim/hilo'])
-        expect(id('viewer.notice') !== null).toBe(viewer !== 'root')
+        expect([id('who.title'), store.viewer(), address()]).toEqual([
+          null,
+          viewer,
+          '/t/glim/tiempo/la-linea',
+        ])
+        // Each is told who looks in the words of their answer.
+        await vi.waitFor(() =>
+          expect(whoLooks(id)).toContain(
+            viewer === 'root' ? 'Solo miras. El árbol se dibuja desde' : 'Tú eres Krellan Glimworth'
+          )
+        )
       }
     )
 
@@ -558,7 +582,7 @@ describe('who am I, before any page', () => {
       await settled()
 
       expect(store.viewer()).toBe('mum')
-      expect(spokenText(id('viewer.notice'))).toContain('Quorina Ñandrél')
+      await vi.waitFor(() => expect(whoLooks(id)).toContain('Tú eres Quorina Ñandrél'))
     })
 
     it('test_an_answer_for_another_tree_or_for_nobody_of_this_one_is_not_an_answer', async () => {
@@ -590,7 +614,9 @@ describe('who am I, before any page', () => {
     })
 
     it('test_an_invitation_asks_before_it_changes_the_viewer', async () => {
-      const { appears, id, press, address, store, host } = await visit('/t/glim/hilo?you=dad')
+      const { appears, id, press, address, store, host } = await visit(
+        '/t/glim/tiempo/la-linea?you=dad'
+      )
       await appears('invited.title')
 
       expect(spokenText(id('invited.title'))).toBe('¿Eres Krellan Glimworth?')
@@ -608,12 +634,12 @@ describe('who am I, before any page', () => {
         null,
       ])
       expect([store.viewer(), remembered()]).toEqual(['root', null])
-      expect(address()).toBe('/t/glim/hilo?you=dad')
+      expect(address()).toBe('/t/glim/tiempo/la-linea?you=dad')
 
       await press(id('invited.yes'))
       await appears('thread.person')
       expect([store.viewer(), remembered()]).toEqual(['dad', 'dad'])
-      await vi.waitFor(() => expect(address()).toBe('/t/glim/hilo'))
+      await vi.waitFor(() => expect(address()).toBe('/t/glim/tiempo/la-linea'))
       expect(id('invited.title')).toBeNull()
     })
 
@@ -668,14 +694,14 @@ describe('who am I, before any page', () => {
     it('test_an_invitation_for_the_current_viewer_goes_straight_on', async () => {
       rememberViewer('dad')
       const { appears, id, address, store, settled } = await visit(
-        '/t/glim/hilo?grandparent=2&you=dad'
+        '/t/glim/tiempo/la-linea?grandparent=2&you=dad'
       )
       await appears('thread.person')
       await settled()
 
       expect([id('invited.title'), id('who.title')]).toEqual([null, null])
       expect(store.viewer()).toBe('dad')
-      await vi.waitFor(() => expect(address()).toBe('/t/glim/hilo?grandparent=2'))
+      await vi.waitFor(() => expect(address()).toBe('/t/glim/tiempo/la-linea?grandparent=2'))
     })
 
     it('test_an_invitation_for_somebody_the_tree_does_not_serve_asks_the_plain_question', async () => {
@@ -758,11 +784,11 @@ describe('who am I, before any page', () => {
 
       // A device that has a viewer has nothing to be asked.
       rememberViewer('mum')
-      const known = await visit('/t/glim/hilo?you=grandpa')
+      const known = await visit('/t/glim/tiempo/la-linea?you=grandpa')
       await known.appears('thread.person')
       await known.settled()
       expect([known.id('who.title'), known.id('invited.title')]).toEqual([null, null])
-      await vi.waitFor(() => expect(known.address()).toBe('/t/glim/hilo'))
+      await vi.waitFor(() => expect(known.address()).toBe('/t/glim/tiempo/la-linea'))
       expect(known.store.viewer()).toBe('mum')
     })
 
@@ -784,9 +810,12 @@ describe('who am I, before any page', () => {
     })
 
     it.each([
-      ['/t/glim/hilo?you=dad&you=mum', '/t/glim/hilo'],
-      ['/t/glim/hilo?grandparent=2&you=dad&you=dad', '/t/glim/hilo?grandparent=2'],
-      ['/t/glim/hilo?you=', '/t/glim/hilo'],
+      ['/t/glim/tiempo/la-linea?you=dad&you=mum', '/t/glim/tiempo/la-linea'],
+      [
+        '/t/glim/tiempo/la-linea?grandparent=2&you=dad&you=dad',
+        '/t/glim/tiempo/la-linea?grandparent=2',
+      ],
+      ['/t/glim/tiempo/la-linea?you=', '/t/glim/tiempo/la-linea'],
     ])(
       'test_a_key_written_twice_or_empty_is_no_invitation_and_leaves_the_address: %s',
       async (url, clean) => {
@@ -829,24 +858,24 @@ describe('who am I, before any page', () => {
       rememberViewer('mum')
 
       const { appears, id, settled, address, store, press } = await visit(
-        '/t/glim/hilo?you=halfSister'
+        '/t/glim/tiempo/la-linea?you=halfSister'
       )
       await appears('thread.person')
       await settled()
       // The saved tree has nobody to ask about: its pages are shown, and the key is kept.
       expect([store.fromCache(), id('invited.title')]).toEqual([true, null])
-      expect(address()).toBe('/t/glim/hilo?you=halfSister')
+      expect(address()).toBe('/t/glim/tiempo/la-linea?you=halfSister')
 
       answer()
       await appears('invited.title')
       expect(spokenText(id('invited.title'))).toBe('¿Eres Ombria Glimworth?')
       expect([store.fromCache(), store.viewer()]).toEqual([false, 'mum'])
-      expect(address()).toBe('/t/glim/hilo?you=halfSister')
+      expect(address()).toBe('/t/glim/tiempo/la-linea?you=halfSister')
 
       await press(id('invited.yes'))
       await appears('thread.person')
       expect(store.viewer()).toBe('halfSister')
-      await vi.waitFor(() => expect(address()).toBe('/t/glim/hilo'))
+      await vi.waitFor(() => expect(address()).toBe('/t/glim/tiempo/la-linea'))
     })
 
     it('test_an_invitation_at_the_page_of_the_question_lands_on_the_cover', async () => {

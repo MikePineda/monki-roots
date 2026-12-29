@@ -87,7 +87,7 @@ import { PersonPaths } from './person_paths'
     >
       <app-back-button rtRunningHeadBack testId="person.backAgain" />
     </rt-running-head>
-    <rt-stack gap="lg" [dimmed]="enlarged() || inviting() || invitingDescendant()">
+    <rt-stack gap="lg">
       <rt-person-header
         data-testid="person.header"
         [name]="name"
@@ -379,7 +379,7 @@ export class PersonView {
   }
 
   protected seeAs(): void {
-    if (this.store.chooseViewer(this.sheet().id)) {
+    if (this.store.lookAs(this.sheet().id)) {
       void this.router.navigateByUrl(treePath(this.store.slug() ?? ''))
     }
   }

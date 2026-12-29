@@ -91,7 +91,7 @@ describe('FanPage', () => {
     await store.useLegendCutoff('glim', 1400)
     const harness = await RouterTestingHarness.create()
     const host = harness.fixture.nativeElement as HTMLElement
-    await harness.navigateByUrl(`/t/glim/abanico${address}`)
+    await harness.navigateByUrl(`/t/glim/mi-gente/abanico${address}`)
     const all = (id: string) => [...host.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)]
     const find = (id: string) => all(id).at(0) ?? null
     const text = (id: string) => spokenText(find(id))
@@ -168,7 +168,7 @@ describe('FanPage', () => {
       // Asked for by whatever may ask one day: the address still names nobody of the device.
       ;(selection.componentInstance as FanSelection).recentre.emit()
       await settle()
-      await vi.waitFor(() => expect(url()).toBe('/t/glim/abanico'))
+      await vi.waitFor(() => expect(url()).toBe('/t/glim/mi-gente/abanico'))
       expect(url()).not.toMatch(/device|%20|between/)
     })
 
@@ -178,7 +178,7 @@ describe('FanPage', () => {
       await appears('fan.recentre')
 
       await press('fan.recentre')
-      await vi.waitFor(() => expect(url()).toBe('/t/glim/abanico/grandpa'))
+      await vi.waitFor(() => expect(url()).toBe('/t/glim/mi-gente/abanico/grandpa'))
     })
   })
 
@@ -260,7 +260,7 @@ describe('FanPage', () => {
 
     expect(pressed()).toEqual(['false', 'true'])
     expect([2, 3, 4, 5, 6].map(tone)).toEqual(['marked', 'quiet', 'marked', 'quiet', 'quiet'])
-    expect(url()).toBe('/t/glim/abanico?colour=country&country=2')
+    expect(url()).toBe('/t/glim/mi-gente/abanico?colour=country&country=2')
     expect(printed()).not.toContain('MX')
   })
 
@@ -315,7 +315,7 @@ describe('FanPage', () => {
     expect(text('fan.panel')).toContain('Es tu abuelo paterno.')
     expect(find('fan.person')!.getAttribute('href')).toBe('/t/glim/persona/grandpa')
     expect(host.querySelectorAll('[data-selected]')).toHaveLength(1)
-    expect(url()).toBe('/t/glim/abanico?place=4')
+    expect(url()).toBe('/t/glim/mi-gente/abanico?place=4')
   })
 
   it('test_a_person_in_several_sectors_is_marked_in_all_of_them', async () => {
@@ -356,7 +356,7 @@ describe('FanPage', () => {
     await press('fan.recentre')
     await appears('fan.centre')
 
-    expect(url()).toBe('/t/glim/abanico/founder')
+    expect(url()).toBe('/t/glim/mi-gente/abanico/founder')
     expect(text('fan.centre')).toContain('Quimbo Vexlantis')
     expect(positions()).toEqual([2, 4])
     expect(printed()).toContain('Q.\u00a0V.')
@@ -367,7 +367,7 @@ describe('FanPage', () => {
 
     find('fan.centre')!.querySelector('button')!.click()
     await vi.waitFor(() => expect(find('fan.centre')).toBeNull())
-    expect(url()).toBe('/t/glim/abanico')
+    expect(url()).toBe('/t/glim/mi-gente/abanico')
     expect(positions()).toHaveLength(11)
   })
 
@@ -377,7 +377,7 @@ describe('FanPage', () => {
 
     await press('fan.view.table')
 
-    expect(url()).toBe('/t/glim/abanico?look=table')
+    expect(url()).toBe('/t/glim/mi-gente/abanico?look=table')
     expect(all('fan.row').map((row) => Number(row.dataset['position']))).toEqual([1, ...drawn])
     const [, dad, , grandpa] = all('fan.row').map(spokenText)
     expect(dad).toBe('Krellan Glimworth tu padre n. 1950 Lado paterno')
@@ -412,7 +412,7 @@ describe('FanPage', () => {
     expect(text('fan.panel')).toContain('Brisella')
     await key('ArrowDown')
     expect(text('fan.panel')).toContain('Krellan')
-    expect(url()).toBe('/t/glim/abanico?place=2')
+    expect(url()).toBe('/t/glim/mi-gente/abanico?place=2')
 
     await key('Enter')
     await vi.waitFor(() => expect(url()).toBe('/t/glim/persona/dad'))
@@ -465,7 +465,9 @@ describe('FanPage', () => {
     const { text, find } = await render(undefined, '/nobody')
 
     expect(text('fan.unknown')).toContain('Esta persona no está en el árbol')
-    expect(find('fan.unknown')!.querySelector('a')!.getAttribute('href')).toBe('/t/glim/abanico')
+    expect(find('fan.unknown')!.querySelector('a')!.getAttribute('href')).toBe(
+      '/t/glim/mi-gente/abanico'
+    )
   })
 
   it('test_the_colour_sheet_changes_the_colour', async () => {
@@ -479,7 +481,7 @@ describe('FanPage', () => {
     expect(host.querySelector('dialog')!.open).toBe(false)
     expect(text('fan.colourBy')).toContain('Qué tanto sabemos')
     expect(tone(8)).toBe('ramp-2')
-    expect(url()).toBe('/t/glim/abanico?colour=completeness')
+    expect(url()).toBe('/t/glim/mi-gente/abanico?colour=completeness')
   })
 
   it('test_the_fan_speaks_the_chosen_language', async () => {
@@ -535,7 +537,7 @@ describe('FanPage', () => {
     )
     const before = tone(4)
     await press('stage.enter')
-    expect([tone(4), url()]).toEqual([before, '/t/glim/abanico?colour=century'])
+    expect([tone(4), url()]).toEqual([before, '/t/glim/mi-gente/abanico?colour=century'])
     await tap(4)
     await appears('fan.panel')
     // The panel comes along; the table and the colours stay in the page.
@@ -547,6 +549,6 @@ describe('FanPage', () => {
     await vi.waitFor(() => expect(text('fan.centre')).toContain('Íñigo Glimworth'))
     expect(added).not.toHaveBeenCalled()
     await press('stage.leave')
-    expect(url()).toBe('/t/glim/abanico/grandpa?colour=century')
+    expect(url()).toBe('/t/glim/mi-gente/abanico/grandpa?colour=century')
   })
 })

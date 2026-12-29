@@ -24,7 +24,7 @@ import { WorkerTreeEngine } from '../../core/tree/worker_tree_engine'
 import type { TreeMark } from '../../shared/ui/family-tree/family-tree-marks'
 import { RtFamilyTreeComponent } from '../../shared/ui/family-tree/family-tree.component'
 
-const HOME = '/t/glim/arbol'
+const HOME = '/t/glim/mi-gente/arbol'
 
 /** One father after another. */
 function longLine(generations: number): TreeData {

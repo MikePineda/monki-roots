@@ -32,8 +32,7 @@ import {
 import { periodOf } from '../../domain/origins/origins_period'
 import { countryCountPhrase, originsHeadline } from '../../domain/origins/origins_headline'
 import { originsShareCard } from '../../domain/sharing/origins_share_card'
-import { BackButton } from '../../layouts/people/back_button'
-import { ShareButton } from '../../layouts/sharing/share_button'
+import { PageHead } from '../../layouts/page_head/page_head'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { RtFanDockComponent } from '../../shared/ui/fan/fan-dock.component'
@@ -64,7 +63,7 @@ const ADDRESS_DELAY_MS = 300
 @Component({
   selector: 'app-map',
   imports: [
-    BackButton,
+    PageHead,
     BirthsSection,
     CenturyChooser,
     CountryRanking,
@@ -81,7 +80,6 @@ const ADDRESS_DELAY_MS = 300
     RtStackComponent,
     RtStageFrameComponent,
     RtTextDirective,
-    ShareButton,
     TranslocoPipe,
   ],
   providers: [PhraseTexts, CountryTexts],
@@ -101,8 +99,11 @@ const ADDRESS_DELAY_MS = 300
       </rt-empty-state>
     } @else if (summary(); as summary) {
       <rt-stack gap="md">
-        <app-back-button />
-        <h1 rtText="display">{{ 'map.title' | transloco }}</h1>
+        <app-page-head
+          [heading]="'map.title' | transloco"
+          [share]="summary.whole.countries.length > 0 ? shareable() : null"
+          shareId="map.share"
+        />
         @if (summary.whole.countries.length > 0) {
           <p
             #count
@@ -113,16 +114,15 @@ const ADDRESS_DELAY_MS = 300
           >
             {{ sentence() }}
           </p>
-          <rt-stack direction="row">
-            <app-share-button data-testid="map.share" [card]="shareable()" />
-          </rt-stack>
-          <rt-segmented-control
-            testId="map.look"
-            [label]="'fan.view' | transloco"
-            [options]="looks()"
-            [value]="choice().look"
-            (valueChange)="show($event)"
-          />
+          @if (!lookIsSet()) {
+            <rt-segmented-control
+              testId="map.look"
+              [label]="'fan.view' | transloco"
+              [options]="looks()"
+              [value]="choice().look"
+              (valueChange)="show($event)"
+            />
+          }
           @if (choice().look === 'chart') {
             <rt-segmented-control
               testId="map.layer"
@@ -253,6 +253,8 @@ export default class MapPage {
   readonly layer = input<unknown>()
   readonly look = input<unknown>()
   readonly all = input<unknown>()
+  /** From the route: the page is one look alone ("Países"), and has nothing to switch it with. */
+  readonly lookIsSet = input(false)
 
   protected readonly births = viewChild(BirthsSection)
   private readonly drawing = viewChild(OriginsDrawing)

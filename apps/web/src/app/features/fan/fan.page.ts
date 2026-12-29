@@ -21,7 +21,7 @@ import { fanColouring } from '../../domain/fan/fan_colouring'
 import { ancestorPlaces, fanPlaces } from '../../domain/fan/fan_places'
 import { CENTRE, stepFrom, type FanStep } from '../../domain/fan/fan_position'
 import { initials, shortNames } from '../../domain/fan/short_name'
-import { ShareButton } from '../../layouts/sharing/share_button'
+import { PageHead } from '../../layouts/page_head/page_head'
 import { OneSideNote } from '../../layouts/people/one_side_note'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
@@ -48,13 +48,14 @@ const RINGS_WITH_NAMES = 2
 const RINGS_WITH_TEXT = 4
 
 /**
- * Seven generations of ancestors at once: `/t/:slug/abanico` around the
- * viewer, `/t/:slug/abanico/:personId` around anybody else. The rest of what
+ * Seven generations of ancestors at once: `/t/:slug/mi-gente/abanico` around the
+ * viewer, `/t/:slug/mi-gente/abanico/:personId` around anybody else. The rest of what
  * is chosen lives in the query, as positions.
  */
 @Component({
   selector: 'app-fan',
   imports: [
+    PageHead,
     FanColourSheet,
     FanSelection,
     FanTable,
@@ -73,7 +74,6 @@ const RINGS_WITH_TEXT = 4
     RtStageFrameComponent,
     RtTextDirective,
     RtViewerRowComponent,
-    ShareButton,
     TranslocoPipe,
   ],
   providers: [FanTexts],
@@ -107,8 +107,12 @@ const RINGS_WITH_TEXT = 4
         </button>
       </rt-empty-state>
     } @else if (centre(); as centre) {
-      <rt-stack gap="sm" [dimmed]="colours()">
-        <h1 rtText="display">{{ 'fan.title' | transloco }}</h1>
+      <rt-stack gap="sm">
+        <app-page-head
+          [heading]="'fan.title' | transloco"
+          [share]="known() === 0 ? null : shareable()"
+          shareId="fan.share"
+        />
         @if (!isTheirs()) {
           <rt-viewer-row
             data-testid="fan.centre"
@@ -125,16 +129,18 @@ const RINGS_WITH_TEXT = 4
             [text]="'fan.emptyText' | transloco"
           />
         } @else {
-          <rt-segmented-control
-            testId="fan.view"
-            [label]="'fan.view' | transloco"
-            [options]="[
-              { value: 'chart', label: ('fan.chart' | transloco) },
-              { value: 'table', label: ('fan.table' | transloco) },
-            ]"
-            [value]="choice().look"
-            (valueChange)="choose({ look: $event })"
-          />
+          @if (!lookIsSet()) {
+            <rt-segmented-control
+              testId="fan.view"
+              [label]="'fan.view' | transloco"
+              [options]="[
+                { value: 'chart', label: ('fan.chart' | transloco) },
+                { value: 'table', label: ('fan.table' | transloco) },
+              ]"
+              [value]="choice().look"
+              (valueChange)="choose({ look: $event })"
+            />
+          }
           <button
             rt-list-row
             type="button"
@@ -196,11 +202,6 @@ const RINGS_WITH_TEXT = 4
           @if (isTheirs()) {
             <app-one-side-note />
           }
-          @if (shareable(); as card) {
-            <rt-stack direction="row">
-              <app-share-button data-testid="fan.share" [card]="card" />
-            </rt-stack>
-          }
           @if (choice().look === 'table') {
             <app-fan-table
               [places]="places()"
@@ -241,6 +242,8 @@ export default class FanPage {
   readonly look = input<unknown>()
   readonly place = input<unknown>()
   readonly country = input<unknown>()
+  /** From the route: the page is one look alone ("Lista"), and has nothing to switch it with. */
+  readonly lookIsSet = input(false)
 
   protected readonly choice = computed(() =>
     readFanAddress({
@@ -370,7 +373,8 @@ export default class FanPage {
     // Whoever exists on this device only is never the centre of an address.
     const isHome = personId === null || personId === this.store.viewer()
     const centre = isHome ? null : shareablePersonId(personId)
-    void this.router.navigate(['/t', this.slug(), FAN_PATH, ...(centre === null ? [] : [centre])], {
+    const fan = ['/t', this.slug(), ...FAN_PATH.split('/')]
+    void this.router.navigate([...fan, ...(centre === null ? [] : [centre])], {
       queryParams: fanQuery({ ...this.choice(), place: null, country: 0 }),
       // Over the whole screen one step back leaves the mode, whoever is in the middle.
       replaceUrl: this.frame()?.isWhole() ?? false,

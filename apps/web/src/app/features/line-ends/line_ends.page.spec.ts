@@ -46,7 +46,7 @@ describe('LineEndsPage', () => {
     const harness = await RouterTestingHarness.create()
     const host = harness.fixture.nativeElement as HTMLElement
     document.body.append(host)
-    await harness.navigateByUrl(`/t/glim/donde-se-corta${address}`)
+    await harness.navigateByUrl(`/t/glim/tiempo/donde-se-corta${address}`)
     const all = (id: string) => [...host.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)]
     const find = (id: string) => all(id).at(0) ?? null
     const text = (id: string) => spokenText(find(id))
@@ -108,7 +108,7 @@ describe('LineEndsPage', () => {
     await press('lineEnds.filter.2')
 
     await vi.waitFor(() => expect(ids('lineEnds.ends')).toEqual(['grandma']))
-    expect(url()).toBe('/t/glim/donde-se-corta?grandparent=2')
+    expect(url()).toBe('/t/glim/tiempo/donde-se-corta?grandparent=2')
     expect(find('lineEnds.filter.2')?.getAttribute('aria-pressed')).toBe('true')
     expect(find('lineEnds.all')?.getAttribute('aria-pressed')).toBe('false')
     expect(text('lineEnds.endsCount')).toBe('Por Brisella: 1 persona sin papás anotados.')
@@ -117,7 +117,7 @@ describe('LineEndsPage', () => {
 
     await press('lineEnds.all')
     await vi.waitFor(() => expect(ids('lineEnds.ends')).toEqual(['grandma', 'myth']))
-    expect(url()).toBe('/t/glim/donde-se-corta')
+    expect(url()).toBe('/t/glim/tiempo/donde-se-corta')
   })
 
   it('test_half_open_ends_are_listed_apart', async () => {
@@ -139,7 +139,7 @@ describe('LineEndsPage', () => {
     await press('lineEnds.endsMore')
 
     await vi.waitFor(() => expect(ids('lineEnds.ends')).toHaveLength(100))
-    expect(url()).toBe('/t/glim/donde-se-corta?ends=2')
+    expect(url()).toBe('/t/glim/tiempo/donde-se-corta?ends=2')
     await vi.waitFor(() => expect(document.activeElement?.getAttribute('href')).toContain('m51'))
     await press('lineEnds.endsMore')
     await vi.waitFor(() => expect(ids('lineEnds.ends')).toHaveLength(121))

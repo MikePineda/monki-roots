@@ -30,15 +30,14 @@ import {
   type TimelineChoice,
 } from '../../domain/timeline/timeline_address'
 import { yearText } from '../../domain/year_text'
-import { BackButton } from '../../layouts/people/back_button'
+import { PageHead } from '../../layouts/page_head/page_head'
 import { grandparentChoice } from '../../layouts/people/grandparent_choice'
-import { ShareButton } from '../../layouts/sharing/share_button'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtSectionComponent } from '../../shared/ui/section/section.component'
-import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/segmented-control.component'
+import { RtBranchPickerComponent } from '../../shared/ui/branch-picker/branch-picker.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { AliveSection } from './alive_section'
@@ -61,8 +60,8 @@ const ADDRESS_DELAY_MS = 300
 @Component({
   selector: 'app-timeline',
   imports: [
+    PageHead,
     AliveSection,
-    BackButton,
     EventsNear,
     LifeLineChart,
     PeriodsChart,
@@ -71,10 +70,9 @@ const ADDRESS_DELAY_MS = 300
     RtLoadingStateComponent,
     RtNoteComponent,
     RtSectionComponent,
-    RtSegmentedControlComponent,
+    RtBranchPickerComponent,
     RtStackComponent,
     RtTextDirective,
-    ShareButton,
     TranslocoPipe,
     YearChooser,
     YearCount,
@@ -97,8 +95,11 @@ const ADDRESS_DELAY_MS = 300
       </rt-empty-state>
     } @else if (summary() && grandparents()) {
       <rt-stack gap="md">
-        <app-back-button />
-        <h1 rtText="display">{{ 'timeline.title' | transloco }}</h1>
+        <app-page-head
+          [heading]="'timeline.title' | transloco"
+          [share]="range() ? shareable() : null"
+          shareId="timeline.share"
+        />
         @if (range(); as range) {
           <rt-section [heading]="'timeline.who' | transloco">
             <app-year-chooser
@@ -109,11 +110,6 @@ const ADDRESS_DELAY_MS = 300
             />
             @if (alive(); as alive) {
               <app-year-count [answer]="alive" [grandparents]="known()" [names]="names()" />
-              @if (shareable(); as card) {
-                <rt-stack direction="row">
-                  <app-share-button data-testid="timeline.share" [card]="card" />
-                </rt-stack>
-              }
               <app-year-jumps
                 [since]="range.from"
                 [until]="range.to"
@@ -161,12 +157,13 @@ const ADDRESS_DELAY_MS = 300
           @if (chosen(); as chosen) {
             <rt-section [heading]="'timeline.line.title' | transloco">
               <p rtText="body" rtTextTone="secondary">{{ 'timeline.line.help' | transloco }}</p>
-              <rt-segmented-control
+              <rt-branch-picker
                 testId="timeline.grandparent"
                 [label]="'thread.question' | transloco"
+                [summary]="chosen.summary"
                 [options]="grandparents()!"
                 [value]="chosen.branch"
-                (valueChange)="choose({ grandparent: $event, wholeLine: false })"
+                (valueChange)="$event && choose({ grandparent: $event, wholeLine: false })"
               />
               @if (line(); as line) {
                 <app-life-line-chart

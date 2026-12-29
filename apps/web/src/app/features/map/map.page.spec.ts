@@ -9,6 +9,7 @@ import { FakeTreeServer } from '../../../testing/fake-tree-server'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { fictionalSnapshot, servedSnapshot } from '../../../testing/fictional-family'
 import { i18nTesting } from '../../../testing/i18n-testing'
+import { offered } from '../../../testing/more-options'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { spokenText } from '../../../testing/spoken-text'
 import { correctedFamily, misplacedFamily, undatedFamily } from '../../../testing/misplaced-family'
@@ -82,7 +83,7 @@ describe('MapPage', () => {
     const harness = await RouterTestingHarness.create()
     const host = harness.fixture.nativeElement as HTMLElement
     document.body.append(host)
-    await harness.navigateByUrl(`/t/glim/mapa${address}`)
+    await harness.navigateByUrl(`/t/glim/lugares/mapa${address}`)
     const all = (id: string) => [...host.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)]
     const find = (id: string) => all(id).at(0) ?? null
     const text = (id: string) => spokenText(find(id)).replaceAll('\u00a0', ' ')
@@ -162,7 +163,7 @@ describe('MapPage', () => {
 
   it('test_the_headline_of_the_map_can_be_shared', async () => {
     const { host, text } = await render()
-    const button = () => host.querySelector<HTMLElement>('[data-testid="share.open"]')
+    const button = () => offered(host, 'share.open')
     await vi.waitFor(() => expect(button()).not.toBeNull())
     button()!.click()
 
@@ -186,7 +187,7 @@ describe('MapPage', () => {
       }
     }
     const { host, text } = await render('', tree)
-    const button = () => host.querySelector<HTMLElement>('[data-testid="share.open"]')
+    const button = () => offered(host, 'share.open')
     await vi.waitFor(() => expect(button()).not.toBeNull())
     button()!.click()
 
@@ -198,12 +199,12 @@ describe('MapPage', () => {
     const tree = longLine(10)
     for (const person of tree.persons) person.living = person.birth!.year! > 1900
     const { harness, host, text } = await render('?century=20', tree)
-    const button = () => host.querySelector('[data-testid="share.open"]')
+    const button = () => offered(host, 'share.open')
     expect(text('map.count')).toContain('En el siglo XX')
     // The control, on the same page: all the centuries have a card.
-    await harness.navigateByUrl('/t/glim/mapa')
+    await harness.navigateByUrl('/t/glim/lugares/mapa')
     await vi.waitFor(() => expect(button()).not.toBeNull())
-    await harness.navigateByUrl('/t/glim/mapa?century=20')
+    await harness.navigateByUrl('/t/glim/lugares/mapa?century=20')
     await vi.waitFor(() => expect(text('map.count')).toContain('En el siglo XX'))
     expect(button()).toBeNull()
   })
@@ -239,7 +240,7 @@ describe('MapPage', () => {
     expect(shades()).toEqual({ MX: 'class-1' })
     expect(ranking()).toHaveLength(1)
     expect(text('map.count')).toBe('En el siglo XX nacieron 3 de tus antepasados, en 1 país.')
-    await vi.waitFor(() => expect(url()).toBe('/t/glim/mapa?century=20'))
+    await vi.waitFor(() => expect(url()).toBe('/t/glim/lugares/mapa?century=20'))
 
     await slide(1)
     expect(Object.keys(shades()).sort()).toEqual(['ES', 'FR', 'MA', 'MT', 'MX', 'VA'])
@@ -442,7 +443,7 @@ describe('MapPage', () => {
     await vi.waitFor(() => expect(find('map.births')).not.toBeNull())
     await settle()
 
-    expect(url()).toBe('/t/glim/mapa?country=MX')
+    expect(url()).toBe('/t/glim/lugares/mapa?country=MX')
     expect(text('map.panel')).toContain('México')
     expect(text('map.panel')).toContain('4 antepasados')
     expect(text('map.panel')).toMatch(/1899\s–\s1955/)
@@ -453,7 +454,7 @@ describe('MapPage', () => {
     expect(document.activeElement).toBe(find('map.birthCount'))
     await press(find('fan.close'))
     await vi.waitFor(() => expect(find('map.births')).toBeNull())
-    expect(url()).toBe('/t/glim/mapa')
+    expect(url()).toBe('/t/glim/lugares/mapa')
     await vi.waitFor(() => expect(document.activeElement).toBe(find('map.fit')))
   })
 
@@ -575,7 +576,7 @@ describe('MapPage', () => {
     expect(find('map.panel')!.closest('rt-stage-frame')!.hasAttribute('data-whole')).toBe(true)
 
     await press(find('stage.leave'))
-    expect(url()).toBe(`/t/glim/mapa?century=20&country=${code}`)
+    expect(url()).toBe(`/t/glim/lugares/mapa?century=20&country=${code}`)
     expect(find('map.panel')).not.toBeNull()
   })
 })

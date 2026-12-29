@@ -15,6 +15,7 @@ import { leftOfTheDevice } from '../testing/of-the-device'
 import { settledTree } from '../testing/settled-tree'
 import { spokenText } from '../testing/spoken-text'
 import { appRoutes } from './app.routes'
+import { FAN_PATH } from './domain/address/tree_path'
 import { LanguageService } from './core/i18n/language.service'
 import { SNAPSHOT_CACHE } from './core/tree/snapshot_cache'
 import { TreeStore } from './core/tree/tree.store'
@@ -34,30 +35,37 @@ const WORLD: WorldMap = {
 /** Every page of a tree, in each of its looks, and something that is on it once it is drawn. */
 const PAGES: [name: string, address: string, part: string][] = [
   ['cover', '', 'cover.fact'],
-  ['thread', '/hilo', 'thread.person'],
-  ['thread of another grandparent', '/hilo?grandparent=2&ranking=documented', 'thread.person'],
+  ['thread', '/tiempo/la-linea', 'thread.person'],
+  [
+    'thread of another grandparent',
+    '/tiempo/la-linea?grandparent=2&ranking=documented',
+    'thread.person',
+  ],
   ['facts', '/datos', 'facts.card'],
   ['person: the chosen ancestor', '/persona/grandpa', 'person.header'],
   ['person: the root', '/persona/root', 'person.header'],
   ['person: a far ancestor', '/persona/myth', 'person.header'],
   ['person: no relative of the viewer', '/persona/mum', 'person.header'],
-  ['fan', '/abanico', 'fan.known'],
-  ['fan as a table', '/abanico?look=table', 'fan.table'],
-  ['fan of somebody', '/abanico/dad', 'fan.known'],
-  ['line ends', '/donde-se-corta', 'lineEnds.summary'],
-  ['timeline', '/linea-del-tiempo', 'timeline.count'],
-  ['timeline of a year', '/linea-del-tiempo?year=1930', 'timeline.count'],
-  ['map', '/mapa', 'map.count'],
+  ['fan', '/mi-gente/abanico', 'fan.known'],
+  ['fan as a table', '/mi-gente/abanico?look=table', 'fan.table'],
+  ['fan of somebody', '/mi-gente/abanico/dad', 'fan.known'],
+  ['line ends', '/tiempo/donde-se-corta', 'lineEnds.summary'],
+  ['timeline', '/tiempo/quien-vivia', 'timeline.count'],
+  ['timeline of a year', '/tiempo/quien-vivia?year=1930', 'timeline.count'],
+  ['map', '/lugares/mapa', 'map.count'],
   ['surnames', '/apellidos', 'surnames.orderSummary'],
-  ['star chart', '/carta-celeste', 'sky.stars'],
-  ['star chart as a table', '/carta-celeste?look=table&open=1', 'sky.row'],
-  ['journey', '/viaje', 'journey.sentence'],
-  ['journey, a step in', '/viaje?step=1', 'journey.sentence'],
-  ['family tree', '/arbol', 'familyTree.chart'],
-  ['family tree as a table', '/arbol?look=table', 'familyTree.table'],
-  ['family tree of somebody', '/arbol?focus=dad&look=table', 'familyTree.table'],
+  ['star chart', '/mi-gente/cielo', 'sky.stars'],
+  ['star chart as a table', '/mi-gente/cielo?look=table&open=1', 'sky.row'],
+  ['journey', '/lugares/viaje', 'journey.sentence'],
+  ['journey, a step in', '/lugares/viaje?step=1', 'journey.sentence'],
+  ['family tree', '/mi-gente/arbol', 'familyTree.chart'],
+  ['family tree as a table', '/mi-gente/arbol?look=table', 'familyTree.table'],
+  ['family tree of somebody', '/mi-gente/arbol?focus=dad&look=table', 'familyTree.table'],
   ['search', '/buscar', 'search.surnames'],
   ['who', '/quien-soy', 'who.person'],
+  ['the ancestors as a list', '/mi-gente/lista', 'fan.table'],
+  ['the countries', '/lugares/paises', 'map.table'],
+  ['you and this tree', '/tu', 'you.who'],
 ]
 
 /**
@@ -302,13 +310,13 @@ describe('every page, seen by somebody who is not in the tree', () => {
   it('test_the_walk_covers_every_page_of_a_tree', () => {
     const tree = appRoutes(false).find(({ path }) => path === 't/:slug')!
     const pages = tree.children!.filter((route: Route) => route.loadComponent !== undefined)
-    const first = (address: string) => address.split(/[/?]/)[1] ?? ''
-    const walked = new Set(PAGES.map(([, address]) => first(address)))
+    const walked = PAGES.map(([, address]) => address.split('?')[0].slice(1))
 
     for (const { path, data } of pages) {
-      // The fan has a matcher and no path: its key says which page it is.
-      const page = path === undefined ? 'abanico' : path.split('/')[0]
-      expect([...walked], `${String(data?.['view'])} is not walked`).toContain(page)
+      // The fan has a matcher and no path: its address, alone or around somebody.
+      const shape = path === undefined ? `${FAN_PATH}(/[^/]+)?` : path.replace(/:[^/]+/g, '[^/]+')
+      const isWalked = walked.some((address) => new RegExp(`^${shape}$`).test(address))
+      expect(isWalked, `${String(data?.['view'])} (${path ?? FAN_PATH}) is not walked`).toBe(true)
     }
   })
 

@@ -16,8 +16,7 @@ import { numberText } from '../../domain/number_text'
 import { pluralKey } from '../../domain/plural_key'
 import { generationsShareCard } from '../../domain/sharing/generations_share_card'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
-import { BackButton } from '../../layouts/people/back_button'
-import { ShareButton } from '../../layouts/sharing/share_button'
+import { PageHead } from '../../layouts/page_head/page_head'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
@@ -39,7 +38,7 @@ import { LineEndsSection } from './line_ends_section'
 @Component({
   selector: 'app-line-ends',
   imports: [
-    BackButton,
+    PageHead,
     KnownGenerationsChart,
     LineEndsSection,
     RtButtonComponent,
@@ -52,7 +51,6 @@ import { LineEndsSection } from './line_ends_section'
     RtStatGroupComponent,
     RtStatTileComponent,
     RtTextDirective,
-    ShareButton,
     TranslocoPipe,
   ],
   providers: [PhraseTexts],
@@ -72,15 +70,13 @@ import { LineEndsSection } from './line_ends_section'
       </rt-empty-state>
     } @else if (summary(); as summary) {
       <rt-stack gap="md">
-        <app-back-button />
-        <h1 rtText="display">{{ 'lineEnds.title' | transloco }}</h1>
+        <app-page-head
+          [heading]="'lineEnds.title' | transloco"
+          [share]="hasParents() ? shareable() : null"
+          shareId="lineEnds.share"
+        />
         @if (hasParents()) {
           <p rtText="lead" data-testid="lineEnds.summary">{{ sentence() }}</p>
-          @if (shareable(); as card) {
-            <rt-stack direction="row">
-              <app-share-button data-testid="lineEnds.share" [card]="card" />
-            </rt-stack>
-          }
           <dl rt-stat-group [even]="true">
             @for (tile of tiles(); track tile.slot) {
               <div
