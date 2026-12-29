@@ -5,9 +5,8 @@ import type { DescendantViewer } from '../tree/descendant_viewer'
 import { personRef, type PersonRef } from '../tree/person_ref'
 import { NO_GENERATION } from './generations_from_root'
 import { marriedReading } from './married_reading'
-import { isWholeNameOf } from './name_closeness'
-import { nameReadings } from './name_readings'
 import { nameWords } from './name_words'
+import { IS_SELF, NOT_A_GRANDMOTHER, NOT_A_PARENT, ownFamily } from './own_family'
 import {
   AS_GRANDPARENT,
   IS_LIVING,
@@ -21,6 +20,8 @@ import { childRows } from './rows_beside'
 import { isOnSide } from './side_members'
 import type { TypedName } from './typed_name'
 import type { VisitorFamily } from './visitor_family'
+import { weakest, weighedReadings } from './weighed_readings'
+import { withoutWidowhood } from './widow_name'
 
 /** How many relatives are named to tell a suggestion from another with the same names. */
 const RELATIVES_NAMED = 4
@@ -103,6 +104,8 @@ interface Found {
   said: LineStep
   /** Whether a parent alone could as well be the grandparent (`parentOrGrandparent`). */
   orGrandparent: boolean
+  /** Another reading of the name explains more of it than any that found this parent alone. */
+  isDoubtful: boolean
 }
 
 /** The generation of the parents of the root, counted from it, and that of its grandparents. */
@@ -114,7 +117,7 @@ const FAR = 255
 /**
  * For somebody the tree does not have, from their typed full name, in the Hispanic order:
  * the first surname is the first of the father, the second the first of the mother. Each
- * reading of the name (`nameReadings`) is tried against the surnames of whoever could
+ * reading of the name (`weighedReadings`) is tried against the surnames of whoever could
  * have an adult child alive (`possibleParents`), and every reading that finds somebody
  * is kept.
  *
@@ -136,8 +139,12 @@ const FAR = 255
  * whole typed name with both surnames and is alive (the visitor or a namesake, never
  * their own parent); `except`; and the husband of a woman of the tree whose married name
  * this may be ("Carla Wexby de Thorn", where the tree has a living Carla Wexby beside a
- * man called Thorn: `marriedReading`). Nobody is left out for the ending alone: "de la
- * Morplington", "del Rivenlow" and "de Jesús" are words of a name, read in every way.
+ * man called Thorn: `marriedReading`). With such a couple no first surname is read inside
+ * the ending, so neither his parents nor his sons are offered as hers. Nobody is left out
+ * for the ending alone: "de la Morplington", "del Rivenlow" and "de Jesús" are words of a
+ * name, read in every way. And however the name was read, whoever is found by one surname
+ * is not offered when the tree has them as a partner, a child or a grandchild of a living
+ * person whose name this is, unless a child of theirs could be called so (`ownFamily`).
  *
  * What is LIKELY is the order, and the answer comes in pages of it:
  *
@@ -157,6 +164,8 @@ const FAR = 255
  * them, and every grandparent, leave a question (`asks`): whether the visitor descends
  * from that partner too, and through which child. So does everybody whose gender the tree
  * does not know, alone or in a couple: one press never makes them a father or a mother.
+ * So does a parent alone whom only a weaker reading of the name finds: one that leaves more
+ * of its words unexplained than another that finds somebody (`weighedReadings`).
  * And a parent alone, with nobody beside them, who is nearer to the generation of the
  * grandparents of the root than to that of its parents and could be a grandparent, may be
  * either: the surname of a grandfather is that of his son, so his grandchild finds him the
@@ -171,18 +180,18 @@ export function parentsMayBe(family: VisitorFamily, asked: ParentsAsked): Parent
   if (!family.takesOutsiders) return { suggestions: [], total: 0, page }
   const possible = family.possibleParents(asked.thisYear)
   const { can, traits } = possible
-  const words = nameWords(asked.name)
+  const words = withoutWidowhood(nameWords(asked.name))
   const except =
     asked.except === null ? NO_PERSON : (graph.indexById.get(asked.except) ?? NO_PERSON)
   const { persons } = graph
   // What is known of each person in this answer. Only numbers are read and written for
   // the thousands a name may find, and nothing is made for them.
   const marks = new Uint8Array(persons.length)
+  const married = marriedReading(family, words)
+  const own = ownFamily(family, possible, words, married)
+  for (let row = 0; row < own.length; row++) if ((own[row] & IS_SELF) !== 0) marks[row] = LEFT_OUT
+  for (const husband of married.husbands) marks[husband] = LEFT_OUT
   if (except !== NO_PERSON) marks[except] = LEFT_OUT
-  for (const husband of marriedReading(family, words).husbands) marks[husband] = LEFT_OUT
-  for (const { row, names } of family.livingNamed(words)) {
-    if (isWholeNameOf(words, names)) marks[row] = LEFT_OUT
-  }
   const rankOf = (step: number, person: number, partner: number) =>
     likelihood(family, possible, asked.side, step, person, partner)
   /** Two persons and what the surname said of the first, as one number: `Found`, less what `rank` says. */
@@ -197,8 +206,17 @@ export function parentsMayBe(family: VisitorFamily, asked: ParentsAsked): Parent
   const [alone, aloneRanks, grand, grandRanks]: number[][] = [[], [], [], []]
   /** In which reading somebody was last found as a possible mother: a name has fewer than 256. */
   const motherIn = new Uint8Array(persons.length)
+  const isMarried = married.wives.size > 0
+  const isSurname = (surname: string) => possible.byFirstSurname.has(surname)
+  /**
+   * The fewest words left unexplained by a reading that found each parent alone, and by
+   * any that found somebody: a wife of the tree is found by her married name.
+   */
+  const unexplained = new Uint8Array(persons.length).fill(255)
+  let fewest = isMarried ? weakest(words) - 1 : 255
   let reading = 0
-  for (const { first, second } of nameReadings(words)) {
+  for (const read of weighedReadings(words, married.endingFrom, isSurname)) {
+    const { first, second } = read
     reading++
     const { men, fathers } = surnameRoles(possible, first)
     const { mothers } = second === '' ? NOBODY : surnameRoles(possible, second)
@@ -206,10 +224,11 @@ export function parentsMayBe(family: VisitorFamily, asked: ParentsAsked): Parent
     let [together, mayBeFather] = [0, false]
     for (const father of fathers) {
       if ((marks[father] & LEFT_OUT) !== 0) continue
-      mayBeFather = true
+      mayBeFather ||= (own[father] & NOT_A_PARENT) === 0
       for (const mother of family.besideOf(father)) {
         if (motherIn[mother] !== reading) continue
         together++
+        fewest = Math.min(fewest, read.unexplained)
         const key = pairKey(father, mother)
         if (couples.has(key)) continue
         couples.set(key, [rankOf(COUPLE, father, mother), codeOf(father, mother, 'father')])
@@ -217,7 +236,10 @@ export function parentsMayBe(family: VisitorFamily, asked: ParentsAsked): Parent
     }
     if (together === 0) {
       const one = (row: number, said: LineStep) => {
-        if ((marks[row] & (ALONE_SEEN | LEFT_OUT)) !== 0) return
+        if ((marks[row] & LEFT_OUT) !== 0 || (own[row] & NOT_A_PARENT) !== 0) return
+        fewest = Math.min(fewest, read.unexplained)
+        unexplained[row] = Math.min(unexplained[row], read.unexplained)
+        if ((marks[row] & ALONE_SEEN) !== 0) return
         marks[row] |= ALONE_SEEN
         alone.push(codeOf(row, NO_PERSON, said))
         aloneRanks.push(rankOf(ALONE, row, NO_PERSON))
@@ -228,20 +250,25 @@ export function parentsMayBe(family: VisitorFamily, asked: ParentsAsked): Parent
     for (const grandfather of men) {
       // Each man once: left out, or already offered with her or alone.
       if ((marks[grandfather] & (LEFT_OUT | WITH_HER | ALONE_TOO)) !== 0) continue
+      if ((own[grandfather] & NOT_A_PARENT) !== 0) continue
       if ((can[grandfather] & AS_GRANDPARENT) === 0) continue
       // With each woman beside him, read once; alone when nobody is, and no man could be the father.
       let beside = 0
       for (const grandmother of family.besideOf(grandfather)) {
         const cannot =
-          (can[grandmother] & AS_GRANDPARENT) === 0 || (marks[grandmother] & LEFT_OUT) !== 0
+          (can[grandmother] & AS_GRANDPARENT) === 0 ||
+          (marks[grandmother] & LEFT_OUT) !== 0 ||
+          (own[grandmother] & NOT_A_GRANDMOTHER) !== 0
         if (cannot || (traits[grandmother] & IS_MALE) !== 0) continue
         beside++
+        fewest = Math.min(fewest, read.unexplained)
         grand.push(codeOf(grandfather, grandmother, 'father'))
         grandRanks.push(rankOf(GRAND, grandfather, grandmother))
       }
       if (beside > 0) marks[grandfather] |= WITH_HER
       if (beside === 0 && !mayBeFather) {
         marks[grandfather] |= ALONE_TOO
+        fewest = Math.min(fewest, read.unexplained)
         grand.push(codeOf(grandfather, NO_PERSON, 'father'))
         grandRanks.push(rankOf(GRAND, grandfather, NO_PERSON))
       }
@@ -278,7 +305,10 @@ export function parentsMayBe(family: VisitorFamily, asked: ParentsAsked): Parent
       step === ALONE &&
       (can[person] & AS_GRANDPARENT) !== 0 &&
       isOfGrandparents(family.generations[person])
-    const found: Found = { kind, person, partner: partnerOf(code), onSide, said, orGrandparent }
+    const isDoubtful = step === ALONE && unexplained[person] > fewest
+    const found: Found = {
+      ...{ kind, person, partner: partnerOf(code), onSide, said, orGrandparent, isDoubtful },
+    }
     return suggestion(family, found, except)
   })
   return { suggestions, total: likeliest.total, page }
@@ -334,7 +364,7 @@ function isOfGrandparents(generation: number): boolean {
 
 function suggestion(
   family: VisitorFamily,
-  { kind, person, partner, onSide, said: step, orGrandparent }: Found,
+  { kind, person, partner, onSide, said: step, orGrandparent, isDoubtful }: Found,
   except: number
 ): ParentSuggestion {
   const { graph } = family.tree
@@ -357,14 +387,15 @@ function suggestion(
   })
   // Nothing is left to ask of a parent, and the tree cannot say that they are one.
   const isEither = isWhole && orGrandparent
+  const isAnswer = isWhole && !isEither && !isDoubtful
   return {
     ...{ kind, person: ref(person), partner: partner === NO_PERSON ? null : ref(partner), onSide },
     beside: partner === NO_PERSON ? beside.slice(0, RELATIVES_NAMED).map(ref) : [],
     children: childRows(graph, person, partner === NO_PERSON ? null : partner)
       .slice(0, RELATIVES_NAMED)
       .map(ref),
-    viewer: isWhole && !isEither ? whole : null,
-    asks: isWhole ? null : question(said.length as 1 | 2),
+    viewer: isAnswer ? whole : null,
+    asks: isAnswer || isEither ? null : question(said.length as 1 | 2),
     parentOrGrandparent: isEither ? { parent: whole, grandparent: question(2) } : null,
     said,
   }

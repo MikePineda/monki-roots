@@ -14,7 +14,7 @@ export interface ParentSurnames {
 /** Everything typed is in the record, and everything of the record was typed. */
 export const SAME_NAME = 0
 /** The record has a second surname that was not typed. */
-const SECOND_UNSAID = 1
+export const SECOND_UNSAID = 1
 /** A typed surname that nothing in the tree confirms or denies. */
 const UNCONFIRMED = 2
 

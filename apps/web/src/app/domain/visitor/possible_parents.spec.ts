@@ -1,7 +1,7 @@
 import { annotateTree, withLegendCutoff, type TreeData } from '@monkiroots/shared'
 import { smallTree } from '@monkiroots/shared/testing'
 import { visitingFamily } from '../../../testing/visiting-family'
-import { AS_GRANDPARENT, AS_PARENT, firstSurnameKeys } from './possible_parents'
+import { AS_GRANDPARENT, AS_PARENT, firstSurnameKeys, isFirstSurname } from './possible_parents'
 import { VisitorFamily } from './visitor_family'
 
 const TODAY = 2026
@@ -130,5 +130,15 @@ describe('who of a tree could be a parent of somebody alive', () => {
     expect(firstSurnameKeys({ ...names, first: ['a', 'b'], isWhole: false })).toEqual(['a b'])
     expect(firstSurnameKeys({ ...names, first: ['a', 'b'], isWhole: true })).toEqual(['a', 'a b'])
     expect(firstSurnameKeys({ ...names, first: [], isWhole: false })).toEqual([])
+    // Asked of one text, the answer is the same.
+    const whole = { ...names, first: ['a', 'b'], isWhole: true }
+    expect(['a', 'a b', 'b'].map((text) => isFirstSurname(text, whole))).toEqual([
+      true,
+      true,
+      false,
+    ])
+    const one = { ...names, first: ['krell'], isWhole: false }
+    expect(['krell', 'a'].map((text) => isFirstSurname(text, one))).toEqual([true, false])
+    expect(isFirstSurname('', { ...names, first: [], isWhole: false })).toBe(false)
   })
 })

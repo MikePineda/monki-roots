@@ -128,3 +128,9 @@ export function firstSurnameKeys({ first, isWhole }: PersonNames): string[] {
   if (!isWhole) return [first.join(' ')]
   return first.map((_, at) => first.slice(0, at + 1).join(' '))
 }
+
+/** Whether a person is found by this text: one of `firstSurnameKeys`, without making them. */
+export function isFirstSurname(text: string, names: PersonNames): boolean {
+  if (names.first.length === 1) return names.first[0] === text
+  return firstSurnameKeys(names).includes(text)
+}

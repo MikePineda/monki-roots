@@ -62,6 +62,52 @@ describe('a typed name read as a married one', () => {
     expect(read('Carla Wexby Tolland de Thorn', persons, [['wife', 'husband']])).toEqual(NOBODY)
   })
 
+  it('test_a_word_that_the_matcher_only_forgives_is_no_evidence', () => {
+    // Nobody knows her mother: "Tolland" may be her second surname, and nothing says so.
+    expect(read('Carla Wexby Tolland de Thorn', { wife, husband }, [['wife', 'husband']])).toEqual(
+      NOBODY
+    )
+    // A mother without a surname, whose daughter has two given names.
+    const mother = { living, gender: 'female', givenName: 'María' } as const
+    const torre = { ...husband, surname: 'de la Torre' }
+    expect(read('María Elena de la Torre', { mother, torre }, [['mother', 'torre']])).toEqual(
+      NOBODY
+    )
+  })
+
+  it('test_both_surnames_of_the_husband_are_his_unless_the_tree_says_otherwise', () => {
+    const couple: [string, string][] = [['wife', 'husband']]
+    const found = (surname: string, typed: string) =>
+      read(typed, { wife, husband: { ...husband, surname } }, couple).husbands
+
+    expect(found('Thorn', 'Carla Wexby de Thorn Glim')).toEqual(['husband'])
+    expect(found('de Montes de Oca', 'Carla Wexby de Montes de Oca')).toEqual(['husband'])
+    expect(found('de Montes de Oca', 'Carla Wexby de Oca')).toEqual([])
+    expect(found('Thorn Glim', 'Carla Wexby de Thorn Krell')).toEqual([])
+  })
+
+  it('test_a_wife_found_by_two_endings_counts_by_the_nearest', () => {
+    const pa = { gender: 'male', givenName: 'Anselm', surname: 'Wexby' } as const
+    const ma = { gender: 'female', givenName: 'Petra', surname: 'Thorn' } as const
+    const hers = { ...wife, father: 'pa', mother: 'ma', surname: 'Wexby Thorn' }
+    const persons = { pa, ma, wife: hers, husband: { ...husband, surname: 'Thorn de Krell' } }
+    const second = { ...husband, givenName: 'Feldrin', surname: 'Krell' }
+    const couples: [string, string][] = [
+      ['wife', 'husband'],
+      ['wife', 'second'],
+    ]
+
+    // "Carla Wexby", less a surname, and "Carla Wexby de Thorn", her whole name; whichever is last.
+    expect(read('Carla Wexby de Thorn de Krell', { ...persons, second }, couples)).toEqual({
+      wives: [['wife', SAME_NAME]],
+      husbands: ['husband', 'second'],
+    })
+    const third = { ...husband, surname: 'Krell de Krell' }
+    expect(
+      read('Carla Wexby de Thorn de Krell de Krell', { ...persons, second: third }, couples).wives
+    ).toEqual([['wife', SAME_NAME]])
+  })
+
   it('test_every_man_of_that_surname_beside_her_is_a_husband_and_nobody_else_is', () => {
     const second = { ...husband, givenName: 'Feldrin' }
     const other = { ...husband, givenName: 'Dorvan', surname: 'Krell' }
@@ -133,6 +179,11 @@ describe('a typed name read as a married one', () => {
     [
       'a woman of another name',
       { wife: { ...wife, givenName: 'Petra' }, husband },
+      [['wife', 'husband']],
+    ],
+    [
+      'a woman whose surname the tree does not have',
+      { wife: { living, gender: 'female', givenName: 'Carla Wexby' }, husband },
       [['wife', 'husband']],
     ],
     [

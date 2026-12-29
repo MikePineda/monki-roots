@@ -4,7 +4,7 @@ import type { AnnotatedTree } from '../tree/annotated_tree'
 import { generationsFromRoot } from './generations_from_root'
 import { personNames, type PersonNames } from './person_names'
 import { possibleParents, type PossibleParents } from './possible_parents'
-import { rowsBeside } from './rows_beside'
+import { childRows, rowsBeside } from './rows_beside'
 import { sideMembers } from './side_members'
 
 /** Somebody living whom a typed name may be, with the words of their names. */
@@ -31,9 +31,10 @@ export class VisitorFamily {
    * that serves a reserved id cannot, and nobody is then offered as a parent.
    */
   readonly takesOutsiders: boolean
-  readonly #names = new Map<number, PersonNames>()
+  readonly #names: (PersonNames | undefined)[] = []
   readonly #nameKeys: (string | undefined)[] = []
   readonly #beside: (readonly number[] | undefined)[] = []
+  readonly #madeBy: (readonly number[] | undefined)[] = []
   #generations: Int32Array | null = null
   #parents: { thisYear: number; parents: PossibleParents } | null = null
 
@@ -63,12 +64,8 @@ export class VisitorFamily {
 
   /** The words of the names of anybody, read once. */
   namesOf(row: number): PersonNames {
-    let names = this.#names.get(row)
-    if (names === undefined) {
-      const { graph } = this.tree
-      this.#names.set(row, (names = personNames(graph, graph.persons[row])))
-    }
-    return names
+    const { graph } = this.tree
+    return (this.#names[row] ??= personNames(graph, graph.persons[row]))
   }
 
   /**
@@ -91,6 +88,21 @@ export class VisitorFamily {
   /** Whoever the tree has beside somebody (`rowsBeside`), read once. */
   besideOf(row: number): readonly number[] {
     return (this.#beside[row] ??= rowsBeside(this.tree.graph, row))
+  }
+
+  /**
+   * The family that somebody made: whoever is beside them, their children and their
+   * grandchildren, each once. Read once.
+   */
+  madeBy(row: number): readonly number[] {
+    return (this.#madeBy[row] ??= this.#readMadeBy(row))
+  }
+
+  #readMadeBy(row: number): number[] {
+    const { graph } = this.tree
+    const children = childRows(graph, row)
+    const grandchildren = children.flatMap((child) => childRows(graph, child))
+    return [...new Set([...this.besideOf(row), ...children, ...grandchildren])]
   }
 
   /** `generationsFromRoot`, by graph position. Read once. */
