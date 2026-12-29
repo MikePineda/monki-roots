@@ -1,20 +1,19 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DOCUMENT,
-  DestroyRef,
   ElementRef,
-  inject,
   input,
   output,
   viewChild,
 } from '@angular/core'
 import { RouterLink, RouterLinkActive } from '@angular/router'
+import { isDesktopWide } from '../breakpoint/desktop-width'
 import type { Face } from '../face/face'
 import { RtFaceComponent } from '../face/face.component'
 import type { IconName } from '../icon/icon-names'
 import { RtIconCircleComponent } from '../icon/icon-circle.component'
 import { RtIconComponent } from '../icon/icon.component'
+import { onSlashKey } from '../keyboard/slash-key'
 
 /**
  * Who looks at the tree, in the words of each size of screen. The four who can look
@@ -39,9 +38,6 @@ export interface TopLineWho {
   strip?: { text: string; action: string }
 }
 
-/** Whatever takes typing keeps its keys. */
-const TYPING = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]'
-
 const CHIP =
   'ring-inside flex min-h-13 max-w-[45%] shrink-0 cursor-pointer items-center gap-2 rounded-full ' +
   'py-1 pr-4 pl-1 text-ink-1 transition-colors hover:bg-surface-2 desktop:hidden ' +
@@ -59,8 +55,8 @@ const PILL =
  * - A phone: a chip (a face of 44px, one or two short lines) that leads to the page about
  *   whoever looks, and the search as a pill that takes the rest. While the tree is seen as
  *   somebody else, a strip under the line says so and has the way back.
- * - A desktop: the search at the left, 460px wide where the rail is wide, with the key that
- *   goes to it; at the right the face, a caption over the name, the way back when there is
+ * - A desktop: the search at the left (`rtTopLineSearch`, an `rt-search-box`), 460px wide
+ *   where the rail is wide; at the right the face, a caption over the name, the way back when there is
  *   one, and the pill that leads to the page about whoever looks. Beside the narrow rail the
  *   search keeps 240px at least, its words take two lines and the key is not shown. Who
  *   looks takes the room it needs first (the search gives up to 140px of its own), then its
@@ -70,8 +66,10 @@ const PILL =
  * words side by side. The search is then its magnifier in a circle, the chip says its first
  * line alone, and the strip only its way back: what is not seen is still read aloud.
  *
- * Both are in the page and one of them is not displayed. The search is a link to the page
- * that searches, and `/` follows it from anywhere but a field. The chip and the pill are
+ * Who looks is in the page at both sizes, and one of the two is not displayed. The search is
+ * a link on a phone, to the page that searches, and a field on a desktop: `/` follows the one
+ * and goes to the other, from anywhere but a field. The page that searches has its own
+ * (`searching`). The chip and the pill are
  * washed while their page is open, and say so (`aria-current`).
  */
 @Component({
@@ -107,28 +105,25 @@ const PILL =
           }
         </span>
       </a>
-      <a
-        #search
-        data-testid="topLine.search"
-        class="type-body ring-inside flex min-h-13 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-full border border-hairline-strong bg-surface-1 px-4 py-1 text-ink-2 transition-colors hover:border-accent max-desktop:@max-words:ml-auto max-desktop:@max-words:min-h-[52px] max-desktop:@max-words:w-[52px] max-desktop:@max-words:py-0 max-desktop:@max-words:flex-none max-desktop:@max-words:justify-center max-desktop:@max-words:px-0 desktop:min-h-11.5 desktop:max-w-115 desktop:min-w-60 desktop:basis-60 wide:min-w-80 wide:basis-80"
-        [routerLink]="searchLink()"
-      >
-        <rt-icon class="text-accent" name="search" />
-        <span class="min-w-0 flex-1 wrap-anywhere @max-words:sr-only desktop:hidden">{{
-          searchShort()
-        }}</span>
-        <span class="type-caption min-w-0 flex-1 wrap-anywhere max-desktop:hidden">{{
-          searchLabel()
-        }}</span>
-        @if (keyLabel(); as keyLabel) {
-          <span class="type-caption flex shrink-0 items-center gap-2 max-wide:hidden">
-            {{ keyLabel }}
-            <kbd class="type-caption rounded-sm border border-hairline-strong px-2 text-ink-1"
-              >/</kbd
-            >
-          </span>
-        }
-      </a>
+      @if (!desktop()) {
+        <a
+          #search
+          data-testid="topLine.search"
+          class="type-body ring-inside flex min-h-13 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-full border border-hairline-strong bg-surface-1 px-4 py-1 text-ink-2 transition-colors hover:border-accent @max-words:ml-auto @max-words:min-h-[52px] @max-words:w-[52px] @max-words:py-0 @max-words:flex-none @max-words:justify-center @max-words:px-0"
+          [routerLink]="searchLink()"
+        >
+          <rt-icon class="text-accent" name="search" />
+          <span class="min-w-0 flex-1 wrap-anywhere @max-words:sr-only">{{ searchShort() }}</span>
+        </a>
+      } @else if (!searching()) {
+        <div
+          #box
+          data-testid="topLine.search"
+          class="min-w-60 flex-1 basis-60 max-w-115 wide:min-w-80 wide:basis-80"
+        >
+          <ng-content select="[rtTopLineSearch]" />
+        </div>
+      }
       <!-- It takes the room it needs before the search grows to its 460px, and no more
            than it needs. Short of room, its words wrap, then its pills go under them, and
            with a text so large that nothing fits beside the search it is a row of its own. -->
@@ -208,31 +203,23 @@ export class RtTopLineComponent {
   readonly youLabel = input.required<string>()
   /** The page that searches. */
   readonly searchLink = input.required<string>()
-  /** What the search says on a desktop: "Buscar a alguien por nombre o apellido". */
-  readonly searchLabel = input.required<string>()
   /** What it says on a phone, in one line beside the chip: "Buscar". */
   readonly searchShort = input.required<string>()
-  /** The word before the key that goes to the search: "tecla". Without it no key is shown. */
-  readonly keyLabel = input<string>()
+  /** The page on screen is the one that searches: a desktop has no second field over it. */
+  readonly searching = input(false)
   /** The way back, or the way to say who looks: the pill of a desktop and the strip of a phone. */
   readonly act = output<void>()
 
   protected readonly chipLook = CHIP
   protected readonly pill = PILL
-  private readonly search = viewChild.required<ElementRef<HTMLElement>>('search')
+  protected readonly desktop = isDesktopWide()
+  private readonly search = viewChild<ElementRef<HTMLElement>>('search')
+  private readonly box = viewChild<ElementRef<HTMLElement>>('box')
 
   constructor() {
-    const document = inject(DOCUMENT)
-    const onKey = (event: KeyboardEvent) => this.goToSearch(event)
-    document.addEventListener('keydown', onKey)
-    inject(DestroyRef).onDestroy(() => document.removeEventListener('keydown', onKey))
-  }
-
-  /** `/` from anywhere but a field, with no other key held. */
-  private goToSearch(event: KeyboardEvent): void {
-    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return
-    if (event.defaultPrevented || (event.target as Element | null)?.closest?.(TYPING)) return
-    event.preventDefault()
-    this.search().nativeElement.click()
+    onSlashKey(() => {
+      this.search()?.nativeElement.click()
+      this.box()?.nativeElement.querySelector('input')?.focus()
+    })
   }
 }

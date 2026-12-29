@@ -2,7 +2,7 @@ import { Location } from '@angular/common'
 import { TestBed } from '@angular/core/testing'
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router'
 import { RouterTestingHarness } from '@angular/router/testing'
-import type { TreeData } from '@monkiroots/shared'
+import { redactLiving, type TreeData } from '@monkiroots/shared'
 import { smallTree } from '@monkiroots/shared/testing'
 import { FakeTreeServer } from '../../../testing/fake-tree-server'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
@@ -19,6 +19,8 @@ const portrait = (personId: string) => ({
   ...{ width: 400, height: 500 },
 })
 const src = (personId: string) => `/api/v1/trees/glim/portraits/${personId}?v=aaaa`
+
+const text = spokenText
 
 describe('search and who am I', () => {
   let server: FakeTreeServer
@@ -48,7 +50,6 @@ describe('search and who am I', () => {
     document.body.append(host)
     const all = (id: string) => [...host.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)]
     const find = (id: string) => all(id).at(0) ?? null
-    const text = spokenText
     const appears = (id: string) => vi.waitFor(() => expect(find(id), id).not.toBeNull())
     const field = () => host.querySelector('input')!
     const type = (value: string) => {
@@ -59,7 +60,7 @@ describe('search and who am I', () => {
     const url = () => TestBed.inject(Router).url
     await TestBed.inject(Router).navigateByUrl(`/t/glim/${address}`, { state })
     await harness.fixture.whenStable()
-    return { harness, store, host, all, find, text, appears, field, type, people, url }
+    return { harness, store, host, all, find, appears, field, type, people, url }
   }
 
   beforeEach(() => {
@@ -77,45 +78,45 @@ describe('search and who am I', () => {
   })
 
   it('test_search_ignores_accents_and_case', async () => {
-    const { type, people, find, text, all } = await visit('buscar')
+    const { type, people, find, all } = await visit('buscar')
     type('iNIGO')
     await vi.waitFor(() => expect(people()).toHaveLength(1))
 
-    expect(people()[0]).toBe('Íñigo Glimworth 1920–1990 · tu abuelo')
+    expect(people()[0]).toBe('ÍG Íñigo Glimworth 1920–1990 · tu abuelo')
     expect(all('people.person')[0].getAttribute('href')).toBe('/t/glim/persona/grandpa')
-    expect(text(find('search.count'))).toBe('1 persona')
+    expect(text(find('search.count'))).toBe('1 persona con «iNIGO»')
     type('NANDREL')
     await vi.waitFor(() => expect(people()).toHaveLength(2))
-    expect(text(find('search.count'))).toBe('2 personas, de la más cercana a la más lejana')
+    expect(text(find('search.count'))).toBe('2 personas con «NANDREL»')
   })
 
-  it.each(['buscar', 'quien-soy'])(
-    'test_the_query_never_appears_in_the_address: %s',
-    async (address) => {
-      const { type, url, text, find } = await visit(address)
-      type('zorvan')
-      await vi.waitFor(() => expect(text(find('search.count'))).toBe('1 persona'))
-      await vi.waitFor(() =>
-        expect(JSON.stringify(TestBed.inject(Location).getState())).toContain('zorvan')
-      )
+  it.each([
+    ['buscar', '1 persona con «zorvan»'],
+    ['quien-soy', '1 persona'],
+  ])('test_the_query_never_appears_in_the_address: %s', async (address, count) => {
+    const { type, url, find } = await visit(address)
+    type('zorvan')
+    await vi.waitFor(() => expect(text(find('search.count'))).toBe(count))
+    await vi.waitFor(() =>
+      expect(JSON.stringify(TestBed.inject(Location).getState())).toContain('zorvan')
+    )
 
-      const location = TestBed.inject(Location)
-      expect(url()).toBe(`/t/glim/${address}`)
-      expect(location.path(true)).toBe(`/t/glim/${address}`)
+    const location = TestBed.inject(Location)
+    expect(url()).toBe(`/t/glim/${address}`)
+    expect(location.path(true)).toBe(`/t/glim/${address}`)
 
-      type('')
-      await vi.waitFor(() =>
-        expect(JSON.stringify(TestBed.inject(Location).getState())).not.toContain('zorvan')
-      )
-      expect(location.path(true)).toBe(`/t/glim/${address}`)
-    }
-  )
+    type('')
+    await vi.waitFor(() =>
+      expect(JSON.stringify(TestBed.inject(Location).getState())).not.toContain('zorvan')
+    )
+    expect(location.path(true)).toBe(`/t/glim/${address}`)
+  })
 
   it('test_going_back_restores_the_query_and_the_results', async () => {
     const { harness, type, field, people, url, find } = await visit('buscar')
     type('zorvan')
     await vi.waitFor(() =>
-      expect(people()).toEqual(['Zorvan Tarnablix n. 1100 · tu chozno · leyenda'])
+      expect(people()).toEqual(['ZT Zorvan Tarnablix n. 1100 · tu chozno · leyenda'])
     )
     await harness.navigateByUrl('/t/glim')
     expect(field()).toBeNull()
@@ -162,7 +163,7 @@ describe('search and who am I', () => {
 
   // Who looks, and the way to change it, is said by the top line on every page: `tree.layout.spec.ts`.
   it('test_an_empty_field_offers_the_last_seen_and_the_surnames', async () => {
-    const { harness, store, find, all, text, people, field } = await visit('buscar')
+    const { harness, store, find, all, people, field } = await visit('buscar')
     await vi.waitFor(() => expect(all('search.surname').map(text)[0]).toBe('Glimworth 5'))
     expect(find('search.recent')).toBeNull()
 
@@ -178,7 +179,7 @@ describe('search and who am I', () => {
   })
 
   it('test_no_results_offer_the_closest_surnames', async () => {
-    const { find, appears, text, all, type, people } = await visit('buscar')
+    const { find, appears, all, type, people } = await visit('buscar')
     type('Glinworth')
     await appears('search.none')
 
@@ -190,21 +191,112 @@ describe('search and who am I', () => {
     expect(find('search.none')).toBeNull()
   })
 
-  it('test_a_long_answer_says_there_are_more', async () => {
-    const persons = Object.fromEntries(
-      Array.from({ length: 40 }, (_, at) => [`p${at}`, { surname: 'Vexlantis' }])
+  const vexlantis = (count: number) =>
+    smallTree(
+      Object.fromEntries(
+        Array.from({ length: count }, (_, at) => [`p${at}`, { surname: 'Vexlantis' }])
+      )
     )
-    const { type, people, find, text } = await visit('buscar', smallTree(persons))
-    type('vex')
-    await vi.waitFor(() => expect(people()).toHaveLength(30))
 
+  it('test_a_long_answer_begins_with_the_five_closest_and_says_there_are_more', async () => {
+    const { harness, type, people, find } = await visit('buscar', vexlantis(40))
+    type('vex')
+    await vi.waitFor(() => expect(people()).toHaveLength(5))
+
+    expect(text(find('search.count'))).toBe('Más de 30 personas con «vex»')
+    expect(text(find('search.all'))).toBe('Ver a las 30 más cercanas')
+    find('search.all')!.click()
+    await harness.fixture.whenStable()
+    expect(people()).toHaveLength(30)
     expect(text(find('search.count'))).toContain('Las 30 personas más cercanas a ti')
+    expect(find('search.all')).toBeNull()
+  })
+
+  it('test_going_back_finds_all_of_them_and_another_text_begins_with_the_closest', async () => {
+    const { harness, type, people, find } = await visit('buscar', vexlantis(12))
+    type('vex')
+    await vi.waitFor(() => expect(text(find('search.all'))).toBe('Ver a las 12'))
+    find('search.all')!.click()
+    await vi.waitFor(() => expect(people()).toHaveLength(12))
+    await harness.navigateByUrl('/t/glim')
+    TestBed.inject(Router).setUpLocationChangeListener()
+    TestBed.inject(Location).back()
+
+    await vi.waitFor(() => expect(people()).toHaveLength(12))
+    type('vexl')
+    await vi.waitFor(() => expect(people()).toHaveLength(5))
+  })
+
+  it('test_the_letters_that_were_typed_are_marked_in_every_name', async () => {
+    const { type, all, people } = await visit('buscar')
+    type('inigo')
+    await vi.waitFor(() => expect(people()).toHaveLength(1))
+
+    expect([...all('people.person')[0].querySelectorAll('mark')].map(text)).toEqual(['Íñigo'])
+  })
+
+  it('test_a_surname_with_the_word_leads_to_the_page_of_the_surnames', async () => {
+    const { type, find, appears } = await visit('buscar')
+    type('glimw')
+    await appears('search.surnameRow')
+
+    expect(text(find('search.surnameRow'))).toMatch(/^Glimworth Un apellido · \d+ antepasados?$/)
+    // What was typed goes beside the address, never in it.
+    expect(find('search.surnameRow')!.getAttribute('href')).toBe('/t/glim/apellidos')
+  })
+
+  it('test_a_text_that_is_no_surname_offers_none', async () => {
+    const { type, find, people } = await visit('buscar')
+    type('inigo')
+    await vi.waitFor(() => expect(people()).toHaveLength(1))
+
+    expect(find('search.surnameRow')).toBeNull()
+  })
+
+  it.each(['name_only', 'hidden'] as const)(
+    'test_the_living_are_found_only_by_what_the_server_sent: %s',
+    async (policy) => {
+      const { type, people, appears } = await visit(
+        'buscar',
+        redactLiving(fictionalFamily(), policy)
+      )
+      type('zelpha')
+      if (policy === 'hidden') {
+        await appears('search.none')
+        expect(people()).toEqual([])
+      } else {
+        await vi.waitFor(() => expect(people()).toEqual(['ZG Zelpha Glimworth tú']))
+      }
+    }
+  )
+
+  it('test_cancel_goes_back_to_where_the_search_was_opened', async () => {
+    const { harness, url, host } = await visit('buscar')
+    await harness.navigateByUrl('/t/glim')
+    TestBed.inject(Router).setUpLocationChangeListener()
+    await harness.navigateByUrl('/t/glim/buscar')
+    await harness.fixture.whenStable()
+    const cancel = [...host.querySelectorAll('button')].find((one) => text(one) === 'Cancelar')!
+    cancel.click()
+
+    await vi.waitFor(() => expect(url()).toBe('/t/glim'))
+  })
+
+  it('test_whoever_pressed_the_search_can_type_at_once', async () => {
+    const { harness, field } = await visit('buscar')
+    // The first page of a visit takes no focus: a reader hears the page first.
+    expect(document.activeElement).not.toBe(field())
+    await harness.navigateByUrl('/t/glim')
+    await harness.navigateByUrl('/t/glim/buscar')
+    await harness.fixture.whenStable()
+
+    expect(document.activeElement).toBe(field())
   })
 
   it('test_the_chooser_begins_with_the_viewer_and_applies_at_once', async () => {
     // The page is reached after the first visit's question: this device said "not now" to it.
     notAFirstVisit()
-    const { store, all, text, appears, url } = await visit('quien-soy')
+    const { store, all, appears, url } = await visit('quien-soy')
     await appears('who.person')
     const rows = all('who.person')
 
@@ -221,7 +313,7 @@ describe('search and who am I', () => {
   })
 
   it('test_anybody_can_be_found_and_chosen', async () => {
-    const { store, type, all, text } = await visit('quien-soy')
+    const { store, type, all } = await visit('quien-soy')
     type('ombria')
     await vi.waitFor(() => expect(all('who.person').map(text)).toHaveLength(1))
     all('who.person')[0].click()
@@ -234,11 +326,11 @@ describe('search and who am I', () => {
     ['quien-soy', 'who.person'],
   ])('test_a_result_shows_the_portrait_of_whoever_has_one: %s', async (address, row) => {
     server.portraits = [portrait('grandpa')]
-    const { type, all, text } = await visit(address)
+    const { type, all } = await visit(address)
     type('glimworth')
     await vi.waitFor(() => expect(all(row).some((one) => one.querySelector('img'))).toBe(true))
 
-    const withOne = all(row).filter((one) => one.querySelector('rt-portrait'))
+    const withOne = all(row).filter((one) => one.querySelector('img'))
     expect(all(row).length).toBeGreaterThan(1)
     expect(withOne).toHaveLength(1)
     expect(text(withOne[0])).toContain('Íñigo Glimworth')

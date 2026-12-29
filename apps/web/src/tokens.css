@@ -168,7 +168,6 @@
   /* Width of a portrait, always 4:5: in a row, in a panel, on the page of a person, enlarged. */
   --portrait-small: 40px;
   --portrait-medium: 64px;
-  --portrait-large: 96px;
   --portrait-full: 320px;
 
   /* Corners worn round like a much-handled photograph: a small thing; a card, an answer, a

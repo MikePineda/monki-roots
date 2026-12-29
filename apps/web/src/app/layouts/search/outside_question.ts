@@ -48,7 +48,6 @@ const NEAREST_OFFERED = 12
         </rt-stack>
         <app-person-finder
           [label]="'who.outsider.label' | transloco"
-          [chooses]="true"
           [chooseAction]="'who.outsider.choose' | transloco"
           (choose)="chosenId.set($event)"
         >

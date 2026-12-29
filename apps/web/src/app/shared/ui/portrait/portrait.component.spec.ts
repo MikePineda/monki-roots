@@ -24,7 +24,7 @@ describe('RtPortraitComponent', () => {
     return { fixture, host, image, fail, set }
   }
 
-  it.each(['small', 'medium', 'large', 'full'] as const)(
+  it.each(['small', 'medium', 'full'] as const)(
     'test_every_size_is_a_fixed_box_of_4_to_5_from_a_token: %s',
     async (size) => {
       const { host, image } = await render(size)
@@ -50,7 +50,7 @@ describe('RtPortraitComponent', () => {
 
   it('test_next_to_a_name_it_is_decorative_and_alone_it_says_who_it_is', async () => {
     expect((await render('small', '')).image()!.getAttribute('alt')).toBe('')
-    expect((await render('large', 'Retrato de Aldara')).image()!.alt).toBe('Retrato de Aldara')
+    expect((await render('full', 'Retrato de Aldara')).image()!.alt).toBe('Retrato de Aldara')
   })
 
   it('test_an_image_that_fails_takes_its_frame_with_it_and_is_not_asked_for_again', async () => {

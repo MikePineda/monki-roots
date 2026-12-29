@@ -1,24 +1,19 @@
 import { computed, inject, type Signal } from '@angular/core'
-import type { GrandparentBranch } from '@monkiroots/shared'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { lastValue } from '../../core/last_value'
-import { PortraitStore } from '../../core/portrait/portrait.store'
 import { TreeStore } from '../../core/tree/tree.store'
 import { countryName } from '../../domain/fan/country_name'
-import { monogram, shortNames } from '../../domain/fan/short_name'
 import { uniqueGrandparent } from '../../domain/fan/unique_grandparent'
 import { shortenedWay } from '../../domain/tree/shortened_way'
 import { birthMoment } from '../../domain/tree/birth_moment'
 import { deviceOnlyKind } from '../../domain/tree/device_only_person'
-import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
 import { kinshipSentence } from '../../domain/tree/kinship_phrase'
-import { namePlaceholderKey } from '../../domain/tree/name_placeholder'
 import type { PersonBrief } from '../../domain/tree/person_brief'
 import { personYears } from '../../domain/tree/person_line'
 import { writtenPlacePhrase } from '../../domain/tree/written_place'
-import type { BranchRef, BranchSlot } from '../../shared/ui/branch/branch'
-import type { Face } from '../../shared/ui/face/face'
+import type { BranchSlot } from '../../shared/ui/branch/branch'
 import type { PanelPerson, PanelRelative } from '../../shared/ui/person-panel/panel-person'
+import { personFaces } from './person_faces'
 
 /** Whoever was chosen in a drawing, for its `rt-person-panel` and its `rt-person-peek`. */
 export interface ChosenPerson extends PanelPerson {
@@ -36,21 +31,10 @@ export interface ChosenPerson extends PanelPerson {
  */
 export function chosenPerson(personId: () => string | null): Signal<ChosenPerson | null> {
   const store = inject(TreeStore)
-  const portraits = inject(PortraitStore)
   const texts = inject(PhraseTexts)
   const sheet = lastValue(store.person(() => personId() ?? undefined))
 
-  const nameOf = (person: Pick<PersonBrief, 'id' | 'name' | 'living'>) =>
-    person.name.trim() || texts.key(namePlaceholderKey(person))
-  const shortNameOf = (person: Pick<PersonBrief, 'id' | 'name' | 'living'>) =>
-    shortNames({ name: person.name, givenName: '' }).at(1) ?? nameOf(person)
-  const faceOf = (person: Pick<PersonBrief, 'id' | 'name'>, branch?: BranchSlot): Face => ({
-    portrait: portraits.of(person.id),
-    initials: monogram(person.name),
-    missing: deviceOnlyKind(person.id) === 'between',
-    you: person.id === store.viewer(),
-    ...(branch && { branch }),
-  })
+  const { nameOf, shortNameOf, faceOf, branchRef: branchOf } = personFaces()
   const yearsOf = (person: Parameters<typeof personYears>[0]) =>
     personYears(person, texts.language()).map((phrase) => texts.say(phrase))
   const relative = (person: PersonBrief, branch?: BranchSlot): PanelRelative => ({
@@ -61,15 +45,6 @@ export function chosenPerson(personId: () => string | null): Signal<ChosenPerson
     legendary: person.reliability === 'legendary',
     isFixed: deviceOnlyKind(person.id) === 'between',
   })
-  const branchOf = (grandparent: GrandparentBranch | null): BranchRef | undefined => {
-    return grandparent === null
-      ? undefined
-      : {
-          slot: GRANDPARENT_SLOTS[grandparent],
-          name: texts.key(`cover.grandparent.${grandparent}`),
-        }
-  }
-
   return computed(() => {
     const [id, person] = [personId(), sheet()]
     if (id === null || person === undefined) return null

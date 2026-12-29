@@ -554,7 +554,22 @@
     "seeEverybody": "See everybody in a list",
     "nobodyTitle": "Nobody chosen yet",
     "nobodyText": "Tap a face in the drawing and it says here who it is, or find them in the list.",
-    "way": "You get there like this:"
+    "way": "You get there like this:",
+    "word": {
+      "parent": {
+        "male": "their father",
+        "female": "their mother",
+        "unknown": "their parent"
+      },
+      "child": {
+        "male": "their son",
+        "female": "their daughter",
+        "unknown": "their child"
+      },
+      "coParent": "had children together"
+    },
+    "more": "More about this person",
+    "noChildren": "If they have children, they are not in the tree. You can still invite them."
   },
   "search": {
     "title": "Search",
@@ -571,7 +586,22 @@
     "surnames": "Surnames with the most people",
     "noneTitle": "Nobody is called “{{text}}”",
     "noneText": "Names used to be written in many ways. Try fewer letters, or only the surname.",
-    "similar": "The closest ones"
+    "similar": "The closest ones",
+    "cancel": "Cancel",
+    "status": {
+      "one": "{{count}} person with “{{text}}”",
+      "other": "{{count}} people with “{{text}}”"
+    },
+    "statusMore": "More than {{count}} people with “{{text}}”",
+    "all": "See all {{count}}",
+    "allClosest": "See the {{count}} closest",
+    "surnameFound": {
+      "one": "A surname · {{count}} ancestor",
+      "other": "A surname · {{count}} ancestors"
+    },
+    "surnamesFound": "Surnames found",
+    "close": "Esc to close",
+    "keys": "↑ ↓ to move, Enter to open"
   },
   "who": {
     "title": "Who am I?",

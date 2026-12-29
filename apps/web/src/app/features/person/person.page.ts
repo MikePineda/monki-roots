@@ -1,17 +1,21 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core'
 import { Router, RouterLink } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
+import { LanguageService } from '../../core/i18n/language.service'
 import { lastValue } from '../../core/last_value'
 import { TreeStore } from '../../core/tree/tree.store'
 import { treeEngineErrorCode } from '../../core/tree/tree_engine_error'
+import { ancestorShareCard } from '../../domain/sharing/ancestor_share_card'
 import { pathChoiceQuery, readPathChoice } from '../../domain/tree/path_choice'
 import { SEARCH_PATH, treePath } from '../../domain/address/tree_path'
 import { BackButton } from '../../layouts/people/back_button'
+import { ShareButton } from '../../layouts/sharing/share_button'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
+import { RtPageHeadComponent } from '../../shared/ui/page-head/page-head.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { PersonView } from './person_view'
 
@@ -27,13 +31,20 @@ import { PersonView } from './person_view'
     RtListRowComponent,
     RtLoadingStateComponent,
     RtNoteComponent,
+    RtPageHeadComponent,
     RtStackComponent,
+    ShareButton,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <rt-stack gap="sm">
-      <app-back-button />
+      <rt-page-head>
+        <app-back-button rtPageHeadBack />
+        @if (shareable(); as card) {
+          <app-share-button rtPageHeadAction data-testid="person.share" [card]="card" />
+        }
+      </rt-page-head>
       @if (person.error()) {
         @if (isUnknown()) {
           <rt-empty-state
@@ -88,6 +99,7 @@ import { PersonView } from './person_view'
 export default class PersonPage {
   protected readonly store = inject(TreeStore)
   private readonly router = inject(Router)
+  private readonly language = inject(LanguageService).language
 
   // From the address.
   readonly personId = input.required<string>()
@@ -98,6 +110,16 @@ export default class PersonPage {
   protected readonly sheets = computed(() => {
     const sheet = this.shown()
     return sheet === undefined ? [] : [sheet]
+  })
+  private readonly tellable = this.store.cardAncestor(() => {
+    const sheet = this.shown()
+    return !sheet || sheet.living || sheet.kinship.value.kind !== 'ancestor' ? undefined : sheet.id
+  })
+  /** An ancestor who died; for anybody else there is nothing to press. */
+  protected readonly shareable = computed(() => {
+    const ancestor =
+      this.person.hasValue() && this.tellable.hasValue() ? this.tellable.value() : null
+    return ancestor ? ancestorShareCard(ancestor, this.language()) : null
   })
   protected readonly isUnknown = computed(
     () => treeEngineErrorCode(this.person.error()) === 'E_UNKNOWN_PERSON'

@@ -191,7 +191,7 @@ describe('who am I, before any page', () => {
     expect(address()).toBe('/t/glim/buscar')
     // The search of the page starts empty: what was typed belonged to the question.
     expect(TestBed.inject(EntryText).isHeld()).toBe(false)
-    expect(id('search.count')?.textContent?.trim()).toBe('')
+    expect(id('search.count')).toBeNull()
   })
 
   it('test_a_remembered_viewer_is_not_asked', async () => {
@@ -441,7 +441,7 @@ describe('who am I, before any page', () => {
     expect(host.querySelector<HTMLInputElement>('[data-testid="search.field"] input')!.value).toBe(
       ''
     )
-    expect(id('search.count')?.textContent?.trim()).toBe('')
+    expect(id('search.count')).toBeNull()
     expect(id('search.results')).toBeNull()
   })
 

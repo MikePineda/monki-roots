@@ -5,7 +5,6 @@ import {
   effect,
   inject,
   input,
-  linkedSignal,
   output,
   signal,
 } from '@angular/core'
@@ -13,11 +12,10 @@ import { TranslocoPipe } from '@jsverse/transloco'
 import { LanguageService } from '../../core/i18n/language.service'
 import { EntryText } from '../../core/navigation/entry_text'
 import { TreeStore } from '../../core/tree/tree.store'
-import type { RelatedPerson } from '../../core/tree/tree_view_models'
 import { numberText } from '../../domain/number_text'
 import { pluralKey } from '../../domain/plural_key'
 import { readSearchText } from '../../domain/tree/search_text'
-import { PersonList } from '../people/person_list'
+import { searchAnswer } from './search_answer'
 import { settledText } from './settled_text'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
@@ -29,11 +27,9 @@ import { RtTextFieldComponent } from '../../shared/ui/text-field/text-field.comp
 import { PersonChooser } from './person_chooser'
 import { SurnameChips } from './surname_chips'
 
-const PERSONS_SHOWN = 30
-const SIMILAR_SURNAMES = 4
-
 /**
- * A search field and its results, which change while somebody types. The
+ * Finding whoever answers a question ("who am I?"): a search field and its results, each one
+ * a choice, which change while somebody types. The
  * field stays at the top of the screen, over the results and the keyboard,
  * and going back finds the text again, which no address ever has. The
  * content is what to show while the field is empty.
@@ -42,7 +38,6 @@ const SIMILAR_SURNAMES = 4
   selector: 'app-person-finder',
   imports: [
     PersonChooser,
-    PersonList,
     RtButtonComponent,
     RtEmptyStateComponent,
     RtLoadingStateComponent,
@@ -65,17 +60,17 @@ const SIMILAR_SURNAMES = 4
       />
     </rt-sticky>
     <p rtText="label" aria-live="polite" data-testid="search.count">
-      @if (asked() && found(); as found) {
+      @if (asked() && answer.found(); as found) {
         @if (found.hasMore) {
-          {{ 'search.foundMore' | transloco: { count: found.count } }}
+          {{ 'search.foundMore' | transloco: { count: count() } }}
         } @else if (found.persons.length > 0) {
-          {{ found.countKey | transloco: { count: found.count } }}
+          {{ countKey() | transloco: { count: count() } }}
         }
       }
     </p>
     @if (asked() === '') {
       <ng-content />
-    } @else if (results.error()) {
+    } @else if (answer.results.error()) {
       <rt-empty-state
         data-testid="search.failed"
         icon="circle-alert"
@@ -86,7 +81,7 @@ const SIMILAR_SURNAMES = 4
           {{ 'tree.retry' | transloco }}
         </button>
       </rt-empty-state>
-    } @else if (found(); as found) {
+    } @else if (answer.found(); as found) {
       @if (found.persons.length === 0) {
         <rt-empty-state
           data-testid="search.none"
@@ -94,26 +89,19 @@ const SIMILAR_SURNAMES = 4
           [heading]="'search.noneTitle' | transloco: { text: found.text }"
           [text]="'search.noneText' | transloco"
         >
-          @if (similar.hasValue() && similar.value().length > 0) {
+          @if (answer.similar.hasValue() && answer.similar.value().length > 0) {
             <rt-stack gap="sm">
               <p rtText="label">{{ 'search.similar' | transloco }}</p>
-              <app-surname-chips [surnames]="similar.value()" (look)="look($event)" />
+              <app-surname-chips [surnames]="answer.similar.value()" (look)="text.set($event)" />
             </rt-stack>
           }
         </rt-empty-state>
-      } @else if (chooses()) {
+      } @else {
         <app-person-chooser
           [persons]="found.persons"
           [label]="'search.results' | transloco"
           [action]="chooseAction()"
           (choose)="choose.emit($event)"
-        />
-      } @else {
-        <app-person-list
-          data-testid="search.results"
-          [persons]="found.persons"
-          [label]="'search.results' | transloco"
-          [withPortrait]="true"
         />
       }
     } @else {
@@ -127,8 +115,6 @@ export class PersonFinder {
   private readonly language = inject(LanguageService).language
 
   readonly label = input.required<string>()
-  /** The results are choices instead of links. */
-  readonly chooses = input(false)
   /** What choosing a result says, when it is not "this is me". */
   readonly chooseAction = input<string>()
   readonly choose = output<string>()
@@ -138,38 +124,14 @@ export class PersonFinder {
   protected readonly text = signal(this.restored)
   protected readonly asked = settledText(this.text, () => this.restored)
 
-  protected readonly results = this.store.search(this.asked, PERSONS_SHOWN + 1)
-  /** The last answer and its text, kept until the next one is here. */
-  private readonly answer = linkedSignal<
-    { text: string; persons: RelatedPerson[] } | undefined,
-    { text: string; persons: RelatedPerson[] } | undefined
-  >({
-    source: () =>
-      this.results.hasValue() ? { text: this.asked(), persons: this.results.value() } : undefined,
-    computation: (answer, previous) => answer ?? previous?.value,
-  })
-  protected readonly found = computed(() => {
-    const answer = this.answer()
-    if (answer === undefined) return undefined
-    const persons = answer.persons.slice(0, PERSONS_SHOWN)
-    return {
-      text: answer.text,
-      persons,
-      hasMore: answer.persons.length > PERSONS_SHOWN,
-      count: numberText(persons.length, this.language()),
-      countKey: pluralKey('search.found', persons.length, this.language()),
-    }
-  })
-  protected readonly similar = this.store.similarSurnames(() => {
-    const found = this.found()
-    return found?.persons.length === 0 ? found.text : ''
-  }, SIMILAR_SURNAMES)
+  protected readonly answer = searchAnswer(this.asked)
+  private readonly total = computed(() => this.answer.found()?.persons.length ?? 0)
+  protected readonly count = computed(() => numberText(this.total(), this.language()))
+  protected readonly countKey = computed(() =>
+    pluralKey('search.found', this.total(), this.language())
+  )
 
   constructor() {
     effect(() => this.entry.write(this.asked()))
-  }
-
-  look(surname: string): void {
-    this.text.set(surname)
   }
 }

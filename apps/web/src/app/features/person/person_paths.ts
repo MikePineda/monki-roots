@@ -9,7 +9,7 @@ import { pluralKey } from '../../domain/plural_key'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
 import { RtDisclosureComponent } from '../../shared/ui/disclosure/disclosure.component'
 import { RtListComponent } from '../../shared/ui/list/list.component'
-import { RtSectionComponent } from '../../shared/ui/section/section.component'
+import { RtCardComponent } from '../../shared/ui/card/card.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { PathThread } from './path_thread'
@@ -22,14 +22,14 @@ import { PathThread } from './path_thread'
     PathThread,
     RtDisclosureComponent,
     RtListComponent,
-    RtSectionComponent,
+    RtCardComponent,
     RtStackComponent,
     RtTextDirective,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <rt-section data-testid="person.paths" [heading]="heading().key | transloco: heading().params">
+    <rt-card data-testid="person.paths" [label]="heading().key | transloco: heading().params">
       @if (paths().length === 1) {
         <app-path-thread
           [path]="paths()[0].steps"
@@ -37,41 +37,43 @@ import { PathThread } from './path_thread'
           [label]="heading().key | transloco: heading().params"
         />
       } @else {
-        <p rtText="label">
-          {{ 'person.pathsWhy' | transloco }}
-          @if (hasMore()) {
-            {{ 'person.pathsShown' | transloco: { count: paths().length } }}
-          }
-        </p>
-        <ul rt-list>
-          @for (path of paths(); track $index) {
-            <li>
-              <rt-stack gap="sm">
-                <button
-                  rt-disclosure
-                  type="button"
-                  data-testid="person.through"
-                  [branch]="path.slot"
-                  [heading]="path.through.key | transloco: path.through.params"
-                  [detail]="
-                    path.lengthKey | transloco: { kinship: path.kinship, count: path.length }
-                  "
-                  [expanded]="$index === selected()"
-                  (click)="choose.emit($index === selected() ? null : $index)"
-                ></button>
-                @if ($index === selected()) {
-                  <app-path-thread
-                    [path]="path.steps"
-                    [branch]="path.branch"
-                    [label]="path.through.key | transloco: path.through.params"
-                  />
-                }
-              </rt-stack>
-            </li>
-          }
-        </ul>
+        <rt-stack gap="sm">
+          <p rtText="label">
+            {{ 'person.pathsWhy' | transloco }}
+            @if (hasMore()) {
+              {{ 'person.pathsShown' | transloco: { count: paths().length } }}
+            }
+          </p>
+          <ul rt-list>
+            @for (path of paths(); track $index) {
+              <li>
+                <rt-stack gap="sm">
+                  <button
+                    rt-disclosure
+                    type="button"
+                    data-testid="person.through"
+                    [branch]="path.slot"
+                    [heading]="path.through.key | transloco: path.through.params"
+                    [detail]="
+                      path.lengthKey | transloco: { kinship: path.kinship, count: path.length }
+                    "
+                    [expanded]="$index === selected()"
+                    (click)="choose.emit($index === selected() ? null : $index)"
+                  ></button>
+                  @if ($index === selected()) {
+                    <app-path-thread
+                      [path]="path.steps"
+                      [branch]="path.branch"
+                      [label]="path.through.key | transloco: path.through.params"
+                    />
+                  }
+                </rt-stack>
+              </li>
+            }
+          </ul>
+        </rt-stack>
       }
-    </rt-section>
+    </rt-card>
   `,
 })
 export class PersonPaths {

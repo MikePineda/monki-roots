@@ -3,6 +3,7 @@ import { provideRouter, Router, withComponentInputBinding } from '@angular/route
 import { RouterTestingHarness } from '@angular/router/testing'
 import { redactLiving, type TreeData } from '@monkiroots/shared'
 import { smallTree, type SmallTreePerson } from '@monkiroots/shared/testing'
+import { asDesktop } from '../../../testing/desktop-window'
 import { FakeTreeServer, PASSPHRASE } from '../../../testing/fake-tree-server'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import {
@@ -52,6 +53,9 @@ const src = (personId: string) => `/api/v1/trees/glim/portraits/${personId}?v=aa
 
 describe('PersonPage', () => {
   let server: FakeTreeServer
+  let leaveTheDesktop: (() => void) | undefined
+  /** Where the family is listed with years and places, and not drawn as faces. */
+  const onADesktop = () => (leaveTheDesktop = asDesktop())
 
   async function visit(
     address: string,
@@ -109,6 +113,8 @@ describe('PersonPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
+    leaveTheDesktop?.()
+    leaveTheDesktop = undefined
   })
 
   it('test_the_person_page_says_the_relationship_to_the_viewer', async () => {
@@ -215,7 +221,7 @@ describe('PersonPage', () => {
 
     const header = text(find('person.header'))
     expect(header).toBe(
-      'Zelpha Glimworth Los datos de las personas vivas no se muestran. Es tu hija.'
+      'ZG Zelpha Glimworth Es tu hija. Los datos de las personas vivas no se muestran.'
     )
     expect(find('person.reliability')).toBeNull()
   })
@@ -245,14 +251,16 @@ describe('PersonPage', () => {
   it('test_siblings_are_listed_in_order_and_open_their_page', async () => {
     const { find, all, text, hrefs, go, press, url } = await visit('root')
 
-    expect(text(find('person.siblings')?.querySelector('h3'))).toBe('Sus hermanos (2)')
+    expect(text(find('person.siblings')?.querySelector('[role="heading"]'))).toBe(
+      'Sus hermanos (2)'
+    )
     expect(hrefs('person.siblings')).toEqual([
       '/t/glim/persona/halfSister',
       '/t/glim/persona/brother',
     ])
     const rows = [...find('person.siblings')!.querySelectorAll('a')]
-    expect(text(rows[0])).toBe('Ombria Glimworth n. 1970 · media hermana')
-    expect(text(rows[1])).toBe('Tavrik Glimworth n. 1985')
+    expect(text(rows[0])).toBe('OG Ombria Glimworth n. 1970 · media hermana')
+    expect(text(rows[1])).toBe('TG Tavrik Glimworth n. 1985')
 
     await press(rows[1])
     await vi.waitFor(() => expect(url()).toBe('/t/glim/persona/brother'))
@@ -260,7 +268,7 @@ describe('PersonPage', () => {
     expect(hrefs('person.siblings')).toEqual(['/t/glim/persona/halfSister', '/t/glim/persona/root'])
     // They share a father and nobody recorded a mother: nothing proves "half".
     await go('grandpa')
-    expect(text(find('person.siblings')?.querySelector('a'))).toBe('Yortu Ñandrél n. 1925')
+    expect(text(find('person.siblings')?.querySelector('a'))).toBe('YÑ Yortu Ñandrél n. 1925')
   })
 
   it('test_a_living_sibling_has_a_name_and_nothing_that_dates_them', async () => {
@@ -274,7 +282,7 @@ describe('PersonPage', () => {
     const { find, text } = await visit('root', tree)
 
     const rows = [...find('person.siblings')!.querySelectorAll('a')].map(text)
-    expect(rows.sort()).toEqual(['Familiar vivo vive · media hermana', 'Tavrik Glimworth vive'])
+    expect(rows.sort()).toEqual(['Familiar vivo vive · media hermana', 'TG Tavrik Glimworth vive'])
   })
 
   it('test_a_person_without_siblings_has_no_siblings_section', async () => {
@@ -380,6 +388,7 @@ describe('PersonPage', () => {
   })
 
   it('test_a_place_out_of_its_time_is_said_to_be_doubtful_wherever_it_is_written', async () => {
+    onADesktop()
     const { harness, find, text, go, settled } = await visit('old', misplacedFamily())
     await settled()
 
@@ -429,6 +438,7 @@ describe('PersonPage', () => {
 
   it('test_a_corrected_place_says_who_locates_it_and_why', async () => {
     const family = correctedFamily('GE')
+    onADesktop()
     const { harness, find, all, text, go } = await visit('old', family, servedSnapshot(family))
     await vi.waitFor(() => expect(find('person.map')).not.toBeNull())
 
@@ -546,6 +556,7 @@ describe('PersonPage', () => {
   })
 
   it('test_the_child_on_the_way_is_marked_and_a_long_list_folds', async () => {
+    onADesktop()
     const persons: Record<string, SmallTreePerson> = {
       root: { father: 'kid0' },
       elder: { gender: 'male' },
@@ -594,6 +605,71 @@ describe('PersonPage', () => {
     expect(find('person.paths')).toBeNull()
     expect(text(find('person.header'))).toContain('Eres tú.')
   })
+
+  it('test_a_phone_draws_the_closest_family_as_faces_with_names_that_open_their_page', async () => {
+    const { find, text, hrefs, press, url } = await visit('dad')
+
+    expect(text(find('person.figure')!.querySelector('[role="heading"]'))).toBe('Su familia')
+    expect(text(find('person.person'))).toContain('Krellan')
+    expect(hrefs('person.parents').sort()).toEqual([
+      '/t/glim/persona/grandma',
+      '/t/glim/persona/grandpa',
+    ])
+    expect(text(find('person.parents'))).toContain('tu abuelo')
+    expect(find('person.children')!.querySelectorAll('rt-face').length).toBeGreaterThan(0)
+    await press(find('person.parents')!.querySelector('a'))
+    await vi.waitFor(() => expect(url()).toMatch(/persona\/grand(ma|pa)$/))
+  })
+
+  it('test_a_desktop_lists_the_closest_family_with_years_and_places', async () => {
+    onADesktop()
+    const { find, text } = await visit('dad')
+
+    expect(find('person.figure')).toBeNull()
+    expect(text(find('person.parents')!.querySelector('[role="heading"]'))).toBe('Sus papás')
+    expect(text(find('person.parents'))).toContain('Íñigo Glimworth 1920–1990')
+  })
+
+  it('test_a_phone_folds_a_long_row_of_children', async () => {
+    const persons: Record<string, SmallTreePerson> = { elder: { gender: 'male' } }
+    for (let at = 0; at < 15; at++) persons[`kid${at}`] = { father: 'elder', born: 1900 + at }
+    const { find, text, hrefs, press } = await visit('elder', smallTree(persons))
+
+    expect(hrefs('person.children')).toHaveLength(12)
+    expect(text(find('people.all'))).toBe('Ver todos (15)')
+    await press(find('people.all'))
+    expect(hrefs('person.children')).toHaveLength(15)
+    expect(find('people.all')!.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('test_a_far_ancestor_says_how_the_viewer_reaches_them_name_by_name', async () => {
+    const { find, text, go } = await visit('founder')
+
+    expect(text(find('person.way'))).toMatch(/^Llegas así: Tú › Krellan › /)
+    // To a parent there is nothing in between.
+    await go('dad')
+    expect(find('person.way')).toBeNull()
+  })
+
+  it.each(['name_only', 'hidden'] as const)(
+    'test_the_family_of_a_hidden_living_person_says_only_what_the_server_sent: %s',
+    async (policy) => {
+      for (const isDesktop of [false, true]) {
+        if (isDesktop) onADesktop()
+        const { host, text } = await visit('dad', redactLiving(fictionalFamily(), policy))
+        const said = text(host)
+
+        expect(said.includes('Zelpha')).toBe(policy === 'name_only')
+        // Not a year of hers either.
+        const born = fictionalFamily().persons.find(({ id }) => id === 'root')!.birth?.year
+        if (born !== undefined) {
+          expect(text(host.querySelector('[data-testid="person.children"]'))).not.toContain(
+            String(born)
+          )
+        }
+      }
+    }
+  )
 
   describe('an invitation', () => {
     interface Shared {
@@ -990,14 +1066,13 @@ describe('PersonPage', () => {
 
       expect(face(host)!.getAttribute('src')).toBe(src('grandpa'))
       expect(face(host)!.alt).toBe('Retrato de Íñigo Glimworth')
-      expect(find('person.portrait')!.querySelector('rt-portrait')!.className).toContain(
-        '--portrait-large'
-      )
+      expect(find('person.portrait')!.querySelector('rt-face')).not.toBeNull()
       TestBed.inject(LanguageService).choose('en')
       await vi.waitFor(() => expect(face(host)!.alt).toBe('Portrait of Íñigo Glimworth'))
-      // Somebody without one has no frame, no silhouette and no button.
+      // Somebody without one has their initials, no silhouette and no button.
       await go('dad')
-      expect(host.querySelector('img, rt-portrait, rt-sheet')).toBeNull()
+      expect(spokenText(find('person.header')!.querySelector('rt-face'))).toBe('KG')
+      expect(host.querySelector('rt-portrait, dialog')).toBeNull()
       expect(find('person.portrait')).toBeNull()
     })
 
@@ -1016,7 +1091,7 @@ describe('PersonPage', () => {
       const button = find('person.portrait')!
       expect(button.getAttribute('aria-haspopup')).toBe('dialog')
       // Closed, it holds no second image.
-      expect(host.querySelectorAll('img')).toHaveLength(1)
+      expect(host.querySelector('dialog img')).toBeNull()
       button.focus()
       await press(button)
 
@@ -1050,8 +1125,8 @@ describe('PersonPage', () => {
 
       face(host)!.dispatchEvent(new Event('error'))
       await harness.fixture.whenStable()
-      expect(host.querySelector('img')).toBeNull()
-      expect(find('person.portrait')!.className).toBe('hidden')
+      expect(find('person.header')!.querySelector('img')).toBeNull()
+      expect(find('person.portrait')).toBeNull()
     })
 
     it('test_reading_the_index_again_neither_closes_the_sheet_nor_asks_for_a_lost_image', async () => {
@@ -1076,7 +1151,7 @@ describe('PersonPage', () => {
       face(host)!.dispatchEvent(new Event('error'))
       await harness.fixture.whenStable()
       await reread()
-      expect(find('person.portrait')!.className).toBe('hidden')
+      expect(find('person.portrait')).toBeNull()
       expect(face(host)).toBeNull()
     })
 

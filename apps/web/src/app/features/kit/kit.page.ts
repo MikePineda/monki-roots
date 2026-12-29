@@ -109,6 +109,12 @@ import { RtStickyComponent } from '../../shared/ui/sticky/sticky.component'
 import { RtMoreOptionsComponent } from '../../shared/ui/more-options/more-options.component'
 import { RtPageHeadComponent } from '../../shared/ui/page-head/page-head.component'
 import type { Destination } from '../../shared/ui/destination/destination'
+import { RtSearchBoxComponent } from '../../shared/ui/search-box/search-box.component'
+import { RtSearchHeadComponent } from '../../shared/ui/search-head/search-head.component'
+import type { FoundPerson, FoundSurname } from '../../shared/ui/search-results/search-answer'
+import { RtSearchResultsComponent } from '../../shared/ui/search-results/search-results.component'
+import { RtFamilyFigureComponent } from '../../shared/ui/family-figure/family-figure.component'
+import type { FigureGroup, FigurePerson } from '../../shared/ui/family-figure/figure-group'
 import { RtRailComponent } from '../../shared/ui/rail/rail.component'
 import { RtTopLineComponent } from '../../shared/ui/top-line/top-line.component'
 import { RtWhoComponent } from '../../shared/ui/who/who.component'
@@ -166,7 +172,11 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtRelationPillComponent,
     RtRiverComponent,
     RtRoundButtonComponent,
+    RtFamilyFigureComponent,
     RtRunningHeadComponent,
+    RtSearchBoxComponent,
+    RtSearchHeadComponent,
+    RtSearchResultsComponent,
     RtSectionLabelComponent,
     RtSegmentedControlComponent,
     RtShareBarsComponent,
@@ -862,9 +872,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                   },
                 }"
                 [youLabel]="'topLine.settings' | transloco"
-                [searchLabel]="'nav.search' | transloco"
                 [searchShort]="'nav.searchShort' | transloco"
-                [keyLabel]="'nav.key' | transloco"
               />
             </rt-stack>
 
@@ -904,6 +912,17 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                   [(value)]="mode"
                 />
               </rt-page-head>
+              <rt-search-head
+                [level]="5"
+                [heading]="'search.title' | transloco"
+                [cancelLabel]="'search.cancel' | transloco"
+              >
+                <rt-text-field
+                  kind="search"
+                  [label]="'search.label' | transloco"
+                  [clearLabel]="'search.clear' | transloco"
+                />
+              </rt-search-head>
             </rt-stack>
 
             <rt-stack gap="sm">
@@ -1127,48 +1146,33 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                   </rt-card>
                 </rt-stack>
               </rt-popover>
-              <rt-popover
-                size="results"
-                [wide]="true"
+              <rt-search-box
                 [attr.data-testid]="'kit.' + theme + '.results'"
-                [label]="'search.results' | transloco"
-                [open]="searching() === theme"
-                (openChange)="searching.set($event ? theme : null)"
+                [label]="'kit.field.search' | transloco"
+                [resultsLabel]="'search.results' | transloco"
+                [keyLabel]="'nav.key' | transloco"
+                [closeLabel]="'search.close' | transloco"
+                [keysLabel]="'search.keys' | transloco"
               >
-                <rt-text-field
-                  rtPopoverAnchor
-                  kind="search"
-                  [label]="'kit.field.search' | transloco"
-                  [clearLabel]="'search.clear' | transloco"
-                  (valueChange)="searching.set($event ? theme : null)"
+                <rt-search-results
+                  [label]="'search.results' | transloco"
+                  [surnamesLabel]="'search.surnamesFound' | transloco"
+                  [status]="'kit.results' | transloco"
+                  [people]="foundPeople()"
+                  [surnames]="foundSurnames()"
+                  [allLabel]="'search.all' | transloco: { count: 12 }"
+                  [allLink]="{ link: '/__kit' }"
                 />
-                <rt-stack gap="sm">
-                  <p rtText="body-strong" role="status">{{ 'kit.results' | transloco }}</p>
-                  <rt-card padding="rows">
-                    <ul rt-list>
-                      <li>
-                        <a
-                          rt-person-row
-                          routerLink="/__kit"
-                          [name]="person"
-                          [detail]="'kit.row.aldara' | transloco"
-                          [face]="{ initials: 'AM', branch: 2 }"
-                          [found]="[[7, 11]]"
-                        ></a>
-                      </li>
-                      <li>
-                        <a
-                          rt-person-row
-                          routerLink="/__kit"
-                          name="Ginés Montefrío"
-                          [face]="{ initials: 'GM' }"
-                          [found]="[[6, 10]]"
-                        ></a>
-                      </li>
-                    </ul>
-                  </rt-card>
-                </rt-stack>
-              </rt-popover>
+              </rt-search-box>
+              <!-- The same ones as a page has them, on a phone. -->
+              <rt-search-results
+                [label]="'search.results' | transloco"
+                [surnamesLabel]="'search.surnamesFound' | transloco"
+                [status]="'kit.results' | transloco"
+                [people]="foundPeople()"
+                [surnames]="foundSurnames()"
+                [allLabel]="'search.all' | transloco: { count: 12 }"
+              />
             </rt-stack>
 
             <rt-stack gap="sm">
@@ -1421,7 +1425,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 [level]="5"
                 [name]="person"
                 [lines]="['1712–1780']"
-                [portrait]="portrait"
+                [face]="{ portrait, initials: 'AM' }"
                 [portraitAlt]="'person.portrait' | transloco: { name: person }"
               />
             </rt-stack>
@@ -1439,7 +1443,9 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 [name]="person"
                 [lines]="['1712–1780']"
                 [relation]="'relation.isThrough.fathersFather' | transloco: { kinship: '8.ª' }"
-                [branch]="1"
+                [face]="{ initials: 'AM', branch: 1 }"
+                [branch]="branches[0]"
+                [way]="{ label: 'person.way' | transloco, steps: ['Fermín', 'Ofelia', 'Aldara'] }"
               >
                 <rt-note icon="scroll-text" [text]="'person.unsourced' | transloco" />
               </rt-person-header>
@@ -1447,8 +1453,18 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 name="Tancredo de Monteniebla"
                 [level]="5"
                 [lines]="['c. 1452']"
+                [face]="{ initials: 'TM' }"
                 [legendary]="true"
               />
+              <rt-card [level]="5" [label]="'person.family' | transloco">
+                <rt-family-figure
+                  [testId]="'kit.' + theme + '.figure'"
+                  [person]="{ name: 'Aldara', face: { initials: 'AM', branch: 1 } }"
+                  [parents]="figure().parents"
+                  [coParents]="figure().coParents"
+                  [children]="figure().children"
+                />
+              </rt-card>
               <rt-viewer-row
                 [label]="'viewer.seenAs' | transloco"
                 [name]="longName"
@@ -2007,7 +2023,7 @@ export default class KitPage {
   )
   protected readonly longName = 'Benigno Valdeluna de la Peñaluz y Monteniebla'
   protected readonly surname = 'Glimworth'
-  protected readonly portraitSizes = ['small', 'medium', 'large', 'full'] as const
+  protected readonly portraitSizes = ['small', 'medium', 'full'] as const
   protected readonly faceSizes = ['small', 'medium', 'large', 'xl'] as const
   /** One face of each kind: a portrait, the four tints, nobody's branch, and whoever looks. */
   protected readonly faces: { id: string; face: Face }[] = [
@@ -2218,6 +2234,45 @@ export default class KitPage {
     { slot: 4, name: 'Clotilde', reach: 0.2 },
   ]
 
+  protected readonly figure = computed(() => {
+    const word = (key: string) => this.texts.key(`person.word.${key}`)
+    const one = (name: string, relation: string, face: Face): FigurePerson => ({
+      ...{ id: name, name, fullName: `${name} Montefrío`, relation, face, link: '/__kit' },
+    })
+    const group = (id: string, people: FigurePerson[]): FigureGroup => ({
+      ...{ id, label: this.texts.key(`person.${id}`), people },
+    })
+    return {
+      parents: group('parents', [
+        one('Aurelio', word('parent.male'), { initials: 'AM', branch: 1 }),
+        one('Ofelia', word('parent.female'), { initials: 'OV' }),
+      ]),
+      coParents: group('coParents', [one('Ginés', word('coParent'), { initials: 'GM' })]),
+      children: group('children', [
+        one('Fermín Baltasar', word('child.male'), { portrait: this.portrait, initials: 'FM' }),
+        one('Clotilde', word('child.female'), { initials: 'CM' }),
+        one('Tancredo', word('child.male'), { initials: 'TM' }),
+      ]),
+    }
+  })
+
+  protected readonly foundPeople = computed<FoundPerson[]>(() => [
+    {
+      ...{ id: 'aldara', name: this.person, link: '/__kit', face: { initials: 'AM', branch: 2 } },
+      ...{ detail: this.texts.key('kit.row.aldara'), found: [[7, 11]] },
+    },
+    {
+      ...{ id: 'gines', name: 'Ginés Montefrío', link: '/__kit', face: { initials: 'GM' } },
+      ...{ detail: '1801–1874', found: [[6, 10]] },
+    },
+  ])
+  protected readonly foundSurnames = computed<FoundSurname[]>(() => [
+    {
+      ...{ surname: 'Montefrío', link: '/__kit' },
+      detail: this.texts.key('search.surnameFound.other', { count: '31' }),
+    },
+  ])
+
   /** Every drawing of a card, and both of its formats. */
   protected readonly drawings: {
     id: string
@@ -2295,7 +2350,6 @@ export default class KitPage {
   protected readonly longSheet = signal<'light' | 'dark' | null>(null)
   protected readonly dialog = signal<'light' | 'dark' | null>(null)
   protected readonly menu = signal<'light' | 'dark' | null>(null)
-  protected readonly searching = signal<'light' | 'dark' | null>(null)
   protected readonly passphrase = signal('río manso y pan caliente')
   protected readonly grandparent = signal('Aurelio')
   protected readonly chosen = signal(true)
