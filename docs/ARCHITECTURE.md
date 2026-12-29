@@ -175,7 +175,10 @@ TreeLayout ── TreeGate ─┬─ TreeAccessClient   summary, unlock, lock
 - One address for the passphrase, the question of who looks and the pages.
   `TreeGate.screen` joins what the summary says with what `TreeStore` could
   load; `TreeLayout` shows one screen for each value, and `WhoScreen` in place
-  of the pages while `TreeStore.viewerQuestion` has something to ask.
+  of the pages while `TreeStore.viewerQuestion` has something to ask. The
+  passphrase and the question are the first screens of a relative, so both end
+  with the theme and the language (`PreferencesComponent`), which the pages
+  have in "Más".
 - The passphrase lives in the field and in one request body.
 - **Closing asks the server first.** The cookie is out of the page's reach, so
   without an answer the tree stays open and the sheet says so. Then the saved
@@ -210,9 +213,12 @@ TreeLayout ── TreeGate ─┬─ TreeAccessClient   summary, unlock, lock
 - One key belongs to every address of a tree and to no page: `?you=<person id>`,
   an invitation (`domain/invitation/invitation_address.ts`). The layout reads
   it and takes it out of the address, in the same entry of the history, once it
-  is answered or has nothing to ask. Like the id in `/persona/:personId` it is
-  an id and never a name, and no server of ours writes it down: the API logs no
-  request. A proxy in front logs it as it logs the path of a person's page.
+  is answered or has nothing to ask. A key that is empty or written twice says
+  nothing and is taken out the same way. Like the id in `/persona/:personId` it
+  is an id and never a name, and no server of ours writes it down: the API logs
+  no request. A proxy in front logs it as it logs the path of a person's page.
+  `readInvitation` gives an `Invitation` with a kind: another thing to say about
+  the reader is another key and another kind.
 
 ### The longest thread (`/t/:slug/hilo`)
 
@@ -334,7 +340,9 @@ page ── TreeStore.cardFacts, cardLine, cardNumbers, cardOrigins, cardFan, ca
   is the same for every card.
 - **The address is only ever in the text**, on its last line and when the sender turns
   it on: the cover of the tree, `/t/<slug>`, without a person, a query or a
-  fragment. Never in the `url` field, which makes some apps drop the image.
+  fragment (`coverAddress`). Never in the `url` field, which makes some apps drop the
+  image. A card goes to anybody; the one address with a person in it is an invitation,
+  which is made for that person and has its own rule (`invitationAddress`).
 - `SharePreferences` keeps the format and both switches in `localStorage`, for every
   tree: nothing in it says which trees this device has seen.
 - Colours come from the tokens, read on a light element of the page. The two
@@ -628,28 +636,43 @@ TreeLayout ─┬─ WhoScreen ── TreeStore.viewerQuestion ── domain/inv
 - The persons looked at lately are in the memory of `TreeStore` only.
 - `chooseViewer` changes every question at once. While the viewer is not the
   root, `ViewerNotice` says so above every page and offers the way back.
-- **The first visit asks.** A device that remembers no answer for a tree gets
+- **The first visit asks.** A device that has no answer for a tree gets
   "Who am I?" before any page, whatever the address, and then the page that
   the address asks for: the question is a screen of the layout, so there is
-  nothing to carry over. `viewerQuestion` (`domain/invitation`) decides from
-  what the device remembers, what the address says and who is in the tree.
+  nothing to carry over. From the address of the question itself an answer
+  leads to the cover. `viewerQuestion` (`domain/invitation`) decides from what
+  the device remembers, what the address says and who is in the tree.
   "Not now" is an answer too (`NOBODY_CHOSEN`): the tree stays as its root sees
-  it, whoever that comes to be, and the device is not asked again. Closing the
-  tree forgets the answer with the rest, so the next opening asks. `ViewerChoice`
-  and `/quien-soy` stay the way back to the question.
+  it, whoever that comes to be, and the device is not asked again. The question
+  says so beside the button, with the name of the root or the words for a name
+  that the tree hides. Closing the tree forgets the answer with the rest, so the
+  next opening asks. `ViewerChoice` and `/quien-soy` stay the way back to the
+  question.
+- **An answer stands while the tree has its person** (`standingAnswer`).
+  Somebody who left the tree is not seen as its root in silence: the device is
+  asked again, and the id is deleted once the server has confirmed a tree
+  without them. A saved copy alone deletes nothing.
+- The answer is kept in `localStorage`. Where that is blocked `ViewerStorage`
+  keeps it in memory, so it lasts until the page is loaded again. A tab that
+  still asks takes the answer given in another tab (the `storage` event); a
+  tab that has a viewer keeps its own.
 - `WhoQuestion` is the question itself, for the page and for the first visit:
   the closest family, the search, and one line for whoever is not in the tree,
-  which is where "I am the child of…" goes when there is one. Until somebody
-  answers, the rows speak as the root would ("tu padre") and none is marked.
+  which is where "I am the child of…" goes when there is one. **Until somebody
+  answers nothing speaks as the root**: a row is a person and their years,
+  without "tú" or "tu padre", also among the persons found by a name, none is
+  marked, and the heading says whose closest family it is. After an answer the
+  rows say what each one is to the viewer, as everywhere else.
 - **An invitation never chooses for anybody.** `?you=<id>` makes the layout ask
   "Are you …?" first, also on a device that has a viewer, and only "It's me"
   changes it. "I'm somebody else" takes the key out of the address: a device
   without an answer gets the plain question, one with a viewer goes on as it
-  was. An id the served tree does not have asks nothing of its own and says
-  nothing about itself. A living person whose name the tree hides is asked
-  about as "a living relative", the words of `ViewerNotice`. The key survives
-  the passphrase because unlocking is no navigation. While a saved copy waits
-  for the server the key stays: its person may only be in the newer tree.
+  was. It asks about the living whom the served tree has: an id from elsewhere,
+  or of somebody who died, gets the plain question and says nothing about
+  itself. A living person whose name the tree hides is asked about as "a living
+  relative", the words of `ViewerNotice`. The key survives the passphrase
+  because unlocking is no navigation. While a saved copy waits for the server
+  the key stays: its person may only be in the newer tree.
 - **Only the living are invited**, from their page, under every policy of the
   living: the id is all a link needs. `InvitationSheet` hands a text to the
   device, with the link on its last line and never in a field of its own, as
@@ -686,7 +709,8 @@ ViewerStorage ──┘                              └── this thread, when
   the worker and the viewer of that tree. A tree is written to IndexedDB
   (`monkiroots`, one record per slug) and `localStorage`
   (`monkiroots:viewer:<slug>`: the id of a person, or empty after "not now")
-  and nowhere else: `tree_privacy.spec.ts`.
+  and nowhere else: `tree_privacy.spec.ts`. A lock also drops the answer that a
+  tab kept in memory because the storage was blocked.
 - **In every tab.** `TreeLockChannel` (a `BroadcastChannel`) carries the slug of
   the closed tree. The other tabs stop their requests, drop the tree and its
   worker and ask for the passphrase; the tab that closed it deletes the copy.
