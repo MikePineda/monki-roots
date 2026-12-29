@@ -11,6 +11,7 @@ import {
   type SplitKind,
   type SplitOnPhone,
 } from '../../shared/ui/split/split.component'
+import { RtSplitLastDirective } from '../../shared/ui/split/split-last.directive'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { KitFrame } from './kit_frame'
@@ -31,6 +32,7 @@ import { KitFrame } from './kit_frame'
     RtListRowComponent,
     RtPanelComponent,
     RtSplitComponent,
+    RtSplitLastDirective,
     RtStackComponent,
     RtTextDirective,
     TranslocoPipe,
@@ -92,6 +94,13 @@ import { KitFrame } from './kit_frame'
               </li>
             </ul>
           </rt-panel>
+          @if (kind() === 'column') {
+            <ng-template rtSplitLast>
+              <p rtText="label" data-testid="kitLayout.split.last">
+                {{ 'kitLayout.split.last' | transloco }}
+              </p>
+            </ng-template>
+          }
           <p rtSplitSide rtText="label">{{ 'kitLayout.split.side' | transloco }}</p>
           <rt-panel
             rtSplitSide

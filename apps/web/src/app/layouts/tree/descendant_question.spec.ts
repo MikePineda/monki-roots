@@ -423,6 +423,9 @@ describe('somebody the tree does not have, before any page', () => {
   describe('what the tree does not have of such a viewer', () => {
     const oneSide = (names: string) =>
       `Este árbol solo tiene a la familia de ${names}. El resto de tu familia no está aquí.`
+    /** The note of the first page also says which side is not here. */
+    const otherSide = (names: string, relative: 'mamá' | 'papá') =>
+      `Este árbol conoce la familia de ${names}. Tu otro lado, el de tu ${relative}, no está aquí.`
 
     it('test_the_cover_says_whose_family_the_tree_has_and_that_the_rest_is_not_here', async () => {
       rememberViewer(asGrandchildOfGrandpa)
@@ -433,19 +436,20 @@ describe('somebody the tree does not have, before any page', () => {
       await vi.waitFor(() =>
         expect(whoLooks(id)).toContain('Tú eres Nieto o nieta de Íñigo Glimworth')
       )
-      // Once, as a line of text and not as something that went wrong.
+      // Once, as a calm note in the place of the lead, and not as something that went wrong.
       expect(all('viewer.oneSide')).toHaveLength(1)
-      expect(spokenText(id('viewer.oneSide'))).toBe(oneSide('Íñigo Glimworth'))
-      expect(id('viewer.oneSide')!.tagName).toBe('P')
+      expect(spokenText(id('viewer.oneSide'))).toBe(otherSide('Íñigo Glimworth', 'papá'))
+      expect(id('viewer.oneSide')!.tagName).toBe('RT-NOTE')
+      expect(id('pageHead.lead')).toBeNull()
       expect(id('viewer.oneSide')!.closest('[role="alert"], [role="status"]')).toBeNull()
       expect(id('cover.failed')).toBeNull()
     })
 
     it.each([
-      [below('dad', 1), oneSide('Krellan Glimworth')],
+      [below('dad', 1), otherSide('Krellan Glimworth', 'mamá')],
       // Both grandparents of one side: the other side is still not here.
-      [below('grandpa', 2, 'grandma'), oneSide('Íñigo Glimworth y de Brisella Skrindle')],
-      [below('grandpa', 3, 'grandma'), oneSide('Íñigo Glimworth y de Brisella Skrindle')],
+      [below('grandpa', 2, 'grandma'), otherSide('Íñigo Glimworth y de Brisella Skrindle', 'papá')],
+      [below('grandpa', 3, 'grandma'), otherSide('Íñigo Glimworth y de Brisella Skrindle', 'mamá')],
     ])('test_the_note_names_what_the_tree_has: %j', async (viewer, note) => {
       rememberViewer(rememberedDescendant(viewer))
       const { appears, id, settled } = await visit()
@@ -507,7 +511,7 @@ describe('somebody the tree does not have, before any page', () => {
       await appears('cover.ancestors')
       await settled()
 
-      expect(spokenText(id('viewer.oneSide'))).toBe(oneSide('un familiar vivo'))
+      expect(spokenText(id('viewer.oneSide'))).toBe(otherSide('un familiar vivo', 'papá'))
     })
   })
 

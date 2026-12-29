@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { RtSplitComponent, type SplitKind, type SplitOnPhone } from './split.component'
+import { RtSplitLastDirective } from './split-last.directive'
 
 /** The side is given first: the split puts it after the main part. */
 @Component({
@@ -16,6 +17,18 @@ class Host {
   readonly kind = signal<SplitKind>('panel')
   readonly phone = signal<SplitOnPhone>('both')
 }
+
+@Component({
+  imports: [RtSplitComponent, RtSplitLastDirective],
+  template: `
+    <rt-split kind="column">
+      <a id="album" href="/">Quimbo</a>
+      <div rtSplitSide><a id="doors" href="/">Lugares</a></div>
+      <ng-template rtSplitLast><a id="fact" href="/">Dato del día</a></ng-template>
+    </rt-split>
+  `,
+})
+class HostWithLast {}
 
 describe('RtSplitComponent', () => {
   async function render() {
@@ -80,5 +93,32 @@ describe('RtSplitComponent', () => {
     expect(columns[0]).toMatch(/^desktop:grid-cols-\[/)
     expect(columns[0].match(/--[\w-]+/g)).toEqual(tokens)
     expect(columns[0]).not.toMatch(/\d(?:px|rem)/)
+  })
+
+  describe('what a phone shows at the end of the page', () => {
+    const root = document.documentElement
+    beforeEach(() => root.style.setProperty('--breakpoint-desktop', '64rem'))
+    afterEach(() => {
+      root.style.removeProperty('--breakpoint-desktop')
+      vi.unstubAllGlobals()
+    })
+
+    it.each([
+      ['a desktop', true, ['album', 'fact', 'doors'], 'main'],
+      ['a phone', false, ['album', 'doors', 'fact'], 'last'],
+    ])(
+      'test_what_is_last_on_a_phone_and_under_the_main_part_on_a_desktop_is_drawn_once: %s',
+      async (_, matches, order, part) => {
+        vi.stubGlobal('matchMedia', () => ({
+          ...{ matches, addEventListener: () => undefined, removeEventListener: () => undefined },
+        }))
+        const fixture = TestBed.createComponent(HostWithLast)
+        await fixture.whenStable()
+        const host = fixture.nativeElement as HTMLElement
+
+        expect([...host.querySelectorAll('a')].map(({ id }) => id)).toEqual(order)
+        expect(host.querySelector(`[data-part="${part}"] #fact`)).not.toBeNull()
+      }
+    )
   })
 })

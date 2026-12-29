@@ -120,11 +120,17 @@ function pageOf(
  */
 function treeRoutes(): Routes {
   return [
-    pageOf('home', null, 'cover.title', {
-      path: '',
-      pathMatch: 'full',
-      loadComponent: () => import('./features/cover/cover.page'),
-    }),
+    pageOf(
+      'home',
+      null,
+      'nav.home',
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () => import('./features/cover/cover.page'),
+      },
+      { wide: true }
+    ),
 
     // Mi gente.
     alias(PEOPLE_PATH, FAN_PATH),
@@ -237,7 +243,7 @@ function treeRoutes(): Routes {
     alias(WHO_PATH_IN_ENGLISH, WHO_PATH),
     {
       path: YOU_PATH,
-      // Three columns of groups: the one page so far that was drawn for the width of a desktop.
+      // Three columns of groups.
       data: { view: 'you.title', wide: true },
       loadComponent: () => import('./features/you/you.page'),
     },
