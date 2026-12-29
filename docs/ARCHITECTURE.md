@@ -1318,11 +1318,14 @@ nothing) and `failed` (later it may work). No request waits longer than
   - _Until when._ `TreeGate` drops it when the tree is locked here or in another tab, found
     locked or gone, or entered by a link, and `TreeStore` when it wipes the tree: neither
     needs `LivingLink` to exist. `InvitationLinks` drops it when it is withdrawn, or listed
-    as anything but `open`. The store drops it once its day came, at the next start at the
-    latest. A storage that is refused or full leaves it in the memory of the page.
+    as anything but `open`. The store drops it once its day came, at the next start of the
+    app at the latest, whatever tree that start is for (`provideLivingLinkSweep`). A link
+    that was on its way when another was forgotten works and is not stored. A storage that is refused or full leaves it in the memory of the page.
   - _A link this device no longer has._ `withdraw` says `gone` when the key of the device is
     another one. The link may be open, so the page reads the list again and says "done"
-    only if the list says `withdrawn`.
+    only if the list says `withdrawn`. An answer that was lost, or a server that failed,
+    says nothing of the link either: the question says that it is not known, and closing it
+    reads the list again.
   - _Where the address goes._ Into the text that is shared or copied, and on the screen
     only when copying failed. Closing the sheet drops it from the component. The list has
     no secret to show. The journeys of inviting record no trace and compare secrets
