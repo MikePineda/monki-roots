@@ -37,8 +37,9 @@ export const PAIRS = [
     ['warm-soft'],
     4.5,
   ]),
-  // A tint carries a name and its second line, never a caption: `ink-3` is not for it.
-  ...['ink-1', 'ink-2'].map((ink) => [ink, TINTS, 4.5]),
+  // A tint carries a name and its second line. No component puts a caption on one, and
+  // `ink-3` is checked all the same: "AA on every surface and wash" has no list of exceptions.
+  ...['ink-1', 'ink-2', 'ink-3'].map((ink) => [ink, TINTS, 4.5]),
   // The marker of a branch on its own tint.
   ...BRANCHES.map((branch) => [`branch-${branch}`, [`branch-${branch}-soft`], 3]),
   // The chosen pill: paper on ink.

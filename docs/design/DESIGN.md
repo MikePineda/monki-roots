@@ -244,7 +244,7 @@ Components use tokens only. Light values are the default on `:root`; dark values
 | `--branch-4`            | `#bb5c84`   | `#b16483`   | Data: fourth grandparent branch. Marker: triangle.                                                                                                                 |
 | `--branch-1-soft`       | `#dadfdf`   | `#263549`   | **New.** Tint of branch 1: behind initials, the relation pill, the branch picker, a generation number.                                                             |
 | `--branch-2-soft`       | `#ede4cf`   | `#3a352c`   | **New.** Tint of branch 2. Same uses.                                                                                                                              |
-| `--branch-3-soft`       | `#dae1d0`   | `#223b3b`   | **New.** Tint of branch 3. Same uses.                                                                                                                              |
+| `--branch-3-soft`       | `#dae1d0`   | `#213839`   | **New.** Tint of branch 3. Same uses.                                                                                                                              |
 | `--branch-4-soft`       | `#f1e0dc`   | `#362d3a`   | **New.** Tint of branch 4. Same uses.                                                                                                                              |
 | `--country-1`           | `#4684c7`   | `#4ca5e4`   | Data: the country with the most ancestors of a journey. Always with its name.                                                                                      |
 | `--country-2`           | `#b46b1c`   | `#c19322`   | Data: the second one.                                                                                                                                              |
@@ -263,7 +263,7 @@ Components use tokens only. Light values are the default on `:root`; dark values
 
 Dark is iron-gall ink at night, a blue-black page with paper-coloured text, and its data colours are chosen for that page. `accent` (text, icons, lines) and `accent-fill` (button fill) are separate tokens because in the dark theme no single red works both as text on ink and as a fill under a cream label.
 
-**The six new tokens.** Each branch tint is its branch colour mixed into `surface-1`: 15 % in light, 18 % in dark. More than that and the branch marker no longer reads on its own tint. A tint stands behind a person or a choice of branch and nowhere else: never behind a page, a card of mixed content or a chart. `warm-soft` is the one wash that is not about a branch. `scrim` is the only colour with transparency in the system.
+**The six new tokens.** Each branch tint is its branch colour mixed into `surface-1`: 15 % in light, 18 % in dark (branch 3: 16 % in dark, so that `ink-3` passes on it too). More than that and the branch marker no longer reads on its own tint. A tint stands behind a person or a choice of branch and nowhere else: never behind a page, a card of mixed content or a chart. `warm-soft` is the one wash that is not about a branch. `scrim` is the only colour with transparency in the system.
 
 **Only one wash per card.** A card may hold one calm note in `warm-soft`, or rows with tinted initials; it never takes a wash as its own fill, except the fact of the day, which is a card in `warm-soft`.
 
@@ -293,8 +293,9 @@ Measured in round 3 (104 pairs, all pass); `scripts/check-contrast.mjs` checks t
 | `on-accent` on `accent-fill`                 | 7.08  | 4.94  | 4.5     | Primary button                                                  |
 | `hairline-strong` on `surface-0`             | 3.78  | 4.82  | 3       | Edge of a pill or a quiet button; dashed ring on the page       |
 | `hairline-strong` on `surface-1`             | 4.12  | 4.30  | 3       | Dashed ring and album lines in a card                           |
-| `ink-1` on `branch-1-soft` … `branch-4-soft` | 12.53 | 9.90  | 4.5     | Initials, relation pill (the lowest of the four)                |
-| `ink-2` on `branch-1-soft` … `branch-4-soft` | 6.82  | 6.58  | 4.5     | Second line in the branch picker (the lowest)                   |
+| `ink-1` on `branch-1-soft` … `branch-4-soft` | 12.53 | 10.08 | 4.5     | Initials, relation pill (the lowest of the four)                |
+| `ink-2` on `branch-1-soft` … `branch-4-soft` | 6.82  | 6.69  | 4.5     | Second line in the branch picker (the lowest)                   |
+| `ink-3` on `branch-1-soft` … `branch-4-soft` | 5.05  | 4.55  | 4.5     | Nothing uses it; `ink-3` is AA on every wash (the lowest)       |
 | `branch-2` on `branch-2-soft`                | 3.13  | 4.31  | 3       | Marker on its tint (the lowest in light)                        |
 | `branch-4` on `branch-4-soft`                | 3.30  | 3.15  | 3       | Marker on its tint (the lowest in dark)                         |
 | `branch-2` on `surface-1`                    | 3.70  | 5.73  | 3       | Bar of a life or of a count, in a card (the lowest in light)    |
@@ -312,29 +313,29 @@ The veil is see-through, so the last two rows are measured against what it leave
 
 ## Typography
 
-- **Display: Fraunces** (variable: optical size 9 to 144, weight 400 to 700, `SOFT` 0 to 100, with italics; SIL OFL 1.1). Always with `font-variation-settings: 'SOFT' 100`. Titles, people's names, big numbers, the fact of the day and "Tú" in a face. Never below 19px. Fallback: Georgia, serif.
+- **Display: Fraunces** (variable: optical size 9 to 144, weight 400 to 700, `SOFT` 0 to 100, with italics; SIL OFL 1.1). Always with `font-variation-settings: 'SOFT' 100, 'WONK' 0`, in one declaration. Its figures are proportional: it has no tabular ones. Titles, people's names, big numbers, the fact of the day and "Tú" in a face. Never below 19px. Fallback: Georgia, serif.
 - **Interface: Nunito Sans** (variable: optical size 6 to 12, weight 400 to 800; SIL OFL 1.1). Everything else. Years and table columns use `font-variant-numeric: tabular-nums`. Fallback: Segoe UI, system-ui.
 
 Self-host both in the product, as variable files with the axes above; the mocks load them from Google Fonts. Weights 560 and 460 are real positions on the weight axis, not synthesised.
 
-| Style            | Font        | Size / line      | Weight | Use                                                                                                                                     |
-| ---------------- | ----------- | ---------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `number-hero`    | Fraunces    | 56 / 58          | 560    | The single largest number on a screen (the year of "Quién vivía"). Tabular figures. On a desktop, also the question of the first visit. |
-| `display`        | Fraunces    | 32 / 38          | 560    | Page title; the question of a first-visit screen.                                                                                       |
-| `number`         | Fraunces    | 30 / 34          | 560    | Stat tiles.                                                                                                                             |
-| `title`          | Fraunces    | 25 / 31          | 560    | Title of a sheet, a dialog, a tour step; a person's name on their own page (phone).                                                     |
-| `name`           | Fraunces    | 22 / 28          | 560    | A destination on Inicio; a person in the head of a sheet; a value in a stat row.                                                        |
-| `name-row`       | Fraunces    | 20 / 25          | 560    | A person's name in a row. 19 / 23 in the first-visit lists and in a dense desktop panel.                                                |
-| `name-legendary` | Fraunces    | 20 / 25          | 460    | A name past the legendary line. Italic, `ink-2`.                                                                                        |
-| `lead`           | Fraunces    | 22 / 30          | 460    | The fact of the day; the one sentence that states a finding.                                                                            |
-| `body`           | Nunito Sans | 19 / 27          | 400    | Running text. `ink-2` under a title, `ink-1` inside a card or a tour step (18 / 25 there).                                              |
-| `body-strong`    | Nunito Sans | 19 / 26          | 700    | Buttons, the first line of an answer row, a status line ("12 personas con «krell»").                                                    |
-| `year`           | Nunito Sans | 17 / 24          | 400    | Years and places. Tabular figures. 17 / 22 as the second line of a row.                                                                 |
-| `label`          | Nunito Sans | 17 / 22          | 600    | Section labels (`ink-2`), field labels, pills and tabs, calm notes (500).                                                               |
-| `caption`        | Nunito Sans | 16 / 20          | 500    | Bottom navigation (16 / 18; 700 when current), captions, the eyebrow of a chip. The floor: nothing smaller.                             |
-| `face`           | Fraunces    | 38 % of the face | 560    | Initials or "Tú" inside a face.                                                                                                         |
-| `fan`            | Nunito Sans | 14 / 14          | 600    | Inside the fan only, in the units of its drawing. The one text under the floor: the same name is in the sheet, the panel and the list.  |
-| `sky`            | Nunito Sans | 16 / 20          | 700    | Names of constellations and "Tú" on the sky, on a halo of the plate.                                                                    |
+| Style            | Font        | Size / line      | Weight | Use                                                                                                                                    |
+| ---------------- | ----------- | ---------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `number-hero`    | Fraunces    | 56 / 58          | 560    | The single largest number on a screen (the year of "Quién vivía"). On a desktop, also the question of the first visit.                 |
+| `display`        | Fraunces    | 32 / 38          | 560    | Page title; the question of a first-visit screen.                                                                                      |
+| `number`         | Fraunces    | 30 / 34          | 560    | Stat tiles.                                                                                                                            |
+| `title`          | Fraunces    | 25 / 31          | 560    | Title of a sheet, a dialog, a tour step; a person's name on their own page (phone).                                                    |
+| `name`           | Fraunces    | 22 / 28          | 560    | A destination on Inicio; a person in the head of a sheet; a value in a stat row.                                                       |
+| `name-row`       | Fraunces    | 20 / 25          | 560    | A person's name in a row. 19 / 23 in the first-visit lists and in a dense desktop panel.                                               |
+| `name-legendary` | Fraunces    | 20 / 25          | 460    | A name past the legendary line. Italic, `ink-2`.                                                                                       |
+| `lead`           | Fraunces    | 22 / 30          | 460    | The fact of the day; the one sentence that states a finding.                                                                           |
+| `body`           | Nunito Sans | 19 / 27          | 400    | Running text. `ink-2` under a title, `ink-1` inside a card or a tour step (18 / 25 there).                                             |
+| `body-strong`    | Nunito Sans | 19 / 26          | 700    | Buttons, the first line of an answer row, a status line ("12 personas con «krell»").                                                   |
+| `year`           | Nunito Sans | 17 / 24          | 400    | Years and places. Tabular figures. 17 / 22 as the second line of a row.                                                                |
+| `label`          | Nunito Sans | 17 / 22          | 600    | Section labels (`ink-2`), field labels, pills and tabs, calm notes (500).                                                              |
+| `caption`        | Nunito Sans | 16 / 20          | 500    | Bottom navigation (16 / 18; 700 when current), captions, the eyebrow of a chip. The floor: nothing smaller.                            |
+| `face`           | Fraunces    | 38 % of the face | 560    | Initials or "Tú" inside a face.                                                                                                        |
+| `fan`            | Nunito Sans | 14 / 14          | 600    | Inside the fan only, in the units of its drawing. The one text under the floor: the same name is in the sheet, the panel and the list. |
+| `sky`            | Nunito Sans | 16 / 20          | 700    | Names of constellations and "Tú" on the sky, on a halo of the plate.                                                                   |
 
 Italic is reserved for legendary names. Text must survive 200% zoom: rows grow, names wrap to two lines, and nothing is cut with an ellipsis. A long name never makes the type smaller: a row with a two-line name is 86px tall instead of 64.
 
@@ -762,6 +763,16 @@ Something of the tree as an image for the family (`rt-share-card`), drawn on the
 - Don't add shadows, gradients, paper textures, torn edges or wax-seal pictures. The album is in the faces, the corners and the type.
 - Don't use the neatline or the river in the app: they belong to the share cards.
 
+## Errata after package 1
+
+Found by the implementer of the tokens and fonts. Each is decided here and wins over the text above where they differ.
+
+1. **Fraunces has no tabular figures: accepted.** Numbers set in Fraunces (`number-hero`, `number`, the value of a stat row, the generation in a circle, the figure of a share card) use its proportional figures; `font-variant-numeric: tabular-nums` is not set on them. Digits of one width are a rule of Nunito Sans only: `year`, `label` and `caption` wherever years or counts stand in rows, columns, tables and axes. The one Fraunces number that changes in place, the year of `rt-year-slider`, stays in Fraunces and is centred in a slot of fixed width (the widest year of the range with its "a. C."), so that the buttons beside it never move. On share cards the fitting steps measure the real string, so nothing there depends on digit width; the rule "digits of one width" applies to their Nunito Sans lines.
+2. **`'SOFT' 100, 'WONK' 0`: confirmed.** The mocks show the plain forms. Both axes go in one declaration (a second `font-variation-settings` would undo the first), through one token, on every Fraunces style, italics included. Optical sizing stays automatic.
+3. **`ink-3` on `branch-3-soft` in dark (4.47): the tint changes.** `--branch-3-soft` in dark is `#213839` (branch 3 at 16 % in `surface-1`, was `#223b3b` at 18 %). `ink-3` on it is 4.65, `ink-2` 6.84, `ink-1` 10.29, its marker 4.76; the lowest of the four tints is then branch 2 at 4.55. The light value and the three other tints stay. No component puts `ink-3` on a branch tint (they carry `ink-1` and `ink-2`), but the sentence "AA on every surface and wash" stays true without an exception list.
+4. **`fan-centre`, `card-name*` and the portrait sizes are not gone yet; they go with their last user.** Until then they keep today's sizes in the new families. `fan-centre` goes when the centre of the fan becomes an `rt-face` (package 4b, Abanico). `card-name` and its variants go when the family tree draws faces for cards (package 4b, Árbol). The 4:5 portrait sizes go when `rt-face` replaces `rt-portrait` in rows, panels and headers (package 2a for the kit, the last feature in 4c); the `full` size (320 × 400) stays, for the enlarged portrait. Share cards use none of them: their type sizes are their own fitting steps. In "Changes" below, read those three entries as "go later".
+5. **Nunito Sans as a weight-only file: allowed.** Its optical-size axis stops at 12 and nothing in the app is under 14px, so the axis never moves. Ship the weight axis (400 to 800) drawn at optical size 12, and say so in the typography section in place of "optical size 6 to 12".
+
 ## Changes from the DESIGN.md of rounds 1 and 2
 
 Everything not listed here is unchanged.
@@ -771,7 +782,7 @@ Everything not listed here is unchanged.
 | Token                                                                                                  | Rounds 1 and 2         | In this file                                                                                                                                                   |
 | ------------------------------------------------------------------------------------------------------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Every approved colour (surfaces, inks, hairlines, accent, branches, countries, centuries, `on-ramp-3`) |                        | **Unchanged**, both themes                                                                                                                                     |
-| `--branch-1-soft` … `--branch-4-soft`                                                                  | —                      | **Added**: `#dadfdf` / `#263549`, `#ede4cf` / `#3a352c`, `#dae1d0` / `#223b3b`, `#f1e0dc` / `#362d3a`                                                          |
+| `--branch-1-soft` … `--branch-4-soft`                                                                  | —                      | **Added**: `#dadfdf` / `#263549`, `#ede4cf` / `#3a352c`, `#dae1d0` / `#213839`, `#f1e0dc` / `#362d3a`                                                          |
 | `--warm-soft`                                                                                          | —                      | **Added**: `#f1deb0` / `#3a301c`                                                                                                                               |
 | `--scrim`                                                                                              | —                      | **Added**: `#221c1599` / `#05070ab3`                                                                                                                           |
 | Material `secondary-container`                                                                         | `#e8e0cd`              | `#f1deb0` (the warm wash); `on-tertiary` is `#f3eddf`; `scrim` is set                                                                                          |
