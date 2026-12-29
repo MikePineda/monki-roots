@@ -292,6 +292,26 @@ describe('CoverPage', () => {
     expect(host.querySelector('h1')?.textContent).toBe('Hola.')
   })
 
+  it.each([
+    ['es', /de este árbol|En este árbol|este árbol llega/, /tus? |Llegas/],
+    ['en', /this tree/i, /you/i],
+  ] as const)(
+    'test_whoever_has_not_said_who_they_are_reads_every_fact_of_the_day_of_the_tree: %s',
+    async (language, ofTheTree, toTheReader) => {
+      const { fixture, find, host } = await render()
+      TestBed.inject(LanguageService).choose(language)
+      await vi.waitFor(() => expect(find('fact')).not.toBeNull())
+      await vi.waitFor(() => expect(host.textContent).toMatch(ofTheTree))
+      for (let turn = 0; turn < 5; turn++) {
+        const sentence = find('fact')!.querySelector('[data-sentence]')!.textContent!
+        expect(sentence).toMatch(ofTheTree)
+        expect(sentence).not.toMatch(toTheReader)
+        find('anotherFact')?.click()
+        await fixture.whenStable()
+      }
+    }
+  )
+
   it('test_another_fact_shows_all_of_them_before_it_starts_over', async () => {
     const { fixture, host, find } = await render()
     const sentence = () =>
