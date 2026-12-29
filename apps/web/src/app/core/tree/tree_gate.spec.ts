@@ -10,15 +10,18 @@ import { FakeBrowserTabs } from '../../../testing/fake-tree-lock-channel'
 import { FAKE_SECRET } from '../../../testing/visitor-requests'
 import { ON_PAGE_RESTORED } from '../navigation/page_restored'
 import { OpenedTrees } from '../opened_trees/opened_trees'
+import { TourMemory, tourStorageKey } from '../tour/tour_memory'
 import { cameByLinkKey } from '../visitor/came_by_link'
 import { KeptLink } from '../visitor/kept_link'
-import { livingLinkKey } from '../visitor/living_link_store'
+import { LivingLinkStore, livingLinkKey } from '../visitor/living_link_store'
+import { UnsentNotes } from '../visitor/unsent_notes'
 import { VisitorAnswers } from '../visitor/visitor_answers'
-import { waitingAnswerKey } from '../visitor/waiting_answers'
+import { waitingAnswerKey, WaitingAnswers } from '../visitor/waiting_answers'
 import { SNAPSHOT_CACHE } from './snapshot_cache'
 import { TreeGate } from './tree_gate'
 import { TREE_LOCK_CHANNEL, type TreeLockChannel } from './tree_lock_channel'
 import { TreeStore } from './tree.store'
+import { viewerStorageKey } from './viewer.storage'
 
 describe('TreeGate', () => {
   let server: FakeTreeServer
@@ -112,6 +115,56 @@ describe('TreeGate', () => {
     expect(gate.screen()).toBe('not_found')
     expect(TestBed.inject(OpenedTrees).list()).toEqual([])
     expect(cache.entries.size).toBe(0)
+  })
+
+  it.each(['the page that is open', 'the next visit'])(
+    'test_a_tree_whose_address_changed_leaves_nothing_on_the_device: %s',
+    async (when) => {
+      server.unlocked = true
+      let gate = await visitAndOpen()
+      await settled(gate, 'tree')
+      const store = TestBed.inject(TreeStore)
+      store.chooseViewer('dad')
+      TestBed.inject(TourMemory).remember('glim')
+      TestBed.inject(WaitingAnswers).write('glim', '{}')
+      const expiresAt = new Date(Date.now() + 86_400_000).toISOString()
+      TestBed.inject(LivingLinkStore).write('glim', { id: 1, secret: FAKE_SECRET, expiresAt })
+      const notes = TestBed.inject(UnsentNotes)
+      notes.keep('glim', { personId: null, page: null, text: 'Not right.' })
+      const keys = () => Object.keys(localStorage).filter((key) => key.endsWith(':glim'))
+      expect(keys().sort()).toEqual(
+        [
+          ...[cameByLinkKey('glim'), livingLinkKey('glim'), tourStorageKey('glim')],
+          ...[viewerStorageKey('glim'), waitingAnswerKey('glim')],
+        ].sort()
+      )
+      expect(cache.entries.size).toBe(1)
+
+      server.exists = false
+      if (when === 'the next visit') gate = await visitAndOpen()
+      else await gate.open('glim')
+      await settled(gate, 'not_found')
+      await vi.waitFor(() => expect(cache.entries.size).toBe(0))
+
+      expect(JSON.stringify({ ...localStorage })).not.toMatch(/glim/i)
+      expect(gate.treeName()).toBe('')
+      expect(gate.isGuest()).toBe(false)
+      expect(TestBed.inject(OpenedTrees).list()).toEqual([])
+      expect(TestBed.inject(UnsentNotes).read('glim')).toBeNull()
+      expect(TestBed.inject(TreeStore).viewer()).toBeNull()
+    }
+  )
+
+  it('test_a_tab_that_hears_that_its_tree_was_closed_finds_out_that_it_is_not_there', async () => {
+    server.unlocked = true
+    const gate = await visitAndOpen()
+    await settled(gate, 'tree')
+    server.exists = false
+    // Another tab went to the address and was told so.
+    otherTab.announce('glim')
+
+    await settled(gate, 'not_found')
+    expect(gate.treeName()).toBe('')
   })
 
   it('test_without_network_and_copy_the_screen_says_so_and_recovers', async () => {
