@@ -261,6 +261,9 @@ passphrase, the question of who looks and the pages outside a tree in `rt-first-
 - **Reaching the foot of the window** is asked for, never automatic: the page of the frame is
   a column whose children keep their height, `<rt-stack fill>` takes what is left of it, and
   an `rt-split` of kind `panel` inside lets the last thing of each part grow.
+- **What is empty takes no room.** The notices of the app go in `rtFrameNotice`, over the page,
+  and the page begins right under the top line while there are none. `<rt-stack fill>` reaches
+  through a router outlet, so a page can fill the window with a stack of its own.
 - The bottom navigation and the rail bring their own `nav` and their own paper, and pad
   themselves over the safe area at the foot. The frame pads the top line and the gutters.
 - **The frame says how much of the window it takes**, measured and not from the tokens: on the
@@ -272,7 +275,7 @@ passphrase, the question of who looks and the pages outside a tree in `rt-first-
   top line already cleared the safe area.
 - **A page that was not drawn for a desktop keeps one column there** (`column`, 560px in the
   middle of what the rail leaves). A route says that its page takes the width with
-  `data.wide`; `TreeLayout` hands it to the frame. Today only "Tú y este árbol" does: each
+  `data.wide`; `TreeLayout` hands it to the frame. Today "Tú y este árbol" and the tree do: each
   screen says so when it is redone.
 
 ### Entering a tree (`/t/:slug`)
@@ -658,6 +661,8 @@ JourneyPage ─┬─ TreeStore.journey       every generation at once: how many
 ```
 FamilyTreePage ─┬─ rt-family-tree ───── TreeStore.familyTree   who stands in each place
                 ├─ GrowingTree ──────── .familyTreeBranches    what opens while one moves
+                ├─ chosenPerson ─────── TreeStore.person       rt-person-peek, rt-person-panel
+                ├─ FamilyTreeOptions                           what is behind "Más opciones"
                 ├─ FamilyTreeTable                             the same places, in rows
                 ├─ OtherParentsSheet ── TreeStore.person       parents of another record
                 └─ FamilyTreeWindows                           how each drawing was left
@@ -687,10 +692,25 @@ FamilyTreePage ─┬─ rt-family-tree ───── TreeStore.familyTree   w
   the grandparents apart. The zoom takes such a step back for whoever stays in place, so among
   what grew nothing seems to change; between it and the first drawing the lines get longer.
 - **`treeSight` says what has to be on the page** for a zoom and a part of the drawing: cards
-  for whoever has at least 34 px, up to 240 frames, and everybody else as points of a few
+  for whoever has at least 40 px, up to 240 faces, and everybody else as points of a few
   paths, with all lines in three. So the number of elements depends on the stage and not on
   the family. `TreeSlots` gives the element of a card that leaves to one that comes. The
   portrait is made anew each time, or it would show the face of the one before.
+- **A face stands at the top of its box and its words under it.** The box is as tall as the
+  zoom needs (`family-tree-sizes.ts`), so nothing is measured. Lines meet at `faceMiddle`: a
+  couple is joined there whatever the size of each face, and everything a line passes behind
+  (a face, a ring, a name) has the paper of the plate.
+- **Who is missed has a place only in the nearest family**: the parents and grandparents of the
+  viewer (`TreeMark.missing`) are dashed rings with words, two of them for a pair that is
+  missing whole. Everywhere else a gap is a short dashed line and takes no room.
+- **The person in the middle is the person who was chosen**, unless it is the viewer.
+  `chosenPerson` (`layouts/people`) says the same of them to the peek and to the panel, and
+  every drawing can use it. `?look=table` is a mode of the page on a phone and the tab "Lista
+  de todos" of the panel on a desktop: the drawing stays mounted in both.
+- **One set of actions in three places.** `rt-family-tree` has `zoomIn`, `zoomOut`,
+  `showWhole`, `showFocus` and `openHigher` as methods. `rt-stage-controls` shows them as pills
+  on a desktop and round over the whole screen; on a phone the page has them behind "Más
+  opciones".
 - **`openingFrame` and `frameOfLine` compose the view that nobody has moved** (`family-tree-frame.ts`):
   the most generations that are whole on the free part of the stage while the focus has its name
   (`focusFrom`, 42 px for a room), and then the largest zoom for them. A line that is followed is
@@ -788,6 +808,9 @@ MapPage ─┬─ TreeStore.origins        every century at once: countries, mov
 - The browser is asked for the real full screen of the whole document, because a sheet over the
   drawing has to be on the screen too. The mode does not wait for the answer. When the
   browser ends one, the mode ends.
+- What stands over the foot of a drawing (`rt-person-peek`) tells the frame (`standing`), and
+  the drawing takes what is covered from its free part, so whoever was chosen stays in sight
+  above it. Below 200px of what would be left it is ignored.
 - **One entry of the history** (`StageEntry`): "back" leaves the mode. Every other way out
   takes the entry away, and the page is left with the address that the mode had. The router does not
   hear these steps. A page that is loaded again on that entry goes one step back by itself.
@@ -992,7 +1015,8 @@ family and search. No name is asked and nothing is typed but the search.
 - **A place outside the tree is no gap.** The parent that a row of the device
   does not have (the other parent of "you", the other side of a relative in
   between) is nobody the tree could know. `isPlaceOutside` (shared) says so for
-  a way up, the family tree has the place kind `outside` (drawn as nothing, no
+  a way up, the family tree has the place kind `outside` (an empty ring that
+  says "not in the tree" when it is a parent or a grandparent of the viewer, else nothing; no
   row in its table, no "nobody knows who the mother of … was"), and the
   surnames page has `missing: 'outside'` and calls its gaps an invitation only
   when one of them is a gap of a person of the tree (`hasGapsToFill`).
