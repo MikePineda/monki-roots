@@ -20,6 +20,7 @@ import { readSkyAddress, skyQuery, type SkyChoice } from '../../domain/sky/sky_a
 import { isDeviceOnly } from '../../domain/tree/device_only_person'
 import { yearText } from '../../domain/year_text'
 import { PageHead } from '../../layouts/page_head/page_head'
+import { HowToRead } from '../../layouts/reading/how_to_read'
 import { chosenPerson } from '../../layouts/people/chosen_person'
 import { deviceOnlyChoice } from '../../layouts/people/device_only_choice'
 import { oneSideNote } from '../../layouts/people/one_side_note'
@@ -53,6 +54,7 @@ import { SkyTexts } from './sky_texts'
 @Component({
   selector: 'app-sky',
   imports: [
+    HowToRead,
     PageHead,
     RouterLink,
     RtButtonComponent,
@@ -175,6 +177,7 @@ import { SkyTexts } from './sky_texts'
                 </rt-person-peek>
               }
             </rt-stage-frame>
+            <app-how-to-read rtSplitSide at="side" page="sky" />
             <rt-person-panel
               rtSplitSide
               data-testid="sky.panel"
@@ -213,6 +216,7 @@ import { SkyTexts } from './sky_texts'
             </rt-person-panel>
           </rt-split>
           @if (choice().look === 'chart') {
+            <app-how-to-read at="page" page="sky" />
             <rt-stack shown="phone" gap="sm">
               <rt-star-legend [label]="'sky.legend' | transloco" [entries]="marks()" />
               <p rtText="label">{{ 'sky.nameless' | transloco }}</p>

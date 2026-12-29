@@ -2724,6 +2724,31 @@
       "1": "Cada barra es una generación; las de arriba son las más cercanas a ti.",
       "2": "Entre más larga, más apellidos que lleva una sola persona.",
       "3": "Hacia atrás los apellidos se multiplican, porque cada persona tuvo dos papás."
+    },
+    "fan": {
+      "1": "Cada anillo es una generación: entre más lejos del centro, más atrás en el tiempo.",
+      "2": "Arriba va la familia del papá y abajo la de la mamá.",
+      "3": "Lo punteado es el lugar de alguien a quien no conocemos."
+    },
+    "familyTree": {
+      "1": "Los papás van arriba y los hijos abajo. Una línea doble une a una pareja.",
+      "2": "Una línea punteada lleva a alguien a quien no conocemos.",
+      "3": "Una cara chica con una flecha es alguien que ya está en otra parte del dibujo."
+    },
+    "sky": {
+      "1": "Cada estrella es un antepasado: las más grandes son los más cercanos.",
+      "2": "Cada grupo de estrellas es una rama de la familia y lleva su apellido.",
+      "3": "Una estrella hueca es alguien tan antiguo que puede ser leyenda."
+    },
+    "map": {
+      "1": "Entre más se marca un país, más antepasados nacieron ahí.",
+      "2": "Un país con rayas es aproximado: no estamos seguros.",
+      "3": "Mueve el siglo para ver dónde nacieron los de cada época."
+    },
+    "journey": {
+      "1": "Cada paso va una generación más atrás.",
+      "2": "Cada círculo es un lugar donde nacieron: entre más grande, más personas.",
+      "3": "Las líneas van de donde nació un papá o una mamá a donde nació su hijo o hija."
     }
   }
 }

@@ -25,6 +25,7 @@ import {
 import { placeAlong, withOpening } from '../../domain/family_tree/tree_opening'
 import { kinshipSentence } from '../../domain/tree/kinship_phrase'
 import { PageHead } from '../../layouts/page_head/page_head'
+import { HowToRead } from '../../layouts/reading/how_to_read'
 import { chosenPerson } from '../../layouts/people/chosen_person'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
@@ -61,6 +62,7 @@ import { OtherParentsSheet } from './other_parents_sheet'
 @Component({
   selector: 'app-family-tree',
   imports: [
+    HowToRead,
     PageHead,
     FamilyTreeOptions,
     FamilyTreeTable,
@@ -196,6 +198,7 @@ import { OtherParentsSheet } from './other_parents_sheet'
                 </rt-person-peek>
               }
             </rt-stage-frame>
+            <app-how-to-read rtSplitSide at="side" page="familyTree" />
             <rt-person-panel
               rtSplitSide
               data-testid="familyTree.panel"
@@ -245,6 +248,9 @@ import { OtherParentsSheet } from './other_parents_sheet'
               }
             </rt-person-panel>
           </rt-split>
+        }
+        @if (!isAlone() && choice().look === 'chart') {
+          <app-how-to-read at="page" page="familyTree" />
         }
         <!-- Below the drawing, which stays where it is while the focus changes. -->
         <rt-stack shown="phone" gap="sm">

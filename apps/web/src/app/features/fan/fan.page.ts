@@ -24,6 +24,7 @@ import { ancestorPlaces, fanPlaces } from '../../domain/fan/fan_places'
 import { CENTRE, stepFrom, type FanStep } from '../../domain/fan/fan_position'
 import { monogram, shortNames } from '../../domain/fan/short_name'
 import { PageHead } from '../../layouts/page_head/page_head'
+import { HowToRead } from '../../layouts/reading/how_to_read'
 import { chosenPerson } from '../../layouts/people/chosen_person'
 import { deviceOnlyChoice } from '../../layouts/people/device_only_choice'
 import { oneSideNote } from '../../layouts/people/one_side_note'
@@ -67,6 +68,7 @@ const RINGS_WITH_TEXT = 4
 @Component({
   selector: 'app-fan',
   imports: [
+    HowToRead,
     PageHead,
     FanColourSheet,
     FanOptions,
@@ -225,6 +227,7 @@ const RINGS_WITH_TEXT = 4
                 </rt-person-peek>
               }
             </rt-stage-frame>
+            <app-how-to-read rtSplitSide at="side" page="fan" />
             <rt-person-panel
               rtSplitSide
               data-testid="fan.panel"
@@ -294,6 +297,9 @@ const RINGS_WITH_TEXT = 4
             <p rtText="label" data-testid="fan.missingSide">
               {{ 'fan.missingSide.' + oneSide.missing | transloco }}
             </p>
+          }
+          @if (choice().look === 'chart') {
+            <app-how-to-read at="page" page="fan" />
           }
           <rt-stack shown="phone">
             <p rtText="label" data-testid="fan.known">
