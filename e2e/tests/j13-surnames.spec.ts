@@ -6,7 +6,7 @@ import {
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
-import { goTo } from '../navigation.ts'
+import { addressOf, goTo, openMoreOptions } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 
 const SURNAMES = `${FAMILY.path}/apellidos`
@@ -14,22 +14,36 @@ const SURNAMES = `${FAMILY.path}/apellidos`
 const ranked = (page: Page) => page.getByTestId('surnames.ranked')
 const field = (page: Page) => page.getByTestId('surnames.field').locator('input')
 
-async function openSurnames(page: Page, query = '') {
-  await page.goto(`${SURNAMES}${query}`)
-  await expect(ranked(page).first()).toBeVisible()
+/** One tab of the surnames, and what has to be on it before it is looked at. */
+async function openSurnames(page: Page, address: string, ready: string) {
+  await page.goto(`${SURNAMES}${address}`)
+  await expect(page.getByTestId(ready).first()).toBeVisible()
 }
 
 /** What has to be on each view before it is looked at. */
 const VIEWS: { name: string; open: (page: Page) => Promise<void> }[] = [
-  { name: 'surnames', open: (page) => openSurnames(page) },
+  { name: 'surnames', open: (page) => openSurnames(page, '', 'surnames.inOrder') },
+  { name: '64 of them', open: (page) => openSurnames(page, '?count=64', 'surnames.inOrder') },
   {
-    name: 'everything open',
+    name: 'how far back, with a line open',
     open: async (page) => {
-      await openSurnames(page, '?count=64&look=table')
+      await openSurnames(page, '/hasta-donde-llegan', 'surnames.thread')
       await page.getByTestId('surnames.chain').first().click()
       await expect(page.getByTestId('surnames.chainPerson').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'the most common ones, with one open',
+    open: async (page) => {
+      await openSurnames(page, '/mas-comunes', 'surnames.ranked')
       await ranked(page).first().click()
       await expect(page.getByTestId('surnames.carrier').first()).toBeVisible()
+    },
+  },
+  {
+    name: 'every generation as a table',
+    open: async (page) => {
+      await openSurnames(page, '/por-generacion?look=table', 'surnames.generations')
       await page.getByTestId('surnames.allGenerations').click()
       await expect(page.getByTestId('surnames.allGenerations')).toHaveAttribute(
         'aria-expanded',
@@ -54,6 +68,7 @@ test.describe('J13 the surnames', () => {
     await expect(page).toHaveURL(new RegExp(`${SURNAMES}\\?count=16$`))
 
     // The longest thread is the first one.
+    await goTo(page, 'surnames', 'reach')
     const longest = page.getByTestId('surnames.thread').first()
     const surname = await longest.getByRole('heading').textContent()
     await expect(page.getByTestId('surnames.longest')).toContainText(surname!.trim())
@@ -62,8 +77,10 @@ test.describe('J13 the surnames', () => {
     await longest.getByTestId('surnames.chainPerson').last().click()
     await expect(page.getByTestId('person.header')).toBeVisible()
     await page.getByTestId('back').click()
-    await expect(page.getByTestId('surnames.inOrder')).toHaveCount(16)
+    await expect(page.getByTestId('surnames.longest')).toBeVisible()
+    await expect(page).toHaveURL(new RegExp(`${addressOf('surnames', 'reach')}$`))
 
+    await goTo(page, 'surnames', 'common')
     const wanted = (await ranked(page).nth(3).locator('.type-body-strong').textContent())!.trim()
     await field(page).fill(wanted)
     await expect(page.getByTestId('surnames.found')).toContainText(`«${wanted}»`)
@@ -78,13 +95,16 @@ test.describe('J13 the surnames', () => {
     // The search and the open surname come back, and the address never knew them.
     await expect(field(page)).toHaveValue(wanted)
     await expect(carrier).toBeInViewport()
-    await expect(page).toHaveURL(new RegExp(`${SURNAMES}\\?count=16$`))
+    await expect(page).toHaveURL(new RegExp(`${addressOf('surnames', 'common')}$`))
 
+    await goTo(page, 'surnames', 'generations')
     const generations = page.getByTestId('surnames.generations')
-    await generations.getByRole('button').last().click()
+    await openMoreOptions(page)
+    await page.getByTestId('charts.asTable').click()
     await expect(generations.getByRole('table')).toBeVisible()
-    await expect(page).toHaveURL(new RegExp(`${SURNAMES}\\?count=16&look=table$`))
-    await expect(field(page)).toHaveValue(wanted)
+    await expect(page).toHaveURL(
+      new RegExp(`${addressOf('surnames', 'generations')}\\?look=table$`)
+    )
   })
 
   for (const language of LANGUAGES) {
@@ -107,7 +127,7 @@ test.describe('J13 the surnames', () => {
 
   test('test_no_heading_of_the_table_is_cut_in_the_middle_of_a_word', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 })
-    await openSurnames(page, '?look=table')
+    await openSurnames(page, '/por-generacion?look=table', 'surnames.generations')
     const headings = page.getByTestId('surnames.generations').locator('thead th')
     await expect(headings).toHaveCount(5)
     await page.evaluate(() => document.fonts.ready)
