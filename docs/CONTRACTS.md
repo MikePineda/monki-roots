@@ -137,16 +137,23 @@ from the address). `POST` and `DELETE` follow the rules of the POST routes above
 withdrawnAt, state }`; `state` is `open`, `expired`, `used_up` or `withdrawn`. It
   says nothing about who opened it.
 - **Limits**. A session makes 20 links in an hour, withdrawn ones included (429
-  `E_TOO_MANY_INVITATIONS`, in memory). The rest is counted in the table, in two pools
+  `E_TOO_MANY_INVITATIONS`, in memory). The rest is counted in the table, in pools
   that never mix, because one link gives fifty sessions:
   - links made with the **passphrase**: 100 of a tree that are neither withdrawn nor
     expired (409 `E_TREE_INVITATIONS_FULL`);
-  - links made by whoever **came in with a link**, all of them together: 30 of a tree in
-    24 hours, withdrawn ones included (429 `E_TOO_MANY_GUEST_INVITATIONS`, with
-    `Retry-After` until the oldest of them is a day old), and 100 that are neither
-    withdrawn nor expired (409 `E_GUEST_INVITATIONS_FULL`).
+  - links made by whoever **came in with a link** are counted for their **line**: the
+    link made with the passphrase that theirs descends from, through any number of
+    links. A line makes 10 in 24 hours, withdrawn ones included, and holds 20 that are
+    neither withdrawn nor expired. Above the lines, the guests of a tree make 30 in 24
+    hours and hold 100 open. A day that is spent is 429 `E_TOO_MANY_GUEST_INVITATIONS`,
+    with `Retry-After` until the oldest link that counts is a day old; too many open
+    ones are 409 `E_GUEST_INVITATIONS_FULL`. Neither answer says which of the two
+    counts it was.
 
-  Nothing done with a link ever makes the passphrase meet "full".
+  One guest spends the share of their line and of no other. When the root of a line is
+  withdrawn, what its guests made no longer counts in the day of the tree; a guest
+  cannot withdraw a root. Nothing done with a link ever makes the passphrase meet
+  "full".
 
 - **Withdrawing** a link withdraws every link made by whoever came in through it, to any
   depth, in one statement, and locks every session that came in with any of them on its
@@ -188,12 +195,18 @@ Both need the tree unlocked, by a link or by the passphrase, and are `no-store`.
 - Text is kept as plain text (`plain_text.ts`): no `<` or `>`; no character that nobody
   sees (control and format characters, among them the zero width ones, the marks of a
   direction and the tag characters, private use, the fillers); one ordinary space for
-  spaces of any kind; four marks on a character at most. A text with nothing to see in it
-  is an empty one: such a name is no name, and such a note is refused.
+  spaces of any kind; eight marks on a character at most. Two kinds of unseen character
+  stay where a word is written with them and nowhere else: a zero width joiner or
+  non-joiner between a letter or a mark and a letter of a script that writes with one
+  (Arabic, the scripts of India, Sinhala, Burmese, Khmer and a few more), and a
+  selector of a variation right after an ideograph. Format characters that are seen,
+  like the Arabic end of a verse, stay. A text with nothing to see in it is an empty
+  one: such a name is no name, and such a note is refused.
 - Whatever cannot be kept is one 422 that repeats nothing of it. A session changes its
   answer 30 times in an hour; a refused one does not count.
 - A tree keeps what 5,000 visitors said. One more is 409 `E_TREE_VISITORS_FULL` until
-  whoever keeps the tree erases some; whoever already has a record still changes it.
+  whoever keeps the tree erases some; whoever already has a record still changes it,
+  and whoever keeps the tree is never refused.
 - The record outlives the link its visitor came in with and a new passphrase. It holds
   what was typed and chosen, the link, and two moments: no address, no browser. The
   session is kept as a hash of its cookie entry, which no answer tells.

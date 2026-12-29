@@ -298,9 +298,25 @@ node ace tree:invitations <slug> --revoke=all
   is withdrawn and made again.
 - A device on which the tree was already read keeps its copy until it is opened online.
 - **How many.** With the passphrase: 100 links of a tree that are neither withdrawn nor
-  expired. Whoever came in with a link, all of them together: 100 open ones, and 30 new
-  ones in 24 hours. The two are counted apart, so guests never use up yours. A tree keeps
-  what 5,000 visitors said and 500 notes that wait: erase some when it is full.
+  expired. Guests are counted for their line, the link you made that theirs descends
+  from (the column `Line` of the list): 10 new links in 24 hours and 20 open ones for
+  each line, and 30 new and 100 open ones for all the guests of a tree. These are counted
+  apart from yours, so guests never use up yours, and one line never uses up another's
+  share. A tree keeps what 5,000 visitors said and 500 notes that wait: erase some when
+  it is full. Your own answer is kept also in a full book.
+- **Somebody is abusing a link.** Three steps, with the number of the link you made for
+  them, its line:
+  1. Withdraw: `tree:invitations <slug> --revoke=<line>` locks everybody who came in with
+     it or with a link made through it. Withdrawing the line itself also gives the day
+     back to the other guests at once; withdrawing a link further down locks its people
+     and leaves the share of the line spent until the day is over.
+  2. Forget: `tree:visitors <slug> --forget-link=<line>` and
+     `tree:feedback <slug> --forget-link=<line>` erase what they said and sent, and say
+     how many rows that were. A note that was sent before the server kept the link of
+     a note, by somebody who never said who they are, tells no link: erase it by its
+     number.
+  3. Look: `tree:invitations <slug>`, `tree:visitors <slug>` and `tree:feedback <slug>`
+     show what is left.
 - **Going back to an older version of the app.** A version from before links reads the
   session of a link as no session: whoever came in with a link is locked out while it
   runs and is inside again once the newer version is back; whoever typed the passphrase
@@ -322,8 +338,10 @@ in with a link does not.
 ```bash
 node ace tree:visitors <slug>                   # what each visitor said
 node ace tree:visitors <slug> --forget=7        # or all: erased for good
+node ace tree:visitors <slug> --forget-link=3   # whoever came in with link 3 or below it
 node ace tree:feedback <slug>                   # the notes, newest first
 node ace tree:feedback <slug> --forget=12       # or all
+node ace tree:feedback <slug> --forget-link=3   # the notes of whoever came in with link 3 or below it
 ```
 
 These two commands print what people typed, because you asked to read it. No log line and

@@ -183,8 +183,13 @@ request ─ TreeDoor.inside ─ UnlockCookie.session ─ entry of the cookie: tr
   session does in an hour (`SessionAllowance`, in memory like the other limiters:
   20 links, 30 changes of an answer, 10 notes). That is the cheap first line. A link
   gives fifty sessions, so what a tree holds is counted in the tables, inside the
-  transaction that writes: links in two pools (`invitation_limits.ts`), visitors
-  (`visitor_limits.ts`), waiting notes (`feedback_limits.ts`).
+  transaction that writes: links (`invitation_limits.ts`), visitors
+  (`visitor_limits.ts`), waiting notes (`feedback_limits.ts`). Links have a pool for
+  the passphrase and, for guests, a share for each line under a ceiling for the tree. A
+  line is a link made with the passphrase and all that descend from it: every link of a
+  guest has its root in `root_invitation_id`, written when it is made, so a count reads
+  one index and never climbs. A row that a version from before the column wrote gets
+  its root the next time a guest of the tree makes a link.
 - **What visitors type** goes through one reader for each body
   (`readVisitorAnswer`, `readFeedbackNote` in `packages/shared`), which keeps plain
   text only (`plain_text.ts`). The two commands that print it put each typed value

@@ -43,8 +43,10 @@ reproduce and the affected version (`GET /api/health` reports `version` and
   a link locks whoever came in with it and with every link made through it; a new
   passphrase withdraws them all. A wrong link, an expired one and one of another tree get
   the same answer, limited like wrong passphrases. Whoever came in with a link makes
-  links from a pool of their own (100 open, 30 in a day for the whole tree), counted in
-  the database, so no number of sessions fills the tree or the pool of the passphrase.
+  links from the share of their line (the link made with the passphrase that theirs
+  descends from: 20 open, 10 in a day) under a ceiling for the tree (100 open, 30 in a
+  day), counted in the database, so no number of sessions fills the tree, the pool of
+  the passphrase or the share of another line.
   The session of a link is written so that a version from before links cannot read it.
 - A visitor may say who they are, and send a note about something that is not right. Both
   are stored as the plain text they typed, without any character that nobody sees, with
