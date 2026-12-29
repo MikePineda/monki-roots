@@ -8,6 +8,12 @@ export const FULL_FROM = 164
 export const SMALL_FROM = 84
 /** The focus has its name from much farther away: it is always told apart. */
 const FOCUS_FROM = 42
+/**
+ * The nearest family, from the children to the grandparents, has its names from much farther
+ * away than the generations over it: it is what the drawing is opened for. Its face is as
+ * large as the row leaves it, over one line of words.
+ */
+const NEAR = { from: 52, least: 34, clear: 8 }
 /** Below this a portrait is a stain and initials cannot be read: a dot for each person. */
 export const FRAME_FROM = 40
 
@@ -37,12 +43,14 @@ const LESSER_FACE = 36
 /** Between a face and the words under it. */
 export const UNDER_FACE = 4
 /** The focus has the largest face. */
-const FOCUS = { face: 84, small: 44, widest: 220, least: 150 }
+const FOCUS = { face: 84, small: 36, over: 8, widest: 220, least: 150 }
 export const ACTION = 44
 /** Of a row that has only ways to what is not drawn, in rooms. */
 const EDGES = 0.7
 /** Between a name and the face under it. */
 const CLEAR = { full: 36, small: 20, mini: 6 }
+/** The same in the nearest family, whose rows are as low as they can be. */
+const NEAR_MINI = 2
 
 /** What every card of a row has, in its own rooms. */
 export interface RowHeights {
@@ -52,6 +60,28 @@ export interface RowHeights {
   hang: number
   /** Pixels of a full card. */
   full: number
+  /** Pixels across from which its cards are full. */
+  fullFrom: number
+  /** The same of the focus, in the row that has it. */
+  focusFullFrom: number
+}
+
+/** What a row has of its own, whatever the zoom is. */
+export interface RowSizes extends RowHeights {
+  /** The room of each card. */
+  room: number
+  /** From the middle of one to the middle of the next, in rooms: more for the nearest family. */
+  apart: number
+  /** Whether it is one of the nearest family, which has names from farther away. */
+  isNear: boolean
+}
+
+/** Pixels of each person of a row. */
+export interface PersonSize {
+  size: TreeCardSize
+  width: number
+  height: number
+  face: number
 }
 
 /** Whoever has a face, or a ring in the place of one. */
@@ -61,10 +91,15 @@ const hasFace = ({ kind, missing }: TreeMark) =>
 /**
  * How high the rows have to be so that nobody, at any zoom, reaches the next one. Worked out
  * from the names, which nothing measures, and the same with a portrait or without.
+ *
+ * The nearest family has rows as low as a given name under a face allows, so that a phone
+ * has all of it with names. A whole name that needs more height waits until one is so near
+ * that the row has it.
  */
 export function cardHeights(
   spots: readonly { mark: TreeMark; row: number }[],
-  text: number
+  text: number,
+  isNear: (row: number) => boolean
 ): Map<number, RowHeights> {
   const rows = new Map<number, { full: number; actions: number; focus: number }>()
   const letters = Math.floor((FULL_FROM - FULL_GUTTER / text) / NAME_LETTER)
@@ -80,22 +115,37 @@ export function cardHeights(
     )
     own.actions = Math.max(own.actions, mark.actions?.length ?? 0)
     if (at === 0) {
-      const whole = (focusHeight(mark, text) + CLEAR.small * text) / focusFullFrom(text)
-      own.focus = Math.max(whole, (smallFocusHeight(text) + UNDER_FACE * 2) / focusFrom(text))
+      own.focus = focusHeight(mark, text) + CLEAR.small * text
     }
   }
-  const small = Math.max(
+  const far = Math.max(
     (smallHeight(text) + CLEAR.small * text) / (SMALL_FROM * text),
     (TARGET + CLEAR.mini) / FRAME_FROM
   )
+  const near = Math.max(
+    (nearHeight(NEAR.least, text) + NEAR.clear) / nameFrom(text),
+    (TARGET + NEAR_MINI) / FRAME_FROM
+  )
+  const ofFocus = (smallFocusHeight(FOCUS.small, text) + NEAR.clear) / focusFrom(text)
   return new Map(
     [...rows].map(([row, { full, actions, focus }]) => {
       // Nobody in it: only what leads farther up.
-      if (full === 0) return [row, { tall: EDGES, full, hang: 0 }]
-      const tall = Math.max(small, (full + CLEAR.full * text) / (FULL_FROM * text), focus)
+      const least = { fullFrom: FULL_FROM * text, focusFullFrom: 0 }
+      if (full === 0) return [row, { ...least, tall: EDGES, full, hang: 0 }]
+      const whole = full + CLEAR.full * text
+      const tall = isNear(row)
+        ? Math.max(near, focus === 0 ? 0 : ofFocus)
+        : Math.max(far, whole / least.fullFrom)
       // The focus offers it from nearer than the others do.
       const from = focus === 0 ? FULL_FROM * text : SMALL_FROM
-      return [row, { tall, full, hang: (actions * ACTION) / from }]
+      return [
+        row,
+        {
+          ...{ tall, full, hang: (actions * ACTION) / from },
+          fullFrom: Math.max(least.fullFrom, whole / tall),
+          focusFullFrom: focus === 0 ? 0 : Math.max(focusWidthFrom(text), focus / tall),
+        },
+      ]
     })
   )
 }
@@ -109,6 +159,36 @@ export function sizeOf(pixels: number, text: number): TreeCardSize {
   if (pixels + SAME >= SMALL_FROM * text) return 'small'
   return pixels + SAME >= FRAME_FROM ? 'mini' : 'dot'
 }
+
+/** The least pixels for one room with which the nearest family has its names. */
+export const nameFrom = (text: number) => NEAR.from * text
+
+/** What a person of that row is, and how large. */
+export function personSize(row: RowSizes, zoom: number, text: number): PersonSize {
+  const pixels = row.room * zoom
+  const byWidth = sizeOf(pixels, text)
+  const isLow = byWidth === 'full' && pixels + SAME < row.fullFrom
+  const own = isLow ? 'small' : byWidth
+  const isNamed = row.isNear && own !== 'full' && pixels + SAME >= nameFrom(text)
+  if (!isNamed) {
+    const width = widthOf(own, pixels, text)
+    return {
+      size: own,
+      width,
+      height: heightOf(own, width, row.full, text),
+      face: faceOf(own, width),
+    }
+  }
+  const face = nearFace(row.tall * pixels, text)
+  const width = widthOf('small', row.apart * zoom, text)
+  return { size: 'small', width, height: nearHeight(face, text), face }
+}
+
+const nearHeight = (face: number, text: number) => face + UNDER_FACE + LINE * text
+
+/** As large as the row leaves it, and never larger than that of any other name. */
+const nearFace = (tall: number, text: number) =>
+  Math.min(SMALL_FACE, Math.max(NEAR.least, tall - NEAR.clear - nearHeight(0, text)))
 
 /** What leads to somebody who is drawn elsewhere is never a full one. */
 export const referenceSize = (size: TreeCardSize) => (size === 'full' ? 'small' : size)
@@ -156,11 +236,16 @@ export function focusFrom(text: number): number {
 }
 
 /** The least with which a focus alone, with the most room beside it, has all of its name. */
-const focusFullFrom = (text: number) => Math.max(SMALL_FROM * 0.98, (FOCUS.least * text) / 3)
+const focusWidthFrom = (text: number) => Math.max(SMALL_FROM * 0.98, (FOCUS.least * text) / 3)
 
 /** Of the focus: whole and with its name from much farther than the others. */
-export function focusSize(half: number, zoom: number, text: number): TreeCardSize {
-  if (zoom >= SMALL_FROM * 0.98 && 2 * half * zoom >= FOCUS.least * text) return 'full'
+export function focusSize(
+  half: number,
+  zoom: number,
+  text: number,
+  fullFrom = SMALL_FROM * 0.98
+): TreeCardSize {
+  if (zoom + SAME >= fullFrom && 2 * half * zoom >= FOCUS.least * text) return 'full'
   if (zoom >= focusFrom(text)) return 'small'
   return zoom >= FRAME_FROM / 2 ? 'mini' : 'dot'
 }
@@ -172,12 +257,13 @@ export function focusBox(size: TreeCardSize, half: number, zoom: number, text: n
   return size === 'mini' ? Math.min(MINI.widest, zoom * 1.1) : DOT.widest
 }
 
-export function focusFace(size: TreeCardSize, width: number): number {
+/** Among the others with their names it is still the largest. */
+export function focusFace(size: TreeCardSize, width: number, others = 0): number {
   if (size === 'full') return FOCUS.face
-  return size === 'small' ? FOCUS.small : width
+  return size === 'small' ? Math.max(FOCUS.small, others + FOCUS.over) : width
 }
 
-export const smallFocusHeight = (text: number) => FOCUS.small + UNDER_FACE + LINE * text
+export const smallFocusHeight = (face: number, text: number) => nearHeight(face, text)
 
 export function focusHeight({ name, lines }: TreeMark, text: number): number {
   const names = linesOf(name, Math.floor(FOCUS.least / NAME_LETTER))
@@ -201,8 +287,20 @@ export function linesOf(text: string, letters: number): number {
   return lines
 }
 
-/** The first of the short names that fits in one line under a small face. */
+/** Fewer letters than these of a name say less than its initials. */
+const LEAST_LETTERS = 4
+
+/**
+ * The first of the short names that fits in one line under a small face. The last ones are
+ * initials: a given name that is too long is cut before they take its place.
+ */
 export function fittingName(names: readonly string[], width: number, text: number): string {
-  const letters = (width - 4) / (CAPTION_LETTER * text)
-  return names.find((name) => name.length <= letters) ?? names.at(-1) ?? ''
+  const letters = Math.floor((width - 4) / (CAPTION_LETTER * text))
+  const written = names.length > 1 ? names.slice(0, -1) : names
+  const whole = written.find((name) => name.length <= letters)
+  if (whole !== undefined) return whole
+  const given = names.length > 1 ? written.at(-1)! : ''
+  if (given !== '' && letters > LEAST_LETTERS)
+    return `${[...given].slice(0, letters - 1).join('')}…`
+  return names.at(-1) ?? ''
 }

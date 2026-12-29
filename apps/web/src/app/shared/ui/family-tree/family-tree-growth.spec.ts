@@ -67,6 +67,16 @@ describe('where the family tree grows', () => {
     expect(anchorOf(layout, away, STAGE, { finger: null, cursor: '1' }).mark.id).not.toBe('1')
   })
 
+  it('test_the_one_who_stands_nearest_to_the_middle_is_held_and_not_the_tallest_card', () => {
+    // The box of 5 reaches the middle, and the foot of a parent of theirs is nearer to it.
+    const [child, parent] = ['5', '11'].map((id) => placed(layout, layout.byId.get(id)!, zoom))
+    const feet = (child.y + parent.y) / 2
+    const window = { zoom, x: STAGE.width / 2 - parent.x, y: STAGE.height / 2 - feet + 5 }
+    expect(child.y - child.height).toBeLessThan(feet - 5)
+
+    expect(anchorOf(layout, window, STAGE, { finger: null, cursor: null }).mark.id).toBe('11')
+  })
+
   it.each(['1', '3', '8', '15'])('test_%s_stays_in_place_with_the_same_size', (id) => {
     const after = treeLayout({ ...fullFamily(9), start: 3 }, 1)
     const window = windowWith(id, 123.4, 321.7)

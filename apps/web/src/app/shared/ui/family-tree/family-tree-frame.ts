@@ -1,10 +1,15 @@
 import type { TreeBox, TreeLayout, TreeSpot } from './family-tree-layout'
-import { FULL_FROM, SMALL_FROM, focusFrom } from './family-tree-sizes'
+import { FULL_FROM, SMALL_FROM, focusFrom, nameFrom } from './family-tree-sizes'
 import { boxAround, placed } from './family-tree-sight'
 import type { TreeStage, TreeWindow } from './family-tree-window'
 
 /** Between a whole card and an edge. Less than two rows have between them. */
 export const FRAME_MARGIN = 6
+/** The generations that have their names when the drawing opens: the grandparents. */
+const NEAREST = 2
+/** A stage so wide has the names of many children beside each other. */
+const ROOMY = 600
+export const isRoomyStage = ({ width }: { width: number }) => width >= ROOMY
 /** Halvings between the smallest zoom and the largest. */
 const TRIES = 12
 
@@ -23,21 +28,34 @@ export function openingFrame(layout: TreeLayout, stage: TreeStage): TreeWindow {
   const above = rowsAbove(layout, [focus])
     .slice(0, layout.start + 1)
     .map(outermost)
-  const zooms = { least: focusFrom(layout.text), most: FULL_FROM * layout.text }
+  // So near that the whole name of each of them is there.
+  const near = [...layout.rows.values()].filter(({ isNear }) => isNear)
+  const most = Math.max(FULL_FROM * layout.text, ...near.map(({ fullFrom }) => fullFrom))
+  const named = nameFrom(layout.text)
+  const farthest = Math.min(named, focusFrom(layout.text))
+  // The nearest family with its names, and only where it does not fit without them.
+  const family = Math.min(above.length, NEAREST)
+  const tries = [
+    { least: named, rows: family },
+    { least: named, rows: Math.min(above.length, 1) },
+    { least: farthest, rows: Math.min(above.length, 1) },
+    { least: farthest, rows: 0 },
+  ]
   // Without the last partners rather than without the parents, and then without either.
-  for (const least of above.length > 0 ? [1, 0] : [0]) {
+  for (const { least, rows } of tries) {
+    const zooms = { least, most }
     for (let partners = beside.length; partners >= 0; partners--) {
       const base = [focus, ...beside.slice(0, partners)]
       const own = { ...stage, zooms, beyond: beside[partners] }
       const found = growing(layout, own, base, above)
       const count = found.length - 1
-      if (count < least) continue
+      if (count < rows) continue
       const cards = [...base, ...above.slice(0, count).flat()]
       return fitted(layout, own, [...cards, ...children]) ?? found[count]
     }
   }
   // Not even the focus may fit: its foot does, in the middle.
-  return { zoom: zooms.least, x: stage.width / 2, y: stage.height - FRAME_MARGIN }
+  return { zoom: farthest, x: stage.width / 2, y: stage.height - FRAME_MARGIN }
 }
 
 /** As the opening, for somebody who is not the focus: they, and whoever is above them. */
@@ -181,8 +199,8 @@ function framed(
   return { zoom, x, y }
 }
 
-/** A row is a little taller than its cards. */
-const GAP = 14
+/** A row is a little taller than its cards, the nearest ones by the least. */
+const GAP = 6
 
 function around(boxes: readonly TreeBox[]): TreeBox {
   return {
