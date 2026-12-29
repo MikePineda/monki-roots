@@ -287,7 +287,10 @@ result. The same export always gives the same bytes. Treat it like the export.
 A pack without `parserVersion`, or with an older one, is refused with
 `E_OUTDATED_PACK` by `tree:import` and `tree:pack`, and nothing is stored: pack
 the export again. The titles, occupations and other names of a pack go through
-the same limits as those of an export. One whose columns do not fit together, or
+the same limits as those of an export. One whose columns do not fit together, in
+which a person has an id that an export could not give (empty, or with white
+space around it: the web app keeps ids that begin with a space for whoever
+exists on a device only), or
 with a year outside -9999 to 9999 (or 0) or more than 1,000,000 sources for one
 person, is refused with `E_INVALID_TREE_PACK`. No export gives such a year: its
 dates have four digits.

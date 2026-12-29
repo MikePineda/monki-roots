@@ -34,6 +34,7 @@ const treeIn = (bytes: Buffer): TreeData =>
   decodeSnapshot(JSON.parse(brotliDecompressSync(bytes).toString()) as TreeSnapshot)
 
 const AS_USUAL = { livingPolicy: 'name_only', corrections: [] } as const
+const NOW = '2026-01-01T00:00:00.000Z'
 
 /** 20,000 persons take well under two seconds on a laptop; CI is slower. */
 const LARGE_IMPORT_CPU_BUDGET_MS = 15_000
@@ -340,6 +341,43 @@ test.group('Tree import', (group) => {
     assert.lengthOf(await TreeImport.query().where('tree_id', tree.id), 0)
     await tree.refresh()
     assert.isNull(tree.currentSnapshotId)
+  })
+
+  test('test_a_pack_with_an_id_that_begins_with_a_space_is_refused_and_stores_nothing', async ({
+    assert,
+  }) => {
+    const tree = await TreeFactory.merge({ rootPersonId: 'a' }).create()
+    await files.import(tree, smallTree({ a: { father: 'b' } }))
+    const packOf = (id: string) =>
+      files.write(
+        encodeTreePack(smallTree({ a: { father: 'b' }, [id]: { father: 'a' } }), NOW),
+        '.tree.json.gz'
+      )
+    // Such an id belongs to somebody a device adds to the tree it shows.
+    const path = await packOf(' device:you')
+
+    const refusal = await importFile(tree, path).catch((error: unknown) => error)
+
+    assert.instanceOf(refusal, TreeOperationError)
+    assert.equal((refusal as TreeOperationError).code, 'E_INVALID_TREE_PACK')
+    assert.equal((refusal as TreeOperationError).message, 'The tree pack is damaged')
+    const again = join(files.folder, 'again.tree.json.gz')
+    await assert.rejects(() => writeTreePack(path, again), 'The tree pack is damaged')
+    assert.isFalse(existsSync(again))
+
+    // The tree that was there is still served, and nothing else was kept.
+    assert.equal(await servedVersion(tree), 1)
+    assert.lengthOf(await TreeImport.query().where('tree_id', tree.id), 1)
+    assert.lengthOf(await Snapshot.query().where('tree_id', tree.id), 1)
+    const servedIds = async () => {
+      const { payloadBr } = await servedSnapshot(tree)
+      return treeIn(payloadBr).persons.map(({ id }) => id)
+    }
+    assert.sameMembers(await servedIds(), ['a', 'b'])
+
+    // Nothing else was wrong with it: the same pack without the space is imported.
+    await importFile(tree, await packOf('device:you'))
+    assert.sameMembers(await servedIds(), ['a', 'b', 'device:you'])
   })
 
   test('test_the_same_export_always_gives_the_same_pack', async ({ assert }) => {
