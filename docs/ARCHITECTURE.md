@@ -880,7 +880,9 @@ MapPage ─┬─ TreeStore.origins        every century at once: countries, mov
   to what had it. Safari gives a pressed button no focus, so `LastPress` remembers the
   control that was pressed last and stands in for it.
 - Escape, the back gesture and a press that begins and ends on the veil ask to close.
-  Whoever owns `open` answers, so the signal and the dialog never disagree.
+  Whoever owns `open` answers, so the signal and the dialog never disagree. While an
+  `rt-dialog` is `busy` nothing closes it: what was sent cannot be taken back, and its answer
+  has to be read.
 - `rt-sheet` is a sheet at every width. `rt-dialog` is the same sheet below 1024px and a
   dialog in the middle from there on, where it names its key ("Cerrar (Esc)"). Both take
   `backLabel` inside a flow. The look of both is `cover-look.ts`.
@@ -1299,12 +1301,23 @@ nothing) and `failed` (later it may work). No request waits longer than
 
 - **Inviting** (`layouts/inviting`, `features/invitations`). `InviteSheet` asks
   `LivingLink` when it opens; whoever opens it owns only `open`.
-  - _One link of this device._ `LivingLink` keeps the address it made in the memory of the
-    page, for its tree. Asked again it reads the list: the link that is still `open` is
-    given again with its use of now, any other is replaced. Two asks at once share one
-    answer. It is dropped when the tree is locked or gone here (`timesClosed`), and one
-    that arrives after a lock is given to nobody. It is not stored, so after a reload the
-    next ask makes another link.
+  - _One link of this device._ Asked again, `LivingLink` reads the list first: the link that
+    is still `open` is given again with its use of now, any other is replaced. It is never
+    shown before the server said so. Two asks at once share one answer, and one that
+    arrives after a lock is given to nobody.
+  - _What is stored, and why._ `LivingLinkStore` keeps the number, the secret and the last
+    day of that link in `localStorage`, `monkiroots:living-link:<slug>`, one for each tree.
+    Only the answer that made a link has its secret, so without this every reload would
+    make another and spend the share of the line. It lets in whoever reads it, and so does
+    the session of this browser: it is kept no longer than that session is known to last.
+  - _Until when._ `TreeGate` drops it when the tree is locked here or in another tab, found
+    locked or gone, or entered by a link, and `TreeStore` when it wipes the tree: neither
+    needs `LivingLink` to exist. `InvitationLinks` drops it when it is withdrawn, or listed
+    as anything but `open`. The store drops it once its day came, at the next start at the
+    latest. A storage that is refused or full leaves it in the memory of the page.
+  - _A link this device no longer has._ `withdraw` says `gone` when the key of the device is
+    another one. The link may be open, so the page reads the list again and says "done"
+    only if the list says `withdrawn`.
   - _Where the address goes._ Into the text that is shared or copied, and on the screen
     only when copying failed. Closing the sheet drops it from the component. The list has
     no secret to show. The journeys of inviting record no trace and compare secrets
@@ -1410,8 +1423,9 @@ ViewerStorage ──┘                              └── this thread, when
   is and through whom, or empty after "not now")
   and nowhere else: `tree_privacy.spec.ts`. A lock also drops the answer that a
   tab kept in memory because the storage was blocked, what a visitor said about
-  themselves and the server does not have yet (`monkiroots:visitor-answer:<slug>`)
-  and a note they did not send. The key of the device (`monkiroots:device-key`)
+  themselves and the server does not have yet (`monkiroots:visitor-answer:<slug>`),
+  a note they did not send and the link this device gives to the family, with its secret
+  (`monkiroots:living-link:<slug>`). The key of the device (`monkiroots:device-key`)
   is of no tree and stays.
 - **In every tab.** `TreeLockChannel` (a `BroadcastChannel`) carries the slug of
   the closed tree. The other tabs stop their requests, drop the tree and its
