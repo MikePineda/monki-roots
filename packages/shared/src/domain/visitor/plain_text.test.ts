@@ -86,28 +86,161 @@ test('test_every_kind_of_space_is_one_space_and_every_end_of_line_one_end', () =
   assert.equal(plainText('first\u2028\u2029\u2028\u2028second', 120, true), 'first\n\nsecond')
 })
 
-test('test_a_character_carries_four_marks_at_most', () => {
-  const marks = '\u0301\u0302\u0303\u0304'
+test('test_a_character_carries_eight_marks_at_most', () => {
+  const marks = '\u0301\u0302\u0303\u0304\u0305\u0306\u0307\u0308'
   assert.equal(plainText(`a${marks}`, 120), `a${marks}`.normalize('NFC'))
   // A pile of them climbs over the lines above: the rest is left out.
   const piled = plainText(`Z${'\u0301'.repeat(50)}e${'\u0336'.repeat(50)}l`, 120)
-  assert.equal(piled, `Z${'\u0301'.repeat(4)}e${'\u0336'.repeat(4)}l`.normalize('NFC'))
-  assert.equal([...(piled ?? '')].filter((character) => /\p{M}/u.test(character)).length <= 8, true)
-  // Nothing between them starts the count again.
-  const hidden = plainText(`a${'\u0301\u200B\u034F'.repeat(40)}`, 120)
+  assert.equal(piled, `Z${'\u0301'.repeat(8)}e${'\u0336'.repeat(8)}l`.normalize('NFC'))
   assert.equal(
-    [...(hidden ?? '')].filter((character) => /\p{M}/u.test(character)).length <= 4,
-    true
+    plainText(`a${'\u0301'.repeat(120)}`, 200),
+    `a${'\u0301'.repeat(8)}`.normalize('NFC')
   )
-  // What a language writes stays as it is.
-  for (const word of [
-    'Nguy\u1EC5n',
-    'vi\u1EC7t',
-    '\u05E9\u05B8\u05C1\u05DC\u05D5\u05B9\u05DD',
-    '\u0E01\u0E49\u0E33',
-  ]) {
-    assert.equal(plainText(word, 120), word.normalize('NFC'))
+  const marksOf = (text: string | null) =>
+    [...(text ?? '').normalize('NFD')].filter((character) => /\p{M}/u.test(character)).length
+  // Nothing between them starts the count again, a joiner neither.
+  assert.equal(marksOf(plainText(`a${'\u0301\u200B\u034F'.repeat(40)}`, 120)), 8)
+  assert.equal(marksOf(plainText(`\u0915${'\u094D\u200D'.repeat(40)}`, 120)), 8)
+  assert.equal(marksOf(plainText(`\u0D28${'\u0D4D\u200D'.repeat(40)}`, 120)), 8)
+  assert.equal(marksOf(plainText(`\u8FBB${'\uFE00'.repeat(40)}`, 120)), 1)
+})
+
+test('test_what_a_language_writes_with_many_marks_stays_as_it_is', () => {
+  const written = [
+    // Vietnamese, pointed Hebrew, Thai.
+    ...[
+      'Nguy\u1EC5n',
+      'vi\u1EC7t',
+      '\u05E9\u05B8\u05C1\u05DC\u05D5\u05B9\u05DD',
+      '\u0E01\u0E49\u0E33',
+    ],
+    // Burmese "to reduce": a consonant with two medials, two vowel signs and a tone.
+    '\u101C\u103B\u103E\u1031\u102C\u1037',
+    // Burmese "I": medials, an asat and a vowel in one word.
+    '\u1000\u103B\u103D\u1014\u103A\u102F\u1015\u103A',
+    // A Tibetan stack of the everyday language, and the tallest one that is written:
+    // a letter with seven below it and a sign above.
+    '\u0F56\u0F66\u0F92\u0FB2\u0F74\u0F56\u0F66',
+    '\u0F67\u0F90\u0FB5\u0FA8\u0FB3\u0FBA\u0FBC\u0FBB\u0F82',
+    // A shin with its dot, a dagesh, a vowel, a meteg and an accent, then the rest of the word.
+    '\u05D4\u05B7\u05E9\u05BC\u05C1\u05B8\u05BD\u0596\u05DE\u05B7\u05D9\u05B4\u05DD',
+  ]
+  for (const word of written) {
+    assert.equal(plainText(word, 120), word.normalize('NFC'), word)
+    assert.equal(plainText(` ${word}  ${word} `, 120), `${word} ${word}`.normalize('NFC'), word)
   }
+  // Each of them has a character with more than four marks.
+  const most = (word: string) =>
+    Math.max(...(word.normalize('NFD').match(/\p{M}+/gu) ?? ['']).map((run) => [...run].length))
+  assert.deepEqual(written.slice(4).map(most), [5, 2, 3, 8, 5])
+})
+
+test('test_a_joiner_stays_inside_a_word_of_a_script_that_writes_with_it', () => {
+  const written = [
+    // Persian: "I want", "the books".
+    '\u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645',
+    '\u06A9\u062A\u0627\u0628\u200C\u0647\u0627',
+    // Sinhala: "Sri Lanka".
+    '\u0DC1\u0DCA\u200D\u0DBB\u0DD3 \u0DBD\u0D82\u0D9A\u0DCF',
+    // Bengali: "to uncover", with the two letters kept apart; "rally", with the ya below a ra.
+    '\u0989\u09A6\u09CD\u200C\u0998\u09BE\u099F\u09A8',
+    '\u09B0\u200D\u09CD\u09AF\u09BE\u09B2\u09BF',
+    // Kannada: the name Rajkumar.
+    '\u0CB0\u0CBE\u0C9C\u0CCD\u200C\u0C95\u0CC1\u0CAE\u0CBE\u0CB0\u0CCD',
+    // Marathi: "valleys", with the ra that looks like an eyelash.
+    '\u0926\u0930\u094D\u200D\u092F\u093E',
+    // Malayalam as it was written before the chillu letters: inside a word and at its end.
+    '\u0D28\u0D28\u0D4D\u200D\u0D2E',
+    '\u0D05\u0D35\u0D28\u0D4D\u200D',
+  ]
+  for (const word of written) {
+    assert.equal(plainText(word, 120), word.normalize('NFC'), word)
+    assert.equal(
+      plainText(`\u200B ${word}\u200B, ${word}\u200E`, 120),
+      `${word}, ${word}`.normalize('NFC')
+    )
+    assert.equal(plainText(plainText(word, 120), 120), word.normalize('NFC'))
+  }
+})
+
+test('test_a_joiner_is_kept_nowhere_else', () => {
+  const [meem, yeh, ka, virama] = ['\u0645', '\u06CC', '\u0915', '\u094D']
+  for (const joiner of ['\u200C', '\u200D']) {
+    const code = joiner.codePointAt(0)?.toString(16)
+    // A script that never writes with one: two names that look the same are the same.
+    assert.equal(plainText(`Zel${joiner}pha`, 120), 'Zelpha', code)
+    assert.equal(
+      plainText(`\u0416\u0435${joiner}\u043D\u044F`, 120),
+      '\u0416\u0435\u043D\u044F',
+      code
+    )
+    assert.equal(plainText(`\u5C71${joiner}\u7530`, 120), '\u5C71\u7530', code)
+    assert.equal(plainText(`a${joiner}\u0301`, 120), '\u00E1', code)
+    // At the start and at the end, in a run, beside a space, a digit or a sign.
+    assert.equal(plainText(`${joiner}${meem}${yeh}`, 120), `${meem}${yeh}`, code)
+    assert.equal(plainText(`${meem}${yeh}${joiner}`, 120), `${meem}${yeh}`, code)
+    assert.equal(plainText(`${meem}${joiner}${joiner}${yeh}`, 120), `${meem}${yeh}`, code)
+    assert.equal(plainText(`${meem}${joiner} ${joiner}${yeh}`, 120), `${meem} ${yeh}`, code)
+    assert.equal(plainText(`${meem}${joiner}7${joiner}${yeh}`, 120), `${meem}7${yeh}`, code)
+    assert.equal(plainText(`${meem}${joiner}-${joiner}${yeh}`, 120), `${meem}-${yeh}`, code)
+    assert.equal(plainText(`${meem}${joiner}x`, 120), `${meem}x`, code)
+    assert.equal(plainText(`x${joiner}${meem}`, 120), `x${meem}`, code)
+    // A digit of the script is no letter of it.
+    assert.equal(plainText(`\u0667${joiner}${meem}`, 120), `\u0667${meem}`, code)
+    assert.equal(plainText(`${meem}${joiner}\u0667`, 120), `${meem}\u0667`, code)
+    // The mark of a Malayalam ending, on a letter of another script and on a digit.
+    assert.equal(plainText(`x\u0D4D${joiner}`, 120), 'x\u0D4D', code)
+    assert.equal(plainText(`\u0D6D\u0D4D${joiner}`, 120), '\u0D6D\u0D4D', code)
+    // Between two marks, and after a mark that sits on nothing.
+    assert.equal(
+      plainText(`${ka}${virama}${joiner}${virama}`, 120),
+      `${ka}${virama}${virama}`,
+      code
+    )
+    assert.equal(plainText(`${virama}${joiner}${ka}`, 120), ka, code)
+    // Alone, it is nothing: such a name is no name.
+    assert.equal(plainText(joiner, 120), '', code)
+    assert.equal(plainText(`${joiner}${joiner} ${joiner}`, 120), '', code)
+    assert.equal(plainText(`\u0D4D${joiner}`, 120), '', code)
+    assert.equal(plainText(`\u09B0${joiner}`, 120), '\u09B0', code)
+  }
+  // Emoji joined by one come apart: no rule is written for them.
+  assert.equal(
+    plainText('\u{1F468}\u200D\u{1F469}\u200D\u{1F467}', 120),
+    '\u{1F468}\u{1F469}\u{1F467}'
+  )
+})
+
+test('test_a_selector_of_a_variation_stays_on_an_ideograph_and_nowhere_else', () => {
+  // The names of two towns that differ by the form of one character, and a family name.
+  for (const word of ['\u845B\u{E0100}\u98FE', '\u8FBB\u{E0100}', '\u8FBB\uFE00\u7530']) {
+    assert.equal(plainText(word, 120), word)
+    assert.equal(plainText(plainText(word, 120), 120), word)
+  }
+  for (const selector of ['\uFE00', '\uFE0F', '\u{E0100}', '\u{E01EF}', '\u180B']) {
+    const code = selector.codePointAt(0)?.toString(16)
+    assert.equal(plainText(`Zel${selector}pha`, 120), 'Zelpha', code)
+    assert.equal(plainText(`${selector}\u8FBB`, 120), '\u8FBB', code)
+    assert.equal(plainText(`\u8FBB ${selector}`, 120), '\u8FBB', code)
+    assert.equal(plainText(`7${selector}`, 120), '7', code)
+    assert.equal(plainText(`\u2764${selector}`, 120), '\u2764', code)
+    assert.equal(plainText(`${selector}${selector}`, 120), '', code)
+  }
+  // One for each ideograph: a second one selects nothing.
+  assert.equal(plainText('\u8FBB\u{E0100}\u{E0101}\uFE00', 120), '\u8FBB\u{E0100}')
+})
+
+test('test_a_sign_that_is_seen_stays_though_it_is_a_format_character', () => {
+  // The end of a verse, a sign of a number before its digits, the Syriac abbreviation mark.
+  const written = [
+    '\u0628\u0633\u0645 \u06DD\u0661',
+    '\u0600\u0661\u0669\u0668\u0660',
+    '\u070F\u0721\u072A',
+    '\u08E2\u0661',
+  ]
+  for (const text of written) assert.equal(plainText(text, 120), text)
+  // The Arabic letter mark is of the same block and is not seen.
+  assert.equal(plainText('\u0628\u061C\u0633', 120), '\u0628\u0633')
 })
 
 test('test_a_text_once_clean_stays_as_it_is', () => {

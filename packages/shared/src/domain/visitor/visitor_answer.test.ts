@@ -50,7 +50,7 @@ test('test_a_name_or_a_note_with_nothing_to_see_is_none', () => {
   assert.equal(named('Zel\u200Bpha\u202E \u{E0041}Glimworth\u2028')?.name, 'Zelpha Glimworth')
   assert.equal(
     named(`Zelpha${'\u0301'.repeat(100)}`)?.name,
-    `Zelpha${'\u0301'.repeat(4)}`.normalize('NFC')
+    `Zelpha${'\u0301'.repeat(8)}`.normalize('NFC')
   )
 })
 
