@@ -9,6 +9,7 @@ import {
   KIT_PATH,
   appRoutes,
 } from './app.routes'
+import { TreeGate } from './core/tree/tree_gate'
 import { DESTINATIONS, destination } from './domain/address/destination'
 import { OLD_ADDRESSES } from './domain/address/old_address'
 
@@ -229,6 +230,37 @@ describe('routes', () => {
       await router.navigateByUrl('/t/glim/nada')
 
       expect(router.url).toBe('/')
+    })
+
+    describe('the inbox', () => {
+      const INBOX = ['/tu/buzon', '/you/inbox', '/tu/buzon?list=notes']
+      const arrive = async (address: string, keepsTree: boolean) => {
+        const keeps = vi.fn<(slug: string) => Promise<boolean>>().mockResolvedValue(keepsTree)
+        TestBed.resetTestingModule()
+        TestBed.configureTestingModule({
+          providers: [
+            provideRouter(appRoutes(false).map(blank)),
+            { provide: TreeGate, useValue: { keeps } },
+          ],
+        })
+        const router = TestBed.inject(Router)
+        await router.navigateByUrl(`/t/glim${address}`)
+        expect(keeps.mock.calls.every(([slug]) => slug === 'glim')).toBe(true)
+        return router.url
+      }
+
+      it.each(INBOX)('test_its_keeper_finds_it_at_%s', async (address) => {
+        expect(await arrive(address, true)).toContain('/t/glim/tu/buzon')
+      })
+
+      it.each(INBOX)('test_for_a_guest_%s_is_an_address_nobody_knows', async (address) => {
+        const query = address.split('?')[1]
+        const unknown = query === undefined ? '/tu/nada' : `/tu/nada?${query}`
+        const home = await arrive(address, false)
+
+        expect(home).toBe(await arrive(unknown, false))
+        expect(home.split('?')[0]).toBe('/')
+      })
     })
   })
 })

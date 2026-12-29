@@ -640,6 +640,165 @@
       "notWithdrawn": "We could not withdraw it. Try again in a moment."
     }
   },
+  "note": {
+    "action": "Is something not right?",
+    "detail": "Tell whoever looks after the tree.",
+    "detailForKeeper": "Write it down in your inbox.",
+    "waiting": "You have a note that was not sent. Tap here to go on.",
+    "about": "About {{name}}",
+    "aboutTree": "About the tree in general",
+    "label": "What is not right?",
+    "reader": "Only whoever looks after the tree reads it.",
+    "readerNamed": "Only whoever looks after the tree reads it. It arrives with your name.",
+    "readerKeeper": "Only you read it.",
+    "count": "{{count}} of {{max}}",
+    "tooLong": {
+      "one": "It is too long: take out {{count}} letter.",
+      "other": "It is too long: take out {{count}} letters."
+    },
+    "send": "Send",
+    "sending": "Sending…",
+    "again": "Try again",
+    "legend": "What comes before {{year}} is legend: nobody can check it.",
+    "unfinished": "This note was not sent. Send it or erase it, and then write another.",
+    "discard": "Erase what I wrote",
+    "thanks": "Thank you",
+    "thanksNamed": "Thank you, {{name}}",
+    "arrived": "Whoever looks after the tree has your note now.",
+    "arrivedKeeper": "It is in your inbox now.",
+    "sent": "What you sent",
+    "refused": {
+      "offline": "There is no connection. What you wrote is still here: when it is back, tap “Try again”.",
+      "tooManySeconds": {
+        "one": "You sent many notes in a row. What you wrote is still here. You can send it in {{count}} second.",
+        "other": "You sent many notes in a row. What you wrote is still here. You can send it in {{count}} seconds."
+      },
+      "tooManyMinutes": {
+        "one": "You sent many notes in a row. What you wrote is still here. You can send it in {{count}} minute.",
+        "other": "You sent many notes in a row. What you wrote is still here. You can send it in {{count}} minutes."
+      },
+      "full": "There are many notes that nobody has read yet and no room for another. What you wrote is still here: try later.",
+      "invalid": "This note cannot be sent as it is. What you wrote is still here: try to say it in other words.",
+      "failed": "Something failed and we do not know whether it arrived. What you wrote is still here. Try again in a moment."
+    }
+  },
+  "inbox": {
+    "title": "Inbox",
+    "lead": "Only you see it, because you look after the tree.",
+    "back": "Back to You and this tree",
+    "detail": "Who has come in and what they tell you.",
+    "new": {
+      "one": "{{count}} new",
+      "other": "{{count}} new",
+      "more": "More than {{count}} new"
+    },
+    "lists": "What you want to see",
+    "entries": "Who has come in",
+    "notes": "Notes",
+    "notesNew": "Notes · {{news}}",
+    "loading": "Opening your inbox…",
+    "more": "See more",
+    "moreLoading": "Looking for more…",
+    "shown": "{{shown}} of {{total}}",
+    "stale": {
+      "offline": "There is no connection. You see what was already open.",
+      "failed": "We could not look for what is new. You see what was already open."
+    },
+    "offlineTitle": "There is no connection",
+    "offlineText": "Connect to see your inbox.",
+    "failedTitle": "We could not open your inbox",
+    "failedText": "What is in it is still there. Try again in a moment.",
+    "again": "Try again",
+    "noEntriesTitle": "Nobody has come in yet",
+    "noEntriesText": "When somebody comes in with a link, you will see here what they are called and who they say they are.",
+    "noNotesTitle": "There are no notes",
+    "noNotesText": "When somebody sees something that is not right and tells you, it arrives here.",
+    "nameless": "They did not say their name",
+    "somebodyGone": "somebody who is no longer in the tree",
+    "personGone": "Somebody who is no longer in the tree",
+    "tree": "The tree in general",
+    "noteAbout": "Note about",
+    "entryOf": "Came in",
+    "from": "Sent by {{name}}",
+    "fromNobody": "We do not know who sent it",
+    "state": {
+      "new": "New",
+      "seen": "Seen",
+      "done": "Solved"
+    },
+    "when": {
+      "today": "Today, {{time}}",
+      "yesterday": "Yesterday, {{time}}",
+      "day": "{{date}}"
+    },
+    "said": {
+      "person": "They say they are {{name}}.",
+      "present": "That person is already in the tree.",
+      "missing": "They did not find their name in the tree. If it is missing, it is added where you build the tree, not in this app.",
+      "descendant": {
+        "1": "They say they are a child of {{names}}.",
+        "2": {
+          "m": "They say they are a grandchild of {{names}}, through their mother.",
+          "f": "They say they are a grandchild of {{names}}, through their father."
+        },
+        "3": {
+          "mm": "They say they are a great-grandchild of {{names}}, through their mother’s mother.",
+          "mf": "They say they are a great-grandchild of {{names}}, through their mother’s father.",
+          "fm": "They say they are a great-grandchild of {{names}}, through their father’s mother.",
+          "ff": "They say they are a great-grandchild of {{names}}, through their father’s father."
+        }
+      },
+      "other": {
+        "words": "Another relation: “{{note}}”.",
+        "wordsNear": "Another relation, close to {{name}}: “{{note}}”.",
+        "silent": "They did not say what they are to the family.",
+        "silentNear": "They say they are something to {{name}}, without saying what."
+      },
+      "side": {
+        "paternal": "They come from the side of the father of {{root}}.",
+        "maternal": "They come from the side of the mother of {{root}}.",
+        "both": "They come from both sides of the family of {{root}}."
+      }
+    },
+    "act": {
+      "seen": "Seen",
+      "seenOf": "Seen: {{name}}",
+      "done": "Solved",
+      "doneOf": "Solved: {{name}}",
+      "erase": "Erase",
+      "eraseOf": "Erase: {{name}}",
+      "saving": "Saving…",
+      "mark": {
+        "seen": "Mark as seen",
+        "done": "Mark as solved"
+      },
+      "markOf": {
+        "seen": "Mark as seen: {{name}}",
+        "done": "Mark as solved: {{name}}"
+      }
+    },
+    "marked": {
+      "seen": "Marked as seen: {{name}}",
+      "done": "Marked as solved: {{name}}"
+    },
+    "problem": {
+      "offline": "No answer came, so we do not know whether it was saved. Connect and try again.",
+      "failed": "Something failed, so we do not know whether it was saved. Try again in a moment."
+    },
+    "gone": "That was no longer in the inbox: it was erased somewhere else.",
+    "erase": {
+      "noteTitle": "Erase this note?",
+      "noteText": "It is erased for good. If you have fixed it, you can also leave it as solved.",
+      "entryTitle": "Erase this entry?",
+      "entryText": "What they said about themselves is erased for good. They still see the tree: to take it away from them, withdraw the link they came in with.",
+      "confirm": "Erase",
+      "working": "Erasing…",
+      "keep": "Leave it as it is",
+      "done": "Done. It was erased.",
+      "offline": "No answer came, so we do not know whether it was erased. Connect and try again.",
+      "failed": "Something failed, so we do not know whether it was erased. Try again in a moment."
+    }
+  },
   "search": {
     "title": "Search",
     "label": "Name or surname",
@@ -2197,7 +2356,9 @@
     "album": "The album",
     "albumFather": "Your dad",
     "albumMother": "Your mum",
-    "doors": "Doors"
+    "doors": "Doors",
+    "message": "Something that somebody sent",
+    "messageText": "She was born in Villa Serena, not in Puerto Almendro.\nHer record says so."
   },
   "journey": {
     "title": "The journey",
@@ -2467,7 +2628,8 @@
         "outside": "Somebody who is not in it",
         "looking": "As another person",
         "watching": "Only looks"
-      }
+      },
+      "news": "Inbox with 3 new"
     },
     "chosen": {
       "title": "The person who was chosen",

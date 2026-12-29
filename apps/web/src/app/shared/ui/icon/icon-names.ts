@@ -29,6 +29,7 @@ export const ICON_NAMES = [
   'lock',
   'map',
   'maximize',
+  'message-circle',
   'minimize',
   'minus',
   'monitor',

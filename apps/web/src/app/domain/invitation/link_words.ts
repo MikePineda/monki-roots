@@ -1,9 +1,10 @@
 import type { InvitationView } from '@monkiroots/shared'
 import type { Language } from '../language'
-import { LOCALES, numberText } from '../number_text'
+import { numberText } from '../number_text'
 import type { NestedPhrase } from '../phrase'
 import { pluralKey } from '../plural_key'
 import { dayText, isSameDay } from './day_text'
+import { timeText } from './time_text'
 
 /** What a list of links says of one of them, as phrases of the catalogs. */
 export interface LinkWords {
@@ -93,11 +94,4 @@ export function withdrawingPhrase(link: InvitationView, language: Language): Nes
  */
 export function canBeWithdrawn({ state, usedCount }: InvitationView): boolean {
   return state === 'open' || state === 'used_up' || (state === 'expired' && usedCount > 0)
-}
-
-function timeText(moment: Date, language: Language): string {
-  return new Intl.DateTimeFormat(LOCALES[language], {
-    ...{ hour: 'numeric', minute: '2-digit' },
-    ...(language === 'es' && { hourCycle: 'h23' }),
-  }).format(moment)
 }

@@ -12,8 +12,12 @@ import { TranslocoPipe } from '@jsverse/transloco'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { TreeGate } from '../../core/tree/tree_gate'
 import { TreeStore } from '../../core/tree/tree.store'
+import { NewNotes } from '../../core/visitor/new_notes'
 import { DESTINATIONS, destinationPath } from '../../domain/address/destination'
-import { INVITATIONS_PATH, treePath, WHO_PATH } from '../../domain/address/tree_path'
+import { INBOX_PATH, INVITATIONS_PATH, treePath, WHO_PATH } from '../../domain/address/tree_path'
+import { NOTES_QUERY } from '../../domain/inbox/inbox_list'
+import { newsWords } from '../../domain/inbox/news_words'
+import { NoteRow } from '../../layouts/feedback/note_row'
 import { InviteSheet } from '../../layouts/inviting/invite_sheet'
 import { PreferencesComponent } from '../../layouts/preferences/preferences'
 import { viewerWords } from '../../layouts/people/viewer_words'
@@ -44,6 +48,7 @@ import { CloseTree } from './close_tree'
     AssistantSection,
     CloseTree,
     InviteSheet,
+    NoteRow,
     PreferencesComponent,
     RouterLink,
     RtButtonComponent,
@@ -88,6 +93,20 @@ import { CloseTree } from './close_tree'
           </rt-card>
           <rt-card data-testid="you.help" padding="rows" [label]="'you.help.heading' | transloco">
             <ul rt-list>
+              @if (gate.isKeeper()) {
+                <li>
+                  <a
+                    rt-list-row
+                    icon="message-circle"
+                    data-testid="you.inbox"
+                    [routerLink]="links().inbox"
+                    [queryParams]="news() ? toNotes : {}"
+                    [heading]="'inbox.title' | transloco"
+                    [detail]="'inbox.detail' | transloco"
+                    [pill]="news()"
+                  ></a>
+                </li>
+              }
               <li>
                 <button
                   rt-list-row
@@ -120,6 +139,10 @@ import { CloseTree } from './close_tree'
                   (click)="showPages()"
                 ></button>
               </li>
+              <!-- The keeper has the inbox itself, where the notes about the tree arrive. -->
+              @if (!gate.isKeeper()) {
+                <li><app-note-row /></li>
+              }
             </ul>
           </rt-card>
         </rt-stack>
@@ -216,6 +239,7 @@ export default class YouPage {
   private readonly router = inject(Router)
   private readonly texts = inject(PhraseTexts)
   private readonly words = viewerWords()
+  private readonly newNotes = inject(NewNotes)
   private readonly rootNames = this.store.viewerNames()
   private readonly pages = viewChild.required<ElementRef<HTMLElement>>('pages')
 
@@ -226,9 +250,16 @@ export default class YouPage {
     const tree = treePath(this.store.slug() ?? '')
     return {
       ...{ tree, who: `${tree}/${WHO_PATH}` },
-      invitations: `${tree}/${INVITATIONS_PATH}`,
+      ...{ inbox: `${tree}/${INBOX_PATH}`, invitations: `${tree}/${INVITATIONS_PATH}` },
     }
   })
+
+  /** "3 nuevos", which only the keeper has: the row leads to them then. */
+  protected readonly news = computed(() => {
+    const words = newsWords(this.newNotes.count(), this.texts.language())
+    return words === null ? undefined : this.texts.say(words.phrase)
+  })
+  protected readonly toNotes = NOTES_QUERY
 
   /** Who looks, as the card and the sheet say it. `null` until the tree has answered. */
   protected readonly who = computed(() => {

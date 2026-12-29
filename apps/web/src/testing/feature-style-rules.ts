@@ -5,6 +5,7 @@ import { readTypeScript } from './typescript-source'
 /** The ui-kit components that sit on a native `<button>`. */
 const BUTTON_COMPONENTS = [
   'rt-branch-bar',
+  'rt-message-row',
   'rt-numbered-row',
   'rt-button',
   'rt-disclosure',

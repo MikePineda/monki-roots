@@ -3,7 +3,9 @@ import { Router } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { TreeStore } from '../../core/tree/tree.store'
+import { NewNotes } from '../../core/visitor/new_notes'
 import { SEARCH_PATH, treePath, WHO_PATH, YOU_PATH } from '../../domain/address/tree_path'
+import { newsWords } from '../../domain/inbox/news_words'
 import { RtTopLineComponent, type TopLineWho } from '../../shared/ui/top-line/top-line.component'
 import { viewerWords } from '../people/viewer_words'
 import { TopSearch } from '../search/top_search'
@@ -25,6 +27,7 @@ import { TopSearch } from '../search/top_search'
       [searchLink]="links().search"
       [searchShort]="'nav.searchShort' | transloco"
       [searching]="searching()"
+      [news]="news()"
       (act)="act()"
     >
       <app-top-search rtTopLineSearch />
@@ -36,6 +39,7 @@ export class TopLine {
   private readonly router = inject(Router)
   private readonly texts = inject(PhraseTexts)
   private readonly words = viewerWords()
+  private readonly newNotes = inject(NewNotes)
 
   /** The page on screen is the one that searches. */
   readonly searching = input(false)
@@ -47,6 +51,12 @@ export class TopLine {
       search: `${tree}/${SEARCH_PATH}`,
       who: `${tree}/${WHO_PATH}`,
     }
+  })
+
+  /** How many notes wait, for whoever keeps the tree; a guest has no such count. */
+  protected readonly news = computed(() => {
+    const words = newsWords(this.newNotes.count(), this.texts.language())
+    return words && { count: words.count, label: this.texts.say(words.phrase) }
   })
 
   protected readonly who = computed<TopLineWho>(() => {

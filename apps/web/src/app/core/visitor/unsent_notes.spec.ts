@@ -1,6 +1,7 @@
 import { computed } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import type { FeedbackNote } from '@monkiroots/shared'
+import { UnfinishedWork } from '../app_update/unfinished_work'
 import { UnsentNotes } from './unsent_notes'
 
 const note: FeedbackNote = { personId: 'dad', page: 'person', text: 'Nació en otro año.' }
@@ -32,6 +33,18 @@ describe('UnsentNotes', () => {
     expect(shown()).toBe('Nació en otro año.')
     notes.forget('glim')
     expect(shown()).toBe('')
+  })
+
+  it('test_a_new_build_does_not_load_the_page_while_a_note_is_kept', () => {
+    const work = TestBed.inject(UnfinishedWork)
+    notes.keep('glim', note)
+    notes.keep('glim', note)
+    notes.keep('other', note)
+    notes.forget('glim')
+    expect(work.isAny()).toBe(true)
+
+    notes.forget('other')
+    expect(work.isAny()).toBe(false)
   })
 
   it('test_it_is_kept_in_this_tab_and_in_no_storage', () => {

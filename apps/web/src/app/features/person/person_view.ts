@@ -28,6 +28,7 @@ import { placeNote } from '../../domain/tree/place_note'
 import { writtenPlacePhrase, type WrittenPlace } from '../../domain/tree/written_place'
 import { yearText } from '../../domain/year_text'
 import { shortenedWay } from '../../domain/tree/shortened_way'
+import { NoteRow } from '../../layouts/feedback/note_row'
 import { InviteSheet } from '../../layouts/inviting/invite_sheet'
 import { BackButton } from '../../layouts/people/back_button'
 import { personFaces } from '../../layouts/people/person_faces'
@@ -57,6 +58,7 @@ import { PersonPaths } from './person_paths'
   imports: [
     BackButton,
     InviteSheet,
+    NoteRow,
     PersonFamily,
     PersonPaths,
     RouterLink,
@@ -214,10 +216,11 @@ import { PersonPaths } from './person_paths'
                   ></button>
                 </li>
               }
-              <!-- The place of "¿Algo no cuadra?": the last row of this card, for everybody. -->
             </ul>
           </rt-card>
         }
+        <!-- For everybody and on every person, also where nothing else can be done. -->
+        <app-note-row wash [about]="noteAbout()" />
       </ng-template>
     </rt-split>
     @if (portrait(); as portrait) {
@@ -361,6 +364,11 @@ export class PersonView {
   })
 
   protected readonly inviting = signal(false)
+
+  protected readonly noteAbout = computed(() => ({
+    ...{ id: this.sheet().id, name: this.faces.nameOf(this.sheet()) },
+    legendary: this.legendary(),
+  }))
 
   protected readonly canSeeAs = computed(() => this.store.viewer() !== this.sheet().id)
 
