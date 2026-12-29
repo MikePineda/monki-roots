@@ -143,14 +143,15 @@ withdrawnAt, state }`; `state` is `open`, `expired`, `used_up` or `withdrawn`. I
     expired (409 `E_TREE_INVITATIONS_FULL`);
   - links made by whoever **came in with a link** are counted for their **line**: the
     link made with the passphrase that theirs descends from, through any number of
-    links. A line makes 10 in 24 hours, withdrawn ones included, and holds 20 that are
-    neither withdrawn nor expired. Above the lines, the guests of a tree make 30 in 24
+    links. A line makes 20 in 24 hours, withdrawn ones included, and holds 50 that are
+    neither withdrawn nor expired: with one link for everybody, a line is the whole
+    family. Above the lines, the guests of a tree make 30 in 24
     hours and hold 100 open. A day that is spent is 429 `E_TOO_MANY_GUEST_INVITATIONS`,
     with `Retry-After` until the oldest link that counts is a day old; too many open
     ones are 409 `E_GUEST_INVITATIONS_FULL`. Neither answer says which of the two
     counts it was.
 
-  One guest spends the share of their line and of no other. When the root of a line is
+  The guests of a line spend its share between them, and that of no other. When the root of a line is
   withdrawn, what its guests made no longer counts in the day of the tree; a guest
   cannot withdraw a root. Nothing done with a link ever makes the passphrase meet
   "full".
@@ -158,7 +159,10 @@ withdrawnAt, state }`; `state` is `open`, `expired`, `used_up` or `withdrawn`. I
 - **Withdrawing** a link withdraws every link made by whoever came in through it, to any
   depth, in one statement, and locks every session that came in with any of them on its
   next request. A link that expires or is used up lets nobody else in and locks nobody
-  out. A new passphrase (`tree:passphrase`) withdraws every link of the tree.
+  out, so both can still be withdrawn, and that does. A new passphrase
+  (`tree:passphrase`) withdraws every link of the tree. A device that asks with another
+  key than the one that made the link gets 404 `E_INVITATION_NOT_FOUND`, and the link
+  stays open.
 - A session from a link reads the tree like any other. It is not told `connectorUrl`
   and cannot approve an assistant without typing the passphrase: a connection would
   outlive the link.

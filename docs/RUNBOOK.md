@@ -299,7 +299,7 @@ node ace tree:invitations <slug> --revoke=all
 - A device on which the tree was already read keeps its copy until it is opened online.
 - **How many.** With the passphrase: 100 links of a tree that are neither withdrawn nor
   expired. Guests are counted for their line, the link you made that theirs descends
-  from (the column `Line` of the list): 10 new links in 24 hours and 20 open ones for
+  from (the column `Line` of the list): 20 new links in 24 hours and 50 open ones for
   each line, and 30 new and 100 open ones for all the guests of a tree. These are counted
   apart from yours, so guests never use up yours, and one line never uses up another's
   share. A tree keeps what 5,000 visitors said and 500 notes that wait: erase some when
