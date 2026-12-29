@@ -48,6 +48,16 @@ describe('what a first visit needs of a tree', () => {
     expect(key('unnamed')).toBe('')
   })
 
+  it('test_the_family_somebody_made_is_their_partners_children_and_grandchildren_each_once', () => {
+    const family = familyOf()
+    const { persons, indexById } = family.tree.graph
+    const made = (id: string) => family.madeBy(indexById.get(id)!).map((row) => persons[row].id)
+
+    expect(made('grandpa')).toEqual(['grandma', 'dad', 'uncle', 'root'])
+    expect(made('dad')).toEqual(['mum', 'root'])
+    expect(made('root')).toEqual([])
+  })
+
   it('test_under_a_policy_that_hides_their_names_no_living_person_is_kept', () => {
     expect(familyOf(redactLiving(visitingFamily(), 'hidden')).living).toEqual([])
   })

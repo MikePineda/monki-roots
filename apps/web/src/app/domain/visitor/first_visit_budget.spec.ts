@@ -182,10 +182,11 @@ const INDEX_TIMES_A_PLAIN_PASS = 13
 /** The sides of the root: 0.02 ms. */
 const SIDES_BUDGET_MS = 2
 /**
- * A typed name: 0.7 ms for who it may be, 0.6 ms for whose child. Where everybody alive
- * shares its two surnames: 1.3 to 1.6 ms, and 2.3 to 2.5 ms for whose child, with 20,000
- * found. With 3,000 living namesakes besides: 2.5 ms for the first page of who it may be,
- * 2.0 ms for page 25 and 1.8 ms for the last one; 2.6 ms for the first and for the last
- * page of whose child, of 11,000.
+ * A typed name: 0.7 ms for who it may be, 1.3 ms for whose child. Where everybody alive
+ * shares its two surnames: 1.6 ms, and 3.1 to 4.8 ms for whose child, with 20,000 found.
+ * With 3,000 living namesakes besides: 2.6 ms for the first page of who it may be, 2.0 ms
+ * for page 25 and 1.7 ms for the last one; 6.3 ms for the first and for the last page of
+ * whose child, of 11,000: the family of each namesake is looked at (`own_family.ts`). That
+ * one is three times under the limit, and no family has a tenth of those namesakes.
  */
 const NAME_BUDGET_MS = 20

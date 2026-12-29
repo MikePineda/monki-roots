@@ -7,27 +7,28 @@ const OF = ['de', 'del']
 export interface MarriedName {
   /** The words before the ending: her given names and her own surnames. */
   own: readonly string[]
-  /** The surname of the ending, as the text a first surname is found by (`firstSurnameKeys`). */
+  /** The surname or surnames of the ending, as their telling words. */
   husband: string
 }
 
 /**
- * A typed full name as a married one, where it can be read so: the last "de" that has a
- * surname after it and a given name and a surname before it. Who writes "Carla Wexby de
- * Thorn" may be Carla Wexby, married to somebody called Thorn.
+ * Every way to read a typed full name as a married one: each "de" that has a surname
+ * after it and a given name and a surname before it may be where the ending begins. Who
+ * writes "Carla Wexby de Thorn" may be Carla Wexby, married to somebody called Thorn; and
+ * in "Carla Wexby de Montes de Oca" it is the first "de" that says so, not the last.
  *
- * It is a way to read the words and says nothing by itself: in the same language "de la
- * Morplington" and "del Rivenlow" are surnames, and "de Jesús" and "de los Ángeles" the
- * end of a given name, far more often than any is a married name. Only the tree can
- * support this reading (`marriedReading`); nobody is found or left out by it alone.
- * `null` for a name that cannot be read so.
+ * These are ways to read the words and say nothing by themselves: in the same language
+ * "de la Morplington" and "del Rivenlow" are surnames, and "de Jesús" and "de los Ángeles"
+ * the end of a given name, far more often than any is a married name. Only the tree can
+ * support such a reading (`marriedReading`); nobody is found or left out by it alone.
  */
-export function marriedName(words: readonly string[]): MarriedName | null {
-  for (let at = words.length - 2; at >= 2; at--) {
+export function marriedNames(words: readonly string[]): MarriedName[] {
+  const names: MarriedName[] = []
+  for (let at = 2; at < words.length - 1; at++) {
     const after = words.slice(at + 1).filter(isTellingWord)
     if (OF.includes(words[at]) && after.length > 0) {
-      return { own: words.slice(0, at), husband: tellingWords(after).join(' ') }
+      names.push({ own: words.slice(0, at), husband: tellingWords(after).join(' ') })
     }
   }
-  return null
+  return names
 }

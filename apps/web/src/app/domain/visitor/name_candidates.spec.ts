@@ -319,6 +319,88 @@ describe('"is this you?": whom of the tree a typed name may be', () => {
     expect(found('Carla Krell de Wexby')).toEqual(['wife', 'other'])
   })
 
+  it('test_a_woman_found_by_her_own_name_and_by_her_married_one_counts_by_the_nearest', () => {
+    const living = true
+    const carla = { living, gender: 'female', givenName: 'Carla', surname: 'Wexby' } as const
+    const thorn = { living, gender: 'male', givenName: 'Brundel', surname: 'Thorn' } as const
+    const order = (persons: Parameters<typeof smallTree>[0], couples: [string, string][]) =>
+      who(
+        familyOf(
+          smallTree(
+            { root: { living, givenName: 'Zelpha', surname: 'Glimworth' }, ...persons },
+            { couples: couples.map(([a, b]) => ({ person1Id: a, person2Id: b, marriage: null })) }
+          )
+        ),
+        ...(['Carla Wexby de Thorn', 'unknown', 10] as const)
+      ).candidates.map(({ person }) => person.id)
+
+    // The tree has the farther one first. Her own whole name comes before a married one.
+    expect(
+      order(
+        { wife: carla, one: thorn, own: { ...carla, surname: 'Wexby de Thorn' }, other: thorn },
+        [
+          ['wife', 'one'],
+          ['own', 'other'],
+        ]
+      )
+    ).toEqual(['own', 'wife'])
+    // And a married name comes before a surname that nobody can check.
+    expect(order({ stranger: carla, wife: carla, one: thorn }, [['wife', 'one']])).toEqual([
+      ...['wife', 'stranger'],
+    ])
+  })
+
+  it('test_somebody_without_parents_is_not_told_apart_by_them', () => {
+    const living = true
+    const dorvan = { living, givenName: 'Dorvan', surname: 'Ombravel' }
+    const two = familyOf(
+      smallTree({
+        root: { living, givenName: 'Zelpha', surname: 'Glimworth' },
+        orphan: dorvan,
+        son: { ...dorvan, father: 'pa' },
+        pa: { givenName: 'Feldrin', surname: 'Ombravel' },
+      })
+    )
+
+    // The screen would have no names of parents to show for the first.
+    expect(who(two, 'Dorvan Ombravel', 'unknown', 10).candidates).toMatchObject([
+      { person: { id: 'orphan' }, namesakes: 1, toldApartBy: null },
+      { person: { id: 'son' }, namesakes: 1, toldApartBy: 'parents' },
+    ])
+  })
+
+  it('test_the_order_of_those_beside_two_namesakes_tells_nobody_apart', () => {
+    const living = true
+    const dorvan = { living, givenName: 'Dorvan', surname: 'Ombravel' }
+    const fenna = { living, givenName: 'Fenna', surname: 'Vexlantis' }
+    const ysolde = { living, givenName: 'Ysolde', surname: 'Skrindle' }
+    const couple = (person1Id: string, person2Id: string) => ({
+      ...{ person1Id, person2Id, marriage: null },
+    })
+    const two = familyOf(
+      smallTree(
+        {
+          root: { living, givenName: 'Zelpha', surname: 'Glimworth' },
+          ...{ one: dorvan, two: dorvan },
+          ...{ fenna, ysolde, otherFenna: fenna, otherYsolde: ysolde },
+        },
+        {
+          couples: [
+            ...[couple('one', 'fenna'), couple('one', 'ysolde')],
+            ...[couple('two', 'otherYsolde'), couple('two', 'otherFenna')],
+          ],
+        }
+      )
+    )
+    const { candidates } = who(two, 'Dorvan Ombravel', 'unknown', 10)
+
+    expect(candidates.map(({ partners }) => partners.map(({ name }) => name))).toEqual([
+      ['Fenna Vexlantis', 'Ysolde Skrindle'],
+      ['Ysolde Skrindle', 'Fenna Vexlantis'],
+    ])
+    expect(candidates.map(({ toldApartBy }) => toldApartBy)).toEqual([null, null])
+  })
+
   it('test_an_ending_that_the_tree_does_not_support_is_a_word_of_the_name_like_any_other', () => {
     const living = true
     const woman = { living, gender: 'female', givenName: 'Carla', surname: 'Wexby' } as const

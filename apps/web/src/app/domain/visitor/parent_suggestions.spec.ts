@@ -3,6 +3,7 @@ import { smallTree } from '@monkiroots/shared/testing'
 import { visitingFamily } from '../../../testing/visiting-family'
 import { isDescendantViewer } from '../tree/descendant_viewer'
 import { DEVICE_VIEWER_ID } from '../tree/device_only_person'
+import { whoMayBe } from './name_candidates'
 import { parentsMayBe, type ParentSuggestion } from './parent_suggestions'
 import { VisitorFamily } from './visitor_family'
 
@@ -650,15 +651,15 @@ describe('"are you a child of these two?": whose child a typed name may be', () 
 
   it('test_whoever_is_left_out_is_not_asked_about_beside_a_parent_either', () => {
     const mother = (except: string | null) =>
-      asked(family, 'Dorvan Ombravel Ñandrél', 'unknown', { except }).suggestions.find(
-        ({ person }) => person.id === 'mum'
+      asked(family, 'Dorvan Ombravel Skrindle', 'unknown', { except }).suggestions.find(
+        ({ person }) => person.id === 'farMum'
       )
 
-    expect(mother(null)).toMatchObject({ kind: 'mother', beside: [{ id: 'dad' }], viewer: null })
+    expect(mother(null)).toMatchObject({ kind: 'mother', beside: [{ id: 'farDad' }], viewer: null })
     // With nobody else beside her, she is a whole answer.
-    expect(mother('dad')).toMatchObject({
+    expect(mother('farDad')).toMatchObject({
       ...{ kind: 'mother', beside: [], asks: null },
-      viewer: { personId: 'mum', line: ['mother'], partnerId: null },
+      viewer: { personId: 'farMum', line: ['mother'], partnerId: null },
     })
   })
 
@@ -723,8 +724,8 @@ describe('"are you a child of these two?": whose child a typed name may be', () 
       expect(found).toContain('father wexPa?')
       expect(found).toEqual(onePress('José Luis Jesús Wexby'))
       // "de Jesús" may as well be a first surname that the tree does not have, and Wexby
-      // then the mother's: she stays, as for any name of three words, beside the father.
-      expect(found).toEqual(['father wexPa?', 'mother wexAunt', 'grandparents wexPa tolMa?'])
+      // then the mother's: she stays, beside the father, and never as a whole answer.
+      expect(found).toEqual(['father wexPa?', 'mother wexAunt?', 'grandparents wexPa tolMa?'])
     })
 
     const married = (couples: [string, string][], wife = {}) =>
@@ -751,8 +752,9 @@ describe('"are you a child of these two?": whose child a typed name may be', () 
       const wed = married([['wife', 'husband']])
 
       for (const name of ['Carla Wexby de Thorn', 'Carla Wexby del Thorn']) {
-        expect(fathers(wed, name), name).toEqual(['father herPa', 'father hisPa'])
-        expect(briefly(wed, name).join(), name).not.toMatch(/\bhusband\b/)
+        expect(fathers(wed, name), name).toEqual(['father herPa'])
+        // Neither he nor his father, as a parent or as a grandfather.
+        expect(briefly(wed, name).join(), name).not.toMatch(/\b(husband|hisPa)\b/)
       }
       // With no surname before it, it is her own: he may be the father of a namesake.
       expect(fathers(wed, 'Carla de Thorn')).toEqual(['father husband', 'father hisPa'])
@@ -776,6 +778,338 @@ describe('"are you a child of these two?": whose child a typed name may be', () 
       // Another woman of that name, of whom the tree has no husband called so.
       expect(fathers(married([['wife', 'husband']]), 'Marva Wexby de Thorn')).toEqual(all)
     })
+  })
+
+  describe('the family that somebody made is not the one they came from', () => {
+    const living = true
+    const him = { living, gender: 'male' } as const
+    const her = { living, gender: 'female' } as const
+    type Persons = Parameters<typeof smallTree>[0]
+    const tree = (persons: Persons, ...couples: [string, string][]) =>
+      familyOf(
+        smallTree(
+          { root: { living, givenName: 'Zelpha', surname: 'Glimworth' }, ...persons },
+          { couples: couples.map(([a, b]) => ({ person1Id: a, person2Id: b, marriage: null })) }
+        )
+      )
+    /** Each suggestion; one that is not a whole answer in one press ends in "?". */
+    const offered = (of: VisitorFamily, name: string) =>
+      asked(of, name).suggestions.map((one) =>
+        one.viewer === null ? `${brief(one)}?` : brief(one)
+      )
+    const carla = { ...her, givenName: 'Carla', surname: 'Wexby' }
+    const brundel = { ...him, givenName: 'Brundel', surname: 'Thorn' }
+
+    it('test_a_wife_is_offered_neither_her_son_nor_the_parents_of_her_husband', () => {
+      const wed = tree({
+        wife: { ...carla, father: 'herPa' },
+        husband: { ...brundel, father: 'hisPa', mother: 'hisMa' },
+        son: { ...him, father: 'husband', mother: 'wife', givenName: 'Tavrik', surname: 'Thorn' },
+        brother: { ...him, father: 'hisPa', givenName: 'Yortu', surname: 'Thorn' },
+        herPa: { ...him, givenName: 'Anselm', surname: 'Wexby' },
+        hisPa: { ...him, givenName: 'Feldrin', surname: 'Thorn' },
+        hisMa: { ...her, givenName: 'Marva', surname: 'Glim' },
+      })
+
+      for (const name of [
+        'Carla Wexby de Thorn',
+        'Carla Wexby del Thorn',
+        // With both surnames of his: not even his two parents, whom both of them find.
+        'Carla Wexby de Thorn Glim',
+        'Carla Wexby viuda de Thorn',
+        'Carla Wexby vda. de Thorn Glim',
+      ]) {
+        expect(offered(wed, name), name).toEqual(['father herPa'])
+      }
+    })
+
+    it('test_the_two_parents_of_a_wife_are_found_by_her_own_two_surnames', () => {
+      const wed = tree(
+        {
+          wife: { ...carla, father: 'herPa', mother: 'herMa' },
+          herPa: { ...him, givenName: 'Anselm', surname: 'Wexby' },
+          herMa: { ...her, givenName: 'Petra', surname: 'Krell' },
+          husband: brundel,
+        },
+        ['wife', 'husband']
+      )
+
+      expect(offered(wed, 'Carla Wexby Krell de Thorn')).toEqual(['couple herPa herMa'])
+      // A second surname that the tree does not have takes nothing from her father.
+      const half = tree(
+        {
+          wife: { ...carla, surname: 'Wexby Krell' },
+          husband: brundel,
+          herPa: { ...him, givenName: 'Anselm', surname: 'Wexby' },
+        },
+        ['wife', 'husband']
+      )
+      expect(offered(half, 'Carla Wexby Krell de Thorn')).toEqual(['father herPa'])
+    })
+
+    it('test_a_woman_of_the_surname_of_the_husband_is_a_mother_only_with_a_question', () => {
+      const wed = tree(
+        {
+          ...{ wife: carla, husband: brundel },
+          daughter: { ...her, father: 'husband', mother: 'wife', givenName: 'Fenna' },
+          sister: { ...her, givenName: 'Nerea', surname: 'Thorn' },
+          herPa: { ...him, givenName: 'Anselm', surname: 'Wexby' },
+        },
+        ['wife', 'husband']
+      )
+
+      expect(offered(wed, 'Carla Wexby de Thorn').sort()).toEqual([
+        ...['father herPa', 'mother sister?'],
+      ])
+      // Even where nobody else is found.
+      const alone = tree(
+        {
+          ...{ wife: carla, husband: brundel },
+          sister: { ...her, givenName: 'Nerea', surname: 'Thorn' },
+        },
+        ['wife', 'husband']
+      )
+      expect(offered(alone, 'Carla Wexby de Thorn')).toEqual(['mother sister?'])
+    })
+
+    it.each([
+      ['de la Torre', 'María Elena de la Torre'],
+      ['del Río', 'María Elena del Río'],
+      ['de León', 'María Elena de León'],
+      ['de la Torre', 'María Elena de la Torre Morplington'],
+    ])(
+      'test_a_mother_without_a_surname_never_costs_a_daughter_her_father: %s, %s',
+      (surname, name) => {
+        const theirs = tree({
+          mother: { ...her, givenName: 'María' },
+          father: { ...him, givenName: 'Brundel', surname },
+          brother: { ...him, father: 'father', mother: 'mother', givenName: 'Tavrik', surname },
+        })
+
+        expect(offered(theirs, name)).toContain('father father?')
+      }
+    )
+
+    it.each([
+      ['de Montes de Oca', 'Carla Wexby de Montes de Oca'],
+      ['Ponce de León', 'Carla Wexby de Ponce de León'],
+      ['Díaz de León', 'Carla Wexby Krell de Díaz de León'],
+      ['Thorn', 'Carla Wexby de Thorn Glim'],
+      ['Thorn', 'Carla Wexby Krell de Thorn Glim'],
+      ['Thorn Glim', 'Carla Wexby de Thorn Glim'],
+      ['Thorn Glim', 'Carla Wexby de Thorn'],
+      ['Thorn', 'Carla Wexby viuda de Thorn'],
+      ['Thorn', 'Carla Wexby Vda. de Thorn'],
+    ])('test_a_husband_called_%s_is_never_the_father_of: %s', (surname, name) => {
+      const wed = tree(
+        {
+          wife: { ...carla, mother: 'herMa' },
+          husband: { ...brundel, surname },
+          herMa: { ...her, givenName: 'Petra', surname: 'Krell' },
+        },
+        ['wife', 'husband']
+      )
+
+      expect(offered(wed, name).join()).not.toContain('husband')
+      // And she finds herself.
+      const mine = whoMayBe(wed, { name, side: 'unknown', limit: 8, page: 0 })
+      expect(mine.candidates.map(({ person }) => person.id)).toEqual(['wife'])
+    })
+
+    it('test_a_widow_is_not_offered_a_husband_whom_the_tree_does_not_have_beside_her', () => {
+      const apart = tree({ wife: carla, husband: brundel })
+
+      expect(offered(apart, 'Carla Wexby viuda de Thorn').join()).not.toContain('husband')
+    })
+
+    it('test_whoever_is_found_by_a_second_surname_read_as_a_first_is_not_a_husband_or_a_son', () => {
+      // Her own second surname is that of her husband: "Thorn" alone finds him and their son.
+      const cousins = tree({
+        wife: { ...carla, mother: 'herMa' },
+        herMa: { ...her, givenName: 'Petra', surname: 'Thorn' },
+        husband: brundel,
+        son: { ...him, father: 'husband', mother: 'wife', givenName: 'Tavrik', surname: 'Thorn' },
+        grandson: { ...him, father: 'son', givenName: 'Yortu', surname: 'Thorn' },
+        stranger: { ...him, givenName: 'Dorvan', surname: 'Thorn' },
+      })
+
+      expect(offered(cousins, 'Carla Wexby Thorn')).toEqual(['mother herMa', 'father stranger?'])
+    })
+
+    it('test_a_husband_of_her_own_surname_is_no_father_of_hers', () => {
+      // Two called Thorn: "Thorn" before the ending finds him as well.
+      const same = tree({ wife: { ...carla, surname: 'Thorn' }, husband: brundel }, [
+        'wife',
+        'husband',
+      ])
+
+      expect(offered(same, 'Carla Thorn de Thorn')).toEqual([])
+      // Nor with another woman beside him who has her second surname.
+      const twice = tree(
+        {
+          wife: { ...carla, surname: 'Thorn Krell' },
+          husband: brundel,
+          other: { ...her, givenName: 'Nerea', surname: 'Krell' },
+        },
+        ['wife', 'husband'],
+        ['other', 'husband']
+      )
+      expect(offered(twice, 'Carla Thorn Krell de Thorn').join()).not.toContain('husband')
+    })
+
+    it('test_a_child_of_a_wife_who_has_her_surname_is_not_her_father', () => {
+      const hugo = { ...him, mother: 'wife', givenName: 'Hugo', surname: 'Wexby' }
+      const wed = tree({ wife: carla, husband: brundel, hugo }, ['wife', 'husband'])
+
+      expect(offered(wed, 'Carla Wexby de Thorn')).toEqual([])
+    })
+
+    it('test_of_two_endings_that_the_tree_supports_the_first_ends_her_own_name', () => {
+      // Two living women: "Carla Wexby", and "Carla Wexby de Montes" whose mother is Montes.
+      const two = tree(
+        {
+          wife: carla,
+          husband: { ...brundel, surname: 'de Montes de Oca' },
+          other: { ...carla, surname: 'Wexby de Montes', father: 'pa', mother: 'ma' },
+          otherHusband: { ...him, givenName: 'Yortu', surname: 'Oca' },
+          pa: { ...him, givenName: 'Anselm', surname: 'Wexby' },
+          ma: { ...her, givenName: 'Petra', surname: 'Montes' },
+          stranger: { ...him, givenName: 'Feldrin', surname: 'Montes' },
+        },
+        ['wife', 'husband'],
+        ['other', 'otherHusband']
+      )
+
+      // With the last one "Montes" would be the first surname of a father.
+      expect(offered(two, 'Carla Wexby de Montes de Oca').join()).not.toContain('stranger')
+    })
+
+    it('test_a_grandfather_with_nobody_beside_him_is_offered_when_the_only_father_is_a_son', () => {
+      const line = tree({
+        self: { ...him, mother: 'ma', givenName: 'Anselm', surname: 'Ombravel Krell' },
+        ma: { ...her, givenName: 'Petra', surname: 'Krell' },
+        son: { ...him, father: 'self', givenName: 'Tavrik', surname: 'Ombravel' },
+        // Too old for a living child, not for a grandchild.
+        elder: { gender: 'male', born: 1820, givenName: 'Quimbo', surname: 'Ombravel' },
+      })
+
+      expect(offered(line, 'Anselm Ombravel Krell')).toContain('grandparents elder?')
+    })
+
+    it('test_a_daughter_is_not_the_grandmother_of_whoever_has_the_whole_name', () => {
+      const line = tree(
+        {
+          self: { ...carla, father: 'pa', mother: 'ma', surname: 'Wexby Krell' },
+          pa: { ...him, givenName: 'Anselm', surname: 'Wexby' },
+          ma: { ...her, givenName: 'Petra', surname: 'Krell' },
+          daughter: { ...her, mother: 'self', givenName: 'Fenna', surname: 'Thorn' },
+          sonInLaw: { ...him, givenName: 'Dorvan', surname: 'Wexby' },
+        },
+        ['daughter', 'sonInLaw']
+      )
+
+      expect(offered(line, 'Carla Wexby Krell').join()).not.toContain('sonInLaw daughter')
+      // By one surname they may be the grandparents of a namesake.
+      expect(offered(line, 'Carla Wexby')).toContain('grandparents sonInLaw daughter?')
+    })
+
+    it('test_a_man_who_types_his_whole_name_is_not_offered_his_sons_or_grandsons', () => {
+      const line = tree({
+        self: { ...him, mother: 'ma', givenName: 'Anselm', surname: 'Ombravel Krell' },
+        ma: { ...her, givenName: 'Petra', surname: 'Krell' },
+        son: { ...him, father: 'self', givenName: 'Tavrik', surname: 'Ombravel' },
+        grandson: { ...him, father: 'son', givenName: 'Yortu', surname: 'Ombravel' },
+        brother: { ...him, givenName: 'Dorvan', surname: 'Ombravel' },
+      })
+
+      expect(offered(line, 'Anselm Ombravel Krell').join()).not.toMatch(/\b(son|grandson)\b/)
+      expect(offered(line, 'Anselm Ombravel Krell')).toContain('father brother')
+    })
+
+    describe('and a namesake loses no real parent by it', () => {
+      it('test_a_daughter_called_like_her_mother_finds_her_father', () => {
+        const theirs = (surname: string) =>
+          tree(
+            {
+              mother: { ...her, mother: 'grandma', givenName: 'Carla', surname },
+              grandma: { ...her, givenName: 'Petra', surname: 'Krell' },
+              father: brundel,
+            },
+            ['mother', 'father']
+          )
+
+        expect(offered(theirs('Wexby'), 'Carla Thorn Wexby')).toContain('couple father mother')
+        expect(offered(theirs('Wexby'), 'Carla Thorn')).toContain('father father?')
+        // The mother has the very surname of the father.
+        expect(offered(theirs('Thorn'), 'Carla Thorn')).toContain('father father?')
+        expect(offered(theirs('Thorn'), 'Carla Thorn Thorn')).toContain('couple father mother')
+        // The other way round these are the surnames of the mother herself.
+        expect(offered(theirs('Wexby Thorn'), 'Carla Thorn Wexby')).toContain(
+          'couple father mother'
+        )
+      })
+
+      it('test_a_grandson_called_like_his_grandfather_finds_his_father', () => {
+        const line = (surname: string) =>
+          tree({
+            grandpa: { ...him, givenName: 'Anselm', surname },
+            father: { ...him, father: 'grandpa', givenName: 'Tavrik', surname },
+          })
+
+        expect(offered(line('Ombravel'), 'Anselm Ombravel')).toContain('father father')
+        expect(offered(line('Ombravel'), 'Anselm Ombravel Krell')).toContain('father father')
+        // One surname of several words, which nobody could split.
+        expect(offered(line('Ponce de León'), 'Anselm Ponce de León')).toContain('father father')
+      })
+
+      it('test_a_son_called_wholly_like_his_father_finds_his_mother', () => {
+        const same = tree(
+          {
+            father: { ...him, mother: 'grandma', givenName: 'Anselm', surname: 'Ombravel Krell' },
+            grandma: { ...her, givenName: 'Petra', surname: 'Krell' },
+            mother: { ...her, givenName: 'Nerea', surname: 'Krell' },
+          },
+          ['father', 'mother']
+        )
+
+        expect(offered(same, 'Anselm Ombravel Krell')).toContain('mother mother?')
+      })
+
+      it('test_a_grandson_finds_his_two_grandparents_by_one_surname', () => {
+        const old = tree(
+          {
+            grandpa: { ...him, givenName: 'Anselm', surname: 'Ombravel' },
+            grandma: { ...her, givenName: 'Petra', surname: 'Krell' },
+          },
+          ['grandpa', 'grandma']
+        )
+
+        expect(offered(old, 'Anselm Ombravel')).toContain('grandparents grandpa grandma?')
+      })
+    })
+  })
+
+  it('test_a_parent_whom_only_a_weaker_reading_finds_comes_with_the_question', () => {
+    const living = true
+    const man = { living, gender: 'male' } as const
+    const two = familyOf(
+      smallTree({
+        root: { living, givenName: 'Zelpha', surname: 'Glimworth' },
+        krell: { ...man, givenName: 'Brundel', surname: 'Krell' },
+        wexby: { ...man, givenName: 'Anselm', surname: 'Wexby' },
+      })
+    )
+    const press = (name: string) =>
+      asked(two, name).suggestions.map(({ person, viewer, asks }) =>
+        [person.id, viewer === null ? 'asks' : 'whole', asks?.steps ?? ''].join(' ').trim()
+      )
+
+    // Krell and Wexby are both surnames here: the first is the father's, and with "Krell"
+    // for a given name the man called Wexby is a far guess.
+    expect(press('Dorvan Krell Wexby')).toEqual(['krell whole', 'wexby asks 1'])
+    // A second surname that the tree does not have takes nothing from the father.
+    expect(press('Dorvan Krell Zandrobar')).toEqual(['krell whole'])
+    expect(press('José Luis de Jesús Wexby')).toEqual(['wexby whole'])
   })
 
   it('test_exactly_one_of_an_answer_and_a_question_comes_with_each_suggestion', () => {

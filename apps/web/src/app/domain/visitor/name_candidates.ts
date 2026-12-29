@@ -8,6 +8,7 @@ import { parentSurnames } from './parent_surnames'
 import { isOnSide } from './side_members'
 import type { TypedName } from './typed_name'
 import type { VisitorFamily } from './visitor_family'
+import { withoutWidowhood } from './widow_name'
 
 /** How many of those beside somebody are named to tell them from a namesake. */
 const PARTNERS_NAMED = 3
@@ -64,6 +65,7 @@ interface Found {
  * comes in by a link is alive. A name that ends in "de" and a surname is also the name of
  * a woman whom the tree has beside a man of that surname, read without that ending
  * (`marriedReading`); with no such couple the ending is a word of the name like any other.
+ * "Viuda de" and what follows is never a part of her own name (`withoutWidowhood`).
  *
  * The order: those on the chosen side first, then the nearest names (`nameCloseness`),
  * then the order of the tree. The side goes before the name because the visitor said it
@@ -75,7 +77,7 @@ interface Found {
  */
 export function whoMayBe(family: VisitorFamily, { name, side, limit, page }: TypedName): WhoMayBe {
   const { graph } = family.tree
-  const words = nameWords(name)
+  const words = withoutWidowhood(nameWords(name))
   const found: Found[] = []
   if (words.length > 0) {
     const { wives } = marriedReading(family, words)

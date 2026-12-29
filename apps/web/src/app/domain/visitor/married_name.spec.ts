@@ -1,7 +1,12 @@
-import { marriedName } from './married_name'
+import { marriedNames } from './married_name'
 import { nameWords } from './name_words'
 
-const read = (typed: string) => marriedName(nameWords(typed))
+const readings = (typed: string) => marriedNames(nameWords(typed))
+/** Of a name that can be read so in one way at most. */
+const read = (typed: string) => {
+  expect(readings(typed).length).toBeLessThanOrEqual(1)
+  return readings(typed)[0] ?? null
+}
 /** Where her own name ends, as the tests of the rule have always said it. */
 const start = (typed: string) => read(typed)?.own.length ?? null
 
@@ -19,7 +24,14 @@ describe('a married name at the end of a typed name', () => {
     expect(read('Carla Wexby del Thorn')?.husband).toBe('thorn')
   })
 
-  it('test_the_last_one_counts', () => {
+  it('test_every_de_after_a_name_and_a_surname_may_begin_it', () => {
+    expect(readings('Carla Wexby de Montes de Oca')).toEqual([
+      { own: ['carla', 'wexby'], husband: 'montes oca' },
+      { own: ['carla', 'wexby', 'de', 'montes'], husband: 'oca' },
+    ])
+  })
+
+  it('test_a_de_right_after_the_given_name_begins_her_own_surname', () => {
     expect(start('Carla de Wexby de Thorn')).toBe(3)
     expect(read('Carla de Wexby de Thorn')).toEqual({
       own: ['carla', 'de', 'wexby'],
