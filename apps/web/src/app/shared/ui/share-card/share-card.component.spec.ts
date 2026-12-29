@@ -60,14 +60,15 @@ describe('RtShareCardComponent', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:card')
   })
 
-  it('test_a_card_waits_for_the_fonts_of_the_app', async () => {
+  // A card keeps the two faces of the atlas, whatever the app itself is set in.
+  it('test_a_card_waits_for_its_own_two_fonts', async () => {
     await render()
 
-    for (const family of ['--family-serif', '--family-sans']) {
+    for (const family of ['--family-card-serif', '--family-card-sans']) {
       expect(canvas.fontsAsked.some((font) => font.endsWith(family))).toBe(true)
     }
     const drawn = canvas.strokes.flatMap(({ text, font }) => (text ? font : []))
-    expect(drawn.filter((font) => !/--family-(serif|sans)$/.test(font))).toEqual([])
+    expect(drawn.filter((font) => !/--family-card-(serif|sans)$/.test(font))).toEqual([])
   })
 
   it('test_without_the_fonts_nothing_is_drawn', async () => {

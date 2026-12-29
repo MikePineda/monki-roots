@@ -60,7 +60,7 @@ export interface PeriodLegendEntry {
           >
             <span class="flex items-baseline justify-between gap-3">
               <span class="min-w-0 wrap-anywhere">{{ row.bar.label }}</span>
-              <span class="shrink-0 font-semibold tabular-nums">{{ row.bar.text }}</span>
+              <span class="shrink-0 font-bold tabular-nums">{{ row.bar.text }}</span>
             </span>
             <span class="sr-only">{{ row.bar.description }}</span>
             <span class="flex h-4.5 gap-px" aria-hidden="true">
@@ -90,7 +90,7 @@ export class RtPeriodBarsComponent {
   protected readonly idle =
     'type-label ring-inside flex min-h-(--target) w-full cursor-pointer flex-col justify-center gap-1 ' +
     'pt-1 pb-2 text-left text-ink-1 transition-colors hover:bg-surface-2'
-  protected readonly chosen = `${this.idle} line-selected bg-accent-soft font-semibold`
+  protected readonly chosen = `${this.idle} line-selected bg-accent-soft font-bold`
 
   protected readonly rows = computed(() => {
     const total = ({ parts }: PeriodBar) => parts.reduce((sum, { value }) => sum + value, 0)

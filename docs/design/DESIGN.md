@@ -26,16 +26,17 @@ colors:
   inverse-primary: '#f0897a'
   secondary: '#51463a'
   on-secondary: '#fbf7ec'
-  secondary-container: '#e8e0cd'
+  secondary-container: '#f1deb0'
   on-secondary-container: '#221c15'
   tertiary: '#221c15'
-  on-tertiary: '#fbf7ec'
+  on-tertiary: '#f3eddf'
   tertiary-container: '#e8e0cd'
   on-tertiary-container: '#221c15'
   error: '#221c15'
   on-error: '#fbf7ec'
   error-container: '#fbf7ec'
   on-error-container: '#221c15'
+  scrim: '#221c1599'
   surface-0: '#f3eddf'
   surface-1: '#fbf7ec'
   surface-2: '#e8e0cd'
@@ -52,10 +53,15 @@ colors:
   accent-fill-hover: '#84211a'
   accent-fill-pressed: '#691813'
   on-accent: '#fff8ec'
+  warm-soft: '#f1deb0'
   branch-1: '#1f5596'
   branch-2: '#9d7b2a'
   branch-3: '#1e6534'
   branch-4: '#bb5c84'
+  branch-1-soft: '#dadfdf'
+  branch-2-soft: '#ede4cf'
+  branch-3-soft: '#dae1d0'
+  branch-4-soft: '#f1e0dc'
   country-1: '#4684c7'
   country-2: '#b46b1c'
   country-3: '#405b0b'
@@ -70,84 +76,90 @@ colors:
   focus: '#9e2a22'
 typography:
   number-hero:
-    fontFamily: Libre Caslon Condensed
-    fontSize: 60px
-    fontWeight: '500'
-    lineHeight: 60px
+    fontFamily: Fraunces
+    fontSize: 56px
+    fontWeight: '560'
+    lineHeight: 58px
     letterSpacing: -0.6px
   display:
-    fontFamily: Libre Caslon Condensed
-    fontSize: 34px
-    fontWeight: '500'
-    lineHeight: 40px
+    fontFamily: Fraunces
+    fontSize: 32px
+    fontWeight: '560'
+    lineHeight: 38px
     letterSpacing: 0px
   number:
-    fontFamily: Libre Caslon Condensed
+    fontFamily: Fraunces
     fontSize: 30px
-    fontWeight: '500'
+    fontWeight: '560'
     lineHeight: 34px
     letterSpacing: 0px
   title:
-    fontFamily: Libre Caslon Condensed
-    fontSize: 24px
-    fontWeight: '500'
-    lineHeight: 30px
+    fontFamily: Fraunces
+    fontSize: 25px
+    fontWeight: '560'
+    lineHeight: 31px
     letterSpacing: 0px
   name:
-    fontFamily: Libre Caslon Condensed
-    fontSize: 21px
-    fontWeight: '500'
-    lineHeight: 26px
-    letterSpacing: 0px
-  name-legendary:
-    fontFamily: Libre Caslon Condensed
-    fontSize: 21px
-    fontWeight: '400'
-    lineHeight: 26px
-    letterSpacing: 0px
-  lead:
-    fontFamily: Libre Caslon Condensed
-    fontSize: 21px
-    fontWeight: '400'
+    fontFamily: Fraunces
+    fontSize: 22px
+    fontWeight: '560'
     lineHeight: 28px
     letterSpacing: 0px
+  name-row:
+    fontFamily: Fraunces
+    fontSize: 20px
+    fontWeight: '560'
+    lineHeight: 25px
+    letterSpacing: 0px
+  name-legendary:
+    fontFamily: Fraunces
+    fontSize: 20px
+    fontWeight: '460'
+    lineHeight: 25px
+    letterSpacing: 0px
+  lead:
+    fontFamily: Fraunces
+    fontSize: 22px
+    fontWeight: '460'
+    lineHeight: 30px
+    letterSpacing: 0px
   body:
-    fontFamily: Source Sans 3
-    fontSize: 17px
+    fontFamily: Nunito Sans
+    fontSize: 19px
     fontWeight: '400'
-    lineHeight: 26px
+    lineHeight: 27px
     letterSpacing: 0px
   body-strong:
-    fontFamily: Source Sans 3
-    fontSize: 17px
-    fontWeight: '600'
-    lineHeight: 24px
+    fontFamily: Nunito Sans
+    fontSize: 19px
+    fontWeight: '700'
+    lineHeight: 26px
     letterSpacing: 0px
   year:
-    fontFamily: Source Sans 3
-    fontSize: 16px
+    fontFamily: Nunito Sans
+    fontSize: 17px
     fontWeight: '400'
-    lineHeight: 22px
+    lineHeight: 24px
     letterSpacing: 0px
   label:
-    fontFamily: Source Sans 3
-    fontSize: 15px
+    fontFamily: Nunito Sans
+    fontSize: 17px
+    fontWeight: '600'
+    lineHeight: 22px
+    letterSpacing: 0px
+  caption:
+    fontFamily: Nunito Sans
+    fontSize: 16px
     fontWeight: '500'
     lineHeight: 20px
     letterSpacing: 0px
-  caption:
-    fontFamily: Source Sans 3
-    fontSize: 14px
-    fontWeight: '500'
-    lineHeight: 18px
-    letterSpacing: 0px
 rounded:
   none: 0px
-  sm: 2px
-  DEFAULT: 2px
-  md: 4px
-  lg: 4px
-  xl: 4px
+  sm: 12px
+  DEFAULT: 20px
+  md: 20px
+  lg: 24px
+  xl: 28px
   full: 9999px
 spacing:
   space-1: 4px
@@ -158,211 +170,460 @@ spacing:
   space-8: 32px
   space-12: 48px
   target: 48px
+  control: 56px
   row: 64px
-  nav: 64px
+  row-setting: 56px
+  top-line: 68px
+  nav: 68px
   safe-bottom: 34px
-  container-max: 480px
+  column-max: 560px
+  desktop-from: 1024px
+  rail: 264px
+  rail-narrow: 88px
+  top-line-desktop: 64px
+  page-pad-desktop: 32px
+  content-max: 1240px
+  side-panel: 380px
+  dialog: 520px
 ---
 
 ## Brand & Style
 
-monki-roots is a private family-tree explorer for one extended family, used mostly on phones by people aged 12 to 80. It is an antique atlas and a family ledger: warm paper, ink, engraved lines. It should feel like opening a family heirloom, and the oldest person in the family must be able to read it without help.
+monki-roots is a private family-tree explorer for one extended family, used mostly on phones by people aged 12 to 80. It is a family album kept on warm paper: round portraits, soft cards, a serif with a friendly curve, ink for what matters. It should feel like sitting down with the album and the person who knows it, and the oldest person in the family must be able to read and use it without help.
 
 Principles, in priority order:
 
-1. **Ink carries the hierarchy.** Size and typeface say what matters; colour does not.
-2. **Red means "you can tap this".** Sealing-wax red marks links, buttons, selection and focus. It is never a data mark, a status or decoration.
-3. **Hairlines, not boxes.** At most one raised sheet per screen area, and no cards inside cards.
-4. **Say how sure we are.** Records are solid, legends are dashed and italic, and gaps are named ("sin fechas").
-5. **Legible at 80.** Nothing under 14px, running text at 17px, targets of at least 48px, AA contrast in both themes.
+1. **People first.** Every name has a face beside it: the portrait, or initials on the tint of that person's branch. Whoever looks at the tree is "Tú", at the foot of the album and in the first chip of every page.
+2. **Ink carries the hierarchy.** Size and typeface say what matters; colour does not.
+3. **Red means "you can tap this".** Sealing-wax red marks links, buttons, selection and focus. It is never a data mark, a status or decoration.
+4. **Soft cards, not boxes.** A page is paper (`surface-0`) with filled cards (`surface-1`) on it. Cards have no outline and no shadow. No card inside a card; inside a card, hairlines part the rows.
+5. **Say how sure we are.** Records are solid, legends are dashed and italic, and whoever is not in the tree is a dashed ring with words beside it ("No están en el árbol"), said once and calmly.
+6. **One thing to decide at a time.** A page has one main thing to look at, its modes as one row of pills, and everything else behind "Más opciones". A question has whole rows as answers.
+7. **Legible at 80.** Nothing under 16px, running text at 19px, targets of at least 48px and 56px for buttons and fields, AA contrast in both themes.
 
-Two devices carry the atlas idea. The **neatline** is the black-and-white scale border of an old map, used only around the river drawing and on the image of a card to share. The **river** draws the tree as a basin: you are the mouth and your four grandparents are the tributaries.
+Two devices carry the album idea. The **album** is the pyramid of faces on Inicio: your four grandparents, your parents and you, joined by thin lines; the same figure, smaller, shows a family on a person's page and confirms who a visitor is. The **relation pill** says what somebody is to you ("Es tu abuela paterna") on the tint of their branch, with the branch marker.
+
+The atlas of rounds 1 and 2 stays where it is evidence and not furniture: the engraved drawings (fan, map, sky), the century ramp, and the share cards with their neatline and the river mark.
 
 **Voice.** Spanish (Mexico) by default, English second. Sentence case, "tú", short sentences, no exclamation marks. Years before the common era are "50 a. C." / "50 BCE", with non-breaking spaces. Uncertain years take "c.". Large numbers use a comma for thousands ("1,284").
+
+- A destination is a noun with its question: Mi gente, "Quiénes son"; Lugares, "De dónde venimos"; Tiempo, "Hasta dónde llegamos"; Apellidos, "Cuáles llevamos". Inicio is "Tu familia de un vistazo".
+- Who looks is said as who they are: "Tú eres Quorina …", "Tú eres hijo o hija de Zorbel y de Mirvela". "Ver como" and "Volver" appear only while the owner looks as somebody else. Never "usuario", "perfil", "raíz" or "sesión".
+- Relatives are named as the family names them: "tu papá", "tu mamá", "tu abuela paterna", "tu bisabuelo", "tu tío". Where the app cannot know, both: "hijo o hija", "nieto o nieta", "tu papá o tu mamá".
+- What the tree lacks is said plainly and once: "No están en el árbol", "un familiar que no está en el árbol", "Tu otro lado, el de tu mamá, no está aquí", "Aquí se corta esta línea". Never an apology and never a warning colour.
+- A question is the title of its screen and its answers are sentences in the first person: "Soy yo", "Es mi papá", "Sí, ella es mi mamá", "Soy otra persona", "Solo quiero mirar".
+- Keys are named in words on a desktop only: "Siguiente (Enter)", "Saltar (Esc)", "tecla /".
 
 ## Colors
 
 Components use tokens only. Light values are the default on `:root`; dark values apply under `[data-theme="dark"]`, and under `prefers-color-scheme: dark` when no theme is chosen. The front matter holds the light theme in Material role names for Stitch, plus the semantic tokens. `error` maps to ink on purpose: errors are an icon, a 2px ink border and a sentence.
 
-| Token                   | Light     | Dark      | Use                                                                                           |
-| ----------------------- | --------- | --------- | --------------------------------------------------------------------------------------------- |
-| `--surface-0`           | `#f3eddf` | `#12161c` | Page and bottom navigation. Paper by day, iron-gall ink by night.                             |
-| `--surface-1`           | `#fbf7ec` | `#1b212a` | The one raised sheet on a screen: fact card, text field, chart frame.                         |
-| `--surface-2`           | `#e8e0cd` | `#232a34` | Sunken: loading bars, pressed rows, disabled fills.                                           |
-| `--ink-1`               | `#221c15` | `#f1e9d8` | Primary text, big numbers, engraved linework, selected thread.                                |
-| `--ink-2`               | `#51463a` | `#cabfab` | Secondary text and tentative (legendary) names.                                               |
-| `--ink-3`               | `#665949` | `#a89d8a` | Captions, ruler labels, inactive navigation. Smallest allowed ink; still AA on every surface. |
-| `--hairline`            | `#cfc3ab` | `#363e4a` | 1px dividers. Decorative only: never the sole edge of a control.                              |
-| `--hairline-strong`     | `#857660` | `#7d8490` | Control borders, ruler outline, ticks. At least 3:1 on every surface.                         |
-| `--accent`              | `#9e2a22` | `#f0897a` | Sealing wax, as text, icon or line: links, selected tab, focus ring. Interaction only.        |
-| `--accent-hover`        | `#84211a` | `#f6a598` | Accent text or icon under a pointer.                                                          |
-| `--accent-pressed`      | `#691813` | `#f9c0b6` | Accent text or icon while pressed.                                                            |
-| `--accent-soft`         | `#f2dcd2` | `#3b2226` | Wash behind a selected row or segment. Always with a second cue (check, line or weight).      |
-| `--accent-fill`         | `#9e2a22` | `#c23e32` | Primary button fill.                                                                          |
-| `--accent-fill-hover`   | `#84211a` | `#ad352a` | Primary button fill under a pointer.                                                          |
-| `--accent-fill-pressed` | `#691813` | `#952b22` | Primary button fill while pressed.                                                            |
-| `--on-accent`           | `#fff8ec` | `#fff8ec` | Label on accent-fill.                                                                         |
-| `--branch-1`            | `#1f5596` | `#5a91d7` | Data: first grandparent branch. Marker: circle. Never text, never a control.                  |
-| `--branch-2`            | `#9d7b2a` | `#c88f34` | Data: second grandparent branch. Marker: square.                                              |
-| `--branch-3`            | `#1e6534` | `#42b389` | Data: third grandparent branch. Marker: diamond.                                              |
-| `--branch-4`            | `#bb5c84` | `#b16483` | Data: fourth grandparent branch. Marker: triangle.                                            |
-| `--country-1`           | `#4684c7` | `#4ca5e4` | Data: the country with the most ancestors of a journey. Always with its name.                 |
-| `--country-2`           | `#b46b1c` | `#c19322` | Data: the second one.                                                                         |
-| `--country-3`           | `#405b0b` | `#48812a` | Data: the third one.                                                                          |
-| `--country-4`           | `#b35791` | `#d97aa7` | Data: the fourth one.                                                                         |
-| `--country-5`           | `#4f4597` | `#825da5` | Data: the fifth one. The others share `ink-3`; nobody's country is hatched.                   |
-| `--century-1`           | `#b99b83` | `#675136` | Data ramp, oldest: 15th century and before. Ink fades with age.                               |
-| `--century-2`           | `#a0826b` | `#7c6449` | Data ramp: 16th century.                                                                      |
-| `--century-3`           | `#886b54` | `#91785d` | Data ramp: 17th century.                                                                      |
-| `--century-4`           | `#70543e` | `#aa9074` | Data ramp: 18th century.                                                                      |
-| `--century-5`           | `#593f29` | `#c6ac8f` | Data ramp: 19th century.                                                                      |
-| `--century-6`           | `#402712` | `#e7ccae` | Data ramp, newest: 20th and 21st centuries.                                                   |
-| `--on-ramp-3`           | `#fbf7ec` | `#05070a` | Text on step 3 of the ramp, where neither ink nor paper reads well in both themes.            |
+| Token                   | Light       | Dark        | Use                                                                                                                                                                |
+| ----------------------- | ----------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--surface-0`           | `#f3eddf`   | `#12161c`   | Page, sheets, dialogs and popovers. Paper by day, iron-gall ink by night.                                                                                          |
+| `--surface-1`           | `#fbf7ec`   | `#1b212a`   | Cards, the plate of a drawing, the bottom navigation, the rail, fields, answer rows.                                                                               |
+| `--surface-2`           | `#e8e0cd`   | `#232a34`   | Sunken: slider rail, loading blocks, pressed rows, disabled fills.                                                                                                 |
+| `--ink-1`               | `#221c15`   | `#f1e9d8`   | Primary text, big numbers, engraved linework, the chosen pill (as its fill), the ring around "Tú".                                                                 |
+| `--ink-2`               | `#51463a`   | `#cabfab`   | Secondary text, section labels, tentative (legendary) names.                                                                                                       |
+| `--ink-3`               | `#665949`   | `#a89d8a`   | Captions, placeholders. Smallest allowed ink; still AA on every surface and wash.                                                                                  |
+| `--hairline`            | `#cfc3ab`   | `#363e4a`   | 1px dividers between rows of a card. Decorative only: never the sole edge of a control.                                                                            |
+| `--hairline-strong`     | `#857660`   | `#7d8490`   | Edges of fields, quiet buttons, pills, sheets and dialogs; the lines of the album; the dashed ring.                                                                |
+| `--accent`              | `#9e2a22`   | `#f0897a`   | Sealing wax, as text, icon or line: links, chevrons, the current destination, focus ring. Interaction only.                                                        |
+| `--accent-hover`        | `#84211a`   | `#f6a598`   | Accent text or icon under a pointer.                                                                                                                               |
+| `--accent-pressed`      | `#691813`   | `#f9c0b6`   | Accent text or icon while pressed.                                                                                                                                 |
+| `--accent-soft`         | `#f2dcd2`   | `#3b2226`   | Wash behind the current destination and the chosen answer. Always with a second cue (edge, check, weight).                                                         |
+| `--accent-fill`         | `#9e2a22`   | `#c23e32`   | Primary button fill.                                                                                                                                               |
+| `--accent-fill-hover`   | `#84211a`   | `#ad352a`   | Primary button fill under a pointer.                                                                                                                               |
+| `--accent-fill-pressed` | `#691813`   | `#952b22`   | Primary button fill while pressed.                                                                                                                                 |
+| `--on-accent`           | `#fff8ec`   | `#fff8ec`   | Label on accent-fill.                                                                                                                                              |
+| `--warm-soft`           | `#f1deb0`   | `#3a301c`   | **New.** Warm wash: behind an icon in a row, behind a calm note, the fact of the day, initials of somebody without a branch. Never behind a control's label alone. |
+| `--scrim`               | `#221c1599` | `#05070ab3` | **New.** The veil over the page behind a sheet, a dialog or the tour. Nothing is ever written on it.                                                               |
+| `--branch-1`            | `#1f5596`   | `#5a91d7`   | Data: first grandparent branch. Marker: circle. Never text, never a control.                                                                                       |
+| `--branch-2`            | `#9d7b2a`   | `#c88f34`   | Data: second grandparent branch. Marker: square.                                                                                                                   |
+| `--branch-3`            | `#1e6534`   | `#42b389`   | Data: third grandparent branch. Marker: diamond.                                                                                                                   |
+| `--branch-4`            | `#bb5c84`   | `#b16483`   | Data: fourth grandparent branch. Marker: triangle.                                                                                                                 |
+| `--branch-1-soft`       | `#dadfdf`   | `#263549`   | **New.** Tint of branch 1: behind initials, the relation pill, the branch picker, a generation number.                                                             |
+| `--branch-2-soft`       | `#ede4cf`   | `#3a352c`   | **New.** Tint of branch 2. Same uses.                                                                                                                              |
+| `--branch-3-soft`       | `#dae1d0`   | `#223b3b`   | **New.** Tint of branch 3. Same uses.                                                                                                                              |
+| `--branch-4-soft`       | `#f1e0dc`   | `#362d3a`   | **New.** Tint of branch 4. Same uses.                                                                                                                              |
+| `--country-1`           | `#4684c7`   | `#4ca5e4`   | Data: the country with the most ancestors of a journey. Always with its name.                                                                                      |
+| `--country-2`           | `#b46b1c`   | `#c19322`   | Data: the second one.                                                                                                                                              |
+| `--country-3`           | `#405b0b`   | `#48812a`   | Data: the third one.                                                                                                                                               |
+| `--country-4`           | `#b35791`   | `#d97aa7`   | Data: the fourth one.                                                                                                                                              |
+| `--country-5`           | `#4f4597`   | `#825da5`   | Data: the fifth one. The others share `ink-3`; nobody's country is hatched.                                                                                        |
+| `--century-1`           | `#b99b83`   | `#675136`   | Data ramp, oldest: 15th century and before. Ink fades with age.                                                                                                    |
+| `--century-2`           | `#a0826b`   | `#7c6449`   | Data ramp: 16th century.                                                                                                                                           |
+| `--century-3`           | `#886b54`   | `#91785d`   | Data ramp: 17th century.                                                                                                                                           |
+| `--century-4`           | `#70543e`   | `#aa9074`   | Data ramp: 18th century.                                                                                                                                           |
+| `--century-5`           | `#593f29`   | `#c6ac8f`   | Data ramp: 19th century.                                                                                                                                           |
+| `--century-6`           | `#402712`   | `#e7ccae`   | Data ramp, newest: 20th and 21st centuries.                                                                                                                        |
+| `--on-ramp-3`           | `#fbf7ec`   | `#05070a`   | Text on step 3 of the ramp, where neither ink nor paper reads well in both themes.                                                                                 |
 
 `--ramp-1` to `--ramp-6` are the century ramp under a neutral name, for other ordered measures: ages, how much is known.
 
 Dark is iron-gall ink at night, a blue-black page with paper-coloured text, and its data colours are chosen for that page. `accent` (text, icons, lines) and `accent-fill` (button fill) are separate tokens because in the dark theme no single red works both as text on ink and as a fill under a cream label.
 
+**The six new tokens.** Each branch tint is its branch colour mixed into `surface-1`: 15 % in light, 18 % in dark. More than that and the branch marker no longer reads on its own tint. A tint stands behind a person or a choice of branch and nowhere else: never behind a page, a card of mixed content or a chart. `warm-soft` is the one wash that is not about a branch. `scrim` is the only colour with transparency in the system.
+
+**Only one wash per card.** A card may hold one calm note in `warm-soft`, or rows with tinted initials; it never takes a wash as its own fill, except the fact of the day, which is a card in `warm-soft`.
+
 ### Validation
 
-The full output is in `palette-validation.txt`. Every run exits 0.
+`palette-validation.txt` of rounds 1 and 2 still holds: no approved colour changed.
 
-- **Branches** pass with all pairs compared, on `surface-0` and `surface-1` in both themes. The worst colour-blind separation is ΔE 10.6 in light and 9.0 in dark (target 8). Under tritanopia, which the validator reports but does not gate, the light gold and rose come close (ΔE 3.4), so the marker shape and the name are mandatory.
-- **Countries** pass with all pairs compared on the same surfaces: ΔE 9.4 in light and 10.0 in dark. They never share a page with the branch colours, because the two sets look alike.
+- **Branches** pass with all pairs compared, on `surface-0` and `surface-1` in both themes. The worst colour-blind separation is ΔE 10.6 in light and 9.0 in dark (target 8). Under tritanopia the light gold and rose come close (ΔE 3.4), so the marker shape and the name are mandatory. The tints are not told apart by colour at all: wherever a tint stands, the marker or the initials stand on it.
+- **Countries** pass on the same surfaces: ΔE 9.4 in light and 10.0 in dark. They never share a page with the branch colours.
 - **Centuries** pass as an ordinal ramp on the same surfaces.
 
-| Pair                             | Light | Dark  | Minimum |
-| -------------------------------- | ----- | ----- | ------- |
-| `ink-1` on `surface-0`           | 14.45 | 15.02 | 4.5     |
-| `ink-2` on `surface-0`           | 7.87  | 9.98  | 4.5     |
-| `ink-3` on `surface-0`           | 5.82  | 6.79  | 4.5     |
-| `ink-3` on `surface-1`           | 6.35  | 6.05  | 4.5     |
-| `ink-3` on `surface-2`           | 5.17  | 5.41  | 4.5     |
-| `ink-1` on `accent-soft`         | 12.81 | 12.05 | 4.5     |
-| `ink-2` on `accent-soft`         | 6.97  | 8.01  | 4.5     |
-| `accent` on `surface-0`          | 6.41  | 7.40  | 4.5     |
-| `accent` on `surface-1`          | 6.99  | 6.60  | 4.5     |
-| `accent` on `accent-soft`        | 5.68  | 5.94  | 4.5     |
-| `on-accent` on `accent-fill`     | 7.08  | 4.94  | 4.5     |
-| `hairline-strong` on `surface-0` | 3.78  | 4.82  | 3       |
-| `accent-fill` on `surface-1`     | 6.99  | 3.10  | 3       |
-| `branch-2` on `surface-0`        | 3.39  | 6.42  | 3       |
-| `branch-4` on `surface-0`        | 3.61  | 4.34  | 3       |
-| `on-ramp-3` on `century-3`       | 4.59  | 4.85  | 4.5     |
-| `ink-1` on `century-2`           | 4.74  | 4.60  | 4.5     |
-| `surface-1` on `century-4`       | 6.48  | 5.36  | 4.5     |
-| `surface-1` on `ink-2`           | 8.58  | 8.90  | 4.5     |
+Measured in round 3 (104 pairs, all pass); `scripts/check-contrast.mjs` checks them on every build. The table has the approved pairs the system leans on most and the lowest of every new kind:
+
+| Pair                                         | Light | Dark  | Minimum | Where                                                           |
+| -------------------------------------------- | ----- | ----- | ------- | --------------------------------------------------------------- |
+| `ink-1` on `surface-0`                       | 14.45 | 15.02 | 4.5     | Text on the page; the chosen pill reversed                      |
+| `ink-1` on `surface-1`                       | 15.76 | 13.40 | 4.5     | Text in a card                                                  |
+| `ink-2` on `surface-0`                       | 7.87  | 9.98  | 4.5     | Lead under a page title                                         |
+| `ink-2` on `surface-1`                       | 8.58  | 8.90  | 4.5     | Second line of a row, a destination that is not the current one |
+| `ink-3` on `surface-0`                       | 5.82  | 6.79  | 4.5     | Caption                                                         |
+| `ink-3` on `surface-1`                       | 6.35  | 6.05  | 4.5     | Placeholder in a field                                          |
+| `accent` on `surface-0`                      | 6.41  | 7.40  | 4.5     | Link on the page                                                |
+| `accent` on `surface-1`                      | 6.99  | 6.60  | 4.5     | Link and chevron in a card, pill label                          |
+| `accent` on `accent-soft`                    | 5.68  | 5.94  | 4.5     | Current destination                                             |
+| `ink-1` on `accent-soft`                     | 12.81 | 12.05 | 4.5     | Chosen answer                                                   |
+| `ink-2` on `accent-soft`                     | 6.97  | 8.01  | 4.5     | Second line of the chosen answer                                |
+| `on-accent` on `accent-fill`                 | 7.08  | 4.94  | 4.5     | Primary button                                                  |
+| `hairline-strong` on `surface-0`             | 3.78  | 4.82  | 3       | Edge of a pill or a quiet button; dashed ring on the page       |
+| `hairline-strong` on `surface-1`             | 4.12  | 4.30  | 3       | Dashed ring and album lines in a card                           |
+| `ink-1` on `branch-1-soft` … `branch-4-soft` | 12.53 | 9.90  | 4.5     | Initials, relation pill (the lowest of the four)                |
+| `ink-2` on `branch-1-soft` … `branch-4-soft` | 6.82  | 6.58  | 4.5     | Second line in the branch picker (the lowest)                   |
+| `branch-2` on `branch-2-soft`                | 3.13  | 4.31  | 3       | Marker on its tint (the lowest in light)                        |
+| `branch-4` on `branch-4-soft`                | 3.30  | 3.15  | 3       | Marker on its tint (the lowest in dark)                         |
+| `branch-2` on `surface-1`                    | 3.70  | 5.73  | 3       | Bar of a life or of a count, in a card (the lowest in light)    |
+| `branch-4` on `surface-1`                    | 3.94  | 3.87  | 3       | The same (the lowest in dark)                                   |
+| `ink-1` on `warm-soft`                       | 12.70 | 10.74 | 4.5     | A calm note, the fact of the day                                |
+| `ink-2` on `warm-soft`                       | 6.92  | 7.13  | 4.5     | Label on the fact of the day                                    |
+| `ink-3` on `warm-soft`                       | 5.12  | 4.85  | 4.5     | Caption on the wash                                             |
+| `accent` on `warm-soft`                      | 5.63  | 5.29  | 4.5     | "Otro dato", a link in a note                                   |
+| `ink-2` on `surface-2`                       | 6.99  | 7.95  | 3       | Slider: the part gone over, on its rail                         |
+| `century-3` on `surface-1`                   | 4.59  | 3.89  | 3       | A filled country beside the land of the map                     |
+| sheet paper or its edge on the veiled page   | 3.98  | 5.10  | 3       | Light: `surface-0` against the veil. Dark: `hairline-strong`    |
+| tour ring or its halo on the veiled page     | 3.98  | 7.83  | 3       | Light: the paper halo. Dark: the accent ring                    |
+
+The veil is see-through, so the last two rows are measured against what it leaves of the page under it (`surface-0` and `surface-1`; the lower of both is shown). In light a sheet is told from the veiled page by its paper, in dark by its edge: that is why every sheet, dialog and tour card has a 1px `hairline-strong` edge in both themes.
 
 ## Typography
 
-- **Display: Libre Caslon Condensed** (variable, 400 to 700, with italics; SIL OFL 1.1). Titles, people's names, big numbers and the fact of the day. Never below 18px. Fallback: Libre Caslon Text, Georgia.
-- **Interface: Source Sans 3** (variable; SIL OFL 1.1). Everything else. Years and table columns use `font-variant-numeric: tabular-nums`. Fallback: Segoe UI, system-ui.
+- **Display: Fraunces** (variable: optical size 9 to 144, weight 400 to 700, `SOFT` 0 to 100, with italics; SIL OFL 1.1). Always with `font-variation-settings: 'SOFT' 100`. Titles, people's names, big numbers, the fact of the day and "Tú" in a face. Never below 19px. Fallback: Georgia, serif.
+- **Interface: Nunito Sans** (variable: optical size 6 to 12, weight 400 to 800; SIL OFL 1.1). Everything else. Years and table columns use `font-variant-numeric: tabular-nums`. Fallback: Segoe UI, system-ui.
 
-Self-host both in the product. The mocks load them from Google Fonts.
+Self-host both in the product, as variable files with the axes above; the mocks load them from Google Fonts. Weights 560 and 460 are real positions on the weight axis, not synthesised.
 
-| Style            | Font                   | Size / line | Weight | Use                                                             |
-| ---------------- | ---------------------- | ----------- | ------ | --------------------------------------------------------------- |
-| `number-hero`    | Libre Caslon Condensed | 60 / 60     | 500    | The single largest number on a screen. Lining figures.          |
-| `display`        | Libre Caslon Condensed | 34 / 40     | 500    | Screen title.                                                   |
-| `number`         | Libre Caslon Condensed | 30 / 34     | 500    | Stat tiles.                                                     |
-| `title`          | Libre Caslon Condensed | 24 / 30     | 500    | Section and opened-thread titles.                               |
-| `name`           | Libre Caslon Condensed | 21 / 26     | 500    | A person’s name in a row.                                       |
-| `name-legendary` | Libre Caslon Condensed | 21 / 26     | 400    | A name past the legendary line. Italic, ink-2.                  |
-| `lead`           | Libre Caslon Condensed | 21 / 28     | 400    | The fact of the day.                                            |
-| `body`           | Source Sans 3          | 17 / 26     | 400    | Running text.                                                   |
-| `body-strong`    | Source Sans 3          | 17 / 24     | 600    | Buttons, row titles, selected segments.                         |
-| `year`           | Source Sans 3          | 16 / 22     | 400    | Years and places. Tabular figures.                              |
-| `label`          | Source Sans 3          | 15 / 20     | 500    | Field labels, stat labels.                                      |
-| `caption`        | Source Sans 3          | 14 / 18     | 500    | Bottom navigation, ruler centuries. The floor: nothing smaller. |
-| `fan`            | Source Sans 3          | 14 / 14     | 600    | Inside the fan only, in the units of its drawing.               |
-| `fan-centre`     | Libre Caslon Condensed | 19 / 19     | 500    | "Tú" or initials in the middle of the fan.                      |
-| `card-name`      | Libre Caslon Condensed | 18 / 21     | 500    | A name on a card of the family tree. Italic 400 for legendary.  |
+| Style            | Font        | Size / line      | Weight | Use                                                                                                                                     |
+| ---------------- | ----------- | ---------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `number-hero`    | Fraunces    | 56 / 58          | 560    | The single largest number on a screen (the year of "Quién vivía"). Tabular figures. On a desktop, also the question of the first visit. |
+| `display`        | Fraunces    | 32 / 38          | 560    | Page title; the question of a first-visit screen.                                                                                       |
+| `number`         | Fraunces    | 30 / 34          | 560    | Stat tiles.                                                                                                                             |
+| `title`          | Fraunces    | 25 / 31          | 560    | Title of a sheet, a dialog, a tour step; a person's name on their own page (phone).                                                     |
+| `name`           | Fraunces    | 22 / 28          | 560    | A destination on Inicio; a person in the head of a sheet; a value in a stat row.                                                        |
+| `name-row`       | Fraunces    | 20 / 25          | 560    | A person's name in a row. 19 / 23 in the first-visit lists and in a dense desktop panel.                                                |
+| `name-legendary` | Fraunces    | 20 / 25          | 460    | A name past the legendary line. Italic, `ink-2`.                                                                                        |
+| `lead`           | Fraunces    | 22 / 30          | 460    | The fact of the day; the one sentence that states a finding.                                                                            |
+| `body`           | Nunito Sans | 19 / 27          | 400    | Running text. `ink-2` under a title, `ink-1` inside a card or a tour step (18 / 25 there).                                              |
+| `body-strong`    | Nunito Sans | 19 / 26          | 700    | Buttons, the first line of an answer row, a status line ("12 personas con «krell»").                                                    |
+| `year`           | Nunito Sans | 17 / 24          | 400    | Years and places. Tabular figures. 17 / 22 as the second line of a row.                                                                 |
+| `label`          | Nunito Sans | 17 / 22          | 600    | Section labels (`ink-2`), field labels, pills and tabs, calm notes (500).                                                               |
+| `caption`        | Nunito Sans | 16 / 20          | 500    | Bottom navigation (16 / 18; 700 when current), captions, the eyebrow of a chip. The floor: nothing smaller.                             |
+| `face`           | Fraunces    | 38 % of the face | 560    | Initials or "Tú" inside a face.                                                                                                         |
+| `fan`            | Nunito Sans | 14 / 14          | 600    | Inside the fan only, in the units of its drawing. The one text under the floor: the same name is in the sheet, the panel and the list.  |
+| `sky`            | Nunito Sans | 16 / 20          | 700    | Names of constellations and "Tú" on the sky, on a halo of the plate.                                                                    |
 
-Italic is reserved for legendary names and for "Tú" on the river drawing. Text must survive 200% zoom: rows grow, names wrap to two lines, and nothing is cut with an ellipsis.
+Italic is reserved for legendary names. Text must survive 200% zoom: rows grow, names wrap to two lines, and nothing is cut with an ellipsis. A long name never makes the type smaller: a row with a two-line name is 86px tall instead of 64.
 
 ## Layout & Spacing
 
-A 4px base with a 16px gutter. One column on phones, 480px at most; wider screens add margin, not columns. Only the stage of the family tree leaves that column, up to 1280px: a pedigree is wide. Rows are at least 64px and targets at least 48px, with 52px for buttons. The bottom navigation is 64px plus the safe area.
+A 4px base. Gaps between cards are 8px, between a label and its card 4 to 6px, between groups 12px. Padding inside a card is 14 or 16px; rows inside it have no side padding of their own.
 
-The thread uses fixed columns: century label 0 to 42px, ruler 48 to 58px, thread axis at 84px, text from 108px.
+### Phone (below 1024px)
+
+- **One column** with a 16px gutter. From 600px up the column is 560px at most and centred; a sheet is then 560px wide and centred at the foot.
+- **Top line**, 68px, on every page after the first visit: the "Tú" chip (52px tall: face 44, "Tú" over the first name) and the search pill (52px, takes the rest). It does not scroll away.
+- **Bottom navigation**, 68px plus the safe area: five destinations, each a pill of 62px with icon over label.
+- **Page head**: the title (`display`) with "Más opciones" at its right in a row of at least 48px; one lead sentence under it (`body`, `ink-2`), one or two lines. Then the modes, then the one main thing.
+- **The stage of a drawing** is a card from gutter to gutter. Its controls sit in **one row under it**: round 48px buttons at the left (smaller, larger, all of it; or the stepper), the whole screen at the right. Nothing floats over a drawing on a phone.
+- **A person chosen in a drawing** opens the peek sheet at the foot, above the navigation; the drawing stays in sight above it.
+- Rows are at least 64px, setting and answer rows 56 to 64px, buttons and fields 56px, every other target at least 48px. Inside the small generations of a drawing a face may be narrower than 48px; it is 48px tall, and a tap on it comes nearer instead of choosing.
+
+### Desktop (1024px and up)
+
+Wider screens get columns, not margin.
+
+- **Frame.** A rail on the left, 264px, on `surface-1` with 28px corners on its right side: the name of the tree, the five destinations as rows of 68px (icon in a 44px circle, label, question), and at its foot "Ver el recorrido" and "Privado: solo la familia". From 1024 to 1279px the rail is 88px: icon over label, no question. A top line of 64px over the content: the search field (460px, 46px tall, "tecla /"), then at the right who looks (face 40, "Tú eres" over the name) and "Tú y ajustes". No bottom navigation.
+- **Content.** Padding 32px (24px with the narrow rail), 1240px at most and centred beyond that. The page head is the same as on a phone, with a one-line lead.
+- **Two columns** wherever a phone has a main thing and a second thing: a stage of about two thirds and a side panel of 360 to 400px, 24px apart (708 + 24 + 380 at 1440px). The drawing and its person, the list and the chosen surname, the line and how to read it, the map and its table. The side panel is a card of 24px corners that reaches the foot of the window; its one or two tabs are pills above it.
+- **Inicio** is 560 + 520px with 32px between: greeting, album and fact of the day on the left, the four destinations and three facts on the right.
+- **A person's page** is 540px (who they are) + the rest (their family as rows), 40px apart.
+- **"Tú y este árbol"** is three equal columns of groups, then five cards that say what each destination holds.
+- **The controls of a drawing** are a row of pills with words at the top left of the stage (44px tall: "Acercar", "Alejar", "Ver todo", "Pantalla completa"); the legend is a small card at its bottom left.
+- **What covers the page.** A sheet becomes a centred dialog of 520px over the veil. "Más opciones" and the answers of the search are popovers under their trigger, 400 and 560px wide, without a veil: the page stays readable beside them.
+- **The first visit** has no rail and no top line: one centred column of 920px at most, the name of the tree at the top left and the language at the top right. Lists that are one column on a phone are two cards side by side.
+- Targets are at least 44px with a pointer; buttons stay 56px.
+- **Keys.** `/` goes to the search, `Esc` closes whatever covers the page, arrows move in the answers of the search, in the year and from sector to sector; `Enter` opens. The tour says its keys on its buttons.
 
 ## Elevation & Depth
 
-There are no shadows, blur or gradients. Depth has three tones: `surface-2` (sunken), `surface-0` (page), `surface-1` (raised sheet, with a `hairline` edge). Sheets that cover the page add a `hairline-strong` top edge.
+There are no shadows, blur or gradients. Depth has three tones and one veil: `surface-2` (sunken), `surface-0` (page), `surface-1` (card), and `scrim` over the whole page behind a sheet, a dialog or the tour.
+
+What covers the page is `surface-0` with a 1px `hairline-strong` edge and 24px corners (a sheet: the two top corners, no bottom edge). Cards inside it are `surface-1`, as on the page. A popover has the same paper and edge and no veil. Only one thing covers the page at a time: no sheet over a sheet.
 
 ## Shapes
 
-Corners are cut paper: 0 for rules, ruler and tiles, 2px for buttons, fields and sheets, 4px for the segmented control. Only thread nodes are round.
+Corners are worn round like a much-handled photograph: 12px for small things (a tag, a key cap), 20px for cards, answer rows and calm notes, 24px for sheets, dialogs, popovers, the side panel and the plate of a drawing on a desktop, 28px for the rail. Buttons, fields, pills, tabs and chips are fully round. Faces are circles. Data marks keep their own geometry: bars have a square start and a round end, the map and the fan are untouched.
+
+Lines are 1.5px in the album and the family figure, 1px between rows. A couple is a double line.
 
 ## Iconography
 
-Lucide (ISC licence), 24px, 1.6 stroke, round caps. Ink by default; accent when the icon is the control. Icons sit beside a word, except back, show/hide, row chevrons and the controls of a drawing, which have an accessible name. Four corners (`maximize`) mean the whole screen and nothing else, and the same corners turned in (`minimize`) leave it. A square inside a square (`square-square`) fits a drawing into its frame. No emoji.
+Lucide (ISC licence), 24px at 1.8 stroke inside a 44px circle of `warm-soft`, 22px at 1.6 beside a word, round caps. Ink by default; accent when the icon is the control. Icons sit beside a word, except the round buttons of a drawing on a phone (smaller, larger, all of it, the whole screen), back, show/hide, clear and row chevrons, which have an accessible name. Four corners (`maximize`) mean the whole screen and nothing else, and the same corners turned in (`minimize`) leave it. A square inside a square (`square-square`) fits a drawing into its frame. No emoji.
+
+The five destinations: `house`, `users`, `map`, `hourglass`, `signature`. "Tú": `user`. Looking only: `eye`. An invitation: `user-plus`. The phrase: `key-round`. A calm note: `info`. Help: `circle-help`. The tour: `compass`.
 
 ## Motion
 
-- 120ms ease-out for press and selection; 180ms ease-out for opening a line or switching chart and table; 320ms ease-out for going from one person of the family tree to another.
-- The thread does not animate while scrolling. Nothing loops, pulses or counts up.
+- 120ms ease-out for press and selection; 180ms ease-out for opening a line, a sheet, a popover or the next step of the tour; 320ms ease-out for going from one person of the family tree to another.
+- The veil fades in 180ms; the lit piece of the tour moves in 180ms.
+- The line does not animate while scrolling. Nothing loops, pulses or counts up.
 - `prefers-reduced-motion: reduce` removes every transition.
 
 ## Components
 
-The code prefix is `rt-`.
+The code prefix is `rt-`. Features and layouts use these components, the layout primitives and tokens, and never style anything themselves.
+
+### Layout primitives
+
+- **rt-app-frame.** The frame of every page after the first visit. Below 1024px: top line, content, bottom navigation. From 1024px: rail, top line, content. It owns the breakpoint, the safe areas and the one scrolling region.
+- **rt-split.** A main part and a side part. One column below 1024px (the side part follows, or is a mode); two columns above, the side between 360 and 400px.
+- **rt-columns.** Two or three equal columns from 1024px, one below.
+- **rt-first-visit-frame.** The frame before the app: no navigation, one column (560px at most on a phone, 920px on a desktop), the language at the foot (phone) or the top right (desktop).
+
+### rt-face
+
+The portrait of a person, or what stands for it. Always a circle.
+
+| Size     | Diameter | Where                                                                          |
+| -------- | -------- | ------------------------------------------------------------------------------ |
+| `small`  | 44       | A row, the "Tú" chip, the small generations of the album                       |
+| `medium` | 56       | The album on a phone, the head of a sheet, a family figure                     |
+| `large`  | 76 to 96 | The peek sheet, the head of a person's page on a phone, the album on a desktop |
+| `xl`     | 168      | The head of a person's page on a desktop                                       |
+
+- With a portrait: the image fills the circle (`cover`), no edge.
+- Without one: one or two initials in `face` type, `ink-1`, on the tint of the person's branch; on `warm-soft` when they have no single branch (the viewer, the viewer's parents, a partner, an uncle).
+- **Somebody who is not in the tree**: a ring of 2px dashed `hairline-strong`, empty, never initials or "?". Words beside it say who is missing.
+- **"Tú"**: a 2px ring of `ink-1` with 2px of paper inside, around the face. Somebody who is not in the tree and looks at it is a face on `warm-soft` that says "Tú".
+- Whoever looks without having said who they are has no face: the chip shows `eye`.
+- Beside a name the face is decorative (`alt=""`). On the page of a person it says whose it is, and pressing it opens the portrait enlarged (4:5, 320 × 400, 24px corners) in a sheet.
+- While an image loads the circle is flat `surface-2`. An image that fails gives way to the initials.
 
 ### rt-button
 
-Filled (one per screen), quiet (outlined) and text. 52px tall. Focus is a 3px accent ring with a 3px gap. Disabled has a dashed edge. A button without an edge (text, icon, the ends of a stepper) keeps its shape and only goes to `ink-3`: a dashed box is somebody whom nobody knows.
+Filled (one per screen), quiet (outlined) and text. Filled and quiet are 56px tall and fully round; a text button is at least 48px. Filled: `accent-fill` with `on-accent`, `body-strong`. Quiet: 1px `hairline-strong`, `surface-0`, label in `accent`. Text: `accent`, 600, with its icon first. Two stacked buttons are 10px apart, the filled one on top; side by side the filled one takes the room. Focus is a 3px accent ring with a 3px gap. Disabled has a dashed edge and `ink-3`.
+
+**rt-round-button** is a 48px circle with one icon in `accent`, a 1px `hairline-strong` edge and an accessible name: the controls of a drawing on a phone, the ends of a stepper (52px beside the hero year).
 
 ### rt-text-field
 
-The passphrase and the search. Visible label, 56px box, show/hide button, paste allowed. The search has its icon first and a button to empty it. An error is a 2px ink border, an icon and what to do next.
+The passphrase and the searches. Visible label above (`body-strong`), a pill of 56px on `surface-1` with a 1px `hairline-strong` edge, the icon first in `accent`, text at 19px. The passphrase has a show/hide text button; paste is allowed. A field in use has a 2px `accent` edge and a button to empty it. An error is a 2px ink border, an icon and what to do next.
 
-### rt-list-row
+### rt-top-line
 
-At least 64px, hairline between rows, the whole row is the target, chevron in accent. People in serif, destinations in sans. As a choice it has a word in accent ("Soy yo") instead of the chevron, and the chosen one is washed, underlined and checked.
+Who looks and the search, on every page. Phone: the chip and the search pill. Desktop: the search field at the left, who looks and "Tú y ajustes" at the right.
 
-### rt-numbered-row
+What it says depends on who looks, and only on that:
 
-A line of a list whose order means something, such as "my eight surnames". At least 64px: number, branch marker, the word in serif, who it comes from, and up to two quiet remarks. A gap is said in sans and secondary ink, so it never looks like a name. With a page to open, the whole row is the target and has the chevron in accent.
+| Who looks                       | Phone chip                                                                                                                         | Desktop, right side                                                                                                  |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Somebody who said "Soy yo"      | their face, "Tú" over their first name                                                                                             | face, "Tú eres" over the full name                                                                                   |
+| Somebody who is not in the tree | a `user` icon on `warm-soft`, "Tú"                                                                                                 | the same icon, "Tú eres" over "Hijo o hija de Zorbel y de Mirvela"                                                   |
+| The owner looking as somebody   | that person's face, "Como Krellia"; under the top line a 48px strip on `accent-soft`: "Ves lo que vería Krellia" and "Volver a ti" | face, "Estás viendo el árbol como lo vería" over the name, and a filled pill "Volver a ti"                           |
+| Somebody who only looks         | `eye` on `warm-soft`, "Solo miras"                                                                                                 | the same icon, "Solo miras. El árbol se dibuja desde" over the name of the root, and a filled pill "Decir quién soy" |
 
-### rt-stat-tile
+The chip is a link to "Tú y este árbol" and is washed in `accent-soft` while that page is open. The strip exists in the third case only; nobody who chose themself ever reads "Ves el árbol como" followed by their own name.
 
-A number over its label, without a box. One hero number per screen. The column widths fit "50 a. C.". For the four grandparents: marker and name as the label, a second line, and columns of one width. An `rt-stat-link` under the label leads to the page behind the number, and the whole tile can be pressed.
+### rt-bottom-nav, rt-rail
 
-### rt-fact-card
+The five destinations: Inicio, Mi gente, Lugares, Tiempo, Apellidos. The bar is `surface-1` with 24px top corners; each destination is a pill of 62px with 18px corners, a 26px icon over its label (16 / 18). The current one has three cues: an `accent-soft` wash, icon and label in `accent`, and weight 700 with a heavier icon stroke. The others are `ink-2` at weight 500. The rail has the same cues in rows of 68px with 20px corners, and adds the question under each label (`caption`, `ink-2`).
 
-An ink rule, what the fact is about, its number, and a sentence that says it whole. The number is for the eye only. A small table when one sentence cannot hold the numbers, then one row that leads to the page behind the fact. Beside the heading goes one text button at most, such as "Compartir".
+### rt-page-head
 
-### rt-share-bars
+Title, "Más opciones" at the right, one lead sentence. A page reached from another (a person, an invitation) has a back row instead of "Más opciones": a text button "Volver a Mi gente" with its chevron at the left, and at most one text button at the right ("Compartir").
 
-Bars that are each a part of their own whole: "43 de 128 sextos abuelos" written above, ink on `surface-2`. For values on one scale use `rt-bar-chart`.
+### rt-mode-tabs
 
-### rt-year-slider
-
-A year in hero type, a native slider over the whole range, and four step buttons. The thumb is a rectangle of cut paper; the area that listens is 48px tall. The slider says the year in words, "50 a. C." included. For centuries the text is a title, "Todos los siglos" is the first position, and a play button joins the steps.
-
-### rt-period-bars
-
-One stacked bar for each stretch of time, on one scale, the latest first. Each row is a button. The four branch colours in their order, then ink for those of no single one, 1px of paper in between. The legend has every marker with its name. Selected has wash, line and weight.
-
-### rt-life-bars
-
-A stretch of a line, one life in each row, on one axis of at most 490 years, the past on the left: a life of 40 years is never under 24px on a phone. A long line is several of them, each with its generations and years as heading and its own axis. Two lines of text and an 8px bar, 56px in all. The bar is in the colour of its branch: solid where the year is recorded, an empty dashed outline where it is worked out, hatched for a legendary person. An ink rule marks the chosen year; the text of a row covers it. A sentence under the heading says what the rule marks, or that the year is before or after. A life without years has a row and no bar.
-
-### rt-person-chip
-
-Marker, name, optional years. Selected: accent-soft, accent edge and a 3px accent line. Legendary: dashed edge and italic name.
+The modes of one destination, as one row of pills of 48px, 8px apart: the chosen one filled with `ink-1` and labelled in `surface-0` at 700, the others on `surface-1` with a 1px `hairline-strong` edge and `accent` labels at 600. They are tabs (`role="tablist"`). Three long labels or four on a phone become a grid of two or three equal columns; a label may then break into two lines, never shrink. The same pills, in the same colours, are the two tabs of the side panel.
 
 ### rt-segmented-control
 
-Two to four options, or up to six when they are numbers (2 to 64 surnames). Used for the four grandparents and for chart and table. Selected has three cues: wash, line and weight.
+A choice among two to four settings, or up to six numbers (2 to 64 surnames): pills of 48px in equal columns, 6px apart, the chosen one filled with `ink-1`. Used for theme, language, "Color según" and how many surnames. For the modes of a page use `rt-mode-tabs`; for the four grandparents use `rt-branch-picker`.
 
-### rt-switch
+### rt-card
 
-One setting that acts at once: the label on the left, the switch on the right, the whole row 52px high. On has three cues: the side of the thumb, its tick and the fill. For a choice between views use the segmented control.
+The one container: `surface-1`, 20px corners, 14 or 16px of padding, no edge. A list of rows is one card with hairlines between rows (`rt-list`). A card never holds a card.
 
-### rt-bottom-nav
+### rt-section-label
 
-Destinations with words, only for views that exist: Inicio, El hilo, Abanico, Buscar, Más.
+What a card is, above it: `label` in `ink-2`, 4px from the left edge of the card. It may be a question ("¿Qué quieres saber?", "¿Cómo lo quieres ver?").
+
+### rt-list-row, rt-person-row
+
+At least 64px, the whole row is the target, chevron in `accent` at the end.
+
+- **A person**: face `small` first, the whole name in `name-row`, then one line in `year` type: the years, or what they are to you, or both ("1931–c. 1974 · tu abuela"). With a branch and no other cue for it, the branch marker comes before the years.
+- **A destination or a setting**: an icon in a 44px circle of `warm-soft` (or a bare 22px icon in a setting row of 56px), the label in `body-strong`, an optional second line.
+- **As a choice among people** ("¿Quién eres?", the contract's two-way version): the word "Soy yo" in `accent` instead of the chevron.
+- A found word is underlined 2px in the name, never coloured.
+
+### rt-option
+
+An answer to a question: a row of at least 64px on `surface-1` with 20px corners, alone in its own card, 8px from the next. The sentence in `body-strong`, an optional second line in `year` type, optionally a face or an icon circle first, the chevron last. Chosen: `accent-soft`, a 2px `accent` edge and a check instead of the chevron. Two short answers side by side ("Sí" / "No", "Por su papá" / "Por su mamá") are the same thing in two equal columns of 56px.
+
+### rt-note
+
+Something the tree does not know or does not do, said once: a block on `warm-soft` with 20px corners, the `info` icon (or `key-round` for the phrase), and one or two sentences in `label` type at weight 500, `ink-1`. It is not an error and never takes the accent. One per screen.
+
+### rt-relation-pill
+
+What somebody is to you: a pill on the tint of their branch with the branch marker and a sentence at 18px, 600 ("Es tu abuela paterna"). Without a branch (an uncle, a partner) it is on `warm-soft` without a marker.
+
+### rt-album
+
+The family as a pyramid of faces: four grandparents, two parents, "Tú", each face with the given name under it (16px, 600), joined by 1.5px `hairline-strong` lines with right angles. Each face is a link to that person.
+
+- Phone: faces of 52px (56 for "Tú"), in a card. Desktop: 92px (108 for "Tú"), with a line above that says "Tú y los tuyos. Haz clic en alguien para ver quién es."
+- **Somebody who is not in the tree** has the dashed ring; two missing grandparents share one line of words under both rings: "No están en el árbol".
+- As Mi gente · Árbol it goes on upwards: the great-grandparents as a row of small faces without names, and a pill above them, "Hay 73 generaciones más arriba". A stepper under the stage says how many generations are in sight.
+
+### rt-family-figure
+
+The family of one person, on their page: their parents above, the person (ringed) and whom they had children with joined by a double line, their children below. Faces `medium`, the given name and under it what they are to the person ("su papá", "ella", "tuvieron hijos") or to you ("tu papá", "tu tío"). When the children are not in the tree a note takes their place: "Sus hijos no están en el árbol. Puedes invitarlos igual." On a desktop the same family is three labelled lists of person rows.
+
+### rt-person-peek, rt-person-panel
+
+The person chosen in a drawing, without leaving it.
+
+- **Peek** (phone): a sheet at the foot, above the navigation, with a 2px `ink-1` top edge and no veil: face `large`, name in `title`, years and country, the relation pill, then "Ver su página" (filled) and "Cerrar" (quiet).
+- **Panel** (desktop): the side panel, under two tabs, the person's given name and "Lista de todos". Face 104, name at 27 / 33, years, place, the relation pill, "Llegas así: Tú › Quimbo › Krellia", then "Sus papás", "Tuvo hijos con" and "Sus hijos" as dense rows (46px, face 36), and at the foot "Ver su página" (filled) and "Poner en el centro" (text). With nobody chosen it says so and offers the list.
+
+### rt-person-header
+
+On a person's own page: face `large` (phone) or `xl` (desktop) beside the name (`title` on a phone, `display` on a desktop; italic past the legendary line), years, place, then the relation pill and how you reach them. For a living person only the owner sees dates, and the line says so: "Vive. Sus fechas solo las ves tú." Under it one filled button to see them in a drawing and one quiet button to invite.
+
+### rt-sheet, rt-dialog, rt-popover
+
+- **Sheet** (phone): from the foot, over the veil; `surface-0`, 24px top corners, 1px `hairline-strong` edge, 16px side padding. A title in `title` type with an optional line under it, and "Cerrar" (or "Atrás" inside a flow) as a text button at the top right. It is as tall as its content, never the whole screen.
+- **Dialog** (desktop): the same content centred, 520px wide, 24px corners on all sides, "Cerrar (Esc)".
+- **Popover** (desktop): under its trigger, no veil; for "Más opciones" and the answers of the search.
+- The page behind a sheet or a dialog is inert and hidden from assistive technology. Focus goes to the title and returns to the trigger.
+
+### rt-more-options
+
+One button in the same corner of every page ("Más opciones", a pill of 48px with `ellipsis`), and what it opens: "Color según" (segmented), "Qué rama se ve" (the branch picker), "Tamaño" (two quiet buttons), then rows for the whole screen, "Compartir este dibujo" and "Cómo leer …". Nothing in it is needed to read the page; everything a page used to scatter over itself is here once.
+
+### rt-branch-picker
+
+Which of the four grandparents a page is about, chosen once and remembered from page to page. Phone: one pill on the tint of the chosen branch, marker, "Por Yortu · 76 generaciones", chevron down; it opens the four as options. Desktop: the four side by side as tiles of 56px on their tints, the chosen one with a 2px `ink-1` edge.
+
+### rt-stepper
+
+A small whole number between two round buttons, each with a name, and the number in words between them ("3 generaciones"). At an end its button is disabled.
+
+### rt-stat-row
+
+A measure and its value on one line: the label in `label` type at the left, the value in `name` type at the right, hairlines between rows, in a card. Three or four at most. On Inicio the same row leads to the page behind the fact and has a chevron.
+
+### rt-fact-card
+
+The fact of the day: a card on `warm-soft`. "Dato del día" in `label` type with "Otro dato" at the right, the sentence in `lead` type, and one link to the 15 facts. The number is in the sentence, not beside it.
+
+### rt-how-to-read
+
+"Cómo leer esta página": what the marks of a page mean, in three short sentences on `warm-soft`. On a phone it is a row that opens (`circle-help`, the title, a chevron); the first visit to a page opens it once. On a desktop it is always open, at the top of the side column.
+
+### rt-tour
+
+Five steps, shown once after the first answer and again from "Tú y este árbol" and the foot of the rail.
+
+- The page goes under the veil and one piece stays lit: a hole with a 3px `accent` ring, 2px of paper outside the ring, and the corners of the piece it shows (24px for a card, round for a pill).
+- One card says what the piece is: `surface-0`, 1px `hairline-strong` edge, 24px corners, 358px wide on a phone and 440px on a desktop. A row with five dots (done and current in `ink-1`, the current one long; to come in `hairline-strong`), "Paso 2 de 5" and "Saltar"; a title in `title` type; two or three sentences at 18 / 25 in `ink-1`; "Atrás" (quiet) and "Siguiente" (filled), "Empezar" at the end.
+- The steps: the album; the five destinations; touching a person (on Mi gente); the search; "Tú". On a desktop steps 2 and 3 point at the rail and at the side panel.
+- The card never covers the lit piece. The page under the veil is inert. "Saltar" and `Esc` end it at any step, and nothing is lost by skipping.
+
+### rt-who
+
+"Tú y este árbol", first group: who looks. The face (or the `user` icon), "Tú eres" in `caption` type, the name or the sentence in `name` type, one line under it and "Cambiar" in `accent`.
+
+- Somebody of the tree: "El árbol se dibuja desde ti."
+- Somebody who is not in it: "No estás en el árbol. Se dibuja desde tus papás."
+- "Cambiar" opens a sheet, "¿Quién eres?", with three options: the present answer (chosen, "Es lo que dijiste al entrar."), "Elegir otra vez" and "Solo quiero mirar". Under them: "Solo cambia en este teléfono. Nadie más lo ve."
+
+### rt-first-visit
+
+The screens before the app. One question per screen, its answers as options or as two stacked buttons, nothing typed except the phrase.
+
+1. **The door.** A small empty album as its mark, "El árbol de la familia … · privado", the title ("Te invitaron a ver el árbol de tu familia", or "Este es el árbol de tu familia" without an invitation), one sentence, the phrase field with what it is and whom to ask, "Entrar al árbol", and a line that says it is private.
+2. **The link named somebody**: their face, "¿Eres …?", what saying yes does (three sentences with checks), "Soy yo" (filled) and "Soy otra persona" (quiet).
+3. **The link named the parents of somebody who is not in the tree**: the two parents as faces joined by a double line with a "Tú" under them, "¿Eres hijo o hija de Zorbel y de Mirvela?", "Soy yo" and "Soy otra persona". For a grandchild or a great-grandchild the figure has a dashed ring for each relative in between.
+4. **No name in the link**: "¿Quién eres?", "Toca a alguien que conozcas: a ti, a tu papá, a tu mamá o a uno de tus abuelos.", a search field, the closest family as person rows (the living first, then the grandparents with their years), "Ver a las 12 personas", and at the foot "Solo quiero mirar" (quiet).
+5. **What that person is**: a sheet, "¿Qué es Zorbel de ti?", with the options "Soy yo" (living persons only), "Es mi papá", "Es mi abuelo", "Es mi bisabuelo" (the words follow the person's sex) and "Otra cosa".
+6. **Through whom**, for a grandparent or a great-grandparent: "¿Quién de sus hijos es tu papá o tu mamá?", their children in the tree as options with faces, and "No está aquí"; only then the bare question "¿Es tu papá o tu mamá?".
+7. **The partner**, when the tree knows one: the couple as a figure, "¿Tu mamá es Mirvela?", "Sí, ella es mi mamá" and "No, mi mamá es otra persona" ("No hace falta decir quién.").
+8. **The answer, before going in**: "Listo. Así te ve el árbol", the sentence ("Eres hijo o hija de …"), the album as it will be drawn, the note about the side that is missing, "Ver el recorrido (1 minuto)" (filled), "Entrar sin recorrido" (quiet), and "Corregir" at the top right.
+
+Everything a visitor answers is kept on that device only, and the screens say so.
+
+### rt-invite
+
+The owner invites somebody, from a person's page ("Invitar a Zorbel o a su familia", or "Invitar a un descendiente" for somebody who has died) or from "Tú y este árbol" → "Invitar a un familiar" → "¿A quién quieres invitar?" (search and the closest family, with the hint "Si no está en el árbol (un primo, por ejemplo), toca a su papá, a su mamá o a su abuelo.").
+
+1. **"¿A quién invitas?"**: a sheet of options. The person themself (living only), a child of the person and of each partner the tree knows, a child with somebody else, a grandchild, a great-grandchild.
+2. **For a grandchild or further**: one sheet with two small questions as paired answers, "¿Por quién es nieto de Zorbel?" (por su papá / por su mamá) and "¿También desciende de Mirvela?" (sí / no), a note that says in words what the link will say, and "Crear el enlace".
+3. **"El enlace está listo"**: whom it is for, a card with the question the guest will be asked, "Compartir el enlace" (filled) and "Copiar el enlace" (quiet), and a note with the key icon: "La frase de la familia no va en el enlace. Mándala aparte, por otro medio."
+
+### rt-one-side-note
+
+For a viewer whose tree holds one side of their family only. Inicio and the fan say it once each, as an `rt-note` in place of the lead sentence: "Este árbol conoce la familia de Yortu y de Krellia. Tu otro lado, el de tu mamá, no está aquí." The album shows the two missing grandparents as dashed rings, and the fan draws that half as dashed outlines, with the caption "La mitad punteada es el lado de tu mamá. Nadie la ha escrito aquí." Relatives between the viewer and the tree read "un familiar que no está en el árbol" wherever a name would stand.
+
+### rt-search-results
+
+The answers to the search. A status line ("12 personas con «krell»", `role="status"`), up to five person rows with the found letters underlined and what each is to you, "Ver a las 12", and, when the word is also a surname, a row that leads to it ("van der Krell · 31 personas") with the `signature` icon. On a phone it is a page with the field in use and "Cancelar" in place of the top line. On a desktop it is a popover of 560px under the field, with "Esc para cerrar" and the keys said at its foot.
+
+### rt-list (Mi gente · Lista)
+
+Everybody, one generation at a time. A pill says which ("Tus abuelos · 4 personas") and opens the generations; the persons are rows in one card; two quiet buttons at the foot go a generation down and up ("Papás", "Bisabuelos"). On a desktop it is the second tab of the side panel and runs on from one generation to the next under small labels.
+
+### rt-thread (Tiempo · La línea)
+
+One person per row, from you upwards, in one card.
+
+- In place of a face, the number of the generation in a 44px circle on the tint of the line's branch ("Tú" on `warm-soft` for the first row). Name in `name-row`, then years and what they are to you.
+- The middle folds into one row in `accent`: "Ver las 73 generaciones que siguen". The oldest person is always in sight under it.
+- Past the legendary line: a dashed hairline above the row, a dashed ring for the number, the name in italics and `ink-2`, "leyenda" after the year.
+- The century ruler of round 1 is gone from the row; the year is in every row. Historical events are rows of their own between two persons: an open diamond in place of the circle, the year and a short name, no chevron.
+- Desktop: the branch picker as four tiles above it, and beside it "Cómo leer esta página", three stat rows and "Compartir esta línea".
+
+### rt-line-ends (Tiempo · Dónde se corta)
+
+A card "Por cuál de tus abuelos" with one row per grandparent: marker, name, a bar of 14px in the branch colour against the largest, the count. Then "Las más cercanas a ti" as person rows whose second line says what they are and which generation, and "Ver las 145". On a desktop the persons are an `rt-table` (Persona, Años, Qué es de ti) and the bars are in the side column.
+
+### rt-year-slider
+
+The year in `number-hero` between two round buttons of 52px (ten years back, ten on), a native slider under it over the whole range, and the two ends of the range in words ("137 a. C.", "hoy"). The rail is 6px of `surface-2`, the part gone over `ink-2`; the thumb is a 28px circle of `surface-0` with a 3px `accent` edge, and the area that listens is 48px tall. The slider says the year in words, "50 a. C." included. A sentence under it states the finding: "En 1926 vivían 25 de tus antepasados."
+
+### rt-life-bars
+
+Lives on one axis, the past on the left, on a desktop and on a phone turned sideways. A name column, then for each person a bar of 12px with round ends in the colour of their branch, from birth to death; a 2px `ink-1` rule marks the chosen year and the year stands at its top. The second line of each name says the age that year. Solid where the year is recorded, an empty dashed outline where it is worked out, hatched for a legendary person. On an upright phone the same persons are plain rows with "Tenía 22 años".
+
+### rt-numbered-row (Apellidos)
+
+A line of a list whose order means something: the number in `ink-2`, the branch marker, the surname in `name-row`, and who it comes from after it ("de tu abuela Krellia"), on the same line when it fits. At least 50px on a phone and 58px on a desktop, the whole row is the target, chevron in `accent`. Chosen (desktop, with its panel beside it): `accent-soft`, a 3px `accent` line at the left and 14px corners. A gap is said in sans and `ink-2`, so it never looks like a name.
 
 ### rt-empty-state
 
@@ -370,215 +631,207 @@ Says what is missing and offers one way on: "Aquí se acaba lo que sabemos".
 
 ### rt-loading-state
 
-A sentence, a line of real progress and still blocks. No shimmer.
+A sentence, a line of real progress and still blocks of `surface-2` with the corners of what they stand for. No shimmer.
 
-### rt-thread
+### rt-switch
 
-One person per row, from you upwards. The century ruler counts rows, not years. It takes the century ramp, the thread takes the branch colour, and historical events are open diamonds on the ruler with a year and a short name.
-
-The compact one, inside another page, has no ruler. Its middle folds into dots and "Ver 6 generaciones más" (`rt-thread-gap`).
+One setting that acts at once: the label on the left, the switch on the right, the whole row 56px high. On has three cues: the side of the thumb, its tick and the fill.
 
 ### rt-fan
 
-Seven generations around one person: the father's side above, the mother's below, each generation a ring, clockwise from nine o'clock. It reaches both edges of the page. A known ancestor is a sector and an unknown one a dashed outline.
+Seven generations around one person: the father's side above, the mother's below, each generation a ring, clockwise from nine o'clock. A known ancestor is a sector and an unknown one a dashed outline. The drawing itself is as in round 2.
 
+- It sits on a plate: a card of `surface-1`, 20px corners (24 on a desktop).
 - Rings 1 and 2 print names and rings 3 and 4 the value of the colour. A text that does not fit gives way to a shorter one, then to none. Nothing is cut.
-- No ink reads well on all four branch colours, so the grandparents' names stand on paper with a crest in their colour, and the sectors beyond carry no text.
+- No ink reads well on all four branch colours, so the grandparents' names stand on the plate's paper with a crest in their colour, and the sectors beyond carry no text.
 - One country at a time takes `ink-2`, the others `surface-2`; an approximate one is outlined.
-- Selected: a 3px accent outline with a page-coloured halo on every sector of that person, and an ink line back to the centre.
-- Two fingers, or 48px buttons in the empty corners, enlarge it up to 6 times. One finger scrolls the page until then.
-- `rt-fan-legend` says every colour in words with its count. Countries are buttons there.
-- `rt-fan-panel`, in its `rt-fan-dock`, names the selected person above the navigation, with one step to the child and to each parent.
+- Selected: a 3px accent outline with a plate-coloured halo on every sector of that person, and an ink line back to the centre.
+- A grandparent who is not in the tree has no crest and no name: their whole quarter is dashed outlines.
+- Two fingers, or the buttons of the stage, enlarge it up to 6 times. One finger scrolls the page until then.
+- The legend says every colour in words with its count: in "Más opciones" → "Cómo leer el abanico" on a phone, as a small card at the bottom left of the stage on a desktop. Countries are buttons there.
 
-### rt-world-map
+### rt-star-chart (Mi gente · Cielo)
 
-The world on paper, from edge to edge: hairline meridians, land in `surface-1`, borders in `hairline-strong`. No neatline.
+The whole known ancestry on one engraved sky, on a canvas: the pole in the middle, a ring for each generation, a star for each person. As in round 2, on the plate.
 
-- Four classes of the ramp, steps 1, 3, 4 and 6. A country that is only a guess is hatched in `ink-2` with a dashed border.
-- A country under 24px has a dot of 11px with an ink ring and a halo. The larger count stays on top.
-- Moves are curves in `ink-1`, 1.5, 3 or 5px wide, with an arrowhead. A 2px casing of `surface-0` keeps them apart from the darkest class in both themes. There and back bend to different sides. Twelve at most.
-- Selected: a 2.5px accent outline with a halo, or a ringed dot.
-- The first view has nine in ten births. A giant that is not the first country counts by the place of its name, not by its whole shape. A sentence under the map (`rt-world-map-caption`) counts the countries outside it and leads to the whole world; it keeps room for two lines, so the slider below never leaves the finger. A century never moves the map.
-- Lines and dots keep their width at any scale. 48px buttons in the corners: whole world, back to the first view, out and in. One finger scrolls the page until it is enlarged.
-- `rt-world-map-legend` says every class and width in words.
+- Ink only: `ink-1` for the stars, `ink-2` for the rim, `hairline` for the rings, `ink-3` dashed for the limits between constellations. No branch colours: the constellation has its name, in `sky` type on a halo.
+- A star says how near somebody is by its size, in five steps. A legendary person is an outline in `ink-2`. Somebody reached by several paths has a bar through the star, and the page says it in a sentence.
+- `accent` is for the selected star alone: a ring of 3px with a halo.
+- Under it on a phone: the two marks in words ("Una persona", "Leyenda, antes de 1500") and who is chosen. One finger scrolls the page until the sky is enlarged. Nothing twinkles or moves by itself.
+
+### rt-family-tree (Mi gente · Árbol)
+
+The chart a genealogist draws by hand: the focus, the ancestors above, partners beside, children below. In this system it is the album grown large: faces joined by lines with right angles.
+
+- **Vertical on every screen.** A generation is a row, names stay level, the father is on the left and the child under the middle of both parents.
+- **As wide and as tall as the family.** Nothing is left out because it does not fit: one moves over the drawing and comes nearer.
+- **The first view** has the focus with its name and as many whole generations as fit; generations come before large faces. No face is cut: the next generation is above the edge, where a pill says how much there is ("Hay 73 generaciones más arriba").
+- **The zoom decides what a person is.** By the room across for one person:
+
+  | Person  | From  | What it has                                                                                      |
+  | ------- | ----- | ------------------------------------------------------------------------------------------------ |
+  | Focus   | 84px  | Face `large` with the ring of "Tú" (or a 3px `accent` ring for another focus), the name under it |
+  | _Full_  | 164px | Face of 80, the whole name in `name-row`, years in `caption`                                     |
+  | _Small_ | 84px  | Face of 52 to 60, the given name under it                                                        |
+  | _Mini_  | 40px  | Face of 34 alone, in a target 48px tall; a tap comes nearer until the name reads                 |
+  | _Dot_   | less  | A dot of 1 to 10px in `ink-3`: full with a portrait, hollow without from 4px on                  |
+
+- **Only who is known takes room**, except the viewer's parents and grandparents: those have their place even when they are not in the tree, as dashed rings.
+- **A generation is even.** All its faces have one size. Only the focus is larger than its partners. Couples are joined at one height by a double line in `ink-3`, and the child hangs from its middle.
+- **Lines:** `hairline-strong`, 1.5px. Names have a halo of the plate where a line passes.
+- **Each person is there once.** Wherever else a line leads to them there is a reference: a small face with an arrow and "Ya está" in `accent`. It goes to the full one, which says "También en otra rama". Whoever one arrives at has an outline in `accent` for four seconds.
+- **It goes on growing.** Once somebody moves the drawing, the next generations open by themselves where they look, a few branches at a time and only while nothing moves.
+- **The ruler.** From the first move on, the left edge names the generations beside their rows, with the century of the births in view, "Gen. 12 · s. XVI", in `caption`, `ink-2`, on the plate's paper.
+- `accent` is for what can be done: the ring of a focus that is not "Tú", what opens a branch, and the buttons.
+- One finger moves it and two enlarge it. The stepper of the generations and the buttons for the whole screen are in the row under the stage on a phone, and on the stage on a desktop.
+- A line that goes on says how many generations more are known ("+64") until it opens, and is a pill of 48px.
+- The next focus glides from where it was, in 320ms. Nothing that is in sight moves by itself.
+
+### rt-world-map, rt-journey-map, rt-generation-river
+
+As in round 2, on the plate (`surface-1` is the land of the map, so on the plate the sea is `surface-0`: the map keeps its own paper and gets 20px corners). The buttons of the map follow the stage rule: a row under it on a phone, pills with words on it on a desktop. Legends follow the fan's rule. The table of countries is a mode on a phone ("Países") and stands beside the map on a desktop.
 
 ### rt-stage-frame, rt-stage-toggle
 
-Around every drawing that one moves or enlarges (tree, map, fan, star chart): it can take the whole screen.
-
-- The drawing reaches every edge, also under a notch. The page, its heading and the navigation are hidden from the eye, the keyboard and screen readers. Nothing else changes: same place, same size, same colours.
-- The controls of the drawing are a row of 48px buttons at the top left, and the one that leaves is alone at the top right, all inside the safe area. An `rt-fan-dock` stands at the foot, 480px wide at most.
-- The button that enters is in the top right corner of the drawing, or last in the row under the tree.
-- It appears and goes without motion. The focus goes from one button to the other.
-
-### rt-star-chart
-
-The whole known ancestry on one engraved sky, on a canvas: the pole in the middle, a ring for each generation, a star for each person.
-
-- Ink only: `ink-1` for the stars, `ink-2` for the rim, `hairline` for the rings, `hairline-strong` for the lines from child to parent, `ink-3` dashed for the limits between constellations. No branch colours: the constellation has its name.
-- A star says how near somebody is by its size, in five steps. They grow much less than the sky when it is enlarged. A legendary person is an outline in `ink-2`; while the star is too small to have a hole it is a paler grain, in `ink-3`. Somebody reached by several paths has a bar through the star, and the page says it in a sentence.
-- Rings and lines get thinner where they crowd: rings go in steps of 1, 2, 5, 10, 20, 50 with 9 px between them, and those with 24 px say their generation, in `type-caption` on the free seam at the top.
-- The name of a constellation is in `type-label`, beyond most of its stars, on a halo of `surface-0`; what tells it apart is under it in `type-caption`, `ink-2`. Names never touch: the larger constellation goes first and the rest appear when the sky is enlarged.
-- `accent` is for the selected star alone: a ring of 3 px with a halo.
-- One finger scrolls the page until the sky is enlarged, and from then on moves the sky. Two fingers, a double tap or the buttons enlarge it, up to 64 times. A corner button shows the whole sky. Nothing twinkles or moves by itself, so `prefers-reduced-motion` has nothing to turn off.
-- `rt-star-legend` says every mark in words. The page has the same persons in a list, by constellation.
-
-### rt-family-tree
-
-The chart a genealogist draws by hand: the focus, the ancestors above, partners beside, children below, on cards joined by lines with right angles.
-
-- **Vertical on every screen.** A phone is tall, a generation is a row, and names stay level. The father is on the left and the child under the middle of both parents.
-- **As wide and as tall as the family.** Nothing is left out because it does not fit: one moves over the drawing and comes nearer. The rest goes on around the first view.
-- **The first view is a tree.** On opening, with another focus and with another number of generations it has the focus with its name (a room of 42px or more) and as many whole generations as fit, whatever size their cards have then: generations come before large cards. Of the zooms with the same generations it is the largest, up to whole cards, 6px from every edge, with the partners and children there is room for. No card is cut: the next generation is above the edge, where a line says how much there is ("75 generaciones más arriba"). When everything drawn fits, the first view is the whole drawing. On the whole screen the frame is what the controls, the stepper and a notch leave free, and the line at the top is a band behind the controls. Moving it afterwards may cut whatever it wants. If somebody else was being read when the generations change, the frame is made for them.
-- **The zoom decides what a card is**, so anybody can be read without putting them in focus. By the room across for one card:
-
-  | Card    | From  | What it has                                                                                                                                                                                              |
-  | ------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | Focus   | 84px  | Portrait `large` with the words beside it. From 42px on a small card with its name, and a portrait `small` beside it when there is room. With less zoom a frame with the edge in `accent`, on any screen |
-  | _Full_  | 164px | Portrait `medium`, whole name in `card-name`, years and marks in `caption`                                                                                                                               |
-  | _Small_ | 84px  | Portrait `small`, given name and first surname on two lines (or the given name on one), the years                                                                                                        |
-  | _Mini_  | 34px  | The frame alone, 56px wide at most                                                                                                                                                                       |
-  | _Dot_   | less  | A dot of 1 to 10px in `ink-3`: full with a portrait, hollow without from 4px on. It asks for no image                                                                                                    |
-
-- **Only who is known takes room.** The four grandparents have a room each, and a whole generation never takes more than four: with more persons each has less, never more than the generation below. The grandparents stay together: branches that would push them apart have smaller cards from the great-grandparents up. A line that goes on alone is a narrow, tall branch.
-- **A generation is even.** All its cards have one width, one height and one layout: frame, name, years. Only the focus is larger than its partners. Couples are joined at one height.
-- **Everybody has the frame.** Without a portrait it holds one or two letters of the name in the display serif, `ink-2` on `surface-2`; "?" for a name that nobody wrote or that is hidden. Never the accent.
-- **Among dots there are only persons and hairlines:** no gaps, no edges, no double lines. Below 2.5px of room there are no lines either.
-- **Paper:** `surface-0` with an edge of `hairline-strong` and 2px corners. The card is opaque and the lines run behind it. What it offers besides itself hangs under its foot, so the cards stay even.
-- **Lines:** `hairline-strong`, 1px. A couple is a double line in `ink-3`, and the child hangs from its middle. Several partners each have a line of their own, one above another.
-- **What is not known is a short dashed line**, beside the parent who is known or over whoever has neither. It has no frame and no words; the table says "No se sabe" and "Hasta aquí sabemos". A legendary person has a dashed edge in `ink-3`, with the name in italics.
-- **Each person is there once.** Wherever else a line leads to them there is a reference: a small card at any zoom, the portrait and the name with an arrow and "Ya está" in `accent`, and an edge of 3px in `accent` at its foot. From afar it is a frame or a dot two thirds or half as large as the others. Nobody stands above it. It goes to the full card, which has a double edge and says "También en otra rama" or "En 3 ramas más", and leads from there to each reference in turn. Whoever one arrives at has an outline in `accent` for four seconds.
-- **It goes on growing.** Once somebody moves the drawing, the next generations open by themselves where they look, a few branches at a time and only while nothing moves. Whoever is under the finger or in the middle stays where they are, as large as they are. The first drawing never changes its cards; what grows has cards of one size. "Abrir más arriba" (an arrow up, in the row of the buttons) does the same without moving.
-- **The ruler.** From the first move on, the left edge names the generations beside their rows, with the century of the births in view, "Gen. 12 · s. XVI", or "Gen. 12 · s. XVI–XVII" when they are of several, in `type-caption`, `ink-2`, on `surface-0` over a hairline. Where rows are closer than 44px the round ones have their name first. It takes no finger and a screen reader does not say it: the way back does.
-- `accent` is for what can be done: the focus (its edge, the line under it and "Ver su página"), what opens a branch (an arrow and how many generations), and the buttons.
-- One finger moves it and two enlarge it, and a row under the stage, over it only on the whole screen, has a button for smaller, larger, all of it and back to the focus. The stepper of the generations goes with the drawing, also to the whole screen. A tap on a card with a name puts them in focus. One on a frame without a name, on a dot or within 22px of one comes nearer until the name reads, since nobody can choose whom they cannot tell. Outside its frame the page scrolls as always.
-- **A line that goes on** says how many generations more are known ("+64") until it opens, and is a button of 44px or more, or a note: a tap on a note comes nearer to the button. It opens ten generations more of that one line and leaves the others alone, and the next step is where the last one ended. After a step the stage has the new end of the line, with its button, whole and in the middle, and as many generations below it as fit.
-- **The way back.** Once the focus is out of sight and one is three generations up or more, a row says the way from the focus: the focus, the parent, the last person at a multiple of ten, and "Generación 34". Each name goes there.
-- The next focus glides from where its card was, in 320ms, and coming nearer takes 420ms. Nothing that is in sight moves by itself, and with `prefers-reduced-motion` it is just there.
-
-### rt-stepper
-
-A small whole number between "−" and "+", each a button of 52px with a name, and the number in words between them ("6 generaciones"). At an end its button is disabled.
-
-### rt-ranked-bar
-
-A row of a ranking that is not about people: name, number and a bar against the largest. The whole row is a button. Selected has wash, line and check.
-
-### rt-person-header
-
-Name in display (italic past the legendary line), years and places, how far to trust it with an icon and a sentence, and the relationship as a lead sentence with the marker of its branch. The portrait goes beside the name, large, and pressing it opens it enlarged in an `rt-sheet`.
-
-### rt-viewer-row
-
-"Ves el árbol como", the name in serif, and one action in accent. Hairline above and below.
-
-### rt-disclosure
-
-A row that opens what comes right after it: marker, sentence, quiet detail, chevron down or up.
-
-### rt-section, rt-sticky
-
-A part of a page under an ink rule with its title. A strip that stays at the top while the page scrolls under it, for the search field.
-
-### rt-running-head
-
-Where the reader is, at the top of a page that scrolls: "Generación 13 de 68" with "Ir a ti" over the thread, the name with "Volver" over a person. One row on `surface-0` with a `hairline-strong` edge, one action in accent. It comes without motion once the heading (over the thread, your own row) has left the screen, and goes when it returns. It names the first row below itself, never one it covers. It is plain text: a screen reader hears nothing while it changes. It is the one place where a name may be cut, after two lines, because the whole one is the heading of the page.
-
-### rt-legendary-line
-
-A double rule where the line passes 1500 or loses its dates: "Aquí empieza la leyenda", plus the reason. After it: no ruler fill, dashed ruler and thread, hollow nodes, italic names in `ink-2`, and "c." before uncertain years. The text stays at full size and above 7:1.
+Around every drawing that one moves or enlarges: it can take the whole screen. The drawing then reaches every edge; the page, its heading and the navigation are hidden from the eye, the keyboard and screen readers. Its controls are a row of round 48px buttons at the top left, and the one that leaves is alone at the top right, all inside the safe area. The peek sheet stands at the foot, 560px wide at most. It appears and goes without motion.
 
 ### rt-table
 
-The first column is a name, the others are figures. Cells break anywhere, so that a table fits a phone; `rt-table-years` does not: "1885–c. 1968" goes on in a second line after its dash, and a year with its "c." stays whole.
+The first column is a name, the others are figures or short words. Header in `caption` type at 600, `ink-2`, with a `hairline-strong` rule under it; rows parted by hairlines; a person in the first column has their face `small`. Cells break anywhere so that a table fits a phone; years do not break inside "c. 1968". Tables stand in a card.
 
-### rt-chart-frame
+### rt-running-head
 
-The finding as a title, a chart/table switch, the marks, and the name of the measure. The title states what the marks draw, never another fact. When a mark takes a sentence to read, that sentence goes under the title.
+Where the reader is, at the top of a page that scrolls, under the top line: "Generación 13 de 76" with "Ir a ti" over the line, the name with "Volver" over a person. One row on `surface-0` with a `hairline` edge below, one action in accent. It comes without motion once the heading has left the screen. It is plain text: a screen reader hears nothing while it changes.
+
+### rt-legendary-line
+
+Where the line passes 1500 or loses its dates: a dashed `hairline-strong` rule and a note, "Aquí empieza la leyenda", plus the reason. After it: dashed rings, italic names in `ink-2`, and "c." before uncertain years. The text stays at full size and above 7:1.
+
+### rt-chart-frame, rt-share-bars, rt-period-bars, rt-ranked-bar
+
+As in round 2, in a card. The finding is the title; the sentence that reads a mark goes under it. The chart/table switch is gone: a phone shows the chart and offers the table as a mode or under "Más opciones", and a desktop shows both. Selected rows have wash, line and weight.
 
 ## Portraits
 
-A face is evidence, like a year: it is shown when the tree has one and never replaced by anything. `rt-portrait` is the only component that draws one.
+A face is evidence, like a year: when the tree has a portrait it is shown, round, and never retouched. `rt-face` is the only component that draws one.
 
-| Size     | Token               | Box       | Where                                                                                       |
-| -------- | ------------------- | --------- | ------------------------------------------------------------------------------------------- |
-| `small`  | `--portrait-small`  | 40 × 50   | A row: the thread, the results of a search, "¿Quién soy?"; a small card of `rt-family-tree` |
-| `medium` | `--portrait-medium` | 64 × 80   | `rt-fan-panel`, a full card of `rt-family-tree`                                             |
-| `large`  | `--portrait-large`  | 96 × 120  | `rt-person-header`, the focus of `rt-family-tree`                                           |
-| `full`   | `--portrait-full`   | 320 × 400 | Enlarged, in an `rt-sheet`                                                                  |
-| `fill`   |                     | its frame | A mini card of `rt-family-tree`                                                             |
-
-- **Frame:** 1px of `hairline`, 2px corners, always 4:5, and the image fills it (`cover`). Never round, no shadow, no filter, no caption inside.
-- **The box has its size before the image is there.** While it loads it is flat `surface-2`: no spinner, no shimmer, no fade.
-- **An image that cannot be loaded takes its frame with it.** No broken image and no second try.
-- **Nobody gets a silhouette or an empty frame.** In lists, panels and the page of a person nothing stands where there is no portrait. Only `rt-family-tree`, where a row of cards has to be even, gives everybody a frame, with initials in it (`initials` of `rt-portrait`), also when an image fails. They are in the display serif, 500, at 38 % of the width of the frame (`--portrait-initials`).
-- **In a row the portrait stands at the end, before the chevron.** So every name begins at the same edge and every chevron ends at the same one, with and without a face, and no row keeps an empty space for a missing one. Rows stay 64px tall: the portrait takes some of their padding. In the narrow column of the thread the text goes around it.
-- **Beside a name it is decorative** (`alt=""`). On the page of a person and enlarged it says whose it is: "Retrato de …". The large one is a button, because it opens the sheet.
+- **Everybody has a face.** Where there is no portrait the initials stand on the tint of the branch. This is the one thing the album changes on purpose: a list is a row of faces, not a column of names with a picture here and there.
+- **The circle has its size before the image is there**, flat `surface-2`: no spinner, no shimmer, no fade.
+- **In a row the face comes first.** Every name begins at the same edge after it.
+- **No silhouette and no "?".** Initials for somebody known, a dashed ring for somebody who is not in the tree, nothing for whoever only looks.
+- **Enlarged** it is 4:5 with 24px corners in a sheet, with "Retrato de …" as its name.
+- The mocks use patterns (rings, stripes, waves) where a portrait would be. They are placeholders of the mock, not a component.
 
 ## Share cards
 
-Something of the tree as an image for the family (`rt-share-card`), drawn on the device.
+Something of the tree as an image for the family (`rt-share-card`), drawn on the device. The cards keep the atlas: they are the part of the family album that leaves the app.
 
-- **Two formats.** 1080 by 1350 for a chat or a feed, 1080 by 1920 for a story. The sheet has one control for them and the device remembers it. A story keeps everything but the neatline between 250px from the top and 340px from the bottom, where the apps put their own buttons. It is laid out again, never stretched: text begins one step larger (360/92/52) and a drawing takes the room there is.
-- **The button.** "Compartir" (`app-share-button`, text variant) is in a row of its own right under the sentence that the card says. Same place on every page. Without a card there is no button, never a disabled one.
-
-- **The sender's voice.** Others read a card, so it says "mi abuelo paterno", never "tu" nor "we". The page and the sheet keep talking to the viewer, and a quiet line under the preview explains it: "La tarjeta habla por ti."
-- **Always on paper.** The card takes the light theme's tokens, also when the app is dark: what the family receives looks like one set.
-- **Frame.** 48px of bare paper on every side, then the neatline. The text starts 128px from the edge.
-- **From top to bottom.** An ink rule, what the card is about (Source Sans 600), the figure (Libre Caslon 500) or a drawing, the sentence (400), a second line (Source Sans, `ink-2`), a hairline and "Del árbol de mi familia" (Source Sans 500), level with the mark. Never the name of the tree nor an address.
-- **Mark.** The mouth of the river from above, four rings in ink, bottom right. It is the only decoration, and it is not red: red means "you can tap this", and nobody can tap an image.
-- **Fitting.** Words wrap whole. Figure, sentence and second line step down together: 300/78/44, 260/70/42, 220/62/40, 190/56/38, 160/50/36, 130/44/34, 110/40/32, 90/36/30, 72/32/28. A figure also shrinks by itself to stay on one line, down to 130, then takes two. The heading goes from 46 to 34 and the footer from 40 to 34. Only at the last step may a word break. What does not fit even then ends in an ellipsis, as late as possible: the names of a list or the figure first, then the sentences. A card always has an image, and its whole text can be copied. This is the one place where a long name may make the text smaller: a card cannot scroll.
+- **Two formats.** 1080 by 1350 for a chat or a feed, 1080 by 1920 for a story. The sheet has one control for them and the device remembers it. A story keeps everything but the neatline between 250px from the top and 340px from the bottom. It is laid out again, never stretched.
+- **The button.** "Compartir" is in "Más opciones" on a page with a drawing, and a text button at the right of the back row on a person's page. Same place on every page of a kind. Without a card there is no button, never a disabled one.
+- **The sender's voice.** Others read a card, so it says "mi abuelo paterno", never "tu" nor "we". A quiet line under the preview explains it: "La tarjeta habla por ti."
+- **Always on paper.** The card takes the light theme's tokens, also when the app is dark.
+- **Frame.** 48px of bare paper on every side, then the neatline: the black-and-white scale border of an old map. The share card is the only place that has it.
+- **From top to bottom.** An ink rule, what the card is about (Nunito Sans 700), the figure (Fraunces 560) or a drawing, the sentence (Fraunces 460), a second line (Nunito Sans, `ink-2`), a hairline and "Del árbol de mi familia" (Nunito Sans 600), level with the mark. Never the name of the tree nor an address.
+- **Mark.** The mouth of the river from above, four rings in ink, bottom right. It is not red: nobody can tap an image.
+- **Fitting.** Words wrap whole. Figure, sentence and second line step down together: 300/78/44, 260/70/42, 220/62/40, 190/56/38, 160/50/36, 130/44/34, 110/40/32, 90/36/30, 72/32/28. Fraunces is wider than the face these steps were made for: they are to be run again on the real cards before the fonts change there. Until then a card is drawn in the faces of rounds 1 and 2, Libre Caslon Condensed and Source Sans 3.
 - **Figures.** Years and numbers of four digits or more have digits of one width.
-- **Drawings.** Ink on paper, as large as the words leave them, and never a person's name except the ancestor the card is about. Under one, the sentence starts at 50px (62 in a story); under the steps to an ancestor the name leads, at the sizes of a card without a drawing. Below its smallest size a drawing makes the words step down first.
-
-  | Drawing                  | What is ink                                                                | Size                                     |
-  | ------------------------ | -------------------------------------------------------------------------- | ---------------------------------------- |
-  | Fan, 5 to 7 rings        | The centre and every recorded place; the others are hairlines              | a square, 420px or more                  |
-  | Map                      | Countries in ramp 1, 3, 4 and 6; a guess is hatched; small ones get a ring | 340 to 860px high, framed as on its page |
-  | Periods, up to 7         | The one of the year in `ink-1`, the others in `ramp-2`, the count on top   | 340 to 760px high                        |
-  | Generations, up to 10    | The best known one in `ink-1`, the others in `ramp-3`                      | rows of 48 to 92px                       |
-  | Ledger, 2 to 16 surnames | Libre Caslon 500, a hairline under each; two columns from 9                | 52px down to 24                          |
-  | Steps to an ancestor     | A line on its side with a node for each generation                         | 72px high                                |
-  | Sky                      | A star for each recorded ancestor, all of them drawn alike, never hollow   | a circle, as large as the words leave it |
-
-- **A stranger cannot tell the living.** A card never names, dates or places a living person, and never shows which one is alive. In a fan and in a list of generations their place is filled like any other recorded one, so there is no gap to read; such a card has no line about who is counted. A line says "Por mi abuelo paterno" whether he lives or not, without his name. The surname of somebody alive reads "no aparece aquí" in `ink-2`, the same as an unknown one.
-- **A worked out year is said.** When the timeline has any, its second line is "Cuando falta una fecha, la calculo." No card says that the living are left out, except the largest family.
-- **Legend stays legend.** A surname that goes back beyond the cutoff has the line "El último tramo ya es leyenda.", an estimate keeps its "c.", and a year of death says "al menos".
-- **Only what the page says now.** While the next answer is on its way there is no button, never the card of the year, list or viewer before.
-- **The accent is not on a card**, for the same reason as the mark is not red.
-- No emoji, gradient, photo or shadow. The card is not drawn until both fonts are there.
-
-### rt-journey-map
-
-One step of a journey: a dot for each place, on the map of the world, from edge to edge of the page.
-
-- A dot is in the colour of its country and in three sizes: one person, up to nine, ten or more. It has 1.5px of paper around it. The places of the step before are small hollow rings in `hairline-strong`.
-- A line goes from the birthplace of a parent to the one of a child in another country, in `ink-1` with paper around it and a tip at the child, in the three widths of `rt-world-map`. At most 24.
-- It frames all of that by itself, in 450ms, and jumps under `prefers-reduced-motion`. Nothing on it can be pressed.
-
-### rt-generation-river
-
-A column of 28px or more for each generation, the nearest on the left, so walking back goes to the right like the slider above it.
-
-- Bands from the floor up: the five country colours in their order, the others in `ink-3`, and whoever has no known country hatched in `hairline-strong`. 1px of paper between two.
-- In one mode all columns are 116px high, in the other the height is the number of persons, never under 3px.
-- `accent` frames the column on screen alone. The strip scrolls to keep it in sight. Every fifth column has its number.
-- `rt-journey-legend` names every mark of both. `rt-country-mark` is the sample next to the name of a country in a list.
+- **Drawings.** Ink on paper, as large as the words leave them, and never a person's name except the ancestor the card is about. The table of drawings of round 2 holds.
+- **A stranger cannot tell the living.** A card never names, dates or places a living person, and never shows which one is alive.
+- **A worked out year is said.** **Legend stays legend.** **Only what the page says now.**
+- **The accent is not on a card**, and neither are faces, tints or rounded cards: no emoji, gradient, photo or shadow. The card is not drawn until both fonts are there.
 
 ## Charts
 
-- A table view exists for every chart.
-- Bars are 18px, square at the baseline, 2px at the data end, labelled with their value. One axis, no donut or pie.
+- A table exists for every chart.
+- Bars are 12 to 18px, square at the baseline and round at the data end, labelled with their value. One axis, no donut or pie.
 - A branch keeps its colour and shape on every screen. A single series uses `ink-2`.
 - Text never takes a data colour. It may stand on the ramp, with the inks of the validation table. The accent is never a mark.
 - Centuries use the ramp; older is closer to the page.
 
 ## Do's and Don'ts
 
-- Do keep red for things that can be tapped. Don't use it for errors, data or decoration.
-- Do name what is unknown. Don't leave a blank, a dash or "?".
-- Do pair every branch colour with its shape and name.
+- Do put a face beside every name. Don't draw a silhouette or a "?".
+- Do keep red for things that can be tapped. Don't use it for errors, data, notes or decoration.
+- Do name what is unknown, once and calmly. Don't leave a blank, and don't repeat the note on every page.
+- Do say who looks as who they are ("Tú eres …"). Don't say "Ves el árbol como" to somebody about themself.
+- Do pair every branch colour and every tint with its shape or with initials.
 - Do let long names wrap. Don't shrink or cut them.
-- Don't add paper textures, torn edges, wax-seal pictures or parchment stains. The atlas is in the type and the line.
-- Don't use the neatline as a general border: the river and the share cards have it, nothing else.
-- Don't put a sheet inside a sheet.
+- Do keep one main thing on a page and one filled button on a screen.
+- Don't put a card in a card, a sheet over a sheet, or text on the veil.
+- Don't float controls over a drawing on a phone.
+- Don't add shadows, gradients, paper textures, torn edges or wax-seal pictures. The album is in the faces, the corners and the type.
+- Don't use the neatline or the river in the app: they belong to the share cards.
+
+## Changes from the DESIGN.md of rounds 1 and 2
+
+Everything not listed here is unchanged.
+
+### Tokens
+
+| Token                                                                                                  | Rounds 1 and 2         | In this file                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every approved colour (surfaces, inks, hairlines, accent, branches, countries, centuries, `on-ramp-3`) |                        | **Unchanged**, both themes                                                                                                                                     |
+| `--branch-1-soft` … `--branch-4-soft`                                                                  | —                      | **Added**: `#dadfdf` / `#263549`, `#ede4cf` / `#3a352c`, `#dae1d0` / `#223b3b`, `#f1e0dc` / `#362d3a`                                                          |
+| `--warm-soft`                                                                                          | —                      | **Added**: `#f1deb0` / `#3a301c`                                                                                                                               |
+| `--scrim`                                                                                              | —                      | **Added**: `#221c1599` / `#05070ab3`                                                                                                                           |
+| Material `secondary-container`                                                                         | `#e8e0cd`              | `#f1deb0` (the warm wash); `on-tertiary` is `#f3eddf`; `scrim` is set                                                                                          |
+| Display family                                                                                         | Libre Caslon Condensed | **Fraunces**, `SOFT` 100                                                                                                                                       |
+| Interface family                                                                                       | Source Sans 3          | **Nunito Sans**                                                                                                                                                |
+| `number-hero`                                                                                          | 60 / 60, 500           | 56 / 58, 560                                                                                                                                                   |
+| `display`                                                                                              | 34 / 40, 500           | 32 / 38, 560                                                                                                                                                   |
+| `number`                                                                                               | 30 / 34, 500           | 30 / 34, 560                                                                                                                                                   |
+| `title`                                                                                                | 24 / 30, 500           | 25 / 31, 560                                                                                                                                                   |
+| `name`                                                                                                 | 21 / 26, 500           | 22 / 28, 560; **added** `name-row` 20 / 25 for rows                                                                                                            |
+| `name-legendary`                                                                                       | 21 / 26, 400 italic    | 20 / 25, 460 italic                                                                                                                                            |
+| `lead`                                                                                                 | 21 / 28, 400           | 22 / 30, 460                                                                                                                                                   |
+| `body`                                                                                                 | 17 / 26, 400           | 19 / 27, 400                                                                                                                                                   |
+| `body-strong`                                                                                          | 17 / 24, 600           | 19 / 26, 700                                                                                                                                                   |
+| `year`                                                                                                 | 16 / 22                | 17 / 24                                                                                                                                                        |
+| `label`                                                                                                | 15 / 20, 500           | 17 / 22, 600                                                                                                                                                   |
+| `caption` (the floor)                                                                                  | 14 / 18                | **16 / 20**                                                                                                                                                    |
+| `fan`                                                                                                  | 14 / 14                | Unchanged; now the only text under the floor                                                                                                                   |
+| `fan-centre`, `card-name`                                                                              | 19 / 19, 18 / 21       | **Gone**: `face` (38 % of the face) and `name-row`                                                                                                             |
+| `sky`                                                                                                  | `type-label`           | **Added**: 16 / 20, 700                                                                                                                                        |
+| Corners                                                                                                | 0, 2 and 4px           | 12, 20, 24 and 28px; controls fully round; faces are circles                                                                                                   |
+| `target`                                                                                               | 48px                   | 48px (unchanged)                                                                                                                                               |
+| Button                                                                                                 | 52px                   | **`control` 56px**, for buttons and fields                                                                                                                     |
+| `row`                                                                                                  | 64px                   | 64px; **added** `row-setting` 56px                                                                                                                             |
+| `nav`                                                                                                  | 64px                   | 68px, on `surface-1` with 24px top corners                                                                                                                     |
+| Top line                                                                                               | —                      | **Added**: 68px (phone), 64px (desktop)                                                                                                                        |
+| `container-max`                                                                                        | 480px                  | **Gone.** `column-max` 560px below 1024px; `rail` 264px, `rail-narrow` 88px, `page-pad-desktop` 32px, `content-max` 1240px, `side-panel` 380px, `dialog` 520px |
+| Icon stroke                                                                                            | 1.6                    | 1.6 beside a word, 1.8 inside a 44px circle                                                                                                                    |
+
+### Rules that are replaced
+
+| Rounds 1 and 2                                                                                                                     | In this file                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| "An antique atlas and a family ledger"                                                                                             | A family album; the atlas stays in the drawings and the share cards                                                                     |
+| Principle 3, "Hairlines, not boxes. At most one raised sheet per screen area"                                                      | "Soft cards, not boxes": filled cards on paper, hairlines only between rows of a card                                                   |
+| Principle 5, "Nothing under 14px, running text at 17px"                                                                            | Nothing under 16px, running text at 19px, buttons and fields 56px                                                                       |
+| —                                                                                                                                  | **New principles**: "People first" and "One thing to decide at a time"                                                                  |
+| "One column on phones, 480px at most; wider screens add margin, not columns. Only the stage of the family tree leaves that column" | A desktop layout from 1024px: rail, top line, two or three columns, side panel. Below it one column of 560px at most                    |
+| "There are no shadows… Sheets that cover the page add a `hairline-strong` top edge"                                                | Still no shadows; **a veil** (`scrim`) behind sheets, dialogs and the tour; a 1px `hairline-strong` edge all round what covers the page |
+| "Corners are cut paper… Only thread nodes are round"                                                                               | Round corners everywhere; faces are circles                                                                                             |
+| The neatline "around the river drawing and on the image of a card to share"                                                        | Share cards only                                                                                                                        |
+| The river on the cover                                                                                                             | The album. The river mark stays on the share cards                                                                                      |
+| Portraits: "always 4:5… Never round"; "Nobody gets a silhouette or an empty frame… nothing stands where there is no portrait"      | Round; everybody has a face, initials on the branch tint where there is no portrait; a dashed ring for somebody who is not in the tree  |
+| "In a row the portrait stands at the end, before the chevron"                                                                      | The face comes first                                                                                                                    |
+| Family tree: "What is not known is a short dashed line… no frame and no words"                                                     | The same, except the viewer's own parents and grandparents: a dashed ring with words                                                    |
+| Family tree: cards of `surface-0` with an edge, portrait in a 4:5 frame                                                            | Faces with the name under them; no card                                                                                                 |
+| Thread: a century ruler beside the rows                                                                                            | No ruler: the generation number in a circle, the year in every row                                                                      |
+| Fan: "`rt-fan-panel`, in its `rt-fan-dock`… with one step to the child and to each parent"; "48px buttons in the empty corners"    | The peek sheet (phone) and the side panel (desktop), for every drawing; controls in a row under the stage on a phone                    |
+| Stage frame: "The button that enters is in the top right corner of the drawing"                                                    | In the row under the stage (phone), in the row of pills on it (desktop)                                                                 |
+| "Compartir… in a row of its own right under the sentence that the card says"                                                       | Inside "Más opciones"; on a person's page at the right of the back row                                                                  |
+| Segmented control "for the four grandparents and for chart and table"; selected has "wash, line and weight"                        | Pills, the chosen one filled with ink. The grandparents have the branch picker; chart and table have no switch                          |
+| Bottom navigation: Inicio, El hilo, Abanico, Buscar, Más                                                                           | Inicio, Mi gente, Lugares, Tiempo, Apellidos. Search and "Tú" are in the top line                                                       |
+| "Ves el árbol como", the name, one action (`rt-viewer-row`)                                                                        | "Tú eres …"; "ver como" only while the owner looks as somebody else                                                                     |
+| Share card type: Libre Caslon and Source Sans                                                                                      | Fraunces and Nunito Sans; the size steps to be run again                                                                                |
+| Do's: "Don't put a sheet inside a sheet"                                                                                           | Kept, and: no card in a card, no text on the veil, no floating controls over a drawing on a phone                                       |
+
+### Components
+
+|             | Components                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Added**   | `rt-app-frame`, `rt-split`, `rt-columns`, `rt-first-visit-frame` (layout primitives); `rt-top-line`, `rt-rail`, `rt-page-head`, `rt-mode-tabs`, `rt-card`, `rt-section-label`, `rt-face`, `rt-album`, `rt-family-figure`, `rt-option`, `rt-note`, `rt-relation-pill`, `rt-person-peek`, `rt-person-panel`, `rt-dialog`, `rt-popover`, `rt-more-options`, `rt-branch-picker`, `rt-round-button`, `rt-stat-row`, `rt-how-to-read`, `rt-tour`, `rt-who`, `rt-first-visit`, `rt-invite`, `rt-one-side-note`, `rt-search-results`, `rt-list`, `rt-line-ends`                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| **Changed** | `rt-button` (56px, round), `rt-text-field` (a pill; icon in accent), `rt-list-row` (face first, in a card), `rt-numbered-row`, `rt-fact-card` (a card on `warm-soft`), `rt-segmented-control` (pills), `rt-bottom-nav` (five new destinations, pills), `rt-sheet` (veil, round top, edge), `rt-stepper` (round buttons), `rt-year-slider` (round thumb, steps of ten), `rt-life-bars` (12px round bars; rows on an upright phone), `rt-thread` (no ruler), `rt-legendary-line` (dashed rule and note), `rt-person-header`, `rt-fan` (on a plate; unknown quarter), `rt-star-chart` (on a plate; `sky` type), `rt-family-tree` (faces for cards), `rt-world-map` and the journey (on a plate; controls by the stage rule), `rt-stage-frame`, `rt-table` (in a card, faces), `rt-running-head` (under the top line), `rt-switch` (56px row), `rt-share-card` (fonts only), `rt-empty-state`, `rt-loading-state` (round blocks), the chart components (in a card, round bar ends) |
+| **Gone**    | `rt-viewer-row` (→ `rt-who`, `rt-top-line`), `rt-fan-dock`, `rt-fan-panel` (→ peek and panel), `rt-fan-legend`, `rt-star-legend`, `rt-world-map-legend` as separate blocks on a phone (→ "Cómo leer …" in "Más opciones"; a small card on the stage on a desktop), `rt-stat-tile` and `rt-stat-link` (→ `rt-stat-row`, the rows of Inicio), `rt-person-chip` (→ `rt-face` with a name; `rt-relation-pill`), `rt-portrait` (→ `rt-face`), `rt-thread-gap` (→ the fold row of `rt-thread`), `rt-disclosure` (→ `rt-how-to-read`, setting rows), `rt-section` and its ink rule (→ `rt-section-label` over a card), the neatline and river components in the app (kept inside `rt-share-card`), the chart/table switch of `rt-chart-frame`                                                                                                                                                                                                                                         |

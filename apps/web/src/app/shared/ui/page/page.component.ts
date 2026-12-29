@@ -9,7 +9,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core'
 @Component({
   selector: 'rt-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'mx-auto flex min-h-dvh w-full max-w-(--container-max) flex-col px-4' },
+  host: { class: 'mx-auto flex min-h-dvh w-full max-w-(--column-max) flex-col px-4' },
   template: `
     @if (heading()) {
       <header

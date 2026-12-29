@@ -13,7 +13,7 @@ import { RtIconComponent } from '../icon/icon.component'
 export type ButtonVariant = 'primary' | 'quiet' | 'step' | 'text' | 'icon'
 
 const BASE =
-  'type-body-strong inline-flex min-h-(--button) cursor-pointer items-center justify-center gap-2 ' +
+  'type-body-strong inline-flex min-h-(--control) cursor-pointer items-center justify-center gap-2 ' +
   'rounded-sm border text-center transition-colors aria-busy:cursor-progress ' +
   'disabled:cursor-default disabled:text-ink-3'
 /** Of a button that has an edge or a fill: without either it only loses its colour. */
@@ -34,7 +34,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
   quiet: `px-6 ${OUTLINED}`,
   step: `px-2 ${OUTLINED}`,
   text: `px-2 ${BARE}`,
-  icon: `w-(--button) shrink-0 ${BARE}`,
+  icon: `w-(--control) shrink-0 ${BARE}`,
 }
 const SELECTED = 'line-selected border-accent bg-accent-soft px-6 text-ink-1'
 

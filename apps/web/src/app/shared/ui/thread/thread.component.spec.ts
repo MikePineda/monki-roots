@@ -57,7 +57,7 @@ describe('RtThreadComponent', () => {
 
   it('test_a_portrait_changes_neither_the_edge_of_the_text_nor_what_the_row_says', async () => {
     const { fixture, rows } = await render()
-    const text = () => rows[0].querySelector('.type-name')!
+    const text = () => rows[0].querySelector('.type-name-row')!
     const before = { indent: text().parentElement!.className, said: rows[0].textContent }
     fixture.componentInstance.portrait.set({ src: '/faces/one.webp', width: 400, height: 500 })
     await fixture.whenStable()
@@ -97,7 +97,7 @@ describe('RtThreadComponent', () => {
     expect(ruler(rows[1]).contains('border-dashed')).toBe(true)
     expect([...ruler(rows[1])].filter((name) => name.startsWith('bg-'))).toEqual([])
     expect(rows[1].querySelector('.type-name-legendary')?.textContent).toBe('Orsavio')
-    expect(rows[0].querySelector('.type-name')?.textContent).toBe('Tú')
+    expect(rows[0].querySelector('.type-name-row')?.textContent).toBe('Tú')
   })
 
   it('test_the_ruler_is_a_drawing_for_the_eyes_only', async () => {
@@ -119,6 +119,56 @@ describe('RtThreadComponent', () => {
     const link = host.querySelector('a')!
     expect(link.getAttribute('href')).toBe('/t/glim/p/7')
     expect(link.textContent).toContain('Tú')
+  })
+
+  describe('a row taller than the screen', () => {
+    /** The link of the first row, as tall as said, on a screen of 844 px with a head of 113. */
+    async function tallRow(height: number) {
+      const { fixture, rows } = await render()
+      fixture.componentInstance.link.set('/t/glim/persona/1')
+      await fixture.whenStable()
+      const link = rows[0].querySelector('a')!
+      vi.spyOn(link, 'getBoundingClientRect').mockReturnValue({ height } as DOMRect)
+      vi.spyOn(window, 'getComputedStyle').mockReturnValue({
+        scrollPaddingTop: '113px',
+      } as CSSStyleDeclaration)
+      vi.stubGlobal('innerHeight', 844)
+      const shown = (link.scrollIntoView = vi.fn())
+      const press = (key: string) =>
+        link.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }))
+      return { press, shown }
+    }
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      vi.restoreAllMocks()
+    })
+
+    // A browser brings such a row into view by its foot: its name would stay under the head.
+    it('test_a_row_taller_than_the_room_under_the_head_shows_its_top_to_the_keyboard', async () => {
+      const { press, shown } = await tallRow(732)
+
+      press('Tab')
+
+      expect(shown).toHaveBeenCalledWith({ block: 'start' })
+    })
+
+    it('test_a_row_that_fits_is_left_where_the_browser_put_it', async () => {
+      const { press, shown } = await tallRow(731)
+
+      press('Tab')
+
+      expect(shown).not.toHaveBeenCalled()
+    })
+
+    it('test_only_the_key_that_moves_the_focus_moves_the_page', async () => {
+      const { press, shown } = await tallRow(900)
+
+      press('Enter')
+      press('ArrowDown')
+
+      expect(shown).not.toHaveBeenCalled()
+    })
   })
 })
 

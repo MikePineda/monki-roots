@@ -43,7 +43,7 @@ const HEIGHT = '--running-head'
           'border-b border-hairline-strong bg-surface-0 ' +
           (still()
             ? ''
-            : 'fixed inset-x-0 top-0 z-10 mx-auto w-full max-w-(--container-max) px-4 pt-[env(safe-area-inset-top)]')
+            : 'fixed inset-x-0 top-0 z-10 mx-auto w-full max-w-(--column-max) px-4 pt-[env(safe-area-inset-top)]')
         "
       >
         <div class="flex min-h-(--row) items-center gap-3">
@@ -95,7 +95,7 @@ export class RtRunningHeadComponent {
 
   protected textClasses(): string {
     return {
-      name: 'type-name text-ink-1',
+      name: 'type-name-row text-ink-1',
       legendary: 'type-name-legendary text-ink-2',
       place: 'type-body-strong text-ink-1 tabular-nums',
     }[this.kind()]
