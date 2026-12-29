@@ -275,6 +275,7 @@ describe('TreeTour', () => {
   })
 
   it('test_a_tree_closed_in_another_tab_ends_it_and_shows_the_door', async () => {
+    server.keeper = true
     const { press, says, appears, isOver, isAt, tour } = await visit()
     await press('tour.offer.see')
     await says(TITLES[0])
@@ -289,6 +290,7 @@ describe('TreeTour', () => {
   })
 
   it('test_a_tree_closed_here_ends_it', async () => {
+    server.keeper = true
     const { press, says, appears, tour } = await visit()
     await press('tour.offer.see')
     await says(TITLES[0])
@@ -320,6 +322,32 @@ describe('TreeTour', () => {
     expect(host.querySelectorAll('dialog[open]')).toHaveLength(1)
   })
 
+  it('test_a_popover_that_was_open_is_closed_and_the_focus_goes_to_the_first_step', async () => {
+    leaveDesktop = asDesktop({ rail: 'wide' })
+    const { press, find, host, title, says, isOver } = await visit()
+    await press('moreOptions.open')
+    await vi.waitFor(() => expect(host.querySelector('rt-popover [role="group"]')).not.toBeNull())
+    await press('rail.tour')
+    await says(TITLES[0])
+
+    expect(host.querySelector('rt-popover [role="group"]')).toBeNull()
+    expect(document.activeElement?.textContent?.trim()).toBe(title())
+    await press('tour.skip')
+    await isOver()
+    await vi.waitFor(() => expect(document.activeElement).toBe(find('rail.tour')))
+  })
+
+  it('test_back_in_a_tour_that_took_the_place_of_a_screen_leads_to_the_first_page', async () => {
+    const { tour, says, isOver, isAt, location, store } = await visit(`${HOME}/tu`)
+    await vi.waitFor(() => expect(store.whoLooks()).toBe('you'))
+    await tour.start({ instead: true })
+    await says(TITLES[0])
+    location.back()
+
+    await isOver()
+    await isAt(HOME)
+  })
+
   it('test_instead_of_the_screen_that_started_it_there_is_no_way_back_to_it', async () => {
     const { tour, says, press, isOver, isAt, location, store } = await visit(`${HOME}/tu`)
     await vi.waitFor(() => expect(store.whoLooks()).toBe('you'))
@@ -345,6 +373,8 @@ describe('TreeTour', () => {
   })
 
   it('test_it_can_be_started_before_the_pages_are_there_and_waits_for_them', async () => {
+    // Only whoever keeps the tree is asked on its own first page.
+    server.keeper = true
     localStorage.clear()
     const { appears, dialog, tour, store, says, press, isAt, isOver } = await visit()
     await appears('who.notNow')

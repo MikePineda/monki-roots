@@ -252,7 +252,7 @@
       "seenNamed": "Listo, {{name}}. Así te ve el árbol",
       "seen": "Listo. Así te ve el árbol",
       "ready": "Listo. Ya puedes entrar",
-      "notOpened": "No pudimos abrir el árbol. Revisa tu conexión y toca «Entrar» otra vez.",
+      "notOpened": "No pudimos abrir el árbol. Revisa tu conexión y vuelve a intentarlo.",
       "person": "El árbol se dibuja desde ti.",
       "descendant": "No estás en el árbol. Se dibuja desde tu familia.",
       "other": "El árbol se dibuja desde {{name}}.",
@@ -264,7 +264,8 @@
       "waiting": "Tu respuesta está guardada aquí y se vuelve a mandar sola.",
       "refused": "Tu respuesta no le llegó a quien cuida el árbol. Puedes entrar igual, o tocar «Corregir» y decirlo otra vez.",
       "enter": "Entrar",
-      "correct": "Corregir"
+      "correct": "Corregir",
+      "withoutTour": "Entrar sin recorrido"
     }
   },
   "nav": {
@@ -381,7 +382,7 @@
     "dismissKey": "Cerrar (Esc)",
     "close": "Cerrar este árbol",
     "closeDetail": "Se borra de este dispositivo. Para volver necesitas la frase.",
-    "closeDetailGuest": "Se borra de este dispositivo. Para volver, abre otra vez el enlace de la familia, o pide uno nuevo a quien te lo mandó.",
+    "closeDetailGuest": "Los datos de la familia se borran de este dispositivo. Para volver, abre otra vez el enlace de la familia, o pide uno nuevo a quien te lo mandó.",
     "closing": "Cerrando el árbol…",
     "closeOffline": "No hay conexión, así que el árbol sigue abierto. Conéctate y vuelve a intentar.",
     "closeFailed": "No pudimos cerrar el árbol. Sigue abierto; vuelve a intentar."
@@ -2982,10 +2983,13 @@
         "watching": "El álbum de la familia"
       },
       "you": "Abajo estás tú. Arriba, tus papás y tus abuelos.",
-      "outside": "Abajo estás tú, y arriba tu familia.",
+      "some": "Abajo estás tú, y arriba tu familia.",
+      "nobody": "Abajo estás tú. Arriba todavía no hay nadie.",
       "dashed": "Un círculo punteado es alguien que no está en el árbol.",
       "looking": "Ahora ves el árbol como lo vería {{name}}.",
       "watching": "Abajo está {{name}}. Arriba, sus papás y sus abuelos.",
+      "watchingSome": "Abajo está {{name}}, y arriba su familia.",
+      "watchingNobody": "Abajo está {{name}}. Arriba todavía no hay nadie.",
       "touch": "Toca una cara y sabrás quién es.",
       "click": "Haz clic en una cara y sabrás quién es."
     },

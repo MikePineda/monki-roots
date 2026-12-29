@@ -214,10 +214,10 @@ export class EntryVisit {
   /**
    * Into the tree, in place of the first entry of this visit: going back from there leaves
    * the tree and does not walk through the questions again. A tree that did not open leaves
-   * them where they were, with their answer and `notOpened`.
+   * them where they were, with their answer and `notOpened`. Says whether they are inside.
    */
-  async enterTree(slug: string): Promise<void> {
-    if (this.leaving()) return
+  async enterTree(slug: string): Promise<boolean> {
+    if (this.leaving()) return false
     this.leaving.set(true)
     this.notOpened.set(false)
     const depth = this.depth()
@@ -225,10 +225,11 @@ export class EntryVisit {
     const isInside = await this.router
       .navigateByUrl(treePath(slug), { replaceUrl: true })
       .catch(() => false)
-    if (isInside || this.isGone) return
+    if (isInside || this.isGone) return isInside === true
     if (this.ended() !== null) await this.go('result')
     this.notOpened.set(true)
     this.leaving.set(false)
+    return false
   }
 
   private draw(ending: VisitorEnding): void {
