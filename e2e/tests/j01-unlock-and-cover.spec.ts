@@ -4,6 +4,7 @@ import {
   expectNoOverflow,
   expectNoSeriousViolations,
 } from '../accessibility.ts'
+import { EVERYBODY, told } from '../cover.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { kept } from '../kept.ts'
@@ -19,7 +20,7 @@ async function openLocked(page: Page) {
 async function openCover(page: Page) {
   await page.goto(FAMILY.path)
   await expect(page.getByTestId('cover.fact')).toBeVisible()
-  await expect(page.getByTestId('cover.river')).toBeVisible()
+  await expect(page.getByTestId('cover.album').getByRole('link')).toHaveCount(7)
 }
 
 async function answerUnlock(page: Page, status: number, headers: Record<string, string> = {}) {
@@ -42,21 +43,23 @@ test.describe('J01 unlock and cover', () => {
     await passphrase.fill(FAMILY.passphrase)
     await passphrase.press('Enter')
     await sayNotNow(page)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tu árbol en números')
-    await expect(page.getByTestId('cover.ancestors').locator('dd')).toHaveText('384')
-    await expect(page.getByTestId('cover.generations').locator('dd')).toHaveText('76')
-    await expect(page.getByTestId('cover.oldest').locator('dd')).toHaveText(/\d+\u00a0a\.\u00a0C\./)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(FAMILY.name)
+    await expect(told(page, 'cover.ancestors')).toHaveText(EVERYBODY)
+    await expect(told(page, 'cover.generations')).toHaveText('76 generaciones')
+    await expect(told(page, 'cover.oldest')).toHaveText(/\d+\u00a0a\.\u00a0C\./)
     await expect(page.getByTestId('cover.fact')).toBeVisible()
     expect(new URL(page.url()).pathname).toBe(FAMILY.path)
 
     await page.reload()
-    await expect(page.getByTestId('cover.generations').locator('dd')).toHaveText('76')
+    await expect(told(page, 'cover.generations')).toHaveText('76 generaciones')
     await expect.poll(async () => (await kept(page)).records).toHaveLength(1)
     expect((await kept(page)).trees).toContain(FAMILY.name)
 
     await page.goto('/')
     await page.getByRole('link', { name: FAMILY.name }).click()
-    await expect(page.getByTestId('cover.tree')).toHaveText(FAMILY.name)
+    await expect(page.getByTestId('cover.tree').getByRole('heading', { level: 1 })).toHaveText(
+      FAMILY.name
+    )
 
     await closeTheTree(page)
     await expect(page.getByTestId('unlock.name')).toHaveText(FAMILY.name)
@@ -185,7 +188,7 @@ test.describe('J01 unlock and cover', () => {
       }
       await page.reload()
 
-      await expect(page.getByTestId('cover.generations').locator('dd')).toHaveText('76')
+      await expect(told(page, 'cover.generations')).toHaveText('76 generaciones')
       await expect(page.getByTestId('cover.stale')).toBeVisible()
     })
   })

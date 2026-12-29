@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expectNoOverflow, expectNoSeriousViolations } from '../accessibility.ts'
+import { ancestors, EVERYBODY } from '../cover.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import {
@@ -68,7 +69,6 @@ const PLACES: {
 const region = (page: Page, name: string) => page.locator(`[data-region="${name}"]`)
 const box = async (page: Page, name: string) => (await region(page, name).boundingBox())!
 const field = (page: Page) => page.getByTestId('search.field').locator('input')
-const ancestors = (page: Page) => page.getByTestId('cover.ancestors').locator('dd')
 
 /** Every target that is displayed is large enough for a pointer. */
 async function expectTargetsForAPointer(page: Page, message: string) {
@@ -95,7 +95,7 @@ test.describe('the app on a desktop', () => {
     await page.getByTestId('unlock.passphrase').locator('input').fill(FAMILY.passphrase)
     await page.getByTestId('unlock.submit').click()
     await sayNotNow(page)
-    await expect(ancestors(page)).toHaveText('384')
+    await expect(ancestors(page)).toHaveText(EVERYBODY)
 
     // The rail, with its words, and no bar at the foot.
     await expect(page.getByTestId('rail.tree')).toContainText(FAMILY.name)
@@ -165,7 +165,7 @@ test.describe('the app on a desktop', () => {
       page,
     }) => {
       await page.goto(FAMILY.path)
-      await expect(ancestors(page)).toHaveText('384')
+      await expect(ancestors(page)).toHaveText(EVERYBODY)
       const who = whoLooks(page)
       await expect(who).toContainText('Solo miras. El árbol se dibuja desde')
 
@@ -181,10 +181,10 @@ test.describe('the app on a desktop', () => {
       await expect(page.getByTestId('topLine.strip')).toBeHidden()
       await expect(wayBackToYourself(page)).toHaveText('Volver a ti')
       await goTo(page, 'home')
-      await expect(ancestors(page)).not.toHaveText('384')
+      await expect(ancestors(page)).not.toHaveText(EVERYBODY)
 
       await wayBackToYourself(page).click()
-      await expect(ancestors(page)).toHaveText('384')
+      await expect(ancestors(page)).toHaveText(EVERYBODY)
       await expect(who).toContainText('Solo miras. El árbol se dibuja desde')
 
       // Who looks is said on the page about them, where it changes.
@@ -341,7 +341,7 @@ test.describe('the app on a desktop', () => {
     }) => {
       await page.setViewportSize({ width: 1024, height: 768 })
       await page.goto(FAMILY.path)
-      await expect(ancestors(page)).toHaveText('384')
+      await expect(ancestors(page)).toHaveText(EVERYBODY)
 
       expect((await box(page, 'rail')).width).toBe(RAIL_NARROW)
       // The icon over its word, each in one line: the five rows are as tall as each other.

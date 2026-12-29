@@ -4,6 +4,7 @@ import {
   expectNoOverflow,
   expectNoSeriousViolations,
 } from '../accessibility.ts'
+import { ancestors, EVERYBODY } from '../cover.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { openSearch, openYou, wayBackToYourself, whoLooks } from '../navigation.ts'
@@ -17,7 +18,6 @@ const WHO = `${FAMILY.path}/quien-soy`
 const field = (page: Page) => page.getByTestId('search.field').locator('input')
 const people = (page: Page) => page.getByTestId('people.person')
 const siblings = (page: Page) => page.getByTestId('person.siblings').getByRole('link')
-const ancestors = (page: Page) => page.getByTestId('cover.ancestors').locator('dd')
 
 /** The last person of the longest thread: legendary, with a path to fold. */
 async function openOldest(page: Page) {
@@ -97,7 +97,7 @@ test.describe('J03 a person, the search and who am I', () => {
     await page.getByTestId('unlock.passphrase').locator('input').fill(FAMILY.passphrase)
     await page.getByTestId('unlock.submit').click()
     await sayNotNow(page)
-    await expect(ancestors(page)).toHaveText('384')
+    await expect(ancestors(page)).toHaveText(EVERYBODY)
     await openSearch(page)
 
     await field(page).pressSequentially('YORTÚ tarna')
@@ -124,15 +124,15 @@ test.describe('J03 a person, the search and who am I', () => {
     const strip = page.getByTestId('topLine.strip')
     await expect(whoLooks(page)).toContainText('Como Yortu')
     await expect(strip).toContainText('Ves lo que vería Yortu')
-    await expect(ancestors(page)).not.toHaveText('384')
+    await expect(ancestors(page)).not.toHaveText(EVERYBODY)
     await page.reload()
     await expect(whoLooks(page)).toContainText('Como Yortu')
     await expect(strip).toContainText('Ves lo que vería Yortu')
-    await expect(ancestors(page)).not.toHaveText('384')
+    await expect(ancestors(page)).not.toHaveText(EVERYBODY)
 
     await expect(wayBackToYourself(page)).toHaveText('Volver a ti')
     await wayBackToYourself(page).click()
-    await expect(ancestors(page)).toHaveText('384')
+    await expect(ancestors(page)).toHaveText(EVERYBODY)
     await expect(strip).toHaveCount(0)
     await expect(whoLooks(page)).toContainText('Solo miras')
   })
@@ -169,7 +169,7 @@ test.describe('J03 a person, the search and who am I', () => {
 
     test('test_somebody_else_is_chosen_from_the_page_about_whoever_looks', async ({ page }) => {
       await page.goto(FAMILY.path)
-      await expect(ancestors(page)).toHaveText('384')
+      await expect(ancestors(page)).toHaveText(EVERYBODY)
       await openYou(page)
       await page.getByTestId('who.change').click()
       await page.getByTestId('you.sheet.again').click()
@@ -177,7 +177,7 @@ test.describe('J03 a person, the search and who am I', () => {
       await expect(page).toHaveURL(new RegExp(`${WHO}$`))
       await page.getByTestId('who.person').nth(1).click()
 
-      await expect(ancestors(page)).not.toHaveText('384')
+      await expect(ancestors(page)).not.toHaveText(EVERYBODY)
       // Whoever said who they are is "Tú": nobody reads that they see the tree as themself.
       await expect(whoLooks(page)).toContainText('Tú')
       await expect(whoLooks(page)).not.toContainText('Solo miras')
