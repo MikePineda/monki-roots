@@ -59,7 +59,7 @@ test.describe('J05b the facts and where the lines end', () => {
     await expect(page).toHaveTitle(`Datos curiosos · ${FAMILY.name}`)
 
     const oldest = page.locator('[data-testid="facts.card"][data-kind="oldest_ancestor"]')
-    await expect(oldest).toContainText('Según las fechas del árbol')
+    await expect(oldest).toContainText('Según las fechas anotadas')
     await oldest.getByTestId('facts.link').click()
     const name = await page.getByTestId('person.header').getByRole('heading').textContent()
     await page.getByTestId('back').click()

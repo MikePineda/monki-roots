@@ -524,8 +524,9 @@ describe('TreeLayout', () => {
         [...host.querySelectorAll('[data-testid="cover.album"] a')].map((one) =>
           one.getAttribute('href')
         )
+      // The faces come with the names of the relatives, a moment after the figures.
+      await vi.waitFor(() => expect(faces()).toContain('/t/glim/persona/dad'))
       const album = faces()
-      expect(album).toContain('/t/glim/persona/dad')
       await harness.navigateByUrl('/t/glim/persona/dad')
       await appears('person.seeAs')
       id('person.seeAs')!.click()
