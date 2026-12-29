@@ -31,6 +31,11 @@ type, colours and corners; the last section of `DESIGN.md` lists what changes.
   touch targets, fonts and reduced motion; and it measures what a class name
   cannot say: the size of a face and of its initials, the height and the corners
   of buttons and fields, the edge of a field in use, the small pieces at 200 %.
+  It opens what covers the page and closes it by each way: the box, the edge,
+  the corners and the veil of a sheet and of a dialog, where the focus goes and
+  where it returns, that the page behind cannot be reached, pressed, scrolled or
+  read by a screen reader, a sheet taller than the screen, a popover under its
+  button, and the round buttons of a drawing on the whole screen.
 - `e2e/tests/kit-layout.spec.ts` opens the page of each layout primitive at 360,
   390, 1024 and 1440 px and past the limit of the content: the widths that
   `DESIGN.md` gives, overflow at 200 % text, axe, the order of the Tab key, and
