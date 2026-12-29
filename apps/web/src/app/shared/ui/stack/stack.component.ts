@@ -1,4 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core'
+import {
+  ChangeDetectionStrategy,
+  Component,
+  booleanAttribute,
+  computed,
+  input,
+} from '@angular/core'
 
 export type StackDirection = 'column' | 'row'
 export type StackGap = 'none' | 'sm' | 'md' | 'lg'
@@ -21,9 +27,17 @@ export class RtStackComponent {
   readonly gap = input<StackGap>('md')
   /** Behind an `<rt-sheet>` that is next to it, inside the page; `rt-page` has its own. */
   readonly dimmed = input(false)
+  /**
+   * Takes the room its frame leaves: in the page of `rt-app-frame` it reaches the foot of the
+   * window, and so does an `rt-split` of a stage and its panel inside it.
+   */
+  readonly fill = input(false, { transform: booleanAttribute })
 
-  protected readonly classes = computed(
-    () =>
-      `flex ${DIRECTIONS[this.direction()]} ${GAPS[this.gap()]} ${this.dimmed() ? 'opacity-40' : ''}`
+  protected readonly classes = computed(() =>
+    [
+      `flex ${DIRECTIONS[this.direction()]} ${GAPS[this.gap()]}`,
+      ...(this.dimmed() ? ['opacity-40'] : []),
+      ...(this.fill() ? ['flex-1'] : []),
+    ].join(' ')
   )
 }
