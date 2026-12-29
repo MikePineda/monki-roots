@@ -5,6 +5,7 @@ import { FakeTreeServer } from '../../../testing/fake-tree-server'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
 import { i18nTesting } from '../../../testing/i18n-testing'
+import { allOffered } from '../../../testing/more-options'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { CLOCK } from '../../core/clock'
 import { LanguageService } from '../../core/i18n/language.service'
@@ -111,8 +112,8 @@ describe('CoverPage', () => {
     const { find } = await render()
 
     expect(find('seeSurnames')?.getAttribute('href')).toBe('/t/glim/apellidos')
-    expect(find('seeSky')?.getAttribute('href')).toBe('/t/glim/carta-celeste')
-    expect(find('seeJourney')?.getAttribute('href')).toBe('/t/glim/viaje')
+    expect(find('seeSky')?.getAttribute('href')).toBe('/t/glim/mi-gente/cielo')
+    expect(find('seeJourney')?.getAttribute('href')).toBe('/t/glim/lugares/viaje')
   })
 
   it('test_the_fact_of_the_day_leads_to_all_of_them', async () => {
@@ -125,9 +126,8 @@ describe('CoverPage', () => {
   it('test_the_numbers_and_the_fact_of_the_day_can_be_shared', async () => {
     const { host, find, text } = await render()
     const press = (id: string) => find(id)!.querySelector('button')!.click()
-    await vi.waitFor(() =>
-      expect(host.querySelectorAll('[data-testid="share.open"]')).toHaveLength(2)
-    )
+    // The numbers are the page's own card, in "Más opciones"; the fact has its own beside it.
+    await vi.waitFor(() => expect(allOffered(host, 'share.open')).toHaveLength(2))
     const sharing = TestBed.inject(CardSharing)
 
     press('shareNumbers')

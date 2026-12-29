@@ -63,7 +63,7 @@ describe('TimelinePage', () => {
     const harness = await RouterTestingHarness.create()
     const host = harness.fixture.nativeElement as HTMLElement
     document.body.append(host)
-    await harness.navigateByUrl(`/t/glim/linea-del-tiempo${address}`)
+    await harness.navigateByUrl(`/t/glim/tiempo/quien-vivia${address}`)
     const all = (id: string) => [...host.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)]
     const find = (id: string) => all(id).at(0) ?? null
     const text = (id: string) => spokenText(find(id)).replaceAll('\u00a0', ' ')
@@ -194,7 +194,7 @@ describe('TimelinePage', () => {
     await press(find('timeline.more'))
 
     await vi.waitFor(() => expect(ids('timeline.alive')).toHaveLength(100))
-    expect(url()).toBe('/t/glim/linea-del-tiempo?year=1980&pages=2')
+    expect(url()).toBe('/t/glim/tiempo/quien-vivia?year=1980&pages=2')
     const focused = () => document.activeElement?.getAttribute('href')?.split('/').at(-1)
     await vi.waitFor(() => expect(focused()).toBe(ids('timeline.alive')[50]))
     expect(new Set(ids('timeline.alive')).size).toBe(100)
@@ -202,7 +202,7 @@ describe('TimelinePage', () => {
     slide(1970)
     await says('1970')
     expect(ids('timeline.alive')).toHaveLength(50)
-    await vi.waitFor(() => expect(url()).toBe('/t/glim/linea-del-tiempo?year=1970'))
+    await vi.waitFor(() => expect(url()).toBe('/t/glim/tiempo/quien-vivia?year=1970'))
   })
 
   it('test_the_count_is_split_by_grandparent_with_text', async () => {
@@ -271,7 +271,7 @@ describe('TimelinePage', () => {
     expect(mostWaiting).toBe(1)
     expect(years.length).toBeLessThan(10)
     expect(years.at(-1)).toBe(1950)
-    await vi.waitFor(() => expect(url()).toBe('/t/glim/linea-del-tiempo?year=1950'))
+    await vi.waitFor(() => expect(url()).toBe('/t/glim/tiempo/quien-vivia?year=1950'))
     expect(navigate).toHaveBeenCalledTimes(1)
     expect(navigate.mock.calls[0][1]).toMatchObject({ replaceUrl: true })
   })
@@ -295,7 +295,7 @@ describe('TimelinePage', () => {
 
     await says('1875')
     expect(slider().value).toBe('1875')
-    expect(url()).toBe('/t/glim/linea-del-tiempo?year=1875')
+    expect(url()).toBe('/t/glim/tiempo/quien-vivia?year=1875')
     expect(all('period.bar')[pressed()].textContent).toContain('1851–1900')
     await press(find('timeline.toYear'))
     expect(document.activeElement).toBe(find('timeline.count'))
@@ -355,7 +355,7 @@ describe('TimelinePage', () => {
     await press(find('timeline.grandparent.mothersFather'))
 
     await vi.waitFor(() => expect(ids('life.bar')[1]).toBe('mum'))
-    expect(url()).toBe('/t/glim/linea-del-tiempo?year=1926&grandparent=3')
+    expect(url()).toBe('/t/glim/tiempo/quien-vivia?year=1926&grandparent=3')
     expect(find('timeline.grandparent.mothersMother')).toHaveProperty('disabled', true)
   })
 

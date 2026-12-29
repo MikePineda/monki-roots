@@ -354,9 +354,11 @@ describe('PersonPage', () => {
 
     await vi.waitFor(() => expect(find('person.timeline')).not.toBeNull())
     await vi.waitFor(() => expect(find('person.map')).not.toBeNull())
-    expect(find('person.timeline')?.getAttribute('href')).toBe('/t/glim/linea-del-tiempo?year=1920')
+    expect(find('person.timeline')?.getAttribute('href')).toBe(
+      '/t/glim/tiempo/quien-vivia?year=1920'
+    )
     expect(text(find('person.timeline'))).toBe('Ver su año en la línea del tiempo 1920')
-    expect(find('person.map')?.getAttribute('href')).toBe('/t/glim/mapa?country=XA')
+    expect(find('person.map')?.getAttribute('href')).toBe('/t/glim/lugares/mapa?country=XA')
     // Nobody recorded a year of birth: one guessed from the family is no link.
     await go('undated')
     expect(find('person.timeline')).toBeNull()
@@ -943,8 +945,9 @@ describe('PersonPage', () => {
       expect(host.querySelectorAll('dialog[open]')).toHaveLength(1)
       expect(text(find('invite.address'))).toBe(`${location.origin}/t/glim?ancestor=root&through=m`)
 
-      // Closed, it gives the focus back to what opened it, and the page is not dimmed any more.
-      expect(host.querySelector('.opacity-40')).not.toBeNull()
+      // The veil of the sheet dims the page: the page never dims itself under it as well.
+      expect(host.querySelector('.opacity-40')).toBeNull()
+      // Closed, it gives the focus back to what opened it.
       host
         .querySelector('dialog[open]')!
         .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
@@ -1026,9 +1029,8 @@ describe('PersonPage', () => {
         'Retrato de Íñigo Glimworth',
       ])
       expect(large.closest('rt-portrait')!.className).toContain('--portrait-full')
-      // The page behind is dimmed, and the sheet is not inside what is dimmed.
-      expect(dialog.closest('.opacity-40')).toBeNull()
-      expect(host.querySelector('.opacity-40')).not.toBeNull()
+      // The veil of the sheet dims the page: the page never dims itself under it as well.
+      expect(host.querySelector('.opacity-40')).toBeNull()
 
       dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
       await harness.fixture.whenStable()

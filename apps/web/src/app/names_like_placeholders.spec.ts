@@ -15,15 +15,15 @@ import { SNAPSHOT_CACHE } from './core/tree/snapshot_cache'
 /** A page, what has to be on it, and the text typed in its search. */
 const PAGES: [name: string, address: string, part: string, typed?: string][] = [
   ['cover', '', 'cover.fact'],
-  ['thread', '/hilo', 'thread.person'],
+  ['thread', '/tiempo/la-linea', 'thread.person'],
   ['facts', '/datos', 'facts.card'],
   ['person', '/persona/founder', 'person.header'],
-  ['fan', '/abanico?look=table', 'fan.table'],
-  ['line ends', '/donde-se-corta', 'lineEnds.halfOpen'],
+  ['fan', '/mi-gente/abanico?look=table', 'fan.table'],
+  ['line ends', '/tiempo/donde-se-corta', 'lineEnds.halfOpen'],
   ['surnames', '/apellidos', 'surnames.inOrder'],
-  ['star chart', '/carta-celeste?look=table&open=1', 'sky.row'],
-  ['journey', '/viaje?step=1&country=XA', 'journey.person'],
-  ['family tree', '/arbol?look=table', 'familyTree.table'],
+  ['star chart', '/mi-gente/cielo?look=table&open=1', 'sky.row'],
+  ['journey', '/lugares/viaje?step=1&country=XA', 'journey.person'],
+  ['family tree', '/mi-gente/arbol?look=table', 'familyTree.table'],
   ['search', '/buscar', 'people.person', 'zed'],
   ['who', '/quien-soy', 'who.person', 'zed'],
 ]

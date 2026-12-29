@@ -65,7 +65,7 @@ describe('JourneyPage', () => {
     const harness = await RouterTestingHarness.create()
     const host = harness.fixture.nativeElement as HTMLElement
     document.body.append(host)
-    await harness.navigateByUrl(`/t/glim/viaje${address}`)
+    await harness.navigateByUrl(`/t/glim/lugares/viaje${address}`)
     const all = (id: string) => [...host.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)]
     const find = (id: string) => all(id).at(0) ?? null
     const said = (element: Element | null) => spokenText(element).replaceAll('\u00a0', ' ').trim()
@@ -192,9 +192,9 @@ describe('JourneyPage', () => {
     expect(first.getAttribute('href')).toBe('/t/glim/persona/ffm')
     expect(said(first)).toContain('Brisella')
     expect(said(first)).toContain('1901 · Quarzel mx1')
-    expect(url()).toBe('/t/glim/viaje?step=3&country=MX')
+    expect(url()).toBe('/t/glim/lugares/viaje?step=3&country=MX')
     await press(country('México'))
-    expect(url()).toBe('/t/glim/viaje?step=3')
+    expect(url()).toBe('/t/glim/lugares/viaje?step=3')
   })
 
   it('test_a_corrected_birth_counts_in_its_country_without_a_dot_and_says_who_put_it_there', async () => {
@@ -247,7 +247,7 @@ describe('JourneyPage', () => {
     await vi.waitFor(() => expect(countries()).toEqual(['España 2 antepasados']))
 
     expect(text('journey.clear.follow')).toContain('Solo España, desde la generación 4')
-    expect(url()).toBe('/t/glim/viaje?step=4&country=ES&follow=ES&from=4')
+    expect(url()).toBe('/t/glim/lugares/viaje?step=4&country=ES&follow=ES&from=4')
     expect(document.activeElement).toBe(find('journey.story'))
     expect(find('journey.follow')).toBeNull()
     // The steps before are as they were.
@@ -258,7 +258,7 @@ describe('JourneyPage', () => {
 
     await press(find('journey.clear.follow'))
     await vi.waitFor(() => expect(find('journey.clear.follow')).toBeNull())
-    expect(url()).toBe('/t/glim/viaje?step=3&country=ES')
+    expect(url()).toBe('/t/glim/lugares/viaje?step=3&country=ES')
     expect(document.activeElement).toBe(find('journey.story'))
   })
 
@@ -268,7 +268,7 @@ describe('JourneyPage', () => {
     await press(find('journey.grandparent.mothersFather'))
     await vi.waitFor(() => expect(text('journey.clear.branch')).toContain('Solo por Feldrin'))
 
-    expect(url()).toBe('/t/glim/viaje?step=3&grandparent=3')
+    expect(url()).toBe('/t/glim/lugares/viaje?step=3&grandparent=3')
     expect(text('journey.sentence')).toContain('conoce a 1 antepasado. No sabemos')
     // The only one of this step was born in a country that is a guess.
     expect(countries()).toEqual([])
@@ -286,7 +286,7 @@ describe('JourneyPage', () => {
 
     const before = text('journey.riverHelp')
     await press(find('journey.river.size'))
-    expect(url()).toBe('/t/glim/viaje?step=6&river=size')
+    expect(url()).toBe('/t/glim/lugares/viaje?step=6&river=size')
     expect(text('journey.riverHelp')).not.toBe(before)
   })
 
@@ -300,7 +300,7 @@ describe('JourneyPage', () => {
     expect(rows).toHaveLength(6)
     expect(rows[2]).toEqual(['3 hacia 1900', '4 3 con lugar', '2 México 2 España 1'])
     expect(host.querySelector('rt-journey-map')).toBeNull()
-    expect(url()).toBe('/t/glim/viaje?look=table')
+    expect(url()).toBe('/t/glim/lugares/viaje?look=table')
   })
 
   it.each([false, true])(
@@ -350,8 +350,8 @@ describe('JourneyPage', () => {
       await settle()
     }
     expect(step()).toContain('Generación 4')
-    expect(url()).toBe('/t/glim/viaje')
-    await vi.waitFor(() => expect(url()).toBe('/t/glim/viaje?step=4'))
+    expect(url()).toBe('/t/glim/lugares/viaje')
+    await vi.waitFor(() => expect(url()).toBe('/t/glim/lugares/viaje?step=4'))
     expect(step()).toContain('Generación 4')
   })
 
@@ -365,12 +365,12 @@ describe('JourneyPage', () => {
   it('test_a_filter_that_was_dropped_leaves_the_address_too', async () => {
     // From the mother's mother on nobody else is known.
     const { find, press, url } = await render('?step=2&grandparent=4&follow=ES&from=3')
-    await vi.waitFor(() => expect(url()).toBe('/t/glim/viaje?step=2&grandparent=4'))
+    await vi.waitFor(() => expect(url()).toBe('/t/glim/lugares/viaje?step=2&grandparent=4'))
     expect(find('journey.clear.follow')).toBeNull()
 
     await press(find('journey.clear.branch'))
     await vi.waitFor(() => expect(find('journey.clear.branch')).toBeNull())
-    expect(url()).toBe('/t/glim/viaje?step=2')
+    expect(url()).toBe('/t/glim/lugares/viaje?step=2')
     expect(find('journey.clear.follow')).toBeNull()
   })
 

@@ -56,7 +56,7 @@ describe('SkyPage', () => {
     await store.open('glim')
     const harness = await RouterTestingHarness.create()
     const host = harness.fixture.nativeElement as HTMLElement
-    await harness.navigateByUrl(`/t/glim/carta-celeste${address}`)
+    await harness.navigateByUrl(`/t/glim/mi-gente/cielo${address}`)
     const all = (id: string) => [...host.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)]
     const find = (id: string) => all(id).at(0) ?? null
     const text = (id: string) => spokenText(find(id))
@@ -165,7 +165,7 @@ describe('SkyPage', () => {
     expect(text('sky.step.child')).toBe('Hacia ti')
     expect(find('sky.person')!.getAttribute('href')).toBe('/t/glim/persona/grandpa')
     // The star stays in the page.
-    expect(url()).toBe('/t/glim/carta-celeste')
+    expect(url()).toBe('/t/glim/mi-gente/cielo')
 
     await press(find('fan.close')!)
     expect(find('sky.panel')).toBeNull()
@@ -217,11 +217,11 @@ describe('SkyPage', () => {
     await press(all('sky.group')[1])
     await vi.waitFor(() => expect(all('sky.row')).toHaveLength(1))
     expect(text('sky.row')).toContain('Gen. 3 · tu bisabuelo')
-    expect(url()).toBe('/t/glim/carta-celeste?look=table&open=1')
+    expect(url()).toBe('/t/glim/mi-gente/cielo?look=table&open=1')
 
     await press(all('sky.group')[1])
     expect(all('sky.row')).toEqual([])
-    expect(url()).toBe('/t/glim/carta-celeste?look=table')
+    expect(url()).toBe('/t/glim/mi-gente/cielo?look=table')
   })
 
   it('test_thousands_of_persons_are_read_in_pages_from_any_generation', async () => {

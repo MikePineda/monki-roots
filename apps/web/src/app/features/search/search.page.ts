@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { TreeStore } from '../../core/tree/tree.store'
 import { PersonList } from '../../layouts/people/person_list'
-import { ViewerChoice } from '../../layouts/people/viewer_choice'
 import { PersonFinder } from '../../layouts/search/person_finder'
 import { SurnameChips } from '../../layouts/search/surname_chips'
 import { RtSectionComponent } from '../../shared/ui/section/section.component'
@@ -22,17 +21,12 @@ const SURNAMES_OFFERED = 6
     RtTextDirective,
     SurnameChips,
     TranslocoPipe,
-    ViewerChoice,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 rtText="display">{{ 'search.title' | transloco }}</h1>
     <app-person-finder #finder [label]="'search.label' | transloco">
       <rt-stack gap="lg">
-        <!-- Seen as somebody else, the notice of the layout already says it. -->
-        @if (!store.isSeenAsSomeoneElse()) {
-          <app-viewer-choice />
-        }
         @if (recent.hasValue() && recent.value().length > 0) {
           <rt-section data-testid="search.recent" [heading]="'search.recent' | transloco">
             <app-person-list [persons]="recent.value()" [label]="'search.recent' | transloco" />

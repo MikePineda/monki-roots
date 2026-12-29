@@ -24,7 +24,7 @@ import {
 } from '../../domain/family_tree/family_tree_address'
 import { placeAlong, withOpening } from '../../domain/family_tree/tree_opening'
 import { kinshipSentence } from '../../domain/tree/kinship_phrase'
-import { BackButton } from '../../layouts/people/back_button'
+import { PageHead } from '../../layouts/page_head/page_head'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import type { TreeMark } from '../../shared/ui/family-tree/family-tree-marks'
@@ -47,13 +47,13 @@ import { GrowingTree } from './growing_tree'
 import { OtherParentsSheet } from './other_parents_sheet'
 
 /**
- * The classic family tree, `/t/:slug/arbol`: cards joined by lines around the viewer or
+ * The classic family tree, `/t/:slug/mi-gente/arbol`: cards joined by lines around the viewer or
  * whoever is in `?focus=`. Another focus is another page, so going back walks back.
  */
 @Component({
   selector: 'app-family-tree',
   imports: [
-    BackButton,
+    PageHead,
     FamilyTreeTable,
     NgTemplateOutlet,
     OtherParentsSheet,
@@ -103,9 +103,8 @@ import { OtherParentsSheet } from './other_parents_sheet'
         </button>
       </rt-empty-state>
     } @else if (tree(); as tree) {
-      <rt-stack gap="sm" [dimmed]="parentsOf() !== null">
-        <app-back-button />
-        <h1 rtText="display">{{ 'familyTree.title' | transloco }}</h1>
+      <rt-stack gap="sm">
+        <app-page-head [heading]="'familyTree.title' | transloco" />
         @if (isAlone()) {
           <rt-empty-state
             data-testid="familyTree.empty"
