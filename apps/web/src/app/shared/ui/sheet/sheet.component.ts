@@ -1,53 +1,59 @@
+import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core'
+import { RtButtonComponent } from '../button/button.component'
 import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  afterRenderEffect,
-  input,
-  model,
-  viewChild,
-} from '@angular/core'
+  COVER_BODY,
+  COVER_HEAD,
+  COVER_LEAD,
+  COVER_TITLE,
+  COVER_TITLES,
+  SHEET,
+} from '../cover/cover-look'
+import { RtModalCoverDirective } from '../cover/modal-cover.directive'
 import { RtIconComponent } from '../icon/icon.component'
 
 let created = 0
 
-/** What can take the focus inside a sheet. */
-const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabindex="0"]'
-
 /**
- * A modal sheet that rises over the page and leaves the bottom navigation in
- * sight. It is a native `<dialog>`: the page behind cannot be reached, and
- * the focus goes back to where it was. There is no scrim: the page behind
- * drops to 40% (`<rt-page [dimmed]="open()">`).
+ * A sheet that rises from the foot of the screen over the veil, at every width: the paper
+ * of the page with an edge and a round top, a title with an optional line under it, and the
+ * way out at the top right. It is as tall as its content, and scrolls inside itself when
+ * that is more than the screen. The page behind cannot be reached, and the focus goes back
+ * to where it was (`rtModalCover`). Only one thing covers the page at a time.
+ *
+ * What is a sheet on a phone and a dialog on a desktop is an `rt-dialog`.
  */
 @Component({
   selector: 'rt-sheet',
-  imports: [RtIconComponent],
+  imports: [RtButtonComponent, RtIconComponent, RtModalCoverDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog
-      #dialog
-      tabindex="-1"
-      class="fixed inset-x-0 top-auto bottom-[calc(var(--nav)+env(safe-area-inset-bottom))] mx-auto my-0 max-h-[75dvh] w-full max-w-(--column-max) overflow-y-auto overscroll-contain border-t-3 border-ink-1 bg-surface-1 text-ink-1 backdrop:bg-transparent"
+      rtModalCover
+      [shown]="open()"
+      [class]="look.sheet"
       [attr.aria-labelledby]="headingId"
-      (cancel)="dismiss($event)"
-      (close)="open.set(false)"
-      (click)="closeFromOutside($event)"
-      (keydown.tab)="moveFocus($event, 1)"
-      (keydown.shift.tab)="moveFocus($event, -1)"
+      (dismissed)="open.set(false)"
     >
       @if (open()) {
-        <div class="px-4 pt-2 pb-4">
-          <div class="mb-3 flex items-center justify-between gap-3">
-            <h2 class="type-title min-w-0 wrap-anywhere" [id]="headingId">{{ heading() }}</h2>
-            <button
-              type="button"
-              class="type-body-strong inline-flex min-h-(--target) shrink-0 cursor-pointer items-center gap-2 text-accent transition-colors hover:text-accent-hover active:text-accent-pressed"
-              (click)="open.set(false)"
-            >
-              <rt-icon name="x" />
-              {{ closeLabel() }}
-            </button>
+        <div [class]="look.body">
+          <div [class]="look.head">
+            <div [class]="look.titles">
+              <h2 tabindex="-1" [class]="look.title" [id]="headingId">{{ heading() }}</h2>
+              @if (lead(); as lead) {
+                <p [class]="look.lead">{{ lead }}</p>
+              }
+            </div>
+            @if (backLabel(); as backLabel) {
+              <button rt-button type="button" variant="text" (click)="back.emit()">
+                <rt-icon name="arrow-left" />
+                {{ backLabel }}
+              </button>
+            } @else {
+              <button rt-button type="button" variant="text" (click)="open.set(false)">
+                <rt-icon name="x" />
+                {{ closeLabel() }}
+              </button>
+            }
           </div>
           <ng-content />
         </div>
@@ -57,42 +63,20 @@ const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabi
 })
 export class RtSheetComponent {
   readonly heading = input.required<string>()
+  /** One line under the title. */
+  readonly lead = input<string>()
   readonly closeLabel = input.required<string>()
+  /**
+   * Inside a flow: "Atrás" stands in place of the way out, and `back` says that it was
+   * pressed. Escape and the veil still close the sheet.
+   */
+  readonly backLabel = input<string>()
+  readonly back = output<void>()
   readonly open = model(false)
 
   protected readonly headingId = `rt-sheet-${++created}`
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog')
-
-  constructor() {
-    // After the render, so the content is there when the dialog looks for what to focus.
-    afterRenderEffect(() => {
-      const dialog = this.dialog().nativeElement
-      if (this.open() && !dialog.open) dialog.showModal()
-      if (!this.open() && dialog.open) dialog.close()
-    })
-  }
-
-  /** Escape, or the back gesture. `open` closes the dialog, so both always agree. */
-  protected dismiss(event: Event): void {
-    event.preventDefault()
-    this.open.set(false)
-  }
-
-  /** The dialog has no padding of its own: a press that hits it directly is on the backdrop. */
-  protected closeFromOutside(event: Event): void {
-    if (event.target === this.dialog().nativeElement) this.open.set(false)
-  }
-
-  /**
-   * Moves the focus itself: alone, Tab would leave through the browser's own
-   * controls, and Safari would skip every button.
-   */
-  protected moveFocus(event: Event, step: 1 | -1): void {
-    event.preventDefault()
-    const focusable = [...this.dialog().nativeElement.querySelectorAll<HTMLElement>(FOCUSABLE)]
-    const at = focusable.indexOf(event.target as HTMLElement)
-    // From the dialog itself, forwards goes to the first and backwards to the last.
-    const next = at === -1 && step === -1 ? -1 : at + step
-    focusable.at(next % focusable.length)?.focus()
+  protected readonly look = {
+    ...{ sheet: SHEET, body: COVER_BODY, head: COVER_HEAD },
+    ...{ titles: COVER_TITLES, title: COVER_TITLE, lead: COVER_LEAD },
   }
 }

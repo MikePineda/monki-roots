@@ -1,8 +1,12 @@
-/** A button on a drawing that one moves and enlarges. Where it stands is another class. */
+/**
+ * A button on a drawing that one moves and enlarges: a circle of 48px with one icon, as an
+ * `rt-round-button` is. Where it stands is another class.
+ */
 export const STAGE_CONTROL =
-  'flex size-(--target) shrink-0 cursor-pointer items-center justify-center rounded-sm border ' +
-  'border-hairline-strong bg-surface-0 text-accent transition-colors hover:border-accent ' +
-  'hover:text-accent-hover active:text-accent-pressed'
+  'flex size-(--target) shrink-0 cursor-pointer items-center justify-center rounded-full border ' +
+  'border-hairline-strong bg-surface-0 text-accent transition-colors ' +
+  'not-disabled:hover:border-accent not-disabled:hover:bg-accent-soft ' +
+  'not-disabled:hover:text-accent-hover not-disabled:active:text-accent-pressed'
 
 /** The drawing itself while it has the whole screen: to every edge, also under a notch. */
 export const WHOLE_STAGE = 'visible fixed inset-0 z-10 block bg-surface-0'

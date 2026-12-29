@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, signal, viewChild } from '@angular/
 import { TestBed } from '@angular/core/testing'
 import { provideRouter, Router } from '@angular/router'
 import { installFakeFullscreen } from '../../../../testing/fake-fullscreen'
+import { WHOLE_STAGE_CONTROLS } from './stage-control'
 import { RtStageFrameComponent } from './stage-frame.component'
 import { RtStageToggleComponent } from './stage-toggle.component'
 import { STAGE_ENTRY } from './stage-entry'
@@ -102,6 +103,28 @@ describe('RtStageFrame', () => {
     await popped(() => button('leave')!.click())
     expect([isWhole(), frame.hasAttribute('data-whole')]).toEqual([false, false])
     expect(document.activeElement).toBe(button('enter'))
+  })
+
+  it('test_the_buttons_of_a_stage_are_circles_and_the_one_that_leaves_is_alone_at_the_top_right', async () => {
+    const { press, button } = await render()
+    const round = ['rounded-full', 'size-(--target)', 'border-hairline-strong', 'bg-surface-0']
+    expect(button('enter')!.className.split(/\s+/)).toEqual(expect.arrayContaining(round))
+
+    await press('enter')
+
+    const leave = button('leave')!.className.split(/\s+/)
+    expect(leave).toEqual(expect.arrayContaining([...round, 'fixed']))
+    // Inside the safe area of a phone held either way.
+    expect(leave).toContain('top-[max(--spacing(2),env(safe-area-inset-top))]')
+    expect(leave).toContain('right-[max(--spacing(2),env(safe-area-inset-right))]')
+    // The row of the other controls starts at the other side.
+    expect(WHOLE_STAGE_CONTROLS.split(/\s+/)).toEqual(
+      expect.arrayContaining(['flex', 'left-[max(--spacing(2),env(safe-area-inset-left))]'])
+    )
+    // It appears and goes without motion: only the colours of a button under the hand change.
+    expect(leave.filter((one) => one.startsWith('transition') || one.includes('animate'))).toEqual([
+      'transition-colors',
+    ])
   })
 
   it('test_a_drawing_without_a_frame_has_no_button', async () => {
