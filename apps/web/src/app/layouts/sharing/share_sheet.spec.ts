@@ -398,6 +398,18 @@ describe('sharing a card', () => {
     for (const tag of ['link', 'script', 'style', 'iframe']) expect(tags).not.toContain(tag)
   })
 
+  it('test_the_card_covers_the_page_as_a_sheet_on_a_phone_and_a_dialog_on_a_desktop', async () => {
+    const { host, press } = await render()
+    await press('open')
+    const dialog = host.querySelector('rt-dialog dialog')!
+
+    expect(document.activeElement).toBe(dialog.querySelector('h2'))
+    expect(dialog.querySelector('h2')!.textContent).toBe('Compartir con la familia')
+    // A desktop names the key; a phone has none to name.
+    const words = [...dialog.querySelector('button')!.querySelectorAll('span')]
+    expect(words.map((one) => one.textContent?.trim())).toEqual(['Cerrar', 'Cerrar (Esc)'])
+  })
+
   it('test_the_file_name_never_names_a_person', async () => {
     expect([es.share.fileName, en.share.fileName]).toEqual(['dato-familiar.png', 'family-fact.png'])
     const { fixture, find, press } = await render()
