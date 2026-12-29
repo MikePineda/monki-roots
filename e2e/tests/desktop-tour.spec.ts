@@ -53,6 +53,18 @@ test.describe('the tour on a desktop', () => {
     await expect(page.getByTestId('rail.tour')).toBeFocused()
   })
 
+  test('test_more_options_that_were_open_leave_nothing_over_the_tour', async ({ page }) => {
+    await openBeforeTheTour(page)
+    await page.getByTestId('moreOptions.open').click()
+    await expect(page.locator('rt-popover [role="group"]')).toBeVisible()
+    await page.getByTestId('rail.tour').click()
+
+    await expectStep(page, 0)
+    await expect(page.locator('rt-popover [role="group"]')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('tour')).toBeHidden()
+  })
+
   test('test_a_window_that_becomes_as_narrow_as_a_phone_changes_piece_and_words', async ({
     page,
   }) => {
