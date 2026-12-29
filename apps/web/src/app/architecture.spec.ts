@@ -125,6 +125,66 @@ describe('architecture', () => {
     }
   })
 
+  it('test_style_rule_accepts_a_page_composed_of_the_layout_primitives', () => {
+    const page = `@Component({ template: \`
+      <rt-app-frame [skipLabel]="'frame.skip' | transloco">
+        <rt-rail rtFrameRail />
+        <rt-top-line rtFrameTopLine />
+        <rt-stack fill>
+          <rt-split kind="panel" [phone]="mode() === 'list' ? 'side' : 'main'">
+            <rt-stage-frame />
+            <rt-person-panel rtSplitSide />
+          </rt-split>
+          <rt-columns gap="cards" [count]="3"><section></section></rt-columns>
+          <ul rt-columns><li></li></ul>
+        </rt-stack>
+        <rt-bottom-nav rtFrameNav />
+      </rt-app-frame>
+      <rt-first-visit-frame>
+        <p rtFirstVisitName></p>
+        <ng-template rtFirstVisitLanguage>
+          <button rt-button type="button" variant="text"></button>
+        </ng-template>
+      </rt-first-visit-frame>\` })`
+
+    expect(styleViolations(feature(page))).toEqual([])
+  })
+
+  it.each(['rt-app-frame', 'rt-split', 'rt-columns', 'rt-first-visit-frame'])(
+    'test_a_feature_cannot_style_the_layout_primitive_%s',
+    (primitive) => {
+      const styled = (attribute: string) =>
+        styleViolations(
+          feature(`@Component({ template: \`<${primitive} ${attribute}></${primitive}>\` })`)
+        )
+
+      expect(styled('class="max-w-96 px-8"')).toEqual(['class attribute'])
+      expect(styled('[class.wide]="wide()"')).toEqual(['class attribute'])
+      expect(styled('style="width: 380px"')).toEqual(['inline style'])
+      expect(styled('[style.grid-template-columns]="columns()"')).toEqual(['inline style'])
+    }
+  )
+
+  it.each([
+    'readonly desktop = innerWidth >= 1024',
+    "readonly desktop = matchMedia('(min-width: 64rem)').matches",
+    'readonly desktop = this.view.matchMedia(`(max-width: ${limit})`)',
+    'readonly tall = window.innerHeight > 800',
+  ])('test_a_feature_or_a_layout_never_asks_the_size_of_the_window: %s', (text) => {
+    expect(
+      styleViolations(feature(`@Component({ template: \`\` })\nclass Probe { ${text} }`))
+    ).toEqual(['window size'])
+    expect(
+      styleViolations({ path: 'layouts/probe/probe.layout.ts', text: `class Probe { ${text} }` })
+    ).toEqual(['window size'])
+  })
+
+  it('test_a_feature_may_ask_the_device_what_is_not_its_size', () => {
+    const text = "class Probe { readonly still = matchMedia('(prefers-reduced-motion: reduce)') }"
+
+    expect(styleViolations(feature(text))).toEqual([])
+  })
+
   it('test_templates_hold_no_hardcoded_copy', () => {
     const offenders = sources.flatMap((source) =>
       templatesOf(source)
@@ -218,7 +278,31 @@ describe('architecture', () => {
     expect(offenders).toEqual([])
   })
 
+  it('test_the_widths_where_the_layout_changes_are_two_names_of_the_token_file', () => {
+    const tokens = readFileSync(join(webRoot, 'src/tokens.css'), 'utf8')
+    const theme = /@theme static \{([^}]+)\}/.exec(tokens)?.[1] ?? ''
+
+    // Theme values, so that Tailwind makes a variant of each; `static`, so that the root has them.
+    expect(
+      [...theme.matchAll(/--breakpoint-([\w-]+): ([\d.]+rem);/g)].map(([, ...at]) => at)
+    ).toEqual([
+      ['desktop', '64rem'],
+      ['wide', '80rem'],
+    ])
+    // No other part of the app names a width of the window: only the kit follows these two.
+    const followers = sources
+      .filter(({ text }) => /\b(?:max-)?(?:desktop|wide):[a-z*[(-]/.test(text))
+      .map(({ path }) => path)
+    expect(followers.length).toBeGreaterThan(3)
+    expect(followers.filter((path) => !path.startsWith('shared/ui/'))).toEqual([])
+  })
+
   it.each([
+    ['breakpoint', '@media (min-width: 1024px) { p { margin: 0 } }'],
+    ['breakpoint', '@media (width >= 64rem) { p { margin: 0 } }'],
+    ['breakpoint', '<p class="min-[1024px]:flex"></p>'],
+    ['breakpoint', '<p class="max-[63.9rem]:hidden"></p>'],
+    ['breakpoint', "const desktop = matchMedia('(min-width: 1024px)')"],
     ['raw colour', 'p { color: #9e2a22 }'],
     ['raw colour', '<p class="bg-[rgb(0_0_0)]"></p>'],
     ['raw colour', 'p { border: 1px solid red }'],
@@ -238,6 +322,16 @@ describe('architecture', () => {
     const text = 'p { color: var(--ink-1); font: var(--type-body); border: 1px solid currentColor }'
 
     expect(tokenViolations(text)).toEqual([])
+  })
+
+  it('test_token_rule_accepts_the_named_breakpoints', () => {
+    expect(
+      tokenViolations('<p class="max-desktop:hidden desktop:flex wide:w-(--rail)"></p>')
+    ).toEqual([])
+    expect(tokenViolations('const query = matchMedia(`(min-width: ${from})`)')).toEqual([])
+    expect(tokenViolations('@media (prefers-reduced-motion: reduce) { p { margin: 0 } }')).toEqual(
+      []
+    )
   })
 
   it('test_token_rule_accepts_the_file_of_a_font_which_is_not_its_name', () => {
