@@ -447,10 +447,11 @@ ThreadPage ─┬─ TreeStore.grandparentReach, longestLines   from the worker
 
 - `TreeTour` (`layouts/tour/tree_tour.ts`) says whether it is offered, on, and at which step.
   Any screen under `/t/:slug` calls `start()`, or `start({ instead: true })` when that screen
-  comes before the pages and is over then, as the answer to a link; `decline()` turns it down.
+  comes before the pages and is over then, as the answer to a link: the first page takes its
+  entry in the history, and "back" in the tour lands there. `decline()` turns it down.
   The layout draws it (`view`) and loads it when it starts: nothing of it is in the first script.
 - `domain/tour/tour_steps.ts` chooses the steps and their words from who looks, the window, the
-  keeper and whether there is anybody to touch. A step names its piece, and the page marks it
+  keeper, a guest and how much of the album there is (`albumFill`). A step names its piece, and the page marks it
   with `data-tour`; a spec looks for each of them in its page.
 - `rt-tour` measures its piece in every frame, so a page that loads, a turned phone and a larger
   text need no case of their own. `placeTour` is the pure rule of where both stand.
@@ -1181,7 +1182,7 @@ EntryLayout ─┬─ WelcomeScreen ─ LinkEntry.enter      only from its butto
 - **A guest never sees the door or the question of whoever keeps the tree.** `CameByLink`
   is a yes on the device for each tree that was entered by a link (`monkiroots:by-link:<slug>`,
   with no link and no name): the gate writes it when the server says that the tree is open
-  and not kept here, a lock leaves it, and the passphrase deletes it. `TreeGate.isGuest` is
+  and not kept here, a lock leaves it, and the passphrase or a tree that is gone deletes it. `TreeGate.isGuest` is
   what the server says or, while it has not answered or cannot be asked, that yes;
   `wasGuest` is the yes over a closed tree. `TreeLayout` leads both here (`comesByLink`) and
   shows no question before it knows whose it is. "Yo cuido este árbol" is the way out for a
@@ -1190,7 +1191,11 @@ EntryLayout ─┬─ WelcomeScreen ─ LinkEntry.enter      only from its butto
   is led to these questions, and who did sees the tree as they said.
 - **A tree that does not open** after "Entrar", as when a part of the app does not load,
   leaves them on the result with their answer (`EntryVisit.notOpened`).
-- **The tour** starts from `ResultScreen`, before "Entrar", which has its place.
+- **The tour** is offered on `ResultScreen` while nobody answered about it on the device
+  (`TreeTour.isNew`). It starts, or is turned down, only once `EntryVisit.enterTree` says that
+  they are inside: a tree that did not open remembers nothing.
+- **The summary has 30 seconds** (`TreeAccessClient.lookUp`), its body included, and then counts
+  as no connection: the first question waits for it.
 
 ### The first visit, under its screens (`domain/visitor`, `core/visitor`)
 

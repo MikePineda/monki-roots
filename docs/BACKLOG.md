@@ -33,6 +33,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-30 "¿Algo no cuadra?" and "Buzón": a note from the page of a person or about the tree, and the inbox of whoever keeps it.
 - 2026-12-30 Coming in by a link: the welcome, who somebody is in a few questions, and "Tú y este árbol" for a guest. Closes the note about "Cerrar este árbol" and the phrase.
 - 2026-12-30 A device remembers that it came in by a link: a guest is one without a connection too, and with their link withdrawn while the app was closed. Old links with `?you=` or `?ancestor=` ask a guest the questions of their first visit. Closes the three notes about it.
+- 2026-12-30 The tour: five steps offered once, on the result of a link or on Inicio, and always in "Tú" and at the foot of the rail.
 
 ## Next
 
