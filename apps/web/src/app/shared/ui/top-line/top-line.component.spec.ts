@@ -2,7 +2,8 @@ import { Component, signal } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router, provideRouter } from '@angular/router'
 import { asDesktop } from '../../../../testing/desktop-window'
-import { RtTopLineComponent, type TopLineWho } from './top-line.component'
+import { spokenText } from '../../../../testing/spoken-text'
+import { RtTopLineComponent, type TopLineNews, type TopLineWho } from './top-line.component'
 
 @Component({ selector: 'app-blank', template: '' })
 class Blank {}
@@ -47,6 +48,7 @@ const WATCHING: TopLineWho = {
       searchShort="Buscar"
       [searching]="searching()"
       [who]="who()"
+      [news]="news()"
       (act)="acted.set(acted() + 1)"
     >
       <input rtTopLineSearch id="search-field" />
@@ -56,6 +58,7 @@ const WATCHING: TopLineWho = {
 class Host {
   readonly who = signal(YOU)
   readonly acted = signal(0)
+  readonly news = signal<TopLineNews | null>(null)
   readonly searching = signal(false)
 }
 
@@ -99,6 +102,19 @@ describe('RtTopLineComponent', () => {
   }
 
   afterEach(() => document.body.replaceChildren())
+
+  it('test_what_waits_is_counted_at_the_end_of_both_ways_to_the_page_about_you', async () => {
+    const { fixture, page, find } = await render()
+    expect(find('you')!.querySelector('rt-state-pill')).toBeNull()
+
+    page.news.set({ count: '3', label: '3 nuevos' })
+    await fixture.whenStable()
+
+    for (const id of ['you', 'settings']) {
+      expect(find(id)!.lastElementChild!.localName, id).toBe('rt-state-pill')
+      expect(spokenText(find(id)), id).toMatch(/ 3 nuevos$/)
+    }
+  })
 
   it.each([
     ['somebody who said it is them', YOU, 'Tú Quorina', 'Tú eres Quorina Tarnáblix Tú y ajustes'],

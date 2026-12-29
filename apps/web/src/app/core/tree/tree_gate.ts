@@ -71,6 +71,9 @@ export class TreeGate {
     return tree?.unlocked === true && tree.keeper === true ? tree.slug : null
   })
 
+  /** Whether it is known by now who keeps the tree of the address. */
+  readonly knowsKeeper = computed(() => this.tree() !== null || this.lookUpState() !== 'pending')
+
   readonly isKeeper = computed(() => this.keeperOf() !== null)
 
   readonly screen = computed<TreeScreen>(() => {
@@ -104,6 +107,17 @@ export class TreeGate {
       if (slug === this.currentSlug() && this.tree() === null) void this.lookUp(slug)
     })
     inject(DestroyRef).onDestroy(inject(ON_PAGE_RESTORED)(() => void this.recheck()))
+  }
+
+  /**
+   * Whether this browser keeps a tree, for an address that only its keeper has. The server is
+   * asked for the summary, as for any address of the tree, and only while this visit does not
+   * know. Not known (no connection, a locked tree) is no.
+   */
+  async keeps(slug: string): Promise<boolean> {
+    if (this.tree()?.slug === slug) return this.keeperOf() === slug
+    const result = await this.client.lookUp(slug)
+    return result.kind === 'found' && result.tree.unlocked && result.tree.keeper === true
   }
 
   /** Shows the tree of an address, or tries again after a failure. */

@@ -37,6 +37,16 @@ class Probe {}
 })
 class ChoiceProbe {}
 
+@Component({
+  selector: 'app-wash-probe',
+  imports: [RtListRowComponent],
+  template: `
+    <button rt-list-row type="button" heading="Buzón" pill="3 nuevos"></button>
+    <button rt-list-row wash type="button" heading="¿Algo no cuadra?"></button>
+  `,
+})
+class WashProbe {}
+
 describe('RtListRowComponent', () => {
   async function render() {
     const fixture = TestBed.createComponent(Probe)
@@ -162,5 +172,23 @@ describe('RtListRowComponent, with a portrait', () => {
     expect(rows[0].querySelector('img')).toBeNull()
     expect(rows[0].querySelector('rt-portrait')!.classList).toContain('hidden')
     expect(rows[0].querySelector('rt-portrait')!.classList).not.toContain('block')
+  })
+
+  it('test_a_row_says_in_words_how_many_wait_behind_it', async () => {
+    const fixture = TestBed.createComponent(WashProbe)
+    await fixture.whenStable()
+    const [inbox, offer] = (fixture.nativeElement as HTMLElement).querySelectorAll('button')
+
+    expect(inbox.querySelector('rt-state-pill')?.textContent?.trim()).toBe('3 nuevos')
+    expect(offer.querySelector('rt-state-pill')).toBeNull()
+  })
+
+  it('test_an_offer_at_the_foot_of_a_page_stands_on_the_warm_wash', async () => {
+    const fixture = TestBed.createComponent(WashProbe)
+    await fixture.whenStable()
+    const [inbox, offer] = (fixture.nativeElement as HTMLElement).querySelectorAll('button')
+
+    expect(offer.classList).toContain('bg-warm-soft')
+    expect(inbox.classList).not.toContain('bg-warm-soft')
   })
 })

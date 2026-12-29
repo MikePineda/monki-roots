@@ -34,6 +34,17 @@ describe('what inviting says', () => {
     }
   })
 
+  it('test_no_text_about_a_note_does_and_none_says_that_there_is_an_inbox_to_a_guest', () => {
+    for (const catalog of [es, en]) {
+      const all = textsOf(catalog.note as Texts)
+      expect(all.length).toBeGreaterThan(25)
+      expect(all.filter((text) => FORBIDDEN.test(text))).toEqual([])
+      const { detailForKeeper, readerKeeper, arrivedKeeper, ...forAGuest } = catalog.note
+      expect([detailForKeeper, readerKeeper, arrivedKeeper]).toHaveLength(3)
+      expect(textsOf(forAGuest as Texts).join(' ')).not.toMatch(/buz[oó]n|inbox/i)
+    }
+  })
+
   it.each(LANGUAGES.flatMap((language) => [true, false].map((keeper) => ({ language, keeper }))))(
     'test_no_screen_and_no_message_mentions_one: $language, keeper $keeper',
     async ({ language, keeper }) => {

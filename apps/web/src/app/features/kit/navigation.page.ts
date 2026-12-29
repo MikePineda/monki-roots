@@ -8,6 +8,7 @@ import {
   RtBranchPickerComponent,
   type BranchOption,
 } from '../../shared/ui/branch-picker/branch-picker.component'
+import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtCardComponent } from '../../shared/ui/card/card.component'
 import type { Destination } from '../../shared/ui/destination/destination'
 import { RtListComponent } from '../../shared/ui/list/list.component'
@@ -39,6 +40,7 @@ type Case = (typeof CASES)[number]
     RtAppFrameComponent,
     RtBottomNavComponent,
     RtBranchPickerComponent,
+    RtButtonComponent,
     RtCardComponent,
     RtListComponent,
     RtListRowComponent,
@@ -71,6 +73,9 @@ type Case = (typeof CASES)[number]
         youLink="/__kit"
         searchLink="/__kit"
         [who]="who()"
+        [news]="
+          hasNews() ? { count: '3', label: ('inbox.new.other' | transloco: { count: 3 }) } : null
+        "
         [youLabel]="'topLine.settings' | transloco"
         [searchShort]="'nav.searchShort' | transloco"
         (act)="case.set('you')"
@@ -129,6 +134,15 @@ type Case = (typeof CASES)[number]
             [options]="cases()"
             [(value)]="case"
           />
+          <button
+            rt-button
+            type="button"
+            data-testid="kitLayout.news"
+            [attr.aria-pressed]="hasNews()"
+            (click)="hasNews.set(!hasNews())"
+          >
+            {{ 'kitLayout.navigation.news' | transloco }}
+          </button>
         </rt-stack>
         <rt-card data-testid="kitLayout.who" [label]="'you.who.heading' | transloco">
           <rt-who
@@ -156,6 +170,7 @@ export default class NavigationPage {
   private readonly texts = inject(PhraseTexts)
 
   protected readonly case = signal<Case>('you')
+  protected readonly hasNews = signal(false)
   protected readonly mode = signal('fan')
   protected readonly options = signal(false)
   protected readonly branch = signal<string | null>('Aurelio')

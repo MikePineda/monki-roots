@@ -107,4 +107,13 @@ describe('FeedbackNotes', () => {
 
     expect(notes.unsent('glim')).toBeNull()
   })
+
+  it('test_what_somebody_was_writing_is_kept_as_they_typed_it', () => {
+    notes.keep('glim', { ...aboutDad, text: 'Nació en ' })
+    expect(notes.unsent('glim')?.text).toBe('Nació en ')
+
+    // They took it all out: there is no note any more.
+    notes.keep('glim', { ...aboutDad, text: ' \n' })
+    expect(notes.unsent('glim')).toBeNull()
+  })
 })

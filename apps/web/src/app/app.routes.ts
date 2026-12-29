@@ -1,4 +1,5 @@
-import type { Route, Routes, UrlSegment } from '@angular/router'
+import { Injector, inject, runInInjectionContext } from '@angular/core'
+import type { CanMatchFn, Route, Routes, UrlSegment } from '@angular/router'
 import type { DestinationId } from './domain/address/destination'
 import { OLD_ADDRESSES } from './domain/address/old_address'
 import { THREAD_PATH, THREAD_PATH_IN_ENGLISH } from './domain/thread/thread_path'
@@ -11,6 +12,8 @@ import {
   FAMILY_TREE_PATH_IN_ENGLISH,
   FAN_PATH,
   FAN_PATH_IN_ENGLISH,
+  INBOX_PATH,
+  INBOX_PATH_IN_ENGLISH,
   INVITATIONS_PATH,
   INVITATIONS_PATH_IN_ENGLISH,
   JOURNEY_PATH,
@@ -97,6 +100,16 @@ export function fanRoute(segments: UrlSegment[]) {
   const isFan = FAN_SEGMENTS.every((part, at) => segments[at]?.path === part)
   if (!isFan || rest.length > 0) return null
   return { consumed: segments, posParams: personId ? { personId } : undefined }
+}
+
+/**
+ * For whoever keeps the tree; for anybody else the address has no page (`keeperRoute`). It
+ * is loaded as the pages are: who keeps a tree is nothing the start of the app needs.
+ */
+const keeperOnly: CanMatchFn = async (...asked) => {
+  const injector = inject(Injector)
+  const { keeperRoute } = await import('./core/tree/keeper_route')
+  return runInInjectionContext(injector, () => keeperRoute(...asked))
 }
 
 /** Another address of the same page: it leads there with whatever its query says. */
@@ -334,6 +347,13 @@ function treeRoutes(): Routes {
       loadComponent: () => import('./features/invitations/invitations.page'),
     },
     alias(INVITATIONS_PATH_IN_ENGLISH, INVITATIONS_PATH),
+    {
+      path: INBOX_PATH,
+      canMatch: [keeperOnly],
+      data: { view: 'inbox.title', wide: true },
+      loadComponent: () => import('./features/inbox/inbox.page'),
+    },
+    alias(INBOX_PATH_IN_ENGLISH, INBOX_PATH),
 
     ...OLD_ADDRESSES.map(([old, home]) => alias(old, home)),
   ]

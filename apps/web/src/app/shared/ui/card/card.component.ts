@@ -7,13 +7,18 @@ import {
 } from '@angular/core'
 import { RtSectionLabelComponent } from '../section-label/section-label.component'
 
-/** `rows` is for a list: its rows bring their own height, and hairlines part them. */
-export type CardPadding = 'normal' | 'snug' | 'rows'
+/**
+ * `rows` is for a list: its rows bring their own height, and hairlines part them. `flush` is
+ * for one whose rows bring their padding too.
+ */
+export type CardPadding = 'normal' | 'snug' | 'rows' | 'flush'
 
 const PADDINGS: Record<CardPadding, string> = {
   normal: 'p-4',
   snug: 'p-3.5',
   rows: 'px-4 py-1',
+  // Rows that are washed from edge to edge when they are chosen.
+  flush: 'overflow-hidden',
 }
 
 let created = 0

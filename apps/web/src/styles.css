@@ -157,6 +157,18 @@
 }
 
 /* The accent line of a selected item: one of its cues besides the wash. */
+/* The same line at the side of what is chosen in a list, in the direction of reading. */
+@utility line-beside {
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: var(--selected-line);
+    background: var(--accent);
+  }
+}
+
 @utility line-selected {
   position: relative;
 
@@ -218,11 +230,11 @@
  * Around what was typed wrong it stands outside the ink edge, which stays.
  */
 @utility ring-field {
-  &:has(input:focus) {
+  &:has(:is(input, textarea):focus) {
     outline: 2px solid var(--focus);
     outline-offset: -2px;
   }
-  &:has(input[aria-invalid='true']:focus) {
+  &:has(:is(input, textarea)[aria-invalid='true']:focus) {
     outline-offset: 1px;
   }
 }
