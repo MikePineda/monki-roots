@@ -1,6 +1,5 @@
 import type { VisitorIdentity, VisitorSide } from '@monkiroots/shared'
 import type { NestedPhrase } from '../phrase'
-import { isolatedText } from './isolated_text'
 
 type Named = string | NestedPhrase
 
@@ -8,8 +7,18 @@ type Named = string | NestedPhrase
 export interface SaidPhrases {
   /** "Dice ser hijo o hija de Zorbel y de Mirvela." */
   sentence: NestedPhrase
+  /** Their own words, as they typed them. They stand apart: inside a sentence they could pass for it. */
+  typed: string | null
   /** What else helps to place them, and whether somebody may be missing in the tree. */
   remarks: NestedPhrase[]
+}
+
+/** What the tree knows of those an answer names. */
+export interface SaidPeople {
+  named: (personId: string) => Named
+  isInTree: (personId: string) => boolean
+  /** Whoever the tree was made for, from whom its two sides are told. */
+  root: Named
 }
 
 /**
@@ -19,37 +28,35 @@ export interface SaidPhrases {
  */
 export function saidPhrases(
   { identity, side }: { identity: VisitorIdentity; side: VisitorSide | null },
-  nameOf: (personId: string) => Named,
-  root: Named
+  { named, isInTree, root }: SaidPeople
 ): SaidPhrases {
   const missing = phrase('inbox.said.missing')
   switch (identity.kind) {
     case 'person':
       return {
-        sentence: phrase('inbox.said.person', { name: nameOf(identity.personId) }),
-        remarks: [phrase('inbox.said.present')],
+        sentence: phrase('inbox.said.person', { name: named(identity.personId) }),
+        typed: null,
+        remarks: isInTree(identity.personId) ? [phrase('inbox.said.present')] : [],
       }
     case 'descendant': {
       const { ancestor, partner, through } = identity
       const names: Named =
         partner === null
-          ? nameOf(ancestor)
-          : phrase('viewer.both', { first: nameOf(ancestor), second: nameOf(partner) })
+          ? named(ancestor)
+          : phrase('viewer.both', { first: named(ancestor), second: named(partner) })
       // The last letter is the ancestor, whom the sentence names.
       const way = through.slice(0, -1)
       const key = `inbox.said.descendant.${through.length}${way && `.${way}`}`
-      return { sentence: phrase(key, { names }), remarks: [missing] }
+      return { sentence: phrase(key, { names }), typed: null, remarks: [missing] }
     }
     case 'other': {
       const { personId, note } = identity
-      const params = {
-        ...(personId !== null && { name: nameOf(personId) }),
-        ...(note !== null && { note: isolatedText(note) }),
-      }
+      const params: NestedPhrase['params'] = personId === null ? {} : { name: named(personId) }
       const key = `inbox.said.other.${note === null ? 'silent' : 'words'}${personId === null ? '' : 'Near'}`
       const sided = side === null || side === 'unknown' ? [] : [`inbox.said.side.${side}`]
       return {
         sentence: phrase(key, params),
+        typed: note,
         remarks: [...sided.map((of) => phrase(of, { root })), missing],
       }
     }

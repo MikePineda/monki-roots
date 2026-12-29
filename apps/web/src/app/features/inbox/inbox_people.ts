@@ -39,6 +39,7 @@ export function inboxPeople(ids: () => readonly string[]) {
       }
       return person.name.trim() || { key: namelessKey(person), params: {} }
     },
+    isInTree: (id: string) => byId().has(id),
     /** Whoever the tree was made for, from whom its two sides are told. */
     root: computed((): string | NestedPhrase => {
       const person = root.hasValue() ? root.value().root : undefined

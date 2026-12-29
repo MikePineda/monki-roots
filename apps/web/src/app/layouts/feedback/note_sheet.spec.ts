@@ -108,7 +108,7 @@ describe('NoteSheet', () => {
   })
 
   it.each([
-    ['offline', null, 'No hay conexión.'],
+    ['a lost answer', null, 'No llegó respuesta, así que no sabemos si tu aviso llegó'],
     ['too many', { status: 429, code: 'E_TOO_MANY_REQUESTS', retryAfter: 1200 }, '20 minutos'],
     ['full', { status: 409, code: 'E_TREE_FEEDBACK_FULL' }, 'no cabe otro'],
     ['invalid', { status: 422, code: 'E_INVALID_FEEDBACK' }, 'otras palabras'],
@@ -136,6 +136,36 @@ describe('NoteSheet', () => {
     }
   )
 
+  it('test_a_note_that_never_left_the_device_says_that_there_is_no_connection', async () => {
+    const { open, type, press, says, server } = await visit(DAD)
+    await open()
+    await type('Nació dos años antes.')
+    server.online = false
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    await press('note.send')
+
+    await says('note.refused', /^No hay conexión\. .*Lo que escribiste sigue aquí/)
+  })
+
+  it('test_a_lost_answer_warns_that_the_note_may_arrive_twice', async () => {
+    const { open, type, press, says, server } = await visit(DAD)
+    await open()
+    await type('Nació dos años antes.')
+    server.online = false
+    await press('note.send')
+
+    await says('note.refused', /puede llegar dos veces/)
+  })
+
+  it('test_a_guest_who_gave_no_name_is_told_that_the_note_arrives_without_one', async () => {
+    const server = new FakeTreeServer()
+    server.ownVisitor = fakeVisitor({ name: null })
+    const { open, dialog } = await visit(DAD, server)
+    await open()
+
+    await vi.waitFor(() => expect(spokenText(dialog())).toContain('Le llega sin tu nombre'))
+  })
+
   it('test_a_text_that_is_too_long_is_not_cut_and_cannot_be_sent', async () => {
     const { open, type, dialog, field, sendButton } = await visit(DAD)
     await open()
@@ -156,7 +186,7 @@ describe('NoteSheet', () => {
 
       await says(
         'note.offer',
-        '¿Algo no cuadra? Tienes un aviso sin mandar. Toca aquí para seguir.'
+        '¿Algo no cuadra? Tienes un aviso sin terminar. Toca aquí para seguir. Si cierras la app, se pierde.'
       )
       expect(server.sentNotes).toEqual([])
       // Nowhere but in the memory of the tab.
@@ -176,7 +206,7 @@ describe('NoteSheet', () => {
       await harness.navigateByUrl('/t/glim/tu')
 
       await appears('you.who')
-      await says('note.offer', /Tienes un aviso sin mandar/)
+      await says('note.offer', /Tienes un aviso sin terminar/)
     })
 
     it('test_on_another_page_it_comes_first_with_whom_it_was_about', async () => {
@@ -201,6 +231,61 @@ describe('NoteSheet', () => {
       expect(document.activeElement).toBe(field())
       expect(spokenText(dialog())).toContain('Sobre el árbol en general')
     })
+
+    const bringBack = () =>
+      window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+
+    it('test_a_page_that_the_browser_brings_back_keeps_what_was_typed', async () => {
+      const { open, type, says, field, find } = await visit(DAD)
+      await open()
+      await type('Nació en 1948.')
+      const before = find('note.offer')
+      bringBack()
+      // Nothing of the tree is shown until the server has answered: it is another page then.
+      await vi.waitFor(() => expect([null, before]).not.toContain(find('note.offer')))
+
+      await says('note.offer', /Tienes un aviso sin terminar/)
+      await open()
+      expect(field().value).toBe('Nació en 1948.')
+    })
+
+    it('test_a_page_brought_back_after_its_tree_was_closed_keeps_nothing', async () => {
+      const { open, type, server, appears } = await visit(DAD)
+      await open()
+      await type('Nació en 1948.')
+      server.unlocked = false
+      bringBack()
+      await appears('unlock.passphrase')
+
+      expect(TestBed.inject(FeedbackNotes).unsent('glim')).toBeNull()
+    })
+
+    it.each([
+      ['arrives', null, /Avísale a quien cuida el árbol\.$/, 1],
+      ['is refused', { status: 500, code: 'E_UNKNOWN' }, /Tienes un aviso sin terminar/, 0],
+    ])(
+      'test_a_note_on_its_way_when_its_page_is_left_is_not_offered_again: it %s',
+      async (_, refused, after, arrived) => {
+        const { open, type, sendButton, harness, server, says, find, dialog } = await visit(DAD)
+        await open()
+        await type('Nació en 1948.')
+        let letGo!: () => void
+        server.holdInbox = new Promise((resolve) => (letGo = resolve))
+        sendButton().click()
+        await harness.navigateByUrl('/t/glim/tu')
+
+        await says('note.offer', /Tu aviso va en camino…$/)
+        expect(TestBed.inject(FeedbackNotes).unsent('glim')).toBeNull()
+        find('note.offer')!.click()
+        TestBed.tick()
+        expect(dialog()).toBeNull()
+
+        server.refusedInbox = refused
+        letGo()
+        await says('note.offer', after)
+        expect(server.sentNotes).toHaveLength(arrived)
+      }
+    )
 
     it('test_nothing_of_it_stays_when_the_tree_is_locked', async () => {
       const server = new FakeTreeServer()

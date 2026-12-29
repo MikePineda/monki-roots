@@ -16,15 +16,17 @@ export function entryCards(visitors: () => readonly VisitorRecord[]): Signal<Inb
 
   return computed(() =>
     visitors().map((visitor) => {
-      const { sentence, remarks } = saidPhrases(visitor, people.named, people.root())
+      const said = saidPhrases(visitor, { ...people, root: people.root() })
+      const name = visitor.name?.trim()
       const when = momentPhrase(new Date(visitor.updatedAt), clock(), texts.language())
       return {
         id: visitor.id,
-        heading: visitor.name?.trim() || texts.key('inbox.nameless'),
+        heading: name || texts.key('inbox.nameless'),
         ...{ link: null, face: null, icon: 'user' as const },
-        ...{ label: texts.key('inbox.entryOf'), state: null, marks: [] },
-        words: texts.say(sentence),
-        lines: remarks.map((remark) => texts.say(remark)),
+        ...{ label: name ? texts.key('inbox.typedName') : null, isTypedHeading: !!name },
+        ...{ state: null, marks: [] },
+        ...{ words: texts.say(said.sentence), typed: said.typed },
+        lines: said.remarks.map((remark) => texts.say(remark)),
         when: texts.say(when),
         people: personsOfVisitor(visitor.identity).flatMap((id) => {
           const { path, ...person } = people.shown(id)

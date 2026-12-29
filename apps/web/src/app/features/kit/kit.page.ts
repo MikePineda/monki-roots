@@ -1362,8 +1362,12 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 [level]="5"
                 [face]="{ portrait: portrait }"
                 [state]="{ text: 'inbox.state.new' | transloco, tone: 'new' }"
-                [words]="'kit.messageText' | transloco"
-                [lines]="['inbox.when.today' | transloco: { time: '11:05' }]"
+                [typed]="'kit.messageText' | transloco"
+                [lines]="[
+                  'inbox.from' | transloco,
+                  { typed: person },
+                  'inbox.when.today' | transloco: { time: '11:05' },
+                ]"
               >
                 <button rt-button type="button" variant="text">
                   {{ 'inbox.act.seen' | transloco }}
@@ -1381,6 +1385,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                         type="button"
                         icon="feather"
                         [heading]="'inbox.tree' | transloco"
+                        isTyped
                         [words]="'kit.messageText' | transloco"
                         [when]="'inbox.when.today' | transloco: { time: '11:05' }"
                         [state]="{

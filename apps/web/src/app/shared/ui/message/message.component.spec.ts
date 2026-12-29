@@ -16,8 +16,9 @@ const TYPED = '<b>hola</b> https://example.com\nשלום 👵🏽 ' + 'x'.repeat
       [link]="link()"
       [face]="{ initials: 'ZG' }"
       [state]="{ text: 'Nuevo', tone: 'new' }"
-      [words]="typed"
-      [lines]="['Lo mandó Brixa', 'Hoy, 11:05']"
+      words="Otro parentesco. Lo dijo así:"
+      [typed]="typed"
+      [lines]="['Lo mandó:', { typed: 'Brixa' }, 'Hoy, 11:05']"
     >
       <p rtMessageMore>Dice ser hija de Zorbel</p>
       <button type="button">Borrar</button>
@@ -28,6 +29,7 @@ const TYPED = '<b>hola</b> https://example.com\nשלום 👵🏽 ' + 'x'.repeat
       heading="Zorbel Glimworth"
       when="Hoy, 11:05"
       [words]="typed"
+      isTyped
       [selected]="true"
     ></button>
   `,
@@ -51,7 +53,7 @@ describe('RtMessageComponent', () => {
 
   it('test_what_somebody_typed_is_text_and_never_a_mark_or_a_link', async () => {
     const { message, row } = await render()
-    const words = message.querySelector('[data-part="words"]')!
+    const words = message.querySelector('[data-part="typed"]')!
 
     expect(words.textContent?.trim()).toBe(TYPED)
     expect(message.querySelector('b')).toBeNull()
@@ -62,11 +64,23 @@ describe('RtMessageComponent', () => {
   })
 
   it('test_typed_words_keep_their_lines_and_their_direction_and_break_when_they_must', async () => {
-    const words = (await render()).message.querySelector('[data-part="words"]')!
+    const words = (await render()).message.querySelector('[data-part="typed"]')!
 
     expect(words.getAttribute('dir')).toBe('auto')
     expect(words.classList).toContain('whitespace-pre-line')
     expect(words.classList).toContain('wrap-break-word')
+  })
+
+  it('test_what_somebody_typed_is_a_quotation_apart_from_the_words_of_the_app', async () => {
+    const { message, row } = await render()
+    const quotes = [...message.querySelectorAll('blockquote')]
+
+    expect(quotes.map((one) => one.textContent?.trim())).toEqual([TYPED, 'Brixa'])
+    for (const quote of quotes) expect(quote.classList).toContain('border-l-2')
+    expect(message.querySelector('[data-part="words"]')!.textContent?.trim()).toBe(
+      'Otro parentesco. Lo dijo así:'
+    )
+    expect(row.querySelector('.border-l-2')?.textContent?.trim()).toBe(TYPED)
   })
 
   it('test_a_message_is_a_group_named_by_whom_it_is_about', async () => {
@@ -88,7 +102,9 @@ describe('RtMessageComponent', () => {
   it('test_what_can_be_done_with_it_comes_last', async () => {
     const { message } = await render()
 
-    expect(spokenText(message)).toMatch(/Dice ser hija de Zorbel Lo mandó Brixa Hoy, 11:05 Borrar$/)
+    expect(spokenText(message)).toMatch(
+      /Dice ser hija de Zorbel Lo mandó: Brixa Hoy, 11:05 Borrar$/
+    )
   })
 
   it('test_the_chosen_row_says_that_it_is_the_one_on_screen', async () => {

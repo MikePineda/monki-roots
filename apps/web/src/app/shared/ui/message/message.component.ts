@@ -11,17 +11,21 @@ import { RtFaceComponent } from '../face/face.component'
 import type { IconName } from '../icon/icon-names'
 import { RtIconCircleComponent } from '../icon/icon-circle.component'
 import { RtStatePillComponent } from '../state-pill/state-pill.component'
+import type { MessageLine } from './message-line'
 import type { MessageState } from './message-state'
 
 let created = 0
+
+/** What somebody typed. */
+const QUOTE = 'min-w-0 border-l-2 border-hairline-strong pl-3 wrap-break-word text-ink-1'
 
 /**
  * Something somebody sent or said, whole: who or what it is about, how it stands, the words
  * as they were typed and when. What can be done with it is its content, in a row at the foot
  * (`rtMessageMore` goes between the two, such as the people it names).
  *
- * The words are of somebody else: they are text and nothing else, with their own lines and in
- * their own direction. A word as wide as the page breaks; every other stays whole. `wide` is
+ * What somebody else typed is a quotation: text and nothing else, with its own lines and in
+ * its own direction, and never inside a sentence of the app, which it could imitate. A word as wide as the page breaks; every other stays whole. `wide` is
  * the one that a desktop shows beside its list.
  */
 @Component({
@@ -64,16 +68,21 @@ let created = 0
         <rt-state-pill [text]="state.text" [tone]="state.tone" [icon]="state.icon" />
       }
     </div>
-    <p
-      class="type-body wrap-break-word whitespace-pre-line text-ink-1"
-      dir="auto"
-      data-part="words"
-    >
-      {{ words() }}
-    </p>
+    @if (words(); as words) {
+      <p class="type-body wrap-break-word text-ink-1" data-part="words">{{ words }}</p>
+    }
+    @if (typed(); as typed) {
+      <blockquote [class]="quote + ' type-body whitespace-pre-line'" dir="auto" data-part="typed">
+        {{ typed }}
+      </blockquote>
+    }
     <ng-content select="[rtMessageMore]" />
     @for (line of lines(); track $index) {
-      <p class="type-caption wrap-break-word text-ink-2" dir="auto">{{ line }}</p>
+      @if (typedOf(line); as typed) {
+        <blockquote [class]="quote + ' type-label'" dir="auto">{{ typed }}</blockquote>
+      } @else {
+        <p class="type-caption wrap-break-word text-ink-2">{{ line }}</p>
+      }
     }
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1 empty:hidden" data-part="acts">
       <ng-content />
@@ -85,17 +94,21 @@ export class RtMessageComponent {
   /** In place of a face, for what is about nobody. */
   readonly icon = input<IconName>()
   /** Over the heading: "Aviso sobre". */
-  readonly label = input<string>()
+  readonly label = input<string | null>(null)
   readonly heading = input.required<string>()
   /** Where the heading leads. */
   readonly link = input<string | null>(null)
   readonly state = input<MessageState | null>(null)
-  readonly words = input.required<string>()
+  /** What the app says of it. */
+  readonly words = input<string | null>(null)
+  /** What somebody typed: a quotation with a bar at its side, apart from the words of the app. */
+  readonly typed = input<string | null>(null)
   /** Under the words, one line each: who sent it, when. */
-  readonly lines = input<readonly string[]>([])
+  readonly lines = input<readonly MessageLine[]>([])
   readonly wide = input(false, { transform: booleanAttribute })
   readonly level = input(3)
 
+  protected readonly quote = QUOTE
   protected readonly headingId = `rt-message-${++created}`
   protected readonly classes = computed(
     () =>
@@ -107,4 +120,8 @@ export class RtMessageComponent {
       'min-w-0 wrap-break-word ' +
       (this.wide() ? 'type-title' : this.link() ? 'type-label font-bold' : 'type-name-row')
   )
+
+  protected typedOf(line: MessageLine): string | null {
+    return typeof line === 'string' ? null : line.typed
+  }
 }
