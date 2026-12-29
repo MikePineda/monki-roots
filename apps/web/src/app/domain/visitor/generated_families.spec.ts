@@ -43,6 +43,12 @@ type Exception = keyof typeof EXCEPTIONS
 const idsOf = ({ person, partner }: ParentSuggestion) =>
   partner === null ? [person.id] : [person.id, partner.id]
 
+/** Everything that is offered to whoever types the name of a family. */
+const suggestedIn = (family: VisitorFamily, typed: string) =>
+  parentsMayBe(family, {
+    ...{ name: typed, side: 'unknown', limit: 1000, page: 0, thisYear: 2026, except: null },
+  }).suggestions
+
 /** The families of which the rule does not hold: by exception, and those that have none. */
 function failures<F extends GeneratedFamily>(
   familyFrom: (seed: number) => F,
@@ -54,9 +60,7 @@ function failures<F extends GeneratedFamily>(
     const made = familyFrom(seed)
     const { tree, typed } = made
     const family = new VisitorFamily(annotateTree(tree), tree.rootPersonId)
-    const found = parentsMayBe(family, {
-      ...{ name: typed, side: 'unknown', limit: 1000, page: 0, thisYear: 2026, except: null },
-    }).suggestions
+    const found = suggestedIn(family, typed)
     if (holds(made, found)) continue
     const why = (Object.keys(EXCEPTIONS) as Exception[]).find((each) =>
       EXCEPTIONS[each](made, family)
@@ -96,6 +100,44 @@ describe('the principle of "whose child are you?", on families made from a seed'
     )
 
     expect(lost).toEqual({ unexplained: [], excepted: { surnameThatTheTreeMisreads: 24 } })
+  })
+
+  it('test_how_often_an_absent_child_is_answered_in_one_press_and_how_often_asked', () => {
+    // By a surname nobody can tell the father from his brother or from a brother of the
+    // visitor, so some whole answers are wrong and wait for nobody to press them. More of those is a worse
+    // rule, and so is a question where one press was enough: neither changes unseen.
+    const real = { inOnePress: 0, asked: 0, notOffered: 0 }
+    const wrongInOnePress: Record<string, number> = {}
+    let onlyWrongInOnePress = 0
+    for (let seed = 1; seed <= FAMILIES; seed++) {
+      const { tree, typed, parents } = familyOfAbsentChild(seed)
+      const found = suggestedIn(new VisitorFamily(annotateTree(tree), tree.rootPersonId), typed)
+      const isReal = (each: ParentSuggestion) =>
+        each.kind !== 'grandparents' && idsOf(each).every((id) => parents.includes(id))
+      const theirs = found.filter(isReal)
+      const isInOnePress = theirs.some(({ viewer }) => viewer !== null)
+      real[isInOnePress ? 'inOnePress' : theirs.length > 0 ? 'asked' : 'notOffered']++
+      const wrong = found.filter((each) => each.viewer !== null && !isReal(each))
+      for (const each of wrong) {
+        const who = idsOf(each).join('+')
+        wrongInOnePress[who] = (wrongInOnePress[who] ?? 0) + 1
+      }
+      if (wrong.length > 0 && !isInOnePress) onlyWrongInOnePress++
+    }
+
+    expect({ real, wrongInOnePress, onlyWrongInOnePress }).toEqual({
+      real: { inOnePress: 1477, asked: 1492, notOffered: 31 },
+      wrongInOnePress: {
+        ...{
+          'uncle': 295,
+          'sibling': 158,
+          'other': 162,
+          'grandpa+grandma': 13,
+          'mumsDad+mumsMum': 2,
+        },
+      },
+      onlyWrongInOnePress: 443,
+    })
   })
 
   it('test_the_family_a_visitor_made_is_never_a_whole_answer', () => {

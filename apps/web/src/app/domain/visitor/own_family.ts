@@ -1,7 +1,7 @@
-import { confirmedName } from './confirmed_name'
+import { confirmedName, type ConfirmedName } from './confirmed_name'
 import type { MarriedReading } from './married_reading'
 import { nameCloseness } from './name_closeness'
-import { nameReadings } from './name_readings'
+import type { KindOfRelative, Namesakes } from './namesakes'
 import { parentSurnames } from './parent_surnames'
 import type { PossibleParents } from './possible_parents'
 import type { VisitorFamily } from './visitor_family'
@@ -12,8 +12,6 @@ export const MAY_BE_OWN = 1
 export const NOT_A_PARENT = 2
 /** Nor beside a grandfather. */
 export const NOT_A_GRANDMOTHER = 4
-/** Has a first surname that a reading of the typed name has: nobody else is compared with it. */
-const IS_FOUND = 8
 
 /**
  * Every living person whom a typed name may be (`nameCloseness`, or a wife of
@@ -37,32 +35,37 @@ const IS_FOUND = 8
  */
 export function ownFamily(
   family: VisitorFamily,
-  { byFirstSurname }: PossibleParents,
+  possible: PossibleParents,
   words: readonly string[],
   { wives }: MarriedReading
 ): Uint8Array {
   const flags = new Uint8Array(family.tree.graph.persons.length)
-  const surnames = nameReadings(words).flatMap(({ first, second }) => [first, second])
-  for (const surname of new Set(surnames)) {
-    for (const row of byFirstSurname.get(surname) ?? []) flags[row] |= IS_FOUND
-  }
-  for (const { row, names } of family.livingNamed(words)) {
-    const parents = () => parentSurnames(family, row)
-    // To ask, it is enough that nothing speaks against it; to leave out, it is not.
-    if (nameCloseness(words, names, parents) === null) continue
-    flags[row] |= MAY_BE_OWN
-    for (const relative of family.madeBy(row)) flags[relative] |= MAY_BE_OWN
-    const typed = confirmedName(words, names, parents)
-    if (typed === null) continue
-    // A child has the first surname of the mother where a father has his own mother's.
-    if (typed.isWhole) flags[row] |= NOT_A_PARENT | NOT_A_GRANDMOTHER
-    // Of a grandmother the name says nothing, unless it is the whole name of another.
-    const always = typed.second === '' ? 0 : NOT_A_GRANDMOTHER
-    const surnames = `${typed.first} ${typed.second}`.trim().split(' ')
-    for (const relative of family.madeBy(row)) {
-      flags[relative] |= always
-      if ((flags[relative] & (IS_FOUND | NOT_A_PARENT)) !== IS_FOUND) continue
-      if (!couldNameAChildSo(family, relative, row, surnames)) flags[relative] |= NOT_A_PARENT
+  for (const namesakes of family.namesakesNamed(words, possible)) {
+    const { names, rows } = namesakes
+    let ofKind: Uint8Array | null = null
+    for (let at = 0; at < rows.length;) {
+      let isOfTheirParents = false
+      const parents = () => {
+        isOfTheirParents = true
+        return parentSurnames(family, rows[at])
+      }
+      // To ask, it is enough that nothing speaks against it; to leave out, it is not.
+      const mayBe = nameCloseness(words, names, parents) !== null
+      const typed = mayBe ? confirmedName(words, names, parents) : null
+      // What the parents did not decide is the same for every namesake.
+      const end = isOfTheirParents ? at + 1 : rows.length
+      if (mayBe) {
+        // A child has the first surname of the mother where a father has his own mother's.
+        const own = typed?.isWhole ? MAY_BE_OWN | NOT_A_PARENT | NOT_A_GRANDMOTHER : MAY_BE_OWN
+        for (let each = at; each < end; each++) flags[rows[each]] |= own
+        // Whichever of them it is, a confirmed name has the same surnames.
+        if (typed !== null) ofKind ??= flagsByKind(namesakes, typed)
+        const { relatives, kindOf, from } = namesakes.made
+        for (let each = from[at]; each < from[end]; each++) {
+          flags[relatives[each]] |= typed === null ? MAY_BE_OWN : ofKind![kindOf[each]]
+        }
+      }
+      at = end
     }
   }
   for (const wife of wives.keys()) {
@@ -73,20 +76,36 @@ export function ownFamily(
   return flags
 }
 
-/** Whether a child of `relative` could have the typed surnames, which are those of `self`. */
+/** What a confirmed name says of each kind of relative of whoever has it. */
+function flagsByKind(
+  { names, made: { kinds, kindsByWord } }: Namesakes,
+  { first, second }: ConfirmedName
+): Uint8Array {
+  // Of a grandmother the name says nothing, unless it is the whole name of another.
+  const always = second === '' ? MAY_BE_OWN : MAY_BE_OWN | NOT_A_GRANDMOTHER
+  const surnames = `${first} ${second}`.trim().split(' ')
+  const flags = new Uint8Array(kinds.length).fill(always | NOT_A_PARENT)
+  // Whoever could name a child so has a surname that begins with a typed word.
+  for (const word of new Set(surnames)) {
+    for (const kind of kindsByWord.get(word) ?? []) {
+      if (couldNameAChildSo(kinds[kind], names.first, surnames)) flags[kind] = always
+    }
+  }
+  return flags
+}
+
+/**
+ * Whether a child of such a relative could have the typed surnames, which are those of a
+ * namesake whose own first surname is `own`.
+ */
 function couldNameAChildSo(
-  family: VisitorFamily,
-  relative: number,
-  self: number,
+  { first, isPartner, isFather }: KindOfRelative,
+  own: readonly string[],
   surnames: readonly string[]
 ): boolean {
-  const { persons } = family.tree.graph
-  if (isBeginning(surnames, family.namesOf(relative).first)) return true
-  if (!family.besideOf(self).includes(relative)) return false
-  const isFather = persons[relative].gender === 'male' || persons[self].gender === 'female'
-  const [father, mother] = (isFather ? [relative, self] : [self, relative]).map(
-    (row) => family.namesOf(row).first
-  )
+  if (isBeginning(surnames, first)) return true
+  if (!isPartner) return false
+  const [father, mother] = isFather ? [first, own] : [own, first]
   return surnames.some(
     (_, at) =>
       at > 0 &&
