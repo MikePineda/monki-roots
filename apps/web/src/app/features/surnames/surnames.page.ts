@@ -28,14 +28,14 @@ import {
   surnamesEntryText,
   type SurnamesEntry,
 } from '../../domain/surnames/surnames_entry'
-import { BackButton } from '../../layouts/people/back_button'
+import { surnamesShareCard } from '../../domain/sharing/surnames_share_card'
+import { PageHead } from '../../layouts/page_head/page_head'
 import { settledText } from '../../layouts/search/settled_text'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
-import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { SurnameGenerationsSection } from './surname_generations_section'
 import { SurnameOrderSection } from './surname_order_section'
 import { SurnameRankingSection } from './surname_ranking_section'
@@ -54,13 +54,12 @@ const CHOICE = 'surnames.choice'
 @Component({
   selector: 'app-surnames',
   imports: [
-    BackButton,
+    PageHead,
     RtButtonComponent,
     RtEmptyStateComponent,
     RtLoadingStateComponent,
     RtNoteComponent,
     RtStackComponent,
-    RtTextDirective,
     SurnameGenerationsSection,
     SurnameOrderSection,
     SurnameRankingSection,
@@ -84,8 +83,11 @@ const CHOICE = 'surnames.choice'
       </rt-empty-state>
     } @else if (answers(); as answers) {
       <rt-stack gap="md">
-        <app-back-button />
-        <h1 rtText="display">{{ 'surnames.title' | transloco }}</h1>
+        <app-page-head
+          shareId="surnames.share"
+          [heading]="'surnames.title' | transloco"
+          [share]="answers.generations.length > 0 ? shareable() : null"
+        />
         @if (answers.generations.length > 0) {
           <app-surname-order-section
             [order]="answers.order"
@@ -132,6 +134,7 @@ export default class SurnamesPage {
   protected readonly store = inject(TreeStore)
   private readonly router = inject(Router)
   private readonly entry = inject(EntryText)
+  private readonly texts = inject(PhraseTexts)
 
   // From the query of the address: see `surnames_address.ts`.
   readonly count = input<unknown>()
@@ -182,6 +185,16 @@ export default class SurnamesPage {
     const [order, threads] = [this.lastOrder(), this.lastThreads()]
     const [ranking, generations] = [this.lastRanking(), this.lastGenerations()]
     return order && threads && ranking && generations && { order, threads, ranking, generations }
+  })
+
+  private readonly tellable = this.store.cardSurnames(
+    () => this.lastOrder()?.level ?? this.choice().level
+  )
+  /** Of the dead alone. Nothing while the next list is on its way: never the one before. */
+  protected readonly shareable = computed(() => {
+    if (this.choice().level !== this.lastOrder()?.level) return null
+    const surnames = this.tellable.hasValue() ? this.tellable.value() : null
+    return surnames ? surnamesShareCard(surnames, this.texts.language()) : null
   })
 
   private readonly section = viewChild(SurnameRankingSection)

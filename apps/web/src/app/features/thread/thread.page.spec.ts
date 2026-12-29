@@ -12,6 +12,7 @@ import {
   servedSnapshot,
 } from '../../../testing/fictional-family'
 import { i18nTesting } from '../../../testing/i18n-testing'
+import { offered } from '../../../testing/more-options'
 import { movableView } from '../../../testing/movable-view'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { correctedFamily, misplacedFamily } from '../../../testing/misplaced-family'
@@ -56,7 +57,7 @@ describe('ThreadPage', () => {
       providers: [
         provideRouter(
           [
-            { path: 'hilo', loadComponent: () => import('./thread.page') },
+            { path: 'tiempo/la-linea', loadComponent: () => import('./thread.page') },
             { path: 't/glim/persona/:personId', children: [] },
           ],
           withComponentInputBinding()
@@ -70,7 +71,7 @@ describe('ThreadPage', () => {
     await store.useLegendCutoff('glim', 1400)
     const harness = await RouterTestingHarness.create()
     const host = harness.fixture.nativeElement as HTMLElement
-    await harness.navigateByUrl(`/hilo${query}`)
+    await harness.navigateByUrl(`/tiempo/la-linea${query}`)
     const all = (id: string) => [...host.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)]
     const find = (id: string) => all(id).at(0) ?? null
     const text = (element: Element | null) => element?.textContent?.replace(/ +/g, ' ').trim() ?? ''
@@ -140,8 +141,8 @@ describe('ThreadPage', () => {
   })
 
   it('test_the_longest_line_can_be_shared', async () => {
-    const { find } = await render()
-    await vi.waitFor(() => expect(find('thread.share')).not.toBeNull())
+    const { find, host } = await render()
+    await vi.waitFor(() => expect(offered(host, 'thread.share')).not.toBeNull())
     find('thread.share')!.querySelector('button')!.click()
 
     const card = TestBed.inject(CardSharing).card()!
@@ -196,7 +197,7 @@ describe('ThreadPage', () => {
     expect(find('thread.line')).toBeNull()
 
     TestBed.inject(Location).back()
-    await vi.waitFor(() => expect(url()).toBe(`/hilo${address}`))
+    await vi.waitFor(() => expect(url()).toBe(`/tiempo/la-linea${address}`))
     await settle()
 
     expect(persons()).toHaveLength(4)
@@ -318,7 +319,7 @@ describe('ThreadPage', () => {
 
     expect(lines().map((line) => line.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
     expect(text(find('thread.heading'))).toBe('De ti a Ombria Quandrel')
-    expect(url()).toBe('/hilo?grandparent=1&line=2')
+    expect(url()).toBe('/tiempo/la-linea?grandparent=1&line=2')
   })
 
   it('test_documented_ranking_stops_before_the_first_legendary_person', async () => {
@@ -410,15 +411,15 @@ describe('ThreadPage', () => {
 
   it('test_the_url_remembers_grandparent_ranking_and_line_without_names', async () => {
     const { press, url, persons, settle } = await render()
-    expect(url()).toBe('/hilo')
+    expect(url()).toBe('/tiempo/la-linea')
 
     await press('thread.grandparent.mothersFather')
-    expect(url()).toBe('/hilo?grandparent=3')
+    expect(url()).toBe('/tiempo/la-linea?grandparent=3')
     await press('thread.ranking.documented')
     await vi.waitFor(() => expect(persons()).toHaveLength(5))
-    expect(url()).toBe('/hilo?grandparent=3&ranking=documented')
+    expect(url()).toBe('/tiempo/la-linea?grandparent=3&ranking=documented')
     await press('thread.ranking.total')
-    expect(url()).toBe('/hilo?grandparent=3')
+    expect(url()).toBe('/tiempo/la-linea?grandparent=3')
     await settle()
 
     for (const { displayName } of fictionalFamily().persons) {

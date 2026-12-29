@@ -23,6 +23,7 @@ import {
   treePath,
 } from '../../domain/address/tree_path'
 import { yearText } from '../../domain/year_text'
+import { PageHead } from '../../layouts/page_head/page_head'
 import { ShareButton } from '../../layouts/sharing/share_button'
 import { OneSideNote } from '../../layouts/people/one_side_note'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
@@ -51,6 +52,7 @@ interface Tile {
 @Component({
   selector: 'app-cover',
   imports: [
+    PageHead,
     CardSetButton,
     OneSideNote,
     RouterLink,
@@ -76,8 +78,12 @@ interface Tile {
       <rt-stack gap="md">
         <rt-stack gap="none">
           <p rtText="label" data-testid="cover.tree">{{ summary.value().treeName }}</p>
-          <h1 rtText="display">{{ 'cover.title' | transloco }}</h1>
-          <!-- Somebody else is named by the notice of the layout. -->
+          <app-page-head
+            [heading]="'cover.title' | transloco"
+            [share]="tiles().length > 0 ? numbersCard() : null"
+            shareId="cover.shareNumbers"
+          />
+          <!-- Somebody else is named by the top line. -->
           @if (!store.isSeenAsSomeoneElse()) {
             <p rtText="label" data-testid="cover.viewer">
               @if (summary.value().viewer.name.trim(); as name) {
@@ -129,7 +135,6 @@ interface Tile {
             </a>
           </rt-stack>
           <rt-stack direction="row">
-            <app-share-button data-testid="cover.shareNumbers" [card]="numbersCard()" />
             <app-card-set-button />
           </rt-stack>
         }

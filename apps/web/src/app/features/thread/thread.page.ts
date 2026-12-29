@@ -22,8 +22,8 @@ import {
   type ThreadChoice,
 } from '../../domain/thread/thread_address'
 import { yearText } from '../../domain/year_text'
+import { PageHead } from '../../layouts/page_head/page_head'
 import { grandparentChoice } from '../../layouts/people/grandparent_choice'
-import { ShareButton } from '../../layouts/sharing/share_button'
 import { RtBranchMarkerComponent } from '../../shared/ui/branch/branch-marker.component'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
@@ -31,6 +31,7 @@ import { RtListComponent } from '../../shared/ui/list/list.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtRankedLineComponent } from '../../shared/ui/ranked-line/ranked-line.component'
+import { RtBranchPickerComponent } from '../../shared/ui/branch-picker/branch-picker.component'
 import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/segmented-control.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
@@ -47,6 +48,7 @@ const LINES_PER_GRANDPARENT = 5
 @Component({
   selector: 'app-thread',
   imports: [
+    PageHead,
     LineThread,
     RtBranchMarkerComponent,
     RtButtonComponent,
@@ -55,10 +57,10 @@ const LINES_PER_GRANDPARENT = 5
     RtLoadingStateComponent,
     RtNoteComponent,
     RtRankedLineComponent,
+    RtBranchPickerComponent,
     RtSegmentedControlComponent,
     RtStackComponent,
     RtTextDirective,
-    ShareButton,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,16 +79,21 @@ const LINES_PER_GRANDPARENT = 5
       </rt-empty-state>
     } @else if (grandparents(); as grandparents) {
       <rt-stack gap="md">
-        <h1 rtText="display">{{ 'thread.title' | transloco }}</h1>
+        <app-page-head
+          [heading]="'thread.title' | transloco"
+          [share]="shareable()"
+          shareId="thread.share"
+        />
         @if (chosen(); as chosen) {
           <rt-stack gap="sm">
             <p rtText="body" rtTextTone="secondary">{{ 'thread.question' | transloco }}</p>
-            <rt-segmented-control
+            <rt-branch-picker
               testId="thread.grandparent"
               [label]="'thread.question' | transloco"
+              [summary]="chosen.summary"
               [options]="grandparents"
               [value]="chosen.branch"
-              (valueChange)="choose({ grandparent: $event, line: 0 })"
+              (valueChange)="$event && choose({ grandparent: $event, line: 0 })"
             />
           </rt-stack>
           <rt-stack gap="sm">
@@ -143,11 +150,6 @@ const LINES_PER_GRANDPARENT = 5
                 </p>
               </rt-stack>
             </rt-stack>
-            @if (shareable(); as card) {
-              <rt-stack direction="row"
-                ><app-share-button data-testid="thread.share" [card]="card"
-              /></rt-stack>
-            }
             <app-line-thread
               [line]="line"
               [slot]="chosen.slot"

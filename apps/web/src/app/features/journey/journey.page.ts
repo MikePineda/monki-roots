@@ -25,7 +25,7 @@ import {
   type JourneyLook,
 } from '../../domain/journey/journey_address'
 import { filterKey } from '../../domain/journey/journey_filter'
-import { BackButton } from '../../layouts/people/back_button'
+import { PageHead } from '../../layouts/page_head/page_head'
 import { grandparentChoice } from '../../layouts/people/grandparent_choice'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
@@ -35,7 +35,6 @@ import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtSectionComponent } from '../../shared/ui/section/section.component'
 import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/segmented-control.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
-import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { JourneyControls } from './journey_controls'
 import { JourneyCountries } from './journey_countries'
 import { JourneyDrawing } from './journey_drawing'
@@ -48,7 +47,7 @@ import { JourneyTexts } from './journey_texts'
 const ADDRESS_DELAY_MS = 300
 
 /**
- * The way back through the tree, one generation at a time: `/t/:slug/viaje`. Each step says
+ * The way back through the tree, one generation at a time: `/t/:slug/lugares/viaje`. Each step says
  * how many ancestors the tree knows and where they were born, and shows it on a map and on a
  * river of all the generations. The worker answers every step at once, and then only what the
  * map of one draws. What is chosen lives in the address, as numbers and codes.
@@ -56,7 +55,7 @@ const ADDRESS_DELAY_MS = 300
 @Component({
   selector: 'app-journey',
   imports: [
-    BackButton,
+    PageHead,
     JourneyControls,
     JourneyCountries,
     JourneyDrawing,
@@ -71,7 +70,6 @@ const ADDRESS_DELAY_MS = 300
     RtSectionComponent,
     RtSegmentedControlComponent,
     RtStackComponent,
-    RtTextDirective,
     TranslocoPipe,
   ],
   providers: [PhraseTexts, JourneyTexts],
@@ -91,8 +89,7 @@ const ADDRESS_DELAY_MS = 300
       </rt-empty-state>
     } @else if (journey(); as journey) {
       <rt-stack gap="md">
-        <app-back-button />
-        <h1 rtText="display">{{ 'journey.title' | transloco }}</h1>
+        <app-page-head [heading]="'journey.title' | transloco" />
         @if (row(); as row) {
           <rt-segmented-control
             testId="journey.look"

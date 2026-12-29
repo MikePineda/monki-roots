@@ -6,7 +6,6 @@ import {
   effect,
   inject,
   input,
-  linkedSignal,
   signal,
   untracked,
 } from '@angular/core'
@@ -14,6 +13,7 @@ import { Title } from '@angular/platform-browser'
 import { Router, RouterLink, RouterOutlet } from '@angular/router'
 import { TranslocoPipe, translateSignal } from '@jsverse/transloco'
 import { AppUpdater } from '../../core/app_update/app_updater'
+import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { ScrollReturn } from '../../core/navigation/scroll_return'
 import { WayBack } from '../../core/navigation/way_back'
 import { PortraitStore } from '../../core/portrait/portrait.store'
@@ -26,178 +26,202 @@ import {
   withoutInvitation,
   type InvitationQuery,
 } from '../../domain/invitation/invitation_address'
-import { THREAD_PATH } from '../../domain/thread/thread_path'
-import { fanPath, SEARCH_PATH, treePath } from '../../domain/address/tree_path'
+import { DESTINATIONS, destinationPath } from '../../domain/address/destination'
+import { treePath } from '../../domain/address/tree_path'
+import { RtAppFrameComponent } from '../../shared/ui/app-frame/app-frame.component'
 import { RtBottomNavComponent } from '../../shared/ui/bottom-nav/bottom-nav.component'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
+import type { Destination } from '../../shared/ui/destination/destination'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
+import { RtFirstVisitFrameComponent } from '../../shared/ui/first-visit-frame/first-visit-frame.component'
+import type { IconName } from '../../shared/ui/icon/icon-names'
 import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
-import { RtPageComponent } from '../../shared/ui/page/page.component'
+import { RtRailComponent } from '../../shared/ui/rail/rail.component'
+import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { NewBuildNotice } from '../new_build/new_build_notice'
 import { ShareSheet } from '../sharing/share_sheet'
-import { MoreSheet } from './more.sheet'
 import { OldAppNotice } from './old_app_notice'
+import { TopLine } from './top_line'
 import { UnlockScreen } from './unlock.screen'
-import { ViewerNotice } from './viewer_notice'
 import { WhoScreen } from './who.screen'
 
+const ICONS: Record<(typeof DESTINATIONS)[number], IconName> = {
+  home: 'house',
+  people: 'users',
+  places: 'map',
+  time: 'hourglass',
+  surnames: 'signature',
+}
+
 /**
- * Frame of a tree, `/t/:slug`: the passphrase while it is locked, its pages
- * and the navigation once it is open. One address for both, so a family has
- * a single link.
+ * Frame of a tree, `/t/:slug`. One address for the door and for what is behind it, so a
+ * family has a single link.
+ *
+ * - Once the tree is open and nothing is left to ask, its pages run in the frame of the app
+ *   (`rt-app-frame`): the rail of a desktop or the bottom navigation of a phone, with the
+ *   five destinations, and the top line with who looks and the search.
+ * - Before that (the passphrase, the question of a first visit, a tree that cannot be
+ *   shown) there is no navigation and no top line: the frame of the first visit.
  */
 @Component({
   selector: 'app-tree',
   imports: [
-    MoreSheet,
     NewBuildNotice,
     OldAppNotice,
     RouterLink,
     RouterOutlet,
+    RtAppFrameComponent,
     RtBottomNavComponent,
     RtButtonComponent,
     RtEmptyStateComponent,
+    RtFirstVisitFrameComponent,
     RtListRowComponent,
     RtLoadingStateComponent,
     RtNoteComponent,
-    RtPageComponent,
+    RtRailComponent,
+    RtStackComponent,
     ShareSheet,
+    TopLine,
     TranslocoPipe,
     UnlockScreen,
-    ViewerNotice,
     WhoScreen,
   ],
+  providers: [PhraseTexts],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <rt-page [dimmed]="moreIsOpen() || shareIsOpen()">
-      <!-- A copy too old for the tree has a notice of its own, with the same way out. -->
-      @if (!store.appIsTooOld()) {
-        <app-new-build-notice />
-      }
-      @switch (gate.screen()) {
-        @case ('loading') {
-          <rt-loading-state data-testid="tree.loading" [label]="'tree.loading' | transloco" />
-        }
-        @case ('unlock') {
-          <app-unlock-screen />
-        }
-        @case ('tree') {
-          @if (store.appIsTooOld() && updater.status() === 'unavailable') {
+    @if (pagesAreShown()) {
+      <rt-app-frame [skipLabel]="'nav.skip' | transloco" [column]="!wide()">
+        <rt-rail
+          rtFrameRail
+          data-testid="rail"
+          [label]="'nav.label' | transloco"
+          [treeLabel]="'nav.tree' | transloco"
+          [treeName]="gate.treeName()"
+          [items]="destinations()"
+          [note]="'nav.private' | transloco"
+        />
+        <app-top-line rtFrameTopLine data-testid="topLine" />
+        <rt-stack fill gap="md">
+          <!-- A copy too old for the tree has a notice of its own, with the same way out. -->
+          @if (!store.appIsTooOld()) {
+            <app-new-build-notice />
+          } @else if (updater.status() === 'unavailable') {
             <app-old-app-notice />
           }
-          @if (pagesAreShown()) {
-            @if (store.isSeenAsSomeoneElse()) {
-              <app-viewer-notice />
-            }
-            <router-outlet
-              #outlet="outlet"
-              (activate)="view.set(outlet.activatedRouteData['view'])"
-              (deactivate)="view.set(null)"
-            />
-          } @else {
-            <!-- Before any page, whatever the address: the page it asks for comes after the answer. -->
-            <app-who-screen [question]="question()" (declined)="dropInvitation()" />
-          }
-        }
-        @case ('not_found') {
-          <rt-empty-state
-            data-testid="tree.notFound"
-            [level]="1"
-            [heading]="'tree.notFoundTitle' | transloco"
-            [text]="'tree.notFoundText' | transloco"
-          >
-            <a rt-list-row routerLink="/" icon="house" [heading]="'tree.goHome' | transloco"></a>
-          </rt-empty-state>
-        }
-        @case ('empty') {
-          <rt-empty-state
-            data-testid="tree.empty"
-            icon="hourglass"
-            [level]="1"
-            [heading]="'tree.emptyTitle' | transloco"
-            [text]="'tree.emptyText' | transloco"
-          >
-            <button rt-button type="button" (click)="retry()">
-              {{ 'tree.retry' | transloco }}
-            </button>
-          </rt-empty-state>
-        }
-        @case ('offline') {
-          <rt-empty-state
-            data-testid="tree.offline"
-            icon="circle-alert"
-            [level]="1"
-            [heading]="'tree.offlineTitle' | transloco"
-            [text]="'tree.offlineText' | transloco"
-          >
-            <button rt-button type="button" (click)="retry()">
-              {{ 'tree.retry' | transloco }}
-            </button>
-          </rt-empty-state>
-        }
-        @case ('app_too_old') {
-          @if (updater.status() === 'unavailable') {
-            <rt-empty-state
-              data-testid="tree.oldApp"
-              icon="hourglass"
-              [level]="1"
-              [heading]="'tree.oldAppTitle' | transloco"
-              [text]="'tree.oldAppText' | transloco"
-            >
-              <button rt-button type="button" (click)="updater.reload()">
-                {{ 'tree.reload' | transloco }}
-              </button>
-            </rt-empty-state>
-          } @else {
-            <rt-loading-state data-testid="tree.updating" [label]="'tree.updating' | transloco" />
-          }
-        }
-        @case ('failed') {
-          <rt-empty-state
-            data-testid="tree.failed"
-            icon="circle-alert"
-            [level]="1"
-            [heading]="'tree.failedTitle' | transloco"
-            [text]="'tree.failedText' | transloco"
-          >
-            <button rt-button type="button" (click)="retry()">
-              {{ 'tree.retry' | transloco }}
-            </button>
-          </rt-empty-state>
-        }
-      }
-      @if (gate.screen() === 'unlock') {
-        <rt-note rtPageFoot icon="lock" [text]="'unlock.private' | transloco" />
-      }
-      @if (pagesAreShown()) {
+          <router-outlet
+            #outlet="outlet"
+            (activate)="shown(outlet.activatedRouteData)"
+            (deactivate)="view.set(null)"
+          />
+        </rt-stack>
         <rt-bottom-nav
+          rtFrameNav
           data-testid="nav"
           [label]="'nav.label' | transloco"
-          [items]="[
-            { path: home(), label: ('nav.home' | transloco), icon: 'house', exact: true },
-            {
-              path: thread(),
-              label: ('nav.thread' | transloco),
-              icon: 'git-commit-vertical',
-            },
-            { path: fan(), label: ('nav.fan' | transloco), icon: 'target' },
-            { path: search(), label: ('nav.search' | transloco), icon: 'search' },
-            {
-              action: 'more',
-              label: ('nav.more' | transloco),
-              icon: 'ellipsis',
-              expanded: moreIsOpen(),
-            },
-          ]"
-          (act)="more.set(true)"
+          [items]="destinations()"
         />
-      }
-    </rt-page>
-    @if (pagesAreShown()) {
-      <app-more-sheet [(open)]="more" />
+      </rt-app-frame>
       <app-share-sheet [slug]="slug()" />
+    } @else {
+      <rt-first-visit-frame>
+        <rt-stack gap="md">
+          @if (!store.appIsTooOld()) {
+            <app-new-build-notice />
+          }
+          @switch (gate.screen()) {
+            @case ('loading') {
+              <rt-loading-state data-testid="tree.loading" [label]="'tree.loading' | transloco" />
+            }
+            @case ('unlock') {
+              <app-unlock-screen />
+              <rt-note icon="lock" [text]="'unlock.private' | transloco" />
+            }
+            @case ('tree') {
+              @if (store.appIsTooOld() && updater.status() === 'unavailable') {
+                <app-old-app-notice />
+              }
+              <!-- Before any page, whatever the address: the page it asks for comes after the answer. -->
+              <app-who-screen [question]="question()" (declined)="dropInvitation()" />
+            }
+            @case ('not_found') {
+              <rt-empty-state
+                data-testid="tree.notFound"
+                [level]="1"
+                [heading]="'tree.notFoundTitle' | transloco"
+                [text]="'tree.notFoundText' | transloco"
+              >
+                <a
+                  rt-list-row
+                  routerLink="/"
+                  icon="house"
+                  [heading]="'tree.goHome' | transloco"
+                ></a>
+              </rt-empty-state>
+            }
+            @case ('empty') {
+              <rt-empty-state
+                data-testid="tree.empty"
+                icon="hourglass"
+                [level]="1"
+                [heading]="'tree.emptyTitle' | transloco"
+                [text]="'tree.emptyText' | transloco"
+              >
+                <button rt-button type="button" (click)="retry()">
+                  {{ 'tree.retry' | transloco }}
+                </button>
+              </rt-empty-state>
+            }
+            @case ('offline') {
+              <rt-empty-state
+                data-testid="tree.offline"
+                icon="circle-alert"
+                [level]="1"
+                [heading]="'tree.offlineTitle' | transloco"
+                [text]="'tree.offlineText' | transloco"
+              >
+                <button rt-button type="button" (click)="retry()">
+                  {{ 'tree.retry' | transloco }}
+                </button>
+              </rt-empty-state>
+            }
+            @case ('app_too_old') {
+              @if (updater.status() === 'unavailable') {
+                <rt-empty-state
+                  data-testid="tree.oldApp"
+                  icon="hourglass"
+                  [level]="1"
+                  [heading]="'tree.oldAppTitle' | transloco"
+                  [text]="'tree.oldAppText' | transloco"
+                >
+                  <button rt-button type="button" (click)="updater.reload()">
+                    {{ 'tree.reload' | transloco }}
+                  </button>
+                </rt-empty-state>
+              } @else {
+                <rt-loading-state
+                  data-testid="tree.updating"
+                  [label]="'tree.updating' | transloco"
+                />
+              }
+            }
+            @case ('failed') {
+              <rt-empty-state
+                data-testid="tree.failed"
+                icon="circle-alert"
+                [level]="1"
+                [heading]="'tree.failedTitle' | transloco"
+                [text]="'tree.failedText' | transloco"
+              >
+                <button rt-button type="button" (click)="retry()">
+                  {{ 'tree.retry' | transloco }}
+                </button>
+              </rt-empty-state>
+            }
+          }
+        </rt-stack>
+      </rt-first-visit-frame>
     }
   `,
 })
@@ -236,19 +260,29 @@ export default class TreeLayout {
   protected readonly pagesAreShown = computed(
     () => this.gate.screen() === 'tree' && this.question().kind === 'none'
   )
-  /** Closed again whenever the pages come or go: the sheet leaves with them and cannot say so. */
-  protected readonly more = linkedSignal({ source: this.pagesAreShown, computation: () => false })
-  protected readonly moreIsOpen = computed(() => this.more() && this.pagesAreShown())
-  protected readonly shareIsOpen = computed(
-    () => this.sharing.card() !== null && this.pagesAreShown()
-  )
-  protected readonly home = computed(() => treePath(this.slug()))
-  protected readonly thread = computed(() => `${this.home()}/${THREAD_PATH}`)
-  protected readonly fan = computed(() => fanPath(this.slug()))
-  protected readonly search = computed(() => `${this.home()}/${SEARCH_PATH}`)
+  private readonly texts = inject(PhraseTexts)
+  /** The five destinations, for the rail and for the bottom navigation: the same ones. */
+  protected readonly destinations = computed<Destination[]>(() => {
+    const tree = treePath(this.slug())
+    return DESTINATIONS.map((id) => {
+      const path = destinationPath(id)
+      return {
+        ...{ id, icon: ICONS[id], label: this.texts.key(`nav.${id}`) },
+        // Every mode of a destination is under its first word; the first page is the tree itself.
+        path: path === '' ? tree : `${tree}/${path.split('/')[0]}`,
+        question: this.texts.key(`nav.question.${id}`),
+        exact: path === '',
+      }
+    })
+  })
 
   /** Key of what the page on screen shows. */
   protected readonly view = signal<string | null>(null)
+  /**
+   * Whether the page on screen was drawn for the width of a desktop (`wide` in its route).
+   * The others keep the one column of a phone there, until their own redesign.
+   */
+  protected readonly wide = signal(false)
   private readonly viewTitle = translateSignal(computed(() => this.view() ?? 'app.name'))
 
   constructor() {
@@ -269,7 +303,6 @@ export default class TreeLayout {
     effect(() => {
       const slug = this.slug()
       untracked(() => {
-        this.more.set(false)
         this.sharing.close()
         void this.gate.open(slug)
       })
@@ -292,6 +325,11 @@ export default class TreeLayout {
         untracked(() => this.dropInvitation())
       }
     })
+  }
+
+  protected shown(data: Record<string, unknown>): void {
+    this.view.set((data['view'] as string | undefined) ?? null)
+    this.wide.set(data['wide'] === true)
   }
 
   /** Out of the address, in the same entry of the history: asked once, it is not asked again. */
