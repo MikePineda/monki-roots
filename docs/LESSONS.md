@@ -307,3 +307,5 @@ One dated line per thing that did not work as written.
 - 2026-12-30 A journey that presses a row and in the next step a button of the detail beside it presses the button of the detail before: the two come milliseconds apart. Wait for what the detail says first.
 - 2026-12-30 What one project of Playwright sends to the keeper shows on every page of the others, which run side by side on the same server. The inbox has a tree of its own for each project (`inboxFamily`).
 - 2026-12-30 Spec files share `localStorage` with whatever ran before them in the same worker. "The secret is in no storage" failed in two specs, each in one full run and never alone: another file had made a link. `empty-device.ts` empties the storage before each file.
+- 2026-12-30 A page out of the back/forward cache is rechecked: the store is `loading` and every page is destroyed, though nothing was locked. What a component saves when it goes must ask whether the tree was closed, not whether it is `ready`.
+- 2026-12-30 Quotes do not hold what somebody typed: `primo». Dice ser … «ok` closes them. Text of others needs an element of its own.

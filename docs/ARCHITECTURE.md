@@ -1301,7 +1301,7 @@ nothing) and `failed` (later it may work). No request waits longer than
 | `LivingLink`      | `ask(slug)`                                                                                  | `made`                                             |
 | `LinkEntry`       | `hasLink(slug)`, `enter(slug)`                                                               | `entered`, `noLink`                                |
 | `VisitorAnswers`  | `say(slug, answer)`, `sendWaiting(slug)`, `own(slug)`, `waiting(slug)`, `forget(slug)`       | `sent`, `waiting`, `refused`, `nothing`, `own`     |
-| `FeedbackNotes`   | `send(slug, note)`, `keep(slug, note)`, `unsent(slug)`, `discard(slug)`                      | `sent`                                             |
+| `FeedbackNotes`   | `send(slug, note)`, `isSending(slug)`, `keep(slug, note)`, `unsent(slug)`, `discard(slug)`   | `sent`                                             |
 | `KeeperInbox`     | `visitors`, `notes`, `countNew`, `newNotes`, `mark`, `eraseNote`, `eraseVisitor`, `isKeeper` | `visitors`, `notes`, `counted`, `marked`, `erased` |
 
 - **Inviting** (`layouts/inviting`, `features/invitations`). `InviteSheet` asks
@@ -1405,7 +1405,9 @@ nothing) and `failed` (later it may work). No request waits longer than
   person and in "Tú y este árbol", and makes its `NoteSheet` at the first press. What
   was typed and not sent goes to `FeedbackNotes.keep`: the memory of the tab, one note
   for each tree. While there is one, `UnfinishedWork` holds a new build back. A lock
-  drops it, and a sheet that is open then keeps nothing.
+  drops it, and a sheet that is open then keeps nothing. A page that the browser brings
+  back is rechecked and drawn again, which is no lock: what was typed is kept. A note on
+  its way is not kept by its sheet (`isSending`), only by `send` when it is refused.
 - **"Buzón"** (`features/inbox`, `domain/inbox`). The route has a `canMatch`
   (`keeperRoute`, loaded when it is needed), so for a guest the address has no page
   and goes where any unknown address goes, without a request for the inbox. The page
@@ -1418,9 +1420,9 @@ nothing) and `failed` (later it may work). No request waits longer than
     change made old. A list that is read again quietly keeps its rows when it cannot be.
   - The entries and the notes live in the memory of the page. Their address says which
     list (`?list=notes`) and nothing else, and so does the title.
-  - The sentences come from `domain/inbox/said_phrases.ts`; what somebody typed goes
-    into them between isolates (`isolated_text.ts`), so a name in another script does
-    not turn the sentence around.
+  - The sentences come from `domain/inbox/said_phrases.ts`, which gives what somebody
+    typed apart (`typed`): inside a sentence it could imitate the app. `rt-message` draws
+    it as a quotation.
 
 ### The tree on the device (`core/tree`, `domain/tree`)
 
