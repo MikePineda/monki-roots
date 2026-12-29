@@ -328,17 +328,17 @@ test.describe('the app on a desktop', () => {
     test('test_a_page_not_drawn_for_a_desktop_yet_keeps_one_column_and_the_others_take_the_width', async ({
       page,
     }) => {
-      await page.goto(addressOf('time', 'lineEnds'))
-      await expect(page.getByTestId('lineEnds.summary')).toBeVisible()
+      await page.goto(`${FAMILY.path}/datos`)
+      await expect(page.getByTestId('facts.card').first()).toBeVisible()
       const [rail, column] = [await box(page, 'rail'), await box(page, 'content')]
       expect(column.width).toBe(COLUMN_MAX)
       // Centred in what the rail leaves, and nothing of the page reaches under the rail.
       const room = await page.evaluate(() => document.documentElement.clientWidth)
       expect(Math.abs(column.x - rail.width - (room - column.x - column.width))).toBeLessThan(1)
-      const summary = (await page.getByTestId('lineEnds.summary').boundingBox())!
-      expect(summary.x).toBeGreaterThanOrEqual(rail.width)
-      expect(summary.x + summary.width).toBeLessThanOrEqual(room)
-      await expectNoOverflow(page, 'where the lines end')
+      const card = (await page.getByTestId('facts.card').first().boundingBox())!
+      expect(card.x).toBeGreaterThanOrEqual(rail.width)
+      expect(card.x + card.width).toBeLessThanOrEqual(room)
+      await expectNoOverflow(page, 'the facts')
 
       // A drawing of Mi gente, and beside it the panel, as tall as each other.
       for (const [mode, chart, side] of [
