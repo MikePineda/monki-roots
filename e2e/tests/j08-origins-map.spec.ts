@@ -6,10 +6,11 @@ import {
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
+import { goTo } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 import { enterWholeScreen, expectWholeScreen } from '../whole_screen.ts'
 
-const MAP = `${FAMILY.path}/mapa`
+const MAP = `${FAMILY.path}/lugares/mapa`
 
 /** The frame of the map, which cuts off what is outside it. */
 const STAGE = '[data-map-stage]'
@@ -67,9 +68,7 @@ test.describe('J08 the origins map', () => {
     await page.goto(FAMILY.path)
     await expect(page.getByTestId('cover.countries')).toBeVisible()
     expect(geometry).toEqual([])
-    await page.getByTestId('nav.more').click()
-    await page.getByTestId('more.map').click()
-    await expect(page.getByRole('dialog')).toBeHidden()
+    await goTo(page, 'places', 'map')
     await expect(page).toHaveURL(new RegExp(`${MAP}$`))
     await expect(page).toHaveTitle(`Mapa de orígenes · ${FAMILY.name}`)
 

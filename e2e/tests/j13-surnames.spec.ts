@@ -6,6 +6,7 @@ import {
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
+import { goTo } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 
 const SURNAMES = `${FAMILY.path}/apellidos`
@@ -43,9 +44,7 @@ test.describe('J13 the surnames', () => {
 
   test('test_a_relative_recites_follows_and_searches_the_surnames', async ({ page }) => {
     await page.goto(FAMILY.path)
-    await page.getByTestId('nav.more').click()
-    await page.getByTestId('more.surnames').click()
-    await expect(page.getByRole('dialog')).toBeHidden()
+    await goTo(page, 'surnames')
     await expect(page).toHaveURL(new RegExp(`${SURNAMES}$`))
     await expect(page).toHaveTitle(`Apellidos · ${FAMILY.name}`)
     await expect(page.getByTestId('surnames.inOrder')).toHaveCount(8)

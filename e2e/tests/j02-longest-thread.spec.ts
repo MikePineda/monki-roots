@@ -7,22 +7,35 @@ import {
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { tabKey } from '../keyboard.ts'
+import { branch, goTo } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 import { openThread } from '../thread.ts'
 import { sayNotNow } from '../who.ts'
 
-const THREAD = `${FAMILY.path}/hilo`
+const THREAD = `${FAMILY.path}/tiempo/la-linea`
 const BRANCHES = ['fathersFather', 'fathersMother', 'mothersFather', 'mothersMother']
 
 const segment = (page: Page, branch: string) => page.getByTestId(`thread.grandparent.${branch}`)
 const persons = (page: Page) => page.getByTestId('thread.person')
 
-/** Scrolls until the person of that generation is the first one below the header. */
+/**
+ * Scrolls until the person of that generation is the first one below the header. The header
+ * stands under the top line of the app and comes once the title has left the view, so the
+ * second step is the one that knows where it ends.
+ */
 async function toTop(page: Page, generation: number) {
-  await persons(page)
-    .nth(generation)
-    .getByRole('link')
-    .evaluate((link) => scrollBy(0, link.getBoundingClientRect().top - 80))
+  const link = persons(page).nth(generation).getByRole('link')
+  for (let step = 0; step < 2; step++) {
+    await link.evaluate((link) => {
+      const said = (name: string) =>
+        parseFloat(document.documentElement.style.getPropertyValue(name)) || 0
+      const head = said('--running-head') || said('--frame-top') + 65
+      scrollBy(0, link.getBoundingClientRect().top - head - 15)
+    })
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    )
+  }
 }
 
 test.describe('J02 the longest thread', () => {
@@ -31,7 +44,7 @@ test.describe('J02 the longest thread', () => {
     await page.getByTestId('unlock.passphrase').locator('input').fill(FAMILY.passphrase)
     await page.getByTestId('unlock.submit').click()
     await sayNotNow(page)
-    await page.getByRole('link', { name: 'El hilo' }).click()
+    await goTo(page, 'time', 'thread')
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('El hilo más largo')
     expect(new URL(page.url()).pathname).toBe(THREAD)
@@ -41,12 +54,12 @@ test.describe('J02 the longest thread', () => {
     await expect(persons(page)).toHaveCount(77)
     const heading = await page.getByTestId('thread.heading').textContent()
 
-    await segment(page, 'mothersMother').click()
+    await (await branch(page, 'thread.grandparent', 'mothersMother')).click()
     await expect(page.getByTestId('thread.heading')).not.toHaveText(heading!)
     await expect(persons(page)).not.toHaveCount(77)
     expect(new URL(page.url()).search).toBe('?grandparent=4')
 
-    await segment(page, 'fathersFather').click()
+    await (await branch(page, 'thread.grandparent', 'fathersFather')).click()
     await expect(persons(page)).toHaveCount(77)
     await page.getByTestId('thread.ranking.documented').click()
     await expect(page.getByTestId('thread.legend')).toHaveCount(0)
@@ -83,10 +96,10 @@ test.describe('J02 the longest thread', () => {
       const heading = await page.getByTestId('thread.heading').textContent()
 
       // Also through the English word.
-      await page.goto(page.url().replace('/hilo', '/thread'))
+      await page.goto(page.url().replace('/tiempo/la-linea', '/thread'))
 
       await expect(page.getByTestId('thread.heading')).toHaveText(heading!)
-      await expect(page).toHaveURL(/\/hilo\?grandparent=1&line=2$/)
+      await expect(page).toHaveURL(/\/tiempo\/la-linea\?grandparent=1&line=2$/)
     })
 
     test('test_back_from_a_person_returns_to_the_same_place_of_the_same_line', async ({ page }) => {
@@ -103,7 +116,7 @@ test.describe('J02 the longest thread', () => {
 
       await page.goBack()
       await expect(page.getByTestId('thread.heading')).toHaveText(heading!)
-      await expect(page).toHaveURL(/\/hilo\?grandparent=1&ranking=documented$/)
+      await expect(page).toHaveURL(/\/tiempo\/la-linea\?grandparent=1&ranking=documented$/)
       await expect.poll(async () => Math.abs((await scrolled()) - before)).toBeLessThanOrEqual(2)
       await expect(row).toBeInViewport()
     })
@@ -125,7 +138,10 @@ test.describe('J02 the longest thread', () => {
           head.locator('> div').boundingBox(),
           persons(page).nth(generation).getByRole('link').boundingBox(),
         ])
-        expect(bar!.y).toBe(0)
+        // It stands right under the top line of the app, which does not scroll away.
+        const line = (await page.locator('[data-region="top-line"]').boundingBox())!
+        expect(line.y).toBe(0)
+        expect(Math.abs(bar!.y - (line.y + line.height))).toBeLessThan(1)
         expect(row!.y).toBeGreaterThanOrEqual(bar!.y + bar!.height)
       }
       await page.getByTestId('thread.toYou').click()
