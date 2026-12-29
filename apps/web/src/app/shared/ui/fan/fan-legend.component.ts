@@ -64,7 +64,7 @@ const CHOICE =
         </svg>
       }
       @if (entry.code) {
-        <span class="shrink-0 font-semibold">{{ entry.code }}</span>
+        <span class="shrink-0 font-bold">{{ entry.code }}</span>
       }
       <span class="min-w-0 flex-1 wrap-anywhere">{{ entry.label }}</span>
       <span class="shrink-0 text-ink-2 tabular-nums">{{ entry.count }}</span>
@@ -81,6 +81,6 @@ export class RtFanLegendComponent {
   /** A template of its own has no types. */
   protected readonly toneOf = ({ tone }: FanLegendEntry) => tone
   protected readonly row = `${ROW} min-h-8 w-full`
-  protected readonly selected = `${CHOICE} line-selected border-accent bg-accent-soft font-semibold`
+  protected readonly selected = `${CHOICE} line-selected border-accent bg-accent-soft font-bold`
   protected readonly idle = `${CHOICE} border-hairline-strong hover:bg-surface-2`
 }

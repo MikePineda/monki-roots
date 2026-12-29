@@ -12,7 +12,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core'
     <span
       [class]="
         'underline decoration-accent decoration-1 underline-offset-4 ' +
-        (legendary() ? 'type-name-legendary text-ink-2' : 'type-name')
+        (legendary() ? 'type-name-legendary text-ink-2' : 'type-name-row')
       "
       >{{ name() }}</span
     >

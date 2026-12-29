@@ -190,7 +190,7 @@ test.describe('J03 a person, the search and who am I', () => {
         `Sus hermanos (${await siblings(page).count()})`
       )
       const before = page.url()
-      const name = await siblings(page).first().locator('.type-name').innerText()
+      const name = await siblings(page).first().locator('.type-name-row').innerText()
       await siblings(page).first().click()
       const heading = page.getByTestId('person.header').getByRole('heading')
       await expect(heading).toHaveText(name)

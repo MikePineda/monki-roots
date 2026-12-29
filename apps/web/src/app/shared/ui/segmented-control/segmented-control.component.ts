@@ -15,7 +15,7 @@ export interface Segment<T extends string = string> {
 }
 
 const SEGMENT =
-  'type-label ring-inside flex min-h-(--button) min-w-0 cursor-pointer flex-col items-center ' +
+  'type-label ring-inside flex min-h-(--target) min-w-0 cursor-pointer flex-col items-center ' +
   'justify-center px-1 py-1 text-ink-1 transition-colors disabled:cursor-default ' +
   'disabled:bg-surface-2 disabled:text-ink-3'
 
@@ -69,6 +69,6 @@ export class RtSegmentedControlComponent<T extends string = string> {
   /** Test id of the group; each segment adds its value: `shell.theme.dark`. */
   readonly testId = input<string>()
 
-  protected readonly selected = `${SEGMENT} line-selected bg-accent-soft font-semibold`
+  protected readonly selected = `${SEGMENT} line-selected bg-accent-soft font-bold`
   protected readonly idle = `${SEGMENT} enabled:hover:bg-surface-2`
 }

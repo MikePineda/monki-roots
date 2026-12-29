@@ -17,7 +17,7 @@ const THUMB = 'flex size-6 items-center justify-center rounded-full transition-c
     <button
       type="button"
       role="switch"
-      class="type-label ring-inside flex min-h-(--button) w-full cursor-pointer items-center justify-between gap-4 py-2 text-left text-ink-1 transition-colors hover:bg-surface-2"
+      class="type-label ring-inside flex min-h-(--row-setting) w-full cursor-pointer items-center justify-between gap-4 py-2 text-left text-ink-1 transition-colors hover:bg-surface-2"
       [attr.aria-checked]="checked()"
       [attr.data-testid]="testId()"
       (click)="checked.set(!checked())"

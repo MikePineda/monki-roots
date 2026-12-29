@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Generator, type Config } from '@angular/service-worker/config'
 
@@ -95,26 +95,119 @@ describe('PWA', () => {
     expect(read('public/geo/LICENSE')).toContain('Permission to use, copy, modify')
   })
 
-  it('test_fonts_are_self_hosted_with_their_licences', () => {
-    const urls = [...read('src/tokens.css').matchAll(/url\('([^']+)'\)/g)].map((match) => match[1])
+  /** The `@font-face` rules of the token file: family, style and file. */
+  const faces = (read('src/tokens.css').match(/@font-face \{[^}]+\}/g) ?? []).map((face) => ({
+    face,
+    family: /font-family: '([^']+)'/.exec(face)?.[1] ?? '',
+    italic: face.includes('font-style: italic'),
+    url: /url\('([^']+)'\)/.exec(face)?.[1] ?? '',
+  }))
+  const fontFiles = readdirSync(join(webRoot, 'public/fonts'))
+  /** A pattern of the worker's configuration: `*` stays inside a folder, `(a|b)` is a choice. */
+  const matches = (pattern: string, url: string) =>
+    new RegExp(
+      `^${pattern
+        .split('**')
+        .map((part) => part.split('*').map(escape).join('[^/]*'))
+        .join('.*')}$`
+    ).test(url)
+  const escape = (text: string) => text.replace(/[.+?^${}[\]\\]/g, '\\$&')
+  const keptBy = (group: string, url: string) =>
+    worker.assetGroups
+      .find(({ name }) => name === group)!
+      .resources.files.some((pattern) => matches(pattern, url))
 
-    expect(urls.length).toBeGreaterThan(0)
-    for (const url of urls) {
+  it('test_fonts_are_self_hosted_with_their_licences', () => {
+    expect(faces.length).toBeGreaterThan(0)
+    for (const { url } of faces) {
       expect(url).toMatch(/^\/fonts\/[\w-]+\.woff2$/)
       expect(existsSync(join(webRoot, 'public', url)), url).toBe(true)
     }
-    for (const font of ['libre-caslon-condensed', 'source-sans-3']) {
-      expect(read(`public/fonts/OFL-${font}.txt`)).toContain('SIL OPEN FONT LICENSE Version 1.1')
+    const families = [...new Set(faces.map(({ family }) => family))]
+    expect(families).toEqual(['Fraunces', 'Nunito Sans', 'Libre Caslon Condensed', 'Source Sans 3'])
+    for (const family of families) {
+      const licence = `OFL-${family.toLowerCase().replaceAll(' ', '-')}.txt`
+      expect(fontFiles, family).toContain(licence)
+      expect(read(`public/fonts/${licence}`)).toContain('SIL OPEN FONT LICENSE Version 1.1')
     }
   })
 
-  it('test_every_font_swaps_in_and_the_latin_ones_work_offline', () => {
-    const faces = read('src/tokens.css').match(/@font-face \{[^}]+\}/g) ?? []
-    const shell = worker.assetGroups.find((group) => group.name === 'app')
+  it('test_the_fonts_folder_holds_only_what_a_face_uses_and_its_licence', () => {
+    const used = faces.map(({ url }) => url.replace('/fonts/', ''))
 
-    expect(faces.length).toBeGreaterThan(0)
-    expect(faces.filter((face) => !face.includes('font-display: swap'))).toEqual([])
-    expect(shell?.resources.files).toContain('/fonts/*-latin-wght-*.woff2')
+    expect(fontFiles.filter((file) => file.endsWith('.woff2')).sort()).toEqual([...used].sort())
+    expect(fontFiles.filter((file) => !file.endsWith('.woff2'))).toHaveLength(4)
+  })
+
+  it('test_the_app_is_set_in_fraunces_and_nunito_sans', () => {
+    const tokens = read('src/tokens.css')
+
+    expect(tokens).toMatch(/--family-serif: 'Fraunces', Georgia, serif;/)
+    expect(tokens).toMatch(/--family-sans: 'Nunito Sans', 'Segoe UI', system-ui, sans-serif;/)
+    // Legendary names are italic: a real one, not a slanted roman.
+    expect(faces.filter(({ italic }) => italic).map(({ family }) => family)).toEqual([
+      'Fraunces',
+      'Fraunces',
+    ])
+  })
+
+  it('test_fraunces_is_soft_and_never_wonky_in_every_style_that_uses_it', () => {
+    const tokens = read('src/tokens.css')
+    // The file's own default is the other way round: sharp, with leaning letters.
+    expect(tokens).toMatch(/--family-serif-axes: 'SOFT' 100, 'WONK' 0;/)
+    const serif = (name: string) =>
+      new RegExp(`--type-${name}: [^;]*var\\(--family-serif\\)`).test(tokens)
+    const styles = [...read('src/styles.css').matchAll(/^ {2}\.type-([\w-]+) \{([^}]+)\}/gm)].map(
+      ([, name, rules]) => ({ name, rules: rules.split(';').map((rule) => rule.trim()) })
+    )
+
+    expect(styles.filter(({ name }) => serif(name)).length).toBeGreaterThan(7)
+    for (const { name, rules } of styles) {
+      // `font` resets the axes, so they are said after it and never before.
+      const axes = rules.indexOf('font-variation-settings: var(--family-serif-axes)')
+      expect(axes > rules.indexOf(`font: var(--type-${name})`), name).toBe(serif(name))
+      expect(axes === -1, name).toBe(!serif(name))
+    }
+  })
+
+  it('test_a_share_card_keeps_its_own_two_families', () => {
+    const tokens = read('src/tokens.css')
+
+    expect(tokens).toMatch(/--family-card-serif: 'Libre Caslon Condensed', /)
+    expect(tokens).toMatch(/--family-card-sans: 'Source Sans 3', /)
+  })
+
+  it('test_every_font_swaps_in_and_the_latin_ones_work_offline', () => {
+    expect(faces.filter(({ face }) => !face.includes('font-display: swap'))).toEqual([])
+    const latin = faces.filter(({ url }) => !url.includes('-latin-ext-'))
+
+    expect(latin.length).toBe(faces.length / 2)
+    expect(latin.filter(({ url }) => !keptBy('app', url))).toEqual([])
+  })
+
+  it('test_latin_extended_is_fetched_only_when_a_name_needs_it', () => {
+    const extended = faces.filter(({ url }) => url.includes('-latin-ext-'))
+
+    expect(extended.length).toBeGreaterThan(0)
+    expect(extended.filter(({ url }) => keptBy('app', url))).toEqual([])
+    expect(extended.filter(({ url }) => !keptBy('assets', url))).toEqual([])
+    expect(extended.filter(({ face }) => !face.includes('unicode-range'))).toEqual([])
+  })
+
+  it('test_the_first_paint_asks_for_the_two_fonts_of_the_page_and_no_other', () => {
+    const preloaded = [...read('src/index.html').matchAll(/<link\s[^>]*rel="preload"[^>]*>/g)].map(
+      ([link]) => link
+    )
+
+    expect(preloaded.map((link) => /href="([^"]+)"/.exec(link)?.[1])).toEqual([
+      '/fonts/fraunces-latin-full-normal.woff2',
+      '/fonts/nunito-sans-latin-opsz-normal.woff2',
+    ])
+    for (const link of preloaded) {
+      expect(link).toContain('as="font"')
+      expect(link).toContain('type="font/woff2"')
+      expect(link).toContain('crossorigin')
+    }
   })
 
   it('test_reduced_motion_turns_every_motion_token_off', () => {

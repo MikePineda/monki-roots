@@ -16,9 +16,15 @@ const STYLE_PROPERTIES = ['styles', 'styleUrl', 'styleUrls']
 /** Attributes a person reads or hears. */
 const COPY_ATTRIBUTES = ['aria-label', 'title', 'alt', 'placeholder', 'heading', 'label']
 
-/** Generic families are allowed: only the token file knows which fonts the app uses. */
+/**
+ * Generic families are allowed: only the token file knows which fonts the app uses. The name
+ * of a font file is not the name of a family: the page asks for its two files early.
+ */
 const TYPE_RULES: [string, RegExp][] = [
-  ['font family', /font-family\s*:|fontFamily|\bfont-\[|libre caslon|source sans/i],
+  [
+    'font family',
+    /font-family\s*:|fontFamily|\bfont-\[|fraunces(?!-)|nunito sans|libre caslon|source sans/i,
+  ],
   ['pixel font size', /font-size\s*:\s*[\d.]+px|\bfont\s*:[^;{}]*\d+px|\btext-\[[\d.]+px\]/i],
 ]
 

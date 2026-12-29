@@ -55,7 +55,7 @@ let created = 0
       @if (searching() && value()) {
         <button
           type="button"
-          class="ring-inside inline-flex size-(--button) shrink-0 cursor-pointer items-center justify-center text-accent hover:text-accent-hover active:text-accent-pressed"
+          class="ring-inside inline-flex size-(--target) shrink-0 cursor-pointer items-center justify-center text-accent hover:text-accent-hover active:text-accent-pressed"
           [attr.aria-label]="clearLabel()"
           (click)="value.set(''); field.focus()"
         >
@@ -65,7 +65,7 @@ let created = 0
       @if (secret()) {
         <button
           type="button"
-          class="ring-inside inline-flex size-(--button) shrink-0 cursor-pointer items-center justify-center text-accent hover:text-accent-hover active:text-accent-pressed disabled:cursor-default disabled:text-ink-3"
+          class="ring-inside inline-flex size-(--target) shrink-0 cursor-pointer items-center justify-center text-accent hover:text-accent-hover active:text-accent-pressed disabled:cursor-default disabled:text-ink-3"
           [disabled]="disabled()"
           [attr.aria-label]="revealed() ? hideLabel() : revealLabel()"
           (mousedown)="$event.preventDefault()"
@@ -77,7 +77,7 @@ let created = 0
       @if (submitLabel()) {
         <button
           type="submit"
-          class="type-body-strong ring-inside min-h-(--button) min-w-(--target) shrink-0 cursor-pointer px-4 text-accent hover:text-accent-hover active:text-accent-pressed"
+          class="type-body-strong ring-inside min-h-(--target) min-w-(--target) shrink-0 cursor-pointer px-4 text-accent hover:text-accent-hover active:text-accent-pressed"
         >
           {{ submitLabel() }}
         </button>
@@ -143,7 +143,7 @@ export class RtTextFieldComponent {
       [this.hint() && this.hintId, this.error() && this.errorId].filter(Boolean).join(' ') || null
   )
   protected readonly boxClasses = computed(() => {
-    const box = 'ring-field flex min-h-(--field) items-center rounded-sm'
+    const box = 'ring-field flex min-h-(--control) items-center rounded-sm'
     if (this.disabled()) return `${box} border border-dashed border-hairline-strong bg-surface-2`
     const isWrong = this.error() && this.errorKind() === 'value'
     const edge = isWrong ? 'border-2 border-ink-1' : 'border border-hairline-strong'

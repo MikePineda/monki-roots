@@ -4,6 +4,11 @@
 or older component.** To change the look, change `DESIGN.md` first, then the
 tokens.
 
+`DESIGN.md` is the family album of round 3, and the app is being rebuilt to it.
+The tokens and the fonts are already its own. A component, a layout or a share
+card that is not rebuilt yet still has the shape of rounds 1 and 2, in the new
+type, colours and corners; the last section of `DESIGN.md` lists what changes.
+
 | Layer    | Where                        | Rule                                                                |
 | -------- | ---------------------------- | ------------------------------------------------------------------- |
 | Spec     | `DESIGN.md`                  | Values, roles and rules, in words                                   |
@@ -16,31 +21,51 @@ tokens.
 ## Checks
 
 - `scripts/check-contrast.mjs` checks every colour token against the surfaces
-  it is used on, in both themes. A new colour token must be added to its pairs.
-  It runs in `npm run verify:quick`.
+  and washes it is used on, in both themes. A new colour token must be added to
+  its pairs. The veil is see-through, so what stands on the veiled page (a
+  sheet, the lit piece of the tour) is checked against what the veil leaves of
+  the page. It runs in `npm run verify:quick`.
 - `architecture.spec.ts` rejects raw colours, font names and pixel font sizes
   outside the token file, and any styling in a feature.
 - `e2e/tests/kit.spec.ts` opens the kit at 360 and 390 px: overflow, axe, touch
   targets, fonts and reduced motion.
 - `palette-validation.txt` is the output of the palette validator for the data
   colours, from the design round.
-- `shots/` shows the kit at 390 px in each theme. Every person in it is
-  invented.
+- `shots/` shows the kit of rounds 1 and 2 at 390 px in each theme, as it was
+  before the album. Every person in it is invented.
 
 ## Fonts
 
 Self-hosted in `apps/web/public/fonts`, next to their licences. Nothing loads
-from a font service. Both are variable fonts under the SIL Open Font License 1.1.
+from a font service. All are variable fonts under the SIL Open Font License 1.1.
 
-| Font                   | Files                                  | Source                                              | Licence                          |
-| ---------------------- | -------------------------------------- | --------------------------------------------------- | -------------------------------- |
-| Libre Caslon Condensed | Latin and Latin Extended, with italics | `@fontsource-variable/libre-caslon-condensed` 5.3.2 | `OFL-libre-caslon-condensed.txt` |
-| Source Sans 3          | Latin and Latin Extended               | `@fontsource-variable/source-sans-3` 5.3.2          | `OFL-source-sans-3.txt`          |
+| Font                   | Files                                  | Axes                                    | Source                                              | Licence                          |
+| ---------------------- | -------------------------------------- | --------------------------------------- | --------------------------------------------------- | -------------------------------- |
+| Fraunces               | Latin and Latin Extended, with italics | optical size, weight, `SOFT` and `WONK` | `@fontsource-variable/fraunces` 6.0.2               | `OFL-fraunces.txt`               |
+| Nunito Sans            | Latin and Latin Extended               | optical size and weight                 | `@fontsource-variable/nunito-sans` 6.0.1            | `OFL-nunito-sans.txt`            |
+| Libre Caslon Condensed | Latin and Latin Extended               | weight                                  | `@fontsource-variable/libre-caslon-condensed` 5.3.2 | `OFL-libre-caslon-condensed.txt` |
+| Source Sans 3          | Latin and Latin Extended               | weight                                  | `@fontsource-variable/source-sans-3` 5.3.2          | `OFL-source-sans-3.txt`          |
 
 The files are unmodified copies from those packages, which are not
-dependencies. The licence texts come from the Google Fonts repository. The
-service worker keeps the Latin files offline; a browser fetches Latin Extended
-only when a name needs it. The figures of Source Sans 3 are tabular by default.
+dependencies, under the names they have there. The licence texts of the first
+two are the `LICENSE` of their package; the other two come from the Google
+Fonts repository. Each `@font-face` has the range its file was cut for, copied
+from the package. The service worker keeps the Latin files offline; a browser
+fetches Latin Extended only when a name needs it. The page asks for the two
+Latin files of its text before it needs them (`index.html`).
+
+- **Fraunces is set soft and never wonky**, everywhere: `--family-serif-axes`
+  is `'SOFT' 100, 'WONK' 0` on the root. The file's own default is sharp, with
+  leaning letters from 18px up, and no file of the package has the optical size
+  and `SOFT` without `WONK`. Its optical size follows the size of the text. A
+  canvas cannot set an axis: text drawn on one gets the file's default.
+- **Figures.** Those of Nunito Sans have one width by default. Those of
+  Fraunces do not, and the file has no tabular figures to turn on:
+  `tabular-nums` changes nothing in a title or a big number.
+- **Libre Caslon Condensed and Source Sans 3 are for the share cards only**
+  (`--family-card-serif`, `--family-card-sans`), until the sizes of a card are
+  fitted again for the new faces. A card has no italics. Take both families out
+  with that change: the faces, the files, the licences and the worker's pattern.
 
 ## Map
 

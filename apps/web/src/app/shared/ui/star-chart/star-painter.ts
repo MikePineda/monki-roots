@@ -64,7 +64,7 @@ export function readInk(probe: HTMLElement): StarInk {
   }
   return {
     colours: Object.fromEntries(TONES.map((tone) => [tone, colour(tone)])) as StarInk['colours'],
-    name: type('type-label', 'sans'),
+    name: type('type-sky', 'sans'),
     caption: type('type-caption', 'sans'),
   }
 }

@@ -120,7 +120,10 @@ test.describe('J16 the journey', () => {
 
     await country(page, 'México').click()
     const person = page.getByTestId('journey.person').first()
-    const name = (await person.locator('.type-name, .type-name-legendary').first().textContent())!
+    const name = (await person
+      .locator('.type-name-row, .type-name-legendary')
+      .first()
+      .textContent())!
     await person.click()
     await expect(page.getByTestId('person.header')).toContainText(name.trim())
     await page.getByTestId('back').click()

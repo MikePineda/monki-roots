@@ -7,6 +7,7 @@ export const TEXT_STYLES = [
   'number',
   'title',
   'name',
+  'name-row',
   'name-legendary',
   'lead',
   'body',
@@ -14,7 +15,9 @@ export const TEXT_STYLES = [
   'year',
   'label',
   'caption',
+  'sky',
   'fan',
+  'face',
   'fan-centre',
   'card-name',
   'card-name-legendary',
@@ -29,6 +32,7 @@ const CLASSES: Record<TextStyle, string> = {
   'number': 'type-number',
   'title': 'type-title text-balance',
   'name': 'type-name',
+  'name-row': 'type-name-row',
   'name-legendary': 'type-name-legendary',
   'lead': 'type-lead',
   'body': 'type-body',
@@ -36,8 +40,12 @@ const CLASSES: Record<TextStyle, string> = {
   'year': 'type-year',
   'label': 'type-label',
   'caption': 'type-caption',
+  // For `rt-star-chart`, whose text is on a canvas.
+  'sky': 'type-sky',
   // For `rt-fan`, whose text is SVG.
   'fan': 'type-fan',
+  // Initials in a face: as large as its container says.
+  'face': 'type-face',
   'fan-centre': 'type-fan-centre',
   // For the cards of `rt-family-tree`.
   'card-name': 'type-card-name',

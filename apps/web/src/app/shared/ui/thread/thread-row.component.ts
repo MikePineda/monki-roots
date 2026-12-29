@@ -53,11 +53,13 @@ const NODE = 'absolute top-[0.84375rem] size-[0.9375rem] rounded-full '
       <span aria-hidden="true" [class]="nodeClasses()"></span>
       @if (link(); as link) {
         <a
+          #anchor
           [class]="
             'ring-inside relative block py-2 pr-8 wrap-anywhere transition-colors hover:bg-surface-2 ' +
             indent()
           "
           [routerLink]="link"
+          (keyup)="showTop($event, anchor)"
         >
           <ng-container [ngTemplateOutlet]="words" />
           <rt-icon class="absolute top-5 right-0 text-accent" name="chevron-right" />
@@ -108,7 +110,7 @@ export class RtThreadRowComponent {
   protected readonly indent = computed(() => (this.compact() ? 'pl-[1.875rem]' : 'pl-[6.75rem]'))
   protected readonly nameClasses = computed(
     () =>
-      `block hyphens-auto ${this.legendary() ? 'type-name-legendary text-ink-2' : 'type-name text-ink-1'}`
+      `block hyphens-auto ${this.legendary() ? 'type-name-legendary text-ink-2' : 'type-name-row text-ink-1'}`
   )
   protected readonly nodeClasses = computed(() => {
     const branch = this.branch()
@@ -125,6 +127,22 @@ export class RtThreadRowComponent {
   /** Where the person is on the screen, without the event and the separator above. */
   box(): DOMRect {
     return (this.person()?.nativeElement ?? this.host).getBoundingClientRect()
+  }
+
+  /**
+   * With a large text a row can be taller than the room under the running head. A browser
+   * brings what gets the focus into view by its nearest edge, and coming from below that is
+   * the foot of the row: its name stays under the head. The key that brought the focus shows
+   * the top; a finger or a pointer is left alone, the page must not move under it.
+   */
+  protected showTop(event: KeyboardEvent, link: HTMLElement): void {
+    if (event.key !== 'Tab') return
+    const view = link.ownerDocument.defaultView!
+    const head = parseFloat(
+      view.getComputedStyle(link.ownerDocument.documentElement).scrollPaddingTop
+    )
+    const room = view.innerHeight - (Number.isFinite(head) ? head : 0)
+    if (link.getBoundingClientRect().height > room) link.scrollIntoView({ block: 'start' })
   }
 
   /** Takes the reader here: the row at the top of the view, and the focus on its link. */

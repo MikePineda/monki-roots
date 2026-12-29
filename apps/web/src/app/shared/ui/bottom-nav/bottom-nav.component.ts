@@ -23,7 +23,7 @@ const ITEM =
   'type-caption ring-inside -mt-px flex min-h-(--nav) min-w-0 cursor-pointer flex-col items-center ' +
   'justify-center gap-1 border-t-3 text-center transition-colors'
 const IDLE = 'border-transparent text-ink-3 hover:text-accent-hover'
-const SELECTED = 'border-accent font-semibold text-accent'
+const SELECTED = 'border-accent font-bold text-accent'
 
 /**
  * The main destinations, always with words. The current one is

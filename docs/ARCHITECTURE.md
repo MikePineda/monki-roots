@@ -422,9 +422,11 @@ page ── TreeStore.cardFacts, cardLine, cardNumbers, cardOrigins, cardFan, ca
   which is made for that person and has its own rule (`invitationAddress`).
 - `SharePreferences` keeps the format and both switches in `localStorage`, for every
   tree: nothing in it says which trees this device has seen.
-- Colours come from the tokens, read on a light element of the page. The two
-  families are loaded before the first stroke. After 3 seconds without them the
-  sheet says that there is no image, and the text can still be copied.
+- Colours come from the tokens, read on a light element of the page. A card has two
+  families of its own (`--family-card-serif`, `--family-card-sans`): the faces of the
+  atlas, whatever the app is set in, until its sizes are fitted again. They are loaded
+  before the first stroke. After 3 seconds without them the sheet says that there is no
+  image, and the text can still be copied.
 
 ### Where it ends (`/t/:slug/donde-se-corta`)
 

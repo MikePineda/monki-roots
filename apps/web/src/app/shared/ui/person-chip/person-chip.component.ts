@@ -48,6 +48,6 @@ export class RtPersonChipComponent {
   protected readonly nameClasses = computed(
     () =>
       'min-w-0 wrap-anywhere ' +
-      (this.legendaryLabel() ? 'type-name-legendary text-ink-2' : 'type-name text-ink-1')
+      (this.legendaryLabel() ? 'type-name-legendary text-ink-2' : 'type-name-row text-ink-1')
   )
 }
