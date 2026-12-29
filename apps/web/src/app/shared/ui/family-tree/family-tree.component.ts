@@ -275,47 +275,54 @@ interface Pressed {
         <rt-stage-toggle [inRow]="round" />
       }
     </div>
-    @if (trail(); as steps) {
-      <!-- It lies over the top of the drawing, from edge to edge: a finger that lands on it
-           and moves is moving the drawing, as anywhere else on it. -->
-      <div
-        role="group"
-        data-testid="familyTree.trail"
-        [class]="'touch-none ' + wrapping() + over()"
-        [style.padding-top.px]="underPills()"
-        [attr.aria-label]="trailLabel()"
-        (pointerdown)="touch($event)"
-        (pointermove)="drag($event)"
-        (pointerup)="release($event)"
-        (pointercancel)="release($event)"
-      >
-        @for (step of steps; track $index; let isLast = $last) {
-          @if (isLast) {
-            <span class="type-label shrink-0 px-2 tabular-nums text-ink-1" aria-current="location">
-              {{ generationLabel()(step.generation) }}
-            </span>
-          } @else {
-            <button
-              type="button"
-              class="type-label ring-inside flex h-(--target) min-w-(--target) cursor-pointer items-center truncate px-2 text-accent transition-colors hover:text-accent-hover active:text-accent-pressed"
-              [attr.data-step]="step.mark.id"
-              (click)="visit(step)"
-            >
-              <span class="truncate">{{ step.mark.shortNames[0] || step.mark.name }}</span>
-            </button>
-            <span aria-hidden="true" class="text-ink-3">{{ step.isFar ? '…' : '›' }}</span>
+    <!-- One line lies over the top of the drawing, from edge to edge: a finger that lands on
+         it and moves is moving the drawing, as anywhere else on it. -->
+    <div
+      class="contents"
+      (pointerdown)="touch($event)"
+      (pointermove)="drag($event)"
+      (pointerup)="release($event)"
+      (pointercancel)="release($event)"
+    >
+      @if (trail(); as steps) {
+        <div
+          role="group"
+          data-testid="familyTree.trail"
+          [class]="wrapping() + over()"
+          [style.padding-top.px]="underPills()"
+          [attr.aria-label]="trailLabel()"
+        >
+          @for (step of steps; track $index; let isLast = $last) {
+            @if (isLast) {
+              <span
+                class="type-label shrink-0 px-2 tabular-nums text-ink-1"
+                aria-current="location"
+              >
+                {{ generationLabel()(step.generation) }}
+              </span>
+            } @else {
+              <button
+                type="button"
+                class="type-label ring-inside flex h-(--target) min-w-(--target) cursor-pointer items-center truncate px-2 text-accent transition-colors hover:text-accent-hover active:text-accent-pressed"
+                [attr.data-step]="step.mark.id"
+                (click)="visit(step)"
+              >
+                <span class="truncate">{{ step.mark.shortNames[0] || step.mark.name }}</span>
+              </button>
+              <span aria-hidden="true" class="text-ink-3">{{ step.isFar ? '…' : '›' }}</span>
+            }
           }
-        }
-      </div>
-    } @else if (note(); as text) {
-      <div data-testid="familyTree.note" [class]="over()" [style.padding-top.px]="underPills()">
-        <p [class]="pill">{{ text }}</p>
-      </div>
-    } @else if (higher() > 0) {
-      <div data-testid="familyTree.higher" [class]="over()" [style.padding-top.px]="underPills()">
-        <p [class]="pill">{{ higherLabel()(higher()) }}</p>
-      </div>
-    }
+        </div>
+      } @else if (note(); as text) {
+        <div data-testid="familyTree.note" [class]="over()" [style.padding-top.px]="underPills()">
+          <p [class]="pill">{{ text }}</p>
+        </div>
+      } @else if (higher() > 0) {
+        <div data-testid="familyTree.higher" [class]="over()" [style.padding-top.px]="underPills()">
+          <p [class]="pill">{{ higherLabel()(higher()) }}</p>
+        </div>
+      }
+    </div>
   `,
 })
 export class RtFamilyTreeComponent {
@@ -414,7 +421,7 @@ export class RtFamilyTreeComponent {
    */
   protected readonly over = computed(
     () =>
-      'absolute inset-x-0 top-0 flex items-center justify-center bg-surface-1 ' +
+      'absolute inset-x-0 top-0 flex touch-none items-center justify-center bg-surface-1 select-none ' +
       (!this.isWholeScreen()
         ? 'min-h-9 rounded-t-md desktop:rounded-t-lg box-content'
         : this.isNarrow()

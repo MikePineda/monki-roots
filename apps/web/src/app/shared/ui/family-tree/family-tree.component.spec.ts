@@ -497,6 +497,35 @@ describe('RtFamilyTree', () => {
     expect(page.trail()).toContain('Generation 3')
   })
 
+  it.each([
+    ['how much there is above', 'higher', null],
+    ['why nothing more opens', 'note', 'There are too many'],
+  ])(
+    'test_a_drag_that_starts_on_the_line_that_says_%s_moves_the_drawing',
+    async (_, line, note) => {
+      const page = await render(fullFamily(6), { zoom: 170, x: 200, y: 400 }, 76)
+      page.fixture.componentRef.setInput('note', note)
+      await page.settle()
+      const over = page.host.querySelector<HTMLElement>(`[data-testid="familyTree.${line}"]`)!
+      // Without it a phone would take the finger for one that scrolls the page.
+      expect(over.classList).toContain('touch-none')
+      const [x, y] = page.place()
+      const at = (type: string, clientX: number, clientY: number) =>
+        over.firstElementChild!.dispatchEvent(
+          new PointerEvent(type, {
+            ...{ clientX, clientY, pointerId: 1, bubbles: true, buttons: 1, button: 0 },
+          })
+        )
+
+      at('pointerdown', 200, 20)
+      at('pointermove', 200, 120)
+      at('pointerup', 200, 120)
+      await page.settle()
+
+      expect(page.place().slice(0, 2)).toEqual([x, y + 100])
+    }
+  )
+
   it('test_the_way_back_is_said_once_the_focus_is_out_of_sight', async () => {
     const page = await render(deepFamily(60), { zoom: 170, x: 200, y: 400 })
     expect(page.trail()).toBeUndefined()
