@@ -372,8 +372,8 @@ YouPage ("Tú y este árbol") ── rt-who · PreferencesComponent · CloseTree
   (`core/navigation`), which keeps the last one chosen while the app is open and writes
   nothing down.
 - **"Tú y este árbol"** (`/t/:slug/tu`, `features/you`) is where the top line leads: who
-  looks and how to change it, theme and language, what each destination holds, the
-  invitation, the assistants and closing the tree. It replaces the sheet "Más" and the
+  looks and how to change it, theme and language, inviting the family and the links made,
+  what each destination holds, the assistants and closing the tree. It replaces the sheet "Más" and the
   strip about the viewer.
 
 ### Addresses
@@ -395,7 +395,10 @@ YouPage ("Tú y este árbol") ── rt-who · PreferencesComponent · CloseTree
   destination is a page, so a tab is a new entry.
 - A locked tree shows the unlock screen on the same address, then the page.
 - One key belongs to every address of a tree and to no page: `?you=<person id>`,
-  an invitation (`domain/invitation/invitation_address.ts`). The layout reads
+  an invitation of before one link let the whole family in
+  (`domain/invitation/invitation_address.ts`). The app writes none any more; relatives hold
+  them, so they are read as ever, and `testing/links_people_hold.ts` writes them for the
+  tests. The layout reads
   it and takes it out of the address, in the same entry of the history, once it
   is answered or has nothing to ask. A key that is empty or written twice says
   nothing and is taken out the same way. Like the id in `/persona/:personId` it
@@ -421,8 +424,7 @@ YouPage ("Tú y este árbol") ── rt-who · PreferencesComponent · CloseTree
   `architecture.spec.ts` reads the query of every page to hold it; `line` is
   the thread's).
 - **No address is made of somebody who exists on a device only**
-  (`shareablePersonId`): `personPath` and `descendantInvitationAddress` give
-  `null`, `familyTreeQuery` leaves the focus out, the fan has no such centre,
+  (`shareablePersonId`): `personPath` gives `null`, `familyTreeQuery` leaves the focus out, the fan has no such centre,
   and `readInvitation` reads none back.
 
 ### The longest thread (`/t/:slug/tiempo/la-linea`)
@@ -562,8 +564,8 @@ page ── TreeStore.cardFacts, cardLine, cardNumbers, cardOrigins, cardFan, ca
 - **The address is only ever in the text**, on its last line and when the sender turns
   it on: the cover of the tree, `/t/<slug>`, without a person, a query or a
   fragment (`coverAddress`). Never in the `url` field, which makes some apps drop the
-  image. A card goes to anybody; the one address with a person in it is an invitation,
-  which is made for that person and has its own rule (`invitationAddress`).
+  image. A card goes to anybody and lets nobody in; the link that does is of the family
+  (`entryLinkAddress`), and only `InviteSheet` puts it in a text.
 - `SharePreferences` keeps the format and both switches in `localStorage`, for every
   tree: nothing in it says which trees this device has seen.
 - Colours come from the tokens, read on a light element of the page. A card has two
@@ -897,8 +899,7 @@ MapPage ─┬─ TreeStore.origins        every century at once: countries, mov
 PersonPage ── TreeStore.person ── PersonView ─┬─ PersonPaths ── PathThread (compact rt-thread)
                                               ├─ PersonFamily ─┬─ rt-family-figure          a phone
                                               │                └─ PersonList                a desktop
-                                              ├─ InvitationSheet ───────────┐       the living only
-                                              └─ DescendantInvitationSheet ─┴─ InvitationHandOver ── DeviceSharing
+                                              └─ InviteSheet ── LivingLink          everybody, the dead too
 SearchPage ─┬─ SearchAnswers ─┬─ searchAnswer ── TreeStore.search
 TopSearch ──┘                 ├─ TreeStore.surnameRanking
                               └─ rt-search-results
@@ -1000,22 +1001,9 @@ FanPage ── OneSideNote                                                      
   relative", the words of the top line. The key survives the passphrase
   because unlocking is no navigation. While a saved copy waits for the server
   the key stays: its person may only be in the newer tree.
-- **Only the living are invited**, from their page, under every policy of the
-  living: the id is all a link needs. `InvitationSheet` hands a text to the
-  device, with the link on its last line and never in a field of its own, as
-  the cards do. The address is built from the origin of the page. The text
-  names nobody, neither has the passphrase, and the sheet says that it goes apart.
-- **A descendant of anybody is invited**, from the page of that person, living
-  or not: the dead have descendants whom the tree does not have.
-  `DescendantInvitationSheet` asks whether it is for a child, a grandchild or a
-  great-grandchild, through whom at each step in between (their mother or their
-  father), what the person is where the tree does not know their gender, and
-  whether the reader also descends from somebody the tree has beside the person
-  (`partners_beside.ts`). What the tree knows is not asked. Once all of it is
-  said the link carries `through` and `partner`; until then it carries the
-  distance, and the sheet says that its reader will be asked the rest. The
-  names of the partners are the only names in the sheet. `InvitationHandOver`
-  is what both sheets hand to the device, so the rules above are written once.
+- **Inviting names nobody** (`layouts/inviting/invite_sheet.ts`): the same sheet on every
+  page of a person and in "Tú y este árbol", see "Inviting" below.
+- **A link of before for a descendant** still says of whom, through whom and how far below.
   Opening the link asks "Are you a child of …?" (`descendant_words.ts`: never
   "son" or "daughter"), about the dead as about the living, and shows what the
   link says of the way up ("According to the link, he is your mother's
@@ -1303,11 +1291,27 @@ nothing) and `failed` (later it may work). No request waits longer than
 | ----------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | `DeviceKey`       | `read()`, `isKept()`                                                                         |                                                    |
 | `InvitationLinks` | `make(slug)`, `list(slug)`, `withdraw(slug, id)`                                             | `made`, `listed`, `withdrawn`                      |
+| `LivingLink`      | `ask(slug)`                                                                                  | `made`                                             |
 | `LinkEntry`       | `hasLink(slug)`, `enter(slug)`                                                               | `entered`, `noLink`                                |
 | `VisitorAnswers`  | `say(slug, answer)`, `sendWaiting(slug)`, `own(slug)`, `waiting(slug)`, `forget(slug)`       | `sent`, `waiting`, `refused`, `nothing`, `own`     |
 | `FeedbackNotes`   | `send(slug, note)`, `unsent(slug)`, `discard(slug)`                                          | `sent`                                             |
 | `KeeperInbox`     | `visitors`, `notes`, `countNew`, `newNotes`, `mark`, `eraseNote`, `eraseVisitor`, `isKeeper` | `visitors`, `notes`, `counted`, `marked`, `erased` |
 
+- **Inviting** (`layouts/inviting`, `features/invitations`). `InviteSheet` asks
+  `LivingLink` when it opens; whoever opens it owns only `open`.
+  - _One link of this device._ `LivingLink` keeps the address it made in the memory of the
+    page, for its tree. Asked again it reads the list: the link that is still `open` is
+    given again with its use of now, any other is replaced. Two asks at once share one
+    answer. It is dropped when the tree is locked or gone here (`timesClosed`), and one
+    that arrives after a lock is given to nobody. It is not stored, so after a reload the
+    next ask makes another link.
+  - _Where the address goes._ Into the text that is shared or copied, and on the screen
+    only when copying failed. Closing the sheet drops it from the component. The list has
+    no secret to show. The journeys of inviting record no trace and compare secrets
+    without printing them.
+  - _Words._ All of them are under `inviting` in the catalogs, and
+    `inviting_says_no_secret_word.spec.ts` walks them, the screens and the message for a
+    phrase, a password or a key, in both languages.
 - **The secret of a link is in a fragment and in one request body.** `made.address`
   is `/t/<slug>/invitacion#<secret>` (`entry_link.ts`, which also has the path for the
   route and reads a link from an address: its tree and its secret together).
