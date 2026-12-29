@@ -5,11 +5,12 @@ import router from '@adonisjs/core/services/router'
 import db from '@adonisjs/lucid/services/db'
 import { syntheticTree } from '@monkiroots/shared/testing'
 import { TreeFactory } from '#database/factories/tree_factory'
+import { FACTORY_DEVICE_KEY } from '#database/factories/tree_invitation_factory'
 import { keepsTheTree } from '#domain/tree_keeper'
 import type Tree from '#models/tree'
 import { InvitationRegistry } from '#services/invitation_registry'
 import { PortraitLoader } from '#services/portrait_loader'
-import { inviteTo, linkCookieFor } from '#tests/support/invitations'
+import { inviteTo, linkCookieFor, passphraseCookieFor } from '#tests/support/invitations'
 import { PortraitFolder } from '#tests/support/portrait_folder'
 import { unlockCookieFor } from '#tests/support/raw_http'
 import { portraitPack } from '#tests/support/tar_archive'
@@ -24,6 +25,11 @@ import {
 } from '#tests/support/tree_routes'
 import type { RouteRows, TreeRouteName } from '#tests/support/tree_routes'
 import { losslessWebp } from '#tests/support/webp_image'
+
+/** Every route of a tree that is not a GET: each is behind the same-site check. */
+const WRITE_ROUTES = (Object.keys(TREE_ROUTES) as TreeRouteName[]).filter(
+  (name) => treeRouteCall(name, 'glim', { invitation: 1, visitor: 1, feedback: 1 }).method !== 'GET'
+)
 
 const LOCKED = '404 E_TREE_NOT_FOUND'
 const NOT_THE_KEEPER = '403 E_KEEPER_ONLY'
@@ -151,6 +157,40 @@ test.group('The door of a tree', (group) => {
         await outcomes(client, all, tree, await rows(), cookie),
         expected(all, () => LOCKED)
       )
+    })
+
+  test('test_no_other_site_can_call_a_route_of_a_tree_that_changes_something: {$self}')
+    .with(WRITE_ROUTES)
+    .run(async ({ client, assert }, name) => {
+      const { tree, rows } = await treeWithRows()
+      const call = treeRouteCall(name, tree.slug, await rows())
+      const tables = ['tree_invitations', 'tree_visitors', 'tree_feedback']
+      const stored = () => Promise.all(tables.map((table) => db.from(table).orderBy('id')))
+      const before = await stored()
+      // As whoever keeps the tree: the one that every route would answer.
+      const send = (headers: Record<string, string>, asForm = false) => {
+        const request = client
+          .request(call.path, call.method)
+          .header('cookie', passphraseCookieFor(tree))
+          .header('x-device-key', FACTORY_DEVICE_KEY)
+        for (const [header, value] of Object.entries(headers)) request.header(header, value)
+        return asForm ? request.form(call.body as object) : request.json(call.body as object)
+      }
+
+      const fromElsewhere: Record<string, string>[] = [
+        { 'sec-fetch-site': 'cross-site' },
+        { 'sec-fetch-site': 'same-site' },
+        { origin: 'https://example.org' },
+      ]
+      for (const headers of fromElsewhere) {
+        const response = await send(headers)
+        assert.equal(outcomeOf(response), '403 E_CROSS_SITE_REQUEST', JSON.stringify(headers))
+        assert.isUndefined(response.header('set-cookie'))
+      }
+      // A form needs no permission of the browser to cross sites, so none is read.
+      const form = await send({}, true)
+      assert.equal(outcomeOf(form), '415 E_UNSUPPORTED_MEDIA_TYPE')
+      assert.deepEqual(await stored(), before)
     })
 
   test('test_whoever_came_in_with_the_passphrase_keeps_the_tree_and_nobody_else_does', ({
