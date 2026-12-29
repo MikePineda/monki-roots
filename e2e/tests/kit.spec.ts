@@ -316,6 +316,23 @@ test.describe('ui-kit', () => {
     }
   })
 
+  test('test_a_slow_device_that_draws_many_cards_loses_none', async ({ page }) => {
+    // Every card takes a third of a second more: together, longer than one may wait for its fonts.
+    await page.addInitScript(() => {
+      const pen = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...asked) {
+        const until = performance.now() + (this.width === 1080 ? 350 : 0)
+        while (performance.now() < until);
+        return pen.apply(this, asked as never)
+      } as typeof pen
+    })
+    await openKit(page, 360)
+    const cards = page.locator('rt-share-card')
+
+    await expect(cards.getByRole('img')).toHaveCount(await cards.count())
+    await expect(cards.locator('[data-failed]')).toHaveCount(0)
+  })
+
   test('test_every_touch_target_is_at_least_44_px', async ({ page }) => {
     await openKit(page, 360)
 
@@ -335,11 +352,15 @@ test.describe('ui-kit', () => {
   test('test_kit_uses_the_self_hosted_fonts', async ({ page }) => {
     await openKit(page)
 
-    const loaded = await page.evaluate(() =>
-      [...document.fonts]
-        .filter((font) => font.status === 'loaded')
-        .map((font) => `${font.family.replaceAll('"', '')} ${font.style}`)
-    )
+    const readLoaded = () =>
+      page.evaluate(() =>
+        [...document.fonts]
+          .filter((font) => font.status === 'loaded')
+          .map((font) => `${font.family.replaceAll('"', '')} ${font.style}`)
+      )
+    // A card asks for its faces one after the other, and the last one ends the wait.
+    await expect.poll(readLoaded).toContain('Source Sans 3 normal')
+    const loaded = await readLoaded()
 
     expect(loaded).toContain('Fraunces normal')
     expect(loaded).toContain('Fraunces italic')

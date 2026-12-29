@@ -45,7 +45,7 @@ export async function shareCardImage(
     // The last one is where a text is cut.
     ...[content.origin, '0123456789…'],
   ].join(' ')
-  await soonEnough(loadFaces(fonts, paper, said))
+  await soonEnough(loadFaces(fonts, paper, said), () => areHere(fonts, paper, said))
 
   const canvas = page.createElement('canvas')
   canvas.width = CARD_WIDTH
@@ -71,13 +71,22 @@ async function loadFaces(fonts: FontFaceSet, paper: CardPaper, said: string): Pr
   await fonts.ready
 }
 
-/** Fails when the time is over; what still comes is ignored. */
-function soonEnough(work: Promise<void>): Promise<void> {
+/** Whether a text can be drawn at once, with nothing on its way. */
+function areHere(fonts: FontFaceSet, paper: CardPaper, said: string): boolean {
+  return FACES.every((face) => fonts.check(canvasFont(face, paper), said))
+}
+
+/**
+ * Fails when the time is over; what still comes is ignored. The time also passes while the
+ * device draws other cards, and in Safari the end of it can come before the answer that the
+ * fonts are there: so it asks once more before it gives up.
+ */
+function soonEnough(work: Promise<void>, isDone: () => boolean): Promise<void> {
   return new Promise((resolve, reject) => {
-    const limit = setTimeout(
-      () => reject(new Error('The fonts of the card take too long')),
-      LONGEST_WAIT_FOR_FONTS
-    )
+    const limit = setTimeout(() => {
+      if (isDone()) resolve()
+      else reject(new Error('The fonts of the card take too long'))
+    }, LONGEST_WAIT_FOR_FONTS)
     work.then(resolve, reject).finally(() => clearTimeout(limit))
   })
 }

@@ -41,6 +41,8 @@ export function installFakeCanvas(): { strokes: Stroke[]; fontsAsked: string[] }
     configurable: true,
     value: {
       ready: Promise.resolve(),
+      // Whether they are there without waiting: a spec that says so replaces it.
+      check: () => false,
       load: async (font: string) => {
         fontsAsked.push(font)
         return [{}]

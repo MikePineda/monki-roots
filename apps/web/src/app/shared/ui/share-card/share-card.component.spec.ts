@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing'
 import { installFakeCanvas, removeFakeCanvas } from '../../../../testing/fake-canvas'
 import type { ShareCardContent } from './share-card-layout'
+import { LONGEST_WAIT_FOR_FONTS } from './share-card-image'
 import { RtShareCardComponent } from './share-card.component'
 
 const CONTENT: ShareCardContent = {
@@ -79,6 +80,24 @@ describe('RtShareCardComponent', () => {
     expect(host.querySelector('img')).toBeNull()
     expect(host.textContent).toContain('No se pudo')
     expect(fixture.componentInstance.image()).toBeNull()
+  })
+
+  // A slow phone that draws several cards is busy with the first ones for longer than the
+  // limit, and the answer that the fonts are there waits behind them.
+  it('test_a_card_whose_time_went_in_drawing_others_is_drawn_when_its_fonts_are_there', async () => {
+    vi.useFakeTimers()
+    try {
+      Object.assign(document.fonts, { load: () => new Promise(() => undefined), check: () => true })
+      const drawn = render()
+      // It begins to wait a moment after it is in the page.
+      await vi.advanceTimersByTimeAsync(LONGEST_WAIT_FOR_FONTS + 100)
+      const { host } = await drawn
+
+      expect(host.querySelector('[data-failed]')).toBeNull()
+      expect(host.querySelector('img')).not.toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('test_the_digits_of_a_number_have_one_width', async () => {
