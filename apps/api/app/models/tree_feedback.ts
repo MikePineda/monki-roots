@@ -14,6 +14,10 @@ export default class TreeFeedback extends BaseModel {
   @column({ serializeAs: null })
   declare sessionKey: string
 
+  /** The link its sender came in with; `null` for the passphrase and when nothing tells. */
+  @column({ serializeAs: null })
+  declare invitationId: number | null
+
   @column()
   declare personId: string | null
 

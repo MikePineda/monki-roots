@@ -29,6 +29,7 @@ export class FeedbackBox {
         {
           treeId: tree.id,
           sessionKey: session.key,
+          invitationId: session.invitationId,
           personId: note.personId,
           page: note.page,
           text: note.text,
@@ -71,6 +72,24 @@ export class FeedbackBox {
   async forgetAllOf(tree: Tree): Promise<number> {
     const erased = await TreeFeedback.query().where('tree_id', tree.id).delete()
     return affectedRows(erased)
+  }
+
+  /**
+   * Erases for good the notes of the sessions that came in with any of these links, and
+   * says how many there were.
+   */
+  async forgetSentThrough(tree: Tree, invitationIds: readonly number[]): Promise<number> {
+    let erased = 0
+    // In parts: a statement takes so many values and no more.
+    for (let from = 0; from < invitationIds.length; from += 500) {
+      const part = invitationIds.slice(from, from + 500)
+      const gone = await TreeFeedback.query()
+        .where('tree_id', tree.id)
+        .whereIn('invitation_id', part)
+        .delete()
+      erased += affectedRows(gone)
+    }
+    return erased
   }
 
   #newestFirst(tree: Tree) {

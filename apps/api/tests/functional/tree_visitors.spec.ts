@@ -318,6 +318,29 @@ test.group('Tree visitors', (group) => {
     later.assertStatus(200)
   })
 
+  test('test_a_full_book_never_refuses_whoever_keeps_the_tree', async ({ client, assert }) => {
+    const { tree, invitation } = await visited()
+    await db.rawQuery(
+      `with recursive n(i) as (select 1 union all select i + 1 from n where i < :count)
+       insert into tree_visitors (tree_id, session_key, identity_kind, created_at, updated_at)
+       select :treeId, 'filled-' || i, 'other', :now, :now from n`,
+      { treeId: tree.id, count: MAX_VISITORS_PER_TREE, now: time.now }
+    )
+    const answer = { name: 'Brisella Fizzlemoor', identity: { kind: 'other' } }
+
+    // Their first answer: whoever makes room is never kept out by the lack of it.
+    const ofTheKeeper = await say(client, tree, passphraseCookieFor(tree), answer)
+    const ofAnother = await say(client, tree, passphraseCookieFor(tree), answer)
+    const ofAGuest = await say(client, tree, linkCookieFor(tree, invitation.id), answer)
+
+    ofTheKeeper.assertStatus(200)
+    ofAnother.assertStatus(200)
+    ofAGuest.assertStatus(409)
+    ofAGuest.assertBodyContains({ code: 'E_TREE_VISITORS_FULL' })
+    const [{ kept }] = await db.from('tree_visitors').where('tree_id', tree.id).count('* as kept')
+    assert.equal(kept, MAX_VISITORS_PER_TREE + 2)
+  })
+
   test('test_a_name_keeps_nothing_that_nobody_sees', async ({ client, assert }) => {
     const { tree, cookie } = await visited()
     const identity = { kind: 'other', note: '\u200B\u3164\u{E0041}' }

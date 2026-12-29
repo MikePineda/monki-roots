@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import type { ApiClient } from '@japa/api-client'
 import { Secret } from '@adonisjs/core/helpers'
 import ace from '@adonisjs/core/services/ace'
+import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import TreeFeedbackNotes from '#commands/tree_feedback'
 import TreeInvitations from '#commands/tree_invitations'
@@ -16,6 +17,8 @@ import { hashSecret } from '#domain/oauth/secrets'
 import TreeFeedback from '#models/tree_feedback'
 import TreeInvitation from '#models/tree_invitation'
 import TreeVisitor from '#models/tree_visitor'
+import { FeedbackBox } from '#services/feedback_box'
+import { VisitorBook } from '#services/visitor_book'
 import env from '#start/env'
 import { inviteTo, linkCookieFor } from '#tests/support/invitations'
 import { unsetEnv } from '#tests/support/unset_env'
@@ -69,7 +72,12 @@ test.group('Commands for links, visitors and notes', (group) => {
     assert.include(row(first.invitation.id), '3/50')
     assert.include(row(first.invitation.id), '2026-12-24 00:00')
     assert.include(row(first.invitation.id), 'open')
-    assert.include(row(second.invitation.id), `link ${first.invitation.id}`)
+    assert.include(
+      row(second.invitation.id),
+      `|link ${first.invitation.id}|${first.invitation.id}|`
+    )
+    // A link made with the passphrase is the root of its own line.
+    assert.include(row(first.invitation.id), `|passphrase|${first.invitation.id}|`)
     assert.include(row(expired.invitation.id), 'expired')
     assert.include(row(withdrawn.invitation.id), 'withdrawn')
     assert.include(row(usedUp.invitation.id), 'used up')
@@ -336,6 +344,100 @@ test.group('Commands for links, visitors and notes', (group) => {
     )
     assert.include(visitors.output, String.raw`|"near|person S000999|\"link 7\"|passphrase"|`)
   })
+
+  test('test_the_owner_erases_what_one_line_of_links_left', async ({ assert }) => {
+    const [tree, other] = [await TreeFactory.create(), await TreeFactory.create()]
+    const root = await inviteTo(tree)
+    const below = await inviteTo(tree, [], { parentInvitationId: root.invitation.id })
+    const deeper = await inviteTo(tree, ['withdrawn'], { parentInvitationId: below.invitation.id })
+    const apart = await inviteTo(tree)
+    const elsewhere = await inviteTo(other)
+    const through = [root, below, deeper, apart].map(({ invitation }) => invitation.id)
+    const said = new Map<number | null, number>()
+    const sent = new Map<number | null, number>()
+    for (const invitationId of [...through, null]) {
+      const visitor = await TreeVisitorFactory.merge({ treeId: tree.id, invitationId }).create()
+      const note = await TreeFeedbackFactory.merge({ treeId: tree.id, invitationId }).create()
+      said.set(invitationId, visitor.id)
+      sent.set(invitationId, note.id)
+    }
+    await TreeVisitorFactory.merge({
+      treeId: other.id,
+      invitationId: elsewhere.invitation.id,
+    }).create()
+    await TreeFeedbackFactory.merge({
+      treeId: other.id,
+      invitationId: elsewhere.invitation.id,
+    }).create()
+    const visitorsLeft = async () => {
+      const rows = await TreeVisitor.query().orderBy('id')
+      return rows.map(({ id }) => id)
+    }
+    const notesLeft = async () => {
+      const rows = await TreeFeedback.query().orderBy('id')
+      return rows.map(({ id }) => id)
+    }
+    const [everybody, everything] = [await visitorsLeft(), await notesLeft()]
+    const without = (all: number[], gone: (number | undefined)[]) =>
+      all.filter((id) => !gone.includes(id))
+
+    // From the middle of a line down: the link and the one made through it.
+    const visitors = await run(TreeVisitors, tree.slug, `--forget-link=${below.invitation.id}`)
+
+    assert.equal(visitors.exitCode, 0)
+    assert.include(
+      visitors.output,
+      `Visitors erased: 2, who came in with link ${below.invitation.id} or with one of the 1 made through it.`
+    )
+    const goneBelow = [said.get(below.invitation.id), said.get(deeper.invitation.id)]
+    assert.deepEqual(await visitorsLeft(), without(everybody, goneBelow))
+    assert.deepEqual(await notesLeft(), everything)
+    // From the root: the whole line, and nothing of another line, of the passphrase or of another tree.
+    const notes = await run(TreeFeedbackNotes, tree.slug, `--forget-link=${root.invitation.id}`)
+    assert.equal(notes.exitCode, 0)
+    assert.include(
+      notes.output,
+      `Notes erased: 3, from whoever came in with link ${root.invitation.id} or with one of the 2 made through it.`
+    )
+    const line = [root, below, deeper].map(({ invitation }) => sent.get(invitation.id))
+    assert.deepEqual(await notesLeft(), without(everything, line))
+    const again = await run(TreeVisitors, tree.slug, `--forget-link=${root.invitation.id}`)
+    assert.include(again.output, 'Visitors erased: 1, ')
+    // What was typed is in none of it.
+    assert.notInclude(visitors.output + notes.output, 'Brisella')
+    assert.notInclude(visitors.output + notes.output, 'Quimbo')
+  })
+
+  test('test_nothing_is_erased_for_a_link_that_the_tree_does_not_have: {$self}')
+    .with(['of another tree', '999999', 'all', '0', '1 or 1=1'] as const)
+    .run(async ({ assert }, what) => {
+      const [tree, other] = [await TreeFactory.create(), await TreeFactory.create()]
+      const own = await inviteTo(tree)
+      const elsewhere = await inviteTo(other)
+      for (const [treeId, { invitation }] of [
+        [tree.id, own],
+        [other.id, elsewhere],
+      ] as const) {
+        await TreeVisitorFactory.merge({ treeId, invitationId: invitation.id }).create()
+        await TreeFeedbackFactory.merge({ treeId, invitationId: invitation.id }).create()
+      }
+      const link = what === 'of another tree' ? String(elsewhere.invitation.id) : what
+
+      const visitors = await run(TreeVisitors, tree.slug, `--forget-link=${link}`)
+      const notes = await run(TreeFeedbackNotes, tree.slug, `--forget-link=${link}`)
+
+      for (const { exitCode, output } of [visitors, notes]) {
+        assert.equal(exitCode, 1)
+        assert.include(output, 'E_UNKNOWN_INVITATION: This tree has no link with that number')
+      }
+      // Neither service reaches into another tree, whatever numbers it is given.
+      const book = await app.container.make(VisitorBook)
+      const box = await app.container.make(FeedbackBox)
+      assert.equal(await book.forgetCameThrough(tree, [elsewhere.invitation.id]), 0)
+      assert.equal(await box.forgetSentThrough(tree, [elsewhere.invitation.id]), 0)
+      assert.lengthOf(await TreeVisitor.all(), 2)
+      assert.lengthOf(await TreeFeedback.all(), 2)
+    })
 
   test('test_the_owner_erases_notes_for_good', async ({ assert }) => {
     const [tree, other] = [await TreeFactory.create(), await TreeFactory.create()]

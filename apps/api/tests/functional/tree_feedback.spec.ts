@@ -87,6 +87,24 @@ test.group('Tree feedback', (group) => {
       .header('cookie', cookie)
       .json({})
 
+  test('test_a_note_remembers_the_link_its_sender_came_in_with', async ({ client, assert }) => {
+    const { tree, invitation, cookie } = await visited()
+
+    const fromALink = await send(client, tree, cookie, { text: 'wrong date' })
+    const withThePassphrase = await send(client, tree, passphraseCookieFor(tree), { text: 'x' })
+
+    fromALink.assertStatus(201)
+    // For the owner to erase what a line of links left. No answer tells it.
+    const kept = await TreeFeedback.query().where('tree_id', tree.id).orderBy('id')
+    assert.deepEqual(
+      kept.map(({ invitationId }) => invitationId),
+      [invitation.id, null]
+    )
+    assert.notInclude(fromALink.text() + withThePassphrase.text(), 'nvitation')
+    const read = await notes(client, tree, passphraseCookieFor(tree))
+    for (const entry of read.body().feedback) assert.notProperty(entry, 'invitationId')
+  })
+
   test('test_a_note_keeps_nothing_that_nobody_sees', async ({ client, assert }) => {
     const { tree, cookie } = await visited()
 
