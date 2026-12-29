@@ -1,7 +1,8 @@
 # Smoke collection
 
 Checks of a running server. They change nothing on it; `trees` unlocks a tree
-for the run and locks it again. `collection.bru` checks the protective headers on
+for the run and locks it again, and tries an invitation that nobody made, which
+counts as one wrong attempt of the client that runs it. `collection.bru` checks the protective headers on
 every answer, so a proxy that drops or changes one shows up here.
 
 ```bash
