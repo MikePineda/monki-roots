@@ -317,13 +317,13 @@ TreeLayout ── rt-app-frame ─┬─ rt-rail / rt-bottom-nav ── destinat
 YouPage ("Tú y este árbol") ── rt-who · PreferencesComponent · CloseTree · the five destinations
 ```
 
-| Destination | Address              | Modes, each a page under it                                    |
-| ----------- | -------------------- | -------------------------------------------------------------- |
-| Inicio      | `/t/:slug`           | none; the curious facts are a page reached from it (`/datos`)  |
-| Mi gente    | `/t/:slug/mi-gente`  | `abanico` (and `abanico/:personId`), `arbol`, `cielo`, `lista` |
-| Lugares     | `/t/:slug/lugares`   | `mapa`, `viaje`, `paises`                                      |
-| Tiempo      | `/t/:slug/tiempo`    | `la-linea`, `donde-se-corta`, `quien-vivia`                    |
-| Apellidos   | `/t/:slug/apellidos` | none                                                           |
+| Destination | Address              | Modes, each a page under it                                                        |
+| ----------- | -------------------- | ---------------------------------------------------------------------------------- |
+| Inicio      | `/t/:slug`           | none; the curious facts are a page reached from it (`/datos`)                      |
+| Mi gente    | `/t/:slug/mi-gente`  | `abanico` (and `abanico/:personId`), `arbol`, `cielo`, `lista`                     |
+| Lugares     | `/t/:slug/lugares`   | `mapa`, `viaje`, `paises`                                                          |
+| Tiempo      | `/t/:slug/tiempo`    | `la-linea`, `donde-se-corta`, `quien-vivia`                                        |
+| Apellidos   | `/t/:slug/apellidos` | its own address (one's own), `hasta-donde-llegan`, `mas-comunes`, `por-generacion` |
 
 - **One list says what there is** (`destination.ts`): the five, their order, their modes and
   the first mode, where the address of a destination leads. The rail, the bottom navigation,
@@ -430,8 +430,15 @@ YouPage ("Tú y este árbol") ── rt-who · PreferencesComponent · CloseTree
 ```
 ThreadPage ─┬─ TreeStore.grandparentReach, longestLines   from the worker
             ├─ HistoryClient   /content/history/<language>.json
-            └─ LineThread ── thread_rows.ts ── century_ruler, line_events, lifespan_phrase
+            └─ LineThread ── thread_rows.ts ── line_events, lifespan_phrase
 ```
+
+- A long line is folded: the first four, the row that opens the rest, and the oldest
+  (`foldPath`). `?whole=1` has everybody, and going back finds it as it was. The ranking and
+  the lines of a grandparent are in "Más opciones".
+- `app-how-to-read` ("Cómo leer esta página") stands under the head on a phone, open on the
+  first visit (`PagesMet`, names of pages in `localStorage`), and at the top of the side on a
+  desktop. Going back finds it as it was left, or the page would be another height.
 
 - The counts beside the grandparents are always the total. The ranking only
   changes the lines below.
@@ -442,7 +449,7 @@ ThreadPage ─┬─ TreeStore.grandparentReach, longestLines   from the worker
   line first and then the world. Without the catalog the thread is whole.
 - The history catalogs are our own words. Both languages have the same events:
   `history_catalogs.spec.ts`.
-- Every row is in the page, also with 150 generations (about 2,000 elements):
+- Every row of an open line is in the page, also with 150 generations (about 2,000 elements):
   no windowing, so find in page and screen readers see the whole line.
 - Every row leads to the page of its person. The events and the separator lead nowhere.
 - `rt-running-head` names the generation at the top of the view. On every scroll it
@@ -576,7 +583,7 @@ LineEndsPage ─┬─ TreeStore.lineEnds       counts for each grandparent and 
 - A tree can have thousands of ends. The worker works them out once for each
   viewer (`LineEndLists`) and answers 50 persons at a time.
 - The query holds positions: `?grandparent=2&ends=3&half=2`, where `ends` and
-  `half` say how many pages are open. Going back from a person finds the row.
+  `half` say how many pages are open; without them the five nearest are shown. Going back from a person finds the row.
 - "Known" counts places, not persons: somebody reached by two paths fills two,
   as in the fact of the feed.
 - The row says whether a person is documented, without documents, uncounted or
@@ -592,6 +599,10 @@ SurnamesPage ─┬─ SurnameOrderSection ─────── TreeStore.surna
               └─ SurnameGenerationsSection ─ TreeStore.surnameGenerations  rt-share-bars and a table
 ```
 
+- One component for the four tabs: `mode` comes from the route and says which section is drawn.
+- On a desktop the chosen surname stands beside the list: `SurnameSide` for one of your own, by
+  its place in the list, and `SurnameCarriersPanel` for the most common ones. A phone leads to
+  the person, or opens the panel under its row.
 - The core counts; `domain/surnames` turns its answers into what the page says.
   **Core answers about surnames carry years and countries of the living** when the
   snapshot has them: the web layer takes every year from `deceasedYear`, which
@@ -604,7 +615,7 @@ SurnamesPage ─┬─ SurnameOrderSection ─────── TreeStore.surna
 - The worker answers 25 surnames, or 25 carriers, at a time. The text of the
   most common surname is a whole field, so a search that finds nothing tries
   again without its last word, and the page says what it looked for.
-- Numbers are in the query: `?count=16&pages=2&people=2&look=table`. **What is
+- Numbers are in the query, each on its tab: `?count=16`, `?pages=2&people=2`, `?look=table`. **What is
   typed and which surname is open are not**: `SurnamesEntry` puts both in the one
   text that `EntryText` keeps in `history.state`, which closing the tree voids.
   The page reads it again on every navigation but its own.
@@ -766,8 +777,9 @@ FamilyTreePage ─┬─ rt-family-tree ───── TreeStore.familyTree   w
 
 ```
 TimelinePage ─┬─ TreeStore.timeline      range, periods, how many have no date
-              ├─ TreeStore.aliveInYear   YearCount and the first page of AliveSection
-              │                          AlivePart (one per page after it)
+              ├─ TreeStore.aliveInYear   YearCount, YearSplit and the first page of AliveSection
+              │                          AlivePart (one per page after it), AliveRows in both:
+              │                          rows on a phone, rt-life-bars on a desktop
               ├─ TreeStore.lifeLine      LifeLineChart (rt-life-bars, and its table)
               └─ HistoryClient           YearJumps, EventsNear
 ```
@@ -778,7 +790,8 @@ TimelinePage ─┬─ TreeStore.timeline      range, periods, how many have no 
 - The year follows the finger at once. `whenFree` asks the worker one question
   at a time and then the latest year, never the ones in between, and the last
   answer stays until the next one is there.
-- The query holds numbers: `?year=1650&pages=2&grandparent=3&whole=1`. The year
+- The query holds numbers: `?year=1650&pages=2&grandparent=3&whole=1`. Without `pages` the six
+  nearest are shown. The year
   is written 300 ms after it stops moving and always replaces the entry, so
   going back leaves the page.
 - Years have no 0. The slider, the axis and the periods move over `toScale`,
