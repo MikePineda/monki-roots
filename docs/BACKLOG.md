@@ -183,3 +183,4 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-29 In `rt-person-panel` the parents of a parent of the viewer have the warm wash, and the tint of their branch in the drawing: `PersonBrief` does not say which grandparent somebody is reached through. The sheet of a person could say it for each relative.
 - 2026-12-29 "Poner en el centro" of `rt-person-panel` has nothing to do in the family tree, where whoever is chosen is in the middle already: it says "Volver a ti" there. The fan and the sky need the other one.
 - 2026-12-29 The list of the family tree is still a table with underlined names; `DESIGN.md` asks for faces first in rows (`rt-table`, "in a card, faces").
+- 2026-12-29 The first view of the family tree names up to four children on a phone and nine on a wide stage; with more of them they are small faces until one comes nearer. Two rows of children would name them all.

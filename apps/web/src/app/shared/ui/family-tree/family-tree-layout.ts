@@ -1,5 +1,5 @@
 import type { TreeAncestor, TreeDrawing, TreeMark } from './family-tree-marks'
-import { cardHeights, type RowHeights } from './family-tree-sizes'
+import { cardHeights, type RowSizes } from './family-tree-sizes'
 
 /**
  * Where everybody stands, whatever the zoom is. Lengths are in rooms: one is what a card
@@ -35,9 +35,7 @@ export interface TreeSpot {
   isEnd: boolean
 }
 
-export interface TreeRow extends RowHeights {
-  /** The room of each card. */
-  room: number
+export interface TreeRow extends RowSizes {
   /** Where the cards stand, from the foot of the focus: negative upwards. */
   foot: number
 }
@@ -56,11 +54,18 @@ export interface TreeBox {
  */
 const GENERATION = 4
 /**
+ * From the children to the grandparents there is more between one and the next, so that each
+ * has a name under a face long before it is as large as a card.
+ */
+const APART = 1.4
+/** So many children beside each other have names; more than that have smaller cards. */
+const CHILDREN = { narrow: 4, roomy: 9 }
+/**
  * The rooms that the grandparents and the parents have at most from the first card to the
  * last, so that a phone has their names side by side. Branches that push them farther apart
  * have smaller cards from there up.
  */
-const NEAR = { row: 2, widest: 4.1, smaller: 0.75 }
+const NEAR = { row: 2, widest: 5.3, smaller: 0.75 }
 /** The room of a short dashed line to a parent whom nobody knows. */
 const GAP = 0.3
 /** Of the focus alone, and beside a partner. */
@@ -80,11 +85,13 @@ const TO_CHILDREN = 0.45
  * push the grandparents apart. Among them nobody sees such a step, because the zoom takes it
  * back (`anchoredWindow`).
  */
-export function treeLayout(drawing: TreeDrawing, text: number): TreeLayout {
+export function treeLayout(drawing: TreeDrawing, text: number, isRoomy = false): TreeLayout {
   const { partners, children, start = Infinity } = drawing
   const { spots, ancestors } = ancestorSpots(drawing.ancestors)
-  const rows = roomyRows(ancestors, children.length, start)
+  const rows = roomyRows(ancestors, start)
   const grown = ancestors.findIndex(({ row }) => row > start)
+  const named = isRoomy ? CHILDREN.roomy : CHILDREN.narrow
+  rows.set(-1, Math.min(1, named / Math.max(1, children.length)))
   // The rows come one after another, so the first drawing is the beginning.
   settle(grown < 0 ? ancestors : ancestors.slice(0, grown), rows, NEAR.row)
   if (grown >= 0) {
@@ -92,18 +99,17 @@ export function treeLayout(drawing: TreeDrawing, text: number): TreeLayout {
     for (const row of rows.keys()) if (row > start) rows.set(row, last)
     settle(ancestors, rows, start)
   }
-  const room = (row: number) => rows.get(row)!
+  const kid = apartOf(-1, rows.get(-1)!)
 
   const focusHalf = partners.length > 0 ? FOCUS_HALF.beside : FOCUS_HALF.alone
   for (const [at, mark] of partners.entries()) {
-    spots.push({ ...FAMILY, mark, row: 0, x: focusHalf + at + 0.5 })
+    spots.push({ ...FAMILY, mark, row: 0, x: focusHalf + (at + 0.5) * APART })
   }
-  const kid = room(-1)
   const half = (children.length * kid) / 2
   // Under the couple, and a wide row no farther to the side than the couple itself.
-  const right = partners.length === 0 ? half : Math.max(focusHalf + partners.length, half)
+  const right = partners.length === 0 ? half : Math.max(focusHalf + partners.length * APART, half)
   const middle = Math.min(
-    partners.length === 0 ? 0 : focusHalf + (partners.length - 1) / 2,
+    partners.length === 0 ? 0 : focusHalf + ((partners.length - 1) / 2) * APART,
     right - half
   )
   for (const [at, mark] of children.entries()) {
@@ -131,6 +137,9 @@ function settle(ancestors: readonly TreeSpot[], rows: Map<number, number>, above
   }
 }
 
+/** Between the middles of two cards of a row. */
+const apartOf = (row: number, room: number) => (row <= NEAR.row ? room * APART : room)
+
 const FAMILY = { child: -1, gap: null, isEnd: false, wide: 1 }
 
 /** A gap is no spot of its own: whoever is beside or below it says so. */
@@ -155,16 +164,12 @@ function ancestorSpots(marks: readonly TreeAncestor[]) {
   return { spots, ancestors: [...spots] }
 }
 
-function roomyRows(
-  ancestors: readonly TreeSpot[],
-  children: number,
-  start: number
-): Map<number, number> {
+function roomyRows(ancestors: readonly TreeSpot[], start: number): Map<number, number> {
   const persons: number[] = []
   for (const { row, mark, wide } of ancestors) {
     persons[row] = (persons[row] ?? 0) + (mark.kind === 'more' ? 0 : wide)
   }
-  const rows = new Map([[-1, Math.min(1, GENERATION / Math.max(1, children))]])
+  const rows = new Map<number, number>()
   let room = 1
   for (const [row, count] of persons.entries()) {
     if (row <= start) room = Math.min(room, GENERATION / Math.max(1, count))
@@ -194,7 +199,7 @@ function setAcross(spots: readonly TreeSpot[], room: (row: number) => number): v
   const shift = new Float64Array(spots.length)
   for (let at = spots.length - 1; at >= 0; at--) {
     const { row, gap, wide } = spots[at]
-    const half = (room(row) * wide) / 2
+    const half = (apartOf(row, room(row)) * wide) / 2
     const own = {
       left: -half - (gap === 'left' ? GAP * room(row) : 0),
       right: half + (gap === 'right' ? GAP * room(row) : 0),
@@ -246,27 +251,33 @@ function joined(one: Edges, other: Edges, shared: number): Edges {
   return tall
 }
 
+const sizesOf = (row: number, room: number) => ({
+  room,
+  apart: apartOf(row, room),
+  isNear: row <= NEAR.row,
+})
+
 /** Stands each row on the one below it. */
 function standingRows(
   spots: readonly TreeSpot[],
   rooms: ReadonlyMap<number, number>,
   text: number
 ): Map<number, TreeRow> {
-  const heights = cardHeights(spots, text)
+  const heights = cardHeights(spots, text, (row) => row <= NEAR.row)
   const rows = new Map<number, TreeRow>()
   let foot = 0
   for (let row = 0; rooms.has(row); row++) {
     const [room, own] = [rooms.get(row)!, heights.get(row)!]
     // What hangs from a card is over the row below it.
     foot -= row === 0 ? 0 : own.hang * room
-    rows.set(row, { ...own, room, foot })
+    rows.set(row, { ...own, ...sizesOf(row, room), foot })
     foot -= own.tall * room
   }
   const below = heights.get(-1)
   if (below) {
     const room = rooms.get(-1)!
     const from = heights.get(0)!.hang + TO_CHILDREN + below.tall * room
-    rows.set(-1, { ...below, room, foot: from })
+    rows.set(-1, { ...below, ...sizesOf(-1, room), foot: from })
   }
   return rows
 }
@@ -274,9 +285,9 @@ function standingRows(
 function boxOf({ spots, rows, focusHalf }: Omit<TreeLayout, 'box'>): TreeBox {
   const box = { left: -focusHalf, right: focusHalf, top: 0, bottom: 0 }
   for (const { x, row, wide } of spots) {
-    const { room, foot, tall, hang } = rows.get(row)!
-    box.left = Math.min(box.left, x - (room * wide) / 2)
-    box.right = Math.max(box.right, x + (room * wide) / 2)
+    const { room, apart, foot, tall, hang } = rows.get(row)!
+    box.left = Math.min(box.left, x - (apart * wide) / 2)
+    box.right = Math.max(box.right, x + (apart * wide) / 2)
     box.top = Math.min(box.top, foot - tall * room)
     box.bottom = Math.max(box.bottom, foot + hang * room)
   }

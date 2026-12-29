@@ -666,7 +666,7 @@ The chart a genealogist draws by hand: the focus, the ancestors above, partners 
 
 - **Vertical on every screen.** A generation is a row, names stay level, the father is on the left and the child under the middle of both parents.
 - **As wide and as tall as the family.** Nothing is left out because it does not fit: one moves over the drawing and comes nearer.
-- **The first view** has the focus with its name and as many whole generations as fit; generations come before large faces. No face is cut: the next generation is above the edge, where a pill says how much there is ("Hay 73 generaciones más arriba").
+- **The first view** has names under the whole nearest family: the focus, their partners, parents, grandparents and children. Over them stand as many whole generations as fit; generations come before large faces. No face is cut: the next generation is above the edge, where a pill says how much there is ("Hay 73 generaciones más arriba").
 - **The zoom decides what a person is.** By the room across for one person:
 
   | Person  | From  | What it has                                                                                      |
@@ -674,9 +674,11 @@ The chart a genealogist draws by hand: the focus, the ancestors above, partners 
   | Focus   | 84px  | Face `large` with the ring of "Tú" (or a 3px `accent` ring for another focus), the name under it |
   | _Full_  | 164px | Face of 80, the whole name in `name-row`, years in `caption`                                     |
   | _Small_ | 84px  | Face of 52 to 60, the given name under it                                                        |
+  | _Near_  | 52px  | The nearest family: face of 34 to 56, the given name under it in `caption`                       |
   | _Mini_  | 40px  | Face of 34 alone, in a target 48px tall; a tap comes nearer until the name reads                 |
   | _Dot_   | less  | A dot of 1 to 10px in `ink-3`: full with a portrait, hollow without from 4px on                  |
 
+- **The nearest family stands apart.** From the grandparents down there are 1.4 rooms from one person to the next, so that a name fits under each face. A name that is too long is shortened with "…"; the face is never made smaller for it. More than four children on a phone, or nine on a wide stage, stand closer and get their names from nearer.
 - **Only who is known takes room**, except the viewer's parents and grandparents: those have their place even when they are not in the tree, as dashed rings.
 - **A generation is even.** All its faces have one size. Only the focus is larger than its partners. Couples are joined at one height by a double line in `ink-3`, and the child hangs from its middle.
 - **Lines:** `hairline-strong`, 1.5px. Names have a halo of the plate where a line passes.

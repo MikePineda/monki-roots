@@ -1,4 +1,4 @@
-import { FULL_FROM, SMALL_FROM } from './family-tree-sizes'
+import { FULL_FROM, SMALL_FROM, nameFrom } from './family-tree-sizes'
 import type { TreeBox, TreeLayout, TreeSpot } from './family-tree-layout'
 
 export interface TreePoint {
@@ -45,12 +45,14 @@ export function wholeWindow({ box, text }: TreeLayout, stage: TreeStage): TreeWi
 
 /** From all of it in sight to a whole card for the smallest. */
 export function zoomLimits(layout: TreeLayout, stage: TreeStage) {
-  let least = 1
-  for (const { room } of layout.rows.values()) least = Math.min(least, room)
+  let nearest = 0
+  for (const { room, fullFrom, focusFullFrom } of layout.rows.values()) {
+    nearest = Math.max(nearest, Math.max(fullFrom, focusFullFrom) / room)
+  }
   const whole = wholeWindow(layout, stage).zoom
   return {
     least: Math.min(whole, SMALL_FROM * layout.text),
-    most: (FULL_FROM * 1.1 * layout.text) / least,
+    most: nearest * 1.1,
   }
 }
 
@@ -111,8 +113,9 @@ export function showing(window: TreeWindow, part: TreeBox, stage: TreeStage): Tr
 
 /** Whether a card has its name and is not lost among lines much longer than itself. */
 export function isReadable({ rows, text }: TreeLayout, { row }: TreeSpot, zoom: number): boolean {
-  const pixels = rows.get(row)!.room * zoom
-  return pixels >= SMALL_FROM * text && pixels <= 2 * FULL_FROM * text
+  const { room, isNear } = rows.get(row)!
+  const pixels = room * zoom
+  return pixels >= (isNear ? nameFrom(text) : SMALL_FROM * text) && pixels <= 2 * FULL_FROM * text
 }
 
 /**
