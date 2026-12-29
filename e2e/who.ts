@@ -64,12 +64,15 @@ export async function aGrandparentOfTheRoot(browser: Browser): Promise<string> {
 
 /**
  * An invitation for a descendant as somebody inside the tree makes it: on the page of an
- * ancestor who died long ago, for somebody that many generations below. Its link, and
- * the name the page shows.
+ * ancestor who died long ago, for somebody that many generations below. With `said`, the
+ * sender says through whom its reader descends (their mother, at every step) and that it
+ * is from nobody else of the tree, so the link says all of it; without, the link leaves
+ * that to its reader. Its link, and the name the page shows.
  */
 export async function inviteADescendant(
   browser: Browser,
-  generations: 1 | 2 | 3
+  generations: 1 | 2 | 3,
+  said = true
 ): Promise<{ link: string; name: string }> {
   const inside = await browser.newContext({ storageState: UNLOCKED_STATE })
   try {
@@ -81,6 +84,22 @@ export async function inviteADescendant(
     await page.getByTestId('person.inviteDescendant').click()
     await page.getByTestId(`inviteDescendant.who.${generations}`).click()
     await expect(page.getByTestId('invite.passphrase')).toBeVisible()
+    // The link follows the choice: until the way up is said, it carries the distance.
+    if (generations > 1) {
+      await expect(page.getByTestId('invite.address')).toContainText(`generations=${generations}`)
+    }
+    if (said) {
+      // The sheet is drawn from a person that is already on the page: what it asks is there.
+      for (const at of [0, 1].slice(0, generations - 1)) {
+        await page.getByTestId(`inviteDescendant.through.${at}.mother`).click()
+      }
+      const role = page.getByTestId('inviteDescendant.role.mother')
+      if ((await role.count()) > 0) await role.click()
+      const alone = page.getByTestId('inviteDescendant.partner.none')
+      if ((await alone.count()) > 0) await alone.click()
+      await expect(page.getByTestId('inviteDescendant.asks')).toHaveCount(0)
+      await expect(page.getByTestId('invite.address')).toContainText('through=')
+    }
     const link = await page.getByTestId('invite.address').innerText()
     return { link: link.trim(), name: name.trim() }
   } finally {
