@@ -201,3 +201,4 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-29 The page of a person: the way back says "Volver", since it goes to wherever somebody came from; `DESIGN.md` writes "Volver a Mi gente". `WayBack` could name the page it leads to.
 - 2026-12-29 The chips of the similar surnames count everybody with the surname and the surname rows of the search count ancestors: two numbers for one name. Say one of them everywhere.
 - 2026-12-29 "¿Quién soy?" and the first visit still list people with `rt-list-row` and 4:5 portraits (`PersonChooser`): move them to `rt-person-row` with their screens, and `portrait-small` goes with them and with the thread.
+- 2026-12-30 `test_the_selected_person_stays_in_sight_above_the_navigation` (J04) failed once in a full run, 35px too low, and passed 30 of 30 alone: it measures the card of the fan once, as soon as it is visible. Find out whether the card is really drawn low for a moment before it settles above the bar.
