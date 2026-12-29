@@ -100,7 +100,7 @@ describe('RtPersonRowComponent', () => {
       'Krellia van der Krell Vexlantis'
     )
     expect(person.querySelector('.type-year')!.textContent.trim()).toBe('1931–c. 1974 · tu abuela')
-    expect(person.querySelector('.type-name-row')!.classList).toContain('wrap-anywhere')
+    expect(person.querySelector('.type-name-row')!.classList).toContain('wrap-break-word')
     expect(person.innerHTML).not.toMatch(/truncate|line-clamp|text-ellipsis/)
   })
 

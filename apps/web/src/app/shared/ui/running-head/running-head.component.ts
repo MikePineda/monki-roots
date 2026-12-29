@@ -55,11 +55,11 @@ const HEIGHT = '--running-head'
               'pt-(--frame-safe-top,env(safe-area-inset-top))')
         "
       >
-        <div class="flex min-h-(--row) items-center gap-3">
+        <div class="flex min-h-(--row) flex-wrap items-center gap-x-3">
           <ng-content select="[rtRunningHeadBack]" />
           <!-- The whole text is in the page: here a long name ends after two lines. -->
-          <p class="min-w-0 flex-1">
-            <span [class]="'line-clamp-2 wrap-anywhere ' + textClasses()">{{ text() }}</span>
+          <p class="min-w-0 flex-1 basis-[min-content]">
+            <span [class]="'line-clamp-2 wrap-break-word ' + textClasses()">{{ text() }}</span>
           </p>
           <ng-content />
         </div>

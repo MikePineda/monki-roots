@@ -630,6 +630,20 @@ describe('PersonPage', () => {
     expect(text(find('person.parents'))).toContain('Íñigo Glimworth 1920–1990')
   })
 
+  it('test_whoever_has_a_name_of_one_word_has_it_whole_under_their_face', async () => {
+    const tree = fictionalFamily()
+    Object.assign(
+      tree.persons.find(({ id }) => id === 'grandpa')!,
+      {
+        ...{ displayName: 'Zorvan', givenName: 'Zorvan', surname: '' },
+      }
+    )
+    const { find, text } = await visit('dad', tree)
+
+    expect(text(find('person.parents'))).toContain('Zorvan tu abuelo')
+    expect(text(find('person.parents'))).not.toContain('Z.')
+  })
+
   it('test_a_phone_folds_a_long_row_of_children', async () => {
     const persons: Record<string, SmallTreePerson> = { elder: { gender: 'male' } }
     for (let at = 0; at < 15; at++) persons[`kid${at}`] = { father: 'elder', born: 1900 + at }
