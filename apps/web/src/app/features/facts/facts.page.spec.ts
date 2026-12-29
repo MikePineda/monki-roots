@@ -107,7 +107,11 @@ describe('FactsPage', () => {
   it('test_a_fact_is_shared_from_its_card_without_the_living', async () => {
     const tree = fictionalFamily()
     for (const person of tree.persons) if (person.id === 'mumsDad') person.living = true
-    const { cards, card, settle } = await render(tree)
+    const { store, cards, card, settle } = await render(tree)
+    // A card is in the voice of whoever sends it, and so is the page once they said who.
+    store.chooseViewer('root')
+    await vi.waitFor(() => expect(store.whoLooks()).toBe('you'))
+    await settle()
     const button = (of: HTMLElement) => of.querySelector<HTMLElement>('[data-testid="share.open"]')
     await vi.waitFor(() => expect(button(card('oldest_ancestor')!)).not.toBeNull())
 
@@ -157,6 +161,38 @@ describe('FactsPage', () => {
     await vi.waitFor(() => expect(said()).not.toEqual(before))
   })
 
+  it.each([
+    [
+      'es',
+      'Todo sale de lo que está anotado en este árbol.',
+      'antepasados de este árbol',
+      'visto desde ti',
+      'tus antepasados',
+    ],
+    [
+      'en',
+      'All of it comes from what is written in this tree.',
+      'ancestors in this tree',
+      'seen from you',
+      'your ancestors',
+    ],
+  ] as const)(
+    'test_whoever_has_not_said_who_they_are_reads_facts_of_the_tree_and_none_of_theirs: %s',
+    async (language, intro, theirs, fromYou, yours) => {
+      const { host, store, settle } = await render()
+      TestBed.inject(LanguageService).choose(language)
+      await settle()
+      await vi.waitFor(() => expect(host.textContent).toContain(intro))
+      expect(host.textContent).toContain(theirs)
+      expect(host.textContent).not.toContain(yours)
+
+      store.chooseViewer('root')
+      await vi.waitFor(() => expect(host.textContent).toContain(fromYou))
+      expect(host.textContent).toContain(yours)
+      expect(host.textContent).not.toContain(theirs)
+    }
+  )
+
   it('test_each_card_is_a_heading_a_sentence_and_one_link', async () => {
     const { cards, host } = await render()
 
@@ -200,7 +236,7 @@ describe('FactsPage', () => {
     await settle()
 
     await vi.waitFor(() => expect(host.querySelector('h1')?.textContent).toBe('Curious facts'))
-    expect(host.textContent).toContain('By the dates in the tree')
+    expect(host.textContent).toContain('By the dates written down')
     expect(host.textContent).not.toContain('Según')
   })
 })

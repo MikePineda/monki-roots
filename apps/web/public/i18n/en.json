@@ -912,6 +912,130 @@
       "text": "{{count}} of your ancestors carry the surname {{surname}}. No other comes up more often."
     }
   },
+  "ofTree": {
+    "cover": {
+      "loading": "Counting the family…"
+    },
+    "fact": {
+      "oldestAncestor": "The oldest year among the ancestors in this tree is {{year}}, and it belongs to {{name}}.",
+      "longestLived": {
+        "one": "None of the dated ancestors in this tree lived longer than {{name}}: about {{count}} year.",
+        "other": "None of the dated ancestors in this tree lived longer than {{name}}: about {{count}} years."
+      },
+      "longestLivedUnsourced": {
+        "one": "According to an entry without sources, none of the ancestors in this tree lived longer than {{name}}: about {{count}} year.",
+        "other": "According to an entry without sources, none of the ancestors in this tree lived longer than {{name}}: about {{count}} years."
+      },
+      "repeatedName": {
+        "one": "{{count}} of the ancestors in this tree was called {{name}}. No name comes up more often.",
+        "other": "{{count}} of the ancestors in this tree were called {{name}}. No name comes up more often."
+      },
+      "severalPaths": {
+        "one": "This tree reaches {{count}} ancestor by more than one path: {{name}}, by {{paths}} different paths.",
+        "other": "This tree reaches {{count}} ancestors by more than one path. It reaches {{name}} by {{paths}} different paths."
+      },
+      "countlessPaths": {
+        "one": "This tree reaches {{count}} ancestor by more than one path: {{name}}, by more than a million different paths.",
+        "other": "This tree reaches {{count}} ancestors by more than one path. It reaches {{name}} by more than a million different paths."
+      },
+      "deepestLine": {
+        "named": {
+          "fathersFather": "This tree goes farthest through {{name}}, the father’s father of the person at its foot: {{count}} generations.",
+          "fathersMother": "This tree goes farthest through {{name}}, the father’s mother of the person at its foot: {{count}} generations.",
+          "mothersFather": "This tree goes farthest through {{name}}, the mother’s father of the person at its foot: {{count}} generations.",
+          "mothersMother": "This tree goes farthest through {{name}}, the mother’s mother of the person at its foot: {{count}} generations."
+        },
+        "unnamed": {
+          "fathersFather": "This tree goes farthest through the father’s father of the person at its foot: {{count}} generations.",
+          "fathersMother": "This tree goes farthest through the father’s mother of the person at its foot: {{count}} generations.",
+          "mothersFather": "This tree goes farthest through the mother’s father of the person at its foot: {{count}} generations.",
+          "mothersMother": "This tree goes farthest through the mother’s mother of the person at its foot: {{count}} generations."
+        }
+      }
+    },
+    "facts": {
+      "intro": "All of it comes from what is written in this tree.",
+      "loading": "Looking for facts about the family…",
+      "emptyText": "The facts come from the ancestors in this tree: their names, dates and places. They will appear here once somebody adds them.",
+      "see": {
+        "fan": "See the ancestors in the fan"
+      },
+      "oldestAncestor": {
+        "text": "By the dates written down, the oldest year among the ancestors in this tree is {{year}}, and it belongs to {{name}}."
+      },
+      "longestLived": {
+        "one": "By the dates written down, none of the ancestors in this tree lived longer than {{name}}: about {{count}} year.",
+        "other": "By the dates written down, none of the ancestors in this tree lived longer than {{name}}: about {{count}} years."
+      },
+      "longestLivedUnsourced": {
+        "one": "According to an entry without sources, none of the ancestors in this tree lived longer than {{name}}: about {{count}} year.",
+        "other": "According to an entry without sources, none of the ancestors in this tree lived longer than {{name}}: about {{count}} years."
+      },
+      "severalPaths": {
+        "one": "This tree reaches {{count}} ancestor by more than one path: {{name}}, by {{paths}} different paths.",
+        "other": "This tree reaches {{count}} ancestors by more than one path. It reaches {{name}} by {{paths}} different paths."
+      },
+      "youngestParent": {
+        "text": "By the dates written down, none of the ancestors in this tree had a child at a younger age than {{name}}: about {{age}} years old when {{child}} was born, in {{year}}."
+      },
+      "youngestParentUnsourced": {
+        "text": "According to an entry without sources, none of the ancestors in this tree had a child at a younger age than {{name}}: about {{age}} years old when {{child}} was born, in {{year}}."
+      },
+      "oldestParent": {
+        "text": "By the dates written down, none of the ancestors in this tree had a child at an older age than {{name}}: about {{age}} years old when {{child}} was born, in {{year}}."
+      },
+      "oldestParentUnsourced": {
+        "text": "According to an entry without sources, none of the ancestors in this tree had a child at an older age than {{name}}: about {{age}} years old when {{child}} was born, in {{year}}."
+      },
+      "largestFamily": {
+        "both": "The tree has {{children}} children written down for {{father}} and {{mother}}, not counting the living. No other family of the ancestors in this tree has more.",
+        "one": "The tree has {{children}} children written down for {{name}}, not counting the living. No other family of the ancestors in this tree has more."
+      },
+      "handedDown": {
+        "text": "{{generations}} generations in a row carried the name {{name}}: from {{first}} to {{last}}."
+      },
+      "sameDay": {
+        "title": "The same day as the person at the foot of the tree",
+        "one": "{{name}} was born on {{day}}, like the person at the foot of the tree, in {{year}}.",
+        "other": "{{count}} of the ancestors in this tree were born on {{day}}, like the person at its foot. The earliest was {{name}}, in {{year}}."
+      },
+      "changedCountry": {
+        "one": "We know of {{count}} ancestor who was born in one country and died in another, by today’s borders: from {{from}} to {{to}}.",
+        "other": "We know of {{count}} ancestors who were born in one country and died in another, by today’s borders. No change comes up more often than from {{from}} to {{to}}: {{times}}."
+      },
+      "busiestCentury": {
+        "text": "{{count}} of the {{dated}} ancestors in this tree with a year of birth were born in the {{century}} century. No other century has more."
+      },
+      "parentAge": {
+        "single": "In the {{century}} century, the ancestors in this tree were on average about {{age}} years old when their children were born.",
+        "several": "In the {{first}} century, the ancestors in this tree were on average about {{firstAge}} years old when their children were born. In the {{last}}, about {{lastAge}}."
+      },
+      "knownGenerations": {
+        "both": "We know all the ancestors in this tree up to generation {{complete}}, counting the parents of the person at its foot as 1. In generation {{sparse}} we only know {{known}} of the {{expected}} there is room for.",
+        "complete": "We know all the ancestors in this tree up to generation {{complete}}, counting the parents of the person at its foot as 1.",
+        "sparse": "In generation {{sparse}}, counting the parents of the person at its foot as 1, we only know {{known}} of the {{expected}} there is room for."
+      },
+      "titled": {
+        "one": "{{count}} of the ancestors in this tree has a title of nobility written down.",
+        "other": "{{count}} of the ancestors in this tree have a title of nobility written down.",
+        "shared": "{{count}} of the ancestors in this tree have a title of nobility written down. None comes up more often than “{{title}}”: {{times}} have it."
+      },
+      "occupation": {
+        "text": "{{count}} of the ancestors in this tree have the same occupation written down: “{{occupation}}”. No other comes up more often."
+      },
+      "countries": {
+        "title": "The countries of this tree",
+        "one": "All the ancestors whose birthplace we are sure of come from {{count}} country of today: {{country}}.",
+        "other": "We know that the ancestors in this tree were born in {{count}} countries of today. None comes up more often than {{country}}."
+      },
+      "farthest": {
+        "text": "Between the birthplace of the person at the foot of the tree and that of {{name}} there are about {{distance}} kilometres in a straight line. We know of nobody born farther away."
+      },
+      "surname": {
+        "text": "{{count}} of the ancestors in this tree carry the surname {{surname}}. No other comes up more often."
+      }
+    }
+  },
   "lineEnds": {
     "title": "Where it ends",
     "loading": "Following each line to its end…",

@@ -912,6 +912,130 @@
       "text": "{{count}} de tus antepasados llevan el apellido {{surname}}. Ningún otro se repite más."
     }
   },
+  "ofTree": {
+    "cover": {
+      "loading": "Contando a la familia…"
+    },
+    "fact": {
+      "oldestAncestor": "El año más antiguo entre los antepasados de este árbol es {{year}}, el de {{name}}.",
+      "longestLived": {
+        "one": "Nadie entre los antepasados de este árbol con fechas vivió más que {{name}}: alrededor de {{count}} año.",
+        "other": "Nadie entre los antepasados de este árbol con fechas vivió más que {{name}}: alrededor de {{count}} años."
+      },
+      "longestLivedUnsourced": {
+        "one": "Según un registro sin fuentes, ninguno de los antepasados de este árbol vivió más que {{name}}: alrededor de {{count}} año.",
+        "other": "Según un registro sin fuentes, ninguno de los antepasados de este árbol vivió más que {{name}}: alrededor de {{count}} años."
+      },
+      "repeatedName": {
+        "one": "{{count}} de los antepasados de este árbol se llamó {{name}}. Ningún nombre se repite más.",
+        "other": "{{count}} de los antepasados de este árbol se llamaron {{name}}. Ningún nombre se repite más."
+      },
+      "severalPaths": {
+        "one": "En este árbol se llega a {{count}} antepasado por más de un camino: {{name}}, por {{paths}} caminos distintos.",
+        "other": "En este árbol se llega a {{count}} antepasados por más de un camino. A {{name}} se llega por {{paths}} caminos distintos."
+      },
+      "countlessPaths": {
+        "one": "En este árbol se llega a {{count}} antepasado por más de un camino: {{name}}, por más de un millón de caminos distintos.",
+        "other": "En este árbol se llega a {{count}} antepasados por más de un camino. A {{name}} se llega por más de un millón de caminos distintos."
+      },
+      "deepestLine": {
+        "named": {
+          "fathersFather": "Por {{name}}, abuelo paterno de la persona al pie del árbol, este árbol llega más lejos: {{count}} generaciones.",
+          "fathersMother": "Por {{name}}, abuela paterna de la persona al pie del árbol, este árbol llega más lejos: {{count}} generaciones.",
+          "mothersFather": "Por {{name}}, abuelo materno de la persona al pie del árbol, este árbol llega más lejos: {{count}} generaciones.",
+          "mothersMother": "Por {{name}}, abuela materna de la persona al pie del árbol, este árbol llega más lejos: {{count}} generaciones."
+        },
+        "unnamed": {
+          "fathersFather": "Por el abuelo paterno de la persona al pie del árbol, este árbol llega más lejos: {{count}} generaciones.",
+          "fathersMother": "Por la abuela paterna de la persona al pie del árbol, este árbol llega más lejos: {{count}} generaciones.",
+          "mothersFather": "Por el abuelo materno de la persona al pie del árbol, este árbol llega más lejos: {{count}} generaciones.",
+          "mothersMother": "Por la abuela materna de la persona al pie del árbol, este árbol llega más lejos: {{count}} generaciones."
+        }
+      }
+    },
+    "facts": {
+      "intro": "Todo sale de lo que está anotado en este árbol.",
+      "loading": "Buscando datos de la familia…",
+      "emptyText": "Los datos salen de los antepasados de este árbol: sus nombres, sus fechas y sus lugares. Cuando alguien los agregue, aparecerán aquí.",
+      "see": {
+        "fan": "Ver a los antepasados en el abanico"
+      },
+      "oldestAncestor": {
+        "text": "Según las fechas anotadas, el año más antiguo entre los antepasados de este árbol es {{year}}, el de {{name}}."
+      },
+      "longestLived": {
+        "one": "Según las fechas anotadas, ninguno de los antepasados de este árbol vivió más que {{name}}: alrededor de {{count}} año.",
+        "other": "Según las fechas anotadas, ninguno de los antepasados de este árbol vivió más que {{name}}: alrededor de {{count}} años."
+      },
+      "longestLivedUnsourced": {
+        "one": "Según un registro sin fuentes, ninguno de los antepasados de este árbol vivió más que {{name}}: alrededor de {{count}} año.",
+        "other": "Según un registro sin fuentes, ninguno de los antepasados de este árbol vivió más que {{name}}: alrededor de {{count}} años."
+      },
+      "severalPaths": {
+        "one": "En este árbol se llega a {{count}} antepasado por más de un camino: {{name}}, por {{paths}} de caminos distintos.",
+        "other": "En este árbol se llega a {{count}} antepasados por más de un camino. A {{name}} se llega por {{paths}} de caminos distintos."
+      },
+      "youngestParent": {
+        "text": "Según las fechas anotadas, ninguno de los antepasados de este árbol tuvo un hijo a menor edad que {{name}}: tenía alrededor de {{age}} años cuando nació {{child}}, en {{year}}."
+      },
+      "youngestParentUnsourced": {
+        "text": "Según un registro sin fuentes, ninguno de los antepasados de este árbol tuvo un hijo a menor edad que {{name}}: tenía alrededor de {{age}} años cuando nació {{child}}, en {{year}}."
+      },
+      "oldestParent": {
+        "text": "Según las fechas anotadas, ninguno de los antepasados de este árbol tuvo un hijo a mayor edad que {{name}}: tenía alrededor de {{age}} años cuando nació {{child}}, en {{year}}."
+      },
+      "oldestParentUnsourced": {
+        "text": "Según un registro sin fuentes, ninguno de los antepasados de este árbol tuvo un hijo a mayor edad que {{name}}: tenía alrededor de {{age}} años cuando nació {{child}}, en {{year}}."
+      },
+      "largestFamily": {
+        "both": "El árbol tiene anotados {{children}} hijos de {{father}} y {{mother}}, sin contar a los que viven. Ninguna otra familia de los antepasados de este árbol tiene más.",
+        "one": "El árbol tiene anotados {{children}} hijos de {{name}}, sin contar a los que viven. Ninguna otra familia de los antepasados de este árbol tiene más."
+      },
+      "handedDown": {
+        "text": "{{generations}} generaciones seguidas llevaron el nombre {{name}}: desde {{first}} hasta {{last}}."
+      },
+      "sameDay": {
+        "title": "El mismo día que la persona al pie del árbol",
+        "one": "{{name}} nació un {{day}}, como la persona al pie del árbol, en {{year}}.",
+        "other": "{{count}} de los antepasados de este árbol nacieron un {{day}}, como la persona al pie. El nacimiento más antiguo es el de {{name}}, en {{year}}."
+      },
+      "changedCountry": {
+        "one": "Sabemos de {{count}} antepasado que nació en un país y murió en otro, según las fronteras de hoy: de {{from}} a {{to}}.",
+        "other": "Sabemos de {{count}} antepasados que nacieron en un país y murieron en otro, según las fronteras de hoy. Ningún cambio se repite más que de {{from}} a {{to}}: {{times}}."
+      },
+      "busiestCentury": {
+        "text": "{{count}} de los {{dated}} antepasados de este árbol con año de nacimiento nacieron en el siglo {{century}}. Ningún otro siglo tiene más."
+      },
+      "parentAge": {
+        "single": "En el siglo {{century}}, los antepasados de este árbol tenían en promedio alrededor de {{age}} años cuando nacían sus hijos.",
+        "several": "En el siglo {{first}}, los antepasados de este árbol tenían en promedio alrededor de {{firstAge}} años cuando nacían sus hijos. En el {{last}}, alrededor de {{lastAge}}."
+      },
+      "knownGenerations": {
+        "both": "Conocemos a todos los antepasados de este árbol hasta la generación {{complete}}, contando a los papás de la persona al pie del árbol como la 1. En la {{sparse}} solo conocemos a {{known}} de los {{expected}} que caben.",
+        "complete": "Conocemos a todos los antepasados de este árbol hasta la generación {{complete}}, contando a los papás de la persona al pie del árbol como la 1.",
+        "sparse": "En la generación {{sparse}}, contando a los papás de la persona al pie del árbol como la 1, solo conocemos a {{known}} de los {{expected}} que caben."
+      },
+      "titled": {
+        "one": "{{count}} de los antepasados de este árbol tiene anotado un título de nobleza.",
+        "other": "{{count}} de los antepasados de este árbol tienen anotado un título de nobleza.",
+        "shared": "{{count}} de los antepasados de este árbol tienen anotado un título de nobleza. Ninguno se repite más que “{{title}}”: lo tienen {{times}}."
+      },
+      "occupation": {
+        "text": "{{count}} de los antepasados de este árbol tienen anotado el mismo oficio: “{{occupation}}”. Ningún otro se repite más."
+      },
+      "countries": {
+        "title": "Los países de este árbol",
+        "one": "Todos los antepasados de los que sabemos con seguridad dónde nacieron son de {{count}} país de hoy: {{country}}.",
+        "other": "Sabemos que los antepasados de este árbol nacieron en {{count}} países de hoy. Ninguno se repite más que {{country}}."
+      },
+      "farthest": {
+        "text": "Entre el lugar donde nació la persona al pie del árbol y el de {{name}} hay alrededor de {{distance}} kilómetros en línea recta. De nadie más sabemos que naciera más lejos."
+      },
+      "surname": {
+        "text": "{{count}} de los antepasados de este árbol llevan el apellido {{surname}}. Ningún otro se repite más."
+      }
+    }
+  },
   "lineEnds": {
     "title": "Dónde se corta",
     "loading": "Siguiendo cada línea hasta su final…",

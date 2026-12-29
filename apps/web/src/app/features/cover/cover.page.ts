@@ -7,6 +7,7 @@ import { CardSharing } from '../../core/sharing/card_sharing'
 import { TreeStore } from '../../core/tree/tree.store'
 import { FACTS_PATH, treePath } from '../../domain/address/tree_path'
 import { numberText } from '../../domain/number_text'
+import { ofTheTree, sentenceOfTheTree } from '../../domain/facts/fact_of_the_tree'
 import { factShareCards } from '../../domain/sharing/fact_share_card'
 import { numbersShareCard } from '../../domain/sharing/numbers_share_card'
 import { sayCard, type ShareCard } from '../../domain/sharing/share_card'
@@ -161,7 +162,7 @@ import { CoverRecords } from './cover_records'
         </button>
       </rt-empty-state>
     } @else {
-      <rt-loading-state data-testid="cover.loading" [label]="'cover.loading' | transloco" />
+      <rt-loading-state data-testid="cover.loading" [label]="loading() | transloco" />
     }
   `,
 })
@@ -183,6 +184,12 @@ export default class CoverPage {
     () => `${treePath(this.store.slug() ?? '')}/${FACTS_PATH}`
   )
 
+  /** Nobody said "it's me": the page speaks of the tree and not to whoever reads. */
+  private readonly isOfTheTree = computed(() => this.store.whoLooks() === 'watching')
+  protected readonly loading = computed(() =>
+    this.isOfTheTree() ? ofTheTree('cover.loading') : 'cover.loading'
+  )
+
   private readonly facts = this.store.facts()
   /** How many times "another fact" was pressed. */
   protected readonly turn = signal(0)
@@ -200,7 +207,9 @@ export default class CoverPage {
   )
   protected readonly sentence = computed(() => {
     const fact = this.fact()
-    return fact && this.texts.say(factPhrase(fact, this.texts.language()))
+    if (!fact) return fact
+    const said = factPhrase(fact, this.texts.language())
+    return this.texts.say(this.isOfTheTree() ? sentenceOfTheTree(said) : said)
   })
 
   private readonly tellableNumbers = this.store.cardNumbers()

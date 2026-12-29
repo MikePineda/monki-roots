@@ -6,6 +6,7 @@ import { lastValue } from '../../core/last_value'
 import { entryTextState } from '../../core/navigation/entry_text'
 import { TreeStore } from '../../core/tree/tree.store'
 import { factCards } from '../../domain/facts/fact_card'
+import { factOfTheTree, ofTheTree } from '../../domain/facts/fact_of_the_tree'
 import { factShareCards } from '../../domain/sharing/fact_share_card'
 import type { ShareCard } from '../../domain/sharing/share_card'
 import { BackButton } from '../../layouts/people/back_button'
@@ -64,10 +65,10 @@ import { RtTextDirective } from '../../shared/ui/text/text.directive'
           <rt-empty-state
             data-testid="facts.empty"
             [heading]="'facts.emptyTitle' | transloco"
-            [text]="'facts.emptyText' | transloco"
+            [text]="words().emptyText | transloco"
           />
         } @else {
-          <p rtText="body" rtTextTone="secondary">{{ 'facts.intro' | transloco }}</p>
+          <p rtText="body" rtTextTone="secondary">{{ words().intro | transloco }}</p>
           <rt-stack gap="lg">
             @for (card of cards; track card.kind) {
               <rt-fact-card
@@ -123,13 +124,20 @@ import { RtTextDirective } from '../../shared/ui/text/text.directive'
         }
       </rt-stack>
     } @else {
-      <rt-loading-state data-testid="facts.loading" [label]="'facts.loading' | transloco" />
+      <rt-loading-state data-testid="facts.loading" [label]="words().loading | transloco" />
     }
   `,
 })
 export default class FactsPage {
   protected readonly store = inject(TreeStore)
   private readonly texts = inject(PhraseTexts)
+
+  /** Nobody said "it's me": the page speaks of the tree and not to whoever reads. */
+  private readonly isOfTheTree = computed(() => this.store.whoLooks() === 'watching')
+  protected readonly words = computed(() => {
+    const say = (id: string) => (this.isOfTheTree() ? ofTheTree(`facts.${id}`) : `facts.${id}`)
+    return { intro: say('intro'), emptyText: say('emptyText'), loading: say('loading') }
+  })
 
   protected readonly facts = this.store.feedFacts()
   private readonly shown = lastValue(this.facts)
@@ -146,7 +154,8 @@ export default class FactsPage {
     const facts = this.shown()
     if (facts === undefined) return undefined
     const { texts } = this
-    return factCards(facts, this.store.slug() ?? '', texts.language()).map(
+    const told = factCards(facts, this.store.slug() ?? '', texts.language())
+    return (this.isOfTheTree() ? told.map(factOfTheTree) : told).map(
       ({ kind, title, figure, sentence, table, destination }) => ({
         kind,
         title: texts.key(title),
