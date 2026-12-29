@@ -6,10 +6,11 @@ import {
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
+import { goTo, modeTab, openFacts } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 
 const FACTS = `${FAMILY.path}/datos`
-const LINE_ENDS = `${FAMILY.path}/donde-se-corta`
+const LINE_ENDS = `${FAMILY.path}/tiempo/donde-se-corta`
 
 const ends = (page: Page) => page.getByTestId('lineEnds.ends')
 
@@ -39,11 +40,11 @@ const VIEWS: { name: string; open: (page: Page) => Promise<void> }[] = [
     },
   },
   {
-    name: 'more',
+    name: 'the tabs of the time',
     open: async (page) => {
       await page.goto(FAMILY.path)
-      await page.getByTestId('nav.more').click()
-      await expect(page.getByTestId('more.lineEnds')).toBeVisible()
+      await goTo(page, 'time')
+      await expect(modeTab(page, 'lineEnds')).toBeVisible()
     },
   },
 ]
@@ -53,9 +54,7 @@ test.describe('J05b the facts and where the lines end', () => {
 
   test('test_a_relative_reads_the_facts_and_finds_where_to_research', async ({ page }) => {
     await page.goto(FAMILY.path)
-    await page.getByTestId('nav.more').click()
-    await page.getByTestId('more.facts').click()
-    await expect(page.getByRole('dialog')).toBeHidden()
+    await openFacts(page)
     await expect(page).toHaveURL(new RegExp(`${FACTS}$`))
     await expect(page).toHaveTitle(`Datos curiosos · ${FAMILY.name}`)
 
@@ -66,8 +65,7 @@ test.describe('J05b the facts and where the lines end', () => {
     await page.getByTestId('back').click()
     await expect(oldest).toContainText(name!.trim())
 
-    await page.getByTestId('nav.more').click()
-    await page.getByTestId('more.lineEnds').click()
+    await goTo(page, 'time', 'lineEnds')
     await expect(page).toHaveTitle(`Dónde se corta · ${FAMILY.name}`)
     await expect(page.getByTestId('lineEnds.tile')).toHaveCount(4)
     await expect(ends(page)).toHaveCount(50)

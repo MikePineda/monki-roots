@@ -8,10 +8,11 @@ import {
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
+import { addressOf, goTo } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 import { enterWholeScreen, expectWholeScreen } from '../whole_screen.ts'
 
-const TREE = `${FAMILY.path}/arbol`
+const TREE = `${FAMILY.path}/mi-gente/arbol`
 /** Larger than its frame on purpose once it is enlarged. */
 const DRAWING = { movableIn: '[data-tree-stage]' }
 
@@ -208,9 +209,7 @@ test.describe('J19 the family tree', () => {
 
   test('test_a_relative_walks_the_tree_meets_a_person_and_comes_back', async ({ page }) => {
     await page.goto(FAMILY.path)
-    await page.getByTestId('nav.more').click()
-    await page.getByTestId('more.familyTree').click()
-    await expect(page.getByRole('dialog')).toBeHidden()
+    await goTo(page, 'people', 'familyTree')
     await expect(page).toHaveURL(new RegExp(`${TREE}$`))
     await expect(page).toHaveTitle(`El árbol · ${FAMILY.name}`)
     await expect(card(page, '1')).toHaveAttribute('aria-current', 'true')
@@ -455,8 +454,7 @@ test.describe('J19 the family tree', () => {
 
   test('test_the_tree_takes_the_whole_screen_and_gives_it_back', async ({ page }) => {
     await page.goto(FAMILY.path)
-    await page.getByTestId('nav.more').click()
-    await page.getByTestId('more.familyTree').click()
+    await goTo(page, 'people', 'familyTree')
     await still(page)
     const steps = await page.evaluate(() => history.length)
     const [, , fitted] = await place(page)
@@ -495,8 +493,9 @@ test.describe('J19 the family tree', () => {
     await expect(page.getByTestId('stage.enter')).toBeVisible()
     await expect(page.getByTestId('familyTree.focus')).toContainText(father)
     await expect.poll(() => page.evaluate(() => 'wholeStage' in history.state)).toBe(false)
+    // The page before the tree is the tab it was reached from.
     await page.goBack()
-    await expect(page).toHaveURL(new RegExp(`${FAMILY.path}$`))
+    await expect(page).toHaveURL(new RegExp(`${addressOf('people', 'fan')}$`))
   })
 
   test('test_a_person_met_from_the_whole_screen_leads_back_to_the_page', async ({ page }) => {
@@ -601,6 +600,10 @@ test.describe('J19 the family tree', () => {
     test('test_going_up_opens_more_and_whoever_is_in_the_middle_does_not_move', async ({
       page,
     }) => {
+      // A phone tall enough for a move of 220px to start under what lies over the top of
+      // the drawing: beside the top line and the tabs of the page, the drawing of a phone of
+      // 839px is 288px tall.
+      await page.setViewportSize({ width: 412, height: 960 })
       await openTree(page, '?gen=4')
       await page.getByTestId('familyTree.zoomIn').click()
       await grown(page)

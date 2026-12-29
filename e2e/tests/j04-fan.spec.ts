@@ -6,10 +6,11 @@ import {
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
+import { goTo } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 import { enterWholeScreen, expectWholeScreen } from '../whole_screen.ts'
 
-const FAN = `${FAMILY.path}/abanico`
+const FAN = `${FAMILY.path}/mi-gente/abanico`
 const COLOURS = ['grandparent', 'country', 'century', 'longevity', 'completeness']
 
 const sector = (page: Page, position: number) => page.locator(`[data-position="${position}"]`)
@@ -67,7 +68,7 @@ test.describe('J04 the fan', () => {
 
   test('test_a_relative_walks_the_fan_and_comes_back_to_themselves', async ({ page }) => {
     await page.goto(FAMILY.path)
-    await page.getByRole('link', { name: 'Abanico' }).click()
+    await goTo(page, 'people', 'fan')
     await expect(page).toHaveTitle(`Abanico · ${FAMILY.name}`)
 
     await sector(page, 4).tap()

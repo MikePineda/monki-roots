@@ -7,6 +7,7 @@ import {
 import { FAMILY, FIRST_VISIT_STATE, UNLOCKED_STATE, VIEWER_KEY } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { tabKey } from '../keyboard.ts'
+import { expectWhoLooks, openYou, wayBackToYourself, whoLooks } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 import { anAncestorWhoDied, inviteAParent } from '../who.ts'
 
@@ -62,21 +63,21 @@ test.describe('J20 who am I, before any page', () => {
     await expect(page.getByTestId('invited.yes')).toHaveText('Soy yo')
     await page.keyboard.press('Enter')
 
-    await expect(page.getByTestId('viewer.notice')).toContainText(name)
+    await expectWhoLooks(page, 'Tú eres', name)
     await expect(ancestors(page)).not.toHaveText('384')
     await expect(page).toHaveURL(FAMILY.path)
     const ownAncestors = await ancestors(page).innerText()
 
     await page.reload()
     await expectNoQuestion(page)
-    await expect(page.getByTestId('viewer.notice')).toContainText(name)
+    await expectWhoLooks(page, 'Tú eres', name)
     await expect(ancestors(page)).toHaveText(ownAncestors)
 
     // The same link on the device that answered it goes straight on.
     await page.goto(link)
     await expectNoQuestion(page)
-    await expect(page.getByTestId('viewer.notice')).toContainText(name)
     await expect(page).toHaveURL(FAMILY.path)
+    await expectWhoLooks(page, 'Tú eres', name)
   })
 
   test.describe('on a device that entered and was never asked', () => {
@@ -114,7 +115,9 @@ test.describe('J20 who am I, before any page', () => {
       await page.keyboard.press('Enter')
 
       await expect(ancestors(page)).toHaveText('384')
-      await expect(page.getByTestId('viewer.notice')).toHaveCount(0)
+      // Nobody is said to look: the top line says that whoever is there only looks.
+      await expect(whoLooks(page)).toContainText('Solo miras')
+      await expect(wayBackToYourself(page)).toHaveCount(0)
       await expect(page).toHaveURL(FAMILY.path)
       expect(await remembered(page)).toBe('')
 
@@ -122,10 +125,12 @@ test.describe('J20 who am I, before any page', () => {
       await expectNoQuestion(page)
       await expect(ancestors(page)).toHaveText('384')
 
-      // The way back to the question is where it was, and the tree is whose it said.
-      await page.getByTestId('nav.more').click()
-      await expect(page.getByTestId('viewer.choice')).toContainText(root)
-      await page.getByTestId('viewer.choice').getByRole('link').click()
+      // The way back to the question is on the page about whoever looks, and the tree is
+      // whose it said.
+      await openYou(page)
+      await expect(page.getByTestId('you.who')).toContainText(root)
+      await page.getByTestId('who.change').click()
+      await page.getByTestId('you.sheet.again').click()
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('¿Quién soy?')
       await expect(page.getByTestId('who.notNow')).toHaveCount(0)
     })
@@ -142,15 +147,15 @@ test.describe('J20 who am I, before any page', () => {
       await expect.poll(() => typed(page)).toContain(name)
       await page.getByTestId('who.person').filter({ hasText: name }).first().click()
       await expect(page.getByTestId('thread.line')).toBeVisible()
-      await expect(page).toHaveURL(`${FAMILY.path}/hilo?grandparent=4`)
-      await expect(page.getByTestId('viewer.notice')).toContainText(name)
+      await expect(page).toHaveURL(`${FAMILY.path}/tiempo/la-linea?grandparent=4`)
       // The page that came has the same entry, and nothing of the name is left in it.
       await expect.poll(() => typed(page)).not.toContain(name)
       expect(await typed(page)).not.toContain('searchText')
+      await expectWhoLooks(page, 'Tú eres', name)
     })
 
     test('test_not_now_leaves_no_typed_name_behind', async ({ page }) => {
-      await page.goto(`${FAMILY.path}/hilo`)
+      await page.goto(`${FAMILY.path}/tiempo/la-linea`)
       await expect(page.getByTestId('who.person').first()).toBeVisible()
       await field(page).fill('zandrobar')
       await expect(page.getByTestId('search.count')).not.toBeEmpty()
@@ -171,7 +176,8 @@ test.describe('J20 who am I, before any page', () => {
       await page.getByTestId('who.person').nth(1).click()
 
       await expect(ancestors(page)).not.toHaveText('384')
-      await expect(page.getByTestId('viewer.notice')).toBeVisible()
+      await expect(whoLooks(page)).toContainText('Tú')
+      await expect(whoLooks(page)).not.toContainText('Solo miras')
       await expect(page).toHaveURL(FAMILY.path)
       await expect(page.getByTestId('who.title')).toHaveCount(0)
     })
@@ -309,7 +315,7 @@ test.describe('J20 who am I, before any page', () => {
 
     /** The page of a living parent of the root, with the invitation open. */
     async function openInvitation(page: Page) {
-      await page.goto(`${FAMILY.path}/hilo`)
+      await page.goto(`${FAMILY.path}/tiempo/la-linea`)
       await page.getByTestId('thread.person').nth(1).getByRole('link').click()
       await page.getByTestId('person.invite').click()
       await expect(page.getByTestId('invite.passphrase')).toBeVisible()
@@ -327,7 +333,8 @@ test.describe('J20 who am I, before any page', () => {
       await page.getByTestId('invited.no').click()
       await expectNoQuestion(page)
       await expect(ancestors(page)).toHaveText('384')
-      await expect(page.getByTestId('viewer.notice')).toHaveCount(0)
+      await expect(whoLooks(page)).toContainText('Solo miras')
+      await expect(wayBackToYourself(page)).toHaveCount(0)
       await expect(page).toHaveURL(FAMILY.path)
     })
 
@@ -363,7 +370,7 @@ test.describe('J20 who am I, before any page', () => {
       await expect(page.getByTestId('person.invite')).toBeFocused()
 
       // Somebody who died has no invitation.
-      await page.goto(`${FAMILY.path}/hilo`)
+      await page.goto(`${FAMILY.path}/tiempo/la-linea`)
       await page.getByTestId('thread.person').last().getByRole('link').click()
       await expect(page.getByTestId('person.family')).toBeVisible()
       await expect(page.getByTestId('person.invite')).toHaveCount(0)

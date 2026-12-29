@@ -6,10 +6,11 @@ import {
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
+import { goTo } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 import { enterWholeScreen, expectWholeScreen } from '../whole_screen.ts'
 
-const SKY = `${FAMILY.path}/carta-celeste`
+const SKY = `${FAMILY.path}/mi-gente/cielo`
 
 const chart = (page: Page) => page.getByTestId('sky.stars')
 const panel = (page: Page) => page.getByTestId('sky.panel')
@@ -75,9 +76,7 @@ test.describe('J14 the star chart', () => {
 
   test('test_a_relative_taps_a_star_meets_the_person_and_reads_the_table', async ({ page }) => {
     await page.goto(FAMILY.path)
-    await page.getByTestId('nav.more').click()
-    await page.getByTestId('more.sky').click()
-    await expect(page.getByRole('dialog')).toBeHidden()
+    await goTo(page, 'people', 'sky')
     await expect(page).toHaveURL(new RegExp(`${SKY}$`))
     await expect(page).toHaveTitle(`Carta celeste · ${FAMILY.name}`)
     await expect.poll(() => inks(page)).toBeGreaterThan(10)
@@ -117,6 +116,8 @@ test.describe('J14 the star chart', () => {
   }) => {
     test.skip(browserName !== 'chromium', 'Two fingers need the DevTools protocol of Chrome')
     await openSky(page)
+    // Under the head of the page and its tabs, the middle of the sky can be below the fold.
+    await chart(page).scrollIntoViewIfNeeded()
     const box = (await chart(page).boundingBox())!
     const y = box.y + box.height / 2
     const middle = box.x + box.width / 2

@@ -6,6 +6,7 @@ import {
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
+import { openSearch, openYou, wayBackToYourself, whoLooks } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 import { expectWholeThread, openThread } from '../thread.ts'
 import { sayNotNow } from '../who.ts'
@@ -27,7 +28,7 @@ async function openOldest(page: Page) {
 
 /** Somebody with two siblings, a year and a country, up the line of the mother's mother. */
 async function openWithSiblings(page: Page) {
-  await page.goto(`${FAMILY.path}/hilo?grandparent=4`)
+  await page.goto(`${FAMILY.path}/tiempo/la-linea?grandparent=4`)
   await page.getByTestId('thread.person').nth(5).getByRole('link').click()
   await expect(siblings(page).first()).toBeVisible()
 }
@@ -62,7 +63,7 @@ const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
     open: async (page) => {
       await page.goto(SEARCH)
       await expect(page.getByTestId('search.surname').first()).toBeVisible()
-      await expect(page.getByTestId('viewer.choice')).toBeVisible()
+      await expect(whoLooks(page)).toBeVisible()
     },
   },
   {
@@ -97,7 +98,7 @@ test.describe('J03 a person, the search and who am I', () => {
     await page.getByTestId('unlock.submit').click()
     await sayNotNow(page)
     await expect(ancestors(page)).toHaveText('384')
-    await page.getByRole('link', { name: 'Buscar' }).click()
+    await openSearch(page)
 
     await field(page).pressSequentially('YORTÚ tarna')
     await expect(people(page).first()).toContainText('Yortu Tarnáblix')
@@ -119,15 +120,21 @@ test.describe('J03 a person, the search and who am I', () => {
     await people(page).first().click()
 
     await page.getByTestId('person.seeAs').click()
-    await expect(page.getByTestId('viewer.notice')).toContainText('Yortu Tarnáblix')
+    // A phone says the first name on its chip and in the strip under the top line.
+    const strip = page.getByTestId('topLine.strip')
+    await expect(whoLooks(page)).toContainText('Como Yortu')
+    await expect(strip).toContainText('Ves lo que vería Yortu')
     await expect(ancestors(page)).not.toHaveText('384')
     await page.reload()
-    await expect(page.getByTestId('viewer.notice')).toContainText('Yortu Tarnáblix')
+    await expect(whoLooks(page)).toContainText('Como Yortu')
+    await expect(strip).toContainText('Ves lo que vería Yortu')
     await expect(ancestors(page)).not.toHaveText('384')
 
-    await page.getByTestId('viewer.notice').getByRole('button').click()
+    await expect(wayBackToYourself(page)).toHaveText('Volver a ti')
+    await wayBackToYourself(page).click()
     await expect(ancestors(page)).toHaveText('384')
-    await expect(page.getByTestId('viewer.notice')).toHaveCount(0)
+    await expect(strip).toHaveCount(0)
+    await expect(whoLooks(page)).toContainText('Solo miras')
   })
 
   test.describe('on a device that already entered', () => {
@@ -160,17 +167,21 @@ test.describe('J03 a person, the search and who am I', () => {
       await expect(page).toHaveURL(new RegExp(`${SEARCH}$`))
     })
 
-    test('test_somebody_else_is_chosen_from_more', async ({ page }) => {
+    test('test_somebody_else_is_chosen_from_the_page_about_whoever_looks', async ({ page }) => {
       await page.goto(FAMILY.path)
       await expect(ancestors(page)).toHaveText('384')
-      await page.getByTestId('nav.more').click()
-      await page.getByTestId('viewer.choice').getByRole('link').click()
+      await openYou(page)
+      await page.getByTestId('who.change').click()
+      await page.getByTestId('you.sheet.again').click()
       await expect(page.getByRole('dialog')).toBeHidden()
       await expect(page).toHaveURL(new RegExp(`${WHO}$`))
       await page.getByTestId('who.person').nth(1).click()
 
       await expect(ancestors(page)).not.toHaveText('384')
-      await expect(page.getByTestId('viewer.notice')).toBeVisible()
+      // Whoever said who they are is "Tú": nobody reads that they see the tree as themself.
+      await expect(whoLooks(page)).toContainText('Tú')
+      await expect(whoLooks(page)).not.toContainText('Solo miras')
+      await expect(page.getByTestId('topLine.strip')).toHaveCount(0)
     })
 
     test('test_going_back_returns_to_the_same_place_of_the_thread', async ({ page }) => {
@@ -207,13 +218,13 @@ test.describe('J03 a person, the search and who am I', () => {
       await openWithSiblings(page)
       const person = page.url()
       await page.getByTestId('person.timeline').click()
-      await expect(page).toHaveURL(/\/linea-del-tiempo\?year=\d{4}$/)
+      await expect(page).toHaveURL(/\/tiempo\/quien-vivia\?year=\d{4}$/)
       const year = new URL(page.url()).searchParams.get('year')!
       await expect(page.getByTestId('timeline.count')).toContainText(year)
 
       await page.goto(person)
       await page.getByTestId('person.map').click()
-      await expect(page).toHaveURL(/\/mapa\?country=[A-Z]{2}$/)
+      await expect(page).toHaveURL(/\/lugares\/mapa\?country=[A-Z]{2}$/)
       await expect(page.getByTestId('map.panel')).toBeVisible()
     })
 
@@ -232,7 +243,9 @@ test.describe('J03 a person, the search and who am I', () => {
             })
           }
           await page.getByTestId('who.person').nth(1).click()
-          await expect(page.getByTestId('viewer.notice')).toBeVisible()
+          await expect(whoLooks(page)).not.toContainText(
+            language === 'es' ? 'Solo miras' : 'Just looking'
+          )
           await expect(ancestors(page)).toBeVisible()
           await expectNoOverflow(page, 'seen as somebody else')
           await expectLargeTargets(page)
