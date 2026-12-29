@@ -64,7 +64,8 @@ export async function cutWords(within: Locator): Promise<string[]> {
       for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
         // What only a screen reader has is in a box of one pixel.
         if ((text.parentElement?.getBoundingClientRect().width ?? 0) <= 1) continue
-        for (const word of text.textContent!.matchAll(/\S+/g)) {
+        // A range of years may break after its dash, as in any text.
+        for (const word of text.textContent!.matchAll(/[^\s–]+–?|–/g)) {
           const range = document.createRange()
           range.setStart(text, word.index)
           range.setEnd(text, word.index + word[0].length)

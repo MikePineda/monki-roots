@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import {
+  cutWords,
   expectLargeTargets,
   expectNoOverflow,
   expectNoSeriousViolations,
@@ -43,6 +44,15 @@ async function scrollPastTheName(page: Page) {
 /** Every new page, and what has to be on it before it is looked at. */
 const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
   { name: 'person', open: openOldest },
+  {
+    name: 'every answer',
+    open: async (page) => {
+      await page.goto(SEARCH)
+      await field(page).fill('zandrobar')
+      await page.getByTestId('search.all').click()
+      await expect(people(page).nth(9)).toBeVisible()
+    },
+  },
   { name: 'person with siblings', open: openWithSiblings },
   {
     name: 'person with the header',
@@ -63,7 +73,8 @@ const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
     open: async (page) => {
       await page.goto(SEARCH)
       await expect(page.getByTestId('search.surname').first()).toBeVisible()
-      await expect(whoLooks(page)).toBeVisible()
+      // Its field stands in place of the top line.
+      await expect(page.getByTestId('topLine')).toBeHidden()
     },
   },
   {
@@ -147,6 +158,7 @@ test.describe('J03 a person, the search and who am I', () => {
       await field(page).fill('zandrobar')
       await expect(people(page).first()).toBeInViewport()
 
+      await page.getByTestId('search.all').click()
       await people(page).nth(9).scrollIntoViewIfNeeded()
       await expect(field(page)).toBeInViewport()
     })
@@ -154,6 +166,8 @@ test.describe('J03 a person, the search and who am I', () => {
     test('test_going_back_returns_to_the_same_results_and_a_reload_does_not', async ({ page }) => {
       await page.goto(SEARCH)
       await field(page).fill('zandrobar')
+      await expect(people(page)).toHaveCount(5)
+      await page.getByTestId('search.all').click()
       const result = people(page).nth(20)
       await result.scrollIntoViewIfNeeded()
       await result.click()
@@ -253,6 +267,56 @@ test.describe('J03 a person, the search and who am I', () => {
         })
       }
     }
+
+    test('test_at_200_percent_text_every_word_of_a_person_and_of_the_search_stays_whole', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 740 })
+      for (const { name, open } of PAGES.filter(({ name }) => name !== 'who')) {
+        await test.step(name, async () => {
+          await open(page)
+          await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
+          await expectNoOverflow(page, name)
+          expect(await cutWords(page.locator('main')), name).toEqual([])
+          await expectLargeTargets(page)
+        })
+      }
+    })
+
+    test('test_the_family_of_a_person_is_read_and_reached_in_the_order_it_is_seen', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 740 })
+      await openWithSiblings(page)
+      const links = page.getByTestId('person.figure').getByRole('link')
+      expect(await links.count()).toBeGreaterThan(1)
+      const seen = await links.evaluateAll((all) =>
+        all.map((one) => {
+          const { top, left } = one.getBoundingClientRect()
+          return [Math.round(top), left]
+        })
+      )
+      expect(seen).toEqual([...seen].sort((a, b) => a[0] - b[0] || a[1] - b[1]))
+
+      // Each one is a face with its name under it, and opens their page.
+      const parent = page.getByTestId('person.parents').getByRole('link').first()
+      const name = await parent.locator('[data-part="name"]').innerText()
+      await parent.click()
+      await expect(page.getByTestId('person.header')).toContainText(name)
+    })
+
+    test('test_the_search_of_a_phone_takes_the_place_of_the_top_line_until_it_is_cancelled', async ({
+      page,
+    }) => {
+      await page.goto(FAMILY.path)
+      await openSearch(page)
+      await expect(field(page)).toBeFocused()
+      await expect(page.getByTestId('topLine.search')).toBeHidden()
+      await page.getByRole('button', { name: 'Cancelar' }).click()
+
+      await expect(page).toHaveURL(new RegExp(`${FAMILY.path}$`))
+      await expect(page.getByTestId('topLine.search')).toBeVisible()
+    })
 
     test('test_the_new_pages_at_200_percent_still_fit', async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 })
