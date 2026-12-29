@@ -102,7 +102,7 @@ test.describe('J08 the origins map', () => {
     // Everything chosen was one step of the history.
     await page.goBack()
     await expect(page).toHaveURL(new RegExp(`${FAMILY.path}$`))
-    await page.getByTestId('cover.map').click()
+    await page.getByTestId('cover.countries').click()
     await expect(page).toHaveURL(new RegExp(`${MAP}$`))
   })
 
