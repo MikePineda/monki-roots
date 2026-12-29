@@ -15,8 +15,18 @@ import {
   viewChild,
 } from '@angular/core'
 import { RtIconComponent } from '../icon/icon.component'
-import { STAGE_CONTROL, WHOLE_STAGE, WHOLE_STAGE_CONTROLS } from '../stage-frame/stage-control'
+import { isDesktopWide } from '../breakpoint/desktop-width'
+import { coveredFoot } from '../stage-frame/covered-foot'
+import { keepClearOfThePeek } from '../stage-frame/keep-clear'
+import { STAGE_CONTROL, WHOLE_STAGE } from '../stage-frame/stage-control'
+import { RtStageControlsComponent, type StageAction } from '../stage-frame/stage-controls.component'
 import { RtStageFrameComponent } from '../stage-frame/stage-frame.component'
+import {
+  MAP_PLATE_IN_THE_PAGE,
+  MAP_PLATE_OVER_ALL,
+  STAGE_IN_THE_PAGE,
+  UNDER_THE_PILLS,
+} from '../stage-frame/stage-plate'
 import { RtStageToggleComponent } from '../stage-frame/stage-toggle.component'
 import { frameBoxes, marked, movePath, tapped, type MapCountry, type MapWorld } from './map-marks'
 import { MAP_DOTS, MAP_FILLS, MOVE_WIDTHS, type MapTone, type MapWeight } from './map-tones'
@@ -66,218 +76,216 @@ let created = 0
  * it is enlarged, that finger still scrolls the page up and down.
  *
  * The countries come projected on a plane, so moving is a transform and nothing is
- * drawn again. A country too small for a finger gets a mark. It keeps no
+ * drawn again. A country too small for a finger gets a mark.
+ *
+ * It stands on a plate. The buttons are pills on it on a desktop, round ones over the whole
+ * screen and one row under it in the page of a phone. What has `rtMapLegend` is a strip at
+ * its foot on a desktop; a phone has it behind "Más opciones". It keeps no
  * selection and says what was tapped (`choose`); the keyboard
  * moves the map but reaches no shape, so a page needs the same countries as buttons.
  */
 @Component({
   selector: 'rt-world-map',
-  imports: [RtIconComponent, RtStageToggleComponent],
+  imports: [RtIconComponent, RtStageControlsComponent, RtStageToggleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // To the edges of the page: every pixel counts for the small countries.
   host: { '[class]': 'shell()' },
   template: `
-    <div
-      #stage
-      data-map-stage
-      role="application"
-      tabindex="0"
-      [attr.aria-label]="keysLabel()"
-      (keydown)="press($event)"
-      [class]="
-        'ring-inside overflow-hidden bg-surface-0 ' +
-        (isWholeScreen() ? 'h-full ' : 'h-[clamp(16rem,46dvh,30rem)] ') +
-        (isEnlarged() || isWholeScreen() ? 'cursor-grab touch-none' : 'touch-pan-y')
-      "
-      (click)="tap($event)"
-      (wheel)="wheel($event)"
-      (pointerdown)="touch($event)"
-      (pointermove)="drag($event)"
-      (pointerup)="release($event)"
-      (pointercancel)="release($event)"
-    >
-      <svg role="img" class="block size-full select-none" [attr.aria-label]="label()">
-        <defs>
-          <pattern
-            [id]="id + '-hatch'"
-            width="5"
-            height="5"
-            patternUnits="userSpaceOnUse"
-            [attr.patternTransform]="'scale(' + unit() + ') rotate(45)'"
-          >
-            <path class="stroke-ink-2" d="M1 0v5" stroke-width="1.5" />
-          </pattern>
-          <marker
-            markerWidth="5.2"
-            markerHeight="5.2"
-            refX="6"
-            refY="5"
-            orient="auto"
-            viewBox="-1.5 -1.5 13 13"
-            [id]="id + '-tip'"
+    <div [class]="plate()" [style.padding-bottom.px]="covered() || null">
+      <div
+        #stage
+        data-map-stage
+        role="application"
+        tabindex="0"
+        [attr.aria-label]="keysLabel()"
+        (keydown)="press($event)"
+        [class]="
+          'ring-inside min-w-0 overflow-hidden rounded-md bg-surface-0 ' +
+          (isWholeScreen()
+            ? 'min-h-0 flex-1 '
+            : 'h-[clamp(15rem,40dvh,26rem)] desktop:h-auto desktop:min-h-64 desktop:flex-1 ') +
+          (isEnlarged() || isWholeScreen() ? 'cursor-grab touch-none' : 'touch-pan-y')
+        "
+        (click)="tap($event)"
+        (wheel)="wheel($event)"
+        (pointerdown)="touch($event)"
+        (pointermove)="drag($event)"
+        (pointerup)="release($event)"
+        (pointercancel)="release($event)"
+      >
+        <svg role="img" class="block size-full select-none" [attr.aria-label]="label()">
+          <defs>
+            <pattern
+              [id]="id + '-hatch'"
+              width="5"
+              height="5"
+              patternUnits="userSpaceOnUse"
+              [attr.patternTransform]="'scale(' + unit() + ') rotate(45)'"
+            >
+              <path class="stroke-ink-2" d="M1 0v5" stroke-width="1.5" />
+            </pattern>
+            <marker
+              markerWidth="5.2"
+              markerHeight="5.2"
+              refX="6"
+              refY="5"
+              orient="auto"
+              viewBox="-1.5 -1.5 13 13"
+              [id]="id + '-tip'"
+            >
+              <path
+                class="fill-ink-1 stroke-surface-0"
+                d="M0 0l10 5-10 5z"
+                paint-order="stroke"
+                stroke-width="2.4"
+              />
+            </marker>
+          </defs>
+          <g
+            stroke-linejoin="round"
+            [attr.transform]="transform()"
+            [attr.data-scale]="window().scale"
           >
             <path
-              class="fill-ink-1 stroke-surface-0"
-              d="M0 0l10 5-10 5z"
-              paint-order="stroke"
-              stroke-width="2.4"
+              class="fill-surface-0 stroke-hairline-strong"
+              [attr.d]="world().outline"
+              [attr.stroke-width]="unit()"
             />
-          </marker>
-        </defs>
-        <g
-          stroke-linejoin="round"
-          [attr.transform]="transform()"
-          [attr.data-scale]="window().scale"
-        >
-          <path
-            class="fill-surface-0 stroke-hairline-strong"
-            [attr.d]="world().outline"
-            [attr.stroke-width]="unit()"
-          />
-          <path
-            class="fill-none stroke-hairline"
-            [attr.d]="world().graticule"
-            [attr.stroke-width]="unit() * 0.7"
-          />
-          <g class="fill-surface-1 stroke-hairline-strong" [attr.stroke-width]="unit() * 0.7">
-            <path [attr.d]="world().land" />
-            @for (country of plain(); track country.code) {
-              <path [attr.d]="country.path" [attr.data-land]="country.code" />
-            }
-          </g>
-          <g class="cursor-pointer stroke-surface-0" [attr.stroke-width]="unit()">
-            @for (country of shaded(); track country.code) {
-              @if (country.path) {
-                <path
-                  [class]="fills[country.tone]"
-                  [attr.d]="country.path"
-                  [attr.data-code]="country.code"
-                  [attr.data-tone]="country.tone"
-                />
-                @if (country.tone === 'guess') {
+            <path
+              class="fill-none stroke-hairline"
+              [attr.d]="world().graticule"
+              [attr.stroke-width]="unit() * 0.7"
+            />
+            <g class="fill-surface-1 stroke-hairline-strong" [attr.stroke-width]="unit() * 0.7">
+              <path [attr.d]="world().land" />
+              @for (country of plain(); track country.code) {
+                <path [attr.d]="country.path" [attr.data-land]="country.code" />
+              }
+            </g>
+            <g class="cursor-pointer stroke-surface-0" [attr.stroke-width]="unit()">
+              @for (country of shaded(); track country.code) {
+                @if (country.path) {
                   <path
-                    class="pointer-events-none stroke-ink-2"
+                    [class]="fills[country.tone]"
                     [attr.d]="country.path"
-                    [attr.fill]="'url(#' + id + '-hatch)'"
-                    [attr.stroke-dasharray]="unit() * 3 + ' ' + unit() * 2"
+                    [attr.data-code]="country.code"
+                    [attr.data-tone]="country.tone"
                   />
+                  @if (country.tone === 'guess') {
+                    <path
+                      class="pointer-events-none stroke-ink-2"
+                      [attr.d]="country.path"
+                      [attr.fill]="'url(#' + id + '-hatch)'"
+                      [attr.stroke-dasharray]="unit() * 3 + ' ' + unit() * 2"
+                    />
+                  }
                 }
               }
+            </g>
+            @if (chosen(); as chosen) {
+              @if (chosen.path) {
+                <g class="pointer-events-none fill-none">
+                  <path
+                    class="stroke-surface-0"
+                    [attr.d]="chosen.path"
+                    [attr.stroke-width]="unit() * 5"
+                  />
+                  <path
+                    data-selected
+                    class="stroke-accent"
+                    [attr.d]="chosen.path"
+                    [attr.stroke-width]="unit() * 2.5"
+                  />
+                </g>
+              }
             }
-          </g>
-          @if (chosen(); as chosen) {
-            @if (chosen.path) {
-              <g class="pointer-events-none fill-none">
+            <!-- A dot is a line without length: its size is one width for all of them. -->
+            <g class="pointer-events-none fill-none" stroke-linecap="round">
+              <g class="stroke-surface-0" [attr.stroke-width]="unit() * (dot + 4)">
+                @for (mark of marks(); track mark.code) {
+                  <path [attr.d]="mark.dot" />
+                }
+              </g>
+              <g class="stroke-ink-1" [attr.stroke-width]="unit() * (dot + 1.5)">
+                @for (mark of marks(); track mark.code) {
+                  <path [attr.d]="mark.dot" />
+                }
+              </g>
+              <g [attr.stroke-width]="unit() * (dot - 1)">
+                @for (mark of marks(); track mark.code) {
+                  <path
+                    [class]="dots[mark.tone]"
+                    [attr.d]="mark.dot"
+                    [attr.data-mark]="mark.code"
+                    [attr.data-tone]="mark.tone"
+                  />
+                }
+              </g>
+              @if (chosenDot(); as d) {
                 <path
                   class="stroke-surface-0"
-                  [attr.d]="chosen.path"
-                  [attr.stroke-width]="unit() * 5"
+                  [attr.d]="d"
+                  [attr.stroke-width]="unit() * (dot + 9)"
                 />
+                <path class="stroke-accent" [attr.d]="d" [attr.stroke-width]="unit() * (dot + 6)" />
+                <path class="stroke-surface-0" [attr.d]="d" [attr.stroke-width]="unit() * dot" />
                 <path
                   data-selected
                   class="stroke-accent"
-                  [attr.d]="chosen.path"
-                  [attr.stroke-width]="unit() * 2.5"
-                />
-              </g>
-            }
-          }
-          <!-- A dot is a line without length: its size is one width for all of them. -->
-          <g class="pointer-events-none fill-none" stroke-linecap="round">
-            <g class="stroke-surface-0" [attr.stroke-width]="unit() * (dot + 4)">
-              @for (mark of marks(); track mark.code) {
-                <path [attr.d]="mark.dot" />
-              }
-            </g>
-            <g class="stroke-ink-1" [attr.stroke-width]="unit() * (dot + 1.5)">
-              @for (mark of marks(); track mark.code) {
-                <path [attr.d]="mark.dot" />
-              }
-            </g>
-            <g [attr.stroke-width]="unit() * (dot - 1)">
-              @for (mark of marks(); track mark.code) {
-                <path
-                  [class]="dots[mark.tone]"
-                  [attr.d]="mark.dot"
-                  [attr.data-mark]="mark.code"
-                  [attr.data-tone]="mark.tone"
+                  [attr.d]="d"
+                  [attr.stroke-width]="unit() * (dot - 4)"
                 />
               }
             </g>
-            @if (chosenDot(); as d) {
-              <path
-                class="stroke-surface-0"
-                [attr.d]="d"
-                [attr.stroke-width]="unit() * (dot + 9)"
-              />
-              <path class="stroke-accent" [attr.d]="d" [attr.stroke-width]="unit() * (dot + 6)" />
-              <path class="stroke-surface-0" [attr.d]="d" [attr.stroke-width]="unit() * dot" />
-              <path
-                data-selected
-                class="stroke-accent"
-                [attr.d]="d"
-                [attr.stroke-width]="unit() * (dot - 4)"
-              />
-            }
+            <g class="pointer-events-none fill-none">
+              @for (group of curves(); track group.weight) {
+                @for (line of group.lines; track line.key) {
+                  <path
+                    class="stroke-surface-0"
+                    [attr.d]="line.path"
+                    [attr.stroke-width]="unit() * (group.width + 4)"
+                  />
+                  <path
+                    class="stroke-ink-1"
+                    [attr.d]="line.path"
+                    [attr.stroke-width]="unit() * group.width"
+                    [attr.marker-end]="'url(#' + id + '-tip)'"
+                    [attr.data-line]="line.key"
+                    [attr.data-weight]="group.weight"
+                  />
+                }
+              }
+            </g>
           </g>
-          <g class="pointer-events-none fill-none">
-            @for (group of curves(); track group.weight) {
-              @for (line of group.lines; track line.key) {
-                <path
-                  class="stroke-surface-0"
-                  [attr.d]="line.path"
-                  [attr.stroke-width]="unit() * (group.width + 4)"
-                />
-                <path
-                  class="stroke-ink-1"
-                  [attr.d]="line.path"
-                  [attr.stroke-width]="unit() * group.width"
-                  [attr.marker-end]="'url(#' + id + '-tip)'"
-                  [attr.data-line]="line.key"
-                  [attr.data-weight]="group.weight"
-                />
-              }
+        </svg>
+      </div>
+      @if (isDesktop()) {
+        <ng-content select="[rtMapLegend]" />
+      }
+    </div>
+    <rt-stage-controls
+      [actions]="actions()"
+      [wholeLabel]="wholeScreenLabel()"
+      (act)="take($event)"
+    />
+    @if (!isDesktop()) {
+      <div class="flex items-center justify-between gap-2 pt-2">
+        @if (!isWholeScreen()) {
+          <div class="flex gap-2">
+            @for (action of actions(); track action.id) {
+              <button
+                type="button"
+                [class]="round"
+                [attr.data-testid]="action.testId"
+                (click)="take(action.id)"
+              >
+                <rt-icon [name]="action.icon" [label]="action.label" />
+              </button>
             }
-          </g>
-        </g>
-      </svg>
-    </div>
-    <div [class]="controls()">
-      <button
-        #fit
-        type="button"
-        data-testid="map.fit"
-        [class]="corner('top-1 left-14')"
-        (click)="showFrame()"
-      >
-        <rt-icon name="square-square" [label]="fitLabel()" />
-      </button>
-      <button
-        type="button"
-        data-testid="map.whole"
-        [class]="corner('top-1 left-1')"
-        (click)="showWorld()"
-      >
-        <rt-icon name="globe" [label]="wholeLabel()" />
-      </button>
-      <button
-        type="button"
-        data-testid="map.zoomOut"
-        [class]="corner('bottom-1 left-1')"
-        (click)="zoom(1 / step)"
-      >
-        <rt-icon name="minus" [label]="zoomOutLabel()" />
-      </button>
-      <button
-        type="button"
-        data-testid="map.zoomIn"
-        [class]="corner('right-1 bottom-1')"
-        (click)="zoom(step)"
-      >
-        <rt-icon name="plus" [label]="zoomInLabel()" />
-      </button>
-    </div>
-    <rt-stage-toggle />
+          </div>
+        }
+        <rt-stage-toggle [inRow]="round" />
+      </div>
+    }
   `,
 })
 export class RtWorldMapComponent {
@@ -302,9 +310,12 @@ export class RtWorldMapComponent {
   readonly keysLabel = input.required<string>()
   readonly zoomInLabel = input.required<string>()
   readonly zoomOutLabel = input.required<string>()
-  /** Back to the countries of the frame. */
+  /** Back to the countries of the frame: "Tus países". */
   readonly fitLabel = input.required<string>()
+  /** "Todo el mundo". */
   readonly wholeLabel = input.required<string>()
+  /** "Pantalla completa". */
+  readonly wholeScreenLabel = input.required<string>()
 
   /** The code of a shaded country, or `null` for a tap anywhere else. */
   readonly choose = output<string | null>()
@@ -312,7 +323,6 @@ export class RtWorldMapComponent {
   readonly outsideChange = output<readonly string[]>()
 
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage')
-  private readonly fit = viewChild.required<ElementRef<HTMLElement>>('fit')
   protected readonly id = `rt-world-map-${++created}`
 
   private readonly size = signal<MapSize>({ width: 390, height: 340 })
@@ -331,12 +341,22 @@ export class RtWorldMapComponent {
   /** The drawing has the whole screen. */
   protected readonly isWholeScreen = computed(() => this.stageFrame?.isWhole() ?? false)
   protected readonly shell = computed(() =>
-    this.isWholeScreen() ? WHOLE_STAGE : 'relative -mx-4 block border-y border-hairline-strong'
+    this.isWholeScreen() ? WHOLE_STAGE : STAGE_IN_THE_PAGE
   )
-  protected readonly controls = computed(() =>
-    this.isWholeScreen() ? WHOLE_STAGE_CONTROLS : 'contents'
+  protected readonly plate = computed(() =>
+    this.isWholeScreen() ? MAP_PLATE_OVER_ALL : MAP_PLATE_IN_THE_PAGE + UNDER_THE_PILLS
   )
-  protected readonly step = ZOOM_STEP
+  /** By the country that was chosen, which stands over the foot of the whole screen. */
+  protected readonly covered = coveredFoot(this.stageFrame)
+  protected readonly isDesktop = isDesktopWide()
+  protected readonly round = STAGE_CONTROL
+  protected readonly actions = computed<StageAction[]>(() => [
+    { id: 'zoomOut', testId: 'map.zoomOut', icon: 'minus', label: this.zoomOutLabel() },
+    { id: 'zoomIn', testId: 'map.zoomIn', icon: 'plus', label: this.zoomInLabel() },
+    { id: 'fit', testId: 'map.fit', icon: 'square-square', label: this.fitLabel() },
+    // The page has a button with these words under the map.
+    { id: 'whole', testId: 'map.whole', icon: 'globe', label: this.wholeLabel(), isExtra: true },
+  ])
   protected readonly dot = DOT
 
   private readonly byCode = computed(
@@ -394,6 +414,11 @@ export class RtWorldMapComponent {
       .reverse()
   })
   protected readonly chosen = computed(() => this.byCode().get(this.selected() ?? '') ?? null)
+  /** Its place among the countries of the world. */
+  private readonly chosenAt = computed(() => {
+    const at = this.world().countries.findIndex(({ code }) => code === this.selected())
+    return at < 0 ? null : at
+  })
   protected readonly chosenDot = computed(() => {
     const chosen = this.chosen()
     if (chosen === null) return null
@@ -416,6 +441,12 @@ export class RtWorldMapComponent {
   })
 
   constructor() {
+    keepClearOfThePeek(this.stageFrame, this.chosenAt, () => {
+      const chosen = this.chosen()
+      if (chosen === null) return null
+      const { top } = this.stage().nativeElement.getBoundingClientRect()
+      return top + onScreen(this.window(), chosen.point).y
+    })
     // Chosen in a list, a country may be out of sight.
     effect(() => {
       const chosen = this.chosen()
@@ -446,14 +477,16 @@ export class RtWorldMapComponent {
     })
   }
 
-  /** In the page each control has a corner; over the whole screen they are a row. */
-  protected corner(place: string): string {
-    return this.isWholeScreen() ? STAGE_CONTROL : `${STAGE_CONTROL} absolute ${place}`
+  protected take(action: string): void {
+    if (action === 'zoomIn') this.zoom(ZOOM_STEP)
+    else if (action === 'zoomOut') this.zoom(1 / ZOOM_STEP)
+    else if (action === 'fit') this.showFrame()
+    else this.showWorld()
   }
 
   /** For a page that took away what had the focus. */
   focus(): void {
-    this.fit().nativeElement.focus({ preventScroll: true })
+    this.stage().nativeElement.focus({ preventScroll: true })
   }
 
   protected showFrame(): void {

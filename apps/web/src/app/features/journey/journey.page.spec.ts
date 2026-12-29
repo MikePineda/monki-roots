@@ -12,6 +12,7 @@ import { i18nTesting } from '../../../testing/i18n-testing'
 import { undatedFamily } from '../../../testing/misplaced-family'
 import { correctedJourney, journeyingFamily } from '../../../testing/journeying-family'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
+import { openMoreOptions } from '../../../testing/more-options'
 import { spokenText } from '../../../testing/spoken-text'
 import { notAFirstVisit } from '../../../testing/who-is-asked'
 import { appRoutes } from '../../app.routes'
@@ -164,16 +165,34 @@ describe('JourneyPage', () => {
   })
 
   it('test_the_map_draws_the_places_of_the_step_the_ones_before_and_the_lines', async () => {
-    const { host, all, said } = await render('?step=3')
+    const { host, all, said, settle } = await render('?step=3')
     const dots = [...host.querySelectorAll<SVGElement>('[data-dots]')]
 
     expect(dots.map(({ dataset }) => dataset['tone'])).toEqual(['1', '2'])
     expect(host.querySelectorAll('[data-line]')).toHaveLength(1)
     expect(host.querySelector('[data-before]')!.getAttribute('d')!.match(/M/g)).toHaveLength(2)
     expect(all('journey.map')).toHaveLength(1)
-    const legend = said(host.querySelector('rt-journey-legend'))
+    openMoreOptions(host)
+    await settle()
+    const legend = said(host.querySelector('app-journey-options rt-journey-legend'))
     expect(legend).toContain('El paso anterior')
     expect(legend).not.toContain('Portugal')
+  })
+
+  it('test_the_words_under_the_map_say_who_moved_from_where_to_where_and_when', async () => {
+    const { text, press, button } = await render('?step=3')
+    await vi.waitFor(() =>
+      expect(text('journey.now')).toMatch(
+        /^Sus bisabuelos, hacia 1900\s*De España a México: 1 vez\.$/
+      )
+    )
+    await press(button('Hacia ti: una generación'))
+    await press(button('Hacia ti: una generación'))
+    await vi.waitFor(() =>
+      expect(text('journey.now')).toMatch(
+        /^Sus papás, hacia 1960\s*En este paso no sabemos de nadie que cambiara de país\.$/
+      )
+    )
   })
 
   it('test_a_country_known_without_a_point_is_said_not_drawn', async () => {
@@ -263,8 +282,10 @@ describe('JourneyPage', () => {
   })
 
   it('test_one_grandparent_can_be_chosen_and_cleared_and_shows_no_branch_colour', async () => {
-    const { host, find, press, text, url, countries } = await render('?step=3')
+    const { host, find, settle, press, text, url, countries } = await render('?step=3')
     expect(host.querySelector('rt-branch-marker')).toBeNull()
+    openMoreOptions(host)
+    await settle()
     await press(find('journey.grandparent.mothersFather'))
     await vi.waitFor(() => expect(text('journey.clear.branch')).toContain('Solo por Feldrin'))
 
@@ -278,20 +299,24 @@ describe('JourneyPage', () => {
   })
 
   it('test_the_river_changes_what_its_height_means_and_leads_to_a_step', async () => {
-    const { host, find, press, step, url, text } = await render()
+    const { host, find, settle, press, step, url, text } = await render()
     const river = host.querySelector('[data-river-stage]')!
     expect(river.querySelectorAll('[data-column]')).toHaveLength(6)
     river.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', cancelable: true }))
     await vi.waitFor(() => expect(step()).toBe('Generación 6 · hacia 1400'))
 
     const before = text('journey.riverHelp')
+    openMoreOptions(host)
+    await settle()
     await press(find('journey.river.size'))
     expect(url()).toBe('/t/glim/lugares/viaje?step=6&river=size')
     expect(text('journey.riverHelp')).not.toBe(before)
   })
 
   it('test_the_table_has_every_step', async () => {
-    const { find, press, host, said, url } = await render()
+    const { find, settle, press, host, said, url } = await render()
+    openMoreOptions(host)
+    await settle()
     await press(find('journey.look.table'))
     const rows = [...find('journey.table')!.querySelectorAll('tbody tr')].map((row) =>
       [...row.children].map(said)

@@ -1298,8 +1298,8 @@
     },
     "drawing": "Mapa del mundo con los países donde nacieron tus antepasados. La lista y la tabla de esta página dicen lo mismo.",
     "keys": "Mapa. Flechas: moverlo. Más y menos: acercar y alejar. Cero: ajustarlo a tus antepasados. Para elegir un país, usa la lista de abajo.",
-    "fit": "Ajustar el mapa a tus antepasados",
-    "whole": "Ver todo el mundo",
+    "fit": "Tus países",
+    "whole": "Todo el mundo",
     "legend": "Qué significa cada color",
     "class": "{{from}} a {{to}}",
     "classOrMore": "{{from}} o más",
@@ -1321,7 +1321,7 @@
       "other": "Lo más repetido: nacer en {{to}} con papá o mamá de {{from}}. Pasó {{count}} veces."
     },
     "noMoves": "No conocemos a nadie que naciera en otro país que sus papás.",
-    "allMoves": "Ver los {{count}} movimientos en la tabla",
+    "allMoves": "Ver los {{count}} movimientos en la lista",
     "movesHelp": "Del país donde nació un papá o una mamá al país donde nació su hijo o hija. Solo contamos los que tienen los dos países seguros.",
     "selected": "País elegido",
     "seePeople": "Ver quiénes son",
@@ -1351,9 +1351,6 @@
     "more": "Ver la lista completa",
     "fewer": "Ver solo los primeros",
     "column": {
-      "country": "País y años",
-      "certain": "Seguros",
-      "approximate": "Aprox.",
       "from": "De",
       "to": "A",
       "moves": "Veces"
@@ -1406,7 +1403,17 @@
     "outsideOwn": "Fuera de esta vista: {{country}}, donde naciste tú, con {{births}}.",
     "outsideOwnOnly": "Fuera de esta vista: {{country}}, donde naciste tú.",
     "seeWorld": "Ver el mundo",
-    "allInView": "Todos los países con nacimientos están a la vista."
+    "allInView": "Todos los países con nacimientos están a la vista.",
+    "howToRead": "Cómo leer el mapa",
+    "help": "Mientras más oscuro es un país, más antepasados nacieron ahí. Toca uno para ver quiénes son.",
+    "mostIn": "Sobre todo de {{countries}}.",
+    "allIn": "De {{countries}}.",
+    "panel": "Junto al mapa",
+    "panelTab": "Un país",
+    "everyCountry": "Todos los países",
+    "nowhereTitle": "Elige un país",
+    "nowhereText": "Toca uno en el mapa o en la lista, y aquí verás quiénes nacieron ahí.",
+    "leave": "Quitar la selección"
   },
   "surnames": {
     "title": "Apellidos",
@@ -2071,7 +2078,6 @@
     "around": "hacia {{year}}",
     "step": "Generación",
     "steps": "Cambiar de generación",
-    "first": "Tus papás",
     "nearer": "Hacia ti",
     "farther": "Más atrás",
     "nearerName": "Hacia ti: una generación",
@@ -2169,7 +2175,20 @@
       "known": "Total",
       "countries": "Países"
     },
-    "located": "{{count}} con lugar"
+    "located": "{{count}} con lugar",
+    "howToRead": "Cómo leer el viaje",
+    "panel": "Junto al viaje",
+    "thisStep": "Este paso",
+    "nowhereText": "Toca uno en la lista de este paso, y aquí verás quiénes nacieron ahí.",
+    "stayed": "En este paso no sabemos de nadie que cambiara de país.",
+    "moved": {
+      "one": "De {{from}} a {{to}}: {{count}} vez.",
+      "other": "De {{from}} a {{to}}: {{count}} veces."
+    },
+    "movedElsewhere": {
+      "one": "Entre otros países: {{count}} vez.",
+      "other": "Entre otros países: {{count}} veces."
+    }
   },
   "familyTree": {
     "title": "El árbol",

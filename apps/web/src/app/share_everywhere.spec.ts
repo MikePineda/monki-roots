@@ -146,7 +146,7 @@ describe('sharing from every section', () => {
       await settled()
       expect(allOffered(host, 'share.open'), address).toEqual([])
       // Nothing to send, so nothing to open, but where the drawing has options of its own.
-      const hasOptions = ['/mi-gente/abanico', '/mi-gente/cielo'].includes(address)
+      const hasOptions = ['/mi-gente/abanico', '/mi-gente/cielo', '/lugares/mapa'].includes(address)
       expect(find('moreOptions.open') !== null, address).toBe(hasOptions)
       expect(find('cover.shareSet')).toBeNull()
       TestBed.resetTestingModule()

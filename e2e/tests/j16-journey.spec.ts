@@ -6,7 +6,7 @@ import {
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
-import { modeTab } from '../navigation.ts'
+import { modeTab, openMoreOptions } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 
 const JOURNEY = `${FAMILY.path}/lugares/viaje`
@@ -113,7 +113,9 @@ test.describe('J16 the journey', () => {
     await openJourney(page, '?step=5')
     const column = page.locator('[data-column="1"] rect').first()
     const share = (await column.boundingBox())!.height
+    await openMoreOptions(page)
     await page.getByTestId('journey.river.size').click()
+    await page.keyboard.press('Escape')
     await expect.poll(async () => (await column.boundingBox())!.height).toBeLessThan(share)
     // Dozens of generations, and only those near the view are drawn.
     expect(await page.locator('[data-column]').count()).toBeLessThan(40)
@@ -132,6 +134,7 @@ test.describe('J16 the journey', () => {
     await expect(slider(page)).toHaveAttribute('aria-valuetext', step(3))
     await expect(person).toBeVisible()
 
+    await openMoreOptions(page)
     await page.getByTestId('journey.look.table').click()
     const rows = page.getByTestId('journey.table').locator('tbody tr')
     await expect(rows.nth(2)).toContainText('México')

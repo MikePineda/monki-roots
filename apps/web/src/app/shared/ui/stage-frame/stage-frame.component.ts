@@ -14,7 +14,7 @@ import { StageEntry } from './stage-entry'
  * Around a drawing that one moves and enlarges, so that it can take the whole screen. In
  * that mode the drawing covers the page and everything else is hidden from the eye, the
  * keyboard and screen readers (`styles.css`), so the drawing itself is never taken out of the
- * page and keeps what it shows. An `rt-person-peek`, an `rt-fan-dock` and an open `rt-sheet` stay over it.
+ * page and keeps what it shows. An `rt-person-peek`, an `rt-place-peek` and an open `rt-sheet` stay over it.
  *
  * Where the browser can give a page the real full screen it is asked for it, and both always
  * end together. Where it cannot, or does not want to, the mode is complete without it. Escape and
@@ -37,8 +37,8 @@ export class RtStageFrameComponent {
   /** The drawing has the whole screen. */
   readonly isWhole = this.whole.asReadonly()
   /**
-   * What stands over the foot of the drawing: the `rt-person-peek` of whom somebody chose in
-   * it. The drawing keeps what it shows clear of it.
+   * What stands over the foot of the drawing: the `rt-person-peek` or the `rt-place-peek` of
+   * what somebody chose in it. The drawing keeps what it shows clear of it.
    */
   readonly standing = signal<HTMLElement | null>(null)
   /** The browser gave the real full screen to this mode. */

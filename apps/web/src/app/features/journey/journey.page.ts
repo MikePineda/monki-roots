@@ -2,11 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
   input,
   linkedSignal,
+  resource,
   signal,
   untracked,
   viewChild,
@@ -16,8 +19,10 @@ import { TranslocoPipe } from '@jsverse/transloco'
 import type { GrandparentBranch } from '@monkiroots/shared'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { lastValue } from '../../core/last_value'
+import { prefersReducedMotion } from '../../core/motion_preference'
 import { TreeStore } from '../../core/tree/tree.store'
 import { whenFree } from '../../core/when_free'
+import { WorldMapClient } from '../../core/world/world_map.client'
 import {
   journeyQuery,
   readJourneyAddress,
@@ -28,16 +33,25 @@ import { filterKey } from '../../domain/journey/journey_filter'
 import { PageHead } from '../../layouts/page_head/page_head'
 import { grandparentChoice } from '../../layouts/people/grandparent_choice'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
+import { RtCardComponent } from '../../shared/ui/card/card.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { RtIconComponent } from '../../shared/ui/icon/icon.component'
+import { RtJourneyLegendComponent } from '../../shared/ui/journey/journey-legend.component'
+import { RtJourneyMapComponent } from '../../shared/ui/journey/journey-map.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
-import { RtSectionComponent } from '../../shared/ui/section/section.component'
-import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/segmented-control.component'
+import {
+  RtPlacePanelComponent,
+  type PlaceView,
+} from '../../shared/ui/place-panel/place-panel.component'
+import { RtSplitComponent } from '../../shared/ui/split/split.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
+import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { JourneyControls } from './journey_controls'
 import { JourneyCountries } from './journey_countries'
-import { JourneyDrawing } from './journey_drawing'
+import { JourneyMarks } from './journey_marks'
+import { JourneyOptions } from './journey_options'
+import { JourneyPeople } from './journey_people'
 import { JourneyRiver } from './journey_river'
 import { JourneyStory } from './journey_story'
 import { JourneyTable } from './journey_table'
@@ -48,8 +62,8 @@ const ADDRESS_DELAY_MS = 300
 
 /**
  * The way back through the tree, one generation at a time: `/t/:slug/lugares/viaje`. Each step says
- * how many ancestors the tree knows and where they were born, and shows it on a map and on a
- * river of all the generations. The worker answers every step at once, and then only what the
+ * who moved from where to where, how many ancestors the tree knows and where they were born, and
+ * shows it on a map and on a river of all the generations. The worker answers every step at once, and then only what the
  * map of one draws. What is chosen lives in the address, as numbers and codes.
  */
 @Component({
@@ -58,21 +72,26 @@ const ADDRESS_DELAY_MS = 300
     PageHead,
     JourneyControls,
     JourneyCountries,
-    JourneyDrawing,
+    JourneyOptions,
+    JourneyPeople,
     JourneyRiver,
     JourneyStory,
     JourneyTable,
     RtButtonComponent,
+    RtCardComponent,
     RtEmptyStateComponent,
     RtIconComponent,
+    RtJourneyLegendComponent,
+    RtJourneyMapComponent,
     RtLoadingStateComponent,
     RtNoteComponent,
-    RtSectionComponent,
-    RtSegmentedControlComponent,
+    RtPlacePanelComponent,
+    RtSplitComponent,
     RtStackComponent,
+    RtTextDirective,
     TranslocoPipe,
   ],
-  providers: [PhraseTexts, JourneyTexts],
+  providers: [PhraseTexts, JourneyTexts, JourneyMarks],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (answer.error() || stepAnswer.error()) {
@@ -88,19 +107,19 @@ const ADDRESS_DELAY_MS = 300
         </button>
       </rt-empty-state>
     } @else if (journey(); as journey) {
-      <rt-stack gap="md">
-        <app-page-head [heading]="'journey.title' | transloco" />
-        @if (row(); as row) {
-          <rt-segmented-control
-            testId="journey.look"
-            [label]="'fan.view' | transloco"
-            [options]="[
-              { value: 'chart', label: ('journey.chart' | transloco) },
-              { value: 'table', label: ('fan.table' | transloco) },
-            ]"
-            [value]="choice().look"
-            (valueChange)="show($event)"
+      <rt-stack fill gap="sm">
+        <app-page-head [heading]="'nav.mode.journey' | transloco" [options]="row() !== undefined">
+          <app-journey-options
+            [choice]="choice()"
+            [legend]="marks()?.legend ?? []"
+            [grandparents]="grandparents.options()"
+            [grandparent]="journey.filter.branch ?? 'all'"
+            (lookChange)="show($event)"
+            (riverChange)="choose({ river: $event })"
+            (grandparentChange)="throughGrandparent($event)"
           />
+        </app-page-head>
+        @if (row(); as row) {
           @if (chips().length > 0) {
             <rt-stack direction="row" gap="sm">
               @for (chip of chips(); track chip.id) {
@@ -118,55 +137,134 @@ const ADDRESS_DELAY_MS = 300
             </rt-stack>
           }
           @if (choice().look === 'chart') {
-            <app-journey-controls
-              [rows]="journey.rows"
-              [step]="row.generation"
-              (stepChange)="moveTo($event)"
-              (playingChange)="isPlaying.set($event)"
-            />
-            @if (drawn(); as drawn) {
-              <app-journey-drawing [step]="drawn" [countryCodes]="journey.countryCodes" />
-            }
-            <app-journey-story
-              [row]="row"
-              [happened]="journey.news[row.generation - 1]"
-              [legendCutoffYear]="journey.legendCutoffYear"
-              [drawn]="drawn()"
-              [isPlaying]="isPlaying()"
-            />
+            <rt-split kind="panel">
+              <rt-stack fill gap="sm">
+                @if (world.error()) {
+                  <rt-note
+                    icon="circle-alert"
+                    data-testid="journey.worldFailed"
+                    [text]="'map.worldFailed' | transloco"
+                  />
+                  <rt-stack direction="row">
+                    <button rt-button type="button" (click)="world.reload()">
+                      {{ 'tree.retry' | transloco }}
+                    </button>
+                  </rt-stack>
+                } @else if (world.hasValue()) {
+                  @if (marks(); as marks) {
+                    <rt-journey-map
+                      data-testid="journey.map"
+                      [world]="world.value()"
+                      [dots]="marks.dots"
+                      [before]="marks.before"
+                      [lines]="marks.lines"
+                      [still]="isStill()"
+                      [label]="'journey.mapLabel' | transloco"
+                    >
+                      <!-- The step beside the map says it again, and to whoever listens. -->
+                      <rt-stack rtJourneyWords gap="none" data-testid="journey.now">
+                        <span rtText="title">{{ now().who }}</span>
+                        <span rtText="body">{{ now().moved }}</span>
+                      </rt-stack>
+                      <rt-journey-legend
+                        rtJourneyLegend
+                        [label]="'journey.legend' | transloco"
+                        [entries]="marks.legend"
+                      />
+                    </rt-journey-map>
+                  }
+                } @else {
+                  <rt-loading-state [label]="'map.loadingWorld' | transloco" />
+                }
+                <app-journey-controls
+                  [rows]="journey.rows"
+                  [step]="row.generation"
+                  (stepChange)="moveTo($event)"
+                  (playingChange)="isPlaying.set($event)"
+                />
+              </rt-stack>
+              <rt-place-panel
+                rtSplitSide
+                data-testid="journey.side"
+                [label]="'journey.panel' | transloco"
+                [placeLabel]="place()?.name ?? ('map.panelTab' | transloco)"
+                [listLabel]="'journey.thisStep' | transloco"
+                [place]="place()"
+                [nowhereHeading]="'map.nowhereTitle' | transloco"
+                [nowhereText]="'journey.nowhereText' | transloco"
+                [(view)]="view"
+              >
+                @if (place(); as place) {
+                  <app-journey-people
+                    rtPanelPlace
+                    [filter]="journey.filter"
+                    [generation]="row.generation"
+                    [countryCode]="place.code"
+                    [total]="place.count"
+                  />
+                }
+                <ng-container ngProjectAs="[rtPanelActions]">
+                  @if (place(); as place) {
+                    @if (journey.filter.follow === null) {
+                      <button
+                        rt-button
+                        type="button"
+                        data-testid="journey.follow"
+                        (click)="followOnly(place.code)"
+                      >
+                        {{ place.follow }}
+                      </button>
+                    }
+                    <button
+                      rt-button
+                      type="button"
+                      variant="step"
+                      data-testid="journey.leave"
+                      (click)="leavePlace()"
+                    >
+                      {{ 'map.leave' | transloco }}
+                    </button>
+                    @if (journey.filter.follow === null) {
+                      <p rtText="label">{{ 'journey.followHelp' | transloco }}</p>
+                    }
+                  }
+                </ng-container>
+                <ng-container ngProjectAs="[rtPanelList]">
+                  <rt-card inPanel>
+                    <app-journey-story
+                      [row]="row"
+                      [happened]="journey.news[row.generation - 1]"
+                      [legendCutoffYear]="journey.legendCutoffYear"
+                      [drawn]="drawn()"
+                      [isPlaying]="isPlaying()"
+                    />
+                  </rt-card>
+                  <app-journey-countries
+                    [row]="row"
+                    [countryCodes]="journey.countryCodes"
+                    [open]="place()?.code ?? null"
+                    (openChange)="open($event)"
+                  />
+                  @for (remark of marks()?.remarks ?? []; track remark) {
+                    <p rtText="label" data-testid="journey.remark">{{ remark }}</p>
+                  }
+                  <rt-note icon="feather" [text]="'journey.shortest' | transloco" />
+                  <rt-note icon="globe" [text]="'map.today' | transloco" />
+                </ng-container>
+              </rt-place-panel>
+            </rt-split>
             <app-journey-river
               [rows]="journey.rows"
               [countryCodes]="journey.countryCodes"
               [step]="row.generation"
               [mode]="choice().river"
               (stepChange)="jumpTo($event)"
-              (modeChange)="choose({ river: $event })"
             />
-            <app-journey-countries
-              [row]="row"
-              [countryCodes]="journey.countryCodes"
-              [filter]="journey.filter"
-              [open]="choice().country"
-              (openChange)="choose({ country: $event })"
-              (follow)="followOnly($event)"
-            />
-          }
-          @if (grandparents.options(); as options) {
-            <rt-section [heading]="'journey.branch' | transloco">
-              <rt-segmented-control
-                testId="journey.grandparent"
-                [label]="'journey.branch' | transloco"
-                [options]="options"
-                [value]="journey.filter.branch ?? 'all'"
-                (valueChange)="throughGrandparent($event)"
-              />
-            </rt-section>
-          }
-          @if (choice().look === 'table') {
+          } @else {
             <app-journey-table [rows]="journey.rows" />
+            <rt-note icon="feather" [text]="'journey.shortest' | transloco" />
+            <rt-note icon="globe" [text]="'map.today' | transloco" />
           }
-          <rt-note icon="feather" [text]="'journey.shortest' | transloco" />
-          <rt-note icon="globe" [text]="'map.today' | transloco" />
         } @else {
           <rt-empty-state
             data-testid="journey.empty"
@@ -193,6 +291,8 @@ export default class JourneyPage {
   private readonly router = inject(Router)
   private readonly controls = viewChild(JourneyControls)
   private readonly story = viewChild(JourneyStory)
+  private readonly panel = viewChild(RtPlacePanelComponent)
+  private readonly injector = inject(Injector)
 
   // From the query of the address: see `journey_address.ts`. They come behind what is on screen.
   readonly step = input<unknown>()
@@ -254,6 +354,44 @@ export default class JourneyPage {
   protected readonly stepAnswer = this.store.journeyStep(() => this.asked())
   protected readonly drawn = lastValue(this.stepAnswer)
 
+  private readonly worldClient = inject(WorldMapClient)
+  protected readonly world = resource({ loader: () => this.worldClient.load() })
+  protected readonly isStill = prefersReducedMotion()
+  private readonly allMarks = inject(JourneyMarks)
+  protected readonly marks = computed(() => {
+    const [step, journey] = [this.drawn(), this.journey()]
+    return step && journey ? this.allMarks.of(step, journey.countryCodes) : null
+  })
+  /** Who is on the map and what they moved, under it. */
+  protected readonly now = computed(() => {
+    const [row, step] = [this.row(), this.drawn()]
+    if (!row) return { who: '', moved: '' }
+    return {
+      who: this.texts.who(row),
+      // Of the step on the map, which can still be on its way.
+      moved: step?.generation === row.generation ? this.texts.moved(step) : '',
+    }
+  })
+
+  /** The open country, when somebody of this step was born there. */
+  protected readonly place = computed(() => {
+    const country = this.row()?.countries.find(
+      ({ countryCode }) => countryCode === this.choice().country
+    )
+    if (!country) return null
+    const { countryCode: code, count } = country
+    return {
+      ...{ code, count, name: this.texts.country(code) },
+      lines: [this.texts.counted('map.births', count)],
+      follow: this.texts.counted('journey.follow', count),
+    }
+  })
+  private readonly placeCode = computed(() => this.place()?.code ?? null)
+  protected readonly view = linkedSignal<string | null, PlaceView>({
+    source: this.placeCode,
+    computation: (code) => (code === null ? 'list' : 'place'),
+  })
+
   private readonly reach = this.store.grandparentReach()
   protected readonly grandparents = this.grandparentOptions()
 
@@ -312,7 +450,7 @@ export default class JourneyPage {
     this.controls()?.stop()
     const from = this.row()!.generation
     await this.choose({ follow: { countryCode, from } })
-    this.story()?.focus()
+    this.focusStory()
   }
 
   protected throughGrandparent(branch: GrandparentBranch | 'all'): void {
@@ -321,7 +459,26 @@ export default class JourneyPage {
 
   protected async clear(chip: 'branch' | 'follow'): Promise<void> {
     await this.choose(chip === 'branch' ? { branch: null } : { follow: null })
-    this.story()?.focus()
+    this.focusStory()
+  }
+
+  /** From the list, which can be far below: the reader is taken up to the persons. */
+  protected async open(country: string | null): Promise<void> {
+    await this.choose({ country })
+    if (country === null) return
+    this.view.set('place')
+    this.panel()?.focusPlace()
+  }
+
+  /** The button that did it goes away with the country. */
+  protected async leavePlace(): Promise<void> {
+    await this.choose({ country: null })
+    this.focusStory()
+  }
+
+  private focusStory(): void {
+    this.view.set('list')
+    afterNextRender(() => this.story()?.focus(), { injector: this.injector })
   }
 
   protected choose(change: Partial<JourneyChoice>): Promise<boolean> {

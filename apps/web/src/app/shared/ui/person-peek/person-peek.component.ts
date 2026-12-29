@@ -1,29 +1,11 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  ElementRef,
-  computed,
-  inject,
-  input,
-  output,
-} from '@angular/core'
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core'
 import type { BranchRef } from '../branch/branch'
 import { RtButtonComponent } from '../button/button.component'
 import type { Face } from '../face/face'
 import { RtFaceComponent } from '../face/face.component'
 import { RtIconComponent } from '../icon/icon.component'
 import { RtRelationPillComponent } from '../relation-pill/relation-pill.component'
-import { RtStageFrameComponent } from '../stage-frame/stage-frame.component'
-
-/** Over the bottom navigation, as tall as the frame of the app says that is now. */
-const OVER_THE_NAVIGATION =
-  'sticky bottom-[var(--frame-foot,calc(var(--nav)+env(safe-area-inset-bottom)))] z-10 -mx-4 block ' +
-  'desktop:hidden'
-/** Over a drawing that has the whole screen, on every size of it. */
-const OVER_THE_STAGE =
-  'visible fixed inset-x-0 bottom-0 z-20 mx-auto block max-w-(--column-max) bg-surface-0 rounded-t-lg ' +
-  'pb-[env(safe-area-inset-bottom)]'
+import { PEEK_PAPER, peekPlace } from './peek-place'
 
 /**
  * Whoever was chosen in a drawing, without leaving it: a sheet at the foot of a phone, above
@@ -41,9 +23,7 @@ const OVER_THE_STAGE =
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class]': 'place()', 'role': 'group', '[attr.aria-label]': 'label()' },
   template: `
-    <div
-      class="flex max-h-[60dvh] flex-col gap-3 overflow-y-auto rounded-t-lg border-t-2 border-ink-1 bg-surface-0 px-4 pt-4 pb-3 text-ink-1"
-    >
+    <div [class]="paper">
       <div class="flex items-center gap-4">
         <rt-face size="large" [face]="face()" />
         <div class="min-w-0 flex-1 wrap-anywhere" aria-live="polite">
@@ -93,16 +73,6 @@ export class RtPersonPeekComponent {
   readonly closeLabel = input.required<string>()
   readonly dismiss = output<void>()
 
-  private readonly frame = inject(RtStageFrameComponent, { optional: true })
-  protected readonly place = computed(() =>
-    this.frame?.isWhole() ? OVER_THE_STAGE : OVER_THE_NAVIGATION
-  )
-
-  constructor() {
-    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement
-    this.frame?.standing.set(host)
-    inject(DestroyRef).onDestroy(() =>
-      this.frame?.standing.update((one) => (one === host ? null : one))
-    )
-  }
+  protected readonly paper = PEEK_PAPER
+  protected readonly place = peekPlace()
 }

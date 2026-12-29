@@ -178,21 +178,27 @@ function treeRoutes(): Routes {
 
     // Lugares.
     alias(PLACES_PATH, MAP_PATH),
-    pageOf('places', 'map', 'map.title', {
-      path: MAP_PATH,
-      loadComponent: () => import('./features/map/map.page'),
-    }),
-    pageOf('places', 'journey', 'journey.title', {
-      path: JOURNEY_PATH,
-      loadComponent: () => import('./features/journey/journey.page'),
-    }),
+    pageOf(
+      'places',
+      'map',
+      'map.title',
+      { path: MAP_PATH, loadComponent: () => import('./features/map/map.page') },
+      { wide: true }
+    ),
+    pageOf(
+      'places',
+      'journey',
+      'journey.title',
+      { path: JOURNEY_PATH, loadComponent: () => import('./features/journey/journey.page') },
+      { wide: true }
+    ),
     // The countries as rows: the table of the map, and nothing to switch it with.
     pageOf(
       'places',
       'countries',
       'nav.mode.countries',
       { path: COUNTRIES_PATH, loadComponent: () => import('./features/map/map.page') },
-      { look: 'table', lookIsSet: true }
+      { wide: true, look: 'table', lookIsSet: true }
     ),
     alias(PLACES_PATH_IN_ENGLISH, MAP_PATH),
     alias(MAP_PATH_IN_ENGLISH, MAP_PATH),

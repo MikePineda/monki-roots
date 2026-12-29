@@ -9,7 +9,6 @@ import {
   type JourneyLegendEntry,
 } from '../../shared/ui/journey/journey-legend.component'
 import { RtSectionComponent } from '../../shared/ui/section/section.component'
-import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/segmented-control.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { JourneyTexts } from './journey_texts'
 
@@ -20,23 +19,12 @@ import { JourneyTexts } from './journey_texts'
     RtGenerationRiverComponent,
     RtJourneyLegendComponent,
     RtSectionComponent,
-    RtSegmentedControlComponent,
     RtTextDirective,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <rt-section [heading]="'journey.river.title' | transloco">
-      <rt-segmented-control
-        testId="journey.river"
-        [label]="'journey.river.mode' | transloco"
-        [options]="[
-          { value: 'share', label: ('journey.river.share' | transloco) },
-          { value: 'size', label: ('journey.river.size' | transloco) },
-        ]"
-        [value]="mode()"
-        (valueChange)="modeChange.emit($event)"
-      />
       <p rtText="label" data-testid="journey.riverHelp">
         {{ 'journey.river.help.' + mode() | transloco }}
       </p>
@@ -61,7 +49,6 @@ export class JourneyRiver {
   readonly step = input.required<number>()
   readonly mode = input.required<RiverMode>()
   readonly stepChange = output<number>()
-  readonly modeChange = output<RiverMode>()
 
   protected readonly columns = computed(() =>
     this.rows().map((row) => ({ bands: riverBands(row, this.countryCodes()) }))

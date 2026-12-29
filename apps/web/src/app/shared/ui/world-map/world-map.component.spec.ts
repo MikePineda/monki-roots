@@ -37,9 +37,10 @@ describe('RtWorldMapComponent', () => {
         keysLabel: 'keys',
       },
       ...{ zoomInLabel: 'in', zoomOutLabel: 'out', fitLabel: 'fit', wholeLabel: 'whole' },
+      wholeScreenLabel: 'whole screen',
     }
     for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value)
-    fixture.nativeElement.querySelector('div').setPointerCapture = vi.fn()
+    fixture.nativeElement.querySelector('[data-map-stage]').setPointerCapture = vi.fn()
     const chosen: (string | null)[] = []
     fixture.componentInstance.choose.subscribe((code) => chosen.push(code))
     await fixture.whenStable()

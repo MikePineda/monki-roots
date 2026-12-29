@@ -30,6 +30,7 @@ const PLAY_STEP_MS = 1400
   template: `
     <rt-year-slider
       size="title"
+      low
       data-testid="map.slider"
       [label]="'map.century' | transloco"
       [min]="0"
