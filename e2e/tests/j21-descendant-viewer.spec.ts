@@ -14,7 +14,19 @@ const ancestors = (page: Page) => page.getByTestId('cover.ancestors').locator('d
 const remembered = (page: Page) => page.evaluate((key) => localStorage.getItem(key), VIEWER_KEY)
 const field = (page: Page) => page.getByTestId('search.field').locator('input')
 /** Whatever is left of an id that only a device has, written or as an address encodes it. */
-const OF_THE_DEVICE = /device\S{0,9}(you|between)|descendant\S{0,9}[123]\b/i
+const OF_THE_DEVICE = /device\S{0,9}(you|between)|descendant\S{0,9}[\[%]/i
+/** What a person of the tree can be to whoever asks: one button for each way up. */
+const answers = (page: Page) => page.locator('[data-testid^="outsider.is."]')
+
+/**
+ * Whether they descend from whoever the tree has beside that person too: asked only when
+ * there is somebody. "Only from them", whichever of the two comes after a way up was said.
+ */
+async function sayFromNobodyElse(page: Page) {
+  const asked = page.getByTestId('outsider.partner')
+  await expect(asked.or(page.getByTestId('viewer.notice')).first()).toBeVisible()
+  if (await asked.isVisible()) await page.getByTestId('outsider.partner.none').click()
+}
 
 /** Nothing of the viewer that the tree does not have is in the page or in its address. */
 async function expectNothingOfTheDevice(page: Page) {
@@ -75,13 +87,27 @@ test.describe('J21 somebody who is not in the tree', () => {
       await expect(page.locator('input, textarea, select')).toHaveCount(0)
       await expectNoSeriousViolations(page)
       expect(await remembered(page)).toBeNull()
-      await expect(page.getByTestId('outsider.is.2')).toHaveText(/^\s*Es mi abuel[ao]\s*$/)
-      await page.getByTestId('outsider.is.2').click()
+      // One press says the whole way up: a parent, two grandparents and four great-grandparents.
+      await expect(answers(page)).toHaveCount(7)
+      const throughMum = answers(page).filter({
+        hasText: /^\s*Es mi abuel[ao]: (la mamá|el papá) de mi mamá\s*$/,
+      })
+      await expect(throughMum).toHaveCount(1)
+      await throughMum.click()
+
+      // The tree has the other grandparent beside this one: it asks, and assumes nothing.
+      await expect(page.getByTestId('outsider.partner')).toHaveText('¿Y de quién más desciendes?')
+      await expect(page.getByTestId('outsider.partner')).toBeFocused()
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+      await expect(page.getByTestId('outsider.partner.0')).toHaveText(/^\s*También de \S/)
+      await expectNoSeriousViolations(page)
+      expect(await remembered(page)).toBeNull()
+      await page.getByTestId('outsider.partner.none').click()
 
       // The cover, from somebody the tree does not have.
       await expectSeenAsDescendant(page, 'Ves el árbol como descendiente de', grandparent)
       await expect(page.getByTestId('viewer.oneSide')).toHaveText(
-        `Este árbol solo conoce a la familia de ${grandparent}. El otro lado de tu familia no está aquí.`
+        `Este árbol solo tiene a la familia de ${grandparent}. El resto de tu familia no está aquí.`
       )
       await expect(ancestors(page)).not.toHaveText('384')
       await expect(page).toHaveURL(FAMILY.path)
@@ -154,7 +180,17 @@ test.describe('J21 somebody who is not in the tree', () => {
       await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
       await expectNoOverflow(page, 'outside, at 200 percent')
       await page.evaluate(() => (document.documentElement.style.fontSize = ''))
-      await page.getByTestId('outsider.is.3').click()
+      await answers(page)
+        .filter({ hasText: /great-grand/ })
+        .first()
+        .click()
+      await expect(page.getByTestId('outsider.partner')).toHaveText(
+        'And who else do you descend from?'
+      )
+      await expectNoOverflow(page, 'outside, who else')
+      await expectLargeTargets(page)
+      await expectNoSeriousViolations(page)
+      await page.getByTestId('outsider.partner.0').click()
       await expectSeenAsDescendant(page, 'You see the tree as a descendant of', grandparent)
       await expectNoOverflow(page, 'cover of a descendant')
       await expectLargeTargets(page)
@@ -169,11 +205,13 @@ test.describe('J21 somebody who is not in the tree', () => {
     browserName,
   }) => {
     const { link, name } = await inviteADescendant(browser, 1)
-    // The cover of the tree and an id: no name, no number for a child, nothing of the passphrase.
+    // The cover of the tree, an id and a letter for what that person is to the child: no
+    // name, and nothing of the passphrase.
     const address = new URL(link)
     expect(address.origin).toBe(baseURL)
     expect(address.pathname).toBe(FAMILY.path)
-    expect([...address.searchParams.keys()]).toEqual(['ancestor'])
+    expect([...address.searchParams.keys()]).toEqual(['ancestor', 'through'])
+    expect(address.searchParams.get('through')).toMatch(/^[mf]$/)
     expect(decodeURIComponent(link)).not.toContain(FAMILY.passphrase)
     for (const word of name.split(/\s+/)) expect(decodeURIComponent(link)).not.toContain(word)
 
@@ -188,6 +226,10 @@ test.describe('J21 somebody who is not in the tree', () => {
     const question = page.getByTestId('invited.title')
     await expect(question).toHaveText(`¿Eres hijo o hija de ${name}?`)
     await expect(question).toBeFocused()
+    // "It's me" answers what the link says of the way up too, so it is on the screen.
+    await expect(page.getByTestId('invited.line')).toHaveText(
+      /^\s*Según el enlace, es tu (mamá|papá)\.\s*$/
+    )
     await expect(page.getByTestId('nav')).toHaveCount(0)
     expect(page.url()).toBe(link)
     expect(await remembered(page)).toBeNull()
@@ -219,7 +261,7 @@ test.describe('J21 somebody who is not in the tree', () => {
       const { link, name } = await inviteADescendant(browser, 2)
       expect([...new URL(link).searchParams]).toEqual([
         ['ancestor', expect.any(String)],
-        ['generations', '2'],
+        ['through', expect.stringMatching(/^m[mf]$/)],
       ])
       await page.goto(link)
       await expect(page.getByTestId('invited.title')).toHaveText(`¿Eres nieto o nieta de ${name}?`)
@@ -231,11 +273,42 @@ test.describe('J21 somebody who is not in the tree', () => {
       await expect(page).toHaveURL(FAMILY.path)
       expect(await remembered(page)).toBe('')
 
-      // A distance that no descendant has asks nothing, and is taken out of the address.
-      await page.goto(`${link.replace('generations=2', 'generations=4')}`)
+      // A way up and a distance that disagree ask nothing, and are taken out of the address.
+      await page.goto(`${link}&generations=3`)
       await expect(page.getByTestId('cover.fact')).toBeVisible()
       await expect(page.getByTestId('invited.title')).toHaveCount(0)
       await expect(page).toHaveURL(FAMILY.path)
+    })
+
+    test('test_a_link_that_does_not_say_through_whom_asks_its_reader_after_it_is_me', async ({
+      page,
+      browser,
+    }) => {
+      const { link, name } = await inviteADescendant(browser, 2, false)
+      expect([...new URL(link).searchParams]).toEqual([
+        ['ancestor', expect.any(String)],
+        ['generations', '2'],
+      ])
+      await page.goto(link)
+      await expect(page.getByTestId('invited.title')).toHaveText(`¿Eres nieto o nieta de ${name}?`)
+      await expect(page.getByTestId('invited.line')).toHaveCount(0)
+      await page.getByTestId('invited.yes').click()
+
+      // Nothing is guessed: the reader says the way up, of those a grandchild has.
+      await expect(page.getByTestId('outsider.relation')).toHaveText(`¿Qué es ${name} para ti?`)
+      await expect(page.getByTestId('outsider.relation')).toBeFocused()
+      await expect(answers(page).first()).toHaveText(/^\s*Es mi abuel[ao]: .+ de mi mamá\s*$/)
+      await expect(answers(page).filter({ hasText: 'bisabuel' })).toHaveCount(0)
+      await expect(page.getByTestId('viewer.notice')).toHaveCount(0)
+      expect(page.url()).toBe(link)
+      await expectNoSeriousViolations(page)
+      await answers(page).first().click()
+      await sayFromNobodyElse(page)
+
+      await expectSeenAsDescendant(page, 'Ves el árbol como descendiente de', name)
+      await expect(page).toHaveURL(FAMILY.path)
+      await expect(ancestors(page)).not.toHaveText('384')
+      await expectNothingOfTheDevice(page)
     })
 
     test('test_the_invitation_for_a_descendant_fits_and_is_accessible', async ({ page }) => {
