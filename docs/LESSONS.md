@@ -210,3 +210,6 @@ One dated line per thing that did not work as written.
 - 2026-12-29 A matcher made to ask a question forgives; the same matcher used as evidence for a rule that leaves people out must not. `nameCloseness` answered 2 ("nobody can tell") and the married reading took it for a yes. Evidence has a function of its own (`confirmedName`).
 - 2026-12-29 Taking a secret out of the address cleans one entry of the history. The entries behind it keep theirs and no page can reach them: what is left is to remember the secret as spent and clean each entry when somebody lands on it.
 - 2026-12-29 A navigation begun inside a `NavigationCancel` makes the Router emit that event twice.
+- 2026-12-29 Three rounds of review each found another shape of name that lost a real parent, because every fixture was written by whoever wrote the rule. Families generated from a seed, with the principle as the assertion, found those shapes in a second and showed what each change gains and loses against the version before.
+- 2026-12-29 A name may be of two living persons, and leaving one out to protect the other loses a real parent. Where the tree cannot tell, the answer is a question, not a shorter list.
+- 2026-12-29 A mutant "killed" in a run whose own suite is red proves nothing: every mutant is. Run the suite unchanged first.
