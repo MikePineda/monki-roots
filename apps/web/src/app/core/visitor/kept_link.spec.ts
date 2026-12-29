@@ -70,6 +70,30 @@ describe('KeptLink', () => {
     expect(kept.of('glim')).toBeNull()
   })
 
+  it('test_a_spent_link_is_no_link_again_wherever_the_address_has_it', () => {
+    kept.read()
+    kept.spend({ slug: 'glim', secret: FAKE_SECRET })
+    expect(kept.of('glim')).toBeNull()
+
+    location.replaceState('/t/glim')
+    location.replaceState(`/t/glim/hilo?lang=en#${FAKE_SECRET}`)
+    expect(kept.of('glim')).toBeNull()
+    expect(kept.isSpentIn(location.path(true))).toBe(true)
+    expect(kept.isSpentIn('/t/glim/hilo')).toBe(false)
+  })
+
+  it('test_spending_a_link_leaves_a_newer_one_and_that_of_another_tree', () => {
+    kept.spend({ slug: 'glim', secret: OTHER_SECRET })
+    expect(kept.of('glim')).toBe(FAKE_SECRET)
+
+    kept.spend({ slug: 'glim', secret: FAKE_SECRET })
+    location.replaceState(`/t/other/invitacion#${FAKE_SECRET}`)
+    expect(kept.of('other')).toBe(FAKE_SECRET)
+    // And a spent one in the address does not cost the page the one it keeps.
+    location.replaceState(`/t/glim/invitacion#${FAKE_SECRET}`)
+    expect(kept.of('other')).toBe(FAKE_SECRET)
+  })
+
   it('test_nothing_of_it_is_stored_or_said', () => {
     const said = vi.spyOn(console, 'log')
     kept.read()

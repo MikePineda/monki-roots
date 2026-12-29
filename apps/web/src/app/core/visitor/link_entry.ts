@@ -13,6 +13,7 @@ import { readEntrySecret } from '../../domain/invitation/entry_link'
 import type { RefusalKind } from '../../domain/visitor/refusal'
 import { TreeGate } from '../tree/tree_gate'
 import { KeptLink } from './kept_link'
+import { ADDRESS_LIMIT_MS } from './time_limits'
 import { TreeRequests } from './tree_requests'
 
 /**
@@ -24,7 +25,7 @@ import { TreeRequests } from './tree_requests'
  * - `tooMany`: too many tries from this network; the page keeps the link for another try.
  * - `offline`: no answer; the page keeps the link for another try.
  * - `failed`: it did not work, and `hasLink` says whether another try may: the server
- *   failed, or the link could not be taken out of the address, and then nothing was sent
+ *   failed, or the link could not be taken out of the address in time, and nothing was sent
  *   (both keep the link); or the server will never take the request, and the link is
  *   forgotten.
  */
@@ -52,12 +53,18 @@ const WAITS_FOR: readonly RefusalKind[] = ['offline', 'tooMany', 'full', 'failed
  *
  * The secret leaves the address before it is sent, and it is not sent while it is there.
  * Asking to come in has the Router go to the same address without its fragment, in place
- * (`replaceUrl`): from then on neither the address, the history nor what the Router
- * itself remembers holds it, so nothing writes it back when a later navigation is refused
- * or fails, and a relative who copies the address hands out no link. It then goes in the
- * body of one request and nowhere else: no other address, no title, no log, no error and
- * no storage. Without an answer the page keeps it for another try; a reload forgets it,
- * and the link itself still opens.
+ * (`replaceUrl`): from then on neither the address, this entry of the history nor what
+ * the Router itself remembers holds it, so nothing writes it back when a later navigation
+ * is refused or fails, and a relative who copies the address hands out no link. It then
+ * goes in the body of one request and nowhere else: no other address, no title, no log, no
+ * error and no storage. Without an answer the page keeps it for another try; a reload
+ * forgets it, and the link itself still opens.
+ *
+ * Another entry of the history may still hold it: whoever opened the link, went to another
+ * page and came in there finds it with the back button. No page can reach into those
+ * entries, so a link that was used or refused for good is remembered as spent
+ * (`KeptLink`), and whenever a navigation ends on an address that has it, the fragment is
+ * taken out at once.
  */
 @Injectable({ providedIn: 'root' })
 export class LinkEntry {
@@ -68,6 +75,14 @@ export class LinkEntry {
   private readonly kept = inject(KeptLink)
   /** One exchange at a time for a tree: two presses of the button are one use of the link. */
   private readonly entering = new Map<string, Promise<LinkEntryResult>>()
+
+  constructor() {
+    this.router.events.subscribe((event) => {
+      if (event instanceof NavigationEnd && this.hasSpent()) {
+        void this.takeOut(() => this.hasSpent())
+      }
+    })
+  }
 
   /**
    * Whether there is a link to come into this tree by: in the address, or kept by the
@@ -93,19 +108,19 @@ export class LinkEntry {
     const secret = this.kept.of(slug)
     if (secret === null) return { kind: 'noLink' }
     // While the address has it, it is not sent: whoever came in would have a link to copy.
-    if (!(await this.forgetLink())) return { kind: 'failed' }
+    if (!(await this.takeOut(() => this.isInAddress()))) return { kind: 'failed' }
     const answered = await this.requests.write<TreeSummary>(
       ...(['POST', slug, '/invitations/redeem'] as const),
       { secret } satisfies RedeemInvitationRequest
     )
     if (answered.ok) {
-      this.kept.forget(slug)
+      this.kept.spend({ slug, secret })
       await this.gate.entered(answered.value)
       return { kind: 'entered' }
     }
     const { refusal } = answered
     // It opens nothing, or never as it was sent: there is nothing to try again.
-    if (!WAITS_FOR.includes(refusal.kind)) this.kept.forget(slug)
+    if (!WAITS_FOR.includes(refusal.kind)) this.kept.spend({ slug, secret })
     switch (refusal.kind) {
       case 'closedLink':
         return { kind: 'closedLink' }
@@ -120,36 +135,61 @@ export class LinkEntry {
 
   /**
    * Has the Router replace the address by itself without the fragment, and says whether
-   * the link is out of it. The Router is asked, and not the history: what it remembers of
+   * it is out of it. The Router is asked, and not the history: what it remembers of
    * the address is what it writes back when it undoes a navigation. A navigation that is
    * on its way is waited for and never cancelled by this one; another may cancel this
    * one, so it is asked again, `FORGET_TRIES` times at most, while either the address or
-   * the Router still has the link.
+   * the Router still has the link (`isThere`). All of it takes `ADDRESS_LIMIT_MS` at most:
+   * a navigation may never end, and then the link stays where it is.
    */
-  private async forgetLink(): Promise<boolean> {
-    for (let tries = 0; tries < FORGET_TRIES; tries++) {
+  private async takeOut(isThere: () => boolean): Promise<boolean> {
+    let isLate = false
+    let limit: ReturnType<typeof setTimeout> | undefined
+    const late = new Promise<false>((resolve) => {
+      limit = setTimeout(() => {
+        isLate = true
+        resolve(false)
+      }, ADDRESS_LIMIT_MS)
+    })
+    const out = async () => {
+      for (let tries = 0; tries < FORGET_TRIES; tries++) {
+        await this.navigationEnded()
+        if (isLate || !isThere()) return !isLate
+        const without = this.router.parseUrl(this.location.path(true))
+        without.fragment = null
+        await this.router.navigateByUrl(without, { replaceUrl: true }).catch(() => false)
+      }
       await this.navigationEnded()
-      if (!this.isInAddress()) return true
-      const without = this.router.parseUrl(this.location.path(true))
-      without.fragment = null
-      await this.router.navigateByUrl(without, { replaceUrl: true }).catch(() => false)
+      return !isThere()
     }
-    await this.navigationEnded()
-    return !this.isInAddress()
+    try {
+      return await Promise.race([out(), late])
+    } finally {
+      clearTimeout(limit)
+    }
   }
 
   /** Whether the address on screen, or what the Router remembers of it, has a link. */
   private isInAddress(): boolean {
-    return [this.router.url, this.location.path(true)].some(
-      (address) => readEntrySecret(fragmentOf(address)) !== null
-    )
+    return this.addresses().some((address) => readEntrySecret(fragmentOf(address)) !== null)
+  }
+
+  /** Whether one of the two has a link that is spent. */
+  private hasSpent(): boolean {
+    return this.addresses().some((address) => this.kept.isSpentIn(address))
+  }
+
+  private addresses(): string[] {
+    return [this.router.url, this.location.path(true)]
   }
 
   /**
    * Waits while the Router is on its way somewhere. It forgets the navigation in the
-   * same turn in which it says how it ended, so one event is waited for at a time.
+   * same turn in which it says how it ended, so one event is waited for at a time, and
+   * whoever asks while it says so waits for the end of that turn first.
    */
   private async navigationEnded(): Promise<void> {
+    await Promise.resolve()
     while (this.router.currentNavigation() !== null) {
       await new Promise<void>((resolve) => {
         const heard = this.router.events.subscribe((event) => {

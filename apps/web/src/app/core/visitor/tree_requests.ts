@@ -3,18 +3,12 @@ import { Injectable, inject } from '@angular/core'
 import { API_V1_PREFIX, DEVICE_KEY_HEADER } from '@monkiroots/shared'
 import { firstValueFrom } from 'rxjs'
 import { refusalOf, type Refusal } from '../../domain/visitor/refusal'
+import { REQUEST_LIMIT_MS } from './time_limits'
 
 /** What the server answered, or why it did not do what was asked. */
 export type Answered<T> = { ok: true; value: T } | { ok: false; refusal: Refusal }
 
 type Write = 'POST' | 'PUT' | 'PATCH' | 'DELETE'
-
-/**
- * How long any of these requests may take. They carry a few lines of JSON: one that has
- * no answer by then never gets one, and ends as `offline`. Without it a request that
- * hangs would hold whatever waits for it, such as the turn of every tab to send an answer.
- */
-export const REQUEST_LIMIT_MS = 30_000
 
 /** What goes with a request beside its body. Neither is ever part of the address of a page. */
 export interface Sent {

@@ -1,7 +1,8 @@
 import type { HttpTestingController } from '@angular/common/http/testing'
 import { TestBed } from '@angular/core/testing'
 import { refusal, route, visitWithServer } from '../../../testing/visitor-requests'
-import { REQUEST_LIMIT_MS, TreeRequests } from './tree_requests'
+import { REQUEST_LIMIT_MS } from './time_limits'
+import { TreeRequests } from './tree_requests'
 
 describe('TreeRequests', () => {
   let server: HttpTestingController
