@@ -170,8 +170,8 @@ they send with "something is not right" is kept with its text. You read both in 
 after typing the passphrase, or on the server, and erase them for good in either place:
 
 ```bash
-docker compose exec app node ace tree:visitors <slug>      # --forget=<number> or --forget=all
-docker compose exec app node ace tree:feedback <slug>      # --forget=<number> or --forget=all
+docker compose exec app node ace tree:visitors <slug>      # --forget=<number>, --forget=all or --forget-link=<link>
+docker compose exec app node ace tree:feedback <slug>      # --forget=<number>, --forget=all or --forget-link=<link>
 ```
 
 Both are in the database, so in every backup too. [RUNBOOK.md](RUNBOOK.md#links-and-visitors)
