@@ -1,3 +1,4 @@
+import { descendantInvitationAddress, invitationAddress } from '../../../testing/links_people_hold'
 import { treePath } from '../address/tree_path'
 import { linesTo } from '../tree/descendant_line'
 import { DEVICE_VIEWER_ID, relativeBetweenId } from '../tree/device_only_person'
@@ -8,8 +9,6 @@ import {
   THROUGH_KEY,
   PARTNER_KEY,
   carriesInvitation,
-  descendantInvitationAddress,
-  invitationAddress,
   invitedViewer,
   readInvitation,
   withoutInvitation,

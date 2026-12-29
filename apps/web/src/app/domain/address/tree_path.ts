@@ -13,6 +13,9 @@ export const TIME_PATH_IN_ENGLISH = 'time'
 /** "Tú y este árbol": who looks, how the app looks, help and what is advanced. */
 export const YOU_PATH = 'tu'
 export const YOU_PATH_IN_ENGLISH = 'you'
+/** The links into the tree that this device made, not to be taken for the page a link opens. */
+export const INVITATIONS_PATH = `${YOU_PATH}/invitaciones`
+export const INVITATIONS_PATH_IN_ENGLISH = `${YOU_PATH_IN_ENGLISH}/invitations`
 
 export const PERSON_PATH = 'persona'
 export const PERSON_PATH_IN_ENGLISH = 'person'

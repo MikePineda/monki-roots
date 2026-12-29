@@ -16,7 +16,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core'
  * right (`rtPageHeadAction`).
  *
  * A title keeps its words whole: where its longest one does not fit beside the button, the
- * button goes under it.
+ * button goes under it. Where the text is so large that one word fills the row
+ * (`@max-words:`), it is set in `title` type.
  *
  * The title is the one `<h1>` of the page. On a phone what "Más opciones" opens stands
  * under the whole row; on a desktop it hangs under its button.
@@ -24,7 +25,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core'
 @Component({
   selector: 'rt-page-head',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex min-w-0 flex-col gap-2' },
+  host: { class: 'flex min-w-0 flex-col gap-2 max-desktop:@container' },
   template: `
     <div class="flex min-h-(--target) flex-wrap items-center justify-between gap-2 empty:hidden">
       <ng-content select="[rtPageHeadBack]" />
@@ -55,5 +56,6 @@ export class RtPageHeadComponent {
   readonly level = input(1)
 
   protected readonly title =
-    'type-display min-w-0 flex-1 basis-[min-content] wrap-break-word text-ink-1'
+    'type-display min-w-0 flex-1 basis-[min-content] wrap-break-word text-ink-1 ' +
+    'max-desktop:@max-words:[--type-display:var(--type-title)]'
 }

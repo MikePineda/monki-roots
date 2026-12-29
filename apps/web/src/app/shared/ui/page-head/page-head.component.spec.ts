@@ -46,6 +46,14 @@ describe('RtPageHeadComponent', () => {
     expect(titles[0].classList).toContain('type-display')
   })
 
+  it('test_with_very_large_text_on_a_phone_the_title_is_smaller_so_that_a_long_word_stays_whole', async () => {
+    const { head } = await render()
+    const title = head.querySelector('h1')!
+
+    expect(head.classList).toContain('max-desktop:@container')
+    expect(title.classList).toContain('max-desktop:@max-words:[--type-display:var(--type-title)]')
+  })
+
   it('test_a_head_shown_inside_another_page_keeps_its_title_out_of_the_first_level', async () => {
     @Component({
       imports: [RtPageHeadComponent],

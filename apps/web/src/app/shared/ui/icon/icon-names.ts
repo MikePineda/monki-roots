@@ -25,6 +25,7 @@ export const ICON_NAMES = [
   'info',
   'key-round',
   'landmark',
+  'link',
   'lock',
   'map',
   'maximize',

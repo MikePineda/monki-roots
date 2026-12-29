@@ -9,6 +9,7 @@ import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { RtBottomNavComponent } from '../../shared/ui/bottom-nav/bottom-nav.component'
 import { RtBranchBarComponent } from '../../shared/ui/branch-bar/branch-bar.component'
 import { RtBranchPickerComponent } from '../../shared/ui/branch-picker/branch-picker.component'
+import { RtActionRowComponent } from '../../shared/ui/action-row/action-row.component'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtCardComponent } from '../../shared/ui/card/card.component'
 import { RtChartFrameComponent } from '../../shared/ui/chart-frame/chart-frame.component'
@@ -129,6 +130,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
   selector: 'app-kit',
   imports: [
     RouterLink,
+    RtActionRowComponent,
     RtBarChartComponent,
     RtBottomNavComponent,
     RtBranchBarComponent,
@@ -1286,6 +1288,47 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
             </rt-stack>
 
             <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.actionRow' | transloco }}</h4>
+              <rt-card padding="rows">
+                <ul rt-list>
+                  @for (one of links; track one.name) {
+                    <li>
+                      <rt-action-row
+                        icon="link"
+                        [heading]="'kit.actionRowName' | transloco: { name: one.name }"
+                        [detail]="'kit.actionRowDetail' | transloco"
+                      >
+                        <button rt-button type="button" variant="text">
+                          {{ 'inviting.withdraw.action' | transloco }}
+                        </button>
+                      </rt-action-row>
+                    </li>
+                  }
+                </ul>
+              </rt-card>
+              <rt-card padding="rows">
+                <table rt-table words [attr.aria-label]="'kit.actionRow' | transloco">
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ 'inviting.list.link' | transloco }}</th>
+                      <th scope="col">{{ 'inviting.list.until' | transloco }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (one of links; track one.name) {
+                      <tr>
+                        <th scope="row">
+                          {{ 'kit.actionRowName' | transloco: { name: one.name } }}
+                        </th>
+                        <td>{{ 'kit.actionRowDetail' | transloco }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </rt-card>
+            </rt-stack>
+
+            <rt-stack gap="sm">
               <h4 rtText="caption">{{ 'kit.note' | transloco }}</h4>
               <rt-note
                 [attr.data-testid]="'kit.' + theme + '.note'"
@@ -2036,6 +2079,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
   `,
 })
 export default class KitPage {
+  protected readonly links = [{ name: '24' }, { name: '26' }]
   private readonly texts = inject(PhraseTexts)
   protected readonly themes = ['light', 'dark'] as const
   protected readonly icons = ICON_NAMES

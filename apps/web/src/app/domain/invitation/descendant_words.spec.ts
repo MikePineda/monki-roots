@@ -1,13 +1,6 @@
 import { catalogText } from '../../../testing/catalog-text'
 import { DESCENDANT_STEPS, lineCode, linesTo } from '../tree/descendant_line'
-import {
-  ancestorRoleKey,
-  descendantQuestionKey,
-  descendantWord,
-  invitedDescendantKey,
-  lineAnswerKey,
-  throughKey,
-} from './descendant_words'
+import { descendantQuestionKey, descendantWord, lineAnswerKey } from './descendant_words'
 
 const said = (language: 'es' | 'en', key: string, name = 'Zed') =>
   catalogText({ key, params: key.includes('.title.') ? { name } : {} }, language)
@@ -82,34 +75,7 @@ describe('the words for a descendant and for their ancestor', () => {
     )
   })
 
-  it('test_the_sender_of_an_invitation_says_each_step_in_the_words_of_its_reader', () => {
-    const through = (['mother', 'father'] as const).flatMap((step) =>
-      ([0, 1] as const).map((at) => said('es', throughKey(at, step)))
-    )
-
-    expect(through).toEqual(['Por su mamá', 'Por su abuela', 'Por su papá', 'Por su abuelo'])
-    expect(([0, 1] as const).map((at) => said('es', throughKey(at, 'label')))).toEqual([
-      '¿Por su mamá o por su papá?',
-      '¿Por su abuela o por su abuelo?',
-    ])
-    expect(DESCENDANT_STEPS.map((steps) => said('es', ancestorRoleKey(steps, 'mother')))).toEqual([
-      'Su mamá',
-      'Su abuela',
-      'Su bisabuela',
-    ])
-    expect(DESCENDANT_STEPS.map((steps) => said('en', ancestorRoleKey(steps, 'father')))).toEqual([
-      'Their father',
-      'Their grandfather',
-      'Their great-grandfather',
-    ])
-  })
-
-  it('test_every_distance_has_its_words_in_both_languages', () => {
-    for (const steps of DESCENDANT_STEPS) {
-      for (const language of ['es', 'en'] as const) {
-        expect(said(language, invitedDescendantKey(steps))).not.toBe('')
-      }
-    }
+  it('test_every_distance_has_its_word', () => {
     expect(DESCENDANT_STEPS.map(descendantWord)).toEqual(['child', 'grandchild', 'greatGrandchild'])
   })
 })

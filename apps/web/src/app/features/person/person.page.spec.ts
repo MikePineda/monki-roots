@@ -4,7 +4,7 @@ import { RouterTestingHarness } from '@angular/router/testing'
 import { redactLiving, type TreeData } from '@monkiroots/shared'
 import { smallTree, type SmallTreePerson } from '@monkiroots/shared/testing'
 import { asDesktop } from '../../../testing/desktop-window'
-import { FakeTreeServer, PASSPHRASE } from '../../../testing/fake-tree-server'
+import { FakeTreeServer } from '../../../testing/fake-tree-server'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import {
   fictionalFamily,
@@ -725,384 +725,23 @@ describe('PersonPage', () => {
     }
   )
 
-  describe('an invitation', () => {
-    interface Shared {
-      text?: string
-      files?: File[]
-      url?: string
-    }
+  it('test_the_page_of_anybody_invites_the_whole_family_and_never_that_person', async () => {
+    installFakeDialog()
+    const { host, find, all, text, go, press } = await visit('root')
 
-    function device() {
-      const share = vi.fn<(data: Shared) => Promise<void>>().mockResolvedValue()
-      const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue()
-      // A device that takes a text alone, and no list without files.
-      const canShare = (data: Shared) => data.files === undefined
-      vi.stubGlobal('navigator', { share, canShare, clipboard: { writeText } })
-      return { share, writeText }
-    }
-
-    beforeEach(() => installFakeDialog())
-
-    it('test_only_a_living_person_can_be_invited', async () => {
-      const { host, find, text, go } = await visit('root')
-
-      expect(text(find('person.invite'))).toBe('Invitar al árbol')
+    // The living and the dead, a far ancestor and somebody without children in the tree.
+    for (const anybody of ['root', 'dad', 'brother', 'grandpa', 'myth']) {
+      await go(anybody)
+      expect(text(find('person.invite')), anybody).toBe('Invitar a la familia')
       expect(find('person.invite')!.getAttribute('aria-haspopup')).toBe('dialog')
-      for (const dead of ['dad', 'brother', 'grandpa', 'myth']) {
-        await go(dead)
-        expect(find('person.invite'), dead).toBeNull()
-        expect(host.querySelector('app-invitation-sheet'), dead).toBeNull()
-      }
-    })
-
-    it.each(['full', 'name_only', 'hidden'] as const)(
-      'test_a_living_person_is_invited_whatever_the_tree_shows_of_the_living: %s',
-      async (policy) => {
-        const { find, text, press } = await visit('root', redactLiving(fictionalFamily(), policy))
-        await press(find('person.invite'))
-
-        expect(text(find('invite.address'))).toBe(`${location.origin}/t/glim?you=root`)
-      }
-    )
-
-    it('test_an_invitation_carries_no_passphrase_and_no_name', async () => {
-      const { share, writeText } = device()
-      const tree = fictionalFamily()
-      const { host, find, text, press } = await visit('root', tree)
-      await press(find('person.invite'))
-
-      expect(host.querySelector('dialog')!.open).toBe(true)
-      expect(text(host.querySelector('dialog h2'))).toBe('Invitar al árbol')
-      const address = `${location.origin}/t/glim?you=root`
-      const message = `Te invito al árbol de nuestra familia. Abre el enlace y lo verás desde tu lugar.\n${address}`
-      expect(text(find('invite.message'))).toBe(message.split('\n')[0])
-      expect(text(find('invite.address'))).toBe(address)
-      expect(text(find('invite.passphrase'))).toBe(
-        'La frase de la familia va aparte: mándala por otro lado.'
-      )
-
-      await press(find('invite.send'))
-      expect(share).toHaveBeenCalledExactlyOnceWith({ text: message })
-      await press(find('invite.copy'))
-      expect(writeText).toHaveBeenCalledExactlyOnceWith(message)
-      expect(text(find('invite.notice'))).toBe('Invitación copiada.')
-
-      // Nobody is named, by the link or by the words, and the passphrase is in neither.
-      const names = tree.persons.flatMap(({ givenName, surname }) => [givenName, surname])
-      const sheet = text(host.querySelector('dialog'))
-      for (const secret of [...names, PASSPHRASE, 'Familia Glimworth'].filter(Boolean)) {
-        expect(message, secret).not.toContain(secret)
-        expect(sheet, secret).not.toContain(secret)
-      }
-      expect(new URL(address).search).toBe('?you=root')
-      expect(server.requests.join(' ')).not.toContain('you=')
-    })
-
-    it('test_an_invitation_is_said_in_english_too', async () => {
-      const { share } = device()
-      const { find, text, press } = await visit('root')
-      TestBed.inject(LanguageService).choose('en')
-      await vi.waitFor(() => expect(text(find('person.invite'))).toBe('Invite to the tree'))
-      await press(find('person.invite'))
-      await press(find('invite.send'))
-
-      expect(share).toHaveBeenCalledExactlyOnceWith({
-        text: `I invite you to our family tree. Open the link and you will see it from your place.\n${location.origin}/t/glim?you=root`,
-      })
-      expect(text(find('invite.passphrase'))).toBe(
-        'The family passphrase goes separately: send it some other way.'
-      )
-    })
-
-    it('test_a_device_that_shares_nothing_copies_the_invitation_and_says_when_it_cannot', async () => {
-      const { host, find, text, press } = await visit('root')
-      vi.stubGlobal('navigator', {})
-      await press(find('person.invite'))
-
-      expect(find('invite.send')).toBeNull()
-      expect(text(find('invite.notice'))).toBe('')
-      await press(find('invite.copy'))
-      await vi.waitFor(() =>
-        expect(text(find('invite.notice'))).toBe('No pudimos copiar la invitación.')
-      )
-      // Closed and opened again, it has nothing to say.
-      await press(host.querySelector<HTMLElement>('dialog button'))
-      expect(find('invite.copy')).toBeNull()
-      await press(find('person.invite'))
-      expect(text(find('invite.notice'))).toBe('')
-    })
-
-    it('test_a_share_that_fails_offers_to_copy_and_one_that_is_dismissed_says_nothing', async () => {
-      const { share } = device()
-      const { find, text, press } = await visit('root')
-      await press(find('person.invite'))
-      share.mockRejectedValueOnce(new DOMException('no', 'AbortError'))
-      await press(find('invite.send'))
-      expect(text(find('invite.notice'))).toBe('')
-
-      share.mockRejectedValueOnce(new DOMException('no', 'NotAllowedError'))
-      await press(find('invite.send'))
-      await vi.waitFor(() =>
-        expect(text(find('invite.notice'))).toBe(
-          'No se pudo compartir. Copia la invitación y mándala tú.'
-        )
-      )
-    })
-  })
-
-  describe('an invitation for a descendant', () => {
-    interface Shared {
-      text?: string
-      files?: File[]
+      expect(all('person.inviteDescendant'), anybody).toEqual([])
     }
-
-    function device() {
-      const share = vi.fn<(data: Shared) => Promise<void>>().mockResolvedValue()
-      const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue()
-      const canShare = (data: Shared) => data.files === undefined
-      vi.stubGlobal('navigator', { share, canShare, clipboard: { writeText } })
-      return { share, writeText }
+    await press(find('person.invite'))
+    await vi.waitFor(() => expect(find('invite.copy')).not.toBeNull())
+    const sheet = text(host.querySelector('dialog[open]'))
+    for (const { givenName, surname } of fictionalFamily().persons) {
+      for (const name of [givenName, surname].filter(Boolean)) expect(sheet).not.toContain(name)
     }
-    const WORDS = 'Te invito al árbol de nuestra familia. Abre el enlace y lo verás desde tu lugar.'
-
-    beforeEach(() => installFakeDialog())
-
-    it('test_the_page_of_anybody_offers_to_invite_a_descendant', async () => {
-      const { find, text, go } = await visit('root')
-
-      // The living and the dead, a far ancestor and somebody without children in the tree.
-      for (const anybody of ['root', 'dad', 'brother', 'grandpa', 'myth']) {
-        await go(anybody)
-        expect(text(find('person.inviteDescendant')), anybody).toBe('Invitar a un descendiente')
-        expect(find('person.inviteDescendant')!.getAttribute('aria-haspopup')).toBe('dialog')
-      }
-    })
-
-    it('test_an_invitation_for_a_child_is_what_the_sheet_offers_first', async () => {
-      const { share } = device()
-      const { host, find, text, press } = await visit('grandpa')
-      await press(find('person.inviteDescendant'))
-
-      expect(host.querySelector('dialog')!.open).toBe(true)
-      expect(text(host.querySelector('dialog h2'))).toBe('Invitar a un descendiente')
-      const choice = find('inviteDescendant.who')!
-      expect(choice.getAttribute('aria-label')).toBe('¿A quién invitas?')
-      expect([...choice.querySelectorAll('button')].map((button) => text(button))).toEqual([
-        ...['Hijo o hija', 'Nieto o nieta', 'Bisnieto o bisnieta'],
-      ])
-      expect(find('inviteDescendant.who.1')!.getAttribute('aria-pressed')).toBe('true')
-      const address = `${location.origin}/t/glim?ancestor=grandpa`
-      expect(text(find('invite.message'))).toBe(WORDS)
-      expect(text(find('invite.address'))).toBe(address)
-      expect(text(find('invite.passphrase'))).toBe(
-        'La frase de la familia va aparte: mándala por otro lado.'
-      )
-
-      await press(find('invite.send'))
-      expect(share).toHaveBeenCalledExactlyOnceWith({ text: `${WORDS}\n${address}` })
-    })
-
-    it.each([
-      [2, 'grandpa', '?ancestor=grandpa&generations=2'],
-      [3, 'root', '?ancestor=root&generations=3'],
-    ] as const)(
-      'test_the_link_follows_who_is_invited: %s generations below %s',
-      async (steps, personId, query) => {
-        const { writeText } = device()
-        const { find, text, press } = await visit(personId)
-        await press(find('person.inviteDescendant'))
-        await press(find('invite.copy'))
-        expect(text(find('invite.notice'))).toBe('Invitación copiada.')
-
-        await press(find(`inviteDescendant.who.${steps}`))
-
-        const address = `${location.origin}/t/glim${query}`
-        expect(text(find('invite.address'))).toBe(address)
-        // What was said of the other link is not said of this one.
-        expect(text(find('invite.notice'))).toBe('')
-        await press(find('invite.copy'))
-        expect(writeText).toHaveBeenLastCalledWith(`${WORDS}\n${address}`)
-      }
-    )
-
-    it('test_an_invitation_for_a_descendant_carries_no_passphrase_and_no_name', async () => {
-      const { share } = device()
-      const tree = fictionalFamily()
-      const { host, find, text, press } = await visit('grandpa', tree)
-      await press(find('person.inviteDescendant'))
-      await press(find('inviteDescendant.who.2'))
-      await press(find('invite.send'))
-
-      const message = share.mock.calls.at(-1)![0].text!
-      const names = tree.persons.flatMap(({ givenName, surname }) => [givenName, surname])
-      // The sheet names nobody but whoever it lets the sender choose beside this person.
-      const dialog = host.querySelector('dialog')!.cloneNode(true) as HTMLElement
-      const choices = dialog.querySelectorAll('[data-testid^="inviteDescendant.partner."]')
-      expect([...choices].map((choice) => text(choice))).toEqual([
-        ...['También de Brisella Skrindle', 'De nadie más del árbol'],
-      ])
-      for (const choice of choices) choice.remove()
-      const sheet = text(dialog)
-      for (const secret of [...names, PASSPHRASE, 'Familia Glimworth'].filter(Boolean)) {
-        expect(message, secret).not.toContain(secret)
-        expect(sheet, secret).not.toContain(secret)
-      }
-      expect(message.split('\n')).toHaveLength(2)
-      expect(server.requests.join(' ')).not.toMatch(/ancestor=|generations=|through=|partner=/)
-    })
-
-    it('test_a_link_says_through_whom_and_with_whom_once_its_sender_said_all_of_it', async () => {
-      const { share } = device()
-      const { find, text, press } = await visit('grandpa')
-      const link = (query: string) => `${location.origin}/t/glim?ancestor=grandpa${query}`
-      await press(find('person.inviteDescendant'))
-      await press(find('inviteDescendant.who.2'))
-
-      // Nothing was said yet: the link leaves it to its reader, and the sheet says so.
-      expect(text(find('invite.address'))).toBe(link('&generations=2'))
-      expect(text(find('inviteDescendant.asks'))).toBe(
-        'Lo que no digas aquí se le pregunta a quien abra el enlace.'
-      )
-      const through = find('inviteDescendant.through.0')!
-      expect(through.getAttribute('aria-label')).toBe('¿Por su mamá o por su papá?')
-      expect([...through.querySelectorAll('button')].map((button) => text(button))).toEqual([
-        ...['Por su mamá', 'Por su papá'],
-      ])
-      expect(through.querySelector('[aria-pressed="true"]')).toBeNull()
-      // He is a man: what he is to them is not asked.
-      expect(find('inviteDescendant.role')).toBeNull()
-      expect(find('inviteDescendant.through.1')).toBeNull()
-
-      await press(find('inviteDescendant.through.0.mother'))
-      // Half said is not said: whether they descend from his wife too is still open.
-      expect(text(find('invite.address'))).toBe(link('&generations=2'))
-      expect(find('inviteDescendant.asks')).not.toBeNull()
-
-      await press(find('inviteDescendant.partner.0'))
-      expect(find('inviteDescendant.partner.0')!.getAttribute('aria-pressed')).toBe('true')
-      expect(text(find('invite.address'))).toBe(link('&through=mf&partner=grandma'))
-      expect(find('inviteDescendant.asks')).toBeNull()
-
-      await press(find('inviteDescendant.partner.none'))
-      expect(text(find('invite.address'))).toBe(link('&through=mf'))
-      await press(find('inviteDescendant.through.0.father'))
-      expect(text(find('invite.address'))).toBe(link('&through=ff'))
-
-      // A great-grandchild: one more relative in between, who was not said yet.
-      await press(find('inviteDescendant.who.3'))
-      expect(find('inviteDescendant.through.1')!.getAttribute('aria-label')).toBe(
-        '¿Por su abuela o por su abuelo?'
-      )
-      expect(text(find('invite.address'))).toBe(link('&generations=3'))
-      await press(find('inviteDescendant.through.1.mother'))
-      expect(text(find('invite.address'))).toBe(link('&through=fmf'))
-      await press(find('invite.send'))
-      expect(share.mock.calls.at(-1)![0].text).toBe(`${WORDS}\n${link('&through=fmf')}`)
-    })
-
-    it('test_what_the_tree_knows_is_not_asked_of_the_sender', async () => {
-      const { find, text, press } = await visit('founder')
-      await press(find('person.inviteDescendant'))
-
-      // A man with nobody beside him in the tree: his child has nothing left to say.
-      expect(text(find('invite.address'))).toBe(
-        `${location.origin}/t/glim?ancestor=founder&through=f`
-      )
-      expect([
-        find('inviteDescendant.role'),
-        find('inviteDescendant.through.0'),
-        find('inviteDescendant.partner.none'),
-        find('inviteDescendant.asks'),
-      ]).toEqual([null, null, null, null])
-    })
-
-    it('test_the_sender_says_whether_a_person_without_a_gender_is_a_mother_or_a_father', async () => {
-      const tree = fictionalFamily()
-      tree.persons.find(({ id }) => id === 'founder')!.gender = 'unknown'
-      const { find, text, press } = await visit('founder', tree)
-      const link = (query: string) => `${location.origin}/t/glim?ancestor=founder${query}`
-      await press(find('person.inviteDescendant'))
-
-      const role = find('inviteDescendant.role')!
-      expect(role.getAttribute('aria-label')).toBe('Para quien recibe el enlace, esta persona es')
-      expect([...role.querySelectorAll('button')].map((button) => text(button))).toEqual([
-        ...['Su mamá', 'Su papá'],
-      ])
-      expect(text(find('invite.address'))).toBe(link(''))
-      await press(find('inviteDescendant.role.mother'))
-      expect(text(find('invite.address'))).toBe(link('&through=m'))
-
-      await press(find('inviteDescendant.who.2'))
-      expect(
-        [...find('inviteDescendant.role')!.querySelectorAll('button')].map((button) => text(button))
-      ).toEqual(['Su abuela', 'Su abuelo'])
-      await press(find('inviteDescendant.through.0.father'))
-      expect(text(find('invite.address'))).toBe(link('&through=fm'))
-    })
-
-    it('test_a_tree_that_serves_an_id_of_a_device_offers_no_invitation_for_a_descendant', async () => {
-      const tree = fictionalFamily()
-      tree.persons.push({ ...tree.persons.find(({ id }) => id === 'brother')!, id: ' device:you' })
-      const { find } = await visit('grandpa', tree)
-
-      expect(find('person.header')).not.toBeNull()
-      expect(find('person.inviteDescendant')).toBeNull()
-    })
-
-    it.each(['name_only', 'hidden'] as const)(
-      'test_a_descendant_of_a_living_person_is_invited_whatever_the_tree_shows_of_them: %s',
-      async (policy) => {
-        const { find, text, press } = await visit('root', redactLiving(fictionalFamily(), policy))
-        await press(find('person.inviteDescendant'))
-
-        // A woman with nobody beside her in the tree: to her child she is the mother, and
-        // the link says what the tree knows, whatever it shows of her.
-        expect(text(find('invite.address'))).toBe(
-          `${location.origin}/t/glim?ancestor=root&through=m`
-        )
-      }
-    )
-
-    it('test_the_two_invitations_of_a_living_person_are_two_sheets_and_one_is_open', async () => {
-      const { host, find, text, press } = await visit('root')
-      document.body.append(host)
-      await press(find('person.invite'))
-      expect(text(find('invite.address'))).toBe(`${location.origin}/t/glim?you=root`)
-      expect(find('inviteDescendant.who')).toBeNull()
-
-      await press(host.querySelector<HTMLElement>('dialog[open] button'))
-      await press(find('person.inviteDescendant'))
-      expect(host.querySelectorAll('dialog[open]')).toHaveLength(1)
-      expect(text(find('invite.address'))).toBe(`${location.origin}/t/glim?ancestor=root&through=m`)
-
-      // The veil of the sheet dims the page: the page never dims itself under it as well.
-      expect(host.querySelector('.opacity-40')).toBeNull()
-      // Closed, it gives the focus back to what opened it.
-      host
-        .querySelector('dialog[open]')!
-        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
-      await vi.waitFor(() => expect(host.querySelectorAll('dialog[open]')).toHaveLength(0))
-      expect(document.activeElement).toBe(find('person.inviteDescendant'))
-      expect(host.querySelector('.opacity-40')).toBeNull()
-      host.remove()
-    })
-
-    it('test_an_invitation_for_a_descendant_is_said_in_english_too', async () => {
-      const { share } = device()
-      const { find, text, press } = await visit('grandpa')
-      TestBed.inject(LanguageService).choose('en')
-      await vi.waitFor(() =>
-        expect(text(find('person.inviteDescendant'))).toBe('Invite a descendant')
-      )
-      await press(find('person.inviteDescendant'))
-      expect(find('inviteDescendant.who')!.getAttribute('aria-label')).toBe('Whom do you invite?')
-      await press(find('inviteDescendant.who.3'))
-      await press(find('invite.send'))
-
-      expect(share).toHaveBeenCalledExactlyOnceWith({
-        text: `I invite you to our family tree. Open the link and you will see it from your place.\n${location.origin}/t/glim?ancestor=grandpa&generations=3`,
-      })
-    })
   })
 
   describe('with portraits', () => {
@@ -1126,7 +765,10 @@ describe('PersonPage', () => {
       // Somebody without one has their initials, no silhouette and no button.
       await go('dad')
       expect(spokenText(find('person.header')!.querySelector('rt-face'))).toBe('KG')
-      expect(host.querySelector('rt-portrait, dialog')).toBeNull()
+      expect(host.querySelector('rt-portrait')).toBeNull()
+      // The one dialog left is the one that invites, which is on the page of everybody.
+      const dialogs = [...host.querySelectorAll('dialog')]
+      expect(dialogs.filter((one) => one.closest('[data-testid="invite"]') === null)).toEqual([])
       expect(find('person.portrait')).toBeNull()
     })
 

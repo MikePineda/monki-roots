@@ -172,10 +172,8 @@
       "heading": "¿Cómo lo quieres ver?"
     },
     "help": {
-      "heading": "¿Necesitas ayuda?",
-      "pages": "Qué hay en cada página",
-      "invite": "Invitar a un familiar",
-      "inviteDetail": "Busca a la persona: la invitación está en su página."
+      "heading": "La familia y la ayuda",
+      "pages": "Qué hay en cada página"
     },
     "advanced": {
       "heading": "Cosas avanzadas"
@@ -515,56 +513,6 @@
     "seeFan": "Ver su abanico",
     "seeTimeline": "Ver su año en la línea del tiempo",
     "seeMap": "Ver su país en el mapa",
-    "invite": {
-      "action": "Invitar al árbol",
-      "title": "Invitar al árbol",
-      "messageLabel": "Lo que se manda",
-      "message": "Te invito al árbol de nuestra familia. Abre el enlace y lo verás desde tu lugar.",
-      "passphrase": "La frase de la familia va aparte: mándala por otro lado.",
-      "copy": "Copiar la invitación",
-      "copied": "Invitación copiada.",
-      "copyFailed": "No pudimos copiar la invitación.",
-      "shareFailed": "No se pudo compartir. Copia la invitación y mándala tú."
-    },
-    "inviteDescendant": {
-      "action": "Invitar a un descendiente",
-      "title": "Invitar a un descendiente",
-      "who": "¿A quién invitas?",
-      "child": "Hijo o hija",
-      "grandchild": "Nieto o nieta",
-      "greatGrandchild": "Bisnieto o bisnieta",
-      "role": "Para quien recibe el enlace, esta persona es",
-      "is": {
-        "child": {
-          "mother": "Su mamá",
-          "father": "Su papá"
-        },
-        "grandchild": {
-          "mother": "Su abuela",
-          "father": "Su abuelo"
-        },
-        "greatGrandchild": {
-          "mother": "Su bisabuela",
-          "father": "Su bisabuelo"
-        }
-      },
-      "through": {
-        "parent": {
-          "label": "¿Por su mamá o por su papá?",
-          "mother": "Por su mamá",
-          "father": "Por su papá"
-        },
-        "grandparent": {
-          "label": "¿Por su abuela o por su abuelo?",
-          "mother": "Por su abuela",
-          "father": "Por su abuelo"
-        }
-      },
-      "partner": "¿De quién más desciende?",
-      "also": "También de {{name}}",
-      "only": "De nadie más del árbol",
-      "asks": "Lo que no digas aquí se le pregunta a quien abra el enlace."
-    },
     "chosen": "La persona elegida",
     "panel": "Lo que se ve junto al dibujo",
     "panelTab": "Persona",
@@ -588,6 +536,106 @@
     },
     "more": "Más sobre esta persona",
     "noChildren": "Si tiene hijos, no están en el árbol. Puedes invitarlos igual."
+  },
+  "inviting": {
+    "action": "Invitar a la familia",
+    "actionDetail": "Un enlace que sirve para todos.",
+    "listAction": "Invitaciones",
+    "listActionDetail": "Los enlaces que has hecho y cuántos han entrado.",
+    "message": "Este es el árbol de nuestra familia. Para verlo, toca el enlace y di quién eres. Es solo para la familia y sirve hasta el {{date}}.",
+    "sheet": {
+      "making": "Preparando el enlace…",
+      "ready": "El enlace está listo.",
+      "lasts": "Vale {{days}} días: hasta el {{date}}.",
+      "until": "Vale hasta el {{date}}.",
+      "uses": "Sirve para {{max}} entradas.",
+      "used": "{{entered}}.",
+      "says": "Quien lo abre dice quién es, y le llega a quien cuida el árbol.",
+      "saysToYou": "Quien lo abre dice quién es, y te llega a ti.",
+      "note": "Quien tenga el enlace puede entrar: mándalo solo a tu familia. Lo puedes retirar cuando quieras.",
+      "share": "Compartir el enlace",
+      "copy": "Copiar el enlace",
+      "copied": "Copiado. Ahora pégalo en el chat de tu familia.",
+      "copyFailed": "No pudimos copiarlo. Selecciona este enlace y cópialo tú:",
+      "shareFailed": "No se pudo compartir. Copia el enlace y mándalo tú.",
+      "list": "Ver los enlaces que has hecho",
+      "again": "Intentar de nuevo"
+    },
+    "refused": {
+      "offline": "No hay conexión. Conéctate y vuelve a intentar.",
+      "tooManySeconds": {
+        "one": "Se hicieron muchos enlaces seguidos. Los que ya mandaste siguen sirviendo. Podrás hacer otro en {{count}} segundo.",
+        "other": "Se hicieron muchos enlaces seguidos. Los que ya mandaste siguen sirviendo. Podrás hacer otro en {{count}} segundos."
+      },
+      "tooManyMinutes": {
+        "one": "Se hicieron muchos enlaces seguidos. Los que ya mandaste siguen sirviendo. Podrás hacer otro en {{count}} minuto.",
+        "other": "Se hicieron muchos enlaces seguidos. Los que ya mandaste siguen sirviendo. Podrás hacer otro en {{count}} minutos."
+      },
+      "tooManyHours": {
+        "one": "Se hicieron muchos enlaces seguidos. Los que ya mandaste siguen sirviendo. Podrás hacer otro en {{count}} hora.",
+        "other": "Se hicieron muchos enlaces seguidos. Los que ya mandaste siguen sirviendo. Podrás hacer otro en {{count}} horas."
+      },
+      "full": "Ya hay demasiados enlaces abiertos. Retira uno que ya no uses y vuelve a intentar.",
+      "fullOfTheFamily": "La familia ya tiene muchos enlaces abiertos. Si hiciste uno que ya no usas, retíralo. Si no, pide a quien te invitó que mande el suyo.",
+      "failed": "No pudimos preparar el enlace. Vuelve a intentar en un momento."
+    },
+    "link": {
+      "today": "Enlace de hoy",
+      "todayAndTime": "Enlace de hoy, {{time}}",
+      "day": "Enlace del {{date}}",
+      "dayAndTime": "Enlace del {{date}}, {{time}}",
+      "entering": {
+        "none": "Nadie ha entrado",
+        "one": "Ha entrado {{count}} de {{max}}",
+        "other": "Han entrado {{count}} de {{max}}"
+      },
+      "entered": {
+        "none": "No entró nadie",
+        "one": "Entró {{count}}",
+        "other": "Entraron {{count}}"
+      },
+      "until": {
+        "open": "Vale hasta el {{date}}",
+        "expired": "Venció el {{date}}",
+        "withdrawn": "Se retiró el {{date}}",
+        "usedUp": "Ya se llenó y no entra nadie más"
+      },
+      "detail": "{{entered}}. {{until}}."
+    },
+    "list": {
+      "title": "Invitaciones",
+      "lead": "Los enlaces que hiciste en este aparato. Si retiras uno, quien entró con él deja de ver el árbol.",
+      "back": "Volver a Tú y este árbol",
+      "rows": "Tus enlaces",
+      "loading": "Buscando tus enlaces…",
+      "emptyTitle": "Todavía no hay enlaces",
+      "emptyText": "Con uno solo puede entrar toda tu familia. Aquí verás cuántos han entrado.",
+      "offlineTitle": "No hay conexión",
+      "offlineText": "Conéctate para ver los enlaces que has hecho.",
+      "failedTitle": "No pudimos traer tus enlaces",
+      "failedText": "Siguen sirviendo igual. Vuelve a intentar en un momento.",
+      "forThisVisit": "Este navegador no guarda nada al cerrarse. Si lo cierras, aquí ya no saldrán tus enlaces, pero siguen sirviendo.",
+      "link": "Enlace",
+      "entered": "Han entrado",
+      "until": "Hasta cuándo",
+      "what": "Qué hacer"
+    },
+    "withdraw": {
+      "action": "Retirar",
+      "actionOf": "Retirar: {{name}}",
+      "title": "¿Retirar este enlace?",
+      "text": {
+        "none": "Nadie ha entrado con él. Quien lo tenga ya no podrá usarlo.",
+        "one": "La persona que entró con él deja de ver el árbol. También dejan de servir los enlaces que hizo, y quien entró con ellos deja de verlo.",
+        "other": "Las {{count}} personas que entraron con él dejan de ver el árbol. También dejan de servir los enlaces que hicieron, y quien entró con ellos deja de verlo."
+      },
+      "confirm": "Retirar el enlace",
+      "working": "Retirando el enlace…",
+      "keep": "Dejarlo como está",
+      "done": "Listo. Ese enlace ya no abre el árbol.",
+      "offline": "No hay conexión, así que el enlace sigue abierto. Conéctate y vuelve a intentar.",
+      "failed": "No pudimos retirarlo y sigue abierto. Vuelve a intentar en un momento."
+    }
   },
   "search": {
     "title": "Buscar",
@@ -2096,6 +2144,9 @@
       "byMother": "Por su mamá"
     },
     "noteSide": "Este árbol conoce la familia de Yortu y de Krellia. Tu otro lado, el de tu mamá, no está aquí.",
+    "actionRow": "Una cosa y lo que se hace con ella",
+    "actionRowName": "Enlace del {{name}} de diciembre",
+    "actionRowDetail": "Han entrado 6 de 50. Vale hasta el 23 de enero.",
     "noteKey": "La frase de la familia no va en el enlace. Mándala aparte, por otro medio.",
     "notePlain": "Usamos los países de hoy, aunque entonces tuvieran otro nombre u otras fronteras.",
     "relations": "Lo que alguien es de ti",

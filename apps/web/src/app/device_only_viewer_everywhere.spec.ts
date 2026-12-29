@@ -6,7 +6,7 @@ import type { TreeData } from '@monkiroots/shared'
 import { installFakeCanvas, removeFakeCanvas } from '../testing/fake-canvas'
 import { installFakeDialog } from '../testing/fake-dialog'
 import { asDesktop } from '../testing/desktop-window'
-import { FakeTreeServer } from '../testing/fake-tree-server'
+import { FakeTreeServer, fakeInvitation } from '../testing/fake-tree-server'
 import { FakeTreeWorker } from '../testing/fake-tree-worker'
 import { below } from '../testing/descendants-of'
 import { fictionalFamily, fictionalSnapshot } from '../testing/fictional-family'
@@ -70,6 +70,7 @@ const PAGES: [name: string, address: string, part: string][] = [
   ['the ancestors as a list', '/mi-gente/lista', 'fan.table'],
   ['the countries', '/lugares/paises', 'map.table'],
   ['you and this tree', '/tu', 'you.who'],
+  ['the links of this device', '/tu/invitaciones', 'invitations.link'],
 ]
 
 /**
@@ -278,6 +279,7 @@ describe('every page, seen by somebody who is not in the tree', () => {
     localStorage.setItem(viewerStorageKey('glim'), rememberedDescendant(viewer))
     const server = new FakeTreeServer()
     server.unlocked = true
+    server.invitations = [fakeInvitation()]
     server.snapshot = fictionalSnapshot(tree)
     vi.spyOn(globalThis, 'fetch').mockImplementation(server.fetch)
     TestBed.configureTestingModule({
