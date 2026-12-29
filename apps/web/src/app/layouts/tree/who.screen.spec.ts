@@ -15,6 +15,7 @@ import { rememberViewer } from '../../../testing/who-is-asked'
 import { appRoutes } from '../../app.routes'
 import { LanguageService } from '../../core/i18n/language.service'
 import { EntryText } from '../../core/navigation/entry_text'
+import type { TreeWorkerRequest } from '../../core/tree/tree_worker_protocol'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
 import { THEME_STORAGE_KEY } from '../../core/theme/theme.service'
 import { TREE_LOCK_CHANNEL } from '../../core/tree/tree_lock_channel'
@@ -267,6 +268,33 @@ describe('who am I, before any page', () => {
       )
     )
     expect(spokenText(id('who.nearest'))).toBe('The closest family of a living relative')
+  })
+
+  it('test_not_now_never_calls_a_root_who_died_without_a_name_a_living_relative', async () => {
+    const family = fictionalFamily()
+    Object.assign(
+      family.persons.find(({ id }) => id === 'root')!,
+      {
+        ...{ displayName: '', givenName: '', surname: '', living: false },
+      }
+    )
+    server.snapshot = fictionalSnapshot(family)
+    const { appears, id, host, harness } = await visit()
+    await appears('who.notNowMeans')
+
+    expect(spokenText(id('who.notNowMeans'))).toBe(
+      'Si eliges «Ahora no», verás el árbol como un familiar sin nombre.'
+    )
+    expect(spokenText(id('who.nearest'))).toBe('La familia más cercana de un familiar sin nombre')
+    expect(spokenText(host)).not.toMatch(/familiar vivo/i)
+    TestBed.inject(LanguageService).choose('en')
+    await harness.fixture.whenStable()
+    await vi.waitFor(() =>
+      expect(spokenText(id('who.notNowMeans'))).toBe(
+        'If you choose “Not now”, you will see the tree as a relative without a name.'
+      )
+    )
+    expect(spokenText(host)).not.toMatch(/living relative/i)
   })
 
   it('test_the_first_visit_list_does_not_speak_as_the_root', async () => {
@@ -832,6 +860,33 @@ describe('who am I, before any page', () => {
 
       await vi.waitFor(() => expect(address()).toBe('/t/glim'))
       expect([id('who.title'), store.viewer()]).toEqual([null, 'dad'])
+    })
+
+    it('test_while_the_invited_person_loads_there_is_one_thing_on_screen_and_no_switches', async () => {
+      // A worker that keeps the names it is asked for until the test lets them go.
+      const held: (() => void)[] = []
+      class SlowNames extends FakeTreeWorker {
+        override postMessage(message: TreeWorkerRequest): void {
+          const send = () => super.postMessage(message)
+          if (message.type === 'query' && message.query.kind === 'persons') held.push(send)
+          else send()
+        }
+      }
+      vi.stubGlobal('Worker', SlowNames)
+      server.snapshot = fictionalSnapshot(familyWithLiving('dad'))
+      const { appears, id, host } = await visit('/t/glim?you=dad')
+      await appears('invited.loading')
+
+      // The question is not there yet: the language and the theme come with it, not before.
+      expect(host.querySelector('app-preferences')).toBeNull()
+      expect([id('invited.title'), id('invited.yes'), id('who.title')]).toEqual([null, null, null])
+      expect(host.querySelectorAll('button')).toHaveLength(0)
+
+      expect(held.length).toBeGreaterThan(0)
+      for (const send of held.splice(0)) send()
+      await appears('invited.title')
+      expect(host.querySelector('app-preferences')).not.toBeNull()
+      expect(id('invited.loading')).toBeNull()
     })
 
     it('test_the_invited_question_can_change_language_and_theme', async () => {

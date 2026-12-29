@@ -1,6 +1,6 @@
 import { ancestorsInOrder } from '../ancestor_order.ts'
 import { eventPlace } from '../event_place.ts'
-import { personIndex } from '../tree_graph.ts'
+import { isRecorded, personIndex } from '../tree_graph.ts'
 import type { Place } from '../tree_graph.ts'
 import { isNameable } from './fact_person.ts'
 import { rememberLastViewer } from './last_viewer_memo.ts'
@@ -37,7 +37,8 @@ export const viewerAncestry = rememberLastViewer((graph, viewerId): ViewerAncest
   let nameableCount = 0
   for (const row of everybody) {
     const person = persons[row]
-    if (row === viewer || person.living) continue
+    // Whoever is no record is on the way up and is nobody to tell a fact about.
+    if (row === viewer || person.living || !isRecorded(graph, row)) continue
     deceased[deceasedCount++] = row
     if (isNameable(person)) nameable[nameableCount++] = row
     birthYears[row] = person.birth?.year ?? Number.NaN

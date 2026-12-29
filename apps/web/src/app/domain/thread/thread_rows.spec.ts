@@ -1,5 +1,6 @@
 import type { HistoryEvent } from '../history/history_event'
 import type { AncestorLineView } from '../tree/ancestor_line_view'
+import { DEVICE_VIEWER_ID, relativeBetweenId } from '../tree/device_only_person'
 import type { LinePersonView } from '../tree/line_person_view'
 import { threadRows } from './thread_rows'
 
@@ -27,6 +28,20 @@ const line = (years: number[], legendStartsAt: number | null = null): AncestorLi
 const event: HistoryEvent = { id: 'x', year: 1492, region: 'world', title: 'Something' }
 
 describe('threadRows', () => {
+  it('test_nothing_is_said_of_the_dates_of_whoever_the_tree_does_not_have', () => {
+    const outside = (id: string): LinePersonView => ({
+      ...{ ...person(1900), id, name: '', living: true, year: null, birth: null },
+    })
+    const persons = [outside(DEVICE_VIEWER_ID), outside(relativeBetweenId(1)), person(1900)]
+    const undated = { ...person(1850), year: null, birth: null }
+    const rows = threadRows({ ...line([]), persons: [...persons, undated] }, [], 'es')
+
+    // "Without dates" is what the tree says of a record; nobody asked those two for theirs.
+    expect(rows.map(({ years }) => years?.key ?? null)).toEqual([
+      ...[null, null, 'thread.born', 'thread.undated'],
+    ])
+  })
+
   it('test_only_the_first_legendary_person_opens_the_legend_and_all_after_are_past_it', () => {
     const rows = threadRows(line([1560, 1510, 1480, 1450], 2), [], 'es')
 

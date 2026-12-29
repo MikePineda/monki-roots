@@ -39,7 +39,7 @@ export function treeSummary(
   const earliest = stats.earliest === null ? null : personOf(stats.earliest.personId)
   return {
     treeName,
-    personCount: graph.persons.length,
+    personCount: graph.recordedPersons,
     rootPersonId,
     generatedAt,
     snapshotVersion: v,

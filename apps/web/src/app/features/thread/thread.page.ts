@@ -247,9 +247,7 @@ export default class ThreadPage {
   private readonly tellable = this.store.cardLine(this.told)
   protected readonly shareable = computed(() => {
     const [told, line] = [this.told(), this.tellable.hasValue() ? this.tellable.value() : null]
-    return told && line
-      ? lineShareCard(line, told, this.language(), this.store.viewerSides())
-      : null
+    return told && line ? lineShareCard(line, told, this.language()) : null
   })
 
   protected readonly options = computed(() => {

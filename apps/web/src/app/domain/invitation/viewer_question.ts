@@ -1,7 +1,7 @@
-import { isSameDescendant, type DescendantViewer } from '../tree/descendant_viewer'
+import { descendantSteps, isSameDescendant } from '../tree/descendant_viewer'
 import { readRememberedViewer } from '../tree/remembered_viewer'
-import { standingAnswer } from '../tree/viewer_choice'
-import type { Invitation } from './invitation_address'
+import { standingAnswer, takesOutsiders } from '../tree/viewer_choice'
+import { invitedViewer, type DescendantInvitation, type Invitation } from './invitation_address'
 
 /** What a device is asked before it sees the pages of a tree. */
 export type ViewerQuestion =
@@ -11,8 +11,11 @@ export type ViewerQuestion =
   | { kind: 'who' }
   /** "Are you …?", about the person a link names. Only the answer changes the viewer. */
   | { kind: 'invited'; personId: string }
-  /** "Are you a child of …?", about a person a link names as an ancestor of its reader. */
-  | { kind: 'invitedDescendant'; of: DescendantViewer }
+  /**
+   * "Are you a child of …?", about a person a link names as an ancestor of its reader. A
+   * link that does not say through whom leaves that to whoever says "It's me".
+   */
+  | { kind: 'invitedDescendant'; of: DescendantInvitation }
 
 /**
  * A link asks about its person on any device that does not see the tree as it says
@@ -37,10 +40,7 @@ export function viewerQuestion(device: {
   if (invitation !== null && !isAnswered(invitation, answer) && isAsked(invitation, device)) {
     return invitation.kind === 'self'
       ? { kind: 'invited', personId: invitation.personId }
-      : {
-          kind: 'invitedDescendant',
-          of: { personId: invitation.personId, steps: invitation.steps },
-        }
+      : { kind: 'invitedDescendant', of: invitation }
   }
   return answer === null ? { kind: 'who' } : { kind: 'none' }
 }
@@ -49,7 +49,12 @@ export function viewerQuestion(device: {
 function isAnswered(invitation: Invitation, answer: string | null): boolean {
   if (invitation.kind === 'self') return invitation.personId === answer
   const kept = readRememberedViewer(answer)
-  return kept.kind === 'descendant' && isSameDescendant(kept.of, invitation)
+  if (kept.kind !== 'descendant') return false
+  const whole = invitedViewer(invitation)
+  // A link that says less than the device knows is answered by who descends from there, that far.
+  return whole === null
+    ? kept.of.personId === invitation.personId && descendantSteps(kept.of) === invitation.steps
+    : isSameDescendant(kept.of, whole)
 }
 
 /** Each kind of invitation says whom it may be about. */
@@ -58,5 +63,10 @@ function isAsked(
   tree: { personIds: readonly string[]; livingIds: ReadonlySet<string> }
 ): boolean {
   const isServed = tree.personIds.includes(invitation.personId)
-  return invitation.kind === 'self' ? isServed && tree.livingIds.has(invitation.personId) : isServed
+  if (invitation.kind === 'self') return isServed && tree.livingIds.has(invitation.personId)
+  // A partner the tree does not have makes the whole link one from elsewhere, and a tree
+  // that cannot be drawn from outside asks nobody whether they are outside it.
+  const { partnerId } = invitation
+  const hasBoth = isServed && (partnerId === null || tree.personIds.includes(partnerId))
+  return hasBoth && takesOutsiders(tree.personIds)
 }

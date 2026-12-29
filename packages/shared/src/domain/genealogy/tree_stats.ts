@@ -4,7 +4,7 @@ import { eventCountry } from './event_country.ts'
 import { bestKnownYear } from './known_year.ts'
 import { DEFAULT_LEGEND_CUTOFF_YEAR, reliabilityArray } from './reliability.ts'
 import type { Reliability } from './reliability.ts'
-import { personIndex } from './tree_graph.ts'
+import { isRecorded, personIndex } from './tree_graph.ts'
 import type { TreeGraph } from './tree_graph.ts'
 
 /** The numbers on the cover. Ancestors, generations and countries look from the root, the rest cover the whole tree. */
@@ -35,9 +35,12 @@ export function treeStats(
   let deepestGeneration = 0
   const countries = new Set<string>()
   const approximateCountries = new Set<string>()
+  let distinctAncestors = 0
   for (const ancestor of ancestors) {
+    // Whoever is no record is on the way up, and is no ancestor that the tree knows.
+    if (ancestor === root || !isRecorded(graph, ancestor)) continue
+    distinctAncestors++
     deepestGeneration = Math.max(deepestGeneration, max[ancestor])
-    if (ancestor === root) continue
     const country = eventCountry(graph, graph.persons[ancestor].birth)
     if (country === null) continue
     const found = country.approximate ? approximateCountries : countries
@@ -48,7 +51,7 @@ export function treeStats(
   const surnames = new Set<string>()
   let livingPersons = 0
   let earliest: TreeStats['earliest'] = null
-  for (const person of graph.persons) {
+  for (const person of graph.persons.slice(0, graph.recordedPersons)) {
     const surname = person.surname.trim().toLowerCase()
     if (surname !== '') surnames.add(surname)
     if (person.living) livingPersons++
@@ -64,11 +67,13 @@ export function treeStats(
   }
 
   const byReliability = { documented: 0, unsourced: 0, legendary: 0 }
-  for (const reliability of reliabilityArray(graph, cutoffYear, generationYears))
+  const reliabilities = reliabilityArray(graph, cutoffYear, generationYears)
+  for (const reliability of reliabilities.slice(0, graph.recordedPersons)) {
     byReliability[reliability]++
+  }
 
   return {
-    distinctAncestors: ancestors.length - 1,
+    distinctAncestors,
     deepestGeneration,
     earliest,
     distinctSurnames: surnames.size,

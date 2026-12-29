@@ -1,6 +1,7 @@
 import type { ParentStep } from '../ahnentafel.ts'
 import type { GrandparentBranch } from '../ancestor_paths.ts'
-import { NO_PERSON, personIndex } from '../tree_graph.ts'
+import { isPlaceOutside } from '../place_outside.ts'
+import { isRecorded, NO_PERSON, personIndex } from '../tree_graph.ts'
 import type { TreeGraph } from '../tree_graph.ts'
 import { surnameOf } from './paternal_surname.ts'
 import { paternalSurnames } from './paternal_surnames.ts'
@@ -18,6 +19,11 @@ export interface SurnameInOrder {
   branch: GrandparentBranch | null
   /** `null` when the tree does not have them. */
   ancestor: { personId: string; name: string; generation: number } | null
+  /**
+   * The place is not one the tree could fill: it is that of somebody who is no record, or
+   * it is above one of them where no record leads. Never a gap that somebody left.
+   */
+  outside: boolean
   /** `null` is unknown: without an `ancestor` nobody is recorded, with one they have no surname. */
   surname: string | null
   key: string | null
@@ -99,6 +105,8 @@ function summaryOf(
   let known = 0n
   let withoutSurname = 0n
   for (const [row, paths] of pathsTo) {
+    // Whoever is no record is no ancestor without a surname: the place is one nobody is known in.
+    if (!isRecorded(graph, row)) continue
     const key = keys[row]
     if (key === null) {
       withoutSurname += paths
@@ -123,7 +131,10 @@ function listOf(graph: TreeGraph, viewer: number, generation: number): SurnameIn
     rows = [...parentsBy(fatherOf, rows), ...parentsBy(motherOf, rows)]
   }
   const firstWith = new Map<string, number>()
-  return rows.map((row, position) => entryAt(graph, row, position, generation, firstWith))
+  return rows.map((row, position) => {
+    const entry = entryAt(graph, row, position, generation, firstWith)
+    return { ...entry, outside: isPlaceOutside(graph, viewer, entry.path) }
+  })
 }
 
 function entryAt(
@@ -132,13 +143,13 @@ function entryAt(
   position: number,
   generation: number,
   firstWith: Map<string, number>
-): SurnameInOrder {
+): Omit<SurnameInOrder, 'outside'> {
   const path = Array.from({ length: generation }, (_, step): ParentStep =>
     ((position >> step) & 1) === 0 ? 'father' : 'mother'
   )
   const place = { path, branch: branchOf(path) }
   const unknown = { surname: null, key: null, recorded: null, basis: null, repeats: null }
-  if (row === NO_PERSON) return { ...place, ancestor: null, ...unknown }
+  if (row === NO_PERSON || !isRecorded(graph, row)) return { ...place, ancestor: null, ...unknown }
 
   const { id, displayName } = graph.persons[row]
   const ancestor = { personId: id, name: shownText(displayName), generation }

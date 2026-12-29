@@ -101,6 +101,13 @@ export interface GroupedIndexes {
 export interface TreeGraph {
   readonly tree: TreeData
   readonly persons: readonly Person[]
+  /**
+   * How many of `persons` the tree records, from the first on: all of them, as a tree is
+   * built. Whoever comes after stands in the family for one viewer and is no record. They
+   * link that viewer to the tree, and no rule lists, counts, names or dates them: see
+   * `isRecorded`.
+   */
+  readonly recordedPersons: number
   readonly indexById: ReadonlyMap<string, number>
   readonly placesById: ReadonlyMap<string, Place>
   /** Preferred father and mother of each person, or `NO_PERSON`. */
@@ -137,6 +144,14 @@ export class DuplicatePersonError extends Error {
 }
 
 /** Position of a person in the graph. Throws `UnknownPersonError`. */
+/**
+ * Somebody the tree has a record of. Who is not one is a place in the family and nothing
+ * else: a walk goes through them and never tells of them.
+ */
+export function isRecorded(graph: Pick<TreeGraph, 'recordedPersons'>, person: number): boolean {
+  return person < graph.recordedPersons
+}
+
 export function personIndex(graph: TreeGraph, personId: string): number {
   const index = graph.indexById.get(personId)
   if (index === undefined) throw new UnknownPersonError()
@@ -179,6 +194,7 @@ export function buildTreeGraph(tree: TreeData): TreeGraph {
     ...parents,
     childrenOf: groupChildren(parents.fatherOf, parents.motherOf),
     partnersOf: groupPartners(tree.couples, indexById),
+    recordedPersons: persons.length,
     topologicalOrder,
     alternateParentLinks: chosen.alternates,
     danglingParentLinks: chosen.dangling,

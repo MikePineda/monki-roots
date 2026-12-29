@@ -39,7 +39,6 @@ import { RtStatLinkComponent } from '../../shared/ui/stat-tile/stat-link.compone
 import { RtStatTileComponent } from '../../shared/ui/stat-tile/stat-tile.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { CardSetButton } from './card_set_button'
-import { branchWord } from '../../domain/tree/branch_words'
 
 interface Tile {
   id: string
@@ -252,7 +251,7 @@ export default class CoverPage {
   private readonly tellableFacts = this.store.cardFacts()
   private readonly factCards = computed(() =>
     this.tellableFacts.hasValue()
-      ? factShareCards(this.tellableFacts.value(), this.language(), this.store.viewerSides())
+      ? factShareCards(this.tellableFacts.value(), this.language())
       : new Map<string, ShareCard>()
   )
 
@@ -265,7 +264,7 @@ export default class CoverPage {
   protected readonly branches = computed(() =>
     this.grandparents().map(({ branch, givenName, generations }) => ({
       slot: GRANDPARENT_SLOTS[branch],
-      name: givenName || String(this.relations()[branchWord(branch, this.store.viewerSides())]),
+      name: givenName || String(this.relations()[branch]),
       reach: generations / this.longestReach(),
     }))
   )
@@ -297,7 +296,7 @@ export default class CoverPage {
     const person = factPerson(fact)
     const link = person && personPath(this.store.slug() ?? '', person.id)
     return {
-      ...factPhrase(fact, this.language(), this.store.viewerSides()),
+      ...factPhrase(fact, this.language()),
       person: person && link && { name: person.name, link },
       card: this.factCards().get(fact.kind) ?? null,
     }

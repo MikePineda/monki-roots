@@ -14,8 +14,10 @@ import {
   tokenViolations,
 } from '../testing/feature-style-rules'
 import { lifeEventViolations } from '../testing/life-event-rules'
+import { pageQueryKeys } from '../testing/page-query-keys'
 import { yearViolations } from '../testing/person-year-rules'
 import { readTypeScript } from '../testing/typescript-source'
+import { INVITATION_KEYS } from './domain/invitation/invitation_address'
 
 const webRoot = process.cwd()
 const sources = appSources()
@@ -250,6 +252,23 @@ describe('architecture', () => {
       ])
     }
     expect(crossFeatureImports([feature("import './part'\nimport '../../core/x'")])).toEqual([])
+  })
+
+  it('test_no_page_keeps_something_of_its_own_under_a_key_of_an_invitation', () => {
+    // The layout takes an invitation out of every address of a tree: a page that wrote
+    // its choice under one of those keys would lose it, or have it read as a relative.
+    const taken = (keys: string[]) =>
+      keys.filter((key) => INVITATION_KEYS.some((invited) => key.endsWith(`: ${invited}`)))
+    const keys = pageQueryKeys(sources)
+
+    expect(keys.length).toBeGreaterThan(20)
+    expect(keys).toContain('domain/thread/thread_address.ts: line')
+    expect(taken(keys)).toEqual([])
+    const probe = {
+      path: 'domain/x/x_address.ts',
+      text: 'interface XQuery {\n  you: string\n  at?: string\n}',
+    }
+    expect(taken(pageQueryKeys([probe]))).toEqual(['domain/x/x_address.ts: you'])
   })
 
   it('test_domain_is_pure', () => {

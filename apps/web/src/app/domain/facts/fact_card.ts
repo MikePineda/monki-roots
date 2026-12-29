@@ -19,7 +19,6 @@ import {
   type FactDestination,
 } from './fact_destination'
 import { roundedDistance } from './rounded_distance'
-import type { ViewerSides } from '../tree/branch_words'
 
 /** The numbers behind a sentence, when one sentence cannot hold them. */
 export interface FactTable {
@@ -55,11 +54,10 @@ export function factCards(
   facts: readonly FeedFact[],
   slug: string,
   language: Language,
-  call: CallPerson = ({ name }) => name,
-  sides: ViewerSides = 'recorded'
+  call: CallPerson = ({ name }) => name
 ): FactCard[] {
   return facts.flatMap((fact) => {
-    const told = tell(fact, slug, language, call, sides)
+    const told = tell(fact, slug, language, call)
     if (told === null) return []
     const { name, table = null, ...card } = told
     return [{ ...card, kind: fact.kind, title: `facts.${name}.title`, table }]
@@ -67,13 +65,7 @@ export function factCards(
 }
 
 /** Records are worded as what the tree says: a wrong date makes a record easily. */
-function tell(
-  fact: FeedFact,
-  slug: string,
-  language: Language,
-  call: CallPerson,
-  sides: ViewerSides
-): Told | null {
+function tell(fact: FeedFact, slug: string, language: Language, call: CallPerson): Told | null {
   const number = (value: number) => numberText(value, language)
   const century = (value: number) => centuryText(value, language)
   const country = (code: string) => countryName(code, language)
@@ -85,7 +77,7 @@ function tell(
 
   /** The sentences of the cover, with whatever a person is called here. */
   const covered = (told: TreeFact, person: FactPerson | null) => {
-    const { key, params } = factPhrase(told, language, sides)
+    const { key, params } = factPhrase(told, language)
     return phrase(key, { ...params, ...(person && { name: call(person) }) })
   }
 

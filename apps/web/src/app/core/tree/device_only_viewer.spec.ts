@@ -1,4 +1,5 @@
 import { cpuMsInTurns, syntheticTree } from '@monkiroots/shared/testing'
+import { below } from '../../../testing/descendants-of'
 import { fictionalSnapshot } from '../../../testing/fictional-family'
 import type { DescendantViewer } from '../../domain/tree/descendant_viewer'
 import { DEVICE_VIEWER_ID, relativeBetweenId } from '../../domain/tree/device_only_person'
@@ -27,8 +28,8 @@ const code = (ask: () => unknown) => {
   }
 }
 
-const childOfDad = { personId: 'dad', steps: 1 } as const
-const grandchildOfGrandpa = { personId: 'grandpa', steps: 2 } as const
+const childOfDad = below('dad', 1)
+const grandchildOfGrandpa = below('grandpa', 2)
 
 describe('a viewer who is not in the tree', () => {
   const kinshipOf = (viewer: DescendantViewer, personId: string) =>
@@ -50,14 +51,61 @@ describe('a viewer who is not in the tree', () => {
     const at = (position: number) => fan.persons[fan.person[position - 1]]
 
     expect(at(1)).toMatchObject({ id: DEVICE_VIEWER_ID, name: '', living: true })
-    expect(at(2)).toMatchObject({ id: relativeBetweenId(1), name: '', living: true })
-    expect(at(2).year).toBeNull()
-    expect(at(4)).toMatchObject({ id: 'grandpa', name: 'Íñigo Glimworth' })
+    // "My mother's father": she is in the mother's place, and nobody is put in the father's.
+    expect(fan.person[2 - 1]).toBe(-1)
+    expect(at(3)).toMatchObject({ id: relativeBetweenId(1), name: '', living: true })
+    expect(at(3).year).toBeNull()
+    expect(at(6)).toMatchObject({ id: 'grandpa', name: 'Íñigo Glimworth' })
     expect(kinshipOf(grandchildOfGrandpa, 'grandpa').label).toEqual({
       es: 'abuelo',
       en: 'grandfather',
     })
     expect(kinshipOf(grandchildOfGrandpa, 'dad').label.es).toBe('tío')
+  })
+
+  it.each([
+    [['mother', 'father'], 'maternal', 'mothersFather'],
+    [['father', 'father'], 'paternal', 'fathersFather'],
+  ] as const)(
+    'test_an_ancestor_is_on_the_side_the_viewer_named_and_on_no_other: %j',
+    (line, side, branch) => {
+      const viewer = { personId: 'grandpa', line, partnerId: null }
+
+      expect(kinshipOf(viewer, 'grandpa').value).toMatchObject({ kind: 'ancestor', side })
+      expect(kinshipOf(viewer, 'founder').value).toMatchObject({ kind: 'ancestor', side })
+      expect(askAs(viewer, 'grandparentReach', {}).map((reach) => reach.branch)).toEqual([branch])
+    }
+  )
+
+  it('test_a_grandchild_of_a_couple_of_the_tree_has_the_lines_of_both', () => {
+    const viewer = below('grandpa', 2, 'grandma')
+    const fan = askAs(viewer, 'ancestorFan', { generations: 2 })
+    const at = (position: number) => fan.persons[fan.person[position - 1]]?.id
+
+    // My mother's father and my mother's mother: one relative in between, and the two of them.
+    expect([at(2), at(3), at(6), at(7)]).toEqual([
+      undefined,
+      relativeBetweenId(1),
+      'grandpa',
+      'grandma',
+    ])
+    expect(kinshipOf(viewer, 'grandma').label).toEqual({ es: 'abuela', en: 'grandmother' })
+    expect(askAs(viewer, 'viewer', {}).ancestors.map(({ id }) => id)).toEqual([
+      'grandpa',
+      'grandma',
+    ])
+    expect(askAs(viewer, 'summary', {}).stats.distinctAncestors).toBe(
+      // Grandpa, grandma, and above grandpa the founder, the undated one and the myth.
+      5
+    )
+  })
+
+  it('test_the_ancestor_the_viewer_named_comes_first_of_the_two', () => {
+    const { ancestors } = askAs(below('mum', 1, 'dad'), 'viewer', {})
+
+    expect(ancestors.map(({ id }) => id)).toEqual(['mum', 'dad'])
+    expect(askAs(below('dad', 1), 'viewer', {}).ancestors.map(({ id }) => id)).toEqual(['dad'])
+    expect(engine.answer({ kind: 'viewer', viewerId: 'dad' }).ancestors).toEqual([])
   })
 
   it('test_the_root_of_the_tree_is_a_cousin_of_a_grandchild_of_a_shared_grandparent', () => {
@@ -68,7 +116,7 @@ describe('a viewer who is not in the tree', () => {
   })
 
   it('test_a_great_grandchild_has_two_relatives_in_between', () => {
-    const viewer = { personId: 'founder', steps: 3 } as const
+    const viewer = below('founder', 3)
     const { persons } = askAs(viewer, 'longestLines', { ranking: 'total', limit: 1 }).overall[0]
 
     expect(persons.slice(0, 4).map(({ id }) => id)).toEqual([
@@ -81,7 +129,11 @@ describe('a viewer who is not in the tree', () => {
   })
 
   it('test_the_relative_in_between_is_never_a_line_end_and_has_no_page', () => {
-    const viewer = { personId: 'grandma', steps: 3 } as const
+    const viewer = {
+      personId: 'grandma',
+      line: ['father', 'father', 'mother'],
+      partnerId: null,
+    } as const
     const summary = askAs(viewer, 'lineEnds', {})
     const lists = (['ends', 'halfOpen'] as const).map((list) =>
       askAs(viewer, 'lineEndsPage', { list, branch: null, page: 0 })
@@ -108,6 +160,86 @@ describe('a viewer who is not in the tree', () => {
         code(() => askAs(viewer, 'familyTree', { focusId: personId, generations: 3, open: [] }))
       ).toBe('E_UNKNOWN_PERSON')
     }
+  })
+
+  it('test_the_family_tree_has_no_gap_for_a_parent_of_somebody_the_tree_does_not_have', () => {
+    const viewer = {
+      personId: 'mum',
+      line: ['father', 'mother', 'mother'],
+      partnerId: null,
+    } as const
+    const ask = { focusId: DEVICE_VIEWER_ID, generations: 5, open: [] }
+    const { slots, persons } = askAs(viewer, 'familyTree', ask)
+    const childOf = ({ child }: (typeof slots)[number]) => persons[slots[child]?.person]?.id
+    const gapsOf = (kind: string) => slots.filter((slot) => slot.kind === kind).map(childOf)
+
+    // Nobody recorded the mother of mum or of her father: gaps of the tree, the only ones said.
+    expect(gapsOf('unknown')).toEqual(['mum', 'mumsDad'])
+    // The other parent of "you" and of each relative in between is not a gap that anybody left.
+    expect(gapsOf('outside')).toEqual([
+      DEVICE_VIEWER_ID,
+      relativeBetweenId(1),
+      relativeBetweenId(2),
+    ])
+    expect(gapsOf('end')).not.toContain(DEVICE_VIEWER_ID)
+    // What opens above a place says the same.
+    const { families } = askAs(viewer, 'familyTreeBranches', {
+      ...{ focusId: DEVICE_VIEWER_ID, from: ['1'], generations: 2, to: null },
+    })
+    expect(families.flatMap(({ parents }) => parents.map(({ kind }) => kind))).toContain('outside')
+    // Somebody of the tree has the gaps they always had.
+    const own = engine.answer({ kind: 'familyTree', viewerId: 'root', ...ask, focusId: 'root' })
+    expect(own.slots.some(({ kind }) => (kind as string) === 'outside')).toBe(false)
+  })
+
+  it('test_a_surname_the_tree_cannot_have_is_outside_it_and_no_gap_that_somebody_could_fill', () => {
+    // "My father's mother is mum": her father is in the tree, and nobody recorded her mother.
+    const viewer = { personId: 'mum', line: ['father', 'mother'], partnerId: null } as const
+    const missing = (level: 1 | 2 | 3) =>
+      askAs(viewer, 'surnameOrder', { level }).surnames.map(
+        ({ surname, missing: why }) => surname ?? why
+      )
+
+    // The relative in between and the other parent: not in the tree, and nobody is asked for them.
+    expect(missing(1)).toEqual(['outside', 'outside'])
+    expect(missing(2)).toEqual(['outside', 'outside', 'Ñandrél', 'outside'])
+    // Above mum the tree has gaps of its own: her mother, whom somebody could add.
+    expect(missing(3)).toEqual([
+      ...['outside', 'outside', 'Ñandrél', 'outside'],
+      ...['outside', 'outside', 'person', 'outside'],
+    ])
+    expect(askAs(viewer, 'surnameOrder', { level: 2 })).toMatchObject({ hasGapsToFill: false })
+    expect(askAs(viewer, 'surnameOrder', { level: 3 })).toMatchObject({ hasGapsToFill: true })
+    // For somebody of the tree every gap is one that somebody could fill.
+    const own = engine.answer({ kind: 'surnameOrder', viewerId: 'mum', level: 1 })
+    expect(own.surnames.map(({ surname, missing: why }) => surname ?? why)).toEqual([
+      ...['Ñandrél', 'person'],
+    ])
+    expect(own.hasGapsToFill).toBe(true)
+    expect(engine.answer({ kind: 'surnameOrder', viewerId: 'root', level: 1 }).hasGapsToFill).toBe(
+      false
+    )
+  })
+
+  it('test_the_surname_of_a_grandparent_outside_the_tree_is_not_one_that_nobody_knows', () => {
+    const why = (viewer: DescendantViewer) =>
+      Object.fromEntries(
+        askAs(viewer, 'surnameThreads', {}).map(({ owner, surname, missing }) => [
+          owner,
+          surname ?? missing,
+        ])
+      )
+
+    // A child of mum: her father is a grandfather, and nobody recorded her mother.
+    expect(why({ personId: 'mum', line: ['mother'], partnerId: null })).toEqual({
+      ...{ viewer: 'outside', fathersFather: 'outside', fathersMother: 'outside' },
+      ...{ mothersFather: 'Ñandrél', mothersMother: 'person' },
+    })
+    // A grandchild: one grandparent is hers, and the other three are nobody the tree lost.
+    expect(why({ personId: 'mum', line: ['father', 'mother'], partnerId: null })).toEqual({
+      ...{ viewer: 'outside', fathersFather: 'outside', fathersMother: 'Ñandrél' },
+      ...{ mothersFather: 'outside', mothersMother: 'outside' },
+    })
   })
 
   it('test_nobody_of_the_device_is_found_by_a_search_or_counted_in_the_tree', () => {
@@ -147,23 +279,22 @@ describe('a viewer who is not in the tree', () => {
   })
 
   it('test_an_ancestor_the_tree_does_not_have_places_nobody', () => {
-    expect(code(() => askAs({ personId: 'stranger', steps: 1 }, 'summary', {}))).toBe(
-      'E_UNKNOWN_PERSON'
-    )
+    expect(code(() => askAs(below('stranger', 1), 'summary', {}))).toBe('E_UNKNOWN_PERSON')
   })
 
   it('test_the_viewer_counts_as_living_whatever_the_tree_shows', () => {
-    const viewerDescends = { personId: 'founder', steps: 2 } as const
+    const viewerDescends = below('founder', 2)
     const facts = askAs(viewerDescends, 'cardFacts', {})
     const alive = askAs(viewerDescends, 'aliveInYear', { untilYear: 2026, year: 2000, page: 0 })
     const child = engine.answer({ kind: 'timeline', viewerId: 'grandpa', untilYear: 2026 })
 
     expect(facts.cast.viewerIsLiving).toBe(true)
-    // Neither the viewer nor the relative in between has a life to draw: one more without a date.
+    // Neither the viewer nor the relative in between has a life to draw, and neither is an
+    // ancestor whose dates are missing: the count is that of a child of the same ancestor.
     expect(alive.rows.map(({ id }) => id)).toEqual([])
     expect(askAs(viewerDescends, 'timeline', { untilYear: 2026 })).toMatchObject({
       range: child.range,
-      undated: child.undated + 1,
+      undated: child.undated,
     })
   })
 
@@ -180,10 +311,8 @@ describe('a viewer who is not in the tree', () => {
       large.answer({ kind: 'viewer', viewerId: DEVICE_VIEWER_ID, viewerDescends })
     // Another ancestor each time, as when somebody changes their answer: nothing is kept for them.
     let asked = 0
-    const next = (steps: DescendantViewer['steps']): DescendantViewer => ({
-      personId: tree.persons[(asked++ * 7919) % tree.persons.length].id,
-      steps,
-    })
+    const next = (steps: 1 | 2 | 3): DescendantViewer =>
+      below(tree.persons[(asked++ * 7919) % tree.persons.length].id, steps)
     const turns = cpuMsInTurns(7, () => ({
       child: () => who(next(1)),
       greatGrandchild: () => who(next(3)),

@@ -7,9 +7,11 @@ import { installFakeCanvas, removeFakeCanvas } from '../testing/fake-canvas'
 import { installFakeDialog } from '../testing/fake-dialog'
 import { FakeTreeServer } from '../testing/fake-tree-server'
 import { FakeTreeWorker } from '../testing/fake-tree-worker'
+import { below } from '../testing/descendants-of'
 import { fictionalFamily, fictionalSnapshot } from '../testing/fictional-family'
 import { i18nTesting } from '../testing/i18n-testing'
 import { MemorySnapshotCache } from '../testing/memory-snapshot-cache'
+import { leftOfTheDevice } from '../testing/of-the-device'
 import { settledTree } from '../testing/settled-tree'
 import { spokenText } from '../testing/spoken-text'
 import { appRoutes } from './app.routes'
@@ -58,21 +60,153 @@ const PAGES: [name: string, address: string, part: string][] = [
   ['who', '/quien-soy', 'who.person'],
 ]
 
+/**
+ * All that a page may say of "you" and of a relative in between, by the shape of the
+ * sentence: `N` is a name of the family and `#` a number. A page that says anything else
+ * of them fails here, and whoever adds a sentence reads it before adding it to the list.
+ */
+const MAY_BE_SAID = {
+  // Their place in a drawing, in a thread and on a way; what the viewer said each relative
+  // in between is to them; and that "you" are alive. Nothing about dates, places or gaps.
+  es: new Set<string>([
+    'Abanico de siete generaciones de antepasados. En el centro: ⟦you⟧. La vista de tabla tiene los mismos datos.',
+    'Ver el árbol desde ⟦you⟧',
+    'Árbol genealógico. En el centro: ⟦you⟧. La vista de tabla tiene los mismos datos.',
+    '⟦between⟧ Gen. # · tu abuela',
+    '⟦between⟧ Gen. # · tu madre',
+    '⟦between⟧ Gen. # · tu padre',
+    '⟦between⟧ Por aquí llegas a esta persona',
+    '⟦between⟧ tu abuela',
+    '⟦between⟧ tu madre',
+    '⟦between⟧ tu padre',
+    '⟦between⟧ · tu abuela',
+    '⟦between⟧ · tu madre',
+    '⟦between⟧ · tu padre',
+    '⟦between⟧. tu abuela',
+    '⟦between⟧. tu madre',
+    '⟦between⟧. tu padre',
+    // A card of the family tree from near: what it says aloud, "?" in the frame of
+    // somebody without a name, and the words in the place of the name.
+    '⟦between⟧. tu madre ? ⟦between⟧',
+    '⟦you⟧. ⟦you⟧. Vive ? ⟦you⟧ Vive',
+    '⟦you⟧',
+    '⟦you⟧ Aquí empieza el hilo',
+    '⟦you⟧ Por aquí llegas a esta persona',
+    '⟦you⟧ vive',
+    '⟦you⟧ vive · Aquí empieza la línea',
+    '⟦you⟧ ⟦you⟧',
+    // The first row of the nearest stars, as a table: who looks, and that they are alive.
+    '⟦you⟧ ⟦you⟧ · vive',
+    '⟦you⟧. ⟦you⟧. Vive ? Vive Vive',
+  ]),
+  en: new Set<string>([
+    'Family tree. In the middle: ⟦you⟧. The table view has the same data.',
+    'Fan of seven generations of ancestors. In the middle: ⟦you⟧. The table view has the same data.',
+    'See the tree from ⟦you⟧',
+    '⟦between⟧ Gen. # · your father',
+    '⟦between⟧ Gen. # · your grandmother',
+    '⟦between⟧ Gen. # · your mother',
+    '⟦between⟧ This is how you reach this person',
+    '⟦between⟧ your father',
+    '⟦between⟧ your grandmother',
+    '⟦between⟧ your mother',
+    '⟦between⟧ · your father',
+    '⟦between⟧ · your grandmother',
+    '⟦between⟧ · your mother',
+    '⟦between⟧. your father',
+    '⟦between⟧. your grandmother',
+    '⟦between⟧. your mother',
+    '⟦you⟧',
+    '⟦you⟧ The thread begins here',
+    '⟦you⟧ This is how you reach this person',
+    '⟦you⟧ living',
+    '⟦you⟧ living · The line begins here',
+    '⟦you⟧ ⟦you⟧',
+    '⟦you⟧. ⟦you⟧. Living ? Living Living',
+  ]),
+}
+
 /** A question that failed, and a person, a centre or a focus that the tree does not have. */
 const FAILURES = ['$="ailed"', '="person.unknown"', '="fan.unknown"', '="familyTree.unknown"']
   .map((test) => `[data-testid${test}]`)
   .join(', ')
 
-/** Drawn around somebody of the tree, whose father's and mother's sides the tree does know. */
-const AROUND_SOMEBODY_ELSE = ['fan of somebody', 'family tree of somebody']
-/** A side of the family, which nobody named for a viewer two or three generations below. */
-const A_SIDE = /\b(patern\w*|matern\w*|father['’]s|mother['’]s)\b/i
-
+/**
+ * A child, a grandchild and a great-grandchild, each of one person of the tree and of that
+ * person with the partner the tree has beside them.
+ */
 const VIEWERS: [name: string, viewer: DescendantViewer][] = [
-  ['a child', { personId: 'dad', steps: 1 }],
-  ['a grandchild', { personId: 'grandpa', steps: 2 }],
-  ['a great-grandchild', { personId: 'grandpa', steps: 3 }],
+  ['a child of one', below('dad', 1)],
+  ['a child of two', below('dad', 1, 'mum')],
+  ['a grandchild of one', below('grandpa', 2)],
+  ['a grandchild of two', below('grandpa', 2, 'grandma')],
+  ['a great-grandchild of one', below('grandpa', 3)],
+  ['a great-grandchild of two', below('grandpa', 3, 'grandma')],
 ]
+
+/**
+ * What stands on a page in the place of the two names that the catalogs have for whoever
+ * exists on a device only. No sentence is looked for by its words, which change: wherever
+ * one of these marks ends up, the sentence around it is one about them.
+ */
+const YOU = '⟦you⟧'
+const BETWEEN = '⟦between⟧'
+interface Texts {
+  [key: string]: string | Texts
+}
+const marked = (catalog: { viewer: { you: string; between: string } }) => {
+  const { you, between } = catalog.viewer
+  // Wherever a catalog has the same word for the same person, under any key.
+  const mark = (texts: Texts) => {
+    for (const [key, text] of Object.entries(texts)) {
+      if (typeof text !== 'string') mark(text)
+      else if (text.toLowerCase() === you.toLowerCase()) texts[key] = YOU
+      else if (text.toLowerCase() === between.toLowerCase()) texts[key] = BETWEEN
+    }
+  }
+  mark(catalog as unknown as Texts)
+}
+
+/** A sentence is what one of these holds: a row, a heading, a line of text, something to press. */
+const SENTENCE = 'li, tr, p, h1, h2, h3, h4, dt, dd, a, button, figcaption, caption, label, summary'
+const SPOKEN_ATTRIBUTES = ['aria-label', 'aria-description', 'title', 'alt']
+
+/** The names of the family, which say nothing about the viewer: a sentence is told by its shape. */
+const NAMES = fictionalFamily()
+  .persons.flatMap(({ givenName, surname }) => [`${givenName} ${surname}`, givenName, surname])
+  .filter((name) => name.trim() !== '')
+  .sort((a, b) => b.length - a.length)
+
+function shape(sentence: string): string {
+  let said = sentence.replace(/\s+/g, ' ').trim()
+  for (const name of NAMES) {
+    const whole = new RegExp(
+      `(?<!\\p{L})${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\p{L})`,
+      'gu'
+    )
+    said = said.replace(whole, 'N')
+  }
+  return said.replace(/\d+/g, '#')
+}
+
+/** Every sentence of the page that names "you" or a relative in between, by its shape. */
+function sentencesAbout(host: HTMLElement): string[] {
+  const found = new Set<string>()
+  const isAbout = (text: string | null) => !!text && (text.includes(YOU) || text.includes(BETWEEN))
+  const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT)
+  while (walker.nextNode()) {
+    const node = walker.currentNode
+    if (!isAbout(node.textContent)) continue
+    found.add(shape(spokenText(node.parentElement!.closest(SENTENCE) ?? node.parentElement)))
+  }
+  for (const element of host.querySelectorAll('*')) {
+    for (const name of SPOKEN_ATTRIBUTES) {
+      const value = element.getAttribute(name)
+      if (isAbout(value)) found.add(shape(value!))
+    }
+  }
+  return [...found].sort()
+}
 
 /**
  * Somebody the tree does not have walks all of it. No page may throw, ask the worker
@@ -81,6 +215,7 @@ const VIEWERS: [name: string, viewer: DescendantViewer][] = [
  */
 describe('every page, seen by somebody who is not in the tree', () => {
   let errors: unknown[]
+  const SAID = { es: new Set<string>(), en: new Set<string>() }
 
   beforeEach(() => {
     localStorage.clear()
@@ -110,7 +245,7 @@ describe('every page, seen by somebody who is not in the tree', () => {
     server.snapshot = fictionalSnapshot(tree)
     vi.spyOn(globalThis, 'fetch').mockImplementation(server.fetch)
     TestBed.configureTestingModule({
-      imports: [i18nTesting()],
+      imports: [i18nTesting(marked)],
       providers: [
         provideRouter(appRoutes(false), withComponentInputBinding()),
         { provide: SNAPSHOT_CACHE, useValue: new MemorySnapshotCache() },
@@ -142,7 +277,7 @@ describe('every page, seen by somebody who is not in the tree', () => {
     })
   }
 
-  const nothingOfTheDeviceShows = (host: HTMLElement, where: string) => {
+  const nothingOfTheDeviceShows = (host: HTMLElement, where: string, viewer: DescendantViewer) => {
     const address = TestBed.inject(Router).url
     expect(errors, `${where}: errors`).toEqual([])
     expect(refused, `${where}: questions refused`).toEqual([])
@@ -150,11 +285,9 @@ describe('every page, seen by somebody who is not in the tree', () => {
       [...host.querySelectorAll(FAILURES)].map((element) => element.getAttribute('data-testid')),
       `${where}: failures on screen`
     ).toEqual([])
-    // The ids, as they are and as an address writes them.
+    // The ids and what the device remembers, in every way they could be written.
     for (const text of [document.body.innerHTML, address, document.title]) {
-      expect(text, `${where}: an id of the device`).not.toMatch(
-        /device\S{1,9}(you|between)|descendant\S{1,9}[123]/i
-      )
+      expect(leftOfTheDevice(text, viewer), `${where}: of the device`).toEqual([])
     }
     // Nobody of this family hides a name: a living relative here would be one of the device.
     expect(spokenText(host), `${where}: somebody of the device as a living relative`).not.toMatch(
@@ -189,23 +322,79 @@ describe('every page, seen by somebody who is not in the tree', () => {
         await appears(part)
         await settled()
 
-        const noSideIsNamed = (where: string) => {
-          if (viewer.steps === 1 || AROUND_SOMEBODY_ELSE.includes(name)) return
-          expect(spokenText(host).match(A_SIDE)?.[0], `${where}: a side nobody named`).toBe(
-            undefined
-          )
+        const onlyWhatMayBeSaid = (language: 'es' | 'en', said: string[]) => {
+          expect(
+            said.filter((sentence) => !MAY_BE_SAID[language].has(sentence)),
+            `${name} (${language}): said of "you" or of a relative in between`
+          ).toEqual([])
         }
 
         expect(store.viewer()).toBe(DEVICE_VIEWER_ID)
-        nothingOfTheDeviceShows(host, `${name} (es)`)
-        noSideIsNamed(`${name} (es)`)
+        nothingOfTheDeviceShows(host, `${name} (es)`, viewer)
+        const inSpanish = sentencesAbout(host)
 
         TestBed.inject(LanguageService).choose('en')
         await harness.fixture.whenStable()
         await settled()
-        nothingOfTheDeviceShows(host, `${name} (en)`)
-        noSideIsNamed(`${name} (en)`)
+        nothingOfTheDeviceShows(host, `${name} (en)`, viewer)
+        const inEnglish = sentencesAbout(host)
+        for (const sentence of inSpanish) SAID.es.add(sentence)
+        for (const sentence of inEnglish) SAID.en.add(sentence)
+        onlyWhatMayBeSaid('es', inSpanish)
+        onlyWhatMayBeSaid('en', inEnglish)
       }
     )
+  })
+
+  /**
+   * Below somebody whose parents nobody recorded, the viewer still has an ancestor in the
+   * tree: no page may fall back to "we do not know your parents yet", which is said of a
+   * tree that has nobody above its viewer and asks for somebody to be added.
+   */
+  describe.each([1, 2, 3] as const)('%i below somebody whose parents nobody recorded', (steps) => {
+    const viewer = below('grandma', steps)
+    const empty = new Set<string>()
+
+    it.each(PAGES)(
+      'test_a_page_is_drawn_or_says_what_is_true_of_the_ancestors_the_tree_has: %s',
+      async (name, address, part) => {
+        // Nobody is above her: the sky has the nearest stars and no constellation to open.
+        const { host, settled } = await visit(address.replace('open=1', 'open=0'), viewer)
+        await vi.waitFor(() => expect(FakeTreeWorker.started).toHaveLength(1))
+        listenToTheWorker()
+        const drawn = `[data-testid="${part}"], [data-testid$=".empty"]`
+        await vi.waitFor(() => expect(host.querySelector(drawn), name).not.toBeNull())
+        await settled()
+
+        nothingOfTheDeviceShows(host, name, viewer)
+        const said = sentencesAbout(host)
+        for (const sentence of said) SAID.es.add(sentence)
+        expect(
+          said.filter((sentence) => !MAY_BE_SAID.es.has(sentence)),
+          `${name}: said of "you" or of a relative in between`
+        ).toEqual([])
+        for (const state of host.querySelectorAll('[data-testid$=".empty"]')) {
+          empty.add(state.getAttribute('data-testid')!)
+        }
+      }
+    )
+
+    it('test_only_what_the_tree_lacks_of_its_own_persons_leaves_a_page_empty', () => {
+      // Nobody wrote where that ancestor was born, so the map has no country. A child of
+      // hers has no grandparent in the tree, as a recorded child would not: no thread.
+      // Further below, her line is the thread. Nothing else is empty at any distance.
+      const lacking = steps === 1 ? ['map.empty', 'thread.empty'] : ['map.empty']
+
+      expect([...empty].sort()).toEqual(lacking)
+    })
+  })
+
+  it('test_every_sentence_of_the_list_is_still_said_somewhere', () => {
+    // It runs last: a sentence that no page says any more leaves the list with the page.
+    for (const language of ['es', 'en'] as const) {
+      expect(
+        [...MAY_BE_SAID[language]].filter((sentence) => !SAID[language].has(sentence))
+      ).toEqual([])
+    }
   })
 })

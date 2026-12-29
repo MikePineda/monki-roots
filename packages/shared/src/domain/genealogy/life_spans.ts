@@ -4,7 +4,7 @@ import { estimatedYearArray } from './estimated_year.ts'
 import { generationArrays } from './generations.ts'
 import { yearsAfter, yearsBefore } from './lifespan.ts'
 import { compareText } from './ranked_counts.ts'
-import { personIndex } from './tree_graph.ts'
+import { isRecorded, personIndex } from './tree_graph.ts'
 import type { Person, TreeGraph } from './tree_graph.ts'
 
 /** Years between a known birth and an unknown death, or the other way round. */
@@ -58,7 +58,7 @@ export function lifeSpans(
   const estimates = estimatedYearArray(graph)
   const spans: LifeSpan[] = []
   for (const row of ancestors) {
-    if (row === viewer) continue
+    if (row === viewer || !isRecorded(graph, row)) continue
     const years = lifeYears(graph.persons[row], estimates[row])
     if (years === null || years.from > untilYear) continue
     if (years.toIsEstimate && years.to !== null) years.to = Math.min(years.to, untilYear)

@@ -77,7 +77,7 @@ import { RtThreadRowComponent } from '../../shared/ui/thread/thread-row.componen
           [name]="$first ? ('thread.you' | transloco) : row.name || (row.placeholder | transloco)"
           [detail]="
             ($first && row.name ? row.name + ' · ' : '') +
-            (row.years.key | transloco: row.years.params) +
+            (row.years ? (row.years.key | transloco: row.years.params) : '') +
             placeOf(row)
           "
           [note]="

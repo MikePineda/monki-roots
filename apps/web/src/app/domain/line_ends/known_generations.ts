@@ -1,4 +1,4 @@
-import { NO_PERSON, personIndex, type TreeGraph } from '@monkiroots/shared'
+import { isRecorded, NO_PERSON, personIndex, type TreeGraph } from '@monkiroots/shared'
 
 /** The generations a family can still name. The last one has 4,096 places. */
 export const GENERATIONS_COUNTED = 12
@@ -24,7 +24,10 @@ export function knownGenerations(graph: TreeGraph, viewerId: string): KnownGener
       }
     }
     layer = above
-    const known = [...above.values()].reduce((sum, places) => sum + places, 0)
+    // Whoever is no record fills no place: the generations beyond them are counted through them.
+    const known = [...above]
+      .filter(([person]) => isRecorded(graph, person))
+      .reduce((sum, [, places]) => sum + places, 0)
     return { generation: at + 1, known, expected: 2 ** (at + 1) }
   })
 }

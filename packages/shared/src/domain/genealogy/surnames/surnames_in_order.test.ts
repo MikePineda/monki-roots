@@ -56,6 +56,8 @@ test('test_each_surname_names_who_carries_it_and_through_whom', () => {
     path: ['mother', 'father', 'father'],
     branch: 'mothersFather',
     ancestor: { personId: 'mff', name: 'mff Bemoor', generation: 3 },
+    // A tree of records has no place outside it.
+    outside: false,
     ...{ surname: 'Bemoor', key: 'bemoor', recorded: 'Bemoor', basis: 'children' },
     repeats: null,
   })

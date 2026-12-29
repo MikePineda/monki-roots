@@ -83,11 +83,7 @@ export class StarSelection {
     return [
       known.map((text) => phrases.say(text)).join(' · '),
       phrases.say(
-        kinshipSentence(
-          person.kinship,
-          { branch, legendary: this.legendary(), sides: this.store.viewerSides() },
-          language
-        )
+        kinshipSentence(person.kinship, { branch, legendary: this.legendary() }, language)
       ),
       person.living && !isDeviceOnly(person.id) ? this.texts.key('person.livingHidden') : '',
       severalPaths ? this.texts.key('sky.repeated') : '',

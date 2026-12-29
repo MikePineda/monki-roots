@@ -1,15 +1,16 @@
 import {
   ancestorGenerations,
   centuryOf,
+  type EstimatedYear,
   eventCountry,
   eventPlace,
+  isRecorded,
   isTooBroadPlace,
+  type KinshipLocale,
   migrations,
   originsByCountry,
-  personIndex,
-  type EstimatedYear,
-  type KinshipLocale,
   type OriginYears,
+  personIndex,
   type Place,
 } from '@monkiroots/shared'
 import { ancestorKinship } from '../tree/ancestor_kinship'
@@ -70,8 +71,9 @@ export class ViewerOrigins {
   ) {
     const { graph } = tree
     for (const [id, { min }] of ancestorGenerations(graph, viewerId)) {
-      if (id === viewerId) continue
       const row = personIndex(graph, id)
+      // Whoever is no record was born nowhere that could be unknown.
+      if (id === viewerId || !isRecorded(graph, row)) continue
       const { birth } = graph.persons[row]
       const country = eventCountry(graph, birth)
       this.#births.push({

@@ -4,7 +4,7 @@ import type { PortraitSource } from '../portrait/portrait.component'
  * Somebody, the way to where somebody is drawn already, a parent nobody recorded, both of
  * them, or the way to what is not drawn.
  */
-export type TreeMarkKind = 'person' | 'reference' | 'unknown' | 'end' | 'more'
+export type TreeMarkKind = 'person' | 'reference' | 'unknown' | 'outside' | 'end' | 'more'
 
 /** What a card offers besides itself, in words. */
 export type TreeMarkAction = 'repeated' | 'parents'

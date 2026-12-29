@@ -27,7 +27,8 @@ describe('the surnames of a viewer', () => {
   it('test_an_unknown_position_says_whose_surname_it_would_be', () => {
     const { surnames, ...level } = surnameOrder(annotateTree(fictionalFamily()), 'root', 2)
 
-    expect(level).toEqual({ level: 2, positions: 4, known: 3, distinct: 3 })
+    // Nobody recorded one grandmother: a gap that somebody of the family may fill.
+    expect(level).toEqual({ level: 2, positions: 4, known: 3, distinct: 3, hasGapsToFill: true })
     expect(surnames.map(({ surname, branch }) => [surname, branch])).toEqual([
       ['Glimworth', 'fathersFather'],
       ['Ñandrél', 'mothersFather'],

@@ -20,13 +20,13 @@ import { EntryText } from '../navigation/entry_text'
 import { cardSurnameLevel } from '../../domain/sharing/card_surname_level'
 import type { Invitation } from '../../domain/invitation/invitation_address'
 import { viewerQuestion, type ViewerQuestion } from '../../domain/invitation/viewer_question'
-import { viewerSides } from '../../domain/tree/branch_words'
 import { isSameDescendant, type DescendantViewer } from '../../domain/tree/descendant_viewer'
 import { rememberedDescendant } from '../../domain/tree/remembered_viewer'
 import {
   descendantFrom,
   NOBODY_CHOSEN,
   standingAnswer,
+  takesOutsiders,
   viewerFrom,
 } from '../../domain/tree/viewer_choice'
 import { SavedTrees } from './saved_trees'
@@ -220,8 +220,11 @@ export class TreeStore {
     { equal: isSameDescendant }
   )
 
-  /** Whether the tree knows which side of the viewer it is the family of. */
-  readonly viewerSides = computed(() => viewerSides(this.descendantViewer()))
+  /** The tree can be drawn from somebody it does not have: `false` for one that serves a reserved id. */
+  readonly takesOutsiders = computed(() => {
+    const tree = this.tree()
+    return tree !== null && takesOutsiders(tree.personIds)
+  })
 
   /** This device answered who looks at the tree, "not now" included. Until then it is its root, unasked. */
   readonly hasChosenViewer = computed(() => this.answer() !== null)
@@ -776,10 +779,14 @@ export class TreeStore {
     signal: AbortSignal,
     portraits: SavedPortraits | null = null
   ): Promise<'shown' | 'failed' | 'app_too_old'> {
-    let engine: TreeEngine
+    let engine: TreeEngine | undefined
+    let living: readonly string[]
     try {
       engine = await this.loader.load(snapshot)
+      // Who is alive is what the core read: one rule for a damaged value, in the place that decodes.
+      living = await engine.ask({ kind: 'living', viewerId: snapshot.rootPersonId })
     } catch (error) {
+      engine?.close()
       return treeEngineErrorCode(error) === 'E_UNSUPPORTED_SNAPSHOT_VERSION'
         ? 'app_too_old'
         : 'failed'
@@ -791,7 +798,7 @@ export class TreeStore {
     const previous = this.engine()
     const { generatedAt, rootPersonId, persons } = snapshot
     const check = fromCache ? 0 : ++this.checks
-    const livingIds = new Set(persons.id.filter((_, person) => persons.living[person] === 1))
+    const livingIds = new Set(living)
     this.tree.set({
       ...{ engine, etag, generatedAt, rootPersonId, personIds: persons.id, livingIds },
       ...{ fromCache, check, portraits },

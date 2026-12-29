@@ -39,7 +39,7 @@ import { RtStageFrameComponent } from '../../shared/ui/stage-frame/stage-frame.c
 import { RtStepperComponent } from '../../shared/ui/stepper/stepper.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { RtViewerRowComponent } from '../../shared/ui/viewer-row/viewer-row.component'
-import { deviceOnlyKind } from '../../domain/tree/device_only_person'
+import { deviceOnlyKind, shareablePersonId } from '../../domain/tree/device_only_person'
 import { FamilyTreeTable } from './family_tree_table'
 import { FamilyTreeTexts, markId } from './family_tree_texts'
 import { FamilyTreeWindows } from './family_tree_windows'
@@ -134,7 +134,7 @@ import { OtherParentsSheet } from './other_parents_sheet'
                 [window]="window()"
                 [label]="'familyTree.chartLabel' | transloco: { name: texts.name(centre()!) }"
                 [keysLabel]="'familyTree.keys' | transloco"
-                [openLabel]="'fan.seePerson' | transloco"
+                [openLabel]="hasPage() ? ('fan.seePerson' | transloco) : ''"
                 [trailLabel]="'familyTree.trail' | transloco"
                 [generationLabel]="texts.generation"
                 [known]="known()"
@@ -286,6 +286,11 @@ export default class FamilyTreePage {
     return tree?.persons[tree.slots[0].person]
   })
   protected readonly isTheirs = computed(() => this.centre()?.id === this.store.viewer())
+  /** Whoever is in the middle has a page to open: a viewer the tree does not have has none. */
+  protected readonly hasPage = computed(() => {
+    const centre = this.centre()
+    return centre !== undefined && shareablePersonId(centre.id) !== null
+  })
   protected readonly isAlone = computed(() => this.tree()?.persons.length === 1)
   protected readonly relation = computed(() => {
     const { kinship, reliability } = this.centre()!

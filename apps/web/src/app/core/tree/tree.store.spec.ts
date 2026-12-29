@@ -2,6 +2,7 @@ import { type Resource } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import type { TreeData, TreeSnapshot } from '@monkiroots/shared'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
+import { below } from '../../../testing/descendants-of'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
 import { FakeBrowserTabs } from '../../../testing/fake-tree-lock-channel'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
@@ -53,6 +54,11 @@ describe('TreeStore', () => {
     await store.open(slug)
     return store
   }
+  /** Every question the workers of this test were asked, in order. */
+  const questions = () =>
+    FakeTreeWorker.started.flatMap(({ requests }) =>
+      requests.flatMap((request) => (request.type === 'query' ? [request.query] : []))
+    )
   const asked = <T>(question: () => Resource<T>) => TestBed.runInInjectionContext(question)
   const value = async <T>(answer: Resource<T | undefined>) => {
     TestBed.tick()
@@ -370,12 +376,62 @@ describe('TreeStore', () => {
     expect(about('nobody')).toEqual({ kind: 'who' })
   })
 
+  it('test_who_is_living_is_what_the_core_read_and_not_a_second_reading_of_the_snapshot', async () => {
+    const snapshot = fictionalSnapshot()
+    const dad = snapshot.persons.id.indexOf('dad')
+    // A damaged value: the core hides such a person as one of the living, and so does the page.
+    ;(snapshot.persons.living as number[])[dad] = 2
+    serve(snapshot, '"damaged"')
+    const store = await visitAndOpen()
+    const about = (personId: string) => store.viewerQuestion(() => ({ kind: 'self', personId }))()
+
+    expect((await value(asked(() => store.person(() => 'dad')))).living).toBe(true)
+    expect(about('dad')).toEqual({ kind: 'invited', personId: 'dad' })
+    expect(about('grandpa')).toEqual({ kind: 'who' })
+    expect(questions().filter(({ kind }) => kind === 'living')).toHaveLength(1)
+  })
+
+  describe('a tree that serves an id only a device may have', () => {
+    const odd = (): TreeData => {
+      const tree = fictionalFamily()
+      const stray = { ...tree.persons.find(({ id }) => id === 'brother')!, id: DEVICE_VIEWER_ID }
+      return { ...tree, persons: [...tree.persons, stray] }
+    }
+
+    it('test_it_is_drawn_from_nobody_outside_and_says_so_to_whoever_asks', async () => {
+      serve(fictionalSnapshot(odd()), '"odd"')
+      const store = await visitAndOpen()
+
+      expect(store.takesOutsiders()).toBe(false)
+      expect(store.chooseDescendantOf(below('dad', 1))).toBe(false)
+      expect([store.viewer(), store.descendantViewer()]).toEqual(['root', null])
+      expect(localStorage).toHaveLength(0)
+    })
+
+    it('test_an_invitation_for_a_descendant_asks_who_looks_and_not_whether_they_descend', async () => {
+      serve(fictionalSnapshot(odd()), '"odd"')
+      const store = await visitAndOpen()
+      const invitation = { kind: 'descendant', steps: 1, ...below('dad', 1) } as const
+
+      expect(store.viewerQuestion(() => invitation)()).toEqual({ kind: 'who' })
+    })
+
+    it('test_a_device_that_said_whose_descendant_it_is_is_asked_again', async () => {
+      localStorage.setItem(viewerStorageKey('family'), rememberedDescendant(below('dad', 1)))
+      serve(fictionalSnapshot(odd()), '"odd"')
+      const store = await visitAndOpen()
+
+      expect([store.viewer(), store.hasChosenViewer()]).toEqual(['root', false])
+      expect(store.viewerQuestion(() => null)()).toEqual({ kind: 'who' })
+    })
+
+    it('test_every_other_tree_takes_somebody_from_outside', async () => {
+      expect((await visitAndOpen()).takesOutsiders()).toBe(true)
+    })
+  })
+
   describe('a viewer the tree does not have', () => {
-    const grandchild = { personId: 'grandpa', steps: 2 } as const
-    const questions = () =>
-      FakeTreeWorker.started.flatMap(({ requests }) =>
-        requests.flatMap((request) => (request.type === 'query' ? [request.query] : []))
-      )
+    const grandchild = below('grandpa', 2)
 
     it('test_a_descendant_of_somebody_in_the_tree_sees_it_from_a_person_of_this_device', async () => {
       const store = await visitAndOpen()
@@ -395,8 +451,8 @@ describe('TreeStore', () => {
     it('test_nobody_descends_from_a_person_the_tree_does_not_have', async () => {
       const store = await visitAndOpen()
 
-      expect(store.chooseDescendantOf({ personId: 'nobody', steps: 1 })).toBe(false)
-      expect(store.chooseDescendantOf({ personId: DEVICE_VIEWER_ID, steps: 1 })).toBe(false)
+      expect(store.chooseDescendantOf(below('nobody', 1))).toBe(false)
+      expect(store.chooseDescendantOf(below(DEVICE_VIEWER_ID, 1))).toBe(false)
       expect(store.chooseViewer(DEVICE_VIEWER_ID)).toBe(false)
       expect([store.viewer(), store.descendantViewer()]).toEqual(['root', null])
       expect(localStorage).toHaveLength(0)
@@ -527,9 +583,10 @@ describe('TreeStore', () => {
 
     it('test_an_invitation_for_a_descendant_is_asked_about_and_changes_nothing', async () => {
       const store = await visitAndOpen()
-      const question = store.viewerQuestion(() => ({ kind: 'descendant', ...grandchild }))
+      const invitation = { kind: 'descendant', steps: 2, ...grandchild } as const
+      const question = store.viewerQuestion(() => invitation)
 
-      expect(question()).toEqual({ kind: 'invitedDescendant', of: grandchild })
+      expect(question()).toEqual({ kind: 'invitedDescendant', of: invitation })
       expect([store.viewer(), store.hasChosenViewer()]).toEqual(['root', false])
       store.chooseDescendantOf(grandchild)
       expect(question()).toEqual({ kind: 'none' })
@@ -775,10 +832,13 @@ describe('TreeStore', () => {
   it('test_a_slow_old_answer_never_overwrites_a_newer_one', async () => {
     const pending: { viewerId: string; answer: (value: unknown) => void }[] = []
     const engine: TreeEngine = {
-      ask: ({ viewerId }) =>
-        new Promise((resolve) =>
-          pending.push({ viewerId, answer: resolve as (value: unknown) => void })
-        ),
+      // Who is alive is asked while the tree opens, and answered at once: the slow ones are the rest.
+      ask: ({ kind, viewerId }) =>
+        kind === 'living'
+          ? Promise.resolve([] as never)
+          : new Promise((resolve) =>
+              pending.push({ viewerId, answer: resolve as (value: unknown) => void })
+            ),
       close: () => undefined,
     }
     const store = visit({ load: async () => engine })

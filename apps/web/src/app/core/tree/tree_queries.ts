@@ -80,6 +80,11 @@ export interface TreeQuestions {
   /** The most common ones, or the ones spelled almost like a text. */
   surnames: { asks: { like: string | null; limit: number }; answer: SurnameCount[] }
   viewer: { asks: object; answer: TreeViewer }
+  /**
+   * The ids of the persons the tree says are alive, as the core read them from the
+   * snapshot: the page asks, and never reads that column itself.
+   */
+  living: { asks: object; answer: string[] }
   completeness: { asks: object; answer: Completeness }
   pedigreeCollapse: { asks: object; answer: PedigreeCollapse }
   /** Around the viewer, or around `centreId`; what each person is to the viewer in both cases. */
@@ -176,6 +181,7 @@ const KINDS = {
   persons: true,
   surnames: true,
   viewer: true,
+  living: true,
   completeness: true,
   pedigreeCollapse: true,
   ancestorFan: true,

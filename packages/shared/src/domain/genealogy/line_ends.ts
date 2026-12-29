@@ -13,7 +13,7 @@ import { bestKnownYear } from './known_year.ts'
 import { compareText } from './ranked_counts.ts'
 import { DEFAULT_LEGEND_CUTOFF_YEAR, reliabilityArray } from './reliability.ts'
 import type { Reliability } from './reliability.ts'
-import { NO_PERSON, personIndex } from './tree_graph.ts'
+import { isRecorded, NO_PERSON, personIndex } from './tree_graph.ts'
 import type { TreeGraph } from './tree_graph.ts'
 
 /** An ancestor of whom a parent, or both, are not recorded. */
@@ -76,7 +76,8 @@ export function lineEnds(
   const ends: LineEnd[] = []
   const halfOpen: HalfOpenLine[] = []
   for (const row of ancestors) {
-    if (row === viewer) continue
+    // A line ends at a record: whoever is on the way up without being one has no line of their own.
+    if (row === viewer || !isRecorded(graph, row)) continue
     const noFather = graph.fatherOf[row] === NO_PERSON
     const noMother = graph.motherOf[row] === NO_PERSON
     if (noFather && noMother) ends.push(endAt(row))

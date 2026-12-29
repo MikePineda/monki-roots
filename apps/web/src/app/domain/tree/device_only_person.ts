@@ -3,9 +3,12 @@
  * relatives between them and the nearest person the tree does have. Nothing about them is
  * stored with the tree or sent anywhere.
  *
- * Their ids begin with a space. An import takes every id without the spaces around it, so
- * no person of a served tree can have one, and nothing that leaves the device may carry
- * one: `shareablePersonId` is the way to an address.
+ * Their ids begin with a space. Every import refuses or trims such an id: a document is
+ * read without the spaces around each id, and a pack with an id that has them is refused
+ * (`imported_person_id.ts` in the API). A tree that was stored before the packs were
+ * checked could still serve one: `takesOutsiders` then says that it is drawn from nobody
+ * outside it. Nothing that leaves the device may carry one: `shareablePersonId` is the
+ * way to an address.
  */
 const RESERVED_START = ' '
 

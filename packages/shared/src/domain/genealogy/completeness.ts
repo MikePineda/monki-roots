@@ -3,7 +3,7 @@ import type { GrandparentBranches } from './ancestor_paths.ts'
 import { generationLayers } from './generation_layers.ts'
 import { generationArrays } from './generations.ts'
 import type { GenerationSpan } from './generations.ts'
-import { NO_PERSON, personIndex } from './tree_graph.ts'
+import { isRecorded, NO_PERSON, personIndex } from './tree_graph.ts'
 import type { TreeGraph } from './tree_graph.ts'
 
 export interface GenerationCompleteness {
@@ -35,6 +35,8 @@ export function completeness(graph: TreeGraph, rootId: string): Completeness {
   const branches = grandparentBranchArray(graph, ancestors)
   const ends: TreeEnd[] = []
   for (const person of ancestors) {
+    // The tree stops at a record. Of whoever is none, nothing is missing.
+    if (!isRecorded(graph, person)) continue
     const noFather = graph.fatherOf[person] === NO_PERSON
     const noMother = graph.motherOf[person] === NO_PERSON
     if (!noFather && !noMother) continue

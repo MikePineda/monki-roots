@@ -18,6 +18,7 @@ const GOOD: { [K in TreeQueryKind]: Omit<TreeQuery<K>, 'kind' | 'viewerId'> } = 
   persons: { personIds: ['dad', 'nobody'] },
   surnames: { like: null, limit: 5 },
   viewer: {},
+  living: {},
   completeness: {},
   pedigreeCollapse: {},
   ancestorFan: { generations: 7, centreId: 'dad' },
@@ -176,19 +177,36 @@ describe('questions at the boundary of the worker', () => {
 
   describe('from a viewer the tree does not have', () => {
     const invalid = { protocol: TREE_WORKER_PROTOCOL, id: 1, ok: false, code: 'E_INVALID_REQUEST' }
-    const placed = { viewerId: DEVICE_VIEWER_ID, viewerDescends: { personId: 'dad', steps: 2 } }
+    const grandchild = { personId: 'dad', line: ['mother', 'father'], partnerId: null }
+    const placed = { viewerId: DEVICE_VIEWER_ID, viewerDescends: grandchild }
 
     it.each(kinds)('test_a_good_question_of_a_device_only_viewer_is_answered: %s', (kind) => {
       expect(ask({ kind, ...GOOD[kind], ...placed })).toMatchObject({ ok: true })
     })
 
+    it('test_a_viewer_below_two_persons_of_the_tree_is_answered', () => {
+      const viewerDescends = { ...grandchild, partnerId: 'mum' }
+
+      expect(ask({ kind: 'summary', ...placed, viewerDescends })).toMatchObject({ ok: true })
+    })
+
     it.each([
-      ...[null, 7, 'dad', [], {}, { personId: 'dad' }, { steps: 1 }],
-      ...[0, 4, 1.5, '2', null, NaN].map((steps) => ({ personId: 'dad', steps })),
-      ...BAD_ID.map((personId) => ({ personId, steps: 1 })),
-      // Nobody descends from somebody who exists on the device only.
-      { personId: DEVICE_VIEWER_ID, steps: 1 },
-      { personId: relativeBetweenId(1), steps: 1 },
+      ...[null, 7, 'dad', [], {}, { personId: 'dad' }, { line: ['father'], partnerId: null }],
+      // What said how far below and not through whom: nobody guesses the rest.
+      { personId: 'dad', steps: 2 },
+      { personId: 'dad', steps: 2, partnerId: null },
+      // The way up: one to three steps, each a mother or a father.
+      ...[[], 'mf', null, 2, ['father', 'parent'], ['mother', 'mother', 'mother', 'mother']].map(
+        (line) => ({ ...grandchild, line })
+      ),
+      ...BAD_ID.map((personId) => ({ ...grandchild, personId })),
+      ...BAD_ID.filter((id) => id !== null).map((partnerId) => ({ ...grandchild, partnerId })),
+      { personId: 'dad', line: ['father'] },
+      // Nobody descends from somebody who exists on the device only, or beside one.
+      { ...grandchild, personId: DEVICE_VIEWER_ID },
+      { ...grandchild, personId: relativeBetweenId(1) },
+      { ...grandchild, partnerId: DEVICE_VIEWER_ID },
+      { ...grandchild, partnerId: relativeBetweenId(2) },
     ])('test_an_ancestor_that_makes_no_sense_is_an_invalid_request: %j', (viewerDescends) => {
       expect(ask({ kind: 'summary', ...placed, viewerDescends })).toEqual(invalid)
     })

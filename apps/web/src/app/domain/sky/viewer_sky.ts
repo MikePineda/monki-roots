@@ -5,7 +5,7 @@ import { pathGrandparent } from '../tree/path_grandparent'
 import { relatedPerson, type RelatedPerson } from '../tree/related_person'
 import { ViewerPerspective } from '../tree/viewer_perspective'
 import type { Constellation } from './constellation'
-import { constellationOfStars, constellations } from './constellations'
+import { constellationOfStars, constellations, nearestOnPath } from './constellations'
 import { skyLayout } from './sky_layout'
 import { SKY_PAGE } from './sky_page_size'
 import { skyRadii } from './sky_scale'
@@ -114,16 +114,17 @@ export class ViewerSky {
 
   /** `null` for a number that is no star. */
   star(star: number): StarView | null {
-    const { rows, hangsFrom, generations, severalPaths } = this.#stars
+    const { rows, foundFrom, generations, severalPaths } = this.#stars
     const row = rows[star]
     if (row === undefined) return null
     const { graph } = this.tree
     return {
       person: relatedPerson(this.tree, this.#viewer, row),
       generation: generations[star],
-      branch: pathGrandparent(graph, this.#nearestOnPath(star))?.branch ?? null,
+      branch: pathGrandparent(graph, nearestOnPath(this.#stars, star))?.branch ?? null,
       severalPaths: severalPaths[star] === 1,
-      child: hangsFrom[star],
+      // The star below is a child only when nobody without a star is between the two.
+      child: this.#starOf(foundFrom[row]),
       father: this.#starOf(graph.fatherOf[row]),
       mother: this.#starOf(graph.motherOf[row]),
     }
@@ -153,14 +154,5 @@ export class ViewerSky {
 
   #starOf(row: number): number {
     return this.#stars.starOf[row] ?? NO_STAR
-  }
-
-  /** Graph positions of the viewer, the parent and the grandparent a star hangs from, if it gets there. */
-  #nearestOnPath(star: number): number[] {
-    const path: number[] = []
-    for (let at = star; at !== NO_STAR; at = this.#stars.hangsFrom[at]) {
-      path.unshift(this.#stars.rows[at])
-    }
-    return path.slice(0, 3)
   }
 }

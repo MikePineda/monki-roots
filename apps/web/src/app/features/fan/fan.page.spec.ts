@@ -1,10 +1,12 @@
 import { Location } from '@angular/common'
 import { TestBed } from '@angular/core/testing'
+import { By } from '@angular/platform-browser'
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router'
 import { RouterTestingHarness } from '@angular/router/testing'
 import { redactLiving, type TreeData } from '@monkiroots/shared'
 import { CpuBudget, smallTree, type SmallTreePerson } from '@monkiroots/shared/testing'
 import { installFakeDialog } from '../../../testing/fake-dialog'
+import { below } from '../../../testing/descendants-of'
 import { FakeTreeServer } from '../../../testing/fake-tree-server'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import {
@@ -16,12 +18,14 @@ import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { correctedFamily, misplacedFamily } from '../../../testing/misplaced-family'
 import { spokenText } from '../../../testing/spoken-text'
-import { notAFirstVisit } from '../../../testing/who-is-asked'
+import { notAFirstVisit, rememberViewer } from '../../../testing/who-is-asked'
 import { appRoutes } from '../../app.routes'
 import { LanguageService } from '../../core/i18n/language.service'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
 import { TreeStore } from '../../core/tree/tree.store'
 import { FAN_COLOURS } from '../../domain/fan/fan_address'
+import { rememberedDescendant } from '../../domain/tree/remembered_viewer'
+import { FanSelection } from './fan_selection'
 
 /** Everybody known for `generations`, named by their position: `p9` is the mother of `p4`. */
 function fullFamily(generations: number) {
@@ -140,6 +144,42 @@ describe('FanPage', () => {
     cache = new MemorySnapshotCache()
     vi.stubGlobal('Worker', FakeTreeWorker)
     vi.spyOn(globalThis, 'fetch').mockImplementation(server.fetch)
+  })
+
+  describe('seen by somebody the tree does not have', () => {
+    const asGrandchild = () => rememberViewer(rememberedDescendant(below('grandpa', 2)))
+
+    it('test_a_relative_in_between_has_a_place_and_nothing_to_open_or_to_start_a_fan_from', async () => {
+      asGrandchild()
+      // "My mother's father": she is in the mother's place.
+      const { find, text, appears } = await render(fictionalFamily(), '?place=3')
+      await appears('fan.panel')
+
+      expect(text('fan.panel')).toContain('Un familiar que no está en el árbol')
+      expect([find('fan.recentre'), find('fan.person')]).toEqual([null, null])
+    })
+
+    it('test_no_fan_is_ever_addressed_from_somebody_of_the_device', async () => {
+      asGrandchild()
+      const { harness, appears, settle, url } = await render(fictionalFamily(), '?place=3')
+      await appears('fan.panel')
+      const selection = harness.fixture.debugElement.query(By.directive(FanSelection))
+
+      // Asked for by whatever may ask one day: the address still names nobody of the device.
+      ;(selection.componentInstance as FanSelection).recentre.emit()
+      await settle()
+      await vi.waitFor(() => expect(url()).toBe('/t/glim/abanico'))
+      expect(url()).not.toMatch(/device|%20|between/)
+    })
+
+    it('test_a_fan_is_still_started_from_a_person_of_the_tree', async () => {
+      asGrandchild()
+      const { appears, press, url } = await render(fictionalFamily(), '?place=6')
+      await appears('fan.recentre')
+
+      await press('fan.recentre')
+      await vi.waitFor(() => expect(url()).toBe('/t/glim/abanico/grandpa'))
+    })
   })
 
   afterEach(() => {

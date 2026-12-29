@@ -138,7 +138,8 @@ function ancestorSpots(marks: readonly TreeAncestor[]) {
   for (const [at, mark] of marks.entries()) {
     const child = places[mark.child] ?? -1
     if (mark.kind === 'end') spots[child].isEnd = true
-    if (mark.kind === 'unknown' || mark.kind === 'end') continue
+    // An `outside` is no spot either, and no gap: nobody beside it says anything.
+    if (mark.kind === 'unknown' || mark.kind === 'outside' || mark.kind === 'end') continue
     // The father goes right before the mother.
     const gap =
       marks[at + 1]?.kind === 'unknown' && marks[at + 1].child === mark.child

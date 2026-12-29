@@ -13,8 +13,6 @@ import { RtSectionComponent } from '../../shared/ui/section/section.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { PathThread } from './path_thread'
-import { branchWord } from '../../domain/tree/branch_words'
-import { TreeStore } from '../../core/tree/tree.store'
 
 /** How the viewer reaches an ancestor: the one path, or the shortest of several. */
 @Component({
@@ -78,7 +76,6 @@ import { TreeStore } from '../../core/tree/tree.store'
 })
 export class PersonPaths {
   private readonly texts = inject(PhraseTexts)
-  private readonly store = inject(TreeStore)
   private readonly language = this.texts.language
 
   readonly sheet = input.required<PersonSheet>()
@@ -102,7 +99,6 @@ export class PersonPaths {
   })
   protected readonly paths = computed(() => {
     const language = this.language()
-    const sides = this.store.viewerSides()
     const { examplePaths, pathGrandparents } = this.sheet()
     return examplePaths.map((steps, at) => {
       const grandparent = pathGrandparents[at]
@@ -114,7 +110,7 @@ export class PersonPaths {
         slot: branch && GRANDPARENT_SLOTS[branch],
         through: throughPhrase(
           grandparent?.givenName.trim() ?? '',
-          branch && branchWord(branch, sides),
+          branch,
           pathGrandparents.slice(0, at).some((earlier) => earlier?.branch === branch)
         ),
         kinship: steps[length].kinship[language],
