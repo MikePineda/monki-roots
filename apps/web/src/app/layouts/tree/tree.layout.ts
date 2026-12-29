@@ -103,13 +103,16 @@ const ICONS: Record<(typeof DESTINATIONS)[number], IconName> = {
           [note]="'nav.private' | transloco"
         />
         <app-top-line rtFrameTopLine data-testid="topLine" />
-        <rt-stack fill gap="md">
+        <div rtFrameNotice>
           <!-- A copy too old for the tree has a notice of its own, with the same way out. -->
           @if (!store.appIsTooOld()) {
             <app-new-build-notice />
           } @else if (updater.status() === 'unavailable') {
             <app-old-app-notice />
           }
+        </div>
+        <!-- No gap: the outlet is an element of its own before the page, and an empty one. -->
+        <rt-stack fill gap="none">
           <router-outlet
             #outlet="outlet"
             (activate)="shown(outlet.activatedRouteData)"

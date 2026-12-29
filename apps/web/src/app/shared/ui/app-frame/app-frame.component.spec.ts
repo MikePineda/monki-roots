@@ -40,6 +40,28 @@ describe('RtAppFrameComponent', () => {
     ).toEqual(['rail', 'top-line', 'content', 'nav'])
   })
 
+  it('test_a_notice_stands_over_the_page_and_takes_no_room_until_it_says_something', async () => {
+    @Component({
+      imports: [RtAppFrameComponent],
+      template: `<rt-app-frame
+        ><h1>Mi gente</h1>
+        <p rtFrameNotice id="news"></p
+      ></rt-app-frame>`,
+    })
+    class WithNotice {}
+    const fixture = TestBed.createComponent(WithNotice)
+    await fixture.whenStable()
+    const host = fixture.nativeElement as HTMLElement
+    const place = host.querySelector('#news')!.parentElement!
+
+    expect(place.compareDocumentPosition(host.querySelector('h1')!)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    )
+    // Room under it only with a note in it: a stack would give an empty one a gap of its own.
+    expect([...place.classList]).toEqual(['has-[rt-note]:pb-4'])
+    expect(place.parentElement!.className).not.toMatch(/\bgap-/)
+  })
+
   it('test_the_tab_key_goes_from_the_way_to_skip_through_the_regions_in_that_same_order', async () => {
     const { host } = await render()
 
