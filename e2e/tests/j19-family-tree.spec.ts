@@ -7,8 +7,9 @@ import {
   expectNoSeriousViolations,
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
+import { closeMoreOptions, lookAt, pressInTree } from '../family_tree.ts'
 import { expect, test } from '../fixtures.ts'
-import { addressOf, goTo } from '../navigation.ts'
+import { addressOf, goTo, openMoreOptions } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 import { enterWholeScreen, expectWholeScreen } from '../whole_screen.ts'
 
@@ -167,7 +168,7 @@ const VIEWS: { name: string; open: (page: Page) => Promise<void> }[] = [
     name: 'everybody from afar',
     open: async (page) => {
       await openTree(page, '?gen=12')
-      await page.getByTestId('familyTree.whole').click()
+      await pressInTree(page, 'whole')
       await still(page)
       await expect(chart(page).locator('[data-dots]').first()).toBeAttached()
     },
@@ -189,7 +190,7 @@ const VIEWS: { name: string; open: (page: Page) => Promise<void> }[] = [
       await openTree(page)
       const whole = chart(page).locator('[data-size="full"]')
       for (let times = 0; times < 5 && (await whole.count()) < 3; times++) {
-        await page.getByTestId('familyTree.zoomIn').click()
+        await pressInTree(page, 'zoomIn')
         await still(page)
       }
       await expect(whole.nth(2)).toBeAttached()
@@ -223,7 +224,7 @@ test.describe('J19 the family tree', () => {
     await still(page)
 
     const before = await place(page)
-    await page.getByTestId('familyTree.zoomIn').click()
+    await pressInTree(page, 'zoomIn')
     await expect.poll(() => place(page)).not.toEqual(before)
     await still(page)
     const left = await place(page)
@@ -329,7 +330,7 @@ test.describe('J19 the family tree', () => {
     await depth.getByRole('button').last().click()
     await expect(depth).toContainText('7 generaciones')
     await expect(page).toHaveURL(new RegExp(`${TREE}\\?gen=7$`))
-    await page.getByTestId('familyTree.whole').click()
+    await pressInTree(page, 'whole')
     await still(page)
     await expect(chart(page).locator('[data-dots]').first()).toBeAttached()
 
@@ -357,7 +358,7 @@ test.describe('J19 the family tree', () => {
   }) => {
     test.skip(browserName !== 'chromium', 'Two fingers need the DevTools protocol of Chrome')
     await openTree(page)
-    await page.getByTestId('familyTree.whole').click()
+    await pressInTree(page, 'whole')
     await still(page)
     const whole = await place(page)
     const box = (await chart(page).boundingBox())!
@@ -384,11 +385,11 @@ test.describe('J19 the family tree', () => {
     await expect(page).toHaveURL(new RegExp(`${TREE}$`))
     // All of it is what the drawing holds now, with what opened meanwhile.
     await grown(page)
-    await page.getByTestId('familyTree.whole').click()
+    await pressInTree(page, 'whole')
     await still(page)
     const again = await place(page)
     expect(again[2]).toBeLessThanOrEqual(whole[2])
-    await page.getByTestId('familyTree.whole').click()
+    await pressInTree(page, 'whole')
     await still(page)
     expect(await place(page)).toEqual(again)
   })
@@ -430,7 +431,7 @@ test.describe('J19 the family tree', () => {
   test('test_the_table_tells_the_same_and_leads_to_the_same_places', async ({ page }) => {
     await openTree(page)
     const father = await nameOf(page, '2')
-    await page.getByTestId('familyTree.view.table').click()
+    await lookAt(page, 'table')
     const row = page.locator('[data-testid="familyTree.row"][data-place="2"]')
     await expect(row).toContainText(father)
     await row.getByRole('link').click()
@@ -458,7 +459,7 @@ test.describe('J19 the family tree', () => {
     await still(page)
     const steps = await page.evaluate(() => history.length)
     const [, , fitted] = await place(page)
-    await page.getByTestId('familyTree.zoomIn').click()
+    await pressInTree(page, 'zoomIn')
     await expect.poll(async () => (await place(page))[2]).not.toBe(fitted)
     await still(page)
     const [, , leaf] = await place(page)
@@ -473,7 +474,7 @@ test.describe('J19 the family tree', () => {
     await page.setViewportSize({ width, height })
 
     const father = await nameOf(page, '2')
-    await page.getByTestId('familyTree.toFocus').click()
+    await pressInTree(page, 'toFocus')
     await still(page)
     await choose(page, '2')
     await expect(spoken(page, '1')).toHaveText(new RegExp(`^${father}`))
@@ -547,10 +548,10 @@ test.describe('J19 the family tree', () => {
 
     /** Walks up to a reference by the fathers and mothers that its place is made of. */
     async function reference(page: Page) {
-      await page.getByTestId('familyTree.view.table').click()
+      await lookAt(page, 'table')
       const row = page.getByTestId('familyTree.row').filter({ hasText: 'Ya está en el árbol' })
       const id = (await row.first().getAttribute('data-place'))!
-      await page.getByTestId('familyTree.view.chart').click()
+      await lookAt(page, 'chart')
       await still(page)
       await card(page, '1').focus()
       for (const parent of parseInt(id, 16).toString(2).slice(1)) {
@@ -564,9 +565,9 @@ test.describe('J19 the family tree', () => {
     }
 
     const allRows = async (page: Page) => {
-      await page.getByTestId('familyTree.view.table').click()
+      await lookAt(page, 'table')
       const text = await page.getByTestId('familyTree.moreRows').textContent()
-      await page.getByTestId('familyTree.view.chart').click()
+      await lookAt(page, 'chart')
       await still(page)
       return Number(/ de ([\d,]+)/.exec(text!)![1].replace(',', ''))
     }
@@ -601,7 +602,7 @@ test.describe('J19 the family tree', () => {
       page,
     }) => {
       await openTree(page, '?gen=4')
-      await page.getByTestId('familyTree.zoomIn').click()
+      await pressInTree(page, 'zoomIn')
       await grown(page)
       const ruler = page.getByTestId('familyTree.ruler').locator('[data-generation]')
       let highest = 0
@@ -638,7 +639,7 @@ test.describe('J19 the family tree', () => {
         // The page rounds a card to a pixel, down and across.
         if (moved !== null) expect(moved).toBeLessThanOrEqual(1.5)
         // From afar it stops where nobody could tell one dot from the next.
-        if (times < 3) await page.getByTestId('familyTree.zoomIn').click()
+        if (times < 3) await pressInTree(page, 'zoomIn')
         await grown(page)
         const inView = await ruler.evaluateAll((all) =>
           all.map((one) => Number(one.getAttribute('data-generation')))
@@ -656,7 +657,8 @@ test.describe('J19 the family tree', () => {
 
     test('test_a_button_opens_one_step_more_also_from_the_keyboard', async ({ page }) => {
       await openTree(page, '?gen=3')
-      const higher = page.getByTestId('familyTree.grow')
+      await openMoreOptions(page)
+      const higher = page.getByTestId('familyTree.options.grow')
       await expect(higher).toHaveAccessibleName('Abrir más arriba')
       await higher.focus()
       await page.keyboard.press('Enter')
@@ -666,6 +668,7 @@ test.describe('J19 the family tree', () => {
       )
       await expect(higher).toBeFocused()
       // What opened is on the stage.
+      await closeMoreOptions(page)
       const beyond = [4, 5].map((generation) => `[data-generation="${generation}"]`)
       const ruler = page.getByTestId('familyTree.ruler').locator(beyond.join())
       await expect(ruler.last()).toBeInViewport()
@@ -675,9 +678,9 @@ test.describe('J19 the family tree', () => {
       await openTree(page)
       const note = page.getByTestId('familyTree.note')
       for (let times = 0; times < 60 && (await note.count()) === 0; times++) {
-        await page.getByTestId('familyTree.whole').click()
+        await pressInTree(page, 'whole')
         await still(page)
-        await page.getByTestId('familyTree.grow').click()
+        await pressInTree(page, 'grow')
         await grown(page)
       }
       await expect(note).toContainText('Ya son muchas personas')
@@ -685,12 +688,12 @@ test.describe('J19 the family tree', () => {
       const most = await allRows(page)
       expect(most).toBeGreaterThan(4000)
 
-      await page.getByTestId('familyTree.toFocus').click()
+      await pressInTree(page, 'toFocus')
       await still(page)
-      await page.getByTestId('familyTree.zoomIn').click()
-      await page.getByTestId('familyTree.zoomIn').click()
+      await pressInTree(page, 'zoomIn')
+      await pressInTree(page, 'zoomIn')
       await grown(page)
-      await page.getByTestId('familyTree.grow').click()
+      await pressInTree(page, 'grow')
       await grown(page)
       expect(await allRows(page)).toBeLessThan(most)
     })
@@ -712,7 +715,7 @@ test.describe('J19 the family tree', () => {
         await from.click()
         await grown(page)
         await check('the full card')
-        await page.getByTestId('familyTree.view.table').click()
+        await lookAt(page, 'table')
         await expect(page.getByTestId('familyTree.row').first()).toBeVisible()
         await page.getByTestId('familyTree.moreRows').click()
         await expect(page.getByTestId('familyTree.earlierRows')).toBeVisible()
