@@ -5,7 +5,7 @@ import { PortraitStore } from '../../core/portrait/portrait.store'
 import { TreeStore } from '../../core/tree/tree.store'
 import type { RelatedPerson } from '../../core/tree/tree_view_models'
 import { personLine } from '../../domain/tree/person_line'
-import { PersonDetailsPipe } from '../../layouts/people/person_details.pipe'
+import { PersonDetailsPipe } from '../people/person_details.pipe'
 import { RtListComponent } from '../../shared/ui/list/list.component'
 import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
 
@@ -51,7 +51,8 @@ export class PersonChooser {
   protected readonly lines = computed(() =>
     this.persons().map((person) => ({
       ...personLine(person, this.language(), person.kinship),
-      chosen: person.id === this.store.viewer(),
+      // On a first visit the tree is seen as its root, whom nobody chose.
+      chosen: this.store.hasChosenViewer() && person.id === this.store.viewer(),
     }))
   )
 }

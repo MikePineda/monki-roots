@@ -11,6 +11,7 @@ import { fictionalFamily, fictionalSnapshot } from '../testing/fictional-family'
 import { i18nTesting } from '../testing/i18n-testing'
 import { MemorySnapshotCache } from '../testing/memory-snapshot-cache'
 import { answeredQuestions, settledTree } from '../testing/settled-tree'
+import { notAFirstVisit } from '../testing/who-is-asked'
 import { appRoutes } from './app.routes'
 import { CardSharing } from './core/sharing/card_sharing'
 import { SNAPSHOT_CACHE } from './core/tree/snapshot_cache'
@@ -53,6 +54,8 @@ describe('sharing from every section', () => {
 
   beforeEach(() => {
     localStorage.clear()
+    // Not a first visit: what a tree asks before its pages has a spec of its own.
+    notAFirstVisit()
     installFakeDialog()
     installFakeCanvas()
     vi.stubGlobal('Worker', FakeTreeWorker)

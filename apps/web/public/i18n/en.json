@@ -340,7 +340,18 @@
     "stepParent": "step-family",
     "seeFan": "See their fan",
     "seeTimeline": "See their year on the timeline",
-    "seeMap": "See their country on the map"
+    "seeMap": "See their country on the map",
+    "invite": {
+      "action": "Invite to the tree",
+      "title": "Invite to the tree",
+      "messageLabel": "What is sent",
+      "message": "I invite you to our family tree. Open the link and you will see it from your place.",
+      "passphrase": "The family passphrase goes separately: send it some other way.",
+      "copy": "Copy the invitation",
+      "copied": "Invitation copied.",
+      "copyFailed": "We could not copy the invitation.",
+      "shareFailed": "It could not be shared. Copy the invitation and send it yourself."
+    }
   },
   "search": {
     "title": "Search",
@@ -365,7 +376,19 @@
     "label": "Look for your name",
     "nearest": "Your closest family",
     "choose": "This is me",
-    "chosen": "You see the tree as this person"
+    "chosen": "You see the tree as this person",
+    "first": {
+      "title": "Who are you?"
+    },
+    "outside": "Not in the tree? Choose your mother, your father or a grandparent for now and you will see their side of the family.",
+    "notNow": "Not now",
+    "invited": {
+      "title": "Are you {{name}}?",
+      "text": "If it is you, the tree is drawn from you.",
+      "hidden": "This tree does not show the names of living people. Whoever sent you the link chose you in it.",
+      "yes": "It's me",
+      "no": "I'm somebody else"
+    }
   },
   "fan": {
     "title": "Fan",

@@ -9,6 +9,7 @@ import { expect, test } from '../fixtures.ts'
 import { tabKey } from '../keyboard.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 import { openThread } from '../thread.ts'
+import { sayNotNow } from '../who.ts'
 
 const THREAD = `${FAMILY.path}/hilo`
 const BRANCHES = ['fathersFather', 'fathersMother', 'mothersFather', 'mothersMother']
@@ -29,6 +30,7 @@ test.describe('J02 the longest thread', () => {
     await page.goto(FAMILY.path)
     await page.getByTestId('unlock.passphrase').locator('input').fill(FAMILY.passphrase)
     await page.getByTestId('unlock.submit').click()
+    await sayNotNow(page)
     await page.getByRole('link', { name: 'El hilo' }).click()
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('El hilo más largo')

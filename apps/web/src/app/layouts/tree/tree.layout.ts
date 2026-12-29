@@ -11,7 +11,7 @@ import {
   untracked,
 } from '@angular/core'
 import { Title } from '@angular/platform-browser'
-import { RouterLink, RouterOutlet } from '@angular/router'
+import { Router, RouterLink, RouterOutlet } from '@angular/router'
 import { TranslocoPipe, translateSignal } from '@jsverse/transloco'
 import { AppUpdater } from '../../core/app_update/app_updater'
 import { ScrollReturn } from '../../core/navigation/scroll_return'
@@ -20,6 +20,7 @@ import { PortraitStore } from '../../core/portrait/portrait.store'
 import { CardSharing } from '../../core/sharing/card_sharing'
 import { TreeGate } from '../../core/tree/tree_gate'
 import { TreeStore } from '../../core/tree/tree.store'
+import { readInvitation, withoutInvitation } from '../../domain/invitation/invitation_address'
 import { THREAD_PATH } from '../../domain/thread/thread_path'
 import { fanPath, SEARCH_PATH, treePath } from '../../domain/address/tree_path'
 import { RtBottomNavComponent } from '../../shared/ui/bottom-nav/bottom-nav.component'
@@ -35,6 +36,7 @@ import { MoreSheet } from './more.sheet'
 import { OldAppNotice } from './old_app_notice'
 import { UnlockScreen } from './unlock.screen'
 import { ViewerNotice } from './viewer_notice'
+import { WhoScreen } from './who.screen'
 
 /**
  * Frame of a tree, `/t/:slug`: the passphrase while it is locked, its pages
@@ -60,6 +62,7 @@ import { ViewerNotice } from './viewer_notice'
     TranslocoPipe,
     UnlockScreen,
     ViewerNotice,
+    WhoScreen,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -79,14 +82,19 @@ import { ViewerNotice } from './viewer_notice'
           @if (store.appIsTooOld() && updater.status() === 'unavailable') {
             <app-old-app-notice />
           }
-          @if (store.isSeenAsSomeoneElse()) {
-            <app-viewer-notice />
+          @if (pagesAreShown()) {
+            @if (store.isSeenAsSomeoneElse()) {
+              <app-viewer-notice />
+            }
+            <router-outlet
+              #outlet="outlet"
+              (activate)="view.set(outlet.activatedRouteData['view'])"
+              (deactivate)="view.set(null)"
+            />
+          } @else {
+            <!-- Before any page, whatever the address: the page it asks for comes after the answer. -->
+            <app-who-screen [question]="question()" (declined)="dropInvitation()" />
           }
-          <router-outlet
-            #outlet="outlet"
-            (activate)="view.set(outlet.activatedRouteData['view'])"
-            (deactivate)="view.set(null)"
-          />
         }
         @case ('not_found') {
           <rt-empty-state
@@ -158,7 +166,7 @@ import { ViewerNotice } from './viewer_notice'
       @if (gate.screen() === 'unlock') {
         <rt-note rtPageFoot icon="lock" [text]="'unlock.private' | transloco" />
       }
-      @if (gate.screen() === 'tree') {
+      @if (pagesAreShown()) {
         <rt-bottom-nav
           data-testid="nav"
           [label]="'nav.label' | transloco"
@@ -182,7 +190,7 @@ import { ViewerNotice } from './viewer_notice'
         />
       }
     </rt-page>
-    @if (gate.screen() === 'tree') {
+    @if (pagesAreShown()) {
       <app-more-sheet [(open)]="more" />
       <app-share-sheet [slug]="slug()" />
     }
@@ -194,16 +202,26 @@ export default class TreeLayout {
   protected readonly updater = inject(AppUpdater)
 
   private readonly sharing = inject(CardSharing)
+  private readonly router = inject(Router)
 
   /** From the address. */
   readonly slug = input.required<string>()
 
-  private readonly treeIsShown = computed(() => this.gate.screen() === 'tree')
-  /** Closed again whenever the tree comes or goes: the sheet leaves with it and cannot say so. */
-  protected readonly more = linkedSignal({ source: this.treeIsShown, computation: () => false })
-  protected readonly moreIsOpen = computed(() => this.more() && this.treeIsShown())
+  /** From the query: whom a link takes its reader for. */
+  readonly you = input<unknown>()
+
+  private readonly invited = computed(() => readInvitation(this.you()))
+  /** What is asked before the pages; only its answer changes who looks at the tree. */
+  protected readonly question = this.store.viewerQuestion(this.invited)
+  /** The tree is open and nothing is left to ask. */
+  protected readonly pagesAreShown = computed(
+    () => this.gate.screen() === 'tree' && this.question().kind === 'none'
+  )
+  /** Closed again whenever the pages come or go: the sheet leaves with them and cannot say so. */
+  protected readonly more = linkedSignal({ source: this.pagesAreShown, computation: () => false })
+  protected readonly moreIsOpen = computed(() => this.more() && this.pagesAreShown())
   protected readonly shareIsOpen = computed(
-    () => this.sharing.card() !== null && this.treeIsShown()
+    () => this.sharing.card() !== null && this.pagesAreShown()
   )
   protected readonly home = computed(() => treePath(this.slug()))
   protected readonly thread = computed(() => `${this.home()}/${THREAD_PATH}`)
@@ -224,7 +242,7 @@ export default class TreeLayout {
     const outside = title.getTitle()
     // The tab, its history and whoever looks over a shoulder: no person is named there.
     effect(() => {
-      const isOpen = this.gate.screen() === 'tree' && this.view() !== null
+      const isOpen = this.pagesAreShown() && this.view() !== null
       const parts = [isOpen ? this.viewTitle() : '', this.gate.treeName().trim()]
       title.setTitle(parts.filter((part) => part !== '').join(' · ') || outside)
     })
@@ -243,6 +261,23 @@ export default class TreeLayout {
       this.store.viewer()
       this.gate.screen()
       untracked(() => this.sharing.close())
+    })
+    // An invitation with nothing to ask has done its part. A saved copy may not have its person yet.
+    effect(() => {
+      const isSettled = this.gate.screen() === 'tree' && !this.store.fromCache()
+      if (isSettled && this.invited() !== null && this.question().kind !== 'invited') {
+        untracked(() => this.dropInvitation())
+      }
+    })
+  }
+
+  /** Out of the address, in the same entry of the history: asked once, it is not asked again. */
+  protected dropInvitation(): void {
+    void this.router.navigate([], {
+      queryParams: withoutInvitation(),
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+      scroll: 'manual',
     })
   }
 

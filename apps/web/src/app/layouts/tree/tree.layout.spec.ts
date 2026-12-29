@@ -14,6 +14,7 @@ import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { spokenText } from '../../../testing/spoken-text'
 import { SwUpdate } from '@angular/service-worker'
 import { FakeSwUpdate } from '../../../testing/fake-sw-update'
+import { notAFirstVisit, sayNotNow } from '../../../testing/who-is-asked'
 import { appRoutes } from '../../app.routes'
 import { NewBuild } from '../../core/app_update/new_build'
 import { PAGE_RELOAD } from '../../core/app_update/page_reload'
@@ -77,6 +78,8 @@ describe('TreeLayout', () => {
 
   beforeEach(() => {
     localStorage.clear()
+    // Not a first visit: what a tree asks before its pages has a spec of its own.
+    notAFirstVisit()
     installFakeDialog()
     server = new FakeTreeServer()
     cache = new MemorySnapshotCache()
@@ -264,7 +267,7 @@ describe('TreeLayout', () => {
       vi.spyOn(console, method).mockImplementation(() => undefined)
     )
     const stored = vi.spyOn(Storage.prototype, 'setItem')
-    const { appears, enter, find } = await visit()
+    const { host, appears, enter, find } = await visit()
     await appears('unlock.name')
     const form = find<HTMLFormElement>('form')!
     expect(form.method).toBe('post')
@@ -272,6 +275,7 @@ describe('TreeLayout', () => {
 
     await enter('pan duro')
     await enter(PASSPHRASE)
+    await sayNotNow(host)
     await appears('cover.tree')
 
     const traces = JSON.stringify([
@@ -297,6 +301,7 @@ describe('TreeLayout', () => {
     await appears('unlock.name')
     const before = host.firstElementChild
     await enter(PASSPHRASE)
+    await sayNotNow(host)
     await appears('cover.ancestors')
 
     expect(id('unlock.name')).toBeNull()
@@ -371,7 +376,7 @@ describe('TreeLayout', () => {
     ['empty', () => ((server.unlocked = true), (server.snapshotVersion = null))],
   ])('test_a_tree_that_cannot_be_shown_offers_another_try: %s', async (state, arrange) => {
     arrange()
-    const { appears, id } = await visit()
+    const { host, appears, id } = await visit()
     await appears(`tree.${state}`)
 
     server.online = true
@@ -379,6 +384,8 @@ describe('TreeLayout', () => {
     server.snapshotVersion = 1
     id(`tree.${state}`)!.querySelector('button')!.click()
 
+    // A tree with nothing to show forgot who looked at it, as a locked one does.
+    if (state === 'empty') await sayNotNow(host)
     await appears('cover.tree')
   })
 
@@ -410,9 +417,12 @@ describe('TreeLayout', () => {
   })
 
   it('test_a_link_to_a_line_waits_for_the_passphrase_and_then_shows_it', async () => {
-    const { appears, enter, find } = await visit('/t/glim/thread?grandparent=3&ranking=documented')
+    const { host, appears, enter, find } = await visit(
+      '/t/glim/thread?grandparent=3&ranking=documented'
+    )
     await appears('unlock.name')
     await enter(PASSPHRASE)
+    await sayNotNow(host)
     await appears('thread.line')
 
     expect(TestBed.inject(Router).url).toBe('/t/glim/hilo?grandparent=3&ranking=documented')
@@ -765,7 +775,7 @@ describe('TreeLayout', () => {
     })
 
     it('test_the_sheet_is_closed_after_the_tree_is_closed_and_unlocked_again', async () => {
-      const { harness, appears, enter, id, find } = await openMore()
+      const { harness, host, appears, enter, id, find } = await openMore()
       // As in a browser, the saved copy goes after the screen has changed. The delete waits
       // for the test to say so: a poll of its own could outlive the test and fail after it.
       let sayScreenChanged: () => void = () => undefined
@@ -779,6 +789,7 @@ describe('TreeLayout', () => {
       await appears('unlock.name')
       sayScreenChanged()
       await enter(PASSPHRASE)
+      await sayNotNow(host)
       await appears('cover.ancestors')
       await harness.fixture.whenStable()
 

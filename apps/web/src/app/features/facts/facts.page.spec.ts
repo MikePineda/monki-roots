@@ -10,6 +10,7 @@ import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-f
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { spokenText } from '../../../testing/spoken-text'
+import { notAFirstVisit } from '../../../testing/who-is-asked'
 import { appRoutes } from '../../app.routes'
 import { LanguageService } from '../../core/i18n/language.service'
 import { CardSharing } from '../../core/sharing/card_sharing'
@@ -52,6 +53,8 @@ describe('FactsPage', () => {
 
   beforeEach(() => {
     localStorage.clear()
+    // Not a first visit: what a tree asks before its pages has a spec of its own.
+    notAFirstVisit()
     server = new FakeTreeServer()
     server.unlocked = true
     vi.stubGlobal('Worker', FakeTreeWorker)

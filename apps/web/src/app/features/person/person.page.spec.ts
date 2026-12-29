@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing'
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router'
 import { RouterTestingHarness } from '@angular/router/testing'
-import type { TreeData } from '@monkiroots/shared'
+import { redactLiving, type TreeData } from '@monkiroots/shared'
 import { smallTree, type SmallTreePerson } from '@monkiroots/shared/testing'
-import { FakeTreeServer } from '../../../testing/fake-tree-server'
+import { FakeTreeServer, PASSPHRASE } from '../../../testing/fake-tree-server'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import {
   fictionalFamily,
@@ -591,6 +591,131 @@ describe('PersonPage', () => {
     expect(find('person.seeAs')).toBeNull()
     expect(find('person.paths')).toBeNull()
     expect(text(find('person.header'))).toContain('Eres tú.')
+  })
+
+  describe('an invitation', () => {
+    interface Shared {
+      text?: string
+      files?: File[]
+      url?: string
+    }
+
+    function device() {
+      const share = vi.fn<(data: Shared) => Promise<void>>().mockResolvedValue()
+      const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue()
+      // A device that takes a text alone, and no list without files.
+      const canShare = (data: Shared) => data.files === undefined
+      vi.stubGlobal('navigator', { share, canShare, clipboard: { writeText } })
+      return { share, writeText }
+    }
+
+    beforeEach(() => installFakeDialog())
+
+    it('test_only_a_living_person_can_be_invited', async () => {
+      const { host, find, text, go } = await visit('root')
+
+      expect(text(find('person.invite'))).toBe('Invitar al árbol')
+      expect(find('person.invite')!.getAttribute('aria-haspopup')).toBe('dialog')
+      for (const dead of ['dad', 'brother', 'grandpa', 'myth']) {
+        await go(dead)
+        expect(find('person.invite'), dead).toBeNull()
+        expect(host.querySelector('app-invitation-sheet'), dead).toBeNull()
+      }
+    })
+
+    it.each(['full', 'name_only', 'hidden'] as const)(
+      'test_a_living_person_is_invited_whatever_the_tree_shows_of_the_living: %s',
+      async (policy) => {
+        const { find, text, press } = await visit('root', redactLiving(fictionalFamily(), policy))
+        await press(find('person.invite'))
+
+        expect(text(find('invite.address'))).toBe(`${location.origin}/t/glim?you=root`)
+      }
+    )
+
+    it('test_an_invitation_carries_no_passphrase_and_no_name', async () => {
+      const { share, writeText } = device()
+      const tree = fictionalFamily()
+      const { host, find, text, press } = await visit('root', tree)
+      await press(find('person.invite'))
+
+      expect(host.querySelector('dialog')!.open).toBe(true)
+      expect(text(host.querySelector('dialog h2'))).toBe('Invitar al árbol')
+      const address = `${location.origin}/t/glim?you=root`
+      const message = `Te invito al árbol de nuestra familia. Abre el enlace y lo verás desde tu lugar.\n${address}`
+      expect(text(find('invite.message'))).toBe(message.split('\n')[0])
+      expect(text(find('invite.address'))).toBe(address)
+      expect(text(find('invite.passphrase'))).toBe(
+        'La frase de la familia va aparte: mándala por otro lado.'
+      )
+
+      await press(find('invite.send'))
+      expect(share).toHaveBeenCalledExactlyOnceWith({ text: message })
+      await press(find('invite.copy'))
+      expect(writeText).toHaveBeenCalledExactlyOnceWith(message)
+      expect(text(find('invite.notice'))).toBe('Invitación copiada.')
+
+      // Nobody is named, by the link or by the words, and the passphrase is in neither.
+      const names = tree.persons.flatMap(({ givenName, surname }) => [givenName, surname])
+      const sheet = text(host.querySelector('dialog'))
+      for (const secret of [...names, PASSPHRASE, 'Familia Glimworth'].filter(Boolean)) {
+        expect(message, secret).not.toContain(secret)
+        expect(sheet, secret).not.toContain(secret)
+      }
+      expect(new URL(address).search).toBe('?you=root')
+      expect(server.requests.join(' ')).not.toContain('you=')
+    })
+
+    it('test_an_invitation_is_said_in_english_too', async () => {
+      const { share } = device()
+      const { find, text, press } = await visit('root')
+      TestBed.inject(LanguageService).choose('en')
+      await vi.waitFor(() => expect(text(find('person.invite'))).toBe('Invite to the tree'))
+      await press(find('person.invite'))
+      await press(find('invite.send'))
+
+      expect(share).toHaveBeenCalledExactlyOnceWith({
+        text: `I invite you to our family tree. Open the link and you will see it from your place.\n${location.origin}/t/glim?you=root`,
+      })
+      expect(text(find('invite.passphrase'))).toBe(
+        'The family passphrase goes separately: send it some other way.'
+      )
+    })
+
+    it('test_a_device_that_shares_nothing_copies_the_invitation_and_says_when_it_cannot', async () => {
+      const { host, find, text, press } = await visit('root')
+      vi.stubGlobal('navigator', {})
+      await press(find('person.invite'))
+
+      expect(find('invite.send')).toBeNull()
+      expect(text(find('invite.notice'))).toBe('')
+      await press(find('invite.copy'))
+      await vi.waitFor(() =>
+        expect(text(find('invite.notice'))).toBe('No pudimos copiar la invitación.')
+      )
+      // Closed and opened again, it has nothing to say.
+      await press(host.querySelector<HTMLElement>('dialog button'))
+      expect(find('invite.copy')).toBeNull()
+      await press(find('person.invite'))
+      expect(text(find('invite.notice'))).toBe('')
+    })
+
+    it('test_a_share_that_fails_offers_to_copy_and_one_that_is_dismissed_says_nothing', async () => {
+      const { share } = device()
+      const { find, text, press } = await visit('root')
+      await press(find('person.invite'))
+      share.mockRejectedValueOnce(new DOMException('no', 'AbortError'))
+      await press(find('invite.send'))
+      expect(text(find('invite.notice'))).toBe('')
+
+      share.mockRejectedValueOnce(new DOMException('no', 'NotAllowedError'))
+      await press(find('invite.send'))
+      await vi.waitFor(() =>
+        expect(text(find('invite.notice'))).toBe(
+          'No se pudo compartir. Copia la invitación y mándala tú.'
+        )
+      )
+    })
   })
 
   describe('with portraits', () => {

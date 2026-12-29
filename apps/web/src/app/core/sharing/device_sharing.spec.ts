@@ -55,6 +55,18 @@ describe('DeviceSharing', () => {
     expect(share.mock.calls[0][0]).not.toHaveProperty('url')
   })
 
+  it('test_a_text_alone_goes_without_a_list_of_files', async () => {
+    const share = vi.fn<(data: ShareData) => Promise<void>>().mockResolvedValue()
+    // A device that takes a text alone, and no list without files.
+    const canShare = vi.fn(({ files }: ShareData) => files === undefined)
+    offer({ share, canShare })
+    const text = 'Ven.\nhttps://tree.example.com/t/glimworth?you=p1'
+
+    expect(device().canShare([], text)).toBe(true)
+    expect(await device().share([], text)).toBe('shared')
+    expect(share).toHaveBeenCalledExactlyOnceWith({ text })
+  })
+
   it('test_a_dismissed_share_is_not_an_error', async () => {
     offer({ share: failWith('AbortError') })
     expect(await device().share([file])).toBe('dismissed')

@@ -28,7 +28,7 @@ export class DeviceSharing {
     }
   }
 
-  /** The images, with a text when there is one. */
+  /** The images, with a text when there is one, or a text alone. */
   async share(files: readonly File[], text: string | null = null): Promise<ShareOutcome> {
     try {
       await this.navigator!.share(shareData(files, text))
@@ -79,7 +79,13 @@ export class DeviceSharing {
   }
 }
 
-/** Never the `url` field, not even for a link: whoever gets one tends to send it and drop the image. */
+/**
+ * Never the `url` field, not even for a link: whoever gets one tends to send it and drop the
+ * image. A text that goes alone goes without a list of files: there is none to offer.
+ */
 function shareData(files: readonly File[], text: string | null): ShareData {
-  return { files: [...files], ...(text === null ? {} : { text }) }
+  return {
+    ...(files.length === 0 && text !== null ? {} : { files: [...files] }),
+    ...(text === null ? {} : { text }),
+  }
 }
