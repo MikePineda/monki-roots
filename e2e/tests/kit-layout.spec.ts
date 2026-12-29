@@ -270,11 +270,8 @@ test.describe('layout primitives of the kit', () => {
             stop.checkVisibility()
           ).length
       )
-      const met: string[] = []
-
-      for (let stop = 0; stop < stops; stop++) {
-        await page.keyboard.press(tabKey(browserName))
-        const at = await page.evaluate(() => {
+      const readStop = () =>
+        page.evaluate(() => {
           const focused = document.activeElement!
           const box = focused.getBoundingClientRect()
           const edge = (selector: string, side: 'top' | 'bottom', none: number) => {
@@ -290,6 +287,18 @@ test.describe('layout primitives of the kit', () => {
             ring: getComputedStyle(focused).outlineStyle,
           }
         })
+      const met: string[] = []
+
+      for (let stop = 0; stop < stops; stop++) {
+        await page.keyboard.press(tabKey(browserName))
+        // WebKit brings what has the focus into view a moment after it has it.
+        await expect
+          .poll(async () => {
+            const { region, top, bottom, under, over } = await readStop()
+            return region !== 'content' || (top >= under && bottom <= over)
+          })
+          .toBe(true)
+        const at = await readStop()
         if (met.at(-1) !== at.region) met.push(at.region)
         // On the screen, with its ring, and in the page clear of what stays over it.
         expect(at.ring, at.name).toBe('solid')
