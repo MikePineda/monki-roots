@@ -10,7 +10,7 @@ import { expect, test } from '../fixtures.ts'
 import { tabKey } from '../keyboard.ts'
 import { expectWhoLooks, openYou, wayBackToYourself, whoLooks } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
-import { anAncestorWhoDied, inviteAParent } from '../who.ts'
+import { anAncestorWhoDied, linkForAParent } from '../who.ts'
 
 const remembered = (page: Page) => page.evaluate((key) => localStorage.getItem(key), VIEWER_KEY)
 const field = (page: Page) => page.getByTestId('search.field').locator('input')
@@ -32,7 +32,7 @@ test.describe('J20 who am I, before any page', () => {
     baseURL,
     browserName,
   }) => {
-    const { link, name } = await inviteAParent(browser)
+    const { link, name } = await linkForAParent(browser)
     // The cover of the tree and an id: no name, and nothing of the passphrase.
     const address = new URL(link)
     expect(address.origin).toBe(baseURL)
@@ -235,7 +235,7 @@ test.describe('J20 who am I, before any page', () => {
       await expect(page.getByTestId('invited.title')).toHaveCount(0)
       await expect(page).toHaveURL(FAMILY.path)
 
-      const { link } = await inviteAParent(browser)
+      const { link } = await linkForAParent(browser)
       const living = new URL(link).searchParams.get('you')!
       await page.goto(`${link}&you=${encodeURIComponent(living)}`)
       await expect(page.getByTestId('who.title')).toHaveText('¿Quién eres?')
@@ -248,7 +248,7 @@ test.describe('J20 who am I, before any page', () => {
       page,
       browser,
     }) => {
-      const { link, name } = await inviteAParent(browser)
+      const { link, name } = await linkForAParent(browser)
       await page.goto(link)
       await expect(page.getByTestId('invited.title')).toHaveText(`¿Eres ${name}?`)
       await page.getByTestId('invited.no').click()
@@ -270,7 +270,7 @@ test.describe('J20 who am I, before any page', () => {
           page,
           browser,
         }) => {
-          const { link } = await inviteAParent(browser)
+          const { link } = await linkForAParent(browser)
           await page.setViewportSize({ width: 360, height: 740 })
           await prefer(page, language, theme)
 
@@ -297,7 +297,7 @@ test.describe('J20 who am I, before any page', () => {
     }
 
     test('test_the_questions_at_200_percent_still_fit', async ({ page, browser }) => {
-      const { link } = await inviteAParent(browser)
+      const { link } = await linkForAParent(browser)
       await page.setViewportSize({ width: 390, height: 844 })
       await page.goto(link)
       await expect(page.getByTestId('invited.yes')).toBeVisible()
@@ -313,19 +313,11 @@ test.describe('J20 who am I, before any page', () => {
   test.describe('on a device that already entered', () => {
     test.use({ storageState: UNLOCKED_STATE })
 
-    /** The page of a living parent of the root, with the invitation open. */
-    async function openInvitation(page: Page) {
-      await page.goto(`${FAMILY.path}/tiempo/la-linea`)
-      await page.getByTestId('thread.person').nth(1).getByRole('link').click()
-      await page.getByTestId('person.invite').click()
-      await expect(page.getByTestId('invite.passphrase')).toBeVisible()
-    }
-
     test('test_an_invitation_is_asked_on_a_device_with_a_viewer_and_changes_nothing_alone', async ({
       page,
       browser,
     }) => {
-      const { link, name } = await inviteAParent(browser)
+      const { link, name } = await linkForAParent(browser)
       await page.goto(link)
       await expect(page.getByTestId('invited.title')).toHaveText(`¿Eres ${name}?`)
       expect(await remembered(page)).toBe('')
@@ -336,67 +328,6 @@ test.describe('J20 who am I, before any page', () => {
       await expect(whoLooks(page)).toContainText('Solo miras')
       await expect(wayBackToYourself(page)).toHaveCount(0)
       await expect(page).toHaveURL(FAMILY.path)
-    })
-
-    test('test_an_invitation_goes_to_the_device_without_the_passphrase_and_only_for_the_living', async ({
-      page,
-    }) => {
-      // What the device offers does not depend on the machine that runs the suite.
-      await page.addInitScript(() => {
-        const handed: ShareData[] = []
-        const copied: string[] = []
-        Object.assign(globalThis, { handed, copied })
-        Object.defineProperties(navigator, {
-          canShare: { value: ({ files }: ShareData) => files === undefined },
-          share: { value: async (data: ShareData) => void handed.push({ ...data }) },
-          clipboard: { value: { writeText: async (text: string) => copied.push(text) } },
-        })
-      })
-      await openInvitation(page)
-      const link = await page.getByTestId('invite.address').innerText()
-      await page.getByTestId('invite.send').click()
-      await page.getByTestId('invite.copy').click()
-      await expect(page.getByTestId('invite.notice')).toHaveText('Invitación copiada.')
-
-      const message = `Te invito al árbol de nuestra familia. Abre el enlace y lo verás desde tu lugar.\n${link}`
-      const device = await page.evaluate(() => {
-        const { handed, copied } = globalThis as unknown as Record<string, unknown[]>
-        return { handed, copied }
-      })
-      // A text alone: no image, and never a link in a field of its own.
-      expect(device).toEqual({ handed: [{ text: message }], copied: [message] })
-      expect(message).not.toContain(FAMILY.passphrase)
-      await page.keyboard.press('Escape')
-      await expect(page.getByTestId('person.invite')).toBeFocused()
-
-      // Somebody who died has no invitation.
-      await page.goto(`${FAMILY.path}/tiempo/la-linea`)
-      await page.getByTestId('thread.person').last().getByRole('link').click()
-      await expect(page.getByTestId('person.family')).toBeVisible()
-      await expect(page.getByTestId('person.invite')).toHaveCount(0)
-    })
-
-    for (const language of LANGUAGES) {
-      for (const theme of THEMES) {
-        test(`test_the_invitation_fits_and_is_accessible_${language}_${theme}`, async ({
-          page,
-        }) => {
-          await page.setViewportSize({ width: 360, height: 740 })
-          await prefer(page, language, theme)
-          await openInvitation(page)
-          await expect(page.locator('html')).toHaveAttribute('lang', language)
-          await expectNoOverflow(page, 'invitation')
-          await expectLargeTargets(page)
-          await expectNoSeriousViolations(page)
-        })
-      }
-    }
-
-    test('test_the_invitation_at_200_percent_still_fits', async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 844 })
-      await openInvitation(page)
-      await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
-      await expectNoOverflow(page, 'invitation')
     })
   })
 })

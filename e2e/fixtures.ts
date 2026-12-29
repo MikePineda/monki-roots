@@ -10,16 +10,19 @@ export const test = base.extend<{ localOnly: void; cookiesOverHttp: void }>({
   cookiesOverHttp: [
     async ({ context, browserName }, use) => {
       if (browserName === 'webkit') {
-        await context.route(/\/api\/v1\/trees\/[^/]+\/(?:unlock|lock)$/, async (route) => {
-          const response = await route.fetch()
-          const cookies = await context.cookies()
-          await context.clearCookies()
-          if (!route.request().url().endsWith('/lock')) {
-            await context.addCookies(cookies.map((cookie) => ({ ...cookie, secure: false })))
+        await context.route(
+          /\/api\/v1\/trees\/[^/]+\/(?:unlock|lock|invitations\/redeem)$/,
+          async (route) => {
+            const response = await route.fetch()
+            const cookies = await context.cookies()
+            await context.clearCookies()
+            if (!route.request().url().endsWith('/lock')) {
+              await context.addCookies(cookies.map((cookie) => ({ ...cookie, secure: false })))
+            }
+            const { 'set-cookie': _, ...headers } = response.headers()
+            await route.fulfill({ response, headers })
           }
-          const { 'set-cookie': _, ...headers } = response.headers()
-          await route.fulfill({ response, headers })
-        })
+        )
       }
       await use()
     },

@@ -10,7 +10,7 @@ import { expect, test } from '../fixtures.ts'
 import { tabKey } from '../keyboard.ts'
 import { closeTheTree, expectWhoLooks, openSearch, whoLooks } from '../navigation.ts'
 import { prefer } from '../preferences.ts'
-import { aGrandparentOfTheRoot, inviteADescendant } from '../who.ts'
+import { aGrandparentOfTheRoot, linkForADescendant } from '../who.ts'
 
 const remembered = (page: Page) => page.evaluate((key) => localStorage.getItem(key), VIEWER_KEY)
 const field = (page: Page) => page.getByTestId('search.field').locator('input')
@@ -206,7 +206,7 @@ test.describe('J21 somebody who is not in the tree', () => {
     baseURL,
     browserName,
   }) => {
-    const { link, name } = await inviteADescendant(browser, 1)
+    const { link, name } = await linkForADescendant(browser, 1)
     // The cover of the tree, an id and a letter for what that person is to the child: no
     // name, and nothing of the passphrase.
     const address = new URL(link)
@@ -260,7 +260,7 @@ test.describe('J21 somebody who is not in the tree', () => {
       page,
       browser,
     }) => {
-      const { link, name } = await inviteADescendant(browser, 2)
+      const { link, name } = await linkForADescendant(browser, 2)
       expect([...new URL(link).searchParams]).toEqual([
         ['ancestor', expect.any(String)],
         ['through', expect.stringMatching(/^m[mf]$/)],
@@ -286,7 +286,7 @@ test.describe('J21 somebody who is not in the tree', () => {
       page,
       browser,
     }) => {
-      const { link, name } = await inviteADescendant(browser, 2, false)
+      const { link, name } = await linkForADescendant(browser, 2, false)
       expect([...new URL(link).searchParams]).toEqual([
         ['ancestor', expect.any(String)],
         ['generations', '2'],
@@ -311,24 +311,6 @@ test.describe('J21 somebody who is not in the tree', () => {
       await expect(page).toHaveURL(FAMILY.path)
       await expect(ancestors(page)).not.toHaveText(EVERYBODY)
       await expectNothingOfTheDevice(page)
-    })
-
-    test('test_the_invitation_for_a_descendant_fits_and_is_accessible', async ({ page }) => {
-      await page.setViewportSize({ width: 360, height: 740 })
-      await page.goto(`${FAMILY.path}/tiempo/la-linea`)
-      await page.getByTestId('thread.person').last().getByRole('link').click()
-      await page.getByTestId('person.inviteDescendant').click()
-      await expect(page.getByTestId('invite.passphrase')).toBeVisible()
-      await page.getByTestId('inviteDescendant.who.3').click()
-      await expect(page.getByTestId('invite.address')).toContainText('generations=3')
-      await expectNoOverflow(page, 'invitation for a descendant')
-      await expectLargeTargets(page)
-      await expectNoSeriousViolations(page)
-
-      await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
-      await expectNoOverflow(page, 'invitation for a descendant, at 200 percent')
-      await page.keyboard.press('Escape')
-      await expect(page.getByTestId('person.inviteDescendant')).toBeFocused()
     })
   })
 })

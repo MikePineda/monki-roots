@@ -1,4 +1,5 @@
 import type { Browser, Page } from '@playwright/test'
+import { decodeSnapshot } from '@monkiroots/shared'
 import { FAMILY, UNLOCKED_STATE } from './family.ts'
 import { expect } from './fixtures.ts'
 
@@ -11,38 +12,41 @@ export async function sayNotNow(page: Page): Promise<void> {
 }
 
 /**
- * An invitation as somebody inside the tree makes it: on the page of a living parent of the
- * root, with the button of that page. Its link, and the name the page shows.
+ * The page of a step of the longest line of the tree, on a device that is inside, and what
+ * an old link was made of: the id in its address and the name it shows.
  */
-export async function inviteAParent(browser: Browser): Promise<{ link: string; name: string }> {
+async function onTheLine(browser: Browser, step: number | 'oldest') {
   const inside = await browser.newContext({ storageState: UNLOCKED_STATE })
   try {
     const page = await inside.newPage()
     await page.goto(`${FAMILY.path}/tiempo/la-linea`)
-    await page.getByTestId('thread.person').nth(1).getByRole('link').click()
+    const steps = page.getByTestId('thread.person')
+    await (step === 'oldest' ? steps.last() : steps.nth(step)).getByRole('link').click()
+    await expect(page.getByTestId('person.family')).toBeVisible()
     const name = await page.getByTestId('person.header').getByRole('heading').innerText()
-    await page.getByTestId('person.invite').click()
-    await expect(page.getByTestId('invite.passphrase')).toBeVisible()
-    const link = await page.getByTestId('invite.address').innerText()
-    return { link: link.trim(), name: name.trim() }
+    const id = decodeURIComponent(new URL(page.url()).pathname.split('/').at(-1)!)
+    const snapshot = await inside.request.get(`${FAMILY.api}/snapshot`)
+    const { persons } = decodeSnapshot(await snapshot.json())
+    const { gender } = persons.find((person) => person.id === id)!
+    return { id, name: name.trim(), gender, cover: new URL(FAMILY.path, page.url()).href }
   } finally {
     await inside.close()
   }
 }
 
+/**
+ * A link for a living parent of the root, as the app wrote them until one link let the whole
+ * family in. Relatives have links like it in their chats, so it is written here by hand. And
+ * the name the page shows.
+ */
+export async function linkForAParent(browser: Browser): Promise<{ link: string; name: string }> {
+  const { id, name, cover } = await onTheLine(browser, 1)
+  return { link: `${cover}?you=${encodeURIComponent(id)}`, name }
+}
+
 /** The id of an ancestor who died long ago, as the address of their page has it. */
 export async function anAncestorWhoDied(browser: Browser): Promise<string> {
-  const inside = await browser.newContext({ storageState: UNLOCKED_STATE })
-  try {
-    const page = await inside.newPage()
-    await page.goto(`${FAMILY.path}/tiempo/la-linea`)
-    await page.getByTestId('thread.person').last().getByRole('link').click()
-    await expect(page.getByTestId('person.family')).toBeVisible()
-    await expect(page.getByTestId('person.invite')).toHaveCount(0)
-    return decodeURIComponent(new URL(page.url()).pathname.split('/').at(-1)!)
-  } finally {
-    await inside.close()
-  }
+  return (await onTheLine(browser, 'oldest')).id
 }
 
 /**
@@ -50,59 +54,22 @@ export async function anAncestorWhoDied(browser: Browser): Promise<string> {
  * line. Somebody the tree does not have can say they are a grandchild of this person.
  */
 export async function aGrandparentOfTheRoot(browser: Browser): Promise<string> {
-  const inside = await browser.newContext({ storageState: UNLOCKED_STATE })
-  try {
-    const page = await inside.newPage()
-    await page.goto(`${FAMILY.path}/tiempo/la-linea`)
-    await page.getByTestId('thread.person').nth(2).getByRole('link').click()
-    await expect(page.getByTestId('person.family')).toBeVisible()
-    return (await page.getByTestId('person.header').getByRole('heading').innerText()).trim()
-  } finally {
-    await inside.close()
-  }
+  return (await onTheLine(browser, 2)).name
 }
 
 /**
- * An invitation for a descendant as somebody inside the tree makes it: on the page of an
- * ancestor who died long ago, for somebody that many generations below. With `said`, the
- * sender says through whom its reader descends (their mother, at every step) and that it
- * is from nobody else of the tree, so the link says all of it; without, the link leaves
- * that to its reader. Its link, and the name the page shows.
+ * A link for somebody that many generations below an ancestor who died long ago, as the app
+ * wrote them until one link let the whole family in. `said`: it has the way up (their mother
+ * at every step, then what the ancestor is), or else only the distance, and its reader says
+ * the rest. And the name the page shows.
  */
-export async function inviteADescendant(
+export async function linkForADescendant(
   browser: Browser,
   generations: 1 | 2 | 3,
   said = true
 ): Promise<{ link: string; name: string }> {
-  const inside = await browser.newContext({ storageState: UNLOCKED_STATE })
-  try {
-    const page = await inside.newPage()
-    await page.goto(`${FAMILY.path}/tiempo/la-linea`)
-    await page.getByTestId('thread.person').last().getByRole('link').click()
-    await expect(page.getByTestId('person.family')).toBeVisible()
-    const name = await page.getByTestId('person.header').getByRole('heading').innerText()
-    await page.getByTestId('person.inviteDescendant').click()
-    await page.getByTestId(`inviteDescendant.who.${generations}`).click()
-    await expect(page.getByTestId('invite.passphrase')).toBeVisible()
-    // The link follows the choice: until the way up is said, it carries the distance.
-    if (generations > 1) {
-      await expect(page.getByTestId('invite.address')).toContainText(`generations=${generations}`)
-    }
-    if (said) {
-      // The sheet is drawn from a person that is already on the page: what it asks is there.
-      for (const at of [0, 1].slice(0, generations - 1)) {
-        await page.getByTestId(`inviteDescendant.through.${at}.mother`).click()
-      }
-      const role = page.getByTestId('inviteDescendant.role.mother')
-      if ((await role.count()) > 0) await role.click()
-      const alone = page.getByTestId('inviteDescendant.partner.none')
-      if ((await alone.count()) > 0) await alone.click()
-      await expect(page.getByTestId('inviteDescendant.asks')).toHaveCount(0)
-      await expect(page.getByTestId('invite.address')).toContainText('through=')
-    }
-    const link = await page.getByTestId('invite.address').innerText()
-    return { link: link.trim(), name: name.trim() }
-  } finally {
-    await inside.close()
-  }
+  const { id, name, gender, cover } = await onTheLine(browser, 'oldest')
+  const through = 'm'.repeat(generations - 1) + (gender === 'male' ? 'f' : 'm')
+  const way = said ? `&through=${through}` : generations === 1 ? '' : `&generations=${generations}`
+  return { link: `${cover}?ancestor=${encodeURIComponent(id)}${way}`, name }
 }
