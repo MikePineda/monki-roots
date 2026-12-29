@@ -32,6 +32,7 @@ export class VisitorFamily {
    */
   readonly takesOutsiders: boolean
   readonly #names = new Map<number, PersonNames>()
+  readonly #nameKeys: (string | undefined)[] = []
   readonly #beside: (readonly number[] | undefined)[] = []
   #generations: Int32Array | null = null
   #parents: { thisYear: number; parents: PossibleParents } | null = null
@@ -71,6 +72,14 @@ export class VisitorFamily {
   }
 
   /**
+   * The given names and the surnames of anybody as one text: the same for two namesakes
+   * and for nobody else, empty for somebody the tree does not name. Read once.
+   */
+  nameKeyOf(row: number): string {
+    return (this.#nameKeys[row] ??= nameKey(this.namesOf(row)))
+  }
+
+  /**
    * The living whose first given name is one of these words: everybody a typed name may be
    * is among them, since no given name may be left out. Found by the word, so that a name
    * is not compared with a whole family at each letter that is typed.
@@ -99,4 +108,10 @@ export class VisitorFamily {
     }
     return this.#parents.parents
   }
+}
+
+/** Where the first surname ends does not count: two records may split the same surnames differently. */
+function nameKey({ given, first, second }: PersonNames): string {
+  const words = [given, [...first, ...second]].map((part) => part.join(' '))
+  return words.every((part) => part === '') ? '' : words.join('|')
 }

@@ -1,9 +1,10 @@
-import { foldName, NO_PERSON } from '@monkiroots/shared'
+import { NO_PERSON } from '@monkiroots/shared'
 import { personRef, type PersonRef } from '../tree/person_ref'
-import { firstInOrder } from './first_in_order'
-import { marriedNameStart } from './married_name'
-import { nameCloseness, type ParentSurnames } from './name_closeness'
+import { marriedReading } from './married_reading'
+import { nameCloseness } from './name_closeness'
 import { nameWords } from './name_words'
+import { pageInOrder } from './page_in_order'
+import { parentSurnames } from './parent_surnames'
 import { isOnSide } from './side_members'
 import type { TypedName } from './typed_name'
 import type { VisitorFamily } from './visitor_family'
@@ -20,11 +21,16 @@ export interface NameCandidate {
   father: PersonRef | null
   mother: PersonRef | null
   partners: PersonRef[]
-  /** How many others, of this page and of those before it, are shown with the very same name. */
+  /**
+   * How many others of the whole answer, on whatever page, have the very same given names
+   * and surnames.
+   */
   namesakes: number
   /**
-   * What tells this one from those namesakes: the parents when no other has the same,
-   * else whoever is beside them, else `null`. Also `null` without a namesake.
+   * What tells this one from every one of those namesakes: the parents when no other has
+   * parents of the same names, else whoever is beside them, else `null`. Also `null`
+   * without a namesake. It is said of the whole answer, so a later page never takes it
+   * back.
    */
   toldApartBy: 'parents' | 'partner' | null
 }
@@ -55,54 +61,48 @@ interface Found {
 
 /**
  * The living persons of the tree that a typed full name may be, and nobody else: who
- * comes in by a link is alive. A name that ends in "de" and a surname is also read
- * without that ending, which may be a married name (`marriedNameStart`).
+ * comes in by a link is alive. A name that ends in "de" and a surname is also the name of
+ * a woman whom the tree has beside a man of that surname, read without that ending
+ * (`marriedReading`); with no such couple the ending is a word of the name like any other.
  *
  * The order: those on the chosen side first, then the nearest names (`nameCloseness`),
  * then the order of the tree. The side goes before the name because the visitor said it
  * and the name is only compared: two relatives with one name are common in a family, and
  * the one of the side that was chosen is the likelier by far. Nobody is left out by it.
+ *
+ * Only the page that is asked for is put in order and named (`pageInOrder`): it costs the
+ * same whatever its number, and a page past the end is empty.
  */
 export function whoMayBe(family: VisitorFamily, { name, side, limit, page }: TypedName): WhoMayBe {
   const { graph } = family.tree
   const words = nameWords(name)
-  const married = marriedNameStart(words)
-  const maiden = married === null ? null : words.slice(0, married)
   const found: Found[] = []
   if (words.length > 0) {
+    const { wives } = marriedReading(family, words)
     for (const { row, names } of family.livingNamed(words)) {
-      const parents = () => parentSurnames(family, row)
-      let closeness = nameCloseness(words, names, parents)
-      if (maiden !== null) {
-        const without = nameCloseness(maiden, names, parents)
-        if (without !== null) {
-          closeness = Math.min(closeness ?? Infinity, without + WITHOUT_MARRIED_NAME)
-        }
-      }
+      const own = nameCloseness(words, names, () => parentSurnames(family, row))
+      const married = wives.get(row)
+      const closeness =
+        married === undefined ? own : Math.min(own ?? Infinity, married + WITHOUT_MARRIED_NAME)
       if (closeness !== null)
         found.push({ row, closeness, onSide: isOnSide(family.sides, row, side) })
     }
   }
-  const from = Math.max(0, page) * Math.max(0, limit)
-  // Everybody up to this page: a screen that shows more keeps the pages before it.
-  const shown = firstInOrder(found, from + Math.max(0, limit), inOrder)
+  const [at, count] = [Math.max(0, page), Math.max(0, limit)]
+  const shown = pageInOrder(found, at * count, count, inOrder)
+  const told = toldApart(family, shown, found)
   const ref = (row: number) => (row === NO_PERSON ? null : personRef(graph.persons[row]))
-  const listed = shown.map(({ row, onSide }) => ({
-    person: personRef(graph.persons[row]),
-    onSide,
-    father: ref(graph.fatherOf[row]),
-    mother: ref(graph.motherOf[row]),
-    partners: family
-      .besideOf(row)
-      .slice(0, PARTNERS_NAMED)
-      .map((other) => personRef(graph.persons[other])),
-  }))
   return {
-    candidates: listed
-      .map((candidate) => ({ ...candidate, ...toldApart(candidate, listed) }))
-      .slice(from),
+    candidates: shown.map(({ row, onSide }, position) => ({
+      person: personRef(graph.persons[row]),
+      onSide,
+      father: ref(graph.fatherOf[row]),
+      mother: ref(graph.motherOf[row]),
+      partners: besideShown(family, row).map((other) => personRef(graph.persons[other])),
+      ...told[position],
+    })),
     total: found.length,
-    page: Math.max(0, page),
+    page: at,
     livingAreNamed: family.living.length > 0,
   }
 }
@@ -111,40 +111,67 @@ function inOrder(a: Found, b: Found): number {
   return Number(b.onSide) - Number(a.onSide) || a.closeness - b.closeness || a.row - b.row
 }
 
-type Listed = Omit<NameCandidate, 'namesakes' | 'toldApartBy'>
+/** Those beside somebody who are named with them. */
+function besideShown(family: VisitorFamily, row: number): readonly number[] {
+  return family.besideOf(row).slice(0, PARTNERS_NAMED)
+}
 
+type ToldApart = Pick<NameCandidate, 'namesakes' | 'toldApartBy'>
+
+/**
+ * For each of `shown`, their namesakes among `all` and what tells them from every one.
+ * One pass over the whole answer whatever the page, reading names that the family keeps:
+ * what is said of a candidate does not depend on the page they are on.
+ */
 function toldApart(
-  one: Listed,
-  all: readonly Listed[]
-): Pick<NameCandidate, 'namesakes' | 'toldApartBy'> {
-  const name = foldName(one.person.name)
-  const namesakes = all.filter((other) => other !== one && foldName(other.person.name) === name)
-  if (namesakes.length === 0) return { namesakes: 0, toldApartBy: null }
-  const tells = (said: (of: Listed) => string) =>
-    said(one) !== '' && namesakes.every((other) => said(other) !== said(one))
-  const toldApartBy = tells(parentsOf) ? 'parents' : tells(partnersOf) ? 'partner' : null
-  return { namesakes: namesakes.length, toldApartBy }
+  family: VisitorFamily,
+  shown: readonly Found[],
+  all: readonly Found[]
+): ToldApart[] {
+  const tallies = shown.map(({ row }) => ({
+    ...{ row, namesakes: 0, parents: parentsOf(family, row), partners: partnersOf(family, row) },
+    ...{ othersHaveParents: false, othersHavePartners: false },
+  }))
+  const byName = new Map<string, typeof tallies>()
+  for (const tally of tallies) {
+    const name = family.nameKeyOf(tally.row)
+    byName.set(name, [...(byName.get(name) ?? []), tally])
+  }
+  for (const { row } of all) {
+    const namesakes = byName.get(family.nameKeyOf(row))
+    if (namesakes === undefined) continue
+    // Read once for each of them, whoever of the page they are a namesake of.
+    const [parents, partners] = [parentsOf(family, row), partnersOf(family, row)]
+    for (const tally of namesakes) {
+      if (tally.row === row) continue
+      tally.namesakes++
+      tally.othersHaveParents ||= parents === tally.parents
+      tally.othersHavePartners ||= partners === tally.partners
+    }
+  }
+  return tallies.map((tally) => {
+    if (tally.namesakes === 0) return { namesakes: 0, toldApartBy: null }
+    const byParents = tally.parents !== '' && !tally.othersHaveParents
+    const byPartner = tally.partners !== '' && !tally.othersHavePartners
+    const toldApartBy = byParents ? 'parents' : byPartner ? 'partner' : null
+    return { namesakes: tally.namesakes, toldApartBy }
+  })
 }
 
 /** The names of the parents as one text; empty when the tree names neither. */
-function parentsOf({ father, mother }: Listed): string {
-  const names = [father, mother].map((parent) => foldName(parent?.name ?? ''))
-  return names.every((name) => name === '') ? '' : names.join('|')
-}
-
-function partnersOf({ partners }: Listed): string {
-  const names = partners.map(({ name }) => foldName(name)).filter((name) => name !== '')
-  return names.sort().join('|')
-}
-
-/** The first surname of each parent, for a typed surname that the record of the child lacks. */
-function parentSurnames(family: VisitorFamily, row: number): ParentSurnames {
+function parentsOf(family: VisitorFamily, row: number): string {
   const { fatherOf, motherOf } = family.tree.graph
-  const first = (parent: number) => {
-    const names = parent === NO_PERSON ? null : family.namesOf(parent)
-    if (names === null || names.first.length === 0) return null
-    // Of a field that nobody could split, its first word.
-    return names.isWhole ? names.first.slice(0, 1) : names.first
-  }
-  return { father: first(fatherOf[row]), mother: first(motherOf[row]) }
+  const names = [fatherOf[row], motherOf[row]].map((parent) =>
+    parent === NO_PERSON ? '' : family.nameKeyOf(parent)
+  )
+  return names.every((name) => name === '') ? '' : names.join('/')
+}
+
+/** The names of those shown beside somebody as one text; empty when the tree names none. */
+function partnersOf(family: VisitorFamily, row: number): string {
+  const names = besideShown(family, row).map((other) => family.nameKeyOf(other))
+  return names
+    .filter((name) => name !== '')
+    .sort()
+    .join('/')
 }

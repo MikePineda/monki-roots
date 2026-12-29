@@ -14,6 +14,7 @@ import { MAX_FAN_GENERATIONS } from '../../domain/tree/ancestor_fan'
 import { isDescendantViewer as isDescendant } from '../../domain/tree/descendant_viewer'
 import { DEVICE_VIEWER_ID, isDeviceOnly } from '../../domain/tree/device_only_person'
 import { GRANDPARENTS } from '../../domain/tree/grandparent_slot'
+import { LAST_PAGE_ASKED } from '../../domain/visitor/typed_name'
 import { TreeEngineError } from './tree_engine_error'
 import {
   isTreeQueryKind,
@@ -36,6 +37,8 @@ const isOpening = listOf(isPlaceNumber, MOST_OPENINGS)
 const isLimit = wholeNumber(1, MAX_PERSONS_ASKED)
 const isCount = wholeNumber(0, Number.MAX_SAFE_INTEGER)
 const isPage = isCount
+/** A page of the answer to a typed name: no tree has more of them. */
+const isNamesPage = wholeNumber(0, LAST_PAGE_ASKED)
 /** There is no year 0, nor a century 0. */
 const isYear = butNotZero(wholeNumber(-LAST_CALENDAR_YEAR, LAST_CALENDAR_YEAR))
 const isCentury = butNotZero(wholeNumber(-100, 100))
@@ -56,7 +59,10 @@ const isDescendantViewer: Check = (value) => {
   return isOfTheTree(personId) && (partnerId === null || isOfTheTree(partnerId))
 }
 /** As long as the search takes a text: nobody types a longer name. */
-const TYPED_NAME = { name: isText, side: oneOf(VISITOR_SIDES), limit: isLimit, page: isPage }
+const TYPED_NAME = {
+  ...{ name: isText, side: oneOf(VISITOR_SIDES) },
+  ...{ limit: isLimit, page: isNamesPage },
+}
 /** Somebody of the tree, never of the device. */
 const isTreePersonId: Check = (value) => isId(value) && !isDeviceOnly(value as string)
 const JOURNEY_FILTER = { branch: orNull(isGrandparent), follow: orNull(isFollow) }

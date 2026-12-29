@@ -1,4 +1,4 @@
-import { nameCloseness, SAME_NAME, type ParentSurnames } from './name_closeness'
+import { isWholeNameOf, nameCloseness, SAME_NAME, type ParentSurnames } from './name_closeness'
 import { nameWords } from './name_words'
 import type { PersonNames } from './person_names'
 
@@ -111,5 +111,53 @@ describe('how near a typed name is to a person of the tree', () => {
 
     expect(near('Tavrik Glimworth', nameless)).toBeNull()
     expect(near('Glimworth', nameless)).toBeNull()
+  })
+})
+
+describe('whether a typed name is the whole name of a person', () => {
+  const whole = (typed: string, names = ana) => isWholeNameOf(nameWords(typed), names)
+
+  it('test_both_surnames_and_every_word_of_it_make_the_whole_name', () => {
+    expect(whole('Ana Lucía Morplington Skrindle')).toBe(true)
+    expect(whole('ana lucia de la morplington y skrindle')).toBe(true)
+  })
+
+  it.each([
+    ['one surname of the two', 'Ana Lucía Morplington'],
+    ['another second surname', 'Ana Lucía Morplington Krell'],
+    ['another given name', 'Petra Morplington Skrindle'],
+    ['a given name more', 'Ana Lucía Petra Morplington Skrindle'],
+    ['only the second given name', 'Lucía Morplington Skrindle'],
+    ['nothing', ''],
+  ])('test_%s_is_not_the_whole_name', (_, typed) => {
+    expect(whole(typed)).toBe(false)
+  })
+
+  it('test_a_record_with_one_surname_has_no_whole_name_a_child_could_not_carry', () => {
+    // A son who carries the name and the first surname of his father typed no more than this.
+    const single: PersonNames = { ...ana, second: [] }
+
+    expect(nameCloseness(nameWords('Ana Lucía Morplington'), single, unknownParents)).toBe(
+      SAME_NAME
+    )
+    expect(whole('Ana Lucía Morplington', single)).toBe(false)
+  })
+
+  it('test_two_surnames_in_a_field_that_nobody_could_split_count_as_two', () => {
+    const unsplit: PersonNames = {
+      given: ['ana'],
+      first: ['morplington', 'skrindle'],
+      second: [],
+      isWhole: true,
+    }
+
+    expect(whole('Ana Morplington Skrindle', unsplit)).toBe(true)
+    expect(whole('Ana Morplington', unsplit)).toBe(false)
+    // One surname of several words is one surname.
+    expect(whole('Ana Morplington', { ...unsplit, first: ['morplington'] })).toBe(false)
+  })
+
+  it('test_somebody_without_a_given_name_has_no_whole_name', () => {
+    expect(whole('Morplington Skrindle', { ...ana, given: [] })).toBe(false)
   })
 })

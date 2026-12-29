@@ -1,4 +1,5 @@
 import { annotateTree, redactLiving, UnknownPersonError } from '@monkiroots/shared'
+import { smallTree } from '@monkiroots/shared/testing'
 import { visitingFamily } from '../../../testing/visiting-family'
 import { DEVICE_VIEWER_ID } from '../tree/device_only_person'
 import { MATERNAL_SIDE, PATERNAL_SIDE } from './side_members'
@@ -21,6 +22,30 @@ describe('what a first visit needs of a tree', () => {
       isWhole: false,
     })
     expect(family.namesOf(family.living[4].row)).toBe(family.living[4].names)
+  })
+
+  it('test_namesakes_have_one_name_key_however_their_records_split_the_surnames', () => {
+    const named = (givenName: string, surname: string) => ({ living: true, givenName, surname })
+    const tree = smallTree({
+      root: named('Zelpha', 'Glimworth'),
+      // Her father tells where the first surname ends; nobody tells for her namesake.
+      split: { ...named('Carla', 'Wexby Thorn'), father: 'pa' },
+      pa: { givenName: 'Anselm', surname: 'Wexby' },
+      whole: named('carla', 'WEXBY de la Thorn'),
+      shorter: named('Carla', 'Wexby'),
+      turned: named('Carla', 'Thorn Wexby'),
+      longer: named('Carla Petra', 'Wexby Thorn'),
+      unnamed: { living: true, givenName: '', surname: '' },
+    })
+    const family = familyOf(tree)
+    const key = (id: string) => family.nameKeyOf(tree.persons.findIndex((p) => p.id === id))
+
+    expect(key('split')).toBe('carla|wexby thorn')
+    expect(key('whole')).toBe(key('split'))
+    for (const other of ['shorter', 'turned', 'longer', 'pa', 'root']) {
+      expect(key(other), other).not.toBe(key('split'))
+    }
+    expect(key('unnamed')).toBe('')
   })
 
   it('test_under_a_policy_that_hides_their_names_no_living_person_is_kept', () => {
