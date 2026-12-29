@@ -17,6 +17,21 @@ async function openKit(page: Page, width = 390) {
   await page.evaluate(() => document.fonts.ready)
 }
 
+/** Every card to share has its image. If not, says which ones gave up and which still wait. */
+async function expectEveryCardDrawn(page: Page) {
+  const missing = () =>
+    page.locator('rt-share-card').evaluateAll((cards) =>
+      cards
+        .filter((card) => card.querySelector('img') === null)
+        .map((card) => {
+          const state = card.querySelector('[data-failed]') ? 'gave up' : 'still loading'
+          return `${card.getAttribute('data-testid')}: ${state}`
+        })
+    )
+  await expect(page.locator('rt-share-card')).not.toHaveCount(0)
+  await expect.poll(missing, 'cards without an image').toEqual([])
+}
+
 /** What a token is on this element, as the browser computes a colour. */
 const tokenOn = (page: Page, testId: string, token: string) =>
   page.getByTestId(testId).evaluate((host, name) => {
@@ -290,6 +305,7 @@ test.describe('ui-kit', () => {
 
   test('test_every_kind_of_share_card_is_drawn_whole', async ({ page }) => {
     await openKit(page, 360)
+    await expectEveryCardDrawn(page)
 
     for (const theme of THEMES) {
       for (const [card, height] of [
@@ -327,10 +343,49 @@ test.describe('ui-kit', () => {
       } as typeof pen
     })
     await openKit(page, 360)
-    const cards = page.locator('rt-share-card')
+    await expectEveryCardDrawn(page)
+  })
 
-    await expect(cards.getByRole('img')).toHaveCount(await cards.count())
-    await expect(cards.locator('[data-failed]')).toHaveCount(0)
+  test('test_a_slow_start_with_slow_fonts_loses_no_card', async ({ page }) => {
+    // The page is busy for longer than a card may wait, right when it asks for its fonts.
+    await page.route(/(caslon|source-sans).*woff2/, async (route) => {
+      await new Promise((next) => setTimeout(next, 1000))
+      await route.continue()
+    })
+    await page.addInitScript(() => {
+      const load = FontFaceSet.prototype.load
+      let isFirst = true
+      FontFaceSet.prototype.load = function (...asked) {
+        if (isFirst) {
+          setTimeout(() => {
+            const until = performance.now() + 3500
+            while (performance.now() < until);
+          })
+        }
+        isFirst = false
+        return load.apply(this, asked)
+      }
+    })
+    await openKit(page, 360)
+
+    await expectEveryCardDrawn(page)
+  })
+
+  test('test_fonts_that_arrive_after_a_card_gave_up_still_bring_it', async ({ page }) => {
+    let arrive = () => undefined as void
+    const late = new Promise<void>((resolve) => (arrive = resolve))
+    await page.route(/(caslon|source-sans).*woff2/, async (route) => {
+      await late
+      await route.continue()
+    })
+    // Not `openKit`, which waits for every font.
+    await page.goto('/__kit')
+    const failed = page.locator('rt-share-card [data-failed]')
+    await expect(failed.first()).toBeVisible()
+
+    arrive()
+
+    await expectEveryCardDrawn(page)
   })
 
   test('test_every_touch_target_is_at_least_44_px', async ({ page }) => {
@@ -571,23 +626,38 @@ test.describe('ui-kit', () => {
 
   test('test_the_page_does_not_scroll_behind_what_covers_it', async ({ page, browserName }) => {
     await openKit(page, 360)
-    await openFrom(page, 'kit.light.openSheet', 'kit.light.sheet')
     const at = () => page.evaluate(() => Math.round(scrollY))
+    // As somebody who scrolled to the button. WebKit makes the scroll of a focus a moment
+    // later, and never when a sheet opens before it.
+    await page.getByTestId('kit.light.openSheet').scrollIntoViewIfNeeded()
     const before = await at()
     expect(before).toBeGreaterThan(0)
+    await openFrom(page, 'kit.light.openSheet', 'kit.light.sheet')
+    const open = await at()
+    expect(open, `before ${before}, with the sheet open ${open}`).toBe(before)
 
     await expect(page.locator('html')).toHaveCSS('overflow-y', 'hidden')
     // Mobile WebKit has no wheel to turn.
-    if (browserName !== 'chromium') return
-    await page.mouse.move(180, 40)
-    await page.mouse.wheel(0, 400)
-    await page.mouse.move(180, 800)
-    await page.mouse.wheel(0, 400)
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done(null))))
-    expect(await at()).toBe(before)
+    if (browserName === 'chromium') {
+      await page.mouse.move(180, 40)
+      await page.mouse.wheel(0, 400)
+      await page.mouse.move(180, 800)
+      await page.mouse.wheel(0, 400)
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done(null))))
+      expect(await at()).toBe(before)
+    }
+
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('kit.light.sheet').getByRole('dialog')).toBeHidden()
+    // Two frames, for a scroll that the closing or the focus might bring.
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    )
+    const closed = await at()
+    expect(closed, `before ${before}, open ${open}, after closing ${closed}`).toBe(before)
 
     // The same wheel moves the page once nothing covers it.
-    await page.keyboard.press('Escape')
+    if (browserName !== 'chromium') return
     await page.mouse.wheel(0, 400)
     await expect.poll(at).toBeGreaterThan(before)
   })
