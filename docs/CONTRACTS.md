@@ -21,14 +21,14 @@ from `.app-version` and `.git-sha` written into the image.
 Types in `tree_api.ts`. There is no route that creates, imports or lists trees:
 the owner does that with `node ace tree:*` (`docs/RUNBOOK.md`).
 
-| Method | Route                  | Answer                                                                                                                                                                                                                                                       |
-| ------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| GET    | `/`                    | 200 `{ slug, name, unlocked, snapshotVersion, legendCutoffYear }`. The last two are `null` while locked, `snapshotVersion` also before the first import. `connectorUrl` too, only while unlocked and when the tree takes assistants. 404 `E_TREE_NOT_FOUND`. |
-| POST   | `/unlock`              | `{ passphrase }` → 200 with the same summary and the cookie. 401 `E_INVALID_PASSPHRASE`, 404 `E_TREE_NOT_FOUND`, 429 `E_TOO_MANY_REQUESTS` with `Retry-After`.                                                                                               |
-| POST   | `/lock`                | 204 with `Clear-Site-Data: "cache"`. Takes the tree out of the cookie. Also 204 for an unknown slug.                                                                                                                                                         |
-| GET    | `/snapshot`            | 200 with the snapshot, 304, or 404 `E_TREE_NOT_FOUND`.                                                                                                                                                                                                       |
-| GET    | `/portraits`           | 200 with the index of the portraits, 304, or 404 `E_TREE_NOT_FOUND`.                                                                                                                                                                                         |
-| GET    | `/portraits/:personId` | 200 with one image, 304, or 404 `E_TREE_NOT_FOUND`.                                                                                                                                                                                                          |
+| Method | Route                  | Answer                                                                                                                                                                                                                                                                                                                                     |
+| ------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/`                    | 200 `{ slug, name, unlocked, snapshotVersion, legendCutoffYear }`. The last two are `null` while locked, `snapshotVersion` also before the first import. `connectorUrl` too, only for whoever typed the passphrase and when the tree takes assistants, and `keeper: true` only for whoever keeps the tree (below). 404 `E_TREE_NOT_FOUND`. |
+| POST   | `/unlock`              | `{ passphrase }` → 200 with the same summary and the cookie. 401 `E_INVALID_PASSPHRASE`, 404 `E_TREE_NOT_FOUND`, 429 `E_TOO_MANY_REQUESTS` with `Retry-After`.                                                                                                                                                                             |
+| POST   | `/lock`                | 204 with `Clear-Site-Data: "cache"`. Takes the tree out of the cookie. Also 204 for an unknown slug.                                                                                                                                                                                                                                       |
+| GET    | `/snapshot`            | 200 with the snapshot, 304, or 404 `E_TREE_NOT_FOUND`.                                                                                                                                                                                                                                                                                     |
+| GET    | `/portraits`           | 200 with the index of the portraits, 304, or 404 `E_TREE_NOT_FOUND`.                                                                                                                                                                                                                                                                       |
+| GET    | `/portraits/:personId` | 200 with one image, 304, or 404 `E_TREE_NOT_FOUND`.                                                                                                                                                                                                                                                                                        |
 
 **The 404 rule.** A snapshot that is locked, of an unknown tree, or not
 imported yet gives the same 404, body and headers. That a tree exists is not a
@@ -43,11 +43,16 @@ sibling subdomain counting as another site; otherwise `Origin` must name the
 
 **The cookie** `monkiroots_unlocked` is encrypted, `HttpOnly`, `SameSite=Lax`,
 `Secure` in production, `Path=/api`, 180 days. It holds a list of
-`{ treeId, generation, issuedAt }`. `generation` is a random token that every
+`{ treeId, generation, issuedAt, sid }`, with `invitationId` besides when the
+browser came in with a link. `generation` is a random token that every
 new passphrase replaces. A tree is unlocked when its entry has the tree's
 current token and is younger than 180 days, so changing the passphrase locks
 every device, and restoring an older database does not bring back a cookie
-issued for a later passphrase. A cookie that does not decrypt counts as empty.
+issued for a later passphrase. An entry with an `invitationId` opens the tree
+only while nobody withdrew that link, which is asked to the database on every
+request. `sid` is random and new with every way in: it tells two sessions
+apart, and nothing else reads it. A cookie that does not decrypt counts as
+empty, and so does an entry with anything in it that cannot be read.
 
 **Rate limit.** Per client, 5 failed unlocks per minute and 20 per hour. Per
 tree, 100 per minute from everybody. In memory. Unknown slugs count too, together as one tree. An attempt counts
@@ -87,6 +92,125 @@ that the service worker saved. `SECURITY.md` says what can stay and for how long
   follows the id rule of the portrait pack, below, and is checked before anything is
   looked up. A sequence that does not decode is a 404 here with the same body; in any
   other address it is a 400.
+
+### Invitations (`/api/v1/trees/:slug/invitations`)
+
+A link that lets somebody into one tree without its passphrase. Types in
+`invitation_api.ts`, rules in `domain/visitor/invitation_*.ts`. Every link is the same:
+**50 entries, 30 days**. Anybody inside may make one, also who came in with a link.
+
+| Method | Route     | Answer                                                                                                                                                                                      |
+| ------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/redeem` | `{ secret }`, from anybody → 200 with the summary of the tree and the cookie. 404 `E_INVITATION_NOT_FOUND` for everything that opens nothing. 429 `E_TOO_MANY_REQUESTS` with `Retry-After`. |
+| POST   | `/`       | `{}` → 201 `{ invitation, secret }`. 429 `E_TOO_MANY_INVITATIONS` with `Retry-After`, 409 `E_TREE_INVITATIONS_FULL`.                                                                        |
+| GET    | `/`       | 200 `{ invitations }`: those this device made, newest first.                                                                                                                                |
+| DELETE | `/:id`    | 204, also the second time. 404 `E_INVITATION_NOT_FOUND` for a link this device did not make, as for one that does not exist.                                                                |
+
+Every answer is `Cache-Control: no-store`. The three last ones need the tree unlocked
+(else the 404 `E_TREE_NOT_FOUND` of a locked tree, before anything else is looked at)
+and the key of the device in `X-Device-Key`: 22 to 128 characters of base64url that
+the web app made and keeps (400 `E_DEVICE_KEY_REQUIRED` without it; it is never read
+from the address). `POST` and `DELETE` follow the rules of the POST routes above.
+
+- **The secret** is `mr_in_` and 32 random bytes in base64url. It is in the answer that
+  made the link and nowhere else: the table has its SHA-256, and the key of the device
+  as its SHA-256 too. The web puts it after the `#` of an address, so the server only
+  ever receives it in the body of `/redeem`. No log line, error or validation message
+  repeats it, and the logger masks anything with that prefix.
+- **One answer for whatever opens nothing**: an unknown tree, an unknown secret, the
+  link of another tree or of an older passphrase, an expired, used up or withdrawn one,
+  and anything that is not a secret at all get the same status, body and headers, after
+  the same work. A body that is no JSON is the 400 of any route.
+- **A use** is counted in one statement that asks again whether the link is open, so of
+  many who come at once no more pass than it has uses left. A browser that is inside
+  with this very link is answered 200 and not counted again, whatever became of the link.
+  One that has the passphrase keeps its session and costs no use. One that came with
+  another link moves to this one.
+- **Rate limit**: the rules of `/unlock`, counted apart from it. A link that opens gives
+  its attempt back.
+- **`invitation`** is `{ id, createdAt, expiresAt, usedCount, maxUses, lastUsedAt,
+withdrawnAt, state }`; `state` is `open`, `expired`, `used_up` or `withdrawn`. It
+  says nothing about who opened it.
+- **Limits**: a session makes 20 links in an hour, withdrawn ones included, and a tree
+  holds 200 that are neither withdrawn nor expired.
+- **Withdrawing** a link withdraws every link made by whoever came in through it, to any
+  depth, in one statement, and locks every session that came in with any of them on its
+  next request. A link that expires or is used up lets nobody else in and locks nobody
+  out. A new passphrase (`tree:passphrase`) withdraws every link of the tree.
+- A session from a link reads the tree like any other. It is not told `connectorUrl`
+  and cannot approve an assistant without typing the passphrase: a connection would
+  outlive the link.
+
+### Visitors (`/api/v1/trees/:slug/visitor`)
+
+What whoever uses a session says about themselves: one record for each session, changed
+in place. Types in `visitor_api.ts`, the reader in `domain/visitor/visitor_answer.ts`.
+
+| Method | Route      | Answer                                                                                                                 |
+| ------ | ---------- | ---------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/visitor` | 200 `{ visitor }`, `null` when this session said nothing.                                                              |
+| PUT    | `/visitor` | A `VisitorAnswer` → 200 with the record. 422 `E_INVALID_VISITOR`, 429 `E_TOO_MANY_VISITOR_CHANGES` with `Retry-After`. |
+
+Both need the tree unlocked, by a link or by the passphrase, and are `no-store`.
+
+```jsonc
+// PUT body. `name` and `side` may be left out or null.
+{
+  "name": "…", // plain text, 120 characters at most
+  "side": "paternal", // or maternal, both, unknown: of whoever the tree starts from
+  "identity": { "kind": "person", "personId": "…" },
+  // or { "kind": "descendant", "ancestor": "…", "through": "mf", "partner": "…" | null }
+  // or { "kind": "other", "personId": "…" | null, "note": "…" | null }  (280 characters)
+}
+// The record: the same, with every field present, and
+// { "id": 7, "invitationId": 3 | null, "createdAt": "…", "updatedAt": "…" }
+```
+
+- `identity` is exactly one of the three, and has no key besides those of its kind.
+  `through` is a letter `m` or `f` for each of one to three steps up, the ancestor last,
+  as the web writes it (`descendant_line.ts`); `partner` is never the ancestor.
+- Every person named has to be in the snapshot that the tree serves now.
+- Text is kept as plain text: no `<` or `>`, no control character, no mark that turns
+  the direction of the text, one space where there were several.
+- Whatever cannot be kept is one 422 that repeats nothing of it. A session changes its
+  answer 30 times in an hour; a refused one does not count.
+- The record outlives the link its visitor came in with and a new passphrase. It holds
+  what was typed and chosen, the link, and two moments: no address, no browser. The
+  session is kept as a hash of its cookie entry, which no answer tells.
+
+### Feedback (`/api/v1/trees/:slug/feedback`)
+
+"Something is not right": a note for whoever keeps the tree. Types in `feedback_api.ts`,
+the reader in `domain/visitor/feedback_note.ts`.
+
+`POST /feedback` with `{ text, personId?, page? }`, tree unlocked → 201
+`{ id, createdAt }`, `no-store`. `text` is plain text with its lines, 1 to 1000
+characters. `personId` has to be in the served snapshot. `page` is the kind of page it
+was sent from, one of `cover`, `thread`, `person`, `fan`, `search`, `facts`, `lineEnds`,
+`timeline`, `map`, `surnames`, `sky`, `journey`, `who`, `familyTree`: never an address.
+422 `E_INVALID_FEEDBACK` for anything else, 429 `E_TOO_MANY_FEEDBACK` with
+`Retry-After` after 10 in an hour from one session, 409 `E_TREE_FEEDBACK_FULL` when 500
+notes of the tree wait (`new` or `seen`). A note is tied to what its session said about
+itself, whenever that was said.
+
+### Who keeps a tree
+
+Whoever came in with the **passphrase** keeps the tree and reads what its visitors said
+and sent: one rule, `domain/tree_keeper.ts`, asked by `TreeDoor.keeper` for each of
+these routes and by the summary for `keeper: true`.
+
+| Method | Route           | Answer                                                                                                               |
+| ------ | --------------- | -------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/visitors`     | 200 `{ visitors, page, perPage, total }`: whoever answered last comes first.                                         |
+| DELETE | `/visitors/:id` | 204, erased for good. 404 `E_VISITOR_NOT_FOUND`. The notes of that session stay, from nobody.                        |
+| GET    | `/feedback`     | 200 `{ feedback, page, perPage, total }`, newest first. Each note has its `state` and `visitor`, or `null`.          |
+| PATCH  | `/feedback/:id` | `{ state }`, one of `new`, `seen`, `done` → 200 with the note. 422 `E_INVALID_FEEDBACK`, 404 `E_FEEDBACK_NOT_FOUND`. |
+| DELETE | `/feedback/:id` | 204, erased for good. 404 `E_FEEDBACK_NOT_FOUND`.                                                                    |
+
+All are `no-store`. A session from a link gets 403 `E_KEEPER_ONLY` on each of them, and
+a browser that is not inside the 404 of a locked tree. Pages have 50 rows and are asked
+with `?page=2`; anything that is no page number is the first. A row of another tree is
+a 404 like one that does not exist.
 
 ## Assistants (`/mcp`)
 

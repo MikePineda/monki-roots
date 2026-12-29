@@ -146,10 +146,36 @@ mkdir -p monki-roots-backup && chmod 700 monki-roots-backup
 docker compose cp app:/data/backups/. ./monki-roots-backup
 ```
 
-They hold everything the export told about living persons, so encrypt them before
+They hold everything the export told about living persons, and what the visitors of
+your trees said about themselves, so encrypt them before
 they go to a storage service. "Restore" in [RUNBOOK.md](RUNBOOK.md#restore) puts
 one back. Never copy `monki-roots.sqlite` itself from a running app, and never run
 two containers on the same volume.
+
+## Let relatives in
+
+You do not have to hand out the passphrase. Inside a tree, anybody can make a link that
+lets one more device in: it works 50 times and for 30 days, and you can withdraw each
+one. Whoever came in with a link you withdraw is locked out, with everybody they invited.
+
+```bash
+docker compose exec app node ace tree:invitations <slug>                 # every link, and its uses
+docker compose exec app node ace tree:invitations <slug> --revoke=all    # or a number
+```
+
+**What is stored about a visitor.** The first screen asks who is looking and tells them
+that the answer is kept: the name they type, the side of the family, who they say they
+are, the link they came in with and when. Nothing else: no address, no browser. A note
+they send with "something is not right" is kept with its text. You read both in the app
+after typing the passphrase, or on the server, and erase them for good in either place:
+
+```bash
+docker compose exec app node ace tree:visitors <slug>      # --forget=<number> or --forget=all
+docker compose exec app node ace tree:feedback <slug>      # --forget=<number> or --forget=all
+```
+
+Both are in the database, so in every backup too. [RUNBOOK.md](RUNBOOK.md#links-and-visitors)
+has the details.
 
 ## Remove
 

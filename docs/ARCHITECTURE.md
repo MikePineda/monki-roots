@@ -46,10 +46,13 @@ opens every page under it.
   that matches no file gets `index.html`.
 - `commands`: `tree:create`, `tree:passphrase`, `tree:policy`, `tree:pack`,
   `tree:import`, `tree:rollback`, `tree:list`, `tree:portraits`,
-  `tree:places`, `tree:connections`, `db:snapshot`,
+  `tree:places`, `tree:connections`, `tree:invitations`, `tree:visitors`,
+  `tree:feedback`, `db:snapshot`,
   `db:verify-snapshot`. They print counts and kinds of
   problems, never names of persons or whole places (`tree:import` lists the
   endings of places it does not know); an unexpected error shows its kind and stack only.
+  `tree:visitors` and `tree:feedback` are the exception the owner asked for: they print
+  what visitors typed, and nothing else of the server does.
 - `static_cache_policy.ts` decides `Cache-Control` for every static file.
 - **Static files are compressed when the image is built.** `node ace static:compress`
   writes a Brotli and a gzip copy of every text file from 1 kB up into
@@ -143,6 +146,44 @@ client ─ POST /mcp ─ McpDoor ─ TokenService ─ createMcpServer ─ tool �
   transport that answers JSON; the handler of the SDK would send them a stream.
 - The version of the SDK in the root is another one, which the Angular CLI pins, so the
   image also copies `apps/api/node_modules`; the image smoke asks `/mcp`.
+
+### Who is let into a tree (`unlock_cookie.ts`, `tree_door.ts`, `invitation_registry.ts`)
+
+```
+request ─ TreeDoor.inside ─ UnlockCookie.session ─ entry of the cookie: tree, passphrase token, age
+          TreeDoor.keeper     the one check         └ from a link: InvitationRegistry.keepsOpen (one row)
+```
+
+- **One place decides.** `UnlockCookie.session` says whether a request is let into a
+  tree and how it came in: with the passphrase (`invitationId: null`) or with a link.
+  Every route of a tree asks it, through `TreeDoor`, `UnlockedSnapshot` or directly.
+  `tree_door.spec.ts` pins who each route answers (`tests/support/tree_routes.ts`) and
+  walks them all with the session of a withdrawn link, with no cookie and with the
+  cookie of another tree. A new route with a slug fails it until it is listed.
+- **A session remembers its link** in its entry of the encrypted cookie. The row is
+  asked on every request: of this tree, of its current passphrase, not withdrawn.
+  Withdrawing marks a link and all that descend from it in one recursive statement, so
+  the check reads one row and never climbs. `make` takes the write lock first and asks
+  again about its maker, so a link is never born from a withdrawn one. Rows are never
+  deleted alone: the chain stays whole.
+- **Age and uses limit who comes in, not who is inside**: `domain/visitor/invitation_state.ts`
+  (`letsSomebodyIn`, `keepsItsSessions`), pure, with the moment passed in.
+- **Who keeps a tree** is one rule, `domain/tree_keeper.ts`: whoever came in with the
+  passphrase. `TreeDoor.keeper` asks it for the routes that read and erase what
+  visitors said and sent, and `summarizeTree` for `keeper`. To change who qualifies,
+  change that function and its tests.
+- **A session has a name outside its cookie**: `session_key.ts`, a hash of its entry
+  with a random `sid` that every way in makes new. It keys what a visitor said
+  (`tree_visitors`), ties a note to its sender (`tree_feedback`), and counts what a
+  session does in an hour (`SessionAllowance`, in memory like the other limiters:
+  20 links, 30 changes of an answer, 10 notes).
+- **What visitors type** goes through one reader for each body
+  (`readVisitorAnswer`, `readFeedbackNote` in `packages/shared`), which keeps plain
+  text only (`plain_text.ts`). Controllers log numbers of rows, never a field of a
+  body, and every refusal has a fixed text: `visitor_privacy.spec.ts` records the log
+  of real requests, unmasked, and looks for what was typed.
+- **Assistants** are for whoever typed the passphrase: a session from a link is not
+  told `connectorUrl` and cannot approve a connection, which would outlive the link.
 
 ### Backing up the database
 
@@ -981,5 +1022,9 @@ one that answered "not now" to who it is, for journeys about something else, and
 one that was never asked. A test that opens a tree for the first time answers
 through one helper (`sayNotNow` in `e2e/who.ts` and in `testing/who-is-asked.ts`),
 or starts as a device that answered (`notAFirstVisit`).
+
+`tree_unlock.spec.ts` and `tree_door.spec.ts` share one list of the routes of a tree
+(`tests/support/tree_routes.ts`): the first proves that a cookie opens its own tree and
+no other, the second who each route answers.
 
 Every test process blocks the internet (`scripts/test/no-network.mjs`).

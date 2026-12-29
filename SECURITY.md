@@ -37,6 +37,16 @@ reproduce and the affected version (`GET /api/health` reports `version` and
 - A right passphrase puts an encrypted, `HttpOnly` cookie in the browser for 180
   days. Changing the passphrase locks every device.
 - Failed attempts are limited per client and per tree.
+- Anybody inside a tree can make a link that lets one more device in without the
+  passphrase, 50 times and for 30 days. Its secret is shown once and stored as a hash,
+  and the web keeps it after the `#` of the address, which no server receives. Withdrawing
+  a link locks whoever came in with it and with every link made through it; a new
+  passphrase withdraws them all. A wrong link, an expired one and one of another tree get
+  the same answer, limited like wrong passphrases.
+- A visitor may say who they are, and send a note about something that is not right. Both
+  are stored as the plain text they typed, with the link they came in with: no address, no
+  browser. Only whoever typed the passphrase reads them, in the app or with a command, and
+  erases them. No log line and no error repeats them.
 - Living persons are redacted before anything is stored to be served. By default
   they keep their name, gender and links; dates, places, marriages and whether
   they were adopted are left out. The owner can hide the names too, or show
@@ -62,8 +72,9 @@ tree, and only a command on the server turns it on.
 - **To whom.** To the client that was allowed and, through it, to the **provider of that
   assistant**, under its terms. This server cannot take back what was read. Most of the
   people in a tree cannot be asked; the living can, so ask them first.
-- **Who can allow it.** Whoever knows the passphrase of a tree that takes assistants. The
-  owner sees every connection with `tree:connections`.
+- **Who can allow it.** Whoever knows the passphrase of a tree that takes assistants: a
+  browser that came in with a link has to type it, because a connection lasts longer than
+  a link. The owner sees every connection with `tree:connections`.
 - **Who is asking** is judged by the address that gets the answer, which must have been
   registered exactly. Only the two callbacks of one chat vendor are called by their name (they
   are in the source, the one exception to its rule of no domains);
@@ -128,6 +139,12 @@ owner only, but not encrypted: protect the server, the volume and the backups.
 
 ## Known gaps
 
+- A link that leaves the family opens the tree until it is withdrawn, used 50 times or 30
+  days old, and whoever comes in with it can make more: look at `tree:invitations` from
+  time to time. Nothing proves who a visitor is: what they say about themselves is what
+  they typed.
+- Withdrawing a link does not reach a device that stays offline, like a new passphrase.
+- What a visitor typed is in the database as text, and in its backups.
 - A passphrase that leaves the family opens the tree until the owner changes it, and on a tree
   that takes assistants it can connect one: look at `tree:connections` from time to time.
 - A device keeps a copy of the tree to work offline, with the list of who has a portrait

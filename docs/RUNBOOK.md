@@ -212,17 +212,20 @@ Load them once the devices have the new app: an older one ignores the correction
 
 ### Other commands
 
-| Command                                                                          | Does                                                                                                                                  |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `tree:list`                                                                      | slug, name, persons, version, date, `import again` when it must be, what is told about the living, corrections, assistants, portraits |
-| `tree:portraits <slug> <file> [--prune]`, `tree:portraits <slug> --clear`        | loads or removes portraits, see above                                                                                                 |
-| `tree:places <slug> <file>`, `tree:places <slug> --clear`                        | loads or removes your corrections of places, see above                                                                                |
-| `tree:passphrase <slug>`                                                         | changes the passphrase, locks every device and ends every assistant                                                                   |
-| `tree:policy <slug> [--living=name_only\|hidden\|full] [--legend-cutoff=<year>]` | what is told about living persons, who counts as legendary; serves a new version                                                      |
-| `tree:policy <slug> --living-portraits=shown\|hidden`                            | whether living persons show their portrait, alone or with the flags above                                                             |
-| `tree:policy <slug> --assistants=allowed\|refused`                               | whether an AI assistant may be connected to the tree, see Assistants                                                                  |
-| `tree:connections <slug> [--revoke=<id>\|all]`                                   | lists the assistants connected to a tree, or ends them                                                                                |
-| `tree:rollback <slug>`                                                           | serves the previous version, never one the current policy forbids                                                                     |
+| Command                                                                          | Does                                                                                                                                                         |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tree:list`                                                                      | slug, name, persons, version, date, `import again` when it must be, what is told about the living, corrections, assistants, links that still open, portraits |
+| `tree:portraits <slug> <file> [--prune]`, `tree:portraits <slug> --clear`        | loads or removes portraits, see above                                                                                                                        |
+| `tree:places <slug> <file>`, `tree:places <slug> --clear`                        | loads or removes your corrections of places, see above                                                                                                       |
+| `tree:passphrase <slug>`                                                         | changes the passphrase, locks every device, withdraws every link and ends every assistant                                                                    |
+| `tree:policy <slug> [--living=name_only\|hidden\|full] [--legend-cutoff=<year>]` | what is told about living persons, who counts as legendary; serves a new version                                                                             |
+| `tree:policy <slug> --living-portraits=shown\|hidden`                            | whether living persons show their portrait, alone or with the flags above                                                                                    |
+| `tree:policy <slug> --assistants=allowed\|refused`                               | whether an AI assistant may be connected to the tree, see Assistants                                                                                         |
+| `tree:connections <slug> [--revoke=<id>\|all]`                                   | lists the assistants connected to a tree, or ends them                                                                                                       |
+| `tree:invitations <slug> [--revoke=<id>\|all]`                                   | lists the links into a tree, or withdraws them, see Links and visitors                                                                                       |
+| `tree:visitors <slug> [--forget=<id>\|all]`                                      | prints what visitors said about themselves, or erases it for good                                                                                            |
+| `tree:feedback <slug> [--forget=<id>\|all]`                                      | prints the notes that people sent about a tree, or erases them for good                                                                                      |
+| `tree:rollback <slug>`                                                           | serves the previous version, never one the current policy forbids                                                                                            |
 
 `tree:policy` (unless `--living-portraits` is its only flag) and `tree:rollback` answer `E_OUTDATED_IMPORT` when an older
 version of the app read the import they would publish: it may hold what a later
@@ -277,6 +280,43 @@ and keeps the connections for later. A connection that ended has to be made agai
 Memory: a tree that is being asked about stays decoded in the server, some 45 MB for 35,000
 persons and 90 MB for 75,000, two trees at most. Decoding adds three times that for a moment.
 
+## Links and visitors
+
+Anybody inside a tree can make a link that lets somebody else in without the
+passphrase: 50 entries, 30 days. Nothing turns this on or off.
+
+```bash
+node ace tree:invitations <slug>                # number, made, through which link, expires, uses, state
+node ace tree:invitations <slug> --revoke=3     # with every link made by whoever came in through it
+node ace tree:invitations <slug> --revoke=all
+```
+
+- Withdrawing a link locks whoever came in with it, and with any link made through it, on
+  their next request. A link that expired or was used up locks nobody: it only lets nobody
+  else in. `tree:passphrase` withdraws them all.
+- The list never shows what opens a link: only its hash is stored. A link that was lost
+  is withdrawn and made again.
+- A device on which the tree was already read keeps its copy until it is opened online.
+
+**What is stored about a visitor.** The first screen of a tree asks who is looking, and
+tells them that the answer is kept. One row for each session holds what they typed and
+chose there: a name, the side of the family, who they say they are (a person of the tree,
+a descendant of one, or another relation in their words), the link they came in with and
+when. Nothing the server learned by itself is in it: no address, no browser. A note sent
+with "something is not right" holds its text, the person and the kind of page it is
+about. Whoever typed the passphrase reads and erases both in the app; a visitor who came
+in with a link does not.
+
+```bash
+node ace tree:visitors <slug>                   # what each visitor said
+node ace tree:visitors <slug> --forget=7        # or all: erased for good
+node ace tree:feedback <slug>                   # the notes, newest first
+node ace tree:feedback <slug> --forget=12       # or all
+```
+
+These two commands print what people typed, because you asked to read it. No log line and
+no other command does. Erasing a visitor keeps the notes they sent, from nobody.
+
 ## Back up
 
 ```bash
@@ -296,6 +336,10 @@ progress.
   for that: a schedule that fails silently is no backup.
 - **A copy holds the unredacted trees.** The folder has mode 700 and the files
   600; encrypt them before they leave the machine.
+- **It also holds what visitors said and sent**: the tables `tree_visitors` and
+  `tree_feedback`, with the names and texts they typed, and `tree_invitations`, which
+  has no secret that opens a link. A row erased since comes back with a restore: erase
+  it again.
 - `APP_KEY` is not in it. Keep it somewhere else. With another key the devices have to
   unlock their trees again, but **the assistants stay connected**. When you change it because
   it leaked, also run `node ace tree:connections <slug> --revoke=all` on every tree.
