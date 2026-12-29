@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { cutWords, expectLargeTargets, expectNoOverflow } from '../accessibility.ts'
 import { expect, test } from '../fixtures.ts'
+import { tabKey } from '../keyboard.ts'
 import { LANGUAGES, prefer } from '../preferences.ts'
 
 /**
@@ -195,6 +196,7 @@ test.describe('the navigation of the kit', () => {
 
   test('test_more_options_hang_under_their_pill_on_a_desktop_and_stand_in_the_page_on_a_phone', async ({
     page,
+    browserName,
   }) => {
     await open(page, 1440)
     const pill = page.getByTestId('moreOptions.open')
@@ -205,7 +207,7 @@ test.describe('the navigation of the kit', () => {
     const [options, trigger] = [(await panel.boundingBox())!, (await pill.boundingBox())!]
     expect(options.width).toBe(400)
     expect(options.y).toBeGreaterThanOrEqual(trigger.y + trigger.height)
-    await page.keyboard.press('Tab')
+    await page.keyboard.press(tabKey(browserName))
     await expect(row).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(panel).toHaveCount(0)
@@ -218,6 +220,30 @@ test.describe('the navigation of the kit', () => {
     expect([inPage.x, inPage.width]).toEqual([column.x, column.width])
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await row.click()
+    await expect(panel).toHaveCount(0)
+  })
+
+  test('test_a_press_on_what_takes_no_focus_leaves_more_options_open_and_its_pill_closes_them', async ({
+    page,
+  }) => {
+    await open(page, 390, 844)
+    const pill = page.getByTestId('moreOptions.open')
+    const panel = page.getByRole('group', { name: 'Más opciones' })
+    await pill.click()
+    const paper = (await panel.boundingBox())!
+    const pressTheEdge = () => page.mouse.click(paper.x + paper.width / 2, paper.y + 6)
+
+    // The edge of the paper here, and any button inside in Safari: the focus goes to what is
+    // around it, before the click.
+    await pressTheEdge()
+    await expect(panel).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(panel).toHaveCount(0)
+    await expect(pill).toBeFocused()
+
+    await pill.click()
+    await pressTheEdge()
+    await pill.click()
     await expect(panel).toHaveCount(0)
   })
 

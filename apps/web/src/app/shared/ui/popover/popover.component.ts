@@ -49,7 +49,9 @@ let created = 0
  * ```
  *
  * The trigger opens and closes it and keeps the focus; Tab goes from it into the popover.
- * Escape closes it, and so do a press outside and the focus going elsewhere. Under
+ * Escape closes it, and so do a press outside and the focus going elsewhere. What it holds
+ * can have the focus as a whole, which a press inside gives it where the thing pressed
+ * takes none (a text, and any button in Safari): the keyboard goes on from there. Under
  * something that is no button, such as a search field (`rtPopoverAnchor`, with `wide`), the
  * page says when it is `open`.
  */
@@ -60,7 +62,7 @@ let created = 0
   template: `
     <ng-content select="[rtPopoverTrigger], [rtPopoverAnchor]" />
     @if (open()) {
-      <div role="group" [id]="panelId" [attr.aria-label]="label()" [class]="panel()">
+      <div role="group" tabindex="-1" [id]="panelId" [attr.aria-label]="label()" [class]="panel()">
         <ng-content />
       </div>
     }
@@ -121,9 +123,16 @@ export class RtPopoverComponent {
     if (hadFocus) this.trigger?.focus()
   }
 
-  /** Tab past its end, or back past its trigger. Focus that goes nowhere is another window. */
+  /**
+   * Tab past its end, or back past its trigger. Focus that goes nowhere is another window,
+   * and focus that goes to something around the popover is a press in it: Safari gives a
+   * pressed button none, and the nearest thing around it that can have the focus takes it,
+   * before the click. A popover that closed then would be gone when the click arrives.
+   */
   protected leftFor(event: FocusEvent): void {
+    const { host } = this
     const next = event.relatedTarget
-    if (this.open() && next instanceof Node && !this.host.contains(next)) this.open.set(false)
+    if (!this.open() || !(next instanceof Node)) return
+    if (!host.contains(next) && !next.contains(host)) this.open.set(false)
   }
 }
