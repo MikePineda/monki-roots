@@ -875,8 +875,9 @@ MapPage ─┬─ TreeStore.origins        every century at once: countries, mov
   the app sets `inert` or `aria-hidden`, and no page has to step back by itself.
 - The directive is the only code that moves the focus for them. It goes to the title that
   names the dialog, Tab and Option+Tab stay inside, and when it closes the focus returns
-  to what had it. Safari gives a pressed button no focus, so `LastPress` remembers the
-  control that was pressed last and stands in for it.
+  to what had it. Safari gives a pressed button no focus: it goes to the nearest thing
+  around it that takes it (`main`, in the frame of the app) or to nobody. `LastPress`
+  remembers the control that was pressed last and stands in for both.
 - Escape, the back gesture and a press that begins and ends on the veil ask to close.
   Whoever owns `open` answers, so the signal and the dialog never disagree.
 - `rt-sheet` is a sheet at every width. `rt-dialog` is the same sheet below 1024px and a
@@ -889,6 +890,10 @@ MapPage ─┬─ TreeStore.origins        every century at once: countries, mov
   trigger (`rtPopoverTrigger`) opens and closes it; Escape, a press outside and the focus
   going elsewhere close it. Below 1024px it stands in the page under its trigger instead
   of hanging over it.
+- Focus that goes to something **around** a popover is no way out of it: that is what a
+  press inside looks like where the thing pressed takes no focus, and it comes before the
+  click. What the popover holds can have the focus as a whole (`tabindex="-1"`), so Escape
+  and Tab go on from there.
 - The 1024px of both is the `desktop:` variant of the token file.
 
 ### A person, the search and "Who am I?"
