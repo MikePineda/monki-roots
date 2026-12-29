@@ -17,6 +17,49 @@ async function openKit(page: Page, width = 390) {
   await page.evaluate(() => document.fonts.ready)
 }
 
+/** What a token is on this element, as the browser computes a colour. */
+const tokenOn = (page: Page, testId: string, token: string) =>
+  page.getByTestId(testId).evaluate((host, name) => {
+    const probe = document.createElement('i')
+    probe.style.color = `var(--${name})`
+    host.append(probe)
+    const { color } = getComputedStyle(probe)
+    probe.remove()
+    return color
+  }, token)
+
+/** The box, the edge and the corners of what covers the page, and the veil behind it. */
+const coverOf = (page: Page, testId: string) =>
+  page.getByTestId(testId).evaluate((host) => {
+    const dialog = host.querySelector('dialog')!
+    const { left, right, top, bottom, width } = dialog.getBoundingClientRect()
+    const look = getComputedStyle(dialog)
+    return {
+      box: { left, width, top, right: innerWidth - right, foot: innerHeight - bottom },
+      paper: look.backgroundColor,
+      edge: [look.borderTopColor, look.borderTopWidth, look.borderBottomWidth],
+      corners: [
+        ...[look.borderTopLeftRadius, look.borderTopRightRadius],
+        ...[look.borderBottomRightRadius, look.borderBottomLeftRadius],
+      ],
+      veil: getComputedStyle(dialog, '::backdrop').backgroundColor,
+      motion: [look.transitionDuration, getComputedStyle(dialog, '::backdrop').transitionDuration],
+    }
+  })
+
+/** Opens something of the kit from the keyboard, as its button would be pressed. */
+async function openFrom(page: Page, opener: string, opened: string) {
+  await page.getByTestId(opener).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId(opened).getByRole('dialog')).toBeVisible()
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((animation) => animation.finished))
+  )
+}
+
+const isInsideTheCover = (page: Page) =>
+  page.evaluate(() => document.activeElement?.closest('dialog[open]') != null)
+
 test.describe('ui-kit', () => {
   for (const width of WIDTHS) {
     test(`test_kit_has_no_horizontal_overflow_at_${width}_px`, async ({ page }) => {
@@ -370,6 +413,388 @@ test.describe('ui-kit', () => {
     await expect(chart.getByRole('listitem')).toHaveCount(0)
   })
 
+  for (const theme of THEMES) {
+    test(`test_a_sheet_is_the_paper_of_the_page_over_the_veil_in_the_${theme}_theme`, async ({
+      page,
+    }) => {
+      await openKit(page, 360)
+      await openFrom(page, `kit.${theme}.openSheet`, `kit.${theme}.sheet`)
+
+      const sheet = await coverOf(page, `kit.${theme}.sheet`)
+      // From edge to edge at the foot, as tall as what it holds.
+      expect(sheet.box).toMatchObject({ left: 0, width: 360, right: 0, foot: 0 })
+      expect(sheet.box.top).toBeGreaterThanOrEqual(48)
+      expect(sheet.paper).toBe(await tokenOn(page, `kit.${theme}.sheet`, 'surface-0'))
+      // The edge tells it from the veiled page, which by night is almost its colour.
+      const edge = await tokenOn(page, `kit.${theme}.sheet`, 'hairline-strong')
+      expect(sheet.edge).toEqual([edge, '1px', '0px'])
+      expect(sheet.corners).toEqual(['24px', '24px', '0px', '0px'])
+      expect(sheet.veil).toBe(await tokenOn(page, `kit.${theme}.sheet`, 'scrim'))
+      expect(sheet.veil).toBe(theme === 'light' ? 'rgba(34, 28, 21, 0.6)' : 'rgba(5, 7, 10, 0.7)')
+      expect(sheet.motion).toEqual(['0.18s', '0.18s'])
+      // The veil is over everything else: whatever is pressed there is the sheet's.
+      const hit = await page.evaluate(() => document.elementFromPoint(8, 8)?.localName)
+      expect(hit).toBe('dialog')
+
+      await expectNoSeriousViolations(page)
+    })
+  }
+
+  test('test_from_600_px_a_sheet_is_560_px_wide_in_the_middle_of_the_foot', async ({ page }) => {
+    await openKit(page, 1280)
+    await openFrom(page, 'kit.light.openSheet', 'kit.light.sheet')
+
+    const { box, corners } = await coverOf(page, 'kit.light.sheet')
+    expect(box).toMatchObject({ left: 360, width: 560, right: 360, foot: 0 })
+    expect(corners).toEqual(['24px', '24px', '0px', '0px'])
+    // A sheet stays a sheet: it never names a key.
+    await expect(
+      page.getByTestId('kit.light.sheet').getByRole('button', { name: 'Cerrar', exact: true })
+    ).toBeVisible()
+  })
+
+  for (const [width, cover] of [
+    [360, 'Sheet'],
+    [360, 'Dialog'],
+    [1280, 'Dialog'],
+  ] as const) {
+    test(`test_the_focus_goes_in_stays_and_returns_by_each_way_out_${cover}_${width}_px`, async ({
+      page,
+      browserName,
+    }) => {
+      await openKit(page, width)
+      const [opener, opened] = [`kit.dark.open${cover}`, `kit.dark.${cover.toLowerCase()}`]
+      const dialog = page.getByTestId(opened).getByRole('dialog')
+      const leave = [
+        () => dialog.getByRole('button', { name: /^Cerrar/ }).click(),
+        () => page.keyboard.press('Escape'),
+        // On the veil, above and beside whatever covers the page.
+        () => page.mouse.click(8, 8),
+      ]
+
+      for (const way of leave) {
+        await openFrom(page, opener, opened)
+        // The title names it and has the focus, so a screen reader starts there.
+        await expect(dialog.getByRole('heading', { level: 2 })).toBeFocused()
+        await expect(dialog).toHaveAccessibleName(
+          cover === 'Sheet' ? 'Más opciones' : 'Compartir con la familia'
+        )
+        for (const key of [...Array(6).fill(tabKey(browserName)), 'Shift+Tab', 'Shift+Tab']) {
+          await page.keyboard.press(key === 'Shift+Tab' ? `Shift+${tabKey(browserName)}` : key)
+          expect(await isInsideTheCover(page), key).toBe(true)
+        }
+
+        await way()
+
+        await expect(dialog).toBeHidden()
+        await expect(page.getByTestId(opener)).toBeFocused()
+      }
+    })
+  }
+
+  test('test_a_button_that_was_pressed_gets_the_focus_back', async ({ page }) => {
+    await openKit(page, 360)
+    // Safari gives a pressed button no focus: the sheet remembers what was pressed.
+    await page.getByTestId('kit.light.openSheet').click()
+    await expect(page.getByTestId('kit.light.sheet').getByRole('heading')).toBeFocused()
+
+    await page.keyboard.press('Escape')
+
+    await expect(page.getByTestId('kit.light.openSheet')).toBeFocused()
+  })
+
+  test('test_the_page_behind_what_covers_it_cannot_be_reached', async ({ page, browserName }) => {
+    await openKit(page, 360)
+    await openFrom(page, 'kit.light.openSheet', 'kit.light.sheet')
+
+    // Not by a script that asks for the focus, as a late answer of the page would.
+    await page.getByTestId('kit.light.openSheet').evaluate((opener: HTMLElement) => opener.focus())
+    expect(await isInsideTheCover(page)).toBe(true)
+    // Nor by a press: whatever is under the veil is not what gets it.
+    const language = await page.locator('html').getAttribute('lang')
+    await page.getByTestId('kit.light.openSheet').scrollIntoViewIfNeeded()
+    const hits = await page.evaluate(
+      () =>
+        [...document.querySelectorAll<HTMLElement>('rt-theme-frame button, rt-theme-frame a')]
+          .filter((control) => !control.closest('dialog'))
+          .map((control) => {
+            const { x, y, width, height } = control.getBoundingClientRect()
+            return document.elementFromPoint(x + width / 2, y + height / 2)
+          })
+          .filter((hit) => hit !== null && !hit.closest('dialog')).length
+    )
+    expect(hits).toBe(0)
+    await expect(page.locator('html')).toHaveAttribute('lang', language!)
+
+    // Nor by a screen reader: only what is in the sheet is in the tree it reads.
+    if (browserName === 'chromium') {
+      const devtools = await page.context().newCDPSession(page)
+      const { nodes } = await devtools.send('Accessibility.getFullAXTree')
+      const said = nodes
+        .filter((node) => !node.ignored && ['heading', 'button', 'link'].includes(node.role?.value))
+        .map((node) => `${node.role?.value}: ${node.name?.value}`)
+      // In no order that means anything: the tree comes as a list.
+      expect(said.sort()).toEqual([
+        'button: Cerrar',
+        'button: Ver el mapa',
+        'heading: Más opciones',
+        'link: Qué hay en cada página',
+        'link: Ver el recorrido otra vez',
+      ])
+    }
+  })
+
+  test('test_the_page_does_not_scroll_behind_what_covers_it', async ({ page, browserName }) => {
+    await openKit(page, 360)
+    await openFrom(page, 'kit.light.openSheet', 'kit.light.sheet')
+    const at = () => page.evaluate(() => Math.round(scrollY))
+    const before = await at()
+    expect(before).toBeGreaterThan(0)
+
+    await expect(page.locator('html')).toHaveCSS('overflow-y', 'hidden')
+    // Mobile WebKit has no wheel to turn.
+    if (browserName !== 'chromium') return
+    await page.mouse.move(180, 40)
+    await page.mouse.wheel(0, 400)
+    await page.mouse.move(180, 800)
+    await page.mouse.wheel(0, 400)
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done(null))))
+    expect(await at()).toBe(before)
+
+    // The same wheel moves the page once nothing covers it.
+    await page.keyboard.press('Escape')
+    await page.mouse.wheel(0, 400)
+    await expect.poll(at).toBeGreaterThan(before)
+  })
+
+  test('test_a_sheet_taller_than_the_screen_scrolls_inside_itself', async ({ page }) => {
+    await openKit(page, 360)
+    await page.setViewportSize({ width: 360, height: 520 })
+    await openFrom(page, 'kit.dark.openLongSheet', 'kit.dark.longSheet')
+    const dialog = page.getByTestId('kit.dark.longSheet').getByRole('dialog')
+    const before = await page.evaluate(() => Math.round(scrollY))
+
+    // Never the whole screen: a strip of the veiled page stays above it, enough to press.
+    const { box } = await coverOf(page, 'kit.dark.longSheet')
+    expect(box.top).toBeGreaterThanOrEqual(48)
+    expect(box.foot).toBe(0)
+    const room = await dialog.evaluate((one) => one.scrollHeight - one.clientHeight)
+    expect(room).toBeGreaterThan(0)
+    const end = page.getByTestId('kit.dark.longSheetEnd')
+    await expect(end).not.toBeInViewport()
+
+    await end.scrollIntoViewIfNeeded()
+
+    await expect(end).toBeInViewport({ ratio: 1 })
+    expect(await dialog.evaluate((one) => one.scrollTop)).toBeGreaterThan(0)
+    expect(await page.evaluate(() => Math.round(scrollY))).toBe(before)
+    // The title went up with the rest: the way out by the veil and by Escape stays.
+    await page.mouse.click(8, 8)
+    await expect(dialog).toBeHidden()
+  })
+
+  test('test_what_covers_the_page_fits_a_phone_with_text_at_200_percent', async ({ page }) => {
+    await openKit(page, 360)
+    await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
+
+    for (const cover of ['Sheet', 'LongSheet', 'Dialog']) {
+      const opened = `kit.light.${cover[0].toLowerCase()}${cover.slice(1)}`
+      await openFrom(page, `kit.light.open${cover}`, opened)
+      const dialog = page.getByTestId(opened).getByRole('dialog')
+
+      const past = await dialog.evaluate((root) =>
+        [root, ...root.querySelectorAll('*')]
+          .filter(({ scrollWidth, clientWidth, localName }) => {
+            const box = root.getBoundingClientRect()
+            const isCut = localName !== 'svg' && scrollWidth > clientWidth + 1
+            return box.left < -0.5 || box.right > innerWidth + 0.5 || isCut
+          })
+          .map((element) => element.outerHTML.slice(0, 120))
+      )
+      expect(past, cover).toEqual([])
+      // The way out stands over the title instead of squeezing it, and both are whole.
+      const close = dialog.getByRole('button', { name: 'Cerrar', exact: true })
+      await close.scrollIntoViewIfNeeded()
+      await expect(close).toBeInViewport({ ratio: 1 })
+      expect((await coverOf(page, opened)).box.top).toBeGreaterThanOrEqual(48)
+
+      await close.click()
+      await expect(dialog).toBeHidden()
+    }
+  })
+
+  for (const theme of THEMES) {
+    test(`test_a_dialog_is_in_the_middle_of_a_desktop_and_names_its_key_${theme}`, async ({
+      page,
+    }) => {
+      await openKit(page, 1280)
+      await openFrom(page, `kit.${theme}.openDialog`, `kit.${theme}.dialog`)
+
+      const dialog = await coverOf(page, `kit.${theme}.dialog`)
+      expect(dialog.box).toMatchObject({ left: 380, width: 520, right: 380 })
+      expect(Math.abs(dialog.box.top - dialog.box.foot)).toBeLessThanOrEqual(1)
+      expect(dialog.corners).toEqual(['24px', '24px', '24px', '24px'])
+      const edge = await tokenOn(page, `kit.${theme}.dialog`, 'hairline-strong')
+      expect(dialog.edge).toEqual([edge, '1px', '1px'])
+      expect(dialog.paper).toBe(await tokenOn(page, `kit.${theme}.dialog`, 'surface-0'))
+      expect(dialog.veil).toBe(await tokenOn(page, `kit.${theme}.dialog`, 'scrim'))
+      await expect(
+        page.getByTestId(`kit.${theme}.dialog`).getByRole('button', { name: 'Cerrar (Esc)' })
+      ).toBeVisible()
+
+      await expectNoSeriousViolations(page)
+    })
+  }
+
+  test('test_a_dialog_is_a_sheet_on_a_phone_and_names_no_key', async ({ page }) => {
+    await openKit(page, 360)
+    await openFrom(page, 'kit.light.openDialog', 'kit.light.dialog')
+
+    const { box, corners, edge } = await coverOf(page, 'kit.light.dialog')
+    expect(box).toMatchObject({ left: 0, width: 360, right: 0, foot: 0 })
+    expect(corners).toEqual(['24px', '24px', '0px', '0px'])
+    expect(edge.slice(1)).toEqual(['1px', '0px'])
+    const close = page.getByTestId('kit.light.dialog').getByRole('button', { name: /^Cerrar/ })
+    await expect(close).toHaveAccessibleName('Cerrar')
+  })
+
+  for (const theme of THEMES) {
+    test(`test_a_popover_hangs_under_its_button_and_leaves_the_page_in_reach_${theme}`, async ({
+      page,
+      browserName,
+    }) => {
+      await openKit(page, 1280)
+      const menu = page.getByTestId(`kit.${theme}.menu`)
+      const trigger = menu.getByRole('button', { name: 'Más opciones' })
+      const panel = menu.getByRole('group', { name: 'Más opciones' })
+      await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+
+      await trigger.click()
+
+      await expect(panel).toBeVisible()
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+      await expect(trigger).toBeFocused()
+      const [button, box] = [(await trigger.boundingBox())!, (await panel.boundingBox())!]
+      expect(box).toMatchObject({ x: button.x, y: button.y + button.height + 8, width: 400 })
+      const look = await panel.evaluate((one) => {
+        const { backgroundColor, borderTopColor, borderTopWidth, borderRadius } =
+          getComputedStyle(one)
+        return [backgroundColor, borderTopColor, borderTopWidth, borderRadius]
+      })
+      expect(look).toEqual([
+        await tokenOn(page, `kit.${theme}.menu`, 'surface-0'),
+        await tokenOn(page, `kit.${theme}.menu`, 'hairline-strong'),
+        ...['1px', '24px'],
+      ])
+      // No veil and nothing inert: the page beside it is as it was.
+      await expect(page.locator('dialog[open]')).toHaveCount(0)
+      await expect(page.locator('html')).not.toHaveCSS('overflow-y', 'hidden')
+      await expectNoSeriousViolations(page)
+
+      // Tab goes from the button into it, and Escape gives the focus back.
+      await page.keyboard.press(tabKey(browserName))
+      await expect(panel.getByRole('button').first()).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(panel).toBeHidden()
+      await expect(trigger).toBeFocused()
+
+      // The focus that walks out of it closes it.
+      await trigger.click()
+      for (let step = 0; step < 3; step++) await page.keyboard.press(tabKey(browserName))
+      await expect(panel).toBeHidden()
+
+      // And a press on the page beside it, which the page still gets.
+      await trigger.click()
+      await expect(panel).toBeVisible()
+      await page.getByTestId(`kit.${theme}.openDialog`).click()
+      await expect(panel).toBeHidden()
+      await expect(page.getByTestId(`kit.${theme}.dialog`).getByRole('dialog')).toBeVisible()
+    })
+  }
+
+  test('test_the_answers_of_a_search_open_560_px_wide_under_the_field', async ({ page }) => {
+    await openKit(page, 1280)
+    const results = page.getByTestId('kit.light.results')
+    const field = results.getByRole('searchbox')
+    const panel = results.getByRole('group', { name: 'Personas encontradas' })
+    await expect(panel).toBeHidden()
+
+    await field.fill('mont')
+
+    await expect(panel).toBeVisible()
+    await expect(field).toBeFocused()
+    const [above, box] = [(await results.boundingBox())!, (await panel.boundingBox())!]
+    expect(box).toMatchObject({ x: above.x, y: above.y + above.height + 8, width: 560 })
+    await expect(panel.getByRole('status')).toHaveText('2 personas con «mont»')
+
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeHidden()
+    await expect(field).toBeFocused()
+  })
+
+  test('test_on_a_phone_a_popover_opens_in_the_page_under_its_button', async ({ page }) => {
+    await openKit(page, 360)
+    const menu = page.getByTestId('kit.light.menu')
+    await menu.getByRole('button', { name: 'Más opciones' }).click()
+    await expect(menu.getByRole('group')).toBeVisible()
+    expect(await menu.getByRole('group').evaluate((one) => getComputedStyle(one).position)).toBe(
+      'static'
+    )
+    await page.getByTestId('kit.light.results').getByRole('searchbox').fill('mont')
+    const panel = page.getByTestId('kit.light.results').getByRole('group')
+    await expect(panel).toBeVisible()
+    // One at a time: the focus that went to the field closed the menu.
+    await expect(menu.getByRole('group')).toBeHidden()
+
+    expect(await panel.evaluate((one) => getComputedStyle(one).position)).toBe('static')
+    const past = await page.evaluate(() =>
+      [...document.querySelectorAll('body *')]
+        .filter((element) => !element.closest('.sr-only'))
+        .filter((element) => element.getBoundingClientRect().right > innerWidth + 0.5)
+        .map((element) => element.outerHTML.slice(0, 120))
+    )
+    expect(past).toEqual([])
+    await expectNoSeriousViolations(page)
+  })
+
+  test('test_the_buttons_of_a_whole_screen_are_circles_of_48_px_with_the_way_out_alone', async ({
+    page,
+  }) => {
+    await openKit(page, 390)
+    const stage = page.getByTestId('kit.light').locator('rt-stage-frame')
+    await stage.getByTestId('stage.enter').click()
+    const leave = page.getByTestId('stage.leave')
+    await expect(leave).toBeFocused()
+
+    const controls = 'button[data-testid^="familyTree."], button[data-testid="stage.leave"]'
+    const buttons = await stage.locator(controls).evaluateAll((all) =>
+      all
+        .filter((button) => button.checkVisibility({ visibilityProperty: true }))
+        .map((button) => {
+          const { x, y, width, height } = button.getBoundingClientRect()
+          const round = parseFloat(getComputedStyle(button).borderRadius) >= width / 2
+          return { x, y, width, height, round, leaves: button.dataset['testid'] === 'stage.leave' }
+        })
+    )
+    const [others, exits] = [
+      buttons.filter((one) => !one.leaves),
+      buttons.filter((one) => one.leaves),
+    ]
+    expect(buttons.map(({ width, height, round }) => [width, height, round])).toEqual(
+      buttons.map(() => [48, 48, true])
+    )
+    // A row from the top left, and the way out alone at the top right.
+    expect(others.length).toBeGreaterThan(1)
+    expect(new Set(others.map(({ y }) => y))).toEqual(new Set([8]))
+    expect(Math.min(...others.map(({ x }) => x))).toBe(8)
+    expect(exits).toHaveLength(1)
+    expect(exits[0]).toMatchObject({ x: 390 - 8 - 48, y: 8 })
+    expect(Math.max(...others.map(({ x, width }) => x + width))).toBeLessThan(exits[0].x)
+
+    await page.keyboard.press('Escape')
+    await expect(stage.getByTestId('stage.enter')).toBeFocused()
+  })
+
   test('test_reduced_motion_removes_every_transition', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await openKit(page)
@@ -380,5 +805,13 @@ test.describe('ui-kit', () => {
         .map((element) => element.outerHTML.slice(0, 120))
     )
     expect(moving).toEqual([])
+
+    // Neither does what covers the page slide in, nor its veil fade.
+    await openFrom(page, 'kit.light.openDialog', 'kit.light.dialog')
+    expect((await coverOf(page, 'kit.light.dialog')).motion).toEqual(['0s', '0s'])
+    await page.keyboard.press('Escape')
+    await page.getByTestId('kit.light.menu').getByRole('button').click()
+    const panel = page.getByTestId('kit.light.menu').getByRole('group')
+    expect(await panel.evaluate((one) => getComputedStyle(one).transitionDuration)).toBe('0s')
   })
 })
