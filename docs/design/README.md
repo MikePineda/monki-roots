@@ -9,14 +9,14 @@ The tokens and the fonts are already its own. A component, a layout or a share
 card that is not rebuilt yet still has the shape of rounds 1 and 2, in the new
 type, colours and corners; the last section of `DESIGN.md` lists what changes.
 
-| Layer    | Where                        | Rule                                                                |
-| -------- | ---------------------------- | ------------------------------------------------------------------- |
-| Spec     | `DESIGN.md`                  | Values, roles and rules, in words                                   |
-| Tokens   | `apps/web/src/tokens.css`    | The only file with raw colours, font names and font sizes           |
-| Mapping  | `apps/web/src/styles.css`    | Tokens as Tailwind utilities, and one `type-*` class per text style |
-| Kit      | `apps/web/src/app/shared/ui` | `rt-*` components, the only code that styles                        |
-| Kit page | `/__kit` (`npm run dev`)     | Every component, in both themes and both languages                  |
-| Screens  | `apps/web/src/app/features`  | Compose the kit and pass it translated text. They never style       |
+| Layer    | Where                        | Rule                                                                                 |
+| -------- | ---------------------------- | ------------------------------------------------------------------------------------ |
+| Spec     | `DESIGN.md`                  | Values, roles and rules, in words                                                    |
+| Tokens   | `apps/web/src/tokens.css`    | The only file with raw colours, font names, font sizes and breakpoints               |
+| Mapping  | `apps/web/src/styles.css`    | Tokens as Tailwind utilities, and one `type-*` class per text style                  |
+| Kit      | `apps/web/src/app/shared/ui` | `rt-*` components, the only code that styles                                         |
+| Kit page | `/__kit` (`npm run dev`)     | Every component, in both themes and both languages; a page for each layout primitive |
+| Screens  | `apps/web/src/app/features`  | Compose the kit and pass it translated text. They never style                        |
 
 ## Checks
 
@@ -25,12 +25,16 @@ type, colours and corners; the last section of `DESIGN.md` lists what changes.
   its pairs. The veil is see-through, so what stands on the veiled page (a
   sheet, the lit piece of the tour) is checked against what the veil leaves of
   the page. It runs in `npm run verify:quick`.
-- `architecture.spec.ts` rejects raw colours, font names and pixel font sizes
-  outside the token file, and any styling in a feature.
+- `architecture.spec.ts` rejects raw colours, font names, pixel font sizes and
+  breakpoints outside the token file, and any styling in a feature.
 - `e2e/tests/kit.spec.ts` opens the kit at 360, 390 and 1280 px: overflow, axe,
   touch targets, fonts and reduced motion; and it measures what a class name
   cannot say: the size of a face and of its initials, the height and the corners
   of buttons and fields, the edge of a field in use, the small pieces at 200 %.
+- `e2e/tests/kit-layout.spec.ts` opens the page of each layout primitive at 360,
+  390, 1024 and 1440 px and past the limit of the content: the widths that
+  `DESIGN.md` gives, overflow at 200 % text, axe, the order of the Tab key, and
+  that nothing it stops at is under the top line or the navigation.
 - `palette-validation.txt` is the output of the palette validator for the data
   colours, from the design round.
 - `shots/` shows the kit of rounds 1 and 2 at 390 px in each theme, as it was
