@@ -1294,15 +1294,15 @@ each thing somebody can do about it: `offline`, `locked`, `closedLink`,
 nothing) and `failed` (later it may work). No request waits longer than
 `REQUEST_LIMIT_MS` (`time_limits.ts`); one that reaches it is `offline`.
 
-| Service           | Methods                                                                                      | Its own kinds                                      |
-| ----------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `DeviceKey`       | `read()`, `isKept()`                                                                         |                                                    |
-| `InvitationLinks` | `make(slug)`, `list(slug)`, `withdraw(slug, id)`                                             | `made`, `listed`, `withdrawn`                      |
-| `LivingLink`      | `ask(slug)`                                                                                  | `made`                                             |
-| `LinkEntry`       | `hasLink(slug)`, `enter(slug)`                                                               | `entered`, `noLink`                                |
-| `VisitorAnswers`  | `say(slug, answer)`, `sendWaiting(slug)`, `own(slug)`, `waiting(slug)`, `forget(slug)`       | `sent`, `waiting`, `refused`, `nothing`, `own`     |
-| `FeedbackNotes`   | `send(slug, note)`, `isSending(slug)`, `keep(slug, note)`, `unsent(slug)`, `discard(slug)`   | `sent`                                             |
-| `KeeperInbox`     | `visitors`, `notes`, `countNew`, `newNotes`, `mark`, `eraseNote`, `eraseVisitor`, `isKeeper` | `visitors`, `notes`, `counted`, `marked`, `erased` |
+| Service           | Methods                                                                                                            | Its own kinds                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| `DeviceKey`       | `read()`, `isKept()`                                                                                               |                                                    |
+| `InvitationLinks` | `make(slug)`, `list(slug)`, `withdraw(slug, id)`                                                                   | `made`, `listed`, `withdrawn`                      |
+| `LivingLink`      | `ask(slug)`                                                                                                        | `made`                                             |
+| `LinkEntry`       | `hasLink(slug)`, `enter(slug)`                                                                                     | `entered`, `noLink`                                |
+| `VisitorAnswers`  | `say(slug, answer)`, `sendWaiting(slug)`, `own(slug)`, `waiting(slug)`, `forget(slug)`                             | `sent`, `waiting`, `refused`, `nothing`, `own`     |
+| `FeedbackNotes`   | `send(slug, note)`, `isSending(slug)`, `keep(slug, note)`, `unsent(slug)`, `mayHaveArrived(slug)`, `discard(slug)` | `sent`                                             |
+| `KeeperInbox`     | `visitors`, `notes`, `countNew`, `newNotes`, `mark`, `eraseNote`, `eraseVisitor`, `isKeeper`                       | `visitors`, `notes`, `counted`, `marked`, `erased` |
 
 - **Inviting** (`layouts/inviting`, `features/invitations`). `InviteSheet` asks
   `LivingLink` when it opens; whoever opens it owns only `open`.
@@ -1390,12 +1390,14 @@ nothing) and `failed` (later it may work). No request waits longer than
 - **A lock ends the visit.** A lock on this device, in another tab, or a tree the
   server reports locked or gone: the waiting answer and the unsent note of that tree
   are wiped, nothing is sent for it, `VisitorAnswers.forget` ends what the visit said,
-  and `TreeGate.timesClosed()` grows, by which `KeeperInbox.newNotes` forgets its
-  count.
+  and `TreeGate.timesClosed(slug)` grows, for that tree alone, by which
+  `KeeperInbox.newNotes` forgets its count.
 - **A note is sent when somebody presses**, with its text as the server would keep it
   (`note_to_send.ts`, the same shared rule). One with nothing to see in it, or longer
   than the server takes, is `invalid` without a request. One that fails stays in
-  `unsent(slug)`, in the memory of the tab, for another try.
+  `unsent(slug)`, in the memory of the tab, for another try. One that left the device and
+  got no answer is `mayHaveArrived(slug)` until it is sent or given up: another try may
+  make it arrive twice, so the row and the sheet say so.
 - **The inbox is for the keeper.** `TreeGate.keeperOf()` is the slug this browser
   keeps, from `keeper` in the summary; for anybody else the inbox asks nothing and
   answers `keeperOnly`. The server has no count of new notes: `countNew` reads up to
