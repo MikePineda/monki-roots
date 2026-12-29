@@ -216,3 +216,4 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-30 The inbox cannot say which entries are new: `tree_visitors` has no "seen". A `seen_at` that the list sets would give the entries their "Nuevo" and their part of the count, as the design has it.
 - 2026-12-30 `plainText` takes `<` and `>` out of a note, so "nació < 1900" arrives as "nació 1900". The web shows text only, so the server could keep them.
 - 2026-12-30 An inbox opened without a connection by a first load leads to the start page, as for a guest: whether somebody keeps the tree is not remembered on the device.
+- 2026-12-30 A note has no id of its own, so one whose answer was lost is stored twice when it is sent again. An id that the app makes for each note and the server keeps would let it drop the second, and the app say "Intentar de nuevo" without a warning.
