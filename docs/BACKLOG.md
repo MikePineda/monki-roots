@@ -29,6 +29,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 Portraits in the web app: on the page of a person, in the thread, in the results of a search, in "¿Quién soy?" (the closest family before any search too) and in the panel of the fan.
 - 2026-12-24 Corrections of places: `tree:places` loads the owner's list for a tree, and the app says who located each one.
 - 2026-12-29 Text at 200 % on a phone: whole words in the bottom navigation (two rows) and in the top line (the search as its magnifier). Closes the two notes of that day about words that ran into each other or were cut.
+- 2026-12-29 The page of a person and the search of the album: faces, the family as a figure or as lists, the answers under the field of a desktop with surnames among them. Closes the note of that day about the width of that popover.
 
 ## Next
 
@@ -179,7 +180,6 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-29 `scripts/e2e.sh`: take the port in one step (listen on port 0 and read it back, or a lock), so that two runs on one machine cannot be given the same one.
 - 2026-12-29 `DESIGN.md` gives `rt-columns` two or three columns, and draws five cards in a row under "Tú y este árbol" (12px apart) and two lists side by side in the first visit (about 20px apart in the mock): say which primitive holds the five, and which gap the two lists take.
 - 2026-12-29 The sheets of the invitations, the portrait, the other parents and the colours of the fan are still sheets at the foot of a desktop. Those that the album shows as a dialog or a popover there move to `rt-dialog` or `rt-popover` with their screens.
-- 2026-12-29 The search of the top line is a link to the page that searches. When the answers open under it as an `rt-popover` of 560px (the screen of the search), the field is 320 to 460px wide: the popover has to end where the field ends or hang from its left edge and say so in `DESIGN.md`.
 - 2026-12-29 On the maps the button for the whole screen still floats in its corner (`rt-stage-toggle`), and they lay out their own controls. The three drawings of Mi gente have them as the album does (`rt-stage-controls`: a row under the stage on a phone, pills on it on a desktop): the maps adopt it with their screens.
 - 2026-12-29 Escape with an `rt-popover` open on a drawing that has the whole screen closes the popover and leaves the whole screen in one press: `rt-stage-frame` only waits for an open `dialog`. Decide who hears the key first when a drawing gets its "Más opciones" there.
 - 2026-12-29 Text at 200 % in a window of a desktop: the breakpoints are widths of the window in px, so a reader with large text keeps the rail and a top line of two or three rows (up to about 250px of a window 900px tall). Breakpoints in `em`, or a rule that falls back to the frame of a phone when the top line does not fit, would give them the chip and the bottom bar instead. `DESIGN.md` has to say which.
@@ -196,3 +196,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-29 Lista has no picker of the branch: the fan shows all four at once and its list marks each row. "Only my mother's side" would be a filter of `rt-generation-list`.
 - 2026-12-29 Lista stops at the seventh generation and the list of the sky starts again from the viewer, by constellation: two lists with one name on two pages. One list that goes on by generations needs a question to the worker for one generation at a time.
 - 2026-12-29 `rt-fan-dock`, `rt-fan-panel` and the test id `fan.close` are left for the map alone: they go when its country opens in a peek and a panel.
+- 2026-12-29 The page of a person: `DESIGN.md` words the line of the living for the owner ("Vive. Sus fechas solo las ves tú."), and the page cannot tell who the owner is. It says that the data of the living is not shown, also where the policy of the tree shows them.
+- 2026-12-29 The page of a person: the way back says "Volver", since it goes to wherever somebody came from; `DESIGN.md` writes "Volver a Mi gente". `WayBack` could name the page it leads to.
+- 2026-12-29 The chips of the similar surnames count everybody with the surname and the surname rows of the search count ancestors: two numbers for one name. Say one of them everywhere.
+- 2026-12-29 "¿Quién soy?" and the first visit still list people with `rt-list-row` and 4:5 portraits (`PersonChooser`): move them to `rt-person-row` with their screens, and `portrait-small` goes with them and with the thread.
