@@ -2,6 +2,7 @@ import { isRecorded, personIndex } from '@monkiroots/shared'
 import { isDeviceOnly } from '../tree/device_only_person'
 import type { AnnotatedTree } from '../tree/annotated_tree'
 import { generationsFromRoot } from './generations_from_root'
+import { namesakesAmong, type Namesakes } from './namesakes'
 import { personNames, type PersonNames } from './person_names'
 import { possibleParents, type PossibleParents } from './possible_parents'
 import { childRows, rowsBeside } from './rows_beside'
@@ -26,6 +27,7 @@ export class VisitorFamily {
   /** Every living person the tree names; empty under a policy that hides their names. */
   readonly living: readonly NamedLiving[]
   readonly #livingByGiven = new Map<string, NamedLiving[]>()
+  readonly #namesakes = new Map<string, readonly Namesakes[]>()
   /**
    * Whether the tree can be drawn from somebody it does not have (`takesOutsiders`): one
    * that serves a reserved id cannot, and nobody is then offered as a parent.
@@ -35,6 +37,7 @@ export class VisitorFamily {
   readonly #nameKeys: (string | undefined)[] = []
   readonly #beside: (readonly number[] | undefined)[] = []
   readonly #madeBy: (readonly number[] | undefined)[] = []
+  #namesakesIn: PossibleParents | null = null
   #generations: Int32Array | null = null
   #parents: { thisYear: number; parents: PossibleParents } | null = null
 
@@ -83,6 +86,24 @@ export class VisitorFamily {
    */
   livingNamed(words: readonly string[]): NamedLiving[] {
     return [...new Set(words)].flatMap((word) => this.#livingByGiven.get(word) ?? [])
+  }
+
+  /**
+   * The same living persons by the name they share (`namesakesAmong`). Read once for a
+   * given name, and again when a year has passed and others could be parents.
+   */
+  namesakesNamed(words: readonly string[], possible: PossibleParents): Namesakes[] {
+    if (this.#namesakesIn !== possible) this.#namesakes.clear()
+    this.#namesakesIn = possible
+    return [...new Set(words)].flatMap((word) => {
+      const living = this.#livingByGiven.get(word)
+      if (living === undefined) return []
+      let known = this.#namesakes.get(word)
+      if (known === undefined) {
+        this.#namesakes.set(word, (known = namesakesAmong(this, possible, living)))
+      }
+      return known
+    })
   }
 
   /** Whoever the tree has beside somebody (`rowsBeside`), read once. */
