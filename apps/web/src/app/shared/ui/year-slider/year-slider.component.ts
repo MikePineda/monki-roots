@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core'
+import { ChangeDetectionStrategy, Component, booleanAttribute, input, output } from '@angular/core'
 import { RtButtonComponent } from '../button/button.component'
 
 /** One of the buttons that move an `rt-year-slider` by a fixed number of years. */
@@ -21,11 +21,17 @@ export interface YearStep {
   selector: 'rt-year-slider',
   imports: [RtButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-2' },
+  host: {
+    '[class]':
+      "'flex flex-col gap-2' + (low() ? ' wide:grid wide:grid-cols-[minmax(0,1fr)_auto] wide:items-center wide:*:col-span-2' : '')",
+  },
   template: `
     <p
       aria-hidden="true"
-      [class]="size() === 'hero' ? 'type-number-hero whitespace-nowrap lining-nums' : 'type-title'"
+      [class]="
+        (size() === 'hero' ? 'type-number-hero whitespace-nowrap lining-nums' : 'type-title') +
+        (low() ? ' wide:col-span-1! wide:col-start-1 wide:row-start-1' : '')
+      "
     >
       {{ text() }}
     </p>
@@ -46,7 +52,10 @@ export interface YearStep {
       <span class="text-right">{{ maxText() }}</span>
     </div>
     <div
-      class="grid auto-cols-fr grid-flow-col gap-2"
+      [class]="
+        'grid auto-cols-fr grid-flow-col gap-2' +
+        (low() ? ' wide:col-span-1! wide:col-start-2 wide:row-start-1' : '')
+      "
       role="group"
       [attr.aria-label]="stepsLabel()"
     >
@@ -75,6 +84,8 @@ export class RtYearSliderComponent {
   readonly text = input.required<string>()
   /** `title` for words, which are longer than a year. */
   readonly size = input<'hero' | 'title'>('hero')
+  /** Under a drawing that needs the height: in a wide window the buttons stand beside the title. */
+  readonly low = input(false, { transform: booleanAttribute })
   readonly minText = input.required<string>()
   readonly maxText = input.required<string>()
   /** Name of the group of buttons. */

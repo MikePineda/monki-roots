@@ -21,8 +21,9 @@ import { TreeStore } from '../../core/tree/tree.store'
 import { WorldMapClient } from '../../core/world/world_map.client'
 import { whenFree } from '../../core/when_free'
 import { centuryText } from '../../domain/century'
+import { listed } from '../../domain/listed'
 import { nineInTenBirths } from '../../domain/origins/first_view'
-import { bornInAll, isGuess } from '../../domain/origins/origin_counts'
+import { bornIn, bornInAll, isGuess } from '../../domain/origins/origin_counts'
 import {
   originsQuery,
   readOriginsAddress,
@@ -33,31 +34,43 @@ import { periodOf } from '../../domain/origins/origins_period'
 import { countryCountPhrase, originsHeadline } from '../../domain/origins/origins_headline'
 import { originsShareCard } from '../../domain/sharing/origins_share_card'
 import { PageHead } from '../../layouts/page_head/page_head'
+import { steadyChoice } from '../../layouts/people/steady_choice'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
-import { RtFanDockComponent } from '../../shared/ui/fan/fan-dock.component'
-import { RtFanPanelComponent } from '../../shared/ui/fan/fan-panel.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
-import { RtSectionComponent } from '../../shared/ui/section/section.component'
-import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/segmented-control.component'
+import {
+  RtPlacePanelComponent,
+  type PlaceView,
+} from '../../shared/ui/place-panel/place-panel.component'
+import { RtPlacePeekComponent } from '../../shared/ui/place-peek/place-peek.component'
+import { RtSplitComponent } from '../../shared/ui/split/split.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtStageFrameComponent } from '../../shared/ui/stage-frame/stage-frame.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
+import { RtWorldMapCaptionComponent } from '../../shared/ui/world-map/world-map-caption.component'
+import { RtWorldMapLegendComponent } from '../../shared/ui/world-map/world-map-legend.component'
+import { RtWorldMapComponent } from '../../shared/ui/world-map/world-map.component'
+import { BirthTexts } from './birth_texts'
 import { BirthsSection } from './births_section'
 import { CenturyChooser } from './century_chooser'
 import { CountryRanking } from './country_ranking'
 import { CountryTexts } from './country_texts'
-import { DRAWN_MOVES, OriginsDrawing } from './origins_drawing'
-import { OriginsTables } from './origins_tables'
+import { MapOptions } from './map_options'
+import { MovesTable } from './moves_table'
+import { DRAWN_MOVES, OriginsMarks } from './origins_marks'
 
 /** Browsers refuse an address that changes at every step of a drag. */
 const ADDRESS_DELAY_MS = 300
+/** Faces in the sheet over the map. */
+const PEEK_FACES = 4
+/** Countries in the sentence over the map. */
+const NAMED = 3
 
 /**
  * Where the ancestors were born: a map shaded by country, a slider over the
  * centuries, the moves from the country of a parent to the one of a child, and all
- * of it as a list and as tables. The worker counts every century at once, so the
+ * of it as a list: under the map or as a mode of its own on a phone, beside it on a desktop. The worker counts every century at once, so the
  * slider asks it for nothing. What is chosen lives in the address, as numbers and codes.
  */
 @Component({
@@ -67,22 +80,24 @@ const ADDRESS_DELAY_MS = 300
     BirthsSection,
     CenturyChooser,
     CountryRanking,
-    OriginsDrawing,
-    OriginsTables,
+    MapOptions,
+    MovesTable,
     RtButtonComponent,
     RtEmptyStateComponent,
-    RtFanDockComponent,
-    RtFanPanelComponent,
     RtLoadingStateComponent,
     RtNoteComponent,
-    RtSectionComponent,
-    RtSegmentedControlComponent,
+    RtPlacePanelComponent,
+    RtPlacePeekComponent,
+    RtSplitComponent,
     RtStackComponent,
     RtStageFrameComponent,
     RtTextDirective,
+    RtWorldMapCaptionComponent,
+    RtWorldMapComponent,
+    RtWorldMapLegendComponent,
     TranslocoPipe,
   ],
-  providers: [PhraseTexts, CountryTexts],
+  providers: [PhraseTexts, CountryTexts, BirthTexts, OriginsMarks],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (origins.error() || firstBirths.error()) {
@@ -98,12 +113,21 @@ const ADDRESS_DELAY_MS = 300
         </button>
       </rt-empty-state>
     } @else if (summary(); as summary) {
-      <rt-stack gap="md">
+      <rt-stack fill gap="sm">
         <app-page-head
-          [heading]="'map.title' | transloco"
+          [heading]="(lookIsSet() ? 'nav.mode.countries' : 'nav.mode.map') | transloco"
           [share]="summary.whole.countries.length > 0 ? shareable() : null"
           shareId="map.share"
-        />
+          [options]="summary.whole.countries.length > 0"
+        >
+          <app-map-options
+            [choice]="choice()"
+            [canChangeLook]="!lookIsSet()"
+            [legend]="legend()"
+            (lookChange)="show($event)"
+            (layerChange)="choose({ layer: $event })"
+          />
+        </app-page-head>
         @if (summary.whole.countries.length > 0) {
           <p
             #count
@@ -114,112 +138,170 @@ const ADDRESS_DELAY_MS = 300
           >
             {{ sentence() }}
           </p>
-          @if (!lookIsSet()) {
-            <rt-segmented-control
-              testId="map.look"
-              [label]="'fan.view' | transloco"
-              [options]="looks()"
-              [value]="choice().look"
-              (valueChange)="show($event)"
-            />
-          }
-          @if (choice().look === 'chart') {
-            <rt-segmented-control
-              testId="map.layer"
-              [label]="'map.layerLabel' | transloco"
-              [options]="layers()"
-              [value]="choice().layer"
-              (valueChange)="choose({ layer: $event })"
-            />
-            @if (choice().layer === 'moves') {
-              <p rtText="body" data-testid="map.largestMove">{{ largestMove() }}</p>
-            }
-            <rt-stack gap="md">
-              <rt-stage-frame
-                [enterLabel]="'stage.enter' | transloco"
-                [leaveLabel]="'stage.leave' | transloco"
-              >
-                <app-origins-drawing
-                  [period]="period()!"
+          <rt-world-map-caption data-testid="map.largest" [text]="largest()" />
+          <rt-split kind="panel" [phone]="choice().look === 'table' ? 'side' : 'both'">
+            <rt-stage-frame
+              [enterLabel]="'stage.enter' | transloco"
+              [leaveLabel]="'stage.leave' | transloco"
+            >
+              @if (world.hasValue()) {
+                <rt-world-map
+                  data-testid="map.world"
+                  [world]="world.value()"
+                  [shades]="marks.shades(period()!)"
+                  [lines]="marks.lines(period()!, choice().layer)"
                   [frame]="frame()"
                   [subject]="subject()"
-                  [viewerCountry]="summary.viewerCountry"
-                  [layer]="choice().layer"
+                  [watched]="watched()"
                   [selected]="selected()"
+                  [label]="'map.drawing' | transloco"
+                  [keysLabel]="'map.keys' | transloco"
+                  [zoomInLabel]="'fan.zoomIn' | transloco"
+                  [zoomOutLabel]="'fan.zoomOut' | transloco"
+                  [fitLabel]="'map.fit' | transloco"
+                  [wholeLabel]="'map.whole' | transloco"
+                  [wholeScreenLabel]="'stage.whole' | transloco"
                   (choose)="select($event)"
-                />
-                <app-century-chooser
-                  [summary]="summary"
-                  [century]="chosenCentury()"
-                  (centuryChange)="moveTo($event)"
-                  (playingChange)="isPlaying.set($event)"
-                />
-                @if (choice().layer === 'moves' && hiddenMoves()) {
+                  (outsideChange)="outside.set($event)"
+                >
+                  <rt-world-map-legend
+                    rtMapLegend
+                    [label]="'map.legend' | transloco"
+                    [entries]="legend()"
+                  />
+                </rt-world-map>
+                <rt-world-map-caption data-testid="map.outside" [text]="outsideText()">
+                  <button
+                    rt-button
+                    type="button"
+                    variant="text"
+                    data-testid="map.seeWorld"
+                    (click)="map()?.showWorld()"
+                  >
+                    {{ 'map.seeWorld' | transloco }}
+                  </button>
+                </rt-world-map-caption>
+              } @else if (world.error()) {
+                <rt-stack gap="sm">
+                  <rt-note
+                    icon="circle-alert"
+                    data-testid="map.failed"
+                    [text]="'map.worldFailed' | transloco"
+                  />
+                  <rt-stack direction="row">
+                    <button rt-button type="button" (click)="world.reload()">
+                      {{ 'tree.retry' | transloco }}
+                    </button>
+                  </rt-stack>
+                </rt-stack>
+              } @else {
+                <rt-loading-state [label]="'map.loadingWorld' | transloco" />
+              }
+              <app-century-chooser
+                [summary]="summary"
+                [century]="chosenCentury()"
+                (centuryChange)="moveTo($event)"
+                (playingChange)="isPlaying.set($event)"
+              />
+              @if (choice().layer === 'moves') {
+                <p rtText="body" data-testid="map.largestMove">{{ largestMove() }}</p>
+                @if (hiddenMoves()) {
                   <rt-stack direction="row">
                     <button
                       rt-button
                       type="button"
                       data-testid="map.allMoves"
-                      (click)="show('table')"
+                      (click)="showMoves()"
                     >
                       {{ hiddenMoves() }}
                     </button>
                   </rt-stack>
                 }
-                @if (selected(); as code) {
-                  <rt-fan-dock>
-                    <rt-fan-panel
-                      data-testid="map.panel"
-                      [label]="'map.selected' | transloco"
-                      [name]="countryTexts.name(code)"
-                      [lines]="panelLines()"
-                      [closeLabel]="'more.dismiss' | transloco"
-                      (dismiss)="dismiss()"
+              }
+              @if (place(); as place) {
+                <rt-place-peek
+                  data-testid="map.panel"
+                  [label]="'map.selected' | transloco"
+                  [name]="place.name"
+                  [detail]="place.lines.join(' · ')"
+                  [people]="faces()"
+                  [peopleLabel]="'map.bornIn' | transloco: { country: place.name }"
+                  [closeLabel]="'more.dismiss' | transloco"
+                  (dismiss)="dismiss()"
+                >
+                  @if (selectedOrigins()) {
+                    <button
+                      rt-button
+                      type="button"
+                      variant="primary"
+                      data-testid="map.seePeople"
+                      (click)="seePeople()"
                     >
-                      @if (selectedOrigins()) {
-                        <button
-                          rt-button
-                          type="button"
-                          data-testid="map.seePeople"
-                          (click)="births()?.focus()"
-                        >
-                          {{ 'map.seePeople' | transloco }}
-                        </button>
-                      }
-                    </rt-fan-panel>
-                  </rt-fan-dock>
+                      {{ 'map.seePeople' | transloco }}
+                    </button>
+                  }
+                </rt-place-peek>
+              }
+            </rt-stage-frame>
+            <rt-place-panel
+              rtSplitSide
+              data-testid="map.side"
+              [label]="'map.panel' | transloco"
+              [placeLabel]="place()?.name ?? ('map.panelTab' | transloco)"
+              [listLabel]="'map.everyCountry' | transloco"
+              [place]="place()"
+              [nowhereHeading]="'map.nowhereTitle' | transloco"
+              [nowhereText]="'map.nowhereText' | transloco"
+              [(view)]="view"
+            >
+              @if (lastBirths(); as answer) {
+                <app-births-section
+                  rtPanelPlace
+                  [answer]="answer"
+                  [pages]="choice().pages"
+                  (pagesChange)="choose({ pages: $event })"
+                />
+              }
+              <button
+                rt-button
+                rtPanelActions
+                type="button"
+                variant="step"
+                data-testid="map.leave"
+                (click)="dismiss()"
+              >
+                {{ 'map.leave' | transloco }}
+              </button>
+              <ng-container ngProjectAs="[rtPanelList]">
+                @if (choice().look === 'table') {
+                  <!-- The map has its own over there on a desktop. -->
+                  <rt-stack shown="phone">
+                    <app-century-chooser
+                      [summary]="summary"
+                      [century]="chosenCentury()"
+                      (centuryChange)="moveTo($event)"
+                      (playingChange)="isPlaying.set($event)"
+                    />
+                  </rt-stack>
                 }
-              </rt-stage-frame>
-            </rt-stack>
-            @if (shownBirths(); as answer) {
-              <app-births-section
-                [answer]="answer"
-                [pages]="choice().pages"
-                (pagesChange)="choose({ pages: $event })"
-              />
-            }
-            <rt-section [heading]="'map.ranking' | transloco">
-              <app-country-ranking
-                [countries]="period()!.countries"
-                [selected]="selected()"
-                [whole]="choice().wholeList"
-                (choose)="selectFromList($event)"
-                (wholeChange)="choose({ wholeList: $event })"
-              />
-            </rt-section>
-          } @else {
-            <app-century-chooser
-              [summary]="summary"
-              [century]="chosenCentury()"
-              (centuryChange)="moveTo($event)"
-              (playingChange)="isPlaying.set($event)"
-            />
-            <app-origins-tables [period]="period()!" />
-          }
-          @for (note of notes(); track note) {
-            <rt-note icon="file-question-mark" data-testid="map.note" [text]="note" />
-          }
-          <rt-note icon="feather" [text]="'map.today' | transloco" />
+                <app-country-ranking
+                  [countries]="period()!.countries"
+                  [selected]="selected()"
+                  [whole]="choice().wholeList"
+                  [isTable]="choice().look === 'table'"
+                  (choose)="selectFromList($event)"
+                  (wholeChange)="choose({ wholeList: $event })"
+                />
+                @if (choice().look === 'table') {
+                  <app-moves-table [period]="period()!" />
+                }
+                @for (note of notes(); track note) {
+                  <rt-note icon="file-question-mark" data-testid="map.note" [text]="note" />
+                }
+                <rt-note icon="feather" [text]="'map.today' | transloco" />
+              </ng-container>
+            </rt-place-panel>
+          </rt-split>
         } @else {
           <rt-empty-state
             data-testid="map.empty"
@@ -242,7 +324,9 @@ const ADDRESS_DELAY_MS = 300
 })
 export default class MapPage {
   protected readonly store = inject(TreeStore)
-  protected readonly countryTexts = inject(CountryTexts)
+  protected readonly marks = inject(OriginsMarks)
+  private readonly countryTexts = inject(CountryTexts)
+  private readonly birthTexts = inject(BirthTexts)
   private readonly texts = inject(PhraseTexts)
   private readonly router = inject(Router)
 
@@ -257,7 +341,8 @@ export default class MapPage {
   readonly lookIsSet = input(false)
 
   protected readonly births = viewChild(BirthsSection)
-  private readonly drawing = viewChild(OriginsDrawing)
+  protected readonly map = viewChild(RtWorldMapComponent)
+  private readonly frameOfMap = viewChild(RtStageFrameComponent)
   private readonly count = viewChild<ElementRef<HTMLElement>>('count')
 
   protected readonly choice = computed(() =>
@@ -329,20 +414,62 @@ export default class MapPage {
     const asked = this.asked()
     return asked === null ? undefined : { ...asked, page: 0 }
   })
-  private readonly lastBirths = lastValue(this.firstBirths)
-  protected readonly shownBirths = computed(() => {
-    const answer = this.lastBirths()
+  private readonly answered = lastValue(this.firstBirths)
+  private readonly shownBirths = computed(() => {
+    const answer = this.answered()
     return answer?.countryCode === this.selected() ? answer : null
   })
+  /** The country before stays while the next one is counted: the sheet does not close and open. */
+  protected readonly lastBirths = steadyChoice(
+    () => this.selected() !== null,
+    () => this.shownBirths()
+  )
+  /** What the sheet and the panel say of the chosen country. */
+  protected readonly place = computed(() => {
+    const code = this.lastBirths()?.countryCode
+    return code === undefined
+      ? null
+      : { name: this.countryTexts.name(code), lines: this.linesOf(code) }
+  })
+  protected readonly faces = computed(() =>
+    (this.lastBirths()?.rows ?? []).slice(0, PEEK_FACES).map((row) => this.birthTexts.face(row))
+  )
+  /** Of the panel: whichever country is chosen, or all of them. */
+  protected readonly view = linkedSignal<string | null, PlaceView>({
+    source: this.selected,
+    computation: (country) => (country === null ? 'list' : 'place'),
+  })
 
-  protected readonly looks = computed(() => [
-    { value: 'chart' as const, label: this.texts.key('fan.chart') },
-    { value: 'table' as const, label: this.texts.key('fan.table') },
-  ])
-  protected readonly layers = computed(() => [
-    { value: 'births' as const, label: this.texts.key('map.layer.births') },
-    { value: 'moves' as const, label: this.texts.key('map.layer.moves') },
-  ])
+  protected readonly legend = computed(() => this.marks.legend(this.choice().layer))
+  protected readonly outside = signal<readonly string[]>([])
+  /** The countries to look for outside the view: the viewer's own is one of them. */
+  protected readonly watched = computed(() => {
+    const codes = this.period()?.countries.map(({ countryCode }) => countryCode) ?? []
+    const own = this.summary()?.viewerCountry ?? null
+    return own === null || codes.includes(own) ? codes : [...codes, own]
+  })
+  protected readonly outsideText = computed(() => {
+    const period = this.period()
+    const own = this.summary()?.viewerCountry ?? null
+    return period ? this.marks.outside(period, this.outside(), own) : ''
+  })
+  /** "Los que más: México (210), España (80) y Portugal (12)." */
+  protected readonly largest = computed(() => {
+    const countries = (this.period()?.countries ?? []).filter((country) => !isGuess(country))
+    if (countries.length === 0) return ''
+    const named = listed(
+      countries
+        .slice(0, NAMED)
+        .map(
+          (country) =>
+            `${this.countryTexts.name(country.countryCode)} (${this.countryTexts.number(bornIn(country))})`
+        ),
+      this.texts.language()
+    )
+    return this.texts.key(countries.length > NAMED ? 'map.mostIn' : 'map.allIn', {
+      countries: named,
+    })
+  })
 
   protected readonly sentence = computed(() => {
     const period = this.period()
@@ -352,7 +479,7 @@ export default class MapPage {
   private readonly tellable = this.store.cardOrigins()
   /** For the card, which draws it also when the page shows the tables. */
   private readonly worldClient = inject(WorldMapClient)
-  private readonly world = resource({ loader: () => this.worldClient.load() })
+  protected readonly world = resource({ loader: () => this.worldClient.load() })
   /**
    * What the headline says, of the dead alone: the page may count more. A century
    * where none of them was born is nothing to send.
@@ -389,19 +516,6 @@ export default class MapPage {
       : this.texts.key('map.allMoves', { count: this.countryTexts.number(count) })
   })
 
-  protected readonly panelLines = computed(() => {
-    const country = this.selectedOrigins()
-    if (!country) {
-      const century = centuryText(this.chosenCentury() ?? 1, this.texts.language())
-      return [this.texts.key('map.nobodyThen', { century })]
-    }
-    const doubt = this.countryTexts.doubt(country)
-    return [
-      [this.countryTexts.births(country), ...(doubt ? [doubt] : [])].join(' · '),
-      this.countryTexts.years(country),
-    ]
-  })
-
   /** What the map cannot show, in words. */
   protected readonly notes = computed(() => {
     const [period, summary] = [this.period(), this.summary()]
@@ -418,6 +532,19 @@ export default class MapPage {
       ...(period.century === null ? [] : counted('map.undated', summary.undated)),
     ]
   })
+
+  private linesOf(code: string): string[] {
+    const country = this.period()?.countries.find(({ countryCode }) => countryCode === code)
+    if (!country) {
+      const century = centuryText(this.chosenCentury() ?? 1, this.texts.language())
+      return [this.texts.key('map.nobodyThen', { century })]
+    }
+    const doubt = this.countryTexts.doubt(country)
+    return [
+      [this.countryTexts.births(country), ...(doubt ? [doubt] : [])].join(' · '),
+      this.countryTexts.years(country),
+    ]
+  }
 
   /** Chosen in the list, and not read yet. */
   private readonly sought = signal<string | null>(null)
@@ -446,13 +573,28 @@ export default class MapPage {
     void this.choose({ look })
   }
 
-  /** On the map: the panel comes up over it, and the reader stays there. */
-  protected select(country: string | null): void {
-    if (country !== this.selected()) void this.choose({ country, pages: 1 })
+  /** Every move is in the list of the countries: on a desktop that is beside the map. */
+  protected showMoves(): void {
+    this.view.set('list')
+    this.show('table')
   }
 
-  /** In the list below, far from the panel: the reader is taken up to the persons. */
+  /** From the sheet, which can stand over a map that has the whole screen. */
+  protected seePeople(): void {
+    this.frameOfMap()?.leave()
+    this.view.set('place')
+    this.sought.set(this.selected())
+  }
+
+  /** On the map: the sheet comes up over it, and the reader stays there. */
+  protected select(country: string | null): void {
+    if (country !== this.selected()) void this.choose({ country, pages: 1 })
+    else if (country !== null) this.view.set('place')
+  }
+
+  /** In the list, which may be far below: the reader is taken up to the persons. */
   protected selectFromList(country: string): void {
+    this.view.set('place')
     this.sought.set(country)
     void this.choose({ country, pages: 1 })
   }
@@ -460,7 +602,8 @@ export default class MapPage {
   /** The button that did this goes away with the panel. */
   protected async dismiss(): Promise<void> {
     await this.choose({ country: null, pages: 1 })
-    if (this.drawing()) this.drawing()!.focus()
+    const map = this.choice().look === 'chart' ? this.map() : undefined
+    if (map) map.focus()
     else this.count()?.nativeElement.focus()
   }
 

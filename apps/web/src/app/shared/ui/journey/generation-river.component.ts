@@ -38,14 +38,14 @@ let created = 0
 @Component({
   selector: 'rt-generation-river',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: '-mx-4 block border-y border-hairline-strong' },
+  host: { class: 'block min-w-0 rounded-md bg-surface-1 p-1' },
   template: `
     <div
       #stage
       data-river-stage
       role="application"
       tabindex="0"
-      class="ring-inside cursor-pointer overflow-x-auto scroll-smooth bg-surface-0 pt-1 motion-reduce:scroll-auto"
+      class="ring-inside cursor-pointer overflow-x-auto scroll-smooth rounded-md bg-surface-0 pt-1 motion-reduce:scroll-auto"
       [attr.aria-label]="keysLabel()"
       (scroll)="left.set(stage.scrollLeft)"
       (keydown)="press($event)"

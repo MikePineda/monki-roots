@@ -154,7 +154,10 @@ test.describe('J04 the fan', () => {
       const bottom = (box: { y: number; height: number } | null) => box!.y + box!.height
       const top = (await page.getByRole('navigation').last().boundingBox())!.y
 
-      expect(bottom(await chosen(page).boundingBox())).toBeLessThanOrEqual(top + 1)
+      // In a low window the page scrolls to where the whole sheet fits.
+      await expect
+        .poll(async () => bottom(await chosen(page).boundingBox()))
+        .toBeLessThanOrEqual(top + 1)
     }
   })
 

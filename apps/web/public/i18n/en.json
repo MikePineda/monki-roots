@@ -1298,8 +1298,8 @@
     },
     "drawing": "Map of the world with the countries where your ancestors were born. The list and the table on this page say the same.",
     "keys": "Map. Arrows: move it. Plus and minus: zoom in and out. Zero: fit it to your ancestors. To choose a country, use the list below.",
-    "fit": "Fit the map to your ancestors",
-    "whole": "See the whole world",
+    "fit": "Your countries",
+    "whole": "The whole world",
     "legend": "What each colour means",
     "class": "{{from}} to {{to}}",
     "classOrMore": "{{from}} or more",
@@ -1321,7 +1321,7 @@
       "other": "Most common: born in {{to}} to a parent from {{from}}. It happened {{count}} times."
     },
     "noMoves": "We know of nobody born in a different country from their parents.",
-    "allMoves": "See the {{count}} moves in the table",
+    "allMoves": "See the {{count}} moves in the list",
     "movesHelp": "From the country where a parent was born to the country where their child was born. We count only those where both countries are certain.",
     "selected": "Selected country",
     "seePeople": "See who they are",
@@ -1351,9 +1351,6 @@
     "more": "See the whole list",
     "fewer": "See only the first ones",
     "column": {
-      "country": "Country and years",
-      "certain": "Certain",
-      "approximate": "Approx.",
       "from": "From",
       "to": "To",
       "moves": "Times"
@@ -1406,7 +1403,17 @@
     "outsideOwn": "Outside this view: {{country}}, where you were born, with {{births}}.",
     "outsideOwnOnly": "Outside this view: {{country}}, where you were born.",
     "seeWorld": "See the world",
-    "allInView": "Every country with births is in view."
+    "allInView": "Every country with births is in view.",
+    "howToRead": "How to read the map",
+    "help": "The darker a country, the more ancestors were born there. Tap one to see who they are.",
+    "mostIn": "Mostly from {{countries}}.",
+    "allIn": "From {{countries}}.",
+    "panel": "Beside the map",
+    "panelTab": "One country",
+    "everyCountry": "Every country",
+    "nowhereTitle": "Choose a country",
+    "nowhereText": "Tap one on the map or in the list, and you will see here who was born there.",
+    "leave": "Clear the selection"
   },
   "surnames": {
     "title": "Surnames",
@@ -2071,7 +2078,6 @@
     "around": "around {{year}}",
     "step": "Generation",
     "steps": "Change generation",
-    "first": "Your parents",
     "nearer": "Towards you",
     "farther": "Farther back",
     "nearerName": "Towards you: one generation",
@@ -2169,7 +2175,20 @@
       "known": "Total",
       "countries": "Countries"
     },
-    "located": "{{count}} with a place"
+    "located": "{{count}} with a place",
+    "howToRead": "How to read the journey",
+    "panel": "Beside the journey",
+    "thisStep": "This step",
+    "nowhereText": "Tap one in the list of this step, and you will see here who was born there.",
+    "stayed": "We know of nobody who changed country in this step.",
+    "moved": {
+      "one": "From {{from}} to {{to}}: {{count}} time.",
+      "other": "From {{from}} to {{to}}: {{count}} times."
+    },
+    "movedElsewhere": {
+      "one": "Between other countries: {{count}} time.",
+      "other": "Between other countries: {{count}} times."
+    }
   },
   "familyTree": {
     "title": "The tree",

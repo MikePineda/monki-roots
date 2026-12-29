@@ -26,13 +26,14 @@ const PLAY_STEP_MS = 2200
   template: `
     <rt-year-slider
       size="title"
+      low
       data-testid="journey.slider"
       [label]="'journey.step' | transloco"
       [min]="1"
       [max]="rows().length"
       [position]="step()"
       [text]="texts.title(rows()[step() - 1])"
-      [minText]="'journey.first' | transloco"
+      [minText]="texts.relatives(1)"
       [maxText]="'journey.generation' | transloco: { generation: texts.number(rows().length) }"
       [stepsLabel]="'journey.steps' | transloco"
       [steps]="steps()"

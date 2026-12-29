@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core'
+import { RtCountryMarkComponent } from '../journey/country-mark.component'
+import type { CountryTone } from '../journey/country-tones'
 import { RtIconComponent } from '../icon/icon.component'
 
 const ROW =
@@ -11,13 +13,18 @@ const ROW =
  */
 @Component({
   selector: 'button[rt-ranked-bar]',
-  imports: [RtIconComponent],
+  imports: [RtCountryMarkComponent, RtIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class]': 'classes()', '[attr.aria-pressed]': 'selected()' },
   template: `
     <span class="min-w-0 flex-1">
       <span class="flex items-baseline justify-between gap-3">
-        <span class="type-body-strong min-w-0 wrap-anywhere">{{ name() }}</span>
+        <span class="type-body-strong min-w-0 wrap-anywhere">
+          @if (country(); as tone) {
+            <rt-country-mark class="mr-1.5" [tone]="tone" />
+          }
+          {{ name() }}</span
+        >
         <span class="type-year shrink-0">{{ value() }}</span>
       </span>
       <span
@@ -41,6 +48,8 @@ export class RtRankedBarComponent {
   /** What the number does not say. */
   readonly note = input<string>()
   readonly selected = input(false)
+  /** The colour of a country on the page, before its name: the list is then its legend. */
+  readonly country = input<CountryTone>()
 
   protected readonly width = computed(() => Math.min(1, Math.max(0, this.share())) * 100)
   protected readonly classes = computed(

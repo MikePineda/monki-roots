@@ -6,7 +6,7 @@ import {
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
-import { goTo } from '../navigation.ts'
+import { goTo, openMoreOptions } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 import { enterWholeScreen, expectWholeScreen } from '../whole_screen.ts'
 
@@ -95,8 +95,10 @@ test.describe('J08 the origins map', () => {
     await page.getByTestId('back').click()
     await expect(someone).toBeVisible()
 
+    await openMoreOptions(page)
     await page.getByTestId('map.look.table').click()
-    await expect(page.getByTestId('map.table').getByRole('row')).toHaveCount(7)
+    // One line for each country, in words, without a row of headers.
+    await expect(page.getByTestId('map.table').getByRole('listitem')).toHaveCount(6)
     await expect(page.getByTestId('map.movesTable')).toBeVisible()
 
     // Everything chosen was one step of the history.

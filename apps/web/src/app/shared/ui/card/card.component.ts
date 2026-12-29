@@ -1,4 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core'
+import {
+  ChangeDetectionStrategy,
+  Component,
+  booleanAttribute,
+  computed,
+  input,
+} from '@angular/core'
 import { RtSectionLabelComponent } from '../section-label/section-label.component'
 
 /** `rows` is for a list: its rows bring their own height, and hairlines part them. */
@@ -15,7 +21,8 @@ let created = 0
 /**
  * The one container: a filled card on the paper of the page, without an edge or a shadow.
  * With a `label` it says above itself what it is, and is a group of that name. A list of
- * rows is one card (`padding="rows"` around an `rt-list`). A card never holds a card.
+ * rows is one card (`padding="rows"` around an `rt-list`). A card never holds a card: in the
+ * side panel of a desktop, which is one, a card with `inPanel` has no paper of its own.
  */
 @Component({
   selector: 'rt-card',
@@ -41,9 +48,12 @@ export class RtCardComponent {
   /** Heading level of the label, so it fits the outline of its page. */
   readonly level = input(2)
   readonly padding = input<CardPadding>('normal')
+  readonly inPanel = input(false, { transform: booleanAttribute })
 
   protected readonly labelId = `rt-card-${++created}`
   protected readonly classes = computed(
-    () => `min-w-0 rounded-md bg-surface-1 text-ink-1 ${PADDINGS[this.padding()]}`
+    () =>
+      `min-w-0 rounded-md bg-surface-1 text-ink-1 ${PADDINGS[this.padding()]}` +
+      (this.inPanel() ? ' desktop:rounded-none desktop:bg-transparent desktop:p-0' : '')
   )
 }
