@@ -18,7 +18,7 @@ export async function inviteAParent(browser: Browser): Promise<{ link: string; n
   const inside = await browser.newContext({ storageState: UNLOCKED_STATE })
   try {
     const page = await inside.newPage()
-    await page.goto(`${FAMILY.path}/hilo`)
+    await page.goto(`${FAMILY.path}/tiempo/la-linea`)
     await page.getByTestId('thread.person').nth(1).getByRole('link').click()
     const name = await page.getByTestId('person.header').getByRole('heading').innerText()
     await page.getByTestId('person.invite').click()
@@ -35,7 +35,7 @@ export async function anAncestorWhoDied(browser: Browser): Promise<string> {
   const inside = await browser.newContext({ storageState: UNLOCKED_STATE })
   try {
     const page = await inside.newPage()
-    await page.goto(`${FAMILY.path}/hilo`)
+    await page.goto(`${FAMILY.path}/tiempo/la-linea`)
     await page.getByTestId('thread.person').last().getByRole('link').click()
     await expect(page.getByTestId('person.family')).toBeVisible()
     await expect(page.getByTestId('person.invite')).toHaveCount(0)
@@ -53,7 +53,7 @@ export async function aGrandparentOfTheRoot(browser: Browser): Promise<string> {
   const inside = await browser.newContext({ storageState: UNLOCKED_STATE })
   try {
     const page = await inside.newPage()
-    await page.goto(`${FAMILY.path}/hilo`)
+    await page.goto(`${FAMILY.path}/tiempo/la-linea`)
     await page.getByTestId('thread.person').nth(2).getByRole('link').click()
     await expect(page.getByTestId('person.family')).toBeVisible()
     return (await page.getByTestId('person.header').getByRole('heading').innerText()).trim()
@@ -77,7 +77,7 @@ export async function inviteADescendant(
   const inside = await browser.newContext({ storageState: UNLOCKED_STATE })
   try {
     const page = await inside.newPage()
-    await page.goto(`${FAMILY.path}/hilo`)
+    await page.goto(`${FAMILY.path}/tiempo/la-linea`)
     await page.getByTestId('thread.person').last().getByRole('link').click()
     await expect(page.getByTestId('person.family')).toBeVisible()
     const name = await page.getByTestId('person.header').getByRole('heading').innerText()

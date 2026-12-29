@@ -7,6 +7,7 @@ import {
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
+import { openYou } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 
 /** An assistant on this computer: the only one whose answers stay in it. */
@@ -110,7 +111,7 @@ test.describe('J18 with the tree open', () => {
     baseURL,
   }) => {
     await page.goto(FAMILY.path)
-    await page.getByTestId('nav.more').click()
+    await openYou(page)
     await expect(page.getByTestId('assistant.address')).toHaveText(`${baseURL}/mcp`)
 
     const { callback } = await askForAccess(page, request, baseURL!)
@@ -137,9 +138,9 @@ test.describe('J18 with the tree open', () => {
         await expectNoSeriousViolations(page)
 
         await page.goto(FAMILY.path)
-        await page.getByTestId('nav.more').click()
+        await openYou(page)
         await page.getByTestId('assistant.copy').scrollIntoViewIfNeeded()
-        await expectNoOverflow(page, 'the menu')
+        await expectNoOverflow(page, 'the page about whoever looks')
         await expectNoSeriousViolations(page)
       })
     }

@@ -8,7 +8,7 @@ import { tabKey } from '../keyboard.ts'
  * docs/design/DESIGN.md ("Layout & Spacing"): a phone of 360 and 390 px, the narrow rail at
  * 1024 px, the design's own 1440 px, and a window past the limit of the content.
  */
-const PAGES = ['app-frame', 'split', 'columns', 'first-visit-frame'] as const
+const PAGES = ['app-frame', 'split', 'columns', 'first-visit-frame', 'navigation'] as const
 const PHONES = [360, 390]
 const RAIL = 264
 const RAIL_NARROW = 88

@@ -319,8 +319,11 @@ test.describe('ui-kit', () => {
   test('test_every_touch_target_is_at_least_44_px', async ({ page }) => {
     await openKit(page, 360)
 
+    // Of what is displayed: the navigation of a desktop and the tiles of a closed picker
+    // are in the page of a phone without a box, and nobody can touch them.
     const small = await page.evaluate(() =>
       [...document.querySelectorAll('button, a, input')]
+        .filter((element) => element.checkVisibility())
         .map((element) => ({ element, box: element.getBoundingClientRect() }))
         .filter(({ box }) => box.width < 44 || box.height < 44)
         .map(({ element, box }) => `${box.width}x${box.height} ${element.textContent}`)
@@ -370,10 +373,11 @@ test.describe('ui-kit', () => {
 
   test('test_keyboard_focus_shows_a_ring', async ({ page, browserName }) => {
     await openKit(page)
-    await page.getByTestId('shell.language.en').focus()
+    // The languages are the last thing of the page on a phone: from the first to the second.
+    await page.getByTestId('shell.language.es').focus()
     await page.keyboard.press(tabKey(browserName))
     await expect(page.locator('button:focus')).toHaveCount(1)
-    await expect(page.getByTestId('shell.language.en')).not.toBeFocused()
+    await expect(page.getByTestId('shell.language.es')).not.toBeFocused()
 
     const outline = await page.evaluate(() => {
       const { outlineStyle, outlineWidth } = getComputedStyle(document.activeElement!)

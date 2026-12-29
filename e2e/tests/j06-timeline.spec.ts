@@ -6,9 +6,10 @@ import {
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
+import { addressOf, branch, goTo } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 
-const TIMELINE = `${FAMILY.path}/linea-del-tiempo`
+const TIMELINE = `${FAMILY.path}/tiempo/quien-vivia`
 
 const alive = (page: Page) => page.getByTestId('timeline.alive')
 const count = (page: Page) => page.getByTestId('timeline.count')
@@ -61,9 +62,7 @@ test.describe('J06 the timeline', () => {
 
   test('test_a_relative_travels_through_the_years_of_the_family', async ({ page }) => {
     await page.goto(FAMILY.path)
-    await page.getByTestId('nav.more').click()
-    await page.getByTestId('more.timeline').click()
-    await expect(page.getByRole('dialog')).toBeHidden()
+    await goTo(page, 'time', 'timeline')
     await expect(page).toHaveURL(new RegExp(`${TIMELINE}$`))
     await expect(page).toHaveTitle(`Línea del tiempo · ${FAMILY.name}`)
 
@@ -97,13 +96,13 @@ test.describe('J06 the timeline', () => {
 
     const line = page.getByTestId('timeline.line').getByRole('heading').first()
     const before = await line.textContent()
-    await page.getByTestId('timeline.grandparent.mothersFather').click()
+    await (await branch(page, 'timeline.grandparent', 'mothersFather')).click()
     await expect(line).not.toHaveText(before!)
     await expect(page).toHaveURL(/grandparent=3/)
 
-    // All those years were one step of the history.
+    // All those years were one step of the history: the page before is the tab it came from.
     await page.goBack()
-    await expect(page).toHaveURL(new RegExp(`${FAMILY.path}$`))
+    await expect(page).toHaveURL(new RegExp(`${addressOf('time', 'thread')}$`))
   })
 
   test('test_the_year_moves_with_the_keyboard_and_is_said_in_words', async ({ page }) => {

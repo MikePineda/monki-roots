@@ -7,6 +7,9 @@ import { defineConfig, devices } from '@playwright/test'
  * throwaway SQLite file with one invented family. scripts/e2e.sh (`npm run
  * e2e`) prepares it and exports PORT, KIT_PORT and DB_PATH. The kit page is in no production build:
  * kit.spec.ts opens it on the web development server.
+ *
+ * Two sizes of screen: the journeys run on a phone (`mobile-chromium`), and the ones named
+ * `desktop-*.spec.ts` in a window of 1440 by 900 (`desktop-chromium`).
  */
 if (!process.env.PORT || !process.env.KIT_PORT || !process.env.DB_PATH) {
   throw new Error(
@@ -27,6 +30,25 @@ const chromePath = process.env.CHROME_PATH
 const chromiumLaunch = chromePath
   ? { launchOptions: { executablePath: chromePath } }
   : { channel: 'chromium' }
+
+/**
+ * The journeys of a desktop, which the phone projects leave alone: a window of 1440 by 900
+ * with a mouse, not a phone made wider.
+ */
+const DESKTOP_JOURNEYS = /desktop-.*\.spec\.ts$/
+
+/**
+ * A headless Chrome hides its scroll bars. On a desktop the classic one takes about 15px of
+ * the window wherever the system draws it, and a page has to fit beside it: the desktop
+ * project lets the browser draw it.
+ */
+const desktopLaunch = {
+  ...chromiumLaunch,
+  launchOptions: {
+    ...('launchOptions' in chromiumLaunch ? chromiumLaunch.launchOptions : {}),
+    ignoreDefaultArgs: ['--hide-scrollbars'],
+  },
+}
 
 /**
  * How long a step may take, and a whole test, before the suite gives up. Neither says
@@ -57,7 +79,18 @@ export default defineConfig({
     {
       name: 'mobile-chromium',
       dependencies: ['unlock'],
+      testIgnore: DESKTOP_JOURNEYS,
       use: { ...devices['Pixel 7'], ...chromiumLaunch },
+    },
+    {
+      name: 'desktop-chromium',
+      dependencies: ['unlock'],
+      testMatch: DESKTOP_JOURNEYS,
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1440, height: 900 },
+        ...desktopLaunch,
+      },
     },
     // WebKit needs Playwright's own build: CI opts in. Its service worker would
     // hide the requests of the page from the fixtures.
@@ -66,6 +99,7 @@ export default defineConfig({
           {
             name: 'mobile-webkit',
             dependencies: ['unlock'],
+            testIgnore: DESKTOP_JOURNEYS,
             use: { ...devices['iPhone 14'], serviceWorkers: 'block' as const },
           },
         ]
