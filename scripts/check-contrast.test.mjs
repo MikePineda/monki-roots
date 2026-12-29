@@ -60,8 +60,9 @@ test('test_the_six_new_colours_have_both_themes', () => {
 // The numbers of the validation table of docs/design/DESIGN.md, light and dark.
 test('test_text_on_a_wash_has_the_contrast_the_design_table_says', () => {
   const table = [
-    [['ink-1'], TINTS, '12.53', '9.90'],
-    [['ink-2'], TINTS, '6.82', '6.58'],
+    [['ink-1'], TINTS, '12.53', '10.08'],
+    [['ink-2'], TINTS, '6.82', '6.69'],
+    [['ink-3'], TINTS, '5.05', '4.55'],
     [['ink-1'], ['warm-soft'], '12.70', '10.74'],
     [['ink-2'], ['warm-soft'], '6.92', '7.13'],
     [['ink-3'], ['warm-soft'], '5.12', '4.85'],
@@ -88,7 +89,9 @@ test('test_every_new_pair_is_part_of_the_gate', () => {
     )
   )
   const expected = [
-    ...TINTS.flatMap((tint) => [`ink-1 on ${tint} at 4.5`, `ink-2 on ${tint} at 4.5`]),
+    ...TINTS.flatMap((tint) =>
+      ['ink-1', 'ink-2', 'ink-3'].map((ink) => `${ink} on ${tint} at 4.5`)
+    ),
     ...[1, 2, 3, 4].map((branch) => `branch-${branch} on branch-${branch}-soft at 3`),
     ...['ink-1', 'ink-2', 'ink-3', 'accent'].map((ink) => `${ink} on warm-soft at 4.5`),
     'surface-0 on ink-1 at 4.5',
