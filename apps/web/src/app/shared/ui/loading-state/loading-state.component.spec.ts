@@ -40,4 +40,18 @@ describe('RtLoadingStateComponent', () => {
     expect(host.querySelector('[aria-hidden="true"]')?.children.length).toBeGreaterThan(2)
     expect(host.innerHTML).not.toMatch(/animate-|transition/)
   })
+
+  it('test_loading_state_blocks_are_sunken_and_have_the_corners_of_what_they_stand_for', async () => {
+    const host = await render(0.5)
+    const blocks = [...host.querySelectorAll('[aria-hidden="true"] .bg-surface-2')]
+    const faces = blocks.filter((block) => block.classList.contains('size-11'))
+
+    expect(faces).toHaveLength(3)
+    expect(blocks.length).toBe(9)
+    for (const face of faces) expect(face.classList).toContain('rounded-full')
+    for (const block of blocks) expect(block.className).toMatch(/\brounded-(?:full|sm)\b/)
+    const bar = host.querySelector('[role="progressbar"]')!
+    expect(bar.classList).toContain('rounded-full')
+    expect(bar.classList).toContain('bg-surface-2')
+  })
 })

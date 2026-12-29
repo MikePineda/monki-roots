@@ -1522,7 +1522,9 @@
       "hide": "Hide the phrase",
       "error": "That is not the phrase. Check the accents or ask the person who invited you.",
       "search": "Name or surname",
-      "sample": "Montefrío"
+      "sample": "Montefrío",
+      "revealShort": "Show",
+      "hideShort": "Hide"
     },
     "rows": "Lists",
     "row": {
@@ -1531,7 +1533,10 @@
       "surnames": "The surnames",
       "countries": "Countries on the map",
       "aldara": "1712–1780 · Villa Serena",
-      "benigno": "1744–1801 · Puerto Almendro"
+      "benigno": "1744–1801 · Puerto Almendro",
+      "grandmother": "1931–c. 1974 · your grandmother",
+      "tour": "See the tour again",
+      "help": "What is on each page"
     },
     "stats": "Numbers",
     "stat": {
@@ -1612,7 +1617,70 @@
     "sky": "Star chart",
     "journey": "Journey through the generations",
     "familyTree": "Family tree",
-    "stepper": "A number between two buttons"
+    "stepper": "A number between two buttons",
+    "faces": "Faces",
+    "face": {
+      "missing": "Not in the tree"
+    },
+    "cards": "Cards",
+    "card": {
+      "label": "What do you want to know?",
+      "known": "How sure it is"
+    },
+    "peopleRows": "People in a list",
+    "options": "Answers",
+    "option": {
+      "question": "What is Zorbel to you?",
+      "me": "This is me",
+      "meDetail": "I am Zorbel.",
+      "father": "He is my dad",
+      "notHere": "Not here",
+      "notHereDetail": "My dad or my mum is another child of Yortu.",
+      "look": "I only want to look",
+      "lookDetail": "The tree is drawn from whoever made it.",
+      "through": "Through whom is he a grandchild of Zorbel?",
+      "byFather": "Through his dad",
+      "byMother": "Through his mum"
+    },
+    "noteSide": "This tree knows the family of Yortu and Krellia. Your other side, your mum’s, is not here.",
+    "noteKey": "The family phrase is not in the link. Send it apart, some other way.",
+    "notePlain": "We use the countries of today, even if they had another name or other borders then.",
+    "relations": "What somebody is to you",
+    "relation": {
+      "grandmother": "She is your paternal grandmother",
+      "uncle": "He is your uncle, your dad’s brother"
+    },
+    "modes": "Modes of a page",
+    "mode": {
+      "people": "My people",
+      "fan": "Fan",
+      "tree": "Tree",
+      "sky": "Sky",
+      "list": "List",
+      "time": "Time",
+      "line": "The line",
+      "ends": "Where it ends",
+      "alive": "Who was alive"
+    },
+    "segment": {
+      "surnames": "How many surnames"
+    },
+    "statRows": "Facts on one line",
+    "statRow": {
+      "oldest": "The oldest year",
+      "longest": "The longest life",
+      "longestValue": "85 years",
+      "name": "The most repeated name",
+      "nameValue": "Yortu, 31 times"
+    },
+    "tables": "Tables",
+    "table": {
+      "person": "Person",
+      "years": "Years",
+      "group": "Your grandparents",
+      "grandfather": "your grandfather",
+      "grandmother": "your grandmother"
+    }
   },
   "journey": {
     "title": "The journey",

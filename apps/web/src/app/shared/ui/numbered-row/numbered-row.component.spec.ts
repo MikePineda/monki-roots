@@ -30,9 +30,10 @@ describe('RtNumberedRowComponent', () => {
 
     expect(link.textContent!.replace(/\s+/g, ' ')).toMatch(/1.*Glim.*Zorvan.*as Glim Tarn.*again/)
     expect(link.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('Brisella')
-    expect(link.querySelector('.type-name')?.textContent).toBe('Glim')
+    expect(link.querySelector('.type-name-row')?.textContent).toBe('Glim')
     expect(link.querySelector('rt-icon')).not.toBeNull()
-    expect(gap.querySelector('.type-name')).toBeNull()
+    expect(gap.querySelector('.type-name-row')).toBeNull()
+    expect(gap.querySelector('.type-body')?.textContent).toBe('Nobody knows')
     expect(gap.querySelector('rt-icon')).toBeNull()
   })
 })

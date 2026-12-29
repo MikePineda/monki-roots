@@ -7,9 +7,12 @@ const BUTTON_COMPONENTS = [
   'rt-button',
   'rt-disclosure',
   'rt-list-row',
+  'rt-option',
   'rt-person-chip',
+  'rt-person-row',
   'rt-ranked-bar',
   'rt-ranked-line',
+  'rt-round-button',
 ]
 const RAW_ELEMENTS = ['input', 'select', 'textarea', 'svg', 'img']
 const STYLE_PROPERTIES = ['styles', 'styleUrl', 'styleUrls']

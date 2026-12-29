@@ -9,25 +9,31 @@ import {
 import type { BranchRef } from '../branch/branch'
 import { RtBranchMarkerComponent } from '../branch/branch-marker.component'
 import type { IconName } from '../icon/icon-names'
+import { RtIconCircleComponent } from '../icon/icon-circle.component'
 import { RtIconComponent } from '../icon/icon.component'
 import { RtPortraitComponent, type PortraitSource } from '../portrait/portrait.component'
 
-export type ListRowKind = 'person' | 'destination'
+/** `setting` is a lower row with a bare icon. A person with a face is an `rt-person-row`. */
+export type ListRowKind = 'person' | 'destination' | 'setting'
 
 /**
- * One line of an `rt-list`. On an `<a>` or a `<button>` the whole row is the
- * target and a chevron says so; on any other element it only shows a value.
- * With an `action` the row does something instead of leading somewhere, and
- * `selected` makes it a choice: washed, underlined and checked when it is on.
+ * One line of an `rt-list`: a destination with its icon in a warm circle, or a setting. On an
+ * `<a>` or a `<button>` the whole row is the target and a chevron says so; on any other
+ * element it only shows a value. With an `action` the row does something instead of leading
+ * somewhere, and `selected` makes it a choice: washed, underlined and checked when it is on.
  */
 @Component({
   selector: '[rt-list-row]',
-  imports: [RtBranchMarkerComponent, RtIconComponent, RtPortraitComponent],
+  imports: [RtBranchMarkerComponent, RtIconCircleComponent, RtIconComponent, RtPortraitComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class]': 'classes()', '[attr.aria-pressed]': 'selected()' },
   template: `
     @if (icon(); as name) {
-      <rt-icon [name]="name" />
+      @if (kind() === 'setting') {
+        <rt-icon [name]="name" />
+      } @else {
+        <rt-icon-circle [name]="name" />
+      }
     }
     @if (branch(); as branch) {
       <rt-branch-marker [slot]="branch.slot" [label]="branch.name" />
@@ -72,7 +78,7 @@ export class RtListRowComponent {
   readonly trailing = input<string>()
   readonly icon = input<IconName>()
   readonly branch = input<BranchRef>()
-  /** People are set in the serif, destinations in the sans. */
+  /** People are set in the serif, destinations and settings in the sans. */
   readonly kind = input<ListRowKind>('destination')
   /** A person past the legendary line: the name in italics. */
   readonly legendary = input(false)
@@ -86,7 +92,8 @@ export class RtListRowComponent {
   )
   protected readonly classes = computed(
     () =>
-      'flex min-h-(--row) w-full items-center gap-3 py-2 text-left text-ink-1' +
+      `flex ${this.kind() === 'setting' ? 'min-h-(--row-setting)' : 'min-h-(--row)'} w-full ` +
+      'items-center gap-3 py-2 text-left text-ink-1' +
       (this.tappable ? ' ring-inside cursor-pointer transition-colors' : '') +
       (this.selected()
         ? ' line-selected bg-accent-soft px-2'
@@ -96,7 +103,7 @@ export class RtListRowComponent {
   )
   protected readonly headingClasses = computed(() => {
     const style =
-      this.kind() === 'destination'
+      this.kind() !== 'person'
         ? 'type-body-strong'
         : this.legendary()
           ? 'type-name-legendary text-ink-2'

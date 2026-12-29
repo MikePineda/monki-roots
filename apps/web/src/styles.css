@@ -128,6 +128,9 @@
   .type-label {
     font: var(--type-label);
   }
+  .type-relation {
+    font: var(--type-relation);
+  }
   .type-caption {
     font: var(--type-caption);
   }
@@ -168,20 +171,6 @@
   }
 }
 
-/* The double rule where records end. */
-@utility rule-double {
-  position: relative;
-  border-top: 3px solid var(--ink-1);
-  border-bottom: 1px solid var(--ink-1);
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 2px 0 auto;
-    border-top: 1px solid var(--ink-1);
-  }
-}
-
 /* A native slider: a line, and a thumb of cut paper as tall as a finger needs. */
 @utility range-slider {
   width: 100%;
@@ -217,10 +206,17 @@
   }
 }
 
-/* The ring around a whole field when its input has the focus. */
+/*
+ * A field in use: an edge of 2px in the accent all round its pill, over its own hairline.
+ * Around what was typed wrong it stands outside the ink edge, which stays.
+ */
 @utility ring-field {
-  &:has(input:focus-visible) {
-    outline: var(--focus-width) solid var(--focus);
+  &:has(input:focus) {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+  &:has(input[aria-invalid='true']:focus) {
+    outline-offset: 1px;
   }
 }
 
