@@ -726,8 +726,8 @@ describe('who am I, before any page', () => {
       await appears('thread.person')
       await settled()
 
-      await vi.waitFor(() => expect(address()).toBe('/t/glim/hilo'))
-      expect(TestBed.inject(Location).path(true)).toBe('/t/glim/hilo')
+      await vi.waitFor(() => expect(address()).toBe('/t/glim/tiempo/la-linea'))
+      expect(TestBed.inject(Location).path(true)).toBe('/t/glim/tiempo/la-linea')
       expect(TestBed.inject(KeptLink).of('glim')).toBe(FAKE_SECRET)
     })
 
@@ -737,7 +737,7 @@ describe('who am I, before any page', () => {
       await appears('thread.person')
       await settled()
 
-      await vi.waitFor(() => expect(address()).toBe('/t/glim/hilo'))
+      await vi.waitFor(() => expect(address()).toBe('/t/glim/tiempo/la-linea'))
       expect(TestBed.inject(KeptLink).of('glim')).toBeNull()
     })
 
