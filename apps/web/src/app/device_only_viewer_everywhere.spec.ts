@@ -93,10 +93,14 @@ const MAY_BE_SAID = {
     '⟦between⟧. tu abuela',
     '⟦between⟧. tu madre',
     '⟦between⟧. tu padre',
-    // A card of the family tree from near: what it says aloud, "?" in the frame of
-    // somebody without a name, and the words in the place of the name.
-    '⟦between⟧. tu madre ? ⟦between⟧',
-    '⟦you⟧. ⟦you⟧. Vive ? ⟦you⟧ Vive',
+    // Somebody with a name under their face in the family tree: what it says aloud, "Tú" in
+    // the circle and under it, and the words under an empty ring.
+    '⟦between⟧. tu abuela No está en el árbol',
+    '⟦between⟧. tu madre No está en el árbol',
+    '⟦between⟧. tu padre No está en el árbol',
+    '⟦you⟧. ⟦you⟧. Vive',
+    '⟦you⟧. ⟦you⟧. Vive ⟦you⟧ ⟦you⟧',
+    '⟦you⟧. ⟦you⟧. Vive ⟦you⟧ ⟦you⟧ Vive',
     '⟦you⟧',
     '⟦you⟧ Aquí empieza el hilo',
     '⟦you⟧ Por aquí llegas a esta persona',
@@ -105,7 +109,6 @@ const MAY_BE_SAID = {
     '⟦you⟧ ⟦you⟧',
     // The first row of the nearest stars, as a table: who looks, and that they are alive.
     '⟦you⟧ ⟦you⟧ · vive',
-    '⟦you⟧. ⟦you⟧. Vive ? Vive Vive',
   ]),
   en: new Set<string>([
     'Family tree. In the middle: ⟦you⟧. The table view has the same data.',
@@ -130,7 +133,8 @@ const MAY_BE_SAID = {
     '⟦you⟧ living',
     '⟦you⟧ living · The line begins here',
     '⟦you⟧ ⟦you⟧',
-    '⟦you⟧. ⟦you⟧. Living ? Living Living',
+    '⟦you⟧. ⟦you⟧. Living',
+    '⟦you⟧. ⟦you⟧. Living ⟦you⟧ ⟦you⟧',
   ]),
 }
 

@@ -14,6 +14,7 @@ import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { spokenText } from '../../../testing/spoken-text'
 import { SwUpdate } from '@angular/service-worker'
 import { FakeSwUpdate } from '../../../testing/fake-sw-update'
+import { openMoreOptions } from '../../../testing/more-options'
 import { notAFirstVisit, sayNotNow } from '../../../testing/who-is-asked'
 import { appRoutes } from '../../app.routes'
 import { NewBuild } from '../../core/app_update/new_build'
@@ -691,6 +692,8 @@ describe('TreeLayout', () => {
       look()
       host.querySelector<HTMLElement>('[data-mark="4"]')!.click()
       await appears('familyTree.focus')
+      openMoreOptions(host)
+      await appears('familyTree.view.table')
       id('familyTree.view.table')!.click()
       await appears('familyTree.table')
       look()

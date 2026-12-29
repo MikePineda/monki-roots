@@ -3,6 +3,7 @@ import { deepFamily, drawnFamily, fullFamily, treeMark } from '../../../../testi
 import { treeLayout, type TreeBox } from './family-tree-layout'
 import type { TreeDrawing } from './family-tree-marks'
 import {
+  faceMiddle,
   isPressable,
   nearestPerson,
   personsInView,
@@ -59,7 +60,7 @@ describe('what is in sight of the family tree', () => {
   it('test_coming_nearer_turns_a_dot_into_a_frame_a_name_and_a_whole_card', () => {
     const drawing = fullFamily(8)
     const id = String(2 ** 8)
-    const sizes = [84, 84 * 28, 84 * 64, 164 * 64].map((zoom) => {
+    const sizes = [84, 84 * 32, 84 * 64, 164 * 64].map((zoom) => {
       const layout = treeLayout(drawing, 1)
       return placed(layout, layout.byId.get(id)!, zoom).size
     })
@@ -124,8 +125,8 @@ describe('what is in sight of the family tree', () => {
     expect([size(near, '4').size, size(near, '6').size]).toEqual(['full', 'small'])
     expect([size(far, '4').size, size(far, '6').size]).toEqual(['mini', 'mini'])
     expect(size(far, '6').width).toBeLessThan(size(far, '4').width)
-    // They stand on the same line.
-    expect(size(near, '6').y).toBe(size(near, '4').y)
+    // Their faces are at one height, where the line of a couple is.
+    expect(faceMiddle(size(near, '6'))).toBeCloseTo(faceMiddle(size(near, '4')), 6)
     const dots = sight(drawing, 20).dots.filter(({ id }) => id.length > 0)
     expect(dots.map(({ path }) => points(path)).reduce((all, one) => all + one, 0)).toBe(6)
     const widths = dots.map(({ width }) => width)
@@ -149,10 +150,36 @@ describe('what is in sight of the family tree', () => {
       .sort((a, b) => a[1] - b[1])
 
     expect(cards.map(({ mark }) => mark.id)).toEqual(['1', '2', '3', '4'])
-    expect(beside[0]).toBeCloseTo(card('4').x + card('4').width / 2, -0.5)
+    expect(beside[0]).toBeCloseTo(card('4').x + card('4').face / 2, -0.5)
     expect(beside[2] - beside[0]).toBeLessThanOrEqual(28)
     expect(above[1] - above[3]).toBeLessThanOrEqual(17)
     expect(above[0]).toBeCloseTo(card('3').x, -0.5)
+  })
+
+  it('test_who_is_missed_in_the_nearest_family_has_a_place_and_farther_up_nobody_has', () => {
+    const drawing = drawnFamily(['1', '2', '3?', '2.'])
+    for (const mark of drawing.ancestors) mark.missing = mark.kind !== 'person'
+    const { cards, lines } = sight(drawing, 100)
+    const card = (id: string) => cards.find(({ mark }) => mark.id === id)!
+
+    // One ring beside the father, and a pair of them with one line of words above him.
+    expect(card('3').width).toBeCloseTo(card('2').width)
+    expect(card('2.').width).toBeGreaterThan(1.8 * card('2').width)
+    expect(faceMiddle(card('3'))).toBeCloseTo(faceMiddle(card('2')), 6)
+    // The two of the pair are joined, and nothing else is a gap any more.
+    expect(points(lines.gap)).toBe(1)
+    // Among dots there is no room to say who is missing.
+    expect(sight(drawing, 20).cards.map(({ mark }) => mark.id)).toEqual(['1'])
+  })
+
+  it('test_a_couple_is_joined_at_the_middle_of_their_faces', () => {
+    const { cards, lines } = sight({ ...fullFamily(1), partners: [treeMark('p')] }, 100)
+    const heights = lines.couple.match(/M\S+ [-\d.]+/g)!.map((one) => Number(one.split(' ')[1]))
+
+    for (const { mark, ...one } of cards) {
+      const middle = faceMiddle({ ...one, mark } as PlacedMark)
+      expect(Math.min(...heights.map((y) => Math.abs(y - middle))), mark.id).toBeLessThan(3)
+    }
   })
 
   it('test_only_what_the_box_touches_is_in_the_page', () => {

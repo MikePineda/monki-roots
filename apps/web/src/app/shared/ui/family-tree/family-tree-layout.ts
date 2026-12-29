@@ -27,6 +27,8 @@ export interface TreeSpot {
   x: number
   /** Whoever hangs from this one, in `spots`; -1 for the focus and for its family. */
   child: number
+  /** How many rooms they have: two for a pair of rings. */
+  wide: number
   /** On which side nobody knows the other parent of the child. */
   gap: 'left' | 'right' | null
   /** Nobody knows either parent. */
@@ -129,7 +131,7 @@ function settle(ancestors: readonly TreeSpot[], rows: Map<number, number>, above
   }
 }
 
-const FAMILY = { child: -1, gap: null, isEnd: false }
+const FAMILY = { child: -1, gap: null, isEnd: false, wide: 1 }
 
 /** A gap is no spot of its own: whoever is beside or below it says so. */
 function ancestorSpots(marks: readonly TreeAncestor[]) {
@@ -137,17 +139,18 @@ function ancestorSpots(marks: readonly TreeAncestor[]) {
   const places = new Int32Array(marks.length).fill(-1)
   for (const [at, mark] of marks.entries()) {
     const child = places[mark.child] ?? -1
-    if (mark.kind === 'end') spots[child].isEnd = true
-    // An `outside` is no spot either, and no gap: nobody beside it says anything.
-    if (mark.kind === 'unknown' || mark.kind === 'outside' || mark.kind === 'end') continue
+    if (mark.kind === 'end' && !mark.missing) spots[child].isEnd = true
+    // An `outside` is no spot either, and no gap: nobody beside it says anything. Only who is
+    // missed in the nearest family has a place of their own.
+    const isNobody = mark.kind === 'unknown' || mark.kind === 'outside' || mark.kind === 'end'
+    if (isNobody && !mark.missing) continue
     // The father goes right before the mother.
-    const gap =
-      marks[at + 1]?.kind === 'unknown' && marks[at + 1].child === mark.child
-        ? 'right'
-        : marks[at - 1]?.kind === 'unknown' && marks[at - 1].child === mark.child
-          ? 'left'
-          : null
-    places[at] = spots.push({ mark, row: mark.generation, x: 0, child, gap, isEnd: false }) - 1
+    const isGap = (other: TreeAncestor | undefined) =>
+      other?.kind === 'unknown' && !other.missing && other.child === mark.child
+    const gap = isGap(marks[at + 1]) ? 'right' : isGap(marks[at - 1]) ? 'left' : null
+    const wide = mark.kind === 'end' ? 2 : 1
+    const spot = { mark, row: mark.generation, x: 0, child, wide, gap, isEnd: false } as const
+    places[at] = spots.push({ ...spot }) - 1
   }
   return { spots, ancestors: [...spots] }
 }
@@ -158,8 +161,8 @@ function roomyRows(
   start: number
 ): Map<number, number> {
   const persons: number[] = []
-  for (const { row, mark } of ancestors) {
-    persons[row] = (persons[row] ?? 0) + (mark.kind === 'more' ? 0 : 1)
+  for (const { row, mark, wide } of ancestors) {
+    persons[row] = (persons[row] ?? 0) + (mark.kind === 'more' ? 0 : wide)
   }
   const rows = new Map([[-1, Math.min(1, GENERATION / Math.max(1, children))]])
   let room = 1
@@ -190,8 +193,8 @@ function setAcross(spots: readonly TreeSpot[], room: (row: number) => number): v
   const edges: { left: number[]; right: number[]; shift: number }[] = []
   const shift = new Float64Array(spots.length)
   for (let at = spots.length - 1; at >= 0; at--) {
-    const { row, gap } = spots[at]
-    const half = room(row) / 2
+    const { row, gap, wide } = spots[at]
+    const half = (room(row) * wide) / 2
     const own = {
       left: -half - (gap === 'left' ? GAP * room(row) : 0),
       right: half + (gap === 'right' ? GAP * room(row) : 0),
@@ -270,10 +273,10 @@ function standingRows(
 
 function boxOf({ spots, rows, focusHalf }: Omit<TreeLayout, 'box'>): TreeBox {
   const box = { left: -focusHalf, right: focusHalf, top: 0, bottom: 0 }
-  for (const { x, row } of spots) {
+  for (const { x, row, wide } of spots) {
     const { room, foot, tall, hang } = rows.get(row)!
-    box.left = Math.min(box.left, x - room / 2)
-    box.right = Math.max(box.right, x + room / 2)
+    box.left = Math.min(box.left, x - (room * wide) / 2)
+    box.right = Math.max(box.right, x + (room * wide) / 2)
     box.top = Math.min(box.top, foot - tall * room)
     box.bottom = Math.max(box.bottom, foot + hang * room)
   }

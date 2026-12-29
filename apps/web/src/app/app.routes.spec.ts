@@ -2,7 +2,13 @@ import { appSources } from '../testing/app-sources'
 import { Component } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router, provideRouter, type Route } from '@angular/router'
-import { KIT_LAYOUT_PATHS, KIT_NAVIGATION_PATH, KIT_PATH, appRoutes } from './app.routes'
+import {
+  KIT_CHOSEN_PATH,
+  KIT_LAYOUT_PATHS,
+  KIT_NAVIGATION_PATH,
+  KIT_PATH,
+  appRoutes,
+} from './app.routes'
 import { DESTINATIONS, destination } from './domain/address/destination'
 import { OLD_ADDRESSES } from './domain/address/old_address'
 
@@ -60,6 +66,14 @@ describe('routes', () => {
     expect(outside(true)).toContain(KIT_NAVIGATION_PATH)
     expect(outside(false)).not.toContain(KIT_NAVIGATION_PATH)
     expect(paths(true)).not.toContain(KIT_NAVIGATION_PATH)
+  })
+
+  it('test_whoever_was_chosen_has_a_page_of_the_kit_outside_the_shell_in_development_only', () => {
+    const outside = (devMode: boolean) => appRoutes(devMode).map((route) => route.path)
+
+    expect(outside(true)).toContain(KIT_CHOSEN_PATH)
+    expect(outside(false)).not.toContain(KIT_CHOSEN_PATH)
+    expect(paths(true)).not.toContain(KIT_CHOSEN_PATH)
   })
 
   describe('the addresses of a tree', () => {

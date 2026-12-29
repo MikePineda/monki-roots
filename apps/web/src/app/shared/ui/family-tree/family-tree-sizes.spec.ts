@@ -1,11 +1,13 @@
-import { treeMark } from '../../../../testing/drawn-family'
 import {
   fittingName,
   linesOf,
   referenceSize,
   referenceWidth,
   sizeOf,
-  smallName,
+  faceOf,
+  focusFace,
+  focusFrom,
+  focusSize,
   widthOf,
 } from './family-tree-sizes'
 
@@ -15,29 +17,32 @@ describe('the sizes of the cards of the family tree', () => {
     [163, 1, 'small'],
     [84, 1, 'small'],
     [83, 1, 'mini'],
-    [34, 1, 'mini'],
-    [33, 1, 'dot'],
-    // Larger letters need more room for a name; a frame does not.
+    [40, 1, 'mini'],
+    [39, 1, 'dot'],
+    // Larger letters need more room for a name; a face does not.
     [164, 2, 'mini'],
     [168, 2, 'small'],
   ] as const)('test_the_pixels_of_a_card_say_what_it_is: %d at %d', (pixels, text, size) => {
     expect(sizeOf(pixels, text)).toBe(size)
   })
 
-  it.each([
-    [['Krellan Quándrel'], 84, 1, 'Krellan Quándrel'],
-    [['Ombria Tavrine van der Krell', 'Ombria van der Krell'], 84, 1, 'Ombria van der Krell'],
-    [['Krellan Quándrel'], 84, 2, 'K.'],
-    [[], 84, 1, 'Krellan'],
-  ])(
-    'test_a_small_card_has_the_first_surname_when_two_lines_are_enough: %j',
-    (cardNames, width, text, name) => {
-      const mark = treeMark('2', 'Krellan Quándrel Wobble', {
-        ...{ cardNames, shortNames: ['Krellan', 'K.'] },
-      })
-      expect(smallName(mark, width, text)).toBe(name)
-    }
-  )
+  it('test_a_generation_is_even_and_only_the_focus_has_a_larger_face', () => {
+    expect(faceOf('full', 148)).toBe(80)
+    expect(faceOf('small', 80)).toBeGreaterThanOrEqual(52)
+    expect(faceOf('small', 80)).toBeLessThanOrEqual(60)
+    expect(faceOf('mini', widthOf('mini', 40, 1))).toBe(34)
+    expect(focusFace('full', 220)).toBeGreaterThan(faceOf('full', 148))
+    // Drawn elsewhere, or missing: another line of words under a smaller face.
+    expect(faceOf('small', 80, true)).toBeLessThan(faceOf('small', 80))
+  })
+
+  it('test_the_focus_has_its_name_from_farther_away_than_anybody_else', () => {
+    const from = focusFrom(1)
+
+    expect(sizeOf(from, 1)).toBe('mini')
+    expect(focusSize(1.5, from, 1)).toBe('small')
+    expect(focusSize(1.5, 84, 1)).toBe('full')
+  })
 
   it.each([
     ['Zelpha Glimworth', 20, 1],

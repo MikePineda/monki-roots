@@ -7,8 +7,14 @@ import { centredOn, namingZoom, type TreeWindow } from './family-tree-window'
 import { RtFamilyTreeComponent, type TreeRest } from './family-tree.component'
 
 const LABELS = {
-  ...{ label: 'Tree', keysLabel: 'Keys', openLabel: 'Open the page' },
-  ...{ wholeLabel: 'Whole', focusLabel: 'Focus', zoomInLabel: 'In', zoomOutLabel: 'Out' },
+  ...{ label: 'Tree', keysLabel: 'Keys' },
+  ...{
+    wholeLabel: 'Whole',
+    wholeScreenLabel: 'Screen',
+    focusLabel: 'Focus',
+    zoomInLabel: 'In',
+    zoomOutLabel: 'Out',
+  },
   ...{ trailLabel: 'The way back', growLabel: 'Open more' },
   higherLabel: (count: number) => `${count} above`,
   rulerLabel: (generation: number, inView: readonly TreeMark[]) =>
@@ -57,8 +63,9 @@ describe('RtFamilyTree', () => {
           .trim(),
       card: (id: string) => host.querySelector<HTMLElement>(`[data-mark="${id}"]`),
       place: () => host.getAttribute('data-window')!.split(' ').map(Number),
-      button: async (id: string) => {
-        host.querySelector<HTMLElement>(`[data-testid="familyTree.${id}"]`)!.click()
+      /** On a phone the page has these behind "Más opciones", and calls the drawing. */
+      ask: async (what: 'zoomIn' | 'zoomOut' | 'showWhole' | 'showFocus' | 'openHigher') => {
+        fixture.componentInstance[what]()
         await settle()
       },
       draw: async (next: TreeDrawing) => {
@@ -150,7 +157,7 @@ describe('RtFamilyTree', () => {
   })
 
   it('test_a_drag_moves_the_drawing_and_is_no_press', async () => {
-    const { card, pointer, place, settle, chosen, windows, button } = await render(small())
+    const { card, pointer, place, settle, chosen, windows, ask } = await render(small())
     const [x, y] = place()
     pointer('pointerdown', 100, 100)
     pointer('pointermove', 103, 100)
@@ -164,15 +171,15 @@ describe('RtFamilyTree', () => {
     expect(place().slice(0, 2)).toEqual([x + 50, y - 20])
     expect(chosen).toEqual([])
     expect(windows.at(-1)).toMatchObject({ zoom: expect.any(Number) })
-    await button('toFocus')
+    await ask('showFocus')
     expect(place().slice(0, 2)).toEqual([x, y])
     expect(windows.at(-1)).toBeNull()
   })
 
   it('test_two_fingers_and_the_buttons_enlarge_it_up_to_the_farthest_card', async () => {
-    const { host, pointer, place, settle, button, card } = await render(fullFamily(9))
+    const { host, pointer, place, settle, ask, card } = await render(fullFamily(9))
     const zoom = () => place()[2]
-    await button('whole')
+    await ask('showWhole')
     const whole = zoom()
     // The great-grandparents have a frame; everybody above them is a dot.
     expect(host.querySelectorAll('rt-tree-card')).toHaveLength(15)
@@ -184,30 +191,31 @@ describe('RtFamilyTree', () => {
     await settle()
     expect(zoom()).toBeGreaterThanOrEqual(2.9 * whole)
 
-    for (let times = 0; times < 20; times++) await button('zoomIn')
+    for (let times = 0; times < 20; times++) await ask('zoomIn')
     const nearest = zoom()
-    await button('zoomIn')
+    await ask('zoomIn')
     expect(zoom()).toBe(nearest)
     expect(nearest).toBeGreaterThan(164 * 2 ** 7)
-    for (let times = 0; times < 24; times++) await button('zoomOut')
-    expect(zoom()).toBe(whole)
+    for (let times = 0; times < 24; times++) await ask('zoomOut')
+    // All of it, or as far as a name still goes when all of it is nearer than that.
+    expect(zoom()).toBe(Math.min(whole, 84))
     expect(card('1')).not.toBeNull()
   })
 
   it('test_a_wheel_moves_what_is_out_of_sight_and_leaves_the_rest_to_the_page', async () => {
-    const { stage, place, settle, button } = await render(fullFamily(6))
+    const { stage, place, settle, ask } = await render(fullFamily(6))
     const turn = (init: WheelEventInit) => {
       const event = new WheelEvent('wheel', { ...init, cancelable: true, bubbles: true })
       stage.dispatchEvent(event)
       return event.defaultPrevented
     }
-    await button('whole')
+    await ask('showWhole')
     // All of it is in sight.
     expect(turn({ deltaY: 40 })).toBe(false)
     expect(turn({ deltaY: -100, ctrlKey: true, clientX: 200, clientY: 200 })).toBe(true)
-    await button('zoomIn')
-    await button('zoomIn')
-    await button('zoomIn')
+    await ask('zoomIn')
+    await ask('zoomIn')
+    await ask('zoomIn')
     const [, y] = place()
     expect(turn({ deltaY: -40 })).toBe(true)
     await settle()
@@ -300,9 +308,9 @@ describe('RtFamilyTree', () => {
     const steps: FrameRequestCallback[] = []
     vi.stubGlobal('matchMedia', () => ({ matches: false }))
     vi.stubGlobal('requestAnimationFrame', (step: FrameRequestCallback) => steps.push(step))
-    const { button, place, host, settle } = await render(small())
+    const { ask, place, host, settle } = await render(small())
     const [, , from] = place()
-    await button('zoomIn')
+    await ask('zoomIn')
     const run = async (now: number) => {
       for (const step of steps.splice(0)) step(now)
       await settle()
@@ -324,12 +332,12 @@ describe('RtFamilyTree', () => {
     const steps: FrameRequestCallback[] = []
     vi.stubGlobal('matchMedia', () => ({ matches: false }))
     vi.stubGlobal('requestAnimationFrame', (step: FrameRequestCallback) => steps.push(step))
-    const { card, button, settle } = await render(small())
+    const { card, ask, settle } = await render(small())
     const elsewhere = document.createElement('button')
     document.body.append(elsewhere)
     for (const next of [elsewhere, null]) {
       card('1')!.focus()
-      await button('zoomIn')
+      await ask('zoomIn')
       steps.at(-1)!(0)
       next?.focus()
       steps.at(-1)!(1000)
@@ -339,17 +347,15 @@ describe('RtFamilyTree', () => {
     }
   })
 
-  it('test_the_focus_from_afar_has_its_name_and_a_portrait_when_there_is_room', async () => {
+  it('test_the_focus_from_afar_has_its_face_and_its_name_alone_or_beside_a_partner', async () => {
     const window = { zoom: 45, x: 195, y: 400 }
-    const alone = await render(small(), window)
-    expect(alone.card('1')!.closest('rt-tree-card')!.getAttribute('data-size')).toBe('small')
-    expect(alone.card('1')!.querySelector('[aria-hidden] > span')!.textContent).toBe('Invented 1')
-    expect(alone.card('1')!.querySelector('rt-portrait')).not.toBeNull()
-
-    document.body.replaceChildren()
-    const beside = await render({ ...small(), partners: [treeMark('p')] }, window)
-    expect(beside.card('1')!.textContent).toContain('Invented 1')
-    expect(beside.card('1')!.querySelector('rt-portrait')).toBeNull()
+    for (const partners of [[], [treeMark('p')]]) {
+      document.body.replaceChildren()
+      const { card } = await render({ ...small(), partners }, window)
+      expect(card('1')!.closest('rt-tree-card')!.getAttribute('data-size')).toBe('small')
+      expect(card('1')!.querySelector('[aria-hidden] > span')!.textContent).toBe('Invented 1')
+      expect(card('1')!.querySelector('rt-face')).not.toBeNull()
+    }
   })
 
   it('test_what_was_kept_is_not_moved_by_the_first_measure', async () => {
@@ -397,11 +403,11 @@ describe('RtFamilyTree', () => {
       }
       const before = box('2')
       expect(box('3')).toBe(before)
-      expect(card('3')!.querySelector('rt-portrait')!.textContent.trim()).toBe('QÑ')
+      expect(card('3')!.querySelector('rt-face')!.textContent.trim()).toBe('QÑ')
       card('2')!.querySelector('img')!.dispatchEvent(new Event('error'))
       await settle()
 
-      expect(card('2')!.querySelector('rt-portrait')!.textContent.trim()).toBe('KG')
+      expect(card('2')!.querySelector('rt-face')!.textContent.trim()).toBe('KG')
       expect(box('2')).toBe(before)
     }
   )
@@ -467,6 +473,9 @@ describe('RtFamilyTree', () => {
     for (let times = 0; times < 34; times++) await page.press('ArrowUp')
     const trail = page.host.querySelector<HTMLElement>('[data-testid="familyTree.trail"]')!
     const step = trail.querySelector<HTMLElement>('[data-step]')!
+    // One line, or it would lie over the end of the line: the names give way.
+    expect(trail.classList).not.toContain('flex-wrap')
+    expect(step.classList).toContain('truncate')
     const [x, y] = page.place()
     const at = (type: string, clientX: number, clientY: number) =>
       step.dispatchEvent(
@@ -512,7 +521,7 @@ describe('RtFamilyTree', () => {
       page.host.querySelector('[data-testid="familyTree.higher"]')?.textContent.trim()
     // All that is drawn is in sight, and less of it from nearer.
     expect(higher()).toBe('70 above')
-    await page.button('zoomIn')
+    await page.ask('zoomIn')
     expect(higher()).toMatch(/^7[1-5] above$/)
   })
 
@@ -560,10 +569,10 @@ describe('RtFamilyTree', () => {
 
   it('test_all_of_it_stays_all_of_it_with_more_generations', async () => {
     const page = await render(fullFamily(4))
-    await page.button('whole')
+    await page.ask('showWhole')
     await page.draw(fullFamily(8))
     const now = page.place()
-    await page.button('whole')
+    await page.ask('showWhole')
 
     expect(page.place()).toEqual(now)
   })
@@ -618,7 +627,9 @@ describe('RtFamilyTree', () => {
     expect(card('6')!.tagName).toBe('BUTTON')
     expect(card('6')!.querySelector('rt-icon')).not.toBeNull()
     expect(card('4')!.querySelector('rt-icon')).toBeNull()
-    expect(card('6')!.className).toContain('border-b-accent')
+    const way = card('6')!.querySelector('rt-icon')!.parentElement!
+    expect(way.className).toContain('text-accent')
+    expect(way.textContent.trim()).toBe(drawing.ancestors[5].lines[0])
   })
 
   it('test_the_mark_of_whom_a_reference_led_to_goes_by_itself', async () => {
@@ -729,9 +740,9 @@ describe('RtFamilyTree', () => {
 
     it('test_the_whole_tree_and_the_way_to_the_focus_open_nothing', async () => {
       const page = await render(first(), { zoom: 100, x: 200, y: 300 })
-      for (const id of ['whole', 'toFocus']) {
+      for (const id of ['showWhole', 'showFocus'] as const) {
         await drag(page, 0, 40)
-        await page.button(id)
+        await page.ask(id)
         page.rests.length = 0
         await new Promise((resolve) => setTimeout(resolve, 300))
         expect(page.rests, id).toEqual([])
@@ -819,7 +830,7 @@ describe('RtFamilyTree', () => {
 
     it('test_a_button_opens_the_nearest_ones_and_brings_them_into_the_stage', async () => {
       const page = await render(first(), { zoom: 100, x: 200, y: 300 })
-      await page.button('grow')
+      await page.ask('openHigher')
       expect(page.rests.at(-1)!.isAsked).toBe(true)
       expect(page.rests.at(-1)!.open).toHaveLength(8)
       await page.draw(more(all))
@@ -830,9 +841,7 @@ describe('RtFamilyTree', () => {
       expect(near[0]).toBeGreaterThan(0)
 
       await page.draw({ ...fullFamily(3), start, growth: 2 })
-      expect(
-        page.host.querySelector<HTMLButtonElement>('[data-testid="familyTree.grow"]')!.disabled
-      ).toBe(true)
+      expect(page.fixture.componentInstance.canGrow()).toBe(false)
     })
 
     it('test_it_says_why_nothing_more_opens', async () => {
@@ -856,7 +865,7 @@ describe('RtFamilyTree', () => {
       await drag(page, 0, 3000)
       const high = ruler().map(({ generation }) => generation)
       expect(Math.min(...high)).toBeGreaterThan(1)
-      await page.button('toFocus')
+      await page.ask('showFocus')
       expect(ruler()).toEqual([])
     })
 

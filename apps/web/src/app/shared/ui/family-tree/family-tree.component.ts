@@ -14,8 +14,9 @@ import {
   untracked,
   viewChild,
 } from '@angular/core'
-import { RtIconComponent } from '../icon/icon.component'
-import { STAGE_CONTROL, WHOLE_STAGE, WHOLE_STAGE_CONTROLS } from '../stage-frame/stage-control'
+import { isDesktopWide } from '../breakpoint/desktop-width'
+import { STAGE_CONTROL, WHOLE_STAGE } from '../stage-frame/stage-control'
+import { RtStageControlsComponent, type StageAction } from '../stage-frame/stage-controls.component'
 import { RtStageFrameComponent } from '../stage-frame/stage-frame.component'
 import { RtStageToggleComponent } from '../stage-frame/stage-toggle.component'
 import { RtTreeCardComponent } from './family-tree-card.component'
@@ -68,8 +69,14 @@ const CONTROLS = { from: 8, tall: 52 }
 const NARROW = 640
 /** Before it is measured, what is at the foot of the whole screen. */
 const FOOT = { width: 250, height: 57 }
+/** The controls of a desktop are on the drawing, so far from its edges. */
+const PILLS = { from: 12, under: 8 }
+/** What stands over the foot of the drawing takes nothing from it below this height. */
+const LEAST_FREE = 200
+/** From this size of text on the way back does not fit in one line of a phone. */
+const TRAIL_WRAPS = 1.25
 /** The line that says how far up the family goes, and the way back, over the top. */
-const OVER = { higher: 28, trail: 50 }
+const OVER = { higher: 38, trail: 50 }
 /** From this generation on it is easy to lose sight of where one came from. */
 const TRAIL_FROM = 3
 /** Nothing opens while the drawing moves: it has to be still for this long. */
@@ -86,28 +93,19 @@ const STEPS: Record<string, TreeStep | undefined> = {
   ArrowRight: 'right',
 }
 
-/**
- * Below a desktop it reaches the edges of the window, past the column of the page. Beside
- * the rail of a desktop it is as wide as its page: the whole screen is one press away.
- */
-const IN_THE_PAGE =
-  'relative left-1/2 block w-[min(100vw,80rem)] -translate-x-1/2 border-y border-hairline-strong ' +
-  'md:w-[min(100vw-4rem,80rem)] md:border-x desktop:left-0 desktop:w-full desktop:translate-x-0'
+/** From gutter to gutter on a phone; on a desktop it takes the room that its page leaves. */
+const IN_THE_PAGE = 'relative flex min-w-0 flex-col desktop:flex-1'
 
 /**
  * What the window leaves once the frame of the app has its top line and its navigation
- * (`--frame-top`, `--frame-foot`, which hold the safe areas) and the page its head, its tabs
- * and what it says of the tree: on a phone the drawing and what is said of it are one screen.
- * Outside the frame it leaves the room it always left.
+ * (`--frame-top`, `--frame-foot`, which hold the safe areas) and the page its head, its tabs,
+ * the row under the drawing and what it says of the tree: on a phone all of that is one
+ * screen. Outside the frame it leaves the room it always left.
  */
 const IN_THE_PAGE_HEIGHT =
   // One word: a class cut in two is none to whoever collects the classes.
-  'h-[calc(100dvh-var(--frame-top,calc(1rem+env(safe-area-inset-top)))-var(--frame-foot,env(safe-area-inset-bottom))-26rem)] ' +
-  'min-h-72'
-
-const CONTROL =
-  'ring-inside flex h-(--target) w-14 sm:w-16 cursor-pointer items-center justify-center text-accent ' +
-  'transition-colors hover:text-accent-hover active:text-accent-pressed'
+  'h-[calc(100dvh-var(--frame-top,calc(1rem+env(safe-area-inset-top)))-var(--frame-foot,env(safe-area-inset-bottom))-20rem)] ' +
+  'min-h-72 rounded-md desktop:h-auto desktop:min-h-96 desktop:flex-1 desktop:rounded-lg'
 
 let created = 0
 
@@ -132,9 +130,14 @@ interface Pressed {
 
 /**
  * A family tree as it is drawn by hand: whoever is in focus, the ancestors above, partners
- * beside and children below, cards joined by thin lines. It is as wide and as tall as the
- * family: one finger moves it, two enlarge it, and there is a button for each. From afar
- * everybody is a dot; nearer they have a frame, then a name, then the whole card.
+ * beside and children below, faces joined by thin lines with right angles. It is as wide and as tall as the
+ * family: one finger moves it and two enlarge it. From afar everybody is a dot; nearer they
+ * have a face, then a given name, then the whole name and the years.
+ *
+ * Its buttons are pills on it on a desktop and round ones over the whole screen
+ * (`rt-stage-controls`). In the page of a phone it has one row under it, with what the page
+ * gives it (the stepper) and the whole screen; the page puts the rest behind "Más opciones"
+ * and calls `zoomIn`, `zoomOut`, `showWhole`, `showFocus` and `openHigher`.
  *
  * It grows as one moves: when it is still it says which notes of what is not drawn are near
  * (`rest`), and what comes back with a new `growth` leaves the card under the finger, or the
@@ -149,7 +152,7 @@ interface Pressed {
  */
 @Component({
   selector: 'rt-family-tree',
-  imports: [RtIconComponent, RtStageToggleComponent, RtTreeCardComponent],
+  imports: [RtStageControlsComponent, RtStageToggleComponent, RtTreeCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class]': 'shell()',
@@ -163,7 +166,7 @@ interface Pressed {
       data-tree-stage
       role="application"
       [class]="
-        'relative w-full cursor-grab touch-none overflow-hidden bg-surface-0 select-none ' +
+        'relative w-full cursor-grab touch-none overflow-hidden bg-surface-1 select-none ' +
         (isWholeScreen() ? 'h-full' : inThePage)
       "
       [attr.aria-label]="label()"
@@ -194,11 +197,11 @@ interface Pressed {
       >
         <svg aria-hidden="true" class="pointer-events-none absolute size-px overflow-visible">
           <path
-            class="fill-none stroke-hairline-strong stroke-1"
+            class="fill-none stroke-hairline-strong stroke-[1.5]"
             [attr.d]="mounted().lines.descent"
           />
           <path
-            class="fill-none stroke-hairline-strong stroke-1"
+            class="fill-none stroke-hairline-strong stroke-[1.5]"
             stroke-dasharray="3 4"
             data-line="gap"
             [attr.d]="mounted().lines.gap"
@@ -208,7 +211,7 @@ interface Pressed {
             data-line="couple"
             [attr.d]="mounted().lines.couple"
           />
-          <path class="fill-none stroke-surface-0 stroke-1" [attr.d]="mounted().lines.couple" />
+          <path class="fill-none stroke-surface-1 stroke-1" [attr.d]="mounted().lines.couple" />
           @for (group of mounted().dots; track group.id) {
             <path
               class="fill-none stroke-ink-3"
@@ -219,7 +222,7 @@ interface Pressed {
             />
             @if (group.isHollow) {
               <path
-                class="fill-none stroke-surface-0"
+                class="fill-none stroke-surface-1"
                 stroke-linecap="round"
                 [attr.stroke-width]="group.width - 2"
                 [attr.d]="group.path"
@@ -232,7 +235,6 @@ interface Pressed {
             [placed]="placed"
             [text]="text()"
             [isFocus]="placed.mark.id === focusId()"
-            [openLabel]="openLabel()"
             [reachable]="placed.mark.id === cursor()"
             [found]="placed.mark.id === found()"
           />
@@ -250,7 +252,7 @@ interface Pressed {
         >
           @for (one of ruler(); track one.generation) {
             <span
-              class="type-caption absolute left-[max(--spacing(1),env(safe-area-inset-left))] -translate-y-1/2 border-b border-hairline bg-surface-0 px-1 whitespace-nowrap text-ink-2 tabular-nums"
+              class="type-caption absolute left-[max(--spacing(1),env(safe-area-inset-left))] -translate-y-1/2 rounded-sm bg-surface-1 px-1 whitespace-nowrap text-ink-2 tabular-nums"
               [attr.data-generation]="one.generation"
               [style.top.px]="one.y"
               >{{ one.text }}</span
@@ -261,58 +263,26 @@ interface Pressed {
     </div>
     <p hidden [id]="keysId">{{ keysLabel() }}</p>
     <p class="sr-only" aria-live="polite">{{ news() }}</p>
-    <div [class]="controls()">
-      <button
-        type="button"
-        data-testid="familyTree.zoomOut"
-        [class]="control()"
-        (click)="zoom(1 / step)"
-      >
-        <rt-icon name="minus" [label]="zoomOutLabel()" />
-      </button>
-      <button
-        type="button"
-        data-testid="familyTree.zoomIn"
-        [class]="control()"
-        (click)="zoom(step)"
-      >
-        <rt-icon name="plus" [label]="zoomInLabel()" />
-      </button>
-      <button
-        type="button"
-        data-testid="familyTree.whole"
-        [class]="control()"
-        (click)="showWhole()"
-      >
-        <rt-icon name="square-square" [label]="wholeLabel()" />
-      </button>
-      <button
-        type="button"
-        data-testid="familyTree.toFocus"
-        [class]="control()"
-        (click)="showFocus()"
-      >
-        <rt-icon name="target" [label]="focusLabel()" />
-      </button>
-      <button
-        type="button"
-        data-testid="familyTree.grow"
-        [class]="control() + ' disabled:cursor-default disabled:text-ink-3'"
-        [disabled]="!canGrow()"
-        (click)="openHigher()"
-      >
-        <rt-icon name="arrow-up" [label]="growLabel()" />
-      </button>
-      <rt-stage-toggle [inRow]="control()" />
+    <rt-stage-controls
+      #controls
+      [actions]="actions()"
+      [wholeLabel]="wholeScreenLabel()"
+      (act)="take($event)"
+    />
+    <div #footer [class]="foot()">
+      <ng-content />
+      @if (!isDesktop()) {
+        <rt-stage-toggle [inRow]="round" />
+      }
     </div>
-    <div #footer [class]="foot()"><ng-content /></div>
     @if (trail(); as steps) {
       <!-- It lies over the top of the drawing, from edge to edge: a finger that lands on it
            and moves is moving the drawing, as anywhere else on it. -->
       <div
         role="group"
         data-testid="familyTree.trail"
-        [class]="'touch-none flex-wrap ' + over()"
+        [class]="'touch-none ' + wrapping() + over()"
+        [style.padding-top.px]="underPills()"
         [attr.aria-label]="trailLabel()"
         (pointerdown)="touch($event)"
         (pointermove)="drag($event)"
@@ -338,13 +308,13 @@ interface Pressed {
         }
       </div>
     } @else if (note(); as text) {
-      <p data-testid="familyTree.note" [class]="'type-caption text-center text-ink-2 ' + over()">
-        {{ text }}
-      </p>
+      <div data-testid="familyTree.note" [class]="over()" [style.padding-top.px]="underPills()">
+        <p [class]="pill">{{ text }}</p>
+      </div>
     } @else if (higher() > 0) {
-      <p data-testid="familyTree.higher" [class]="'type-caption tabular-nums text-ink-2 ' + over()">
-        {{ higherLabel()(higher()) }}
-      </p>
+      <div data-testid="familyTree.higher" [class]="over()" [style.padding-top.px]="underPills()">
+        <p [class]="pill">{{ higherLabel()(higher()) }}</p>
+      </div>
     }
   `,
 })
@@ -355,12 +325,14 @@ export class RtFamilyTreeComponent {
   /** What it shows, and where the same is in words. */
   readonly label = input.required<string>()
   readonly keysLabel = input.required<string>()
-  /** What pressing the focus does. */
-  readonly openLabel = input.required<string>()
+  /** Of the pills and of the round buttons, in a word or two: "Ver todo". */
   readonly wholeLabel = input.required<string>()
   readonly focusLabel = input.required<string>()
   readonly zoomInLabel = input.required<string>()
   readonly zoomOutLabel = input.required<string>()
+
+  /** "Pantalla completa". */
+  readonly wholeScreenLabel = input.required<string>()
 
   /** Of the way back from somebody far up. */
   readonly trailLabel = input.required<string>()
@@ -399,6 +371,9 @@ export class RtFamilyTreeComponent {
   private readonly probe = viewChild.required<ElementRef<HTMLElement>>('probe')
   private readonly notch = viewChild.required<ElementRef<HTMLElement>>('notch')
   private readonly footer = viewChild.required<ElementRef<HTMLElement>>('footer')
+  private readonly pillsRow = viewChild.required<unknown, ElementRef<HTMLElement>>('controls', {
+    read: ElementRef,
+  })
   private readonly injector = inject(Injector)
 
   private readonly stageFrame = inject(RtStageFrameComponent, { optional: true })
@@ -406,36 +381,61 @@ export class RtFamilyTreeComponent {
   protected readonly isWholeScreen = computed(() => this.stageFrame?.isWhole() ?? false)
   protected readonly shell = computed(() => (this.isWholeScreen() ? WHOLE_STAGE : IN_THE_PAGE))
   protected readonly inThePage = IN_THE_PAGE_HEIGHT
-  protected readonly controls = computed(() =>
-    this.isWholeScreen()
-      ? WHOLE_STAGE_CONTROLS
-      : 'flex justify-center gap-1 border-t border-hairline sm:gap-6'
-  )
-  protected readonly control = computed(() => (this.isWholeScreen() ? STAGE_CONTROL : CONTROL))
-  /** What is under the drawing in the page and over its foot in the whole screen. */
+  protected readonly isDesktop = isDesktopWide()
+  /** Its controls are on the drawing: the page of a desktop, with one row of pills. */
+  private readonly hasPills = computed(() => this.isDesktop() && !this.isWholeScreen())
+  protected readonly round = STAGE_CONTROL
+  protected readonly actions = computed<StageAction[]>(() => {
+    const at = (id: string) => ({ id, testId: `familyTree.${id}` })
+    return [
+      { ...at('zoomIn'), icon: 'plus', label: this.zoomInLabel() },
+      { ...at('zoomOut'), icon: 'minus', label: this.zoomOutLabel() },
+      { ...at('whole'), icon: 'square-square', label: this.wholeLabel() },
+      { ...at('toFocus'), icon: 'target', label: this.focusLabel(), isExtra: true },
+      {
+        ...{ ...at('grow'), icon: 'arrow-up', label: this.growLabel(), isExtra: true },
+        isOff: !this.canGrow(),
+      },
+    ]
+  })
+  /** One row under the drawing on a phone, and over its foot everywhere else. */
   protected readonly foot = computed(() =>
     this.isWholeScreen()
-      ? 'absolute bottom-0 left-0 z-10 max-w-full bg-surface-0 ' +
-        'px-[max(--spacing(2),env(safe-area-inset-left))] pb-[env(safe-area-inset-bottom)]'
-      : 'mx-auto max-w-sm px-2'
+      ? 'absolute bottom-0 left-0 z-10 max-w-full bg-surface-1 rounded-tr-md ' +
+        'pr-2 pl-[max(--spacing(2),env(safe-area-inset-left))] pt-1 ' +
+        'pb-[max(--spacing(1),env(safe-area-inset-bottom))]'
+      : this.isDesktop()
+        ? 'absolute bottom-0 left-0 z-10 rounded-bl-lg rounded-tr-md bg-surface-1 p-3'
+        : 'flex items-center justify-between gap-2 pt-2 empty:hidden'
   )
   /**
-   * One line over the top: the way back, or how much there is above. Over the whole screen it
-   * is behind the controls too, so that no card is seen in pieces between them.
+   * One line over the top: the way back, or how much there is above. It is as wide as the
+   * drawing and has its paper, also behind the controls, so that no face is seen in pieces.
    */
   protected readonly over = computed(
     () =>
-      'absolute inset-x-0 top-0 flex items-center justify-center border-b border-hairline ' +
-      'bg-surface-0 ' +
+      'absolute inset-x-0 top-0 flex items-center justify-center bg-surface-1 ' +
       (!this.isWholeScreen()
-        ? 'min-h-7'
+        ? 'min-h-9 rounded-t-md desktop:rounded-t-lg box-content'
         : this.isNarrow()
-          ? 'z-5 min-h-7 box-content ' +
+          ? 'z-5 min-h-9 box-content ' +
             'pt-[calc(max(--spacing(2),env(safe-area-inset-top))+var(--target)+--spacing(1))]'
           : 'z-5 min-h-(--target) box-content pl-72 pr-20 pb-1 lg:pr-72 ' +
             'pt-[max(--spacing(2),env(safe-area-inset-top))]')
   )
-  protected readonly step = ZOOM_STEP
+  /**
+   * The names of the way back give way before it takes a second line, which would lie over
+   * whoever is at the end of it. Large text has no room for that: there it wraps.
+   */
+  protected readonly wrapping = computed(() => (this.text() > TRAIL_WRAPS ? 'flex-wrap ' : ''))
+  protected readonly pill =
+    'type-caption rounded-full border border-hairline-strong bg-surface-0 px-3 py-0.5 ' +
+    'text-center tabular-nums text-ink-2'
+  private readonly pillsTall = signal(0)
+  /** Where the line over the top begins, under the pills of a desktop. */
+  protected readonly underPills = computed(() =>
+    this.hasPills() ? PILLS.from + this.pillsTall() + PILLS.under : null
+  )
   protected readonly keysId = `rt-family-tree-${++created}`
 
   private readonly size = signal({ width: 390, height: 560 })
@@ -476,7 +476,12 @@ export class RtFamilyTreeComponent {
   private readonly isNarrow = computed(() => this.size().width < NARROW)
   /** What is free of controls, with one line over its top of so many pixels. */
   private readonly free = (line: number): TreeStage => {
-    const [{ width, height }, text] = [this.size(), this.text()]
+    const [{ width, height: tall }, text] = [this.size(), this.text()]
+    const height = tall - this.covered()
+    const pills = this.underPills()
+    if (pills !== null) {
+      return { width, height, top: pills + line * text, corner: this.footSize() }
+    }
     if (!this.isWholeScreen()) return { width, height, top: line * text }
     const [{ top, side, bottom }, foot] = [this.insets(), this.footSize()]
     const under = Math.max(CONTROLS.from, top) + CONTROLS.tall
@@ -492,11 +497,14 @@ export class RtFamilyTreeComponent {
   private readonly footSize = signal(FOOT, {
     equal: (a, b) => a.width === b.width && a.height === b.height,
   })
+  /** By what stands over the foot of the window: the person who was chosen. */
+  private readonly covered = signal(0)
   private readonly stageBox = computed(() => this.free(this.known() > 0 ? OVER.higher : 0))
   /** With the way back over it. */
   private readonly farBox = computed(() => this.free(OVER.trail))
   private readonly layout = computed(() => treeLayout(this.drawing(), this.text()))
-  private readonly view = computed(() => this.own() ?? openingFrame(this.layout(), this.stageBox()))
+  private readonly opening = computed(() => openingFrame(this.layout(), this.stageBox()))
+  private readonly view = computed(() => this.own() ?? this.opening())
   /** Of the last window alone, so that a finger that moves it works nothing out again. */
   private readonly zoomed = computed(() => this.view().zoom)
   protected readonly shift = computed(() => {
@@ -555,9 +563,7 @@ export class RtFamilyTreeComponent {
     })
   })
   protected readonly rulerShift = computed(() => `translateY(${Math.round(this.view().y)}px)`)
-  protected readonly canGrow = computed(() =>
-    this.drawing().ancestors.some(({ kind }) => kind === 'more')
-  )
+  readonly canGrow = computed(() => this.drawing().ancestors.some(({ kind }) => kind === 'more'))
   /** The way down from whoever is in the middle, once the focus is out of sight. */
   protected readonly trail = computed<TreeTrailStep[] | null>(() => {
     const [layout, view, stage] = [this.layout(), this.view(), this.stageBox()]
@@ -610,20 +616,36 @@ export class RtFamilyTreeComponent {
     return this.isArmed && !isMoving && this.pressed === null && this.fingers.size === 0
   }
 
+  protected take(action: string): void {
+    if (action === 'zoomIn') this.zoomIn()
+    else if (action === 'zoomOut') this.zoomOut()
+    else if (action === 'whole') this.showWhole()
+    else if (action === 'toFocus') this.showFocus()
+    else this.openHigher()
+  }
+
+  zoomIn(): void {
+    this.zoom(ZOOM_STEP)
+  }
+
+  zoomOut(): void {
+    this.zoom(1 / ZOOM_STEP)
+  }
+
   /** One step, without waiting for anybody to come near. */
-  protected openHigher(): void {
+  openHigher(): void {
     const { width, height, top } = this.stageBox()
     const near = edgesNear(this.layout(), this.view(), { width, height, top }, true)
     this.ask(near, { raise: true })
   }
 
-  protected showWhole(): void {
+  showWhole(): void {
     this.disarm()
     this.approachTo(wholeWindow(this.layout(), this.stageBox()))
   }
 
   /** As it is when it opens. */
-  protected showFocus(): void {
+  showFocus(): void {
     this.disarm()
     this.cursor.set(this.focusId())
     this.found.set(null)
@@ -641,7 +663,7 @@ export class RtFamilyTreeComponent {
   }
 
   /** Around the card where the keyboard is, or the middle once it is out of sight. */
-  protected zoom(factor: number): void {
+  private zoom(factor: number): void {
     const [{ width, height }, view] = [this.size(), this.view()]
     const card = this.placedAt(this.cursor())
     const at = { x: view.x + (card?.x ?? 0), y: view.y + (card?.y ?? 0) }
@@ -1047,7 +1069,7 @@ export class RtFamilyTreeComponent {
 
   /** Slides there; a drawing of another size has to come nearer or go away instead. */
   private glide(to: TreeWindow | null): void {
-    const [from, end] = [this.view(), to ?? openingFrame(this.layout(), this.stageBox())]
+    const [from, end] = [this.view(), to ?? this.opening()]
     if (Math.abs(end.zoom - from.zoom) > 0.01 * from.zoom) return this.approachTo(to)
     // A glide has everything between both ends in the page.
     const { width, height } = this.size()
@@ -1064,10 +1086,8 @@ export class RtFamilyTreeComponent {
   private approachTo(to: TreeWindow | null): void {
     this.stopGliding()
     const from = this.view()
-    const end = to
-      ? keptIn(to, this.layout().box, this.stageBox())
-      : openingFrame(this.layout(), this.stageBox())
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return this.own.set(to && end)
+    const kept = to && keptIn(to, this.layout().box, this.stageBox())
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return this.own.set(kept)
     let start: number | null = null
     const pressed = document.activeElement
     let hadFocus = false
@@ -1081,12 +1101,13 @@ export class RtFamilyTreeComponent {
         const isFree = holder === document.body || holder === pressed || this.hasFocus()
         const isCursorDue = (hadFocus || this.isCursorDue) && isFree
         this.stopGliding()
-        this.own.set(to && end)
+        this.own.set(kept)
         // A dot that became a card is another element.
         if (isCursorDue) this.focusCursor()
         return
       }
-      this.own.set(approached(from, end, progress))
+      // The opening is another one once the person who was chosen stands over its foot.
+      this.own.set(approached(from, kept ?? this.opening(), progress))
       this.approach = requestAnimationFrame(move)
     }
     this.approaching.set(true)
@@ -1167,6 +1188,8 @@ export class RtFamilyTreeComponent {
       if (probe.offsetWidth > 0) this.text.set(probe.offsetWidth / 16)
       const [before, was] = [this.size(), box]
       if (width === 0 || height === 0) return
+      this.covered.set(this.coveredBy(this.stageFrame?.standing() ?? null))
+      this.pillsTall.set(this.pillsRow().nativeElement.offsetHeight)
       const foot = this.footer().nativeElement
       if (foot.offsetHeight > 0) {
         this.footSize.set({ width: foot.offsetWidth, height: foot.offsetHeight })
@@ -1207,8 +1230,26 @@ export class RtFamilyTreeComponent {
       observer.observe(stage)
       observer.observe(probe)
       observer.observe(this.footer().nativeElement)
+      observer.observe(this.pillsRow().nativeElement)
       destroyed.onDestroy(() => observer.disconnect())
+      effect(
+        (onCleanup) => {
+          const standing = this.stageFrame?.standing() ?? null
+          if (standing === null) return this.covered.set(0)
+          observer.observe(standing)
+          onCleanup(() => observer.unobserve(standing))
+        },
+        { injector: this.injector }
+      )
     }
+  }
+
+  /** How much of the foot of the stage is behind it, unless too little would be left. */
+  private coveredBy(standing: HTMLElement | null): number {
+    if (standing === null || standing.offsetHeight === 0) return 0
+    const { bottom, height } = this.stage().nativeElement.getBoundingClientRect()
+    const by = Math.max(0, bottom - standing.getBoundingClientRect().top)
+    return height - by < LEAST_FREE ? 0 : by
   }
 
   private pointOf({ clientX, clientY }: MouseEvent): TreePoint {

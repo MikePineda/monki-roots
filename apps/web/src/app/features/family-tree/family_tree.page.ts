@@ -25,6 +25,7 @@ import {
 import { placeAlong, withOpening } from '../../domain/family_tree/tree_opening'
 import { kinshipSentence } from '../../domain/tree/kinship_phrase'
 import { PageHead } from '../../layouts/page_head/page_head'
+import { chosenPerson } from '../../layouts/people/chosen_person'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import type { TreeMark } from '../../shared/ui/family-tree/family-tree-marks'
@@ -33,13 +34,16 @@ import { RtFamilyTreeComponent } from '../../shared/ui/family-tree/family-tree.c
 import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
-import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/segmented-control.component'
+import { RtPersonPanelComponent } from '../../shared/ui/person-panel/person-panel.component'
+import { RtPersonPeekComponent } from '../../shared/ui/person-peek/person-peek.component'
+import { RtSplitComponent } from '../../shared/ui/split/split.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtStageFrameComponent } from '../../shared/ui/stage-frame/stage-frame.component'
 import { RtStepperComponent } from '../../shared/ui/stepper/stepper.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { RtViewerRowComponent } from '../../shared/ui/viewer-row/viewer-row.component'
-import { deviceOnlyKind, shareablePersonId } from '../../domain/tree/device_only_person'
+import { deviceOnlyKind } from '../../domain/tree/device_only_person'
+import { FamilyTreeOptions } from './family_tree_options'
 import { FamilyTreeTable } from './family_tree_table'
 import { FamilyTreeTexts, markId } from './family_tree_texts'
 import { FamilyTreeWindows } from './family_tree_windows'
@@ -47,13 +51,18 @@ import { GrowingTree } from './growing_tree'
 import { OtherParentsSheet } from './other_parents_sheet'
 
 /**
- * The classic family tree, `/t/:slug/mi-gente/arbol`: cards joined by lines around the viewer or
+ * The classic family tree, `/t/:slug/mi-gente/arbol`: faces joined by lines around the viewer or
  * whoever is in `?focus=`. Another focus is another page, so going back walks back.
+ *
+ * Whoever is in the middle, unless it is the viewer, is the person who was chosen: a phone
+ * says who they are over the foot of the drawing, a desktop beside it. `?look=table` is the
+ * list of everybody: a mode of the page on a phone, a tab of the panel on a desktop.
  */
 @Component({
   selector: 'app-family-tree',
   imports: [
     PageHead,
+    FamilyTreeOptions,
     FamilyTreeTable,
     NgTemplateOutlet,
     OtherParentsSheet,
@@ -64,7 +73,9 @@ import { OtherParentsSheet } from './other_parents_sheet'
     RtListRowComponent,
     RtLoadingStateComponent,
     RtNoteComponent,
-    RtSegmentedControlComponent,
+    RtPersonPanelComponent,
+    RtPersonPeekComponent,
+    RtSplitComponent,
     RtStackComponent,
     RtStageFrameComponent,
     RtStepperComponent,
@@ -103,8 +114,23 @@ import { OtherParentsSheet } from './other_parents_sheet'
         </button>
       </rt-empty-state>
     } @else if (tree(); as tree) {
-      <rt-stack gap="sm">
-        <app-page-head [heading]="'familyTree.title' | transloco" />
+      <rt-stack fill gap="sm">
+        <app-page-head
+          [heading]="'familyTree.title' | transloco"
+          [lead]="
+            isAlone()
+              ? undefined
+              : ((choice().look === 'table' ? 'familyTree.leadTable' : 'familyTree.lead')
+                | transloco)
+          "
+          [options]="!isAlone()"
+        >
+          <app-family-tree-options
+            [look]="choice().look"
+            [chart]="choice().look === 'chart' ? chart() : undefined"
+            (lookChange)="choose({ look: $event })"
+          />
+        </app-page-head>
         @if (isAlone()) {
           <rt-empty-state
             data-testid="familyTree.empty"
@@ -112,17 +138,7 @@ import { OtherParentsSheet } from './other_parents_sheet'
             [text]="'fan.emptyText' | transloco"
           />
         } @else {
-          <rt-segmented-control
-            testId="familyTree.view"
-            [label]="'fan.view' | transloco"
-            [options]="[
-              { value: 'chart', label: ('familyTree.chart' | transloco) },
-              { value: 'table', label: ('fan.table' | transloco) },
-            ]"
-            [value]="choice().look"
-            (valueChange)="choose({ look: $event })"
-          />
-          @if (choice().look === 'chart') {
+          <rt-split kind="panel" [phone]="choice().look === 'table' ? 'side' : 'main'">
             <rt-stage-frame
               [enterLabel]="'stage.enter' | transloco"
               [leaveLabel]="'stage.leave' | transloco"
@@ -133,12 +149,12 @@ import { OtherParentsSheet } from './other_parents_sheet'
                 [window]="window()"
                 [label]="'familyTree.chartLabel' | transloco: { name: texts.name(centre()!) }"
                 [keysLabel]="'familyTree.keys' | transloco"
-                [openLabel]="hasPage() ? ('fan.seePerson' | transloco) : ''"
                 [trailLabel]="'familyTree.trail' | transloco"
                 [generationLabel]="texts.generation"
                 [known]="known()"
                 [higherLabel]="texts.higher"
-                [wholeLabel]="'familyTree.whole' | transloco"
+                [wholeLabel]="'familyTree.seeAll' | transloco"
+                [wholeScreenLabel]="'stage.whole' | transloco"
                 [focusLabel]="'familyTree.toFocus' | transloco"
                 [zoomInLabel]="'fan.zoomIn' | transloco"
                 [zoomOutLabel]="'fan.zoomOut' | transloco"
@@ -153,55 +169,113 @@ import { OtherParentsSheet } from './other_parents_sheet'
                 (rest)="growing.rest($event)"
                 (travel)="growing.openWayTo($event)"
               >
-                <ng-container [ngTemplateOutlet]="depth" />
+                @if (choice().look === 'chart') {
+                  <ng-container [ngTemplateOutlet]="depth" />
+                }
               </rt-family-tree>
+              @if (peeked(); as person) {
+                <rt-person-peek
+                  data-testid="familyTree.peek"
+                  [label]="'person.chosen' | transloco"
+                  [name]="person.name"
+                  [face]="person.face"
+                  [detail]="person.detail"
+                  [relation]="person.relation"
+                  [branch]="person.branch"
+                  [legendary]="person.legendary ?? false"
+                  [closeLabel]="'more.dismiss' | transloco"
+                  (dismiss)="dismissed.set(true)"
+                >
+                  <a
+                    rt-button
+                    variant="primary"
+                    data-testid="familyTree.peek.page"
+                    [routerLink]="pageOf(person.id)"
+                    >{{ 'fan.seePerson' | transloco }}</a
+                  >
+                </rt-person-peek>
+              }
             </rt-stage-frame>
-          } @else {
-            <ng-container [ngTemplateOutlet]="depth" />
-          }
+            <rt-person-panel
+              rtSplitSide
+              data-testid="familyTree.panel"
+              [label]="'person.panel' | transloco"
+              [personLabel]="chosen()?.givenName ?? ('person.panelTab' | transloco)"
+              [listLabel]="'person.everybody' | transloco"
+              [person]="chosen()"
+              [nobodyHeading]="'person.nobodyTitle' | transloco"
+              [nobodyText]="'person.nobodyText' | transloco"
+              [seeListLabel]="'person.seeEverybody' | transloco"
+              [view]="choice().look === 'table' ? 'list' : 'person'"
+              (viewChange)="choose({ look: $event === 'list' ? 'table' : 'chart' })"
+              (choose)="refocus($event)"
+            >
+              @if (chosen(); as person) {
+                <ng-container ngProjectAs="[rtPanelActions]">
+                  <a
+                    rt-button
+                    variant="primary"
+                    data-testid="familyTree.panel.page"
+                    [routerLink]="pageOf(person.id)"
+                    >{{ 'fan.seePerson' | transloco }}</a
+                  >
+                  <button
+                    rt-button
+                    type="button"
+                    variant="text"
+                    data-testid="familyTree.panel.back"
+                    (click)="refocus(store.viewer())"
+                  >
+                    {{ 'fan.backToYou' | transloco }}
+                  </button>
+                </ng-container>
+              }
+              @if (choice().look === 'table') {
+                <rt-stack rtPanelList gap="sm">
+                  <ng-container [ngTemplateOutlet]="depth" />
+                  <app-family-tree-table
+                    [tree]="tree"
+                    [slug]="slug()"
+                    (refocus)="refocus($event)"
+                    (openBranch)="openBranch($event)"
+                    (parents)="parentsOf.set($event)"
+                    (travel)="growing.openWayTo($event)"
+                  />
+                </rt-stack>
+              }
+            </rt-person-panel>
+          </rt-split>
         }
         <!-- Below the drawing, which stays where it is while the focus changes. -->
-        @if (!isTheirs()) {
-          <rt-viewer-row
-            data-testid="familyTree.focus"
-            [label]="'familyTree.startsFrom' | transloco"
-            [name]="texts.name(centre()!)"
-            [action]="'fan.backToYou' | transloco"
-            (act)="refocus(store.viewer())"
-          />
-          <p rtText="body" data-testid="familyTree.relation">{{ relation() }}</p>
-        }
-        @if (!isAlone()) {
-          @if (known() > choice().gen) {
+        <rt-stack shown="phone" gap="sm">
+          @if (!isTheirs()) {
+            <rt-viewer-row
+              data-testid="familyTree.focus"
+              [label]="'familyTree.startsFrom' | transloco"
+              [name]="texts.name(centre()!)"
+              [action]="'fan.backToYou' | transloco"
+              (act)="refocus(store.viewer())"
+            />
+            <p rtText="body" data-testid="familyTree.relation">{{ relation() }}</p>
+          }
+          @if (!isAlone() && known() > choice().gen) {
             <p rtText="label" data-testid="familyTree.known">
               {{ texts.counted('familyTree.known', known()) }}
             </p>
           }
-          @if (choice().open.length > 0) {
-            <rt-stack direction="row">
-              <button
-                rt-button
-                type="button"
-                variant="text"
-                data-testid="familyTree.close"
-                (click)="closeBranches()"
-              >
-                {{ 'familyTree.closeBranches' | transloco }}
-              </button>
-            </rt-stack>
-          }
-          @if (choice().look === 'chart') {
-            <p rtText="label">{{ 'familyTree.help' | transloco }}</p>
-          } @else {
-            <app-family-tree-table
-              [tree]="tree"
-              [slug]="slug()"
-              (refocus)="refocus($event)"
-              (openBranch)="openBranch($event)"
-              (parents)="parentsOf.set($event)"
-              (travel)="growing.openWayTo($event)"
-            />
-          }
+        </rt-stack>
+        @if (!isAlone() && choice().open.length > 0) {
+          <rt-stack direction="row">
+            <button
+              rt-button
+              type="button"
+              variant="text"
+              data-testid="familyTree.close"
+              (click)="closeBranches()"
+            >
+              {{ 'familyTree.closeBranches' | transloco }}
+            </button>
+          </rt-stack>
         }
         @if (store.staleReason(); as reason) {
           <rt-note
@@ -211,7 +285,7 @@ import { OtherParentsSheet } from './other_parents_sheet'
           />
         }
       </rt-stack>
-      <!-- With the drawing also while it has the whole screen. -->
+      <!-- With what the page shows: also while the drawing has the whole screen. -->
       <ng-template #depth>
         <rt-stepper
           data-testid="familyTree.generations"
@@ -245,7 +319,7 @@ export default class FamilyTreePage {
   private readonly windows = inject(FamilyTreeWindows)
 
   private readonly frame = viewChild(RtStageFrameComponent)
-  private readonly chart = viewChild(RtFamilyTreeComponent)
+  protected readonly chart = viewChild(RtFamilyTreeComponent)
 
   protected readonly leastGenerations = LEAST_TREE_GENERATIONS
   protected readonly mostGenerations = MOST_TREE_GENERATIONS
@@ -285,11 +359,17 @@ export default class FamilyTreePage {
     return tree?.persons[tree.slots[0].person]
   })
   protected readonly isTheirs = computed(() => this.centre()?.id === this.store.viewer())
-  /** Whoever is in the middle has a page to open: a viewer the tree does not have has none. */
-  protected readonly hasPage = computed(() => {
-    const centre = this.centre()
-    return centre !== undefined && shareablePersonId(centre.id) !== null
+  /** Whoever is in the middle, once somebody chose them: "you" are where it starts. */
+  protected readonly chosen = chosenPerson(() => {
+    const id = this.centre()?.id
+    return id === undefined || this.isTheirs() || deviceOnlyKind(id) !== null ? null : id
   })
+  /** Closed for this one: the next one is shown again. */
+  protected readonly dismissed = linkedSignal<unknown, boolean>({
+    source: () => this.chosen()?.id,
+    computation: () => false,
+  })
+  protected readonly peeked = computed(() => (this.dismissed() ? null : this.chosen()))
   protected readonly isAlone = computed(() => this.tree()?.persons.length === 1)
   protected readonly relation = computed(() => {
     const { kinship, reliability } = this.centre()!
@@ -335,9 +415,13 @@ export default class FamilyTreePage {
     if (kind === 'more') return this.follow(id)
     // A relative who is not in the tree is nobody to start a tree from, and has no page.
     if (deviceOnlyKind(key) === 'between') return
-    if (key !== this.centre()?.id) return this.refocus(key)
+    if (key !== this.centre()?.id) return this.refocus(key, { look: 'chart' })
     const page = personPath(this.slug(), key)
     if (page !== null) void this.router.navigateByUrl(page)
+  }
+
+  protected pageOf(personId: string): string | null {
+    return personPath(this.slug(), personId)
   }
 
   protected showParents(id: string): void {
@@ -360,11 +444,14 @@ export default class FamilyTreePage {
     this.choose({ open: withOpening(this.choice().open, place) })
   }
 
-  /** Somebody else in the middle is another page: going back returns to this one. */
-  protected refocus(personId: string | null): void {
+  /**
+   * Somebody else in the middle is another page: going back returns to this one. Whoever is
+   * pressed in the drawing is what one looks at next, and no longer the list beside it.
+   */
+  protected refocus(personId: string | null, change: Partial<FamilyTreeChoice> = {}): void {
     const focus = personId === this.store.viewer() ? null : personId
     void this.router.navigate([], {
-      queryParams: familyTreeQuery({ ...this.choice(), focus, open: [] }),
+      queryParams: familyTreeQuery({ ...this.choice(), ...change, focus, open: [] }),
       queryParamsHandling: 'merge',
       // Over the whole screen one step back leaves the mode, whoever is in the middle.
       replaceUrl: this.frame()?.isWhole() ?? false,
