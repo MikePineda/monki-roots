@@ -1178,11 +1178,18 @@ EntryLayout ─┬─ WelcomeScreen ─ LinkEntry.enter      only from its butto
 - **Who is not asked**: whoever keeps the tree, and a guest whose device has an answer.
   They go on to the tree, and the link they opened is not used. `?step=side` asks again:
   "Corregir" in "Tú y este árbol" and `/quien-soy` lead a guest there.
-- **A guest never sees the door or the question of whoever keeps the tree.** `TreeGate.isGuest`
-  is what the server said in this visit; `wasGuest` stays when the tree is closed.
-  `TreeLayout` leads both here (`comesByLink`). A device that opens the plain address
-  of a tree with a link that was withdrawn while the app was closed still finds the
-  passphrase: the server cannot tell it from anybody else.
+- **A guest never sees the door or the question of whoever keeps the tree.** `CameByLink`
+  is a yes on the device for each tree that was entered by a link (`monkiroots:by-link:<slug>`,
+  with no link and no name): the gate writes it when the server says that the tree is open
+  and not kept here, a lock leaves it, and the passphrase deletes it. `TreeGate.isGuest` is
+  what the server says or, while it has not answered or cannot be asked, that yes;
+  `wasGuest` is the yes over a closed tree. `TreeLayout` leads both here (`comesByLink`) and
+  shows no question before it knows whose it is. "Yo cuido este árbol" is the way out for a
+  keeper on such a device (`showDoor`, for that visit).
+- **An old link** (`?you=`, `?ancestor=`) asks a guest nothing of its own: who never answered
+  is led to these questions, and who did sees the tree as they said.
+- **A tree that does not open** after "Entrar", as when a part of the app does not load,
+  leaves them on the result with their answer (`EntryVisit.notOpened`).
 - **The tour** starts from `ResultScreen`, before "Entrar", which has its place.
 
 ### The first visit, under its screens (`domain/visitor`, `core/visitor`)
@@ -1515,7 +1522,8 @@ ViewerStorage ──┘                              └── this thread, when
   themselves and the server does not have yet (`monkiroots:visitor-answer:<slug>`),
   a note they did not send and the link this device gives to the family, with its secret
   (`monkiroots:living-link:<slug>`). The key of the device (`monkiroots:device-key`)
-  is of no tree and stays.
+  is of no tree and stays, and so does the yes that this device came in by a link
+  (`monkiroots:by-link:<slug>`), which says how to come back.
 - **In every tab.** `TreeLockChannel` (a `BroadcastChannel`) carries the slug of
   the closed tree. The other tabs stop their requests, drop the tree and its
   worker and ask for the passphrase; the tab that closed it deletes the copy.
