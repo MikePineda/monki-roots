@@ -1,0 +1,38 @@
+meta {
+  name: Invitation nobody made
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/v1/trees/{{treeSlug}}/invitations/redeem
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+body:json {
+  {
+    "secret": "mr_in_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  }
+}
+
+assert {
+  res.status: eq 404
+  res.body.code: eq E_INVITATION_NOT_FOUND
+  res.body.message: eq There is no such invitation
+}
+
+tests {
+  test("is stored by nobody and opens nothing", function () {
+    expect(res.getHeader("cache-control")).to.equal("no-store");
+    expect(res.getHeader("set-cookie")).to.equal(undefined);
+  });
+
+  test("asks search engines to stay away", function () {
+    expect(res.getHeader("x-robots-tag")).to.equal("noindex, nofollow");
+  });
+}
