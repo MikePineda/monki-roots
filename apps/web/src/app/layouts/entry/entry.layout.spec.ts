@@ -1,8 +1,11 @@
+import { TestBed } from '@angular/core/testing'
+import { Router } from '@angular/router'
 import { ENTRY, openLink, visitedServer } from '../../../testing/entry-visit'
 import { leaveInside } from '../../../testing/inviting-visit'
 import { answeredQuestions } from '../../../testing/settled-tree'
 import { spokenText } from '../../../testing/spoken-text'
 import { notAFirstVisit, rememberViewer } from '../../../testing/who-is-asked'
+import { TreeStore } from '../../core/tree/tree.store'
 
 describe('coming in by a link', () => {
   beforeEach(() => {
@@ -22,6 +25,8 @@ describe('coming in by a link', () => {
       expect(welcome).toContain('Este es el árbol de tu familia')
       expect(welcome).toContain('Puede tener errores')
       expect(welcome).toContain('No lo pases a nadie más')
+      expect(welcome).toMatch(/le llegan a quien cuida el árbol\. /)
+      expect(welcome).not.toMatch(/agregue/)
       expect(host.textContent).toContain('Familia Glimworth')
       expect(host.textContent).not.toMatch(/Zelpha|Krellan|Quorina/)
       expect(server.requests.every((one) => one.startsWith('GET'))).toBe(true)
@@ -104,6 +109,21 @@ describe('coming in by a link', () => {
     expect(redeemed(server.requests)).toBe(0)
   })
 
+  it('test_whoever_keeps_the_tree_has_a_quiet_way_from_there_to_its_door_and_back', async () => {
+    const server = visitedServer()
+    server.unlocked = true
+    rememberViewer('uncle')
+    const { press, says, appears, url, back } = await openLink({ server, address: '/t/glim/tu' })
+    await press('you.close')
+    await says('entry.keeper', 'Yo cuido este árbol')
+    await press('entry.keeper')
+    await appears('unlock.form')
+    expect(url()).toBe('/t/glim')
+    await back()
+
+    await appears('entry.again')
+  })
+
   describe('somebody who is inside already', () => {
     const inside = (keeper = false) => {
       const server = visitedServer()
@@ -136,6 +156,34 @@ describe('coming in by a link', () => {
       await appears('who.notNow')
 
       expect(url()).toBe('/t/glim')
+    })
+
+    it.each(['?you=uncle', '?ancestor=wobPa&through=f', '/lugares?ancestor=wobPa&generations=2'])(
+      'test_an_old_link_asks_a_guest_these_questions_and_never_its_own: %s',
+      async (old) => {
+        const { appears, find, url } = await openLink({
+          server: inside(),
+          address: `/t/glim${old}`,
+        })
+        await appears('entry.side')
+
+        expect(find('invited.yes')).toBeNull()
+        expect(url()).toBe(`${ENTRY}?step=side`)
+      }
+    )
+
+    it('test_an_old_link_changes_nothing_for_a_guest_who_said_who_they_are', async () => {
+      rememberViewer('aunt')
+      const { appears, find, url, server } = await openLink({
+        server: inside(),
+        address: '/t/glim?you=uncle',
+      })
+      await appears('topLine')
+      await vi.waitFor(() => expect(url()).toBe('/t/glim'))
+
+      expect(find('invited.yes')).toBeNull()
+      expect(server.saidAnswers).toEqual([])
+      expect(TestBed.inject(TreeStore).viewer()).toBe('aunt')
     })
 
     it('test_a_guest_who_has_not_said_who_they_are_is_led_here_from_any_page', async () => {
@@ -212,7 +260,7 @@ describe('coming in by a link', () => {
       await press('entry.name.parents')
       await says('entry.title', '¿Ellos son tus papás?')
       await press('entry.confirm.yes')
-      await says('entry.title', /Listo, .?Pim.?\. Así te ve el árbol/u)
+      await says('entry.title', 'Listo. Así te ve el árbol')
 
       expect(server.saidAnswers.at(-1)?.identity).toEqual({
         ...{ kind: 'descendant', ancestor: 'wobPa', through: 'f', partner: 'wobMa' },
@@ -220,6 +268,44 @@ describe('coming in by a link', () => {
       const album = await appears('entry.result.album')
       expect(album.querySelector('a')).toBeNull()
       expect(find('entry.result.oneSide')).toBeNull()
+    })
+
+    it.each(['the browser', '"Corregir"'])(
+      'test_somebody_pressed_as_themselves_may_be_their_father_after_all: back with %s',
+      async (way) => {
+        const { comeIn, type, press, back, all, find } = await openLink()
+        const suggested = () => [
+          ...all('entry.name.parents').map(spokenText),
+          find('entry.name.father') === null ? '' : 'father',
+        ]
+        await comeIn()
+        await type('entry.name.field', 'Tavrik Glimworth')
+        await answeredQuestions()
+        await vi.waitFor(() => expect(find('entry.name.candidate')).not.toBeNull())
+        await vi.waitFor(() => expect(suggested().join()).toContain('Tavrik Glimworth Skrindle'))
+        const before = suggested()
+        await press('entry.name.candidate')
+        if (way === 'the browser') await back()
+        else {
+          await press('entry.confirm.yes')
+          await press('entry.result.correct')
+        }
+        await vi.waitFor(() => expect(find('entry.name.candidate')).not.toBeNull())
+        await answeredQuestions()
+
+        await vi.waitFor(() => expect(suggested()).toEqual(before))
+      }
+    )
+
+    it('test_a_name_that_only_was_typed_is_no_greeting', async () => {
+      const { comeIn, type, says, press } = await openLink()
+      await comeIn()
+      await type('entry.name.field', 'Quibble Xandor')
+      await press('entry.name.notHere')
+      await press('entry.people.nobody')
+      await press('entry.words.next')
+
+      await says('entry.title', 'Listo. Ya puedes entrar')
     })
 
     it('test_the_field_goes_to_the_top_once_so_that_no_keyboard_covers_the_answers', async () => {
@@ -367,6 +453,53 @@ describe('coming in by a link', () => {
 
       expect(url()).toBe('/t/glim')
       expect(find('entry.side')).toBeNull()
+    })
+
+    it.each(['fails', 'is refused'])(
+      'test_a_tree_that_did_not_open_is_said_beside_the_button_which_tries_again: %s',
+      async (how) => {
+        const { press, says, appears, url } = await finish()
+        await press('entry.confirm.yes')
+        await appears('entry.result.enter')
+        const router = TestBed.inject(Router)
+        const real = router.navigateByUrl.bind(router)
+        const spy = vi
+          .spyOn(router, 'navigateByUrl')
+          .mockImplementation((to, extras) =>
+            to !== '/t/glim'
+              ? real(to, extras)
+              : how === 'fails'
+                ? Promise.reject(new Error('Loading chunk failed'))
+                : Promise.resolve(false)
+          )
+        await press('entry.result.enter')
+        await says('entry.result.notOpened', /No pudimos abrir el árbol\. Revisa tu conexión/)
+        expect(url()).toBe(`${ENTRY}?step=result`)
+        spy.mockRestore()
+        await press('entry.result.enter')
+
+        await appears('topLine')
+      }
+    )
+
+    it('test_somebody_who_has_nothing_to_answer_can_try_again_too', async () => {
+      rememberViewer('aunt')
+      const server = visitedServer()
+      server.unlocked = true
+      const real = Router.prototype.navigateByUrl
+      const spy = vi.spyOn(Router.prototype, 'navigateByUrl').mockImplementation(function (
+        this: Router,
+        to,
+        extras
+      ) {
+        return to === '/t/glim' ? Promise.resolve(false) : real.call(this, to, extras)
+      })
+      const { press, appears } = await openLink({ server })
+      await appears('entry.notOpened')
+      spy.mockRestore()
+      await press('entry.notOpened.again')
+
+      await appears('topLine')
     })
 
     it('test_a_correction_sends_the_new_answer_and_leads_back_without_one', async () => {

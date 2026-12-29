@@ -24,6 +24,8 @@ import { TreeStore } from '../../core/tree/tree.store'
 import { KeptLink } from '../../core/visitor/kept_link'
 import { LinkEntry, type LinkEntryResult } from '../../core/visitor/link_entry'
 import { entryStep } from '../../domain/entry/entry_step'
+import { RtButtonComponent } from '../../shared/ui/button/button.component'
+import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { RtFirstVisitFrameComponent } from '../../shared/ui/first-visit-frame/first-visit-frame.component'
 import { RtFirstVisitLanguageDirective } from '../../shared/ui/first-visit-frame/first-visit-language.directive'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
@@ -52,6 +54,8 @@ type EntryScreen =
   /** Nobody is inside and the page has no link: a reload forgot it, or the tree was closed. */
   | 'again'
   | 'questions'
+  /** Nothing is asked of them, and the tree did not open. */
+  | 'notOpened'
   /** On its way: loading, or into the tree. */
   | 'loading'
   | 'trouble'
@@ -77,6 +81,8 @@ type EntryScreen =
     PartnerQuestion,
     PeopleQuestion,
     ResultScreen,
+    RtButtonComponent,
+    RtEmptyStateComponent,
     RtFirstVisitFrameComponent,
     RtFirstVisitLanguageDirective,
     RtLoadingStateComponent,
@@ -141,6 +147,19 @@ type EntryScreen =
             }
           }
         }
+        @case ('notOpened') {
+          <rt-empty-state
+            data-testid="entry.notOpened"
+            icon="circle-alert"
+            [level]="1"
+            [heading]="'entry.notOpened.title' | transloco"
+            [text]="'entry.notOpened.text' | transloco"
+          >
+            <button rt-button type="button" data-testid="entry.notOpened.again" (click)="goOn()">
+              {{ 'entry.notOpened.again' | transloco }}
+            </button>
+          </rt-empty-state>
+        }
         @case ('loading') {
           <rt-loading-state data-testid="entry.loading" [label]="'entry.loading' | transloco" />
         }
@@ -195,7 +214,8 @@ export default class EntryLayout {
     if (this.visit.leaving()) return 'loading'
     switch (this.gate.screen()) {
       case 'tree':
-        return this.visit.isAsking() ? 'questions' : 'loading'
+        if (this.visit.isAsking()) return 'questions'
+        return this.visit.notOpened() ? 'notOpened' : 'loading'
       case 'loading':
         return this.visit.isAsking() ? 'questions' : 'loading'
       case 'unlock':
@@ -223,6 +243,8 @@ export default class EntryLayout {
       title.setTitle(outside)
       this.done?.()
     })
+    // Back from the door of whoever keeps the tree, or here by a link: it is asked for again.
+    this.gate.showDoor(false)
     effect(() => {
       const slug = this.slug()
       untracked(() => void this.gate.open(slug))
@@ -264,7 +286,7 @@ export default class EntryLayout {
   }
 
   /** The link of the address is of no use to them: nothing is sent, and the page forgets it. */
-  private async goOn(): Promise<void> {
+  protected async goOn(): Promise<void> {
     await this.visit.enterTree(this.slug())
     this.kept.forget(this.slug())
   }

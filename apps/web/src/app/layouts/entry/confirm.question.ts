@@ -54,7 +54,7 @@ export class ConfirmQuestion {
   private readonly visit = inject(EntryVisit)
   protected readonly faces = personFaces()
 
-  /** Kept while the question is drawn: saying "no" forgets it on the way back. */
+  /** Kept while the question is drawn: the question of the name forgets it. */
   private readonly pending = this.visit.pending()
 
   protected readonly people = computed(() =>
@@ -95,6 +95,6 @@ export class ConfirmQuestion {
 
   /** They are nobody that was pressed: the suggestions come back as if it never was. */
   protected no(): void {
-    void this.visit.refuse()
+    this.visit.back()
   }
 }

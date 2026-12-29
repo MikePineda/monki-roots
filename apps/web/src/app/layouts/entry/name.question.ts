@@ -194,17 +194,11 @@ export class NameQuestion {
   private readonly restored = this.visit.name().trim()
   protected readonly asked = settledText(this.visit.name, () => this.restored)
 
-  /** Whoever was pressed as themselves is not offered as their own parent. */
-  private readonly except = computed(() => {
-    const pending = this.visit.pending()
-    return pending?.kind === 'person' ? pending.person.id : null
-  })
   protected readonly peoplePage = linkedSignal({ source: this.asked, computation: () => 0 })
   protected readonly parentsPage = linkedSignal({ source: this.asked, computation: () => 0 })
   protected readonly mayBe = this.store.whoMayBe(() => this.typed(this.peoplePage()))
   protected readonly parents = this.store.parentsMayBe(() => {
-    const typed = this.typed(this.parentsPage())
-    return typed && { ...typed, except: this.except() }
+    return this.typed(this.parentsPage())
   })
 
   protected readonly people = soFar<NameCandidate>(
@@ -274,6 +268,9 @@ export class NameQuestion {
   })
 
   constructor() {
+    // Asked again, whoever was pressed is an answer no more: a father and his child share
+    // names, so whoever is not "you" may still be the parent (`except` is of no use here).
+    this.visit.pending.set(null)
     answersInSight(this.field, this.answers, () => this.asked() !== '' && this.total() !== null)
   }
 

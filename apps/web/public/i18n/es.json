@@ -94,7 +94,7 @@
     "welcome": {
       "title": "Este es el árbol de tu familia",
       "notice": "Se armó con registros y con lo que la familia recuerda. Puede tener errores y sigue cambiando. Si algo no cuadra, avísale desde aquí a quien cuida el árbol.",
-      "say": "Al entrar nos dices quién eres. Tu nombre y tu respuesta le llegan a quien cuida el árbol, para que te agregue.",
+      "say": "Al entrar nos dices quién eres. Tu nombre y tu respuesta le llegan a quien cuida el árbol.",
       "share": "Este enlace es de la familia. No lo pases a nadie más.",
       "enter": "Entrar",
       "entering": "Entrando…",
@@ -117,7 +117,13 @@
     "again": {
       "title": "Para entrar, abre tu enlace",
       "text": "Busca el mensaje donde te mandaron el enlace del árbol y tócalo otra vez.",
-      "ask": "Si ya no abre, pídele uno nuevo a quien te lo mandó."
+      "ask": "Si ya no abre, pídele uno nuevo a quien te lo mandó.",
+      "keeper": "Yo cuido este árbol"
+    },
+    "notOpened": {
+      "title": "No pudimos abrir el árbol",
+      "text": "Revisa tu conexión y vuelve a intentar.",
+      "again": "Intentar otra vez"
     },
     "side": {
       "title": "¿De qué lado de la familia eres?",
@@ -243,10 +249,12 @@
       "tooLong": "Es un poco largo. Quita algunas palabras."
     },
     "result": {
-      "seen": "Listo, {{name}}. Así te ve el árbol",
-      "ready": "Listo, {{name}}. Ya puedes entrar",
+      "seenNamed": "Listo, {{name}}. Así te ve el árbol",
+      "seen": "Listo. Así te ve el árbol",
+      "ready": "Listo. Ya puedes entrar",
+      "notOpened": "No pudimos abrir el árbol. Revisa tu conexión y toca «Entrar» otra vez.",
       "person": "El árbol se dibuja desde ti.",
-      "descendant": "Todavía no estás en el árbol. Se dibuja desde tu familia.",
+      "descendant": "No estás en el árbol. Se dibuja desde tu familia.",
       "other": "El árbol se dibuja desde {{name}}.",
       "said": "Lo que escribiste",
       "saidOf": "Lo que eres de {{name}}",
@@ -346,7 +354,7 @@
       "told": "Lo que nos dijiste al entrar",
       "toldArrived": "Quien cuida el árbol ya lo sabe.",
       "toldWaits": "Está guardado aquí. Le llega a quien cuida el árbol en cuanto se pueda.",
-      "unplaced": "Todavía no tienes un lugar en el árbol."
+      "unplaced": "No sales en el árbol."
     },
     "look": {
       "heading": "¿Cómo lo quieres ver?"
