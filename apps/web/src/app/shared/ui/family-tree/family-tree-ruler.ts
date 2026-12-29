@@ -1,5 +1,5 @@
 import type { TreeBox, TreeLayout, TreeRow } from './family-tree-layout'
-import { heightOf, sizeOf, widthOf } from './family-tree-sizes'
+import { personSize } from './family-tree-sizes'
 
 /** The name of a generation beside the drawing, in pixels from the foot of the focus. */
 export interface RulerMark {
@@ -45,9 +45,9 @@ export function rulerMarks(
 }
 
 /** Of the free space over the cards of a row, or of the first line of the row. */
-function middleOver({ foot, room, tall, full }: TreeRow, zoom: number, text: number): number {
-  const [top, pixels] = [(foot - tall * room) * zoom, room * zoom]
-  const size = sizeOf(pixels, text)
-  const free = tall * pixels - heightOf(size, widthOf(size, pixels, text), full, text)
+function middleOver(row: TreeRow, zoom: number, text: number): number {
+  const tall = row.tall * row.room * zoom
+  const top = row.foot * zoom - tall
+  const free = tall - personSize(row, zoom, text).height
   return Math.round(top + Math.max(LINE * text, free) / 2)
 }

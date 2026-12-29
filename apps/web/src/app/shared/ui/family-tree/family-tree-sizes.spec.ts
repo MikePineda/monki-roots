@@ -1,6 +1,7 @@
 import {
   fittingName,
   linesOf,
+  personSize,
   referenceSize,
   referenceWidth,
   sizeOf,
@@ -44,6 +45,33 @@ describe('the sizes of the cards of the family tree', () => {
     expect(focusSize(1.5, 84, 1)).toBe('full')
   })
 
+  it('test_the_nearest_family_has_its_names_from_farther_away_under_a_face_that_grows', () => {
+    const row = {
+      ...{ room: 1, apart: 1.4, isNear: true, tall: 1.27, hang: 0, full: 170 },
+      ...{ fullFrom: 164, focusFullFrom: 0 },
+    }
+    const near = [51, 52, 60, 70, 84, 164].map((zoom) => personSize(row, zoom, 1))
+
+    expect(near.map(({ size }) => size)).toEqual([
+      'mini',
+      'small',
+      'small',
+      'small',
+      'small',
+      'full',
+    ])
+    const faces = near.slice(1).map(({ face }) => face)
+    expect(faces).toEqual([...faces].sort((a, b) => a - b))
+    expect([faces[0] >= 34, faces[3], faces[4]]).toEqual([true, 56, 80])
+    // Nobody reaches the next row, or the next one beside them.
+    for (const [at, zoom] of [52, 60, 70, 84].entries()) {
+      expect(near[at + 1].height).toBeLessThan(row.tall * zoom)
+      expect(near[at + 1].width).toBeLessThan(row.apart * zoom)
+    }
+    // Everybody else as before.
+    expect(personSize({ ...row, isNear: false, apart: 1 }, 60, 1).size).toBe('mini')
+  })
+
   it.each([
     ['Zelpha Glimworth', 20, 1],
     ['Zelpha Glimworth', 10, 2],
@@ -72,6 +100,9 @@ describe('the sizes of the cards of the family tree', () => {
 
     expect(names.map((_, at) => fittingName(names, [200, 50, 20][at], 1))).toEqual(names)
     expect(fittingName(names, 50, 2)).toBe('M. G.')
+    // Cut before it is only initials, and never when a few letters would be all of it.
+    expect(fittingName(['Encarnación', 'E. G.'], 72, 1)).toBe('Encarna…')
+    expect(fittingName(['+12345678'], 40, 1)).toBe('+12345678')
     expect(fittingName([], 50, 1)).toBe('')
   })
 })

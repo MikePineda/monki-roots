@@ -5,7 +5,7 @@ import {
   treeMark,
   unevenFamily,
 } from '../../../../testing/drawn-family'
-import { frameFrom, frameOfLine, openingFrame } from './family-tree-frame'
+import { frameFrom, frameOfLine, isRoomyStage, openingFrame } from './family-tree-frame'
 import { treeLayout, type TreeLayout, type TreeSpot } from './family-tree-layout'
 import type { TreeDrawing } from './family-tree-marks'
 import { boxAround, placed } from './family-tree-sight'
@@ -89,6 +89,45 @@ describe('what the family tree shows before anybody moves it', () => {
     }
   )
 
+  /** What the page really leaves: two phones, one with whoever was chosen over it, a desktop. */
+  const REAL: [string, TreeStage, number][] = [
+    ['phone of 390', { width: 358, height: 387, top: 38 }, 3],
+    ['phone of 412', { width: 380, height: 382, top: 38 }, 3],
+    ['phone with somebody chosen', { width: 358, height: 259, top: 38 }, 1],
+    ['desktop', { width: 708, height: 645, top: 102, corner: { width: 270, height: 70 } }, 5],
+  ]
+  it.each(
+    REAL.flatMap(([on, stage, kids]) =>
+      [fullFamily(6), unevenFamily(12, 0.6), family(1, 1), family(1, kids), family(2, 0)].map(
+        (drawing, at) => ({ on, stage, drawing, at })
+      )
+    )
+  )(
+    'test_at_first_sight_the_nearest_family_has_its_names: $on, family $at',
+    ({ stage, drawing }) => {
+      for (const mark of drawing.ancestors) {
+        mark.name = 'Benigno Valdeluna de la Peñaluz y Monteniebla'
+        mark.lines = ['1900–1970', 'Legendary']
+      }
+      const layout = treeLayout(drawing, 1, isRoomyStage(stage))
+      const window = openingFrame(layout, stage)
+      const { whole, cut } = onStage(layout, window, stage, -1)
+      const near = whole
+        .map((id) => layout.byId.get(id)!)
+        .filter((spot) => spot.row <= 2 && isPerson(spot))
+
+      expect(cut).toEqual([])
+      expect(whole).toEqual(expect.arrayContaining(['1', '2', '3', '4', '5', '6', '7']))
+      for (const spot of near) {
+        const { size, face, width } = placed(layout, spot, window.zoom)
+        expect(NAMED, spot.mark.id).toContain(size)
+        expect(face).toBeGreaterThanOrEqual(34)
+        // Eight letters of the smallest type.
+        expect(width).toBeGreaterThanOrEqual(64)
+      }
+    }
+  )
+
   /** Of the full family and of an uneven one, whose far generations are narrow. */
   const SHOWN: [string, TreeStage, Record<number, [number, number]>][] = [
     ['phone', PHONE, { 3: [3, 3], 6: [6, 6], 10: [10, 10], 12: [12, 12] }],
@@ -111,17 +150,17 @@ describe('what the family tree shows before anybody moves it', () => {
     expect(found).toEqual(shown)
   })
 
-  it('test_a_line_alone_is_followed_until_the_name_of_the_focus_would_go', () => {
+  it('test_a_line_alone_is_followed_until_the_names_of_the_nearest_would_go', () => {
     const layout = treeLayout(deepFamily(12), 1)
     for (const [stage, shown] of [
-      [PHONE, 5],
-      [DESK, 12],
+      [PHONE, 4],
+      [DESK, 11],
     ] as const) {
       const window = openingFrame(layout, stage)
       const { whole } = onStage(layout, window, stage)
 
       expect(whole).toHaveLength(shown + 1)
-      expect(window.zoom).toBeGreaterThanOrEqual(42)
+      expect(window.zoom).toBeGreaterThanOrEqual(52)
     }
   })
 
@@ -242,7 +281,8 @@ describe('what the family tree shows before anybody moves it', () => {
       return onStage(layout, openingFrame(layout, stage), stage, -1).whole
     })
 
-    expect(low).toHaveLength(64)
+    // Fewer dots than before the nearest family had names, and all of that family.
+    expect(low).toEqual(expect.arrayContaining(['1', '2', '3', '4', '5', '6', '7', '8', '15']))
     expect(low).not.toContain('c0')
     expect(high).toHaveLength(65)
   })

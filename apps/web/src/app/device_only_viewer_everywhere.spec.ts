@@ -98,7 +98,6 @@ const MAY_BE_SAID = {
     '⟦between⟧. tu abuela No está en el árbol',
     '⟦between⟧. tu madre No está en el árbol',
     '⟦between⟧. tu padre No está en el árbol',
-    '⟦you⟧. ⟦you⟧. Vive',
     '⟦you⟧. ⟦you⟧. Vive ⟦you⟧ ⟦you⟧',
     '⟦you⟧. ⟦you⟧. Vive ⟦you⟧ ⟦you⟧ Vive',
     '⟦you⟧',
@@ -133,7 +132,6 @@ const MAY_BE_SAID = {
     '⟦you⟧ living',
     '⟦you⟧ living · The line begins here',
     '⟦you⟧ ⟦you⟧',
-    '⟦you⟧. ⟦you⟧. Living',
     '⟦you⟧. ⟦you⟧. Living ⟦you⟧ ⟦you⟧',
   ]),
 }

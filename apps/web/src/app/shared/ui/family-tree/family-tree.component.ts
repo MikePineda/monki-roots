@@ -23,7 +23,7 @@ import { RtTreeCardComponent } from './family-tree-card.component'
 import { treeLayout, type TreeBox, type TreeLayout, type TreeSpot } from './family-tree-layout'
 import type { TreeDrawing, TreeMark, TreeMarkAction } from './family-tree-marks'
 import { anchoredWindow, anchorOf, edgesNear, placesNear } from './family-tree-growth'
-import { frameFrom, frameOfLine, openingFrame } from './family-tree-frame'
+import { frameFrom, frameOfLine, isRoomyStage, openingFrame } from './family-tree-frame'
 import {
   boxAround,
   isPressable,
@@ -457,6 +457,8 @@ export class RtFamilyTreeComponent {
   private approach = 0
   /** The view of whole cards that is not the opening, and how to have it on another stage. */
   private framed: { window: TreeWindow; again: () => TreeWindow | null } | null = null
+  /** Who stayed in place when it last grew, and the window that this gave. */
+  private held: { id: string; window: TreeWindow } | null = null
   /** Whoever it comes nearer to gets the focus of the keyboard at the end. */
   private isCursorDue = false
   /** Somebody moved it since the last view that was composed for them. */
@@ -502,7 +504,8 @@ export class RtFamilyTreeComponent {
   private readonly stageBox = computed(() => this.free(this.known() > 0 ? OVER.higher : 0))
   /** With the way back over it. */
   private readonly farBox = computed(() => this.free(OVER.trail))
-  private readonly layout = computed(() => treeLayout(this.drawing(), this.text()))
+  private readonly layout = computed(() => treeLayout(this.drawing(), this.text(), this.isRoomy()))
+  private readonly isRoomy = computed(() => isRoomyStage(this.size()))
   private readonly opening = computed(() => openingFrame(this.layout(), this.stageBox()))
   private readonly view = computed(() => this.own() ?? this.opening())
   /** Of the last window alone, so that a finger that moves it works nothing out again. */
@@ -907,23 +910,27 @@ export class RtFamilyTreeComponent {
     if (before?.start !== drawing.start || this.pressed !== null) return false
     const stage = this.stageBox()
     const window = this.own() ?? openingFrame(was, stage)
-    let anchor = anchorOf(was, window, stage, {
-      finger: [...this.fingers.values()][0] ?? null,
-      cursor: this.hasFocus() ? this.cursor() : null,
-    })
+    const finger = [...this.fingers.values()][0] ?? null
+    const cursor = this.hasFocus() ? this.cursor() : null
+    // Two can stand equally near to the middle: it stays the same one from step to step.
+    const isUntouched = finger === null && cursor === null && this.held?.window === this.own()
+    let anchor =
+      (isUntouched ? was.byId.get(this.held!.id) : undefined) ??
+      anchorOf(was, window, stage, { finger, cursor })
     // A note that opened leaves its place to whoever is under it.
     if (!layout.byId.has(anchor.mark.id)) anchor = was.spots[anchor.child] ?? was.spots[0]
     if (!layout.byId.has(anchor.mark.id)) return false
     const hadFocus = this.hasFocus()
     this.stopGliding()
     this.framed = null
-    this.own.set(anchoredWindow(was, layout, window, anchor))
+    const next = anchoredWindow(was, layout, window, anchor)
+    this.own.set(next)
+    this.held = { id: anchor.mark.id, window: next }
     const due = this.due
     this.due = null
     // The note is gone: whoever was on it is on the first of those it stood for.
-    const cursor = this.cursor()
-    if (!layout.byId.has(cursor)) {
-      const below = was.byId.get(cursor)
+    if (!layout.byId.has(this.cursor())) {
+      const below = was.byId.get(this.cursor())
       const under = below && was.spots[below.child]?.mark.id
       const at = layout.spots.findIndex(({ mark }) => mark.id === under)
       const next = layout.spots.find(({ child, mark }) => child === at && mark.kind !== 'more')

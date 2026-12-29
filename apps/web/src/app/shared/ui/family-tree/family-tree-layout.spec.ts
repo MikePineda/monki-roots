@@ -70,14 +70,14 @@ describe('the layout of the family tree', () => {
     expect(width(after) - width(before)).toBeLessThan(0.25)
   })
 
-  it('test_a_generation_is_never_wider_than_four_cards_when_it_is_complete', () => {
+  it('test_a_generation_is_never_wider_than_the_four_grandparents_when_it_is_complete', () => {
     const { rows, spots } = treeLayout(fullFamily(9), 1)
     const rooms = Array.from({ length: 10 }, (_, row) => rows.get(row)!.room)
 
     expect(rooms.slice(0, 5)).toEqual([1, 1, 1, 0.5, 0.25])
     expect(rooms).toEqual([...rooms].sort((a, b) => b - a))
     const top = spots.filter(({ row }) => row === 9).map(({ x }) => x)
-    expect(top.at(-1)! - top[0]).toBeLessThanOrEqual(4)
+    expect(top.at(-1)! - top[0]).toBeLessThanOrEqual(3 * 1.4 + 1)
   })
 
   it.each([
@@ -89,13 +89,13 @@ describe('the layout of the family tree', () => {
     ['with something to press below each card', offering],
   ])('test_nobody_takes_the_room_of_another: %s', (_name, drawing) => {
     const { spots, rows, focusHalf } = treeLayout(drawing, 1)
-    for (const [row, { room }] of rows) {
+    for (const [row, { apart }] of rows) {
       const xs = spots
         .filter((spot) => spot.row === row)
         .map(({ x }) => x)
         .sort((a, b) => a - b)
       for (const [index, x] of xs.slice(1).entries()) {
-        const least = row === 0 && index === 0 ? focusHalf + room / 2 : room
+        const least = row === 0 && index === 0 ? focusHalf + apart / 2 : apart
         expect(x - xs[index]).toBeGreaterThanOrEqual(least - 1e-9)
       }
     }
@@ -106,6 +106,21 @@ describe('the layout of the family tree', () => {
         below.foot - below.tall * below.room + 1e-9
       )
     }
+  })
+
+  it('test_the_nearest_family_stands_farther_apart_than_the_generations_over_it', () => {
+    const { rows } = treeLayout({ ...family, ancestors: fullFamily(4).ancestors }, 1)
+
+    expect([-1, 0, 1, 2, 3].map((row) => rows.get(row)!.apart)).toEqual([1.4, 1.4, 1.4, 1.4, 0.5])
+  })
+
+  it('test_a_desktop_has_room_for_the_names_of_nine_children_and_a_phone_of_four', () => {
+    const children = Array.from({ length: 9 }, (_, at) => ({ ...treeMark(`c${at}`), partner: -1 }))
+    const room = (count: number, isRoomy: boolean) =>
+      treeLayout({ ...family, children: children.slice(0, count) }, 1, isRoomy).rows.get(-1)!.room
+
+    expect([room(4, false), room(9, true)]).toEqual([1, 1])
+    expect(room(9, false)).toBeCloseTo(4 / 9)
   })
 
   it('test_a_generation_has_no_larger_cards_than_the_one_below_it', () => {
@@ -124,8 +139,7 @@ describe('the layout of the family tree', () => {
     const xs = spots.filter(({ row }) => row === 2).map(({ x }) => x)
 
     expect(xs).toHaveLength(4)
-    // One card more is a phone.
-    expect(Math.max(...xs) - Math.min(...xs) + 1).toBeLessThanOrEqual(4.1)
+    expect(Math.max(...xs) - Math.min(...xs) + 1).toBeLessThanOrEqual(5.3)
   })
 
   it('test_what_grows_changes_the_size_of_nobody_in_the_first_drawing', () => {
@@ -154,7 +168,7 @@ describe('the layout of the family tree', () => {
       const { spots } = treeLayout({ ...unevenFamily(12, 0.9), start }, 1)
       const xs = spots.filter(({ row }) => row === 2).map(({ x }) => x)
 
-      expect(Math.max(...xs) - Math.min(...xs) + 1).toBeLessThanOrEqual(4.1)
+      expect(Math.max(...xs) - Math.min(...xs) + 1).toBeLessThanOrEqual(5.3)
     }
   )
 

@@ -717,9 +717,16 @@ FamilyTreePage ─┬─ rt-family-tree ───── TreeStore.familyTree   w
   on a desktop and round over the whole screen; on a phone the page has them behind "Más
   opciones".
 - **`openingFrame` and `frameOfLine` compose the view that nobody has moved** (`family-tree-frame.ts`):
-  the most generations that are whole on the free part of the stage while the focus has its name
-  (`focusFrom`, 42 px for a room), and then the largest zoom for them. A line that is followed is
-  framed with names instead. Both are worked out again when the stage changes.
+  the most generations that are whole on the free part of the stage while the nearest family has
+  its names (`nameFrom`, 52 px for a room), and then the largest zoom for them. Where the
+  grandparents do not fit with names it is the parents, and then the focus alone (`focusFrom`,
+  42 px). A line that is followed is framed with names instead. Both are worked out again when
+  the stage changes.
+- **The rows of the nearest family have sizes of their own** (`RowSizes`): wider (`apart`), as low
+  as a given name under a face allows, and with a whole name only once the zoom gives it the
+  height (`fullFrom`). `personSize` is the one answer to what a person of a row is at a zoom.
+- **Growth holds one person in place by their foot**: whoever stands nearest to the middle, and
+  the same one at each step until somebody moves the drawing.
 - While a finger moves the drawing only one `transform` changes, until it has gone half a
   stage. Measured with 35,000 persons and 280 generations on a processor four times slower:
   85 to 131 ms to open the default six (the first time 253); at the ceiling, 4,631 rows, a
