@@ -53,6 +53,7 @@ const SURNAMES_SHOWN = 2
       [status]="status()"
       [people]="people()"
       [surnames]="surnames()"
+      [beside]="!opensPage()"
       [allLabel]="allLabel()"
       [allLink]="opensPage() ? allLink() : undefined"
       (all)="allAsked.emit()"

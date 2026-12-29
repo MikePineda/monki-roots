@@ -55,7 +55,9 @@ const AWAY_ON_A_PHONE = 'max-desktop:hidden'
         <ng-container [ngTemplateOutlet]="last.content" />
       }
     </div>
-    <div [class]="part('side')" data-part="side"><ng-content select="[rtSplitSide]" /></div>
+    <div [class]="part('side') + ' empty:hidden'" data-part="side">
+      <ng-content select="[rtSplitSide]" />
+    </div>
     @if (!desktop() && last(); as last) {
       <div [class]="part('main')" data-part="last">
         <ng-container [ngTemplateOutlet]="last.content" />

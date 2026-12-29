@@ -78,6 +78,7 @@ type Case = (typeof CASES)[number]
         <rt-search-box
           rtTopLineSearch
           [label]="'nav.search' | transloco"
+          [shortLabel]="'nav.searchShort' | transloco"
           [resultsLabel]="'search.results' | transloco"
           [keyLabel]="'nav.key' | transloco"
           [closeLabel]="'search.close' | transloco"

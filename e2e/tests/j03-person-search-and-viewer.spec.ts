@@ -90,7 +90,10 @@ const PAGES: { name: string; open: (page: Page) => Promise<void> }[] = [
     open: async (page) => {
       await page.goto(SEARCH)
       await field(page).fill('zandrobbar')
-      await expect(page.getByTestId('search.surname').first()).toBeVisible()
+      // The page without a search has surnames of its own: the answer is what is waited for.
+      await expect(
+        page.getByTestId('search.none').getByTestId('search.surname').first()
+      ).toBeVisible()
     },
   },
   {

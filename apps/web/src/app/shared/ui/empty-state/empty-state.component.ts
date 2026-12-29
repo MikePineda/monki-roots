@@ -15,8 +15,14 @@ import { RtIconCircleComponent } from '../icon/icon-circle.component'
   },
   template: `
     <rt-icon-circle [name]="icon()" />
-    <div class="type-title text-balance wrap-anywhere" role="heading" [attr.aria-level]="level()">
-      {{ heading() }}
+    <div class="@container self-stretch">
+      <div
+        class="type-title text-balance wrap-anywhere @max-words:[--type-title:var(--type-name)]"
+        role="heading"
+        [attr.aria-level]="level()"
+      >
+        {{ heading() }}
+      </div>
     </div>
     <p class="type-body mb-2 wrap-anywhere text-ink-2">{{ text() }}</p>
     <ng-content />

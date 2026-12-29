@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
+import { asDesktop } from '../../../../testing/desktop-window'
 import { RtSearchBoxComponent } from './search-box.component'
 
 @Component({
@@ -7,6 +8,7 @@ import { RtSearchBoxComponent } from './search-box.component'
   template: `
     <rt-search-box
       label="Buscar a alguien"
+      shortLabel="Buscar"
       resultsLabel="Lo que encontramos"
       keyLabel="tecla"
       closeLabel="Esc para cerrar"
@@ -61,9 +63,22 @@ describe('RtSearchBoxComponent', () => {
     expect(name.textContent).toBe('Buscar a alguien')
     // A press anywhere in the pill goes to the field.
     expect(host.querySelector('label')!.control).toBe(input)
-    expect(input.placeholder).toBe('Buscar a alguien')
     expect(host.textContent).toContain('tecla')
     expect(popover()).toBeNull()
+  })
+
+  it('test_the_field_says_all_of_what_it_is_for_only_where_that_fits_whole', async () => {
+    for (const [rail, words] of [
+      ['narrow', 'Buscar'],
+      ['wide', 'Buscar a alguien'],
+    ] as const) {
+      const undo = asDesktop({ rail })
+      const { fixture, input } = await render()
+      undo()
+
+      expect(input.placeholder, rail).toBe(words)
+      fixture.destroy()
+    }
   })
 
   it('test_the_answers_open_under_the_field_as_somebody_types_and_go_with_the_text', async () => {

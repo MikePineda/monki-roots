@@ -210,6 +210,9 @@
  */
 @theme {
   --container-words: 15rem;
+  /* From here on the top line of a desktop has the room to say who looks in full:
+     `@top-line:`. The rail takes its width before it, so the window does not tell. */
+  --container-top-line: 68rem;
 }
 
 [data-theme='light'] {

@@ -1149,6 +1149,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
               <rt-search-box
                 [attr.data-testid]="'kit.' + theme + '.results'"
                 [label]="'kit.field.search' | transloco"
+                [shortLabel]="'nav.searchShort' | transloco"
                 [resultsLabel]="'search.results' | transloco"
                 [keyLabel]="'nav.key' | transloco"
                 [closeLabel]="'search.close' | transloco"
@@ -1164,13 +1165,14 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                   [allLink]="{ link: '/__kit' }"
                 />
               </rt-search-box>
-              <!-- The same ones as a page has them, on a phone. -->
+              <!-- The same ones as a page has them: on a desktop the surnames are beside the people. -->
               <rt-search-results
                 [label]="'search.results' | transloco"
                 [surnamesLabel]="'search.surnamesFound' | transloco"
                 [status]="'kit.results' | transloco"
                 [people]="foundPeople()"
                 [surnames]="foundSurnames()"
+                [beside]="true"
                 [allLabel]="'search.all' | transloco: { count: 12 }"
               />
             </rt-stack>

@@ -16,6 +16,8 @@ const person = (id: string, rest: Partial<FoundPerson> = {}): FoundPerson => ({
   template: `
     <rt-search-results
       label="Personas encontradas"
+      surnamesLabel="Apellidos encontrados"
+      [beside]="beside()"
       [status]="status()"
       [people]="people()"
       [surnames]="surnames()"
@@ -31,6 +33,7 @@ class Host {
   readonly status = signal('2 personas con «glim»')
   readonly people = signal([person('Yortu', { found: [[6, 10]] }), person('Krellia')])
   readonly surnames = signal<FoundSurname[]>([])
+  readonly beside = signal(false)
   readonly allLabel = signal<string | undefined>(undefined)
   readonly allLink = signal<{ link: string } | undefined>(undefined)
   asked = 0
@@ -45,6 +48,23 @@ describe('RtSearchResultsComponent', () => {
     const find = (id: string) => host.querySelector<HTMLElement>(`[data-testid="${id}"]`)
     return { fixture, host, find, page: fixture.componentInstance }
   }
+
+  it('test_in_a_page_the_surnames_are_a_column_with_its_name_after_the_people', async () => {
+    const { fixture, host, find, page } = await render()
+    page.surnames.set([{ surname: 'Glimworth', detail: 'Un apellido', link: '/s' }])
+    await fixture.whenStable()
+    expect(host.querySelector('rt-split')).toBeNull()
+
+    page.beside.set(true)
+    await fixture.whenStable()
+    const row = find('search.surnameRow')!
+    expect(row.closest('[data-part="side"]')).not.toBeNull()
+    expect(host.querySelector('[data-part="main"] [role="status"]')).not.toBeNull()
+    expect(host.querySelector('[data-part="side"] [role="heading"]')!.textContent!.trim()).toBe(
+      'Apellidos encontrados'
+    )
+    expect([...host.querySelectorAll('a')].at(-1)).toBe(row)
+  })
 
   it('test_the_answers_are_counted_aloud_and_listed_with_their_faces', async () => {
     const { host } = await render()

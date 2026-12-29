@@ -62,6 +62,15 @@ test.describe('a person and the search on a desktop', () => {
       await expect(page).toHaveURL(new RegExp(`${FAMILY.path}/buscar$`))
       await expect(results(page).nth(9)).toBeVisible()
       await expect(page.getByTestId('topLine.search')).toHaveCount(0)
+      // The people in one column, the surnames in the other.
+      const people = (await page.getByTestId('search.results').boundingBox())!
+      const surname = (await page
+        .getByRole('list', { name: 'Apellidos encontrados' })
+        .boundingBox())!
+      expect(surname.x).toBeGreaterThan(people.x + people.width)
+      // The line over the people takes one row more when it says that there are others.
+      expect(Math.abs(surname.y - people.y)).toBeLessThanOrEqual(24)
+      await expectNoOverflow(page, 'every answer')
       await expectNoSeriousViolations(page)
     })
   }

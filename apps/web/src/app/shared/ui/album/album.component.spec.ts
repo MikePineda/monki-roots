@@ -129,6 +129,18 @@ describe('RtAlbumComponent', () => {
     expect(hint.classList).toContain('max-desktop:hidden')
   })
 
+  it('test_with_large_text_the_words_say_who_is_whose_child_in_place_of_the_lines', async () => {
+    const { host, items } = await render()
+
+    for (const line of host.querySelectorAll('[data-line]')) {
+      expect(line.closest('.\\@max-words\\:hidden')).not.toBeNull()
+    }
+    const said = items[0].querySelector('.\\@max-words\\:block')!
+    expect(said.textContent!.trim()).toBe('tu abuelo paterno')
+    // A reader has it already, in one text with the name.
+    expect(said.getAttribute('aria-hidden')).toBe('true')
+  })
+
   it('test_a_long_name_wraps_and_is_never_cut', async () => {
     const { host } = await render()
 
