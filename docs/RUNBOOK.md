@@ -218,6 +218,7 @@ Load them once the devices have the new app: an older one ignores the correction
 | `tree:portraits <slug> <file> [--prune]`, `tree:portraits <slug> --clear`        | loads or removes portraits, see above                                                                                                                        |
 | `tree:places <slug> <file>`, `tree:places <slug> --clear`                        | loads or removes your corrections of places, see above                                                                                                       |
 | `tree:passphrase <slug>`                                                         | changes the passphrase, locks every device, withdraws every link and ends every assistant                                                                    |
+| `tree:rename <slug> [--slug=<new slug>] [--name="<new name>"]`                   | changes the address of a tree, its name or both, and nothing else, see below                                                                                 |
 | `tree:policy <slug> [--living=name_only\|hidden\|full] [--legend-cutoff=<year>]` | what is told about living persons, who counts as legendary; serves a new version                                                                             |
 | `tree:policy <slug> --living-portraits=shown\|hidden`                            | whether living persons show their portrait, alone or with the flags above                                                                                    |
 | `tree:policy <slug> --assistants=allowed\|refused`                               | whether an AI assistant may be connected to the tree, see Assistants                                                                                         |
@@ -236,6 +237,39 @@ After a rollback to a snapshot that shows less about the living than the policy 
 `tree:policy --legend-cutoff=<year>` answers `E_STRICTER_SNAPSHOT_SERVED` and changes
 nothing, because the new version would show them again. Add `--living=<policy>` to say what
 to serve. `--living-portraits` alone publishes nothing, so it always works.
+
+### Give a tree another address or name
+
+For example a neutral address before the family gets its link. In this order:
+
+```bash
+docker exec <container> node ace db:snapshot
+docker exec <container> node ace tree:rename <slug> --slug=our-tree --name="Our tree"
+docker exec -it <container> node ace tree:passphrase our-tree
+```
+
+Then open `/t/our-tree`, type the new passphrase and make a new link there.
+
+- The app goes on running. The new address works at once, and the old one answers like a tree
+  that never existed: nothing sends anybody on, because that would tell the old name.
+- Everything of the tree stays: versions, portraits, corrections, policy, links, what visitors
+  said and sent, assistants and passphrase. The new name is written into every stored version,
+  so a rollback does not bring the old one back.
+- **Devices that were inside stay inside**, at the new address, which nobody tells them. At
+  the old one they find no tree, and the app erases what it kept of it: the copy, who looks,
+  what was not sent yet. A device that stays offline keeps its copy until it is online.
+- **Links that were sent are of no use**: they have the old address. Their secret still opens
+  the new one for whoever knows it, until they expire or are withdrawn.
+- **Assistants stay connected** and give the new address from their next answer on. What a
+  chat already says does not change.
+- `tree:passphrase` is what locks every device, withdraws every link and ends every
+  assistant. Without it, whoever was inside and learns the new address is still inside.
+- Another tree may take the old address. No cookie, link or assistant of the first opens it.
+- A refusal changes nothing. `E_TREE_EXISTS`: the address is taken. `E_TREE_CHANGED`: another
+  command ran at once, run it again. An import that was running stops with it too, when the
+  name changed.
+- Copies of the database from before have the old address and name, and a restore brings
+  them back.
 
 ## Assistants
 
