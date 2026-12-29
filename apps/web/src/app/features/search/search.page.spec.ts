@@ -10,6 +10,7 @@ import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-f
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { spokenText } from '../../../testing/spoken-text'
+import { notAFirstVisit } from '../../../testing/who-is-asked'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
 import { TreeStore } from '../../core/tree/tree.store'
 
@@ -204,6 +205,8 @@ describe('search and who am I', () => {
   })
 
   it('test_the_chooser_begins_with_the_viewer_and_applies_at_once', async () => {
+    // The page is reached after the first visit's question: this device said "not now" to it.
+    notAFirstVisit()
     const { store, all, text, appears, url } = await visit('quien-soy')
     await appears('who.person')
     const rows = all('who.person')

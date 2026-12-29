@@ -129,3 +129,10 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 `test_tabbing_back_a_row_is_never_under_the_header_at_200%` (J02, Chromium) fails about one time in twenty, on `main` too: the row stays 25px under the header of the thread. Find out whether a person can see it.
 - 2026-12-24 J17: `second-build.ts` can still be answering the service worker when its test ends ("Test ended" from `route callback`), and the whole E2E run then exits with 1 without a failed test. Let it finish or unroute first.
 - 2026-12-24 The family tree from afar: "Otros papás" on the focus shows only on its large card, so on a phone it takes one step nearer. Give the small card of the focus the same button if somebody misses it.
+- 2026-12-29 Somebody who is not in the tree says whose child or grandchild they are, and the tree is drawn from them on their device only; an invitation can say it for them.
+- 2026-12-29 "Something is wrong here" on the page of a person: the share sheet of the device with a ready message for whoever keeps the tree, nothing stored on the server.
+- 2026-12-29 A tree of one side of the family only (cut at pack time to the ancestors of one person) with its own passphrase, for relatives who should not receive the other side.
+- 2026-12-29 The first visit: the closest family is worded as the root sees it ("tu padre", "tú"), because the tree is its root's until somebody answers. Word those rows in the third person, with the name of the root when the tree shows it.
+- 2026-12-29 The first visit and the unlock screen have no way to the language or the theme: both are in "Más", which comes with the pages. A relative who reads English meets two screens in Spanish first.
+- 2026-12-29 An invitation pasted into the field of the home page loses its person: `typedTree` keeps the slug only.
+- 2026-12-29 An invitation for somebody who died is asked like any other ("Are you …?"), because a link only says an id. Ask only about the living, once the question can know it before it is drawn.

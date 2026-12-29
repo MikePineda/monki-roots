@@ -1,4 +1,12 @@
-import { Injectable, computed, inject, resource, signal, type Resource } from '@angular/core'
+import {
+  Injectable,
+  computed,
+  inject,
+  resource,
+  signal,
+  type Resource,
+  type Signal,
+} from '@angular/core'
 import type {
   FeedFact,
   GrandparentBranch,
@@ -10,7 +18,8 @@ import { AppUpdater } from '../app_update/app_updater'
 import { CLOCK } from '../clock'
 import { EntryText } from '../navigation/entry_text'
 import { cardSurnameLevel } from '../../domain/sharing/card_surname_level'
-import { viewerFrom } from '../../domain/tree/viewer_choice'
+import { viewerQuestion, type ViewerQuestion } from '../../domain/invitation/viewer_question'
+import { NOBODY_CHOSEN, viewerFrom } from '../../domain/tree/viewer_choice'
 import { SavedTrees } from './saved_trees'
 import type { SavedPortraits } from './snapshot_cache'
 import { SnapshotClient } from './snapshot.client'
@@ -178,6 +187,9 @@ export class TreeStore {
     return tree && viewerFrom(this.chosenViewer(), tree)
   })
 
+  /** This device answered who looks at the tree, "not now" included. Until then it is its root, unasked. */
+  readonly hasChosenViewer = computed(() => this.chosenViewer() !== null)
+
   /** Somebody else than the root of the tree looks at it. */
   readonly isSeenAsSomeoneElse = computed(() => {
     const tree = this.tree()
@@ -254,6 +266,30 @@ export class TreeStore {
     if (tree !== null) this.chooseViewer(tree.rootPersonId)
   }
 
+  /**
+   * "Not now" to the question of a first visit: the tree stays as its root sees it, and
+   * this device is not asked again until the tree is closed.
+   */
+  chooseNobody(): void {
+    const slug = this.slug()
+    if (slug === null || this.tree() === null) return
+    this.chosenViewer.set(NOBODY_CHOSEN)
+    this.viewers.write(slug, NOBODY_CHOSEN)
+  }
+
+  /**
+   * What this device is asked before the pages of the tree on screen: who looks at it
+   * while it remembers nobody, or whether `invited`, whom an address names, is right.
+   */
+  viewerQuestion(invited: () => string | null): Signal<ViewerQuestion> {
+    return computed(() => {
+      const tree = this.tree()
+      if (tree === null) return { kind: 'none' }
+      const remembered = this.chosenViewer()
+      return viewerQuestion({ remembered, invited: invited(), personIds: tree.personIds })
+    })
+  }
+
   /** Remembers, until the tree is left, that the page of a person was opened. */
   personSeen(personId: string): void {
     this.seen.update((seen) =>
@@ -305,7 +341,15 @@ export class TreeStore {
 
   /** The persons whose page was opened, the last one first. */
   recentlySeen(): Resource<RelatedPerson[] | undefined> {
-    return this.ask('persons', () => ({ personIds: this.seen() }))
+    return this.persons(() => this.seen())
+  }
+
+  /** These persons, without the ones the tree does not have. Idle while there are no ids. */
+  persons(personIds: () => readonly string[] | undefined): Resource<RelatedPerson[] | undefined> {
+    return this.ask('persons', () => {
+      const ids = personIds()
+      return ids === undefined ? undefined : { personIds: ids }
+    })
   }
 
   commonSurnames(limit: number): Resource<SurnameCount[] | undefined> {

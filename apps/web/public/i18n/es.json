@@ -340,7 +340,18 @@
     "stepParent": "por crianza",
     "seeFan": "Ver su abanico",
     "seeTimeline": "Ver su año en la línea del tiempo",
-    "seeMap": "Ver su país en el mapa"
+    "seeMap": "Ver su país en el mapa",
+    "invite": {
+      "action": "Invitar al árbol",
+      "title": "Invitar al árbol",
+      "messageLabel": "Lo que se manda",
+      "message": "Te invito al árbol de nuestra familia. Abre el enlace y lo verás desde tu lugar.",
+      "passphrase": "La frase de la familia va aparte: mándala por otro lado.",
+      "copy": "Copiar la invitación",
+      "copied": "Invitación copiada.",
+      "copyFailed": "No pudimos copiar la invitación.",
+      "shareFailed": "No se pudo compartir. Copia la invitación y mándala tú."
+    }
   },
   "search": {
     "title": "Buscar",
@@ -365,7 +376,19 @@
     "label": "Busca tu nombre",
     "nearest": "Tu familia más cercana",
     "choose": "Soy yo",
-    "chosen": "Ves el árbol como esta persona"
+    "chosen": "Ves el árbol como esta persona",
+    "first": {
+      "title": "¿Quién eres?"
+    },
+    "outside": "¿No estás en el árbol? Elige por ahora a tu madre, a tu padre o a uno de tus abuelos y verás su lado de la familia.",
+    "notNow": "Ahora no",
+    "invited": {
+      "title": "¿Eres {{name}}?",
+      "text": "Si eres tú, el árbol se dibuja desde ti.",
+      "hidden": "Este árbol no muestra los nombres de las personas vivas. Quien te mandó el enlace te eligió en él.",
+      "yes": "Soy yo",
+      "no": "Soy otra persona"
+    }
   },
   "fan": {
     "title": "Abanico",

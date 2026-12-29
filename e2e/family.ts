@@ -20,5 +20,15 @@ export const BRACES = {
   passphrase: setting('TREE_PASSPHRASE'),
 }
 
-/** Cookies of a device that already entered the tree, written by `unlock.setup.ts`. */
+/** Where a device keeps who looks at the family tree, or that it said "not now". */
+export const VIEWER_KEY = `monkiroots:viewer:${setting('E2E_TREE_SLUG')}`
+
+/**
+ * A device that already entered the tree and said "not now" when it was asked who it is, so
+ * a journey about something else starts on its page: its cookies and what it remembers,
+ * written by `unlock.setup.ts`.
+ */
 export const UNLOCKED_STATE = join(dirname(setting('DB_PATH')), 'unlocked.json')
+
+/** The same cookies on a device that was never asked who it is: the tree asks first. */
+export const FIRST_VISIT_STATE = join(dirname(setting('DB_PATH')), 'first-visit.json')

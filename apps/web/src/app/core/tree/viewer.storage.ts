@@ -3,7 +3,10 @@ import { DOCUMENT, Injectable, inject } from '@angular/core'
 /** localStorage key of the person chosen as "me" in a tree. */
 export const viewerStorageKey = (slug: string) => `monkiroots:viewer:${slug}`
 
-/** Remembers who looks at each tree. Storage may be blocked: then nobody is remembered. */
+/**
+ * Remembers who looks at each tree: the id of a person, or `NOBODY_CHOSEN` after "not now".
+ * Storage may be blocked: then nobody is remembered.
+ */
 @Injectable({ providedIn: 'root' })
 export class ViewerStorage {
   private readonly document = inject(DOCUMENT)

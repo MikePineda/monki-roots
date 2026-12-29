@@ -6,6 +6,7 @@ import {
   input,
   linkedSignal,
   output,
+  signal,
   viewChild,
 } from '@angular/core'
 import { Router, RouterLink } from '@angular/router'
@@ -30,6 +31,7 @@ import { yearText } from '../../domain/year_text'
 import { BackButton } from '../../layouts/people/back_button'
 import { ShareButton } from '../../layouts/sharing/share_button'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
+import { RtIconComponent } from '../../shared/ui/icon/icon.component'
 import { RtLegendMarkerComponent } from '../../shared/ui/legend-marker/legend-marker.component'
 import { RtListComponent } from '../../shared/ui/list/list.component'
 import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
@@ -39,6 +41,7 @@ import { RtPortraitComponent } from '../../shared/ui/portrait/portrait.component
 import { RtRunningHeadComponent } from '../../shared/ui/running-head/running-head.component'
 import { RtSheetComponent } from '../../shared/ui/sheet/sheet.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
+import { InvitationSheet } from './invitation_sheet'
 import { PersonFamily } from './person_family'
 import { PersonPaths } from './person_paths'
 
@@ -47,10 +50,12 @@ import { PersonPaths } from './person_paths'
   selector: 'app-person-view',
   imports: [
     BackButton,
+    InvitationSheet,
     PersonFamily,
     PersonPaths,
     RouterLink,
     RtButtonComponent,
+    RtIconComponent,
     RtLegendMarkerComponent,
     RtListComponent,
     RtListRowComponent,
@@ -79,7 +84,7 @@ import { PersonPaths } from './person_paths'
     >
       <app-back-button rtRunningHeadBack testId="person.backAgain" />
     </rt-running-head>
-    <rt-stack gap="lg" [dimmed]="enlarged()">
+    <rt-stack gap="lg" [dimmed]="enlarged() || inviting()">
       <rt-person-header
         data-testid="person.header"
         [name]="name"
@@ -125,6 +130,21 @@ import { PersonPaths } from './person_paths'
       @if (shareable(); as card) {
         <rt-stack direction="row">
           <app-share-button data-testid="person.share" [card]="card" />
+        </rt-stack>
+      }
+      @if (sheet().living) {
+        <rt-stack direction="row">
+          <button
+            rt-button
+            type="button"
+            variant="text"
+            aria-haspopup="dialog"
+            data-testid="person.invite"
+            (click)="invite($event)"
+          >
+            <rt-icon name="share-2" />
+            {{ 'person.invite.action' | transloco }}
+          </button>
         </rt-stack>
       }
       @if (sheet().kinship.value.kind === 'ancestor' && sheet().examplePaths.length > 0) {
@@ -182,6 +202,9 @@ import { PersonPaths } from './person_paths'
         </button>
       }
     </rt-stack>
+    @if (sheet().living) {
+      <app-invitation-sheet [personId]="sheet().id" [(open)]="inviting" />
+    }
     @if (portrait(); as portrait) {
       <rt-sheet
         data-testid="person.portraitSheet"
@@ -317,6 +340,15 @@ export class PersonView {
       ...place('person.diedIn', death?.writtenPlace),
     ].map(({ key, params }) => this.transloco.translate(key, params))
   })
+
+  /** Only a living person is invited: nobody else can open a link. */
+  protected readonly inviting = signal(false)
+
+  protected invite(press: Event): void {
+    // Safari does not focus a button that is pressed, and the sheet gives the focus back.
+    if (press.currentTarget instanceof HTMLElement) press.currentTarget.focus()
+    this.inviting.set(true)
+  }
 
   protected seeAs(): void {
     if (this.store.chooseViewer(this.sheet().id)) {

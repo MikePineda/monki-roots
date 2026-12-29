@@ -3,11 +3,11 @@ import { TranslocoPipe } from '@jsverse/transloco'
 import { TreeStore } from '../../core/tree/tree.store'
 import { PersonList } from '../../layouts/people/person_list'
 import { ViewerChoice } from '../../layouts/people/viewer_choice'
+import { PersonFinder } from '../../layouts/search/person_finder'
+import { SurnameChips } from '../../layouts/search/surname_chips'
 import { RtSectionComponent } from '../../shared/ui/section/section.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
-import { PersonFinder } from './person_finder'
-import { SurnameChips } from './surname_chips'
 
 const SURNAMES_OFFERED = 6
 

@@ -8,6 +8,7 @@ import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { kept } from '../kept.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
+import { sayNotNow } from '../who.ts'
 
 async function openLocked(page: Page) {
   await page.goto(FAMILY.path)
@@ -39,6 +40,7 @@ test.describe('J01 unlock and cover', () => {
 
     await passphrase.fill(FAMILY.passphrase)
     await passphrase.press('Enter')
+    await sayNotNow(page)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tu árbol en números')
     await expect(page.getByTestId('cover.ancestors').locator('dd')).toHaveText('384')
     await expect(page.getByTestId('cover.generations').locator('dd')).toHaveText('76')

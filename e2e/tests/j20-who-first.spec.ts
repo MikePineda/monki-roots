@@ -1,0 +1,282 @@
+import type { Page } from '@playwright/test'
+import {
+  expectLargeTargets,
+  expectNoOverflow,
+  expectNoSeriousViolations,
+} from '../accessibility.ts'
+import { FAMILY, FIRST_VISIT_STATE, UNLOCKED_STATE, VIEWER_KEY } from '../family.ts'
+import { expect, test } from '../fixtures.ts'
+import { tabKey } from '../keyboard.ts'
+import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
+import { inviteAParent } from '../who.ts'
+
+const ancestors = (page: Page) => page.getByTestId('cover.ancestors').locator('dd')
+const remembered = (page: Page) => page.evaluate((key) => localStorage.getItem(key), VIEWER_KEY)
+
+async function expectNoQuestion(page: Page) {
+  await expect(page.getByTestId('cover.fact')).toBeVisible()
+  await expect(page.getByTestId('who.title')).toHaveCount(0)
+  await expect(page.getByTestId('invited.title')).toHaveCount(0)
+}
+
+test.describe('J20 who am I, before any page', () => {
+  test('test_an_invited_relative_unlocks_says_it_is_them_and_sees_the_tree_from_their_place', async ({
+    page,
+    browser,
+    baseURL,
+    browserName,
+  }) => {
+    const { link, name } = await inviteAParent(browser)
+    // The cover of the tree and an id: no name, and nothing of the passphrase.
+    const address = new URL(link)
+    expect(address.origin).toBe(baseURL)
+    expect(address.pathname).toBe(FAMILY.path)
+    expect([...address.searchParams.keys()]).toEqual(['you'])
+    expect(decodeURIComponent(link)).not.toContain(FAMILY.passphrase)
+    for (const word of name.split(/\s+/)) expect(decodeURIComponent(link)).not.toContain(word)
+
+    await page.goto(link)
+    await expect(page.getByTestId('unlock.name')).toHaveText(FAMILY.name)
+    await expect(page.getByText(name)).toHaveCount(0)
+    const passphrase = page.getByTestId('unlock.passphrase').locator('input')
+    await passphrase.fill(FAMILY.passphrase)
+    await passphrase.press('Enter')
+
+    // The link is still there after the passphrase, and nothing changed yet.
+    const question = page.getByTestId('invited.title')
+    await expect(question).toHaveText(`¿Eres ${name}?`)
+    await expect(question).toBeFocused()
+    await expect(page.getByTestId('nav')).toHaveCount(0)
+    expect(page.url()).toBe(link)
+    expect(await remembered(page)).toBeNull()
+    await expectNoSeriousViolations(page)
+
+    // With the keyboard alone: the first stop is "Soy yo".
+    await page.keyboard.press(tabKey(browserName))
+    await expect(page.getByTestId('invited.yes')).toBeFocused()
+    await expect(page.getByTestId('invited.yes')).toHaveText('Soy yo')
+    await page.keyboard.press('Enter')
+
+    await expect(page.getByTestId('viewer.notice')).toContainText(name)
+    await expect(ancestors(page)).not.toHaveText('384')
+    await expect(page).toHaveURL(FAMILY.path)
+    const ownAncestors = await ancestors(page).innerText()
+
+    await page.reload()
+    await expectNoQuestion(page)
+    await expect(page.getByTestId('viewer.notice')).toContainText(name)
+    await expect(ancestors(page)).toHaveText(ownAncestors)
+
+    // The same link on the device that answered it goes straight on.
+    await page.goto(link)
+    await expectNoQuestion(page)
+    await expect(page.getByTestId('viewer.notice')).toContainText(name)
+    await expect(page).toHaveURL(FAMILY.path)
+  })
+
+  test.describe('on a device that entered and was never asked', () => {
+    test.use({ storageState: FIRST_VISIT_STATE })
+
+    test('test_a_first_visit_says_not_now_sees_the_tree_as_its_root_and_is_not_asked_again', async ({
+      page,
+      browserName,
+    }) => {
+      await page.goto(FAMILY.path)
+      const question = page.getByTestId('who.title')
+      await expect(question).toHaveText('¿Quién eres?')
+      await expect(question).toBeFocused()
+      await expect(page.getByTestId('who.person').first()).toBeVisible()
+      await expect(page.getByTestId('who.outside')).toContainText('¿No estás en el árbol?')
+      await expect(page.getByTestId('nav')).toHaveCount(0)
+      await expect(page.getByTestId('cover.fact')).toHaveCount(0)
+      await expect(page).toHaveTitle(FAMILY.name)
+
+      // The keyboard reaches the field first, and "Ahora no" after the family.
+      await page.keyboard.press(tabKey(browserName))
+      await expect(page.getByTestId('search.field').locator('input')).toBeFocused()
+      await page.getByTestId('who.notNow').focus()
+      await page.keyboard.press('Enter')
+
+      await expect(ancestors(page)).toHaveText('384')
+      await expect(page.getByTestId('viewer.notice')).toHaveCount(0)
+      await expect(page).toHaveURL(FAMILY.path)
+      expect(await remembered(page)).toBe('')
+
+      await page.reload()
+      await expectNoQuestion(page)
+      await expect(ancestors(page)).toHaveText('384')
+
+      // The way back to the question is where it was.
+      await page.getByTestId('nav.more').click()
+      await page.getByTestId('viewer.choice').getByRole('link').click()
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('¿Quién soy?')
+      await expect(page.getByTestId('who.notNow')).toHaveCount(0)
+    })
+
+    test('test_the_question_comes_before_the_page_that_a_link_asks_for', async ({ page }) => {
+      await page.goto(`${FAMILY.path}/thread?grandparent=4`)
+      await expect(page.getByTestId('who.person').first()).toBeVisible()
+      await expect(page.getByTestId('thread.line')).toHaveCount(0)
+
+      await page.getByTestId('who.person').nth(1).click()
+      await expect(page.getByTestId('thread.line')).toBeVisible()
+      await expect(page).toHaveURL(`${FAMILY.path}/hilo?grandparent=4`)
+      await expect(page.getByTestId('viewer.notice')).toBeVisible()
+      expect(await page.evaluate(() => JSON.stringify(history.state))).not.toContain('searchText')
+    })
+
+    test('test_somebody_else_than_the_invited_gets_the_plain_question_and_a_wrong_link_too', async ({
+      page,
+      browser,
+    }) => {
+      const { link, name } = await inviteAParent(browser)
+      await page.goto(link)
+      await expect(page.getByTestId('invited.title')).toHaveText(`¿Eres ${name}?`)
+      await page.getByTestId('invited.no').click()
+
+      await expect(page.getByTestId('who.title')).toBeFocused()
+      await expect(page).toHaveURL(FAMILY.path)
+      expect(await remembered(page)).toBeNull()
+
+      await page.goto(`${FAMILY.path}?you=nobody-of-this-tree`)
+      await expect(page.getByTestId('who.title')).toHaveText('¿Quién eres?')
+      await expect(page.getByTestId('invited.title')).toHaveCount(0)
+      await expect(page).toHaveURL(FAMILY.path)
+      await expect(page.getByText('nobody-of-this-tree')).toHaveCount(0)
+    })
+
+    for (const language of LANGUAGES) {
+      for (const theme of THEMES) {
+        test(`test_the_questions_fit_and_are_accessible_${language}_${theme}`, async ({
+          page,
+          browser,
+        }) => {
+          const { link } = await inviteAParent(browser)
+          await page.setViewportSize({ width: 360, height: 740 })
+          await prefer(page, language, theme)
+
+          await page.goto(link)
+          await expect(page.getByTestId('invited.yes')).toBeVisible()
+          await expect(page.locator('html')).toHaveAttribute('lang', language)
+          await expectNoOverflow(page, 'invited')
+          await expectLargeTargets(page)
+          await expectNoSeriousViolations(page)
+
+          await page.getByTestId('invited.no').click()
+          await expect(page.getByTestId('who.person').first()).toBeVisible()
+          await expectNoOverflow(page, 'who')
+          await expectLargeTargets(page)
+          await expectNoSeriousViolations(page)
+
+          await page.getByTestId('search.field').locator('input').fill('zandrobar')
+          await expect(page.getByTestId('search.count')).not.toBeEmpty()
+          await expectNoOverflow(page, 'who, with results')
+          await expectLargeTargets(page)
+          await expectNoSeriousViolations(page)
+        })
+      }
+    }
+
+    test('test_the_questions_at_200_percent_still_fit', async ({ page, browser }) => {
+      const { link } = await inviteAParent(browser)
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.goto(link)
+      await expect(page.getByTestId('invited.yes')).toBeVisible()
+      await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
+      await expectNoOverflow(page, 'invited')
+
+      await page.getByTestId('invited.no').click()
+      await expect(page.getByTestId('who.person').first()).toBeVisible()
+      await expectNoOverflow(page, 'who')
+    })
+  })
+
+  test.describe('on a device that already entered', () => {
+    test.use({ storageState: UNLOCKED_STATE })
+
+    /** The page of a living parent of the root, with the invitation open. */
+    async function openInvitation(page: Page) {
+      await page.goto(`${FAMILY.path}/hilo`)
+      await page.getByTestId('thread.person').nth(1).getByRole('link').click()
+      await page.getByTestId('person.invite').click()
+      await expect(page.getByTestId('invite.passphrase')).toBeVisible()
+    }
+
+    test('test_an_invitation_is_asked_on_a_device_with_a_viewer_and_changes_nothing_alone', async ({
+      page,
+      browser,
+    }) => {
+      const { link, name } = await inviteAParent(browser)
+      await page.goto(link)
+      await expect(page.getByTestId('invited.title')).toHaveText(`¿Eres ${name}?`)
+      expect(await remembered(page)).toBe('')
+
+      await page.getByTestId('invited.no').click()
+      await expectNoQuestion(page)
+      await expect(ancestors(page)).toHaveText('384')
+      await expect(page.getByTestId('viewer.notice')).toHaveCount(0)
+      await expect(page).toHaveURL(FAMILY.path)
+    })
+
+    test('test_an_invitation_goes_to_the_device_without_the_passphrase_and_only_for_the_living', async ({
+      page,
+    }) => {
+      // What the device offers does not depend on the machine that runs the suite.
+      await page.addInitScript(() => {
+        const handed: ShareData[] = []
+        const copied: string[] = []
+        Object.assign(globalThis, { handed, copied })
+        Object.defineProperties(navigator, {
+          canShare: { value: ({ files }: ShareData) => files === undefined },
+          share: { value: async (data: ShareData) => void handed.push({ ...data }) },
+          clipboard: { value: { writeText: async (text: string) => copied.push(text) } },
+        })
+      })
+      await openInvitation(page)
+      const link = await page.getByTestId('invite.address').innerText()
+      await page.getByTestId('invite.send').click()
+      await page.getByTestId('invite.copy').click()
+      await expect(page.getByTestId('invite.notice')).toHaveText('Invitación copiada.')
+
+      const message = `Te invito al árbol de nuestra familia. Abre el enlace y lo verás desde tu lugar.\n${link}`
+      const device = await page.evaluate(() => {
+        const { handed, copied } = globalThis as unknown as Record<string, unknown[]>
+        return { handed, copied }
+      })
+      // A text alone: no image, and never a link in a field of its own.
+      expect(device).toEqual({ handed: [{ text: message }], copied: [message] })
+      expect(message).not.toContain(FAMILY.passphrase)
+      await page.keyboard.press('Escape')
+      await expect(page.getByTestId('person.invite')).toBeFocused()
+
+      // Somebody who died has no invitation.
+      await page.goto(`${FAMILY.path}/hilo`)
+      await page.getByTestId('thread.person').last().getByRole('link').click()
+      await expect(page.getByTestId('person.family')).toBeVisible()
+      await expect(page.getByTestId('person.invite')).toHaveCount(0)
+    })
+
+    for (const language of LANGUAGES) {
+      for (const theme of THEMES) {
+        test(`test_the_invitation_fits_and_is_accessible_${language}_${theme}`, async ({
+          page,
+        }) => {
+          await page.setViewportSize({ width: 360, height: 740 })
+          await prefer(page, language, theme)
+          await openInvitation(page)
+          await expect(page.locator('html')).toHaveAttribute('lang', language)
+          await expectNoOverflow(page, 'invitation')
+          await expectLargeTargets(page)
+          await expectNoSeriousViolations(page)
+        })
+      }
+    }
+
+    test('test_the_invitation_at_200_percent_still_fits', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await openInvitation(page)
+      await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
+      await expectNoOverflow(page, 'invitation')
+    })
+  })
+})

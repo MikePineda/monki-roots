@@ -13,6 +13,7 @@ import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { spokenText } from '../../../testing/spoken-text'
 import { correctedFamily, misplacedFamily, undatedFamily } from '../../../testing/misplaced-family'
 import { travellingFamily } from '../../../testing/travelling-family'
+import { notAFirstVisit } from '../../../testing/who-is-asked'
 import { appRoutes } from '../../app.routes'
 import { LanguageService } from '../../core/i18n/language.service'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
@@ -138,6 +139,8 @@ describe('MapPage', () => {
 
   beforeEach(() => {
     localStorage.clear()
+    // Not a first visit: what a tree asks before its pages has a spec of its own.
+    notAFirstVisit()
     server = new FakeTreeServer()
     server.unlocked = true
     world = async () => WORLD

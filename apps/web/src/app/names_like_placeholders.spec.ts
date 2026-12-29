@@ -8,6 +8,7 @@ import { fictionalFamily, fictionalSnapshot } from '../testing/fictional-family'
 import { i18nTesting } from '../testing/i18n-testing'
 import { MemorySnapshotCache } from '../testing/memory-snapshot-cache'
 import { spokenText } from '../testing/spoken-text'
+import { notAFirstVisit } from '../testing/who-is-asked'
 import { appRoutes } from './app.routes'
 import { SNAPSHOT_CACHE } from './core/tree/snapshot_cache'
 
@@ -31,6 +32,8 @@ const PAGES: [name: string, address: string, part: string, typed?: string][] = [
 describe('names that look like placeholders', () => {
   beforeEach(() => {
     localStorage.clear()
+    // Not a first visit: what a tree asks before its pages has a spec of its own.
+    notAFirstVisit()
     installFakeDialog()
     vi.stubGlobal('Worker', FakeTreeWorker)
   })

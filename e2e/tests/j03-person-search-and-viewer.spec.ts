@@ -8,6 +8,7 @@ import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 import { expectWholeThread, openThread } from '../thread.ts'
+import { sayNotNow } from '../who.ts'
 
 const SEARCH = `${FAMILY.path}/buscar`
 const WHO = `${FAMILY.path}/quien-soy`
@@ -94,6 +95,7 @@ test.describe('J03 a person, the search and who am I', () => {
     await page.goto(FAMILY.path)
     await page.getByTestId('unlock.passphrase').locator('input').fill(FAMILY.passphrase)
     await page.getByTestId('unlock.submit').click()
+    await sayNotNow(page)
     await expect(ancestors(page)).toHaveText('384')
     await page.getByRole('link', { name: 'Buscar' }).click()
 
