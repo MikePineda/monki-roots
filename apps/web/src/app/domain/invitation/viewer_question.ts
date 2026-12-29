@@ -1,5 +1,5 @@
 import { descendantSteps, isSameDescendant } from '../tree/descendant_viewer'
-import { readRememberedViewer } from '../tree/remembered_viewer'
+import { readRememberedViewer, selfOf } from '../tree/remembered_viewer'
 import { standingAnswer, takesOutsiders } from '../tree/viewer_choice'
 import { invitedViewer, type DescendantInvitation, type Invitation } from './invitation_address'
 
@@ -47,8 +47,10 @@ export function viewerQuestion(device: {
 
 /** The device already sees the tree as the link says. */
 function isAnswered(invitation: Invitation, answer: string | null): boolean {
-  if (invitation.kind === 'self') return invitation.personId === answer
-  const kept = readRememberedViewer(answer)
+  // Who the device said it is: a look as somebody else answers for nobody.
+  const self = selfOf(answer)
+  if (invitation.kind === 'self') return invitation.personId === self
+  const kept = readRememberedViewer(self)
   if (kept.kind !== 'descendant') return false
   const whole = invitedViewer(invitation)
   // A link that says less than the device knows is answered by who descends from there, that far.
