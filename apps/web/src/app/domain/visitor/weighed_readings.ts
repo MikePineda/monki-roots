@@ -6,6 +6,10 @@ import { unexplainedWords } from './unexplained_words'
 export interface WeighedReading extends NameReading {
   /** `unexplainedWords`; of a reading that a married name makes unlikely, more than any other. */
   unexplained: number
+  /** Read from every word of the name, and not from those before a supported married ending. */
+  isOfWholeName: boolean
+  /** Whether each surname is written where that of a husband would be (`isAfterOf`). */
+  mayBeHusbands: { first: boolean; second: boolean }
 }
 
 /**
@@ -24,6 +28,11 @@ export function weighedReadings(
   const weigh = (of: readonly string[], more = 0): WeighedReading[] =>
     nameReadings(of).map((reading) => ({
       ...reading,
+      isOfWholeName: of.length === words.length,
+      mayBeHusbands: {
+        first: isAfterOf(of, reading.first),
+        second: reading.second !== '' && isAfterOf(of, reading.second),
+      },
       unexplained: unexplainedWords(of, reading, isSurname) + more,
     }))
   if (endingFrom >= words.length) return weigh(words)
@@ -40,4 +49,18 @@ export function weighedReadings(
 /** More than any reading of these words can leave unexplained. */
 export function weakest(words: readonly string[]): number {
   return words.length + 1
+}
+
+/**
+ * Whether a surname is written after a "de" that has a surname or a second given name
+ * before it: "Carla Wexby de Thorn" and "Ana Lucía de Thorn" may both be married names,
+ * also where the tree has no such couple. In "Ana de Thorn" it is read as hers. It counts
+ * wherever else the surname stands: in "Carla Thorn de Thorn" nobody can tell the two.
+ */
+function isAfterOf(words: readonly string[], surname: string): boolean {
+  return words.some((word, at) => {
+    if (at < 2 || !['de', 'del'].includes(word)) return false
+    const after = words.slice(at).filter(isTellingWord).join(' ')
+    return `${after} `.startsWith(`${surname} `)
+  })
 }

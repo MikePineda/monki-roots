@@ -6,7 +6,7 @@ import { personRef, type PersonRef } from '../tree/person_ref'
 import { NO_GENERATION } from './generations_from_root'
 import { marriedReading } from './married_reading'
 import { nameWords } from './name_words'
-import { IS_SELF, NOT_A_GRANDMOTHER, NOT_A_PARENT, ownFamily } from './own_family'
+import { MAY_BE_OWN, NOT_A_GRANDMOTHER, NOT_A_PARENT, ownFamily } from './own_family'
 import {
   AS_GRANDPARENT,
   IS_LIVING,
@@ -104,7 +104,7 @@ interface Found {
   said: LineStep
   /** Whether a parent alone could as well be the grandparent (`parentOrGrandparent`). */
   orGrandparent: boolean
-  /** Another reading of the name explains more of it than any that found this parent alone. */
+  /** Another reading, or who the visitor may be, speaks against it: it comes with a question. */
   isDoubtful: boolean
 }
 
@@ -135,16 +135,17 @@ const FAR = 255
  *   man with nobody beside him is offered so only when no man of the surname could be the
  *   father, and a couple found as the two parents is not offered as grandparents too.
  *
- * Who is never offered: a woman as a father or a man as a mother; whoever carries the
- * whole typed name with both surnames and is alive (the visitor or a namesake, never
- * their own parent); `except`; and the husband of a woman of the tree whose married name
- * this may be ("Carla Wexby de Thorn", where the tree has a living Carla Wexby beside a
- * man called Thorn: `marriedReading`). With such a couple no first surname is read inside
- * the ending, so neither his parents nor his sons are offered as hers. Nobody is left out
- * for the ending alone: "de la Morplington", "del Rivenlow" and "de Jesús" are words of a
- * name, read in every way. And however the name was read, whoever is found by one surname
- * is not offered when the tree has them as a partner, a child or a grandchild of a living
- * person whose name this is, unless a child of theirs could be called so (`ownFamily`).
+ * Who is never offered: a woman as a father or a man as a mother; and `except`.
+ *
+ * Who is offered only as one of a couple that both surnames of the whole typed name find:
+ * a living person whose name this is, with their partners, children and grandchildren,
+ * unless a child of theirs could be called so (`ownFamily`); and so a woman whose married
+ * name it may be, with her husband ("Carla Wexby de Thorn", where the tree has a living
+ * Carla Wexby beside a man called Thorn: `marriedReading`). With her no first surname is
+ * read inside the ending, so neither his parents nor his sons are offered as hers. Nobody
+ * is left out for the ending alone: "de la Morplington", "del Rivenlow" and "de Jesús"
+ * are words of a name, read in every way. The couple itself is always offered: "Carla de
+ * la Vorn de la Vorn" may be the wife of the tree or her daughter, and only she knows.
  *
  * What is LIKELY is the order, and the answer comes in pages of it:
  *
@@ -165,7 +166,12 @@ const FAR = 255
  * from that partner too, and through which child. So does everybody whose gender the tree
  * does not know, alone or in a couple: one press never makes them a father or a mother.
  * So does a parent alone whom only a weaker reading of the name finds: one that leaves more
- * of its words unexplained than another that finds somebody (`weighedReadings`).
+ * of its words unexplained than another that finds somebody (`weighedReadings`). So does
+ * one found only by a surname that stands where that of a husband would, whether the tree
+ * has such a couple or not. So does everybody who may be the visitor or of the family they
+ * made, and with a couple of these everybody else: the name is of two persons, and one
+ * press must not choose. And beside a couple of the whole name, whoever else a married
+ * name finds.
  * And a parent alone, with nobody beside them, who is nearer to the generation of the
  * grandparents of the root than to that of its parents and could be a grandparent, may be
  * either: the surname of a grandfather is that of his son, so his grandchild finds him the
@@ -189,8 +195,6 @@ export function parentsMayBe(family: VisitorFamily, asked: ParentsAsked): Parent
   const marks = new Uint8Array(persons.length)
   const married = marriedReading(family, words)
   const own = ownFamily(family, possible, words, married)
-  for (let row = 0; row < own.length; row++) if ((own[row] & IS_SELF) !== 0) marks[row] = LEFT_OUT
-  for (const husband of married.husbands) marks[husband] = LEFT_OUT
   if (except !== NO_PERSON) marks[except] = LEFT_OUT
   const rankOf = (step: number, person: number, partner: number) =>
     likelihood(family, possible, asked.side, step, person, partner)
@@ -202,6 +206,10 @@ export function parentsMayBe(family: VisitorFamily, asked: ParentsAsked): Parent
   const pairKey = (a: number, b: number) => Math.min(a, b) * size + Math.max(a, b)
   /** Each couple once, whichever reading found it: its rank and its code. */
   const couples = new Map<number, [rank: number, code: number]>()
+  /** Those that both surnames of the whole typed name find, married or not. */
+  const byWholeName = new Set<number>()
+  /** One of these may be the visitor with their partner, or the parents of a namesake. */
+  let isOwnCouple = false
   /** Everybody else as numbers: nothing is made for the thousands a page does not show. */
   const [alone, aloneRanks, grand, grandRanks]: number[][] = [[], [], [], []]
   /** In which reading somebody was last found as a possible mother: a name has fewer than 256. */
@@ -227,9 +235,19 @@ export function parentsMayBe(family: VisitorFamily, asked: ParentsAsked): Parent
       mayBeFather ||= (own[father] & NOT_A_PARENT) === 0
       for (const mother of family.besideOf(father)) {
         if (motherIn[mother] !== reading) continue
+        const both = own[father] | own[mother]
+        // By a part of the name only: she is not the child of her own husband.
+        if (!read.isOfWholeName && (both & NOT_A_PARENT) !== 0) continue
         together++
         fewest = Math.min(fewest, read.unexplained)
         const key = pairKey(father, mother)
+        const { mayBeHusbands } = read
+        // Both surnames are the one a husband may have: he and his wife fit the name too.
+        if (mayBeHusbands.first && mayBeHusbands.second) isOwnCouple = true
+        if (read.isOfWholeName) {
+          byWholeName.add(key)
+          isOwnCouple ||= (both & MAY_BE_OWN) !== 0
+        }
         if (couples.has(key)) continue
         couples.set(key, [rankOf(COUPLE, father, mother), codeOf(father, mother, 'father')])
       }
@@ -239,6 +257,8 @@ export function parentsMayBe(family: VisitorFamily, asked: ParentsAsked): Parent
         if ((marks[row] & LEFT_OUT) !== 0 || (own[row] & NOT_A_PARENT) !== 0) return
         fewest = Math.min(fewest, read.unexplained)
         unexplained[row] = Math.min(unexplained[row], read.unexplained)
+        const { mayBeHusbands } = read
+        if (!(said === 'father' ? mayBeHusbands.first : mayBeHusbands.second)) marks[row] |= PLAINLY
         if ((marks[row] & ALONE_SEEN) !== 0) return
         marks[row] |= ALONE_SEEN
         alone.push(codeOf(row, NO_PERSON, said))
@@ -305,9 +325,16 @@ export function parentsMayBe(family: VisitorFamily, asked: ParentsAsked): Parent
       step === ALONE &&
       (can[person] & AS_GRANDPARENT) !== 0 &&
       isOfGrandparents(family.generations[person])
-    const isDoubtful = step === ALONE && unexplained[person] > fewest
+    const partner = partnerOf(code)
+    const mayBeOwn = (own[person] | (partner === NO_PERSON ? 0 : own[partner])) & MAY_BE_OWN
+    const isDoubtful =
+      isOwnCouple ||
+      mayBeOwn !== 0 ||
+      (step === ALONE && (unexplained[person] > fewest || (marks[person] & PLAINLY) === 0)) ||
+      // Two readings of one name, each with parents of its own: only the whole name's stand.
+      (isMarried && byWholeName.size > 0 && !byWholeName.has(pairKey(person, partner)))
     const found: Found = {
-      ...{ kind, person, partner: partnerOf(code), onSide, said, orGrandparent, isDoubtful },
+      ...{ kind, person, partner, onSide, said, orGrandparent, isDoubtful },
     }
     return suggestion(family, found, except)
   })
@@ -319,9 +346,10 @@ const NOBODY: SurnameRoles = { men: [], fathers: [], mothers: [] }
 const [COUPLE, ALONE, GRAND] = [0, 1, 2]
 /**
  * What an answer marks of a person: never offered; found as a parent alone; offered as a
- * grandfather with whoever is beside him, or alone; found in a couple.
+ * grandfather with whoever is beside him, or alone; found in a couple; found
+ * alone by a surname that is not where a husband's would be.
  */
-const [LEFT_OUT, ALONE_SEEN, WITH_HER, ALONE_TOO, IN_COUPLE] = [1, 2, 4, 8, 16]
+const [LEFT_OUT, ALONE_SEEN, WITH_HER, ALONE_TOO, IN_COUPLE, PLAINLY] = [1, 2, 4, 8, 16, 32]
 /** What each part of a rank is worth: 4096 ages, 2 sides, 256 distances, 2 kinds of life. */
 const SIDE = 4096
 const STEP = SIDE * 2 * 256 * 2
