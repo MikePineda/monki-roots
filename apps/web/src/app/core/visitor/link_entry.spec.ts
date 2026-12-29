@@ -289,6 +289,27 @@ describe('LinkEntry', () => {
       expect(addresses()).not.toContain('mr_in_')
     })
 
+    it.each([
+      ['used', [tree], 'entered'],
+      ['refused', refusal(404, 'E_INVITATION_NOT_FOUND'), 'closedLink'],
+    ] as const)(
+      'test_going_back_before_the_answer_leaves_no_link_that_was_%s_there',
+      async (_, [body, ...rest], kind) => {
+        TestBed.inject(KeptLink).read()
+        await open('/t/glim')
+        const coming = entry.enter('glim')
+        const sent = await asked()
+        history.back()
+        await vi.waitFor(() => expect(router.url).toContain(FAKE_SECRET))
+        sent.flush(body, ...rest)
+
+        // No other navigation is needed, and the tree loads after it.
+        expect(await coming).toMatchObject({ kind })
+        expect(`${addresses()}${whenEntered}`).not.toContain('mr_in_')
+        expect(entry.hasLink('glim')).toBe(false)
+      }
+    )
+
     it('test_a_link_that_waits_for_another_try_is_still_one_there', async () => {
       const failed = refusal(500, 'E_ANYTHING')
       expect(await enterElsewhere(...failed)).toEqual({ kind: 'failed' })
