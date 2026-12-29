@@ -1,4 +1,4 @@
-import { NO_PERSON } from './tree_graph.ts'
+import { isRecorded, NO_PERSON } from './tree_graph.ts'
 import type { TreeGraph } from './tree_graph.ts'
 
 /** One generation above the root, counted two ways. */
@@ -12,7 +12,9 @@ export interface GenerationLayer {
 
 /**
  * Layers from the root (generation 0) up to the deepest ancestor. A person
- * reached at several distances counts in each of those generations.
+ * reached at several distances counts in each of those generations. Whoever is on
+ * the way up without being a record of the tree fills no position and is nobody
+ * known: their generation has what the tree knows of it, which may be nothing.
  */
 export function generationLayers(graph: TreeGraph, root: number): GenerationLayer[] {
   return [...climbGenerations(graph, root)]
@@ -29,8 +31,12 @@ export function* climbGenerations(graph: TreeGraph, root: number): Generator<Gen
     const above: number[] = []
     const aboveCounts: bigint[] = []
     let filledPositions = 0n
+    let distinctPersons = 0
     for (const [slot, person] of current.entries()) {
-      filledPositions += counts[slot]
+      if (generation === 0 || isRecorded(graph, person)) {
+        filledPositions += counts[slot]
+        distinctPersons++
+      }
       for (const parent of [graph.fatherOf[person], graph.motherOf[person]]) {
         if (parent === NO_PERSON) continue
         if (layerOf[parent] === generation) {
@@ -42,7 +48,7 @@ export function* climbGenerations(graph: TreeGraph, root: number): Generator<Gen
         aboveCounts.push(counts[slot])
       }
     }
-    yield { generation, filledPositions, distinctPersons: current.length }
+    yield { generation, filledPositions, distinctPersons }
     current = above
     counts = aboveCounts
   }

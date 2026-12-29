@@ -9,8 +9,7 @@ import { OWN_ANCESTOR_PLACES } from '../tree/own_ancestry'
 import { countryName } from './country_name'
 import type { FanChoice } from './fan_address'
 import { ancestorPlaces, type FanPlace } from './fan_places'
-import { isSaidToLive } from '../tree/said_to_live'
-import { branchWord, sideKey, type ViewerSides } from '../tree/branch_words'
+import { isDeviceOnly } from '../tree/device_only_person'
 
 /** A text ready to be shown, or one of the catalogs. */
 export type FanText = string | Phrase
@@ -65,12 +64,12 @@ export function fanColouring(
   places: readonly FanPlace[],
   generations: number,
   choice: Pick<FanChoice, 'colour' | 'country'>,
-  language: Language,
-  /** Of whoever is in the centre: a fan around somebody else has both of its sides. */
-  sides: ViewerSides = 'recorded'
+  language: Language
 ): FanColouring {
   const ancestors = ancestorPlaces(places)
-  const colour = colourOf(ancestors, choice, language, sides)
+  const coloured = colourOf(ancestors, choice, language)
+  // Of whoever exists on a device only nothing is recorded, so no colour says anything of them.
+  const colour: Colour = (place) => (isDeviceOnly(place.person.id) ? UNSAID : coloured(place))
   const marks = new Map(places.map((place) => [place.position, colour(place)]))
   const legend =
     choice.colour === 'country'
@@ -91,12 +90,11 @@ export function fanColouring(
 function colourOf(
   ancestors: readonly FanPlace[],
   { colour, country }: Pick<FanChoice, 'colour' | 'country'>,
-  language: Language,
-  sides: ViewerSides
+  language: Language
 ): Colour {
   switch (colour) {
     case 'grandparent':
-      return byGrandparent(ancestors, sides)
+      return byGrandparent(ancestors)
     case 'country':
       return byCountry(countryCodes(ancestors), country, language)
     case 'century':
@@ -110,7 +108,7 @@ function colourOf(
 
 // Grandparents ---------------------------------------------------------------
 
-function byGrandparent(ancestors: readonly FanPlace[], sides: ViewerSides): Colour {
+function byGrandparent(ancestors: readonly FanPlace[]): Colour {
   const persons = GRANDPARENTS.map(
     (_, at) => ancestors.find(({ position }) => position === 4 + at)?.person
   )
@@ -119,13 +117,11 @@ function byGrandparent(ancestors: readonly FanPlace[], sides: ViewerSides): Colo
     // Two grandparents may share a given name, and a colour alone must not tell them apart.
     const isShared = given.indexOf(given[at]) !== given.lastIndexOf(given[at])
     const name = isShared ? persons[at]?.name.trim() : given[at]
-    return name || text(`cover.grandparent.${branchWord(branch, sides)}`)
+    return name || text(`cover.grandparent.${branch}`)
   })
   return ({ position, generation, slot }) => {
     if (slot === null) {
-      const value = text(
-        ['fan.centre', '', sideKey('father', sides), sideKey('mother', sides)][position]
-      )
+      const value = text(['fan.centre', '', 'fan.fatherSide', 'fan.motherSide'][position])
       return { tone: 'ink', short: [], value, group: entry('parents', 'ink', text('fan.parents')) }
     }
     const label = names[slot - 1]
@@ -234,10 +230,8 @@ const AGE_BANDS: [from: number, step: RampStep, key: string][] = [
   [0, 1, 'fan.age0'],
 ]
 
-function byAge(person: FanPerson, language: Language): Classified {
-  const { ageAtDeath } = person
-  if (ageAtDeath === null)
-    return blank('fan.noAge', isSaidToLive(person) ? 'fan.alive' : 'fan.noAge')
+function byAge({ ageAtDeath, living }: FanPerson, language: Language): Classified {
+  if (ageAtDeath === null) return blank('fan.noAge', living ? 'fan.alive' : 'fan.noAge')
   const { years, isEstimate } = ageAtDeath
   const [, step, key] = AGE_BANDS.find(([from]) => years >= from) ?? AGE_BANDS[4]
   const count = `${isEstimate ? 'c.\u00a0' : ''}${numberText(years, language)}`
@@ -269,6 +263,9 @@ function byKnownAncestors({ knownAncestors }: FanPerson, language: Language): Cl
 }
 
 // Shared ---------------------------------------------------------------------
+
+/** The mark of a place whose person is in no record: drawn like the centre, with no value and in no legend. */
+const UNSAID: Classified = { tone: 'ink', short: [], value: '', group: entry('unsaid', 'ink', '') }
 
 function text(key: string, params: Record<string, string> = {}): Phrase {
   return { key, params }

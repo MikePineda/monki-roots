@@ -139,15 +139,14 @@ export default class FactsPage {
   protected readonly shareable = computed(() => {
     // Only while both speak of the same viewer.
     if (!this.facts.hasValue() || !this.tellable.hasValue()) return new Map<string, ShareCard>()
-    return factShareCards(this.tellable.value(), this.texts.language(), this.store.viewerSides())
+    return factShareCards(this.tellable.value(), this.texts.language())
   })
 
   protected readonly cards = computed(() => {
     const facts = this.shown()
     if (facts === undefined) return undefined
     const { texts } = this
-    const sides = this.store.viewerSides()
-    return factCards(facts, this.store.slug() ?? '', texts.language(), undefined, sides).map(
+    return factCards(facts, this.store.slug() ?? '', texts.language()).map(
       ({ kind, title, figure, sentence, table, destination }) => ({
         kind,
         title: texts.key(title),

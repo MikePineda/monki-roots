@@ -2,17 +2,13 @@ import type { GrandparentBranch } from '@monkiroots/shared'
 import type { Language } from '../language'
 import type { Phrase } from '../phrase'
 import type { KinshipView } from './kinship_view'
-import { branchWord, type ViewerSides } from './branch_words'
 
 /** The sentence of the person page: "Es tu 9.º abuelo por tu abuela materna." */
 export function kinshipSentence(
   kinship: KinshipView,
-  told: { branch: GrandparentBranch | null; legendary: boolean; sides?: ViewerSides },
+  { branch, legendary }: { branch: GrandparentBranch | null; legendary: boolean },
   language: Language
 ): Phrase {
-  const { legendary } = told
-  // The grandparent as a text calls them: no side that nobody named.
-  const branch = told.branch && branchWord(told.branch, told.sides ?? 'recorded')
   const { value, label } = kinship
   if (value.kind === 'self') return { key: 'relation.self', params: {} }
   const tie = tiePhrase(kinship, 'relation', language)

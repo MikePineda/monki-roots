@@ -53,14 +53,21 @@ const NEAREST_OFFERED = 12
         }
       </app-person-finder>
       <!-- Whoever the tree does not have says whose child or grandchild they are. -->
-      <button rt-button type="button" data-testid="who.outside" (click)="outside.emit()">
-        {{ 'who.outside' | transloco }}
-      </button>
+      @if (store.takesOutsiders()) {
+        <button rt-button type="button" data-testid="who.outside" (click)="outside.emit()">
+          {{ 'who.outside' | transloco }}
+        </button>
+      } @else {
+        <!-- Said, and not a button that would do nothing. -->
+        <p rtText="caption" rtTextTone="secondary" data-testid="who.outsideUnavailable">
+          {{ 'who.outsideUnavailable' | transloco }}
+        </p>
+      }
     </rt-stack>
   `,
 })
 export class WhoQuestion {
-  private readonly store = inject(TreeStore)
+  protected readonly store = inject(TreeStore)
 
   readonly heading = input.required<string>()
   /**

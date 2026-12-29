@@ -145,8 +145,11 @@ export class TreeQueryEngine {
         return query.like === null
           ? commonSurnames(this.#surnames, query.limit)
           : similarSurnames(this.#surnames, query.like, query.limit)
+      case 'living':
+        // Of the tree as it is served: nobody of the device is a person of it.
+        return this.#served.graph.persons.flatMap(({ id, living }) => (living ? [id] : []))
       case 'viewer':
-        return treeViewer(graph, viewerId, this.#facts.rootPersonId)
+        return treeViewer(graph, viewerId, this.#facts.rootPersonId, viewerDescends?.personId)
       case 'completeness':
         return completeness(graph, viewerId)
       case 'pedigreeCollapse':

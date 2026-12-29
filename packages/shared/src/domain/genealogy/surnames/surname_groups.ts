@@ -2,7 +2,7 @@ import { grandparentBranchArray } from '../ancestor_paths.ts'
 import { rememberLastViewer } from '../facts/last_viewer_memo.ts'
 import { generationArrays } from '../generations.ts'
 import { compareText, countOne, rankedCounts } from '../ranked_counts.ts'
-import { personIndex } from '../tree_graph.ts'
+import { isRecorded, personIndex } from '../tree_graph.ts'
 import type { TreeGraph } from '../tree_graph.ts'
 import { surnameOf } from './paternal_surname.ts'
 import { paternalSurnames } from './paternal_surnames.ts'
@@ -30,8 +30,8 @@ export const surnameGroups = rememberLastViewer((graph, viewerId): SurnameGroups
   const { ancestors, min } = generationArrays(graph, personIndex(graph, viewerId))
   const { keys } = paternalSurnames(graph)
   const byKey = new Map<string, { key: string; carriers: number[]; nearestGeneration: number }>()
-  // The viewer comes first in the order.
-  const others = ancestors.subarray(1)
+  // The viewer comes first in the order. Whoever is no record carries no surname and is no ancestor to count.
+  const others = ancestors.subarray(1).filter((row) => isRecorded(graph, row))
   for (const row of others) {
     const key = keys[row]
     if (key === null) continue

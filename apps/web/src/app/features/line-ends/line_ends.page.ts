@@ -30,7 +30,6 @@ import { RtStatTileComponent } from '../../shared/ui/stat-tile/stat-tile.compone
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { KnownGenerationsChart } from './known_generations_chart'
 import { LineEndsSection } from './line_ends_section'
-import { branchWord } from '../../domain/tree/branch_words'
 
 /**
  * "Where it ends": the persons whose parents nobody has recorded, and how much
@@ -189,8 +188,12 @@ export default class LineEndsPage {
   protected readonly summary = lastValue(this.answer)
 
   private readonly grandparents = computed(() => this.summary()?.grandparents ?? [])
+  /**
+   * Somebody is known above the viewer. Not "a parent is": whoever the tree does not have
+   * may know nobody of their parents' generation here, and has ancestors further up.
+   */
   protected readonly hasParents = computed(
-    () => (this.summary()?.generations.at(0)?.known ?? 0) > 0
+    () => this.summary()?.generations.some(({ known }) => known > 0) ?? false
   )
 
   /** By their relation when nobody recorded who they are, or the server hides it. */
@@ -199,8 +202,7 @@ export default class LineEndsPage {
       Object.fromEntries(
         this.grandparents().map(({ branch, givenName }) => [
           branch,
-          givenName ||
-            this.texts.key(`cover.grandparent.${branchWord(branch, this.store.viewerSides())}`),
+          givenName || this.texts.key(`cover.grandparent.${branch}`),
         ])
       ) as Record<GrandparentBranch, string>
   )

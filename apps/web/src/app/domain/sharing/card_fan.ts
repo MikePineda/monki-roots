@@ -1,4 +1,4 @@
-import { NO_PERSON, personIndex } from '@monkiroots/shared'
+import { isRecorded, NO_PERSON, personIndex } from '@monkiroots/shared'
 import type { AnnotatedTree } from '../tree/annotated_tree'
 
 /** The rings of the fan on a card: with fewer it looks empty, and with more nobody can tell them apart. */
@@ -25,7 +25,8 @@ export function cardFan({ graph }: AnnotatedTree, viewerId: string): CardFan | n
     if (child === NO_PERSON) continue
     const row = (position % 2 === 0 ? graph.fatherOf : graph.motherOf)[child]
     rows[position] = row
-    if (row !== NO_PERSON) known.push(position)
+    // Whoever is no record fills no place: the fan goes on beyond them.
+    if (row !== NO_PERSON && isRecorded(graph, row)) known.push(position)
   }
   const farthest = known.at(-1)
   if (farthest === undefined) return null

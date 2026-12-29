@@ -1,3 +1,4 @@
+import { deviceOnlyKind } from '../../domain/tree/device_only_person'
 import {
   ChangeDetectionStrategy,
   Component,
@@ -135,7 +136,7 @@ interface Row {
                 </th>
                 <td rt-table-years [years]="years(person)"></td>
                 <td>
-                  @if (person.id !== focus().id) {
+                  @if (person.id !== focus().id && startsATree(person)) {
                     <button
                       rt-button
                       type="button"
@@ -202,6 +203,11 @@ export class FamilyTreeTable {
 
   protected readonly focus = computed(() => this.tree().persons[this.tree().slots[0].person])
 
+  /** A relative who is not in the tree is nobody to draw one from: "you" are, as its viewer. */
+  protected startsATree({ id }: FamilyTreePerson): boolean {
+    return deviceOnlyKind(id) !== 'between'
+  }
+
   protected readonly groups = computed(() => {
     const { slots, partners, children, persons } = this.tree()
     const rows = new Map<string, string[]>()
@@ -226,6 +232,8 @@ export class FamilyTreeTable {
     }
     const generations: { id: string; heading: string; rows: Row[] }[] = []
     for (const place of slots) {
+      // Not a gap of the tree: there is no row to say that somebody is unknown.
+      if (place.kind === 'outside') continue
       const at = place.generation
       generations[at] ??= { id: `g${at}`, heading: this.heading(at), rows: [] }
       generations[at].rows.push(row(markId(place), place.person, place))

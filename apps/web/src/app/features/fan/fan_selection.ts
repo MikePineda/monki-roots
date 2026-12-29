@@ -15,7 +15,6 @@ import { RtFanPanelComponent } from '../../shared/ui/fan/fan-panel.component'
 import { RtIconComponent } from '../../shared/ui/icon/icon.component'
 import { FanTexts } from './fan_texts'
 import { isDeviceOnly } from '../../domain/tree/device_only_person'
-import type { ViewerSides } from '../../domain/tree/branch_words'
 
 /** The selected ancestor, the steps to their relatives and the ways on. */
 @Component({
@@ -78,8 +77,6 @@ export class FanSelection {
   readonly viewerId = input.required<string | null>()
   /** What the colour says about them, with its name; nothing when the marker already does. */
   readonly value = input.required<{ name: FanText; text: FanText } | null>()
-  /** Of the viewer, whom the sentence of the relationship speaks to. */
-  readonly sides = input<ViewerSides>('recorded')
   /** `null` for whoever has no page. */
   readonly link = input.required<string | null>()
 
@@ -107,7 +104,7 @@ export class FanSelection {
       .join(' · ')
     const relation = kinshipSentence(
       person.kinship,
-      { branch: this.branch(), legendary: this.legendary(), sides: this.sides() },
+      { branch: this.branch(), legendary: this.legendary() },
       language
     )
     const value = this.value()

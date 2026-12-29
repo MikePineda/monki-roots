@@ -215,13 +215,19 @@ export default class TreeLayout {
   /** From the query: whom a link takes its reader for. */
   readonly you = input<unknown>()
 
-  /** From the query: whose descendant a link takes its reader for, and how far below. */
+  /**
+   * From the query: whose descendant a link takes its reader for, through whom and with
+   * whom, or how far below. Each is a key of `INVITATION_KEYS`, which no page uses.
+   */
   readonly ancestor = input<unknown>()
   readonly generations = input<unknown>()
+  readonly through = input<unknown>()
+  readonly partner = input<unknown>()
 
   /** Every key of an invitation that the address has. */
   private readonly said = computed<InvitationQuery>(() => ({
     ...{ you: this.you(), ancestor: this.ancestor(), generations: this.generations() },
+    ...{ through: this.through(), partner: this.partner() },
   }))
   private readonly invitation = computed(() => readInvitation(this.said()))
   /** What is asked before the pages; only its answer changes who looks at the tree. */

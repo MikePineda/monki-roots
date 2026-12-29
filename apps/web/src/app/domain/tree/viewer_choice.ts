@@ -52,6 +52,18 @@ export function descendantFrom(
   const remembered = readRememberedViewer(chosenId)
   if (remembered.kind !== 'descendant') return null
   const { personIds } = tree
-  if (!personIds.includes(remembered.of.personId) || personIds.some(isDeviceOnly)) return null
-  return remembered.of
+  const { personId, partnerId } = remembered.of
+  const has = (id: string) => !isDeviceOnly(id) && personIds.includes(id)
+  if (!has(personId) || (partnerId !== null && !has(partnerId))) return null
+  return takesOutsiders(personIds) ? remembered.of : null
+}
+
+/**
+ * Whether a tree can be drawn from somebody it does not have. One that serves a reserved
+ * id itself cannot: the persons of the device would be taken for its own. No import gives
+ * such a tree; one that was stored before the imports refused those ids says so, and
+ * offers nothing that would then do nothing.
+ */
+export function takesOutsiders(personIds: readonly string[]): boolean {
+  return !personIds.some(isDeviceOnly)
 }

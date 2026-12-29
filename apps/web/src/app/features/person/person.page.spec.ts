@@ -803,13 +803,118 @@ describe('PersonPage', () => {
 
       const message = share.mock.calls.at(-1)![0].text!
       const names = tree.persons.flatMap(({ givenName, surname }) => [givenName, surname])
-      const sheet = text(host.querySelector('dialog'))
+      // The sheet names nobody but whoever it lets the sender choose beside this person.
+      const dialog = host.querySelector('dialog')!.cloneNode(true) as HTMLElement
+      const choices = dialog.querySelectorAll('[data-testid^="inviteDescendant.partner."]')
+      expect([...choices].map((choice) => text(choice))).toEqual([
+        ...['También de Brisella Skrindle', 'De nadie más del árbol'],
+      ])
+      for (const choice of choices) choice.remove()
+      const sheet = text(dialog)
       for (const secret of [...names, PASSPHRASE, 'Familia Glimworth'].filter(Boolean)) {
         expect(message, secret).not.toContain(secret)
         expect(sheet, secret).not.toContain(secret)
       }
       expect(message.split('\n')).toHaveLength(2)
-      expect(server.requests.join(' ')).not.toMatch(/ancestor=|generations=/)
+      expect(server.requests.join(' ')).not.toMatch(/ancestor=|generations=|through=|partner=/)
+    })
+
+    it('test_a_link_says_through_whom_and_with_whom_once_its_sender_said_all_of_it', async () => {
+      const { share } = device()
+      const { find, text, press } = await visit('grandpa')
+      const link = (query: string) => `${location.origin}/t/glim?ancestor=grandpa${query}`
+      await press(find('person.inviteDescendant'))
+      await press(find('inviteDescendant.who.2'))
+
+      // Nothing was said yet: the link leaves it to its reader, and the sheet says so.
+      expect(text(find('invite.address'))).toBe(link('&generations=2'))
+      expect(text(find('inviteDescendant.asks'))).toBe(
+        'Lo que no digas aquí se le pregunta a quien abra el enlace.'
+      )
+      const through = find('inviteDescendant.through.0')!
+      expect(through.getAttribute('aria-label')).toBe('¿Por su mamá o por su papá?')
+      expect([...through.querySelectorAll('button')].map((button) => text(button))).toEqual([
+        ...['Por su mamá', 'Por su papá'],
+      ])
+      expect(through.querySelector('[aria-pressed="true"]')).toBeNull()
+      // He is a man: what he is to them is not asked.
+      expect(find('inviteDescendant.role')).toBeNull()
+      expect(find('inviteDescendant.through.1')).toBeNull()
+
+      await press(find('inviteDescendant.through.0.mother'))
+      // Half said is not said: whether they descend from his wife too is still open.
+      expect(text(find('invite.address'))).toBe(link('&generations=2'))
+      expect(find('inviteDescendant.asks')).not.toBeNull()
+
+      await press(find('inviteDescendant.partner.0'))
+      expect(find('inviteDescendant.partner.0')!.getAttribute('aria-pressed')).toBe('true')
+      expect(text(find('invite.address'))).toBe(link('&through=mf&partner=grandma'))
+      expect(find('inviteDescendant.asks')).toBeNull()
+
+      await press(find('inviteDescendant.partner.none'))
+      expect(text(find('invite.address'))).toBe(link('&through=mf'))
+      await press(find('inviteDescendant.through.0.father'))
+      expect(text(find('invite.address'))).toBe(link('&through=ff'))
+
+      // A great-grandchild: one more relative in between, who was not said yet.
+      await press(find('inviteDescendant.who.3'))
+      expect(find('inviteDescendant.through.1')!.getAttribute('aria-label')).toBe(
+        '¿Por su abuela o por su abuelo?'
+      )
+      expect(text(find('invite.address'))).toBe(link('&generations=3'))
+      await press(find('inviteDescendant.through.1.mother'))
+      expect(text(find('invite.address'))).toBe(link('&through=fmf'))
+      await press(find('invite.send'))
+      expect(share.mock.calls.at(-1)![0].text).toBe(`${WORDS}\n${link('&through=fmf')}`)
+    })
+
+    it('test_what_the_tree_knows_is_not_asked_of_the_sender', async () => {
+      const { find, text, press } = await visit('founder')
+      await press(find('person.inviteDescendant'))
+
+      // A man with nobody beside him in the tree: his child has nothing left to say.
+      expect(text(find('invite.address'))).toBe(
+        `${location.origin}/t/glim?ancestor=founder&through=f`
+      )
+      expect([
+        find('inviteDescendant.role'),
+        find('inviteDescendant.through.0'),
+        find('inviteDescendant.partner.none'),
+        find('inviteDescendant.asks'),
+      ]).toEqual([null, null, null, null])
+    })
+
+    it('test_the_sender_says_whether_a_person_without_a_gender_is_a_mother_or_a_father', async () => {
+      const tree = fictionalFamily()
+      tree.persons.find(({ id }) => id === 'founder')!.gender = 'unknown'
+      const { find, text, press } = await visit('founder', tree)
+      const link = (query: string) => `${location.origin}/t/glim?ancestor=founder${query}`
+      await press(find('person.inviteDescendant'))
+
+      const role = find('inviteDescendant.role')!
+      expect(role.getAttribute('aria-label')).toBe('Para quien recibe el enlace, esta persona es')
+      expect([...role.querySelectorAll('button')].map((button) => text(button))).toEqual([
+        ...['Su mamá', 'Su papá'],
+      ])
+      expect(text(find('invite.address'))).toBe(link(''))
+      await press(find('inviteDescendant.role.mother'))
+      expect(text(find('invite.address'))).toBe(link('&through=m'))
+
+      await press(find('inviteDescendant.who.2'))
+      expect(
+        [...find('inviteDescendant.role')!.querySelectorAll('button')].map((button) => text(button))
+      ).toEqual(['Su abuela', 'Su abuelo'])
+      await press(find('inviteDescendant.through.0.father'))
+      expect(text(find('invite.address'))).toBe(link('&through=fm'))
+    })
+
+    it('test_a_tree_that_serves_an_id_of_a_device_offers_no_invitation_for_a_descendant', async () => {
+      const tree = fictionalFamily()
+      tree.persons.push({ ...tree.persons.find(({ id }) => id === 'brother')!, id: ' device:you' })
+      const { find } = await visit('grandpa', tree)
+
+      expect(find('person.header')).not.toBeNull()
+      expect(find('person.inviteDescendant')).toBeNull()
     })
 
     it.each(['name_only', 'hidden'] as const)(
@@ -818,7 +923,11 @@ describe('PersonPage', () => {
         const { find, text, press } = await visit('root', redactLiving(fictionalFamily(), policy))
         await press(find('person.inviteDescendant'))
 
-        expect(text(find('invite.address'))).toBe(`${location.origin}/t/glim?ancestor=root`)
+        // A woman with nobody beside her in the tree: to her child she is the mother, and
+        // the link says what the tree knows, whatever it shows of her.
+        expect(text(find('invite.address'))).toBe(
+          `${location.origin}/t/glim?ancestor=root&through=m`
+        )
       }
     )
 
@@ -832,7 +941,7 @@ describe('PersonPage', () => {
       await press(host.querySelector<HTMLElement>('dialog[open] button'))
       await press(find('person.inviteDescendant'))
       expect(host.querySelectorAll('dialog[open]')).toHaveLength(1)
-      expect(text(find('invite.address'))).toBe(`${location.origin}/t/glim?ancestor=root`)
+      expect(text(find('invite.address'))).toBe(`${location.origin}/t/glim?ancestor=root&through=m`)
 
       // Closed, it gives the focus back to what opened it, and the page is not dimmed any more.
       expect(host.querySelector('.opacity-40')).not.toBeNull()

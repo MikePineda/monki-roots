@@ -1,5 +1,6 @@
 import {
   GRANDPARENT_BRANCH_NAMES,
+  isPlaceOutside,
   personIndex,
   surnameThread,
   surnameThreadsOfGrandparents,
@@ -50,23 +51,35 @@ export function surnameThreads(tree: AnnotatedTree, viewerId: string): SurnameTh
     view(tree, 'viewer', viewerId, surnameThread(graph, viewerId)),
     ...GRANDPARENT_BRANCH_NAMES.map((branch) => {
       const { grandparentId, thread } = ofGrandparents[branch]
-      return view(tree, branch, grandparentId, thread)
+      const isOutside = isPlaceOutside(graph, personIndex(graph, viewerId), WAY_TO[branch])
+      return view(tree, branch, grandparentId, thread, isOutside)
     }),
   ]
   // The sort is stable: among equals the viewer, and then the usual order.
   return views.sort((a, b) => b.steps.length - a.steps.length)
 }
 
+/** From the viewer up to each grandparent. */
+const WAY_TO = {
+  fathersFather: ['father', 'father'],
+  fathersMother: ['father', 'mother'],
+  mothersFather: ['mother', 'father'],
+  mothersMother: ['mother', 'mother'],
+} as const
+
 function view(
   tree: AnnotatedTree,
   owner: ThreadOwner,
   personId: string | null,
-  thread: SurnameThread | null
+  thread: SurnameThread | null,
+  /** The place of that grandparent is not one the tree could fill: nobody forgot them. */
+  isOutside = false
 ): SurnameThreadView {
   if (thread === null) {
     const person = personId === null ? null : refTo(tree, personId)
+    const missing = isOutside ? 'outside' : missingSurname(person)
     return {
-      ...{ owner, surname: null, missing: missingSurname(person), spellings: [], steps: [] },
+      ...{ owner, surname: null, missing, spellings: [], steps: [] },
       ...{ earliestYear: null, isLastDated: false, stop: null },
     }
   }

@@ -8,7 +8,6 @@ import type { SkyPerson } from '../../domain/sky/viewer_sky'
 import { yearText } from '../../domain/year_text'
 import { namePlaceholderKey } from '../../domain/tree/name_placeholder'
 import { isSaidToLive } from '../../domain/tree/said_to_live'
-import { branchWord } from '../../domain/tree/branch_words'
 import { TreeStore } from '../../core/tree/tree.store'
 
 /** What this page says of stars and constellations, in the language of the app. */
@@ -37,8 +36,7 @@ export class SkyTexts {
 
   /** "bisabuelo" and "por tu abuelo paterno": together no two constellations are alike. */
   private head({ kinship, branch }: Constellation): [kinship: string, through: string] {
-    const word = branchWord(branch, this.store.viewerSides())
-    return [kinship[this.phrases.language()], this.key(`sky.through.${word}`)]
+    return [kinship[this.phrases.language()], this.key(`sky.through.${branch}`)]
   }
 
   /** The name in one line: the surname, and who its head is when it takes that to tell it apart. */

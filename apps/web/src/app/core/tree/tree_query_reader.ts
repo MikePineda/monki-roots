@@ -11,7 +11,7 @@ import { CARD_SURNAME_LEVELS } from '../../domain/sharing/card_surname_level'
 import { MOST_CONSTELLATIONS } from '../../domain/sky/constellation'
 import { SURNAME_LEVELS } from '../../domain/surnames/surname_order'
 import { MAX_FAN_GENERATIONS } from '../../domain/tree/ancestor_fan'
-import { isDescendantSteps } from '../../domain/tree/descendant_viewer'
+import { isDescendantViewer as isDescendant } from '../../domain/tree/descendant_viewer'
 import { DEVICE_VIEWER_ID, isDeviceOnly } from '../../domain/tree/device_only_person'
 import { GRANDPARENTS } from '../../domain/tree/grandparent_slot'
 import { TreeEngineError } from './tree_engine_error'
@@ -48,11 +48,12 @@ const isFollow: Check = (value) => {
   const { countryCode, from } = value as Record<string, unknown>
   return isCountryCode(countryCode) && isCount(from)
 }
-/** An ancestor who is in the tree, never somebody of the device, and how far below them the viewer is. */
+/** An ancestor who is in the tree, through whom the viewer descends, and who else beside them: never somebody of the device. */
 const isDescendantViewer: Check = (value) => {
-  if (typeof value !== 'object' || value === null) return false
-  const { personId, steps } = value as Record<string, unknown>
-  return isId(personId) && !isDeviceOnly(personId as string) && isDescendantSteps(steps)
+  if (!isDescendant(value)) return false
+  const { personId, partnerId } = value
+  const isOfTheTree = (id: string) => isId(id) && !isDeviceOnly(id)
+  return isOfTheTree(personId) && (partnerId === null || isOfTheTree(partnerId))
 }
 const JOURNEY_FILTER = { branch: orNull(isGrandparent), follow: orNull(isFollow) }
 
@@ -69,6 +70,7 @@ const FIELDS: { [K in TreeQueryKind]: Record<keyof TreeQueryInput<K>, Check> } =
   persons: { personIds: isIdList },
   surnames: { like: orNull(isText), limit: isLimit },
   viewer: {},
+  living: {},
   completeness: {},
   pedigreeCollapse: {},
   ancestorFan: { generations: wholeNumber(0, MAX_FAN_GENERATIONS), centreId: orMissing(isId) },

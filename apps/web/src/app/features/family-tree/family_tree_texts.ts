@@ -73,8 +73,9 @@ export class FamilyTreeTexts {
     ]
   }
 
-  /** Whom nobody recorded, or how much is known beyond the edge. */
+  /** Whom nobody recorded, or how much is known beyond the edge. Nothing for an `outside`. */
   gap({ slots, persons }: FamilyTree, place: FamilyTreePlace): string {
+    if (place.kind === 'outside') return ''
     if (place.kind === 'more') {
       return this.counted('familyTree.more', persons[slots[place.child].person].above)
     }
@@ -82,6 +83,7 @@ export class FamilyTreeTexts {
   }
 
   gapOf(tree: FamilyTree, place: FamilyTreePlace): string {
+    if (place.kind === 'outside') return ''
     const name = this.name(tree.persons[tree.slots[place.child].person])
     if (place.kind === 'more') {
       const more = this.key('familyTree.moreOf', { more: this.gap(tree, place), name })

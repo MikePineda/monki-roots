@@ -1,5 +1,4 @@
-import { NO_PERSON, personIndex, type TreeGraph } from '@monkiroots/shared'
-import { isDeviceOnly } from './device_only_person'
+import { isRecorded, NO_PERSON, personIndex, type TreeGraph } from '@monkiroots/shared'
 import { personRef, type PersonRef } from './person_ref'
 
 /** Who looks at the tree, and the person it belongs to. */
@@ -9,27 +8,38 @@ export interface TreeViewer {
   /** Empty when the server hides it. */
   rootGivenName: string
   /**
-   * For a viewer the tree does not have: the nearest person it does have above them, whose
-   * descendant they said they are. `null` for everybody of the tree.
+   * For a viewer the tree does not have: the nearest persons it does have above them, one
+   * or the two parents of the same child, whoever the viewer named first. Empty for
+   * everybody of the tree.
    */
-  ancestor: PersonRef | null
+  ancestors: PersonRef[]
 }
 
-export function treeViewer(graph: TreeGraph, viewerId: string, rootId: string): TreeViewer {
+export function treeViewer(
+  graph: TreeGraph,
+  viewerId: string,
+  rootId: string,
+  namedId?: string
+): TreeViewer {
   const ref = (id: string) => personRef(graph.persons[personIndex(graph, id)])
   const { givenName } = graph.persons[personIndex(graph, rootId)]
+  const ancestors = recordedAncestors(graph, personIndex(graph, viewerId))
   return {
     ...{ viewer: ref(viewerId), root: ref(rootId), rootGivenName: givenName },
-    ancestor: recordedAncestor(graph, personIndex(graph, viewerId)),
+    ancestors: ancestors.sort((a, b) => Number(b.id === namedId) - Number(a.id === namedId)),
   }
 }
 
-/** Up from somebody of the device, who has one parent each, to the first person of the tree. */
-function recordedAncestor(graph: TreeGraph, viewer: number): PersonRef | null {
-  if (!isDeviceOnly(graph.persons[viewer].id)) return null
+/** Up from somebody who is no record, who has one parent each, to the first persons of the tree. */
+function recordedAncestors(graph: TreeGraph, viewer: number): PersonRef[] {
+  if (isRecorded(graph, viewer)) return []
   let row = viewer
-  while (row !== NO_PERSON && isDeviceOnly(graph.persons[row].id)) {
-    row = graph.fatherOf[row] === NO_PERSON ? graph.motherOf[row] : graph.fatherOf[row]
+  for (;;) {
+    const parents = [graph.fatherOf[row], graph.motherOf[row]].filter((one) => one !== NO_PERSON)
+    const records = parents.filter((one) => isRecorded(graph, one))
+    if (records.length > 0 || parents.length === 0) {
+      return records.map((one) => personRef(graph.persons[one]))
+    }
+    row = parents[0]
   }
-  return row === NO_PERSON ? null : personRef(graph.persons[row])
 }

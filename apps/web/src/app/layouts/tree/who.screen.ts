@@ -6,6 +6,7 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
   output,
 } from '@angular/core'
 import { ActivatedRoute, Router } from '@angular/router'
@@ -15,7 +16,8 @@ import { lastValue } from '../../core/last_value'
 import { EntryText } from '../../core/navigation/entry_text'
 import { TreeStore } from '../../core/tree/tree.store'
 import { WHO_PATH } from '../../domain/address/tree_path'
-import { descendantQuestionKey } from '../../domain/invitation/descendant_words'
+import { descendantQuestionKey, invitedLineKey } from '../../domain/invitation/descendant_words'
+import { invitedViewer } from '../../domain/invitation/invitation_address'
 import type { ViewerQuestion } from '../../domain/invitation/viewer_question'
 import type { DescendantViewer } from '../../domain/tree/descendant_viewer'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
@@ -25,7 +27,9 @@ import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { PreferencesComponent } from '../preferences/preferences'
+import { LineQuestion } from '../search/line_question'
 import { WhoOrOutside } from '../search/who_or_outside'
+import { namelessKey } from '../../domain/tree/nameless_key'
 
 /** One question is on screen at a time. */
 const NOT_NOW_MEANS = 'who-not-now-means'
@@ -48,6 +52,7 @@ const NOT_NOW_MEANS = 'who-not-now-means'
     RtStackComponent,
     RtTextDirective,
     TranslocoPipe,
+    LineQuestion,
     WhoOrOutside,
   ],
   providers: [PhraseTexts],
@@ -77,14 +82,36 @@ const NOT_NOW_MEANS = 'who-not-now-means'
             </p>
           }
         </rt-stack>
+      } @else if (asksLine(); as line) {
+        <!-- "It's me", to a link that does not say through whom: its reader says the rest. -->
+        <app-line-question
+          [personId]="line.personId"
+          [steps]="line.steps"
+          [backLabel]="'who.invitedDescendant.back' | transloco"
+          (descend)="descend($event)"
+          (back)="saidYes.set(false)"
+        />
       } @else if (invited(); as invited) {
         <rt-stack gap="sm">
           <h1 rtText="display" tabindex="-1" data-testid="invited.title">
             {{
-              titleKey() | transloco: { name: invited.name.trim() || ('viewer.hidden' | transloco) }
+              titleKey()
+                | transloco: { name: invited.name.trim() || (namelessKey(invited) | transloco) }
             }}
           </h1>
           <p rtText="body" rtTextTone="secondary">{{ words() + '.text' | transloco }}</p>
+          @if (saidKey(); as said) {
+            <!-- What "It's me" would say of the way up: the reader answers that too. -->
+            <p rtText="body" data-testid="invited.line">
+              {{ said | transloco }}
+              @if (partner(); as partner) {
+                {{
+                  'who.invitedDescendant.also'
+                    | transloco: { name: partner.name.trim() || (namelessKey(partner) | transloco) }
+                }}
+              }
+            </p>
+          }
           @if (invited.living && invited.name.trim() === '') {
             <rt-note
               icon="lock"
@@ -122,13 +149,15 @@ const NOT_NOW_MEANS = 'who-not-now-means'
       } @else {
         <rt-loading-state data-testid="invited.loading" [label]="'tree.loading' | transloco" />
       }
-      @if (invitedId() === undefined || invited()) {
+      @if (invitedId() === undefined || (invited() && !asksLine())) {
         <app-preferences scope="who" [listed]="true" />
       }
     </rt-stack>
   `,
 })
 export class WhoScreen {
+  protected readonly namelessKey = namelessKey
+
   protected readonly store = inject(TreeStore)
   private readonly typed = inject(EntryText)
   private readonly texts = inject(PhraseTexts)
@@ -157,19 +186,41 @@ export class WhoScreen {
   protected readonly words = computed(() =>
     this.descends() === null ? 'who.invited' : 'who.invitedDescendant'
   )
+  /** "It's me" was said to a link that leaves the way up to its reader. Another link starts again. */
+  protected readonly saidYes = linkedSignal({
+    source: () => `${this.descends()?.steps} ${this.invitedId()}`,
+    computation: () => false,
+  })
+  protected readonly asksLine = computed(() => {
+    const descends = this.descends()
+    return this.saidYes() && descends !== null && descends.line === null ? descends : null
+  })
   protected readonly titleKey = computed(() => {
     const descends = this.descends()
     return descends === null ? 'who.invited.title' : descendantQuestionKey(descends.steps)
   })
+  /** "According to the link, …": set when the link says the way up. */
+  protected readonly saidKey = computed(() => {
+    const line = this.descends()?.line ?? null
+    return line === null ? null : invitedLineKey(line)
+  })
   protected readonly persons = this.store.persons(() => {
     const id = this.invitedId()
-    return id === undefined ? undefined : [id]
+    const partnerId = this.descends()?.partnerId ?? null
+    return id === undefined ? undefined : partnerId === null ? [id] : [id, partnerId]
   })
   /** Whoever the link names, as the tree serves them: a hidden name stays hidden here. */
   protected readonly invited = computed(() => {
     const id = this.invitedId()
     const persons = this.persons.hasValue() ? this.persons.value() : []
     return persons.find((person) => person.id === id)
+  })
+
+  /** The second ancestor that the link names, as the tree serves them. */
+  protected readonly partner = computed(() => {
+    const id = this.descends()?.partnerId ?? null
+    const persons = this.persons.hasValue() ? this.persons.value() : []
+    return id === null ? undefined : persons.find((person) => person.id === id)
   })
 
   private readonly names = lastValue(this.store.viewerNames())
@@ -179,7 +230,9 @@ export class WhoScreen {
    */
   protected readonly seenAs = computed(() => {
     const names = this.names()
-    return names === undefined ? null : names.root.name.trim() || this.texts.key('viewer.hidden')
+    return names === undefined
+      ? null
+      : names.root.name.trim() || this.texts.key(namelessKey(names.root))
   })
 
   constructor() {
@@ -189,7 +242,8 @@ export class WhoScreen {
     afterRenderEffect(() => {
       this.invitedId()
       this.invited()
-      const heading = host.querySelector('h1')
+      // The question of the way up takes the focus for itself.
+      const heading = this.asksLine() === null ? host.querySelector('h1') : null
       if (heading !== null && heading !== asked) heading.focus()
       asked = heading
     })
@@ -207,9 +261,13 @@ export class WhoScreen {
   }
 
   /** "It's me": the reader is the person of the link, or the descendant it speaks of. */
-  protected accept(personId: string): Promise<void> {
+  protected async accept(personId: string): Promise<void> {
     const descends = this.descends()
-    return descends === null ? this.choose(personId) : this.descend(descends)
+    if (descends === null) return this.choose(personId)
+    const whole = invitedViewer(descends)
+    // A link that does not say through whom: nothing is guessed, its reader is asked.
+    if (whole === null) this.saidYes.set(true)
+    else await this.descend(whole)
   }
 
   protected async notNow(): Promise<void> {

@@ -1,4 +1,5 @@
 import type { AncestorFan, FanPerson } from '../tree/ancestor_fan'
+import { isDeviceOnly } from '../tree/device_only_person'
 import type { GrandparentSlot } from '../tree/grandparent_slot'
 import { CENTRE, generationAt, slotAt } from './fan_position'
 
@@ -30,7 +31,11 @@ export function fanPlaces(fan: AncestorFan): FanPlace[] {
   })
 }
 
-/** The known places around the centre. */
+/**
+ * The places around the centre with an ancestor the tree knows. A relative who is on the
+ * way up without being in the tree has a place, so that the fan can be walked through it,
+ * and is nobody known: no count and no legend has them.
+ */
 export function ancestorPlaces(places: readonly FanPlace[]): FanPlace[] {
-  return places.filter(({ position }) => position !== CENTRE)
+  return places.filter(({ position, person }) => position !== CENTRE && !isDeviceOnly(person.id))
 }

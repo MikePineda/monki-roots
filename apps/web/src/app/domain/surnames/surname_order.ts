@@ -3,6 +3,7 @@ import {
   surnamesInOrder,
   type GrandparentBranch,
   type KinshipLocale,
+  type SurnameInOrder,
 } from '@monkiroots/shared'
 import { ancestorKinship } from '../tree/ancestor_kinship'
 import type { AnnotatedTree } from '../tree/annotated_tree'
@@ -39,6 +40,11 @@ export interface SurnameOrder {
   distinct: number
   /** In the traditional order: the father's, the mother's, and so on up. Empty when nobody is known there. */
   surnames: OrderedSurname[]
+  /**
+   * Some place is empty because nobody recorded a person or a surname, which somebody of
+   * the family may know. A place outside the tree is not one of those.
+   */
+  hasGapsToFill: boolean
 }
 
 export function surnameOrder(
@@ -47,26 +53,37 @@ export function surnameOrder(
   level: SurnameLevel
 ): SurnameOrder {
   const { summary, surnames } = surnamesInOrder(tree.graph, viewerId, level)
+  const list = surnames?.map((entry) => orderedSurname(tree, level, entry)) ?? []
   return {
     level,
     // 64 at most.
     positions: Number(summary.positions),
     known: Number(summary.known),
     distinct: summary.distinct,
-    surnames:
-      surnames?.map(({ path, branch, ancestor, surname, recorded, repeats }) => {
-        const person =
-          ancestor && shownPersonRef(tree.graph.persons[personIndex(tree.graph, ancestor.personId)])
-        const gender = path[path.length - 1] === 'father' ? 'male' : 'female'
-        return {
-          surname,
-          missing: surname === null ? missingSurname(person) : null,
-          person,
-          kinship: ancestorKinship(level, person?.gender ?? gender),
-          branch,
-          recorded: recorded === surname ? null : recorded,
-          isRepeated: repeats !== null,
-        }
-      }) ?? [],
+    surnames: list,
+    hasGapsToFill:
+      list.length === 0
+        ? summary.known < summary.positions
+        : list.some(({ missing }) => missing !== null && missing !== 'outside'),
+  }
+}
+
+function orderedSurname(
+  tree: AnnotatedTree,
+  level: SurnameLevel,
+  { path, branch, ancestor, surname, recorded, repeats, outside }: SurnameInOrder
+): OrderedSurname {
+  const person =
+    ancestor && shownPersonRef(tree.graph.persons[personIndex(tree.graph, ancestor.personId)])
+  const gender = path[path.length - 1] === 'father' ? 'male' : 'female'
+  return {
+    surname,
+    // Outside the tree there is nobody whom somebody forgot to record.
+    missing: surname !== null ? null : outside ? 'outside' : missingSurname(person),
+    person,
+    kinship: ancestorKinship(level, person?.gender ?? gender),
+    branch,
+    recorded: recorded === surname ? null : recorded,
+    isRepeated: repeats !== null,
   }
 }

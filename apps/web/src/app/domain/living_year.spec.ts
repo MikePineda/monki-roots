@@ -52,7 +52,7 @@ describe('the years of the living', () => {
       expect(row).toMatchObject({ living: true, century: null, mark: null, event: null })
       expect(row.years).toEqual({ key: 'thread.undated', params: {} })
     }
-    expect(me.years.params).toEqual({ birth: '1990', death: '2015' })
+    expect(me.years?.params).toEqual({ birth: '1990', death: '2015' })
     expect([me.century, founder.century].includes(null)).toBe(false)
   })
 
@@ -188,6 +188,8 @@ function* everythingSaidAboutTheLiving(
       feedFacts: [feedFacts],
       grandparentReach: [ask('grandparentReach', {})],
       viewer: [ask('viewer', {})],
+      // Who is alive, by their id: nothing of when or where.
+      living: [ask('living', {})],
       longestLines: [lines],
       persons: [related, related.map((person) => personLine(person, 'es', person.kinship))],
       nearest: [ask('nearest', { limit: 50 })],

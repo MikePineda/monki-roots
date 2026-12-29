@@ -150,17 +150,19 @@ import { PersonPaths } from './person_paths'
           </button>
         }
         <!-- Whoever descends from this person and is not in the tree: the dead have descendants too. -->
-        <button
-          rt-button
-          type="button"
-          variant="text"
-          aria-haspopup="dialog"
-          data-testid="person.inviteDescendant"
-          (click)="invite($event, invitingDescendant)"
-        >
-          <rt-icon name="users" />
-          {{ 'person.inviteDescendant.action' | transloco }}
-        </button>
+        @if (store.takesOutsiders()) {
+          <button
+            rt-button
+            type="button"
+            variant="text"
+            aria-haspopup="dialog"
+            data-testid="person.inviteDescendant"
+            (click)="invite($event, invitingDescendant)"
+          >
+            <rt-icon name="users" />
+            {{ 'person.inviteDescendant.action' | transloco }}
+          </button>
+        }
       </rt-stack>
       @if (sheet().kinship.value.kind === 'ancestor' && sheet().examplePaths.length > 0) {
         <app-person-paths
@@ -221,7 +223,7 @@ import { PersonPaths } from './person_paths'
       <app-invitation-sheet [personId]="sheet().id" [(open)]="inviting" />
     }
     @if (hasDescendantSheet()) {
-      <app-descendant-invitation-sheet [personId]="sheet().id" [(open)]="invitingDescendant" />
+      <app-descendant-invitation-sheet [person]="sheet()" [(open)]="invitingDescendant" />
     }
     @if (portrait(); as portrait) {
       <rt-sheet
@@ -281,7 +283,7 @@ export class PersonView {
   protected readonly relation = computed(() =>
     kinshipSentence(
       this.sheet().kinship,
-      { branch: this.branch(), legendary: this.legendary(), sides: this.store.viewerSides() },
+      { branch: this.branch(), legendary: this.legendary() },
       this.language()
     )
   )

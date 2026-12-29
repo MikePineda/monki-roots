@@ -1,10 +1,11 @@
 import {
-  NO_PERSON,
   ancestorGenerations,
+  isRecorded,
+  NO_PERSON,
   paternalSurname,
+  type Person,
   personIndex,
   surnameCarriers,
-  type Person,
   type TreeGraph,
 } from '@monkiroots/shared'
 import { deceasedYear, type DeceasedYear } from '../surnames/deceased_year'
@@ -64,10 +65,11 @@ function longestLine(
   // Whoever is on the line of somebody nearer starts a shorter one.
   const seen = new Set<string>([viewerId])
   for (const id of ancestorGenerations(graph, viewerId).keys()) {
-    if (seen.has(id)) continue
+    let row = personIndex(graph, id)
+    // A line starts at somebody the tree has a record of.
+    if (seen.has(id) || !isRecorded(graph, row)) continue
     const steps: Person[] = []
     let end = 0
-    let row = personIndex(graph, id)
     while (row !== NO_PERSON && isStep(persons[row])) {
       seen.add(persons[row].id)
       steps.push(persons[row])

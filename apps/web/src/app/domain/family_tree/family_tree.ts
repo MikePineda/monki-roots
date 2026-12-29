@@ -1,4 +1,4 @@
-import { NO_PERSON, paternalSurname, type TreeGraph } from '@monkiroots/shared'
+import { isRecorded, NO_PERSON, paternalSurname, type TreeGraph } from '@monkiroots/shared'
 import type { AnnotatedTree } from '../tree/annotated_tree'
 import { eldestFirst } from '../tree/eldest_first'
 import { coParentRows } from '../tree/kinship_view'
@@ -41,10 +41,12 @@ export interface FamilyTreePerson extends RelatedPerson {
  * - `person`: somebody known, in the one place where they are drawn in full (`AncestorHomes`).
  * - `reference`: somebody known whose place is another one. Nobody stands above it.
  * - `unknown`: the parent whom nobody recorded, beside the one who is known.
+ * - `outside`: the other parent of somebody the tree does not have, "you" or a relative in
+ *   between. Nobody left it out: nothing is drawn there and nothing is said of it.
  * - `end`: nobody recorded either parent.
  * - `more`: the parents are known and not drawn.
  */
-export type FamilyTreePlaceKind = 'person' | 'reference' | 'unknown' | 'end' | 'more'
+export type FamilyTreePlaceKind = 'person' | 'reference' | 'unknown' | 'outside' | 'end' | 'more'
 
 export interface FamilyTreePlace {
   kind: FamilyTreePlaceKind
@@ -64,7 +66,7 @@ export interface FamilyTreePlace {
 
 /** A parent, with the place where they are drawn in full when it is not this one. */
 export interface GrownParent {
-  kind: 'person' | 'reference' | 'unknown'
+  kind: 'person' | 'reference' | 'unknown' | 'outside'
   number: PlaceNumber
   /** Where they are in `persons`, or `NO_ONE`. */
   person: number
@@ -197,17 +199,19 @@ interface Standing {
 
 /** One parent of somebody: there in full too, a reference to where they are, or a gap. */
 function parentAt(
-  { fatherOf, motherOf }: TreeGraph,
+  graph: TreeGraph,
   homes: AncestorHomes,
   people: People,
   child: Standing,
   step: ParentStep
 ): Standing & { place: GrownParent } {
-  const row = (step === 0 ? fatherOf : motherOf)[child.row]
+  const row = (step === 0 ? graph.fatherOf : graph.motherOf)[child.row]
   const steps = `${child.steps}${step}`
   const number = placeOfSteps(steps)
   if (row === NO_PERSON) {
-    return { row, steps, place: { kind: 'unknown', number, person: NO_ONE, home: null } }
+    // A gap is something the tree does not know of one of its records.
+    const kind = isRecorded(graph, child.row) ? 'unknown' : 'outside'
+    return { row, steps, place: { kind, number, person: NO_ONE, home: null } }
   }
   const person = people.ancestor(row)
   if (homes.isHome(child.row, step)) {

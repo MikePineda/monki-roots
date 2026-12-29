@@ -2,18 +2,19 @@ import {
   aliveInYear,
   ancestorGenerations,
   ASSUMED_LIFE_YEARS,
+  type EstimatedYear,
   GRANDPARENT_BRANCH,
   GRANDPARENT_BRANCH_NAMES,
-  lifeSpans,
-  longestLines,
-  personIndex,
-  yearsBetween,
-  type EstimatedYear,
   type GrandparentBranch,
   type GrandparentBranches,
+  isRecorded,
   type KinshipLocale,
   type LifeSpan,
+  lifeSpans,
+  longestLines,
   type LongestLines,
+  personIndex,
+  yearsBetween,
 } from '@monkiroots/shared'
 import { ancestorKinship } from '../tree/ancestor_kinship'
 import type { AnnotatedTree } from '../tree/annotated_tree'
@@ -131,8 +132,12 @@ export class TimelineLives {
 
   summary(): TimelineSummary {
     const rows = this.#rows
-    const ancestors = ancestorGenerations(this.tree.graph, this.viewerId).size - 1
-    const undated = ancestors - rows.length
+    const { graph } = this.tree
+    // Of the ancestors the tree has a record of: nobody else has a date that could be missing.
+    const ancestors = [...ancestorGenerations(graph, this.viewerId).keys()].filter(
+      (id) => id !== this.viewerId && isRecorded(graph, personIndex(graph, id))
+    )
+    const undated = ancestors.length - rows.length
     const first = rows.reduce<LifeSpan | null>(
       (earliest, row) => (earliest === null || row.from < earliest.from ? row : earliest),
       null

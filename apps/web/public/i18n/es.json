@@ -114,13 +114,7 @@
       "fathersFather": "Abuelo paterno",
       "fathersMother": "Abuela paterna",
       "mothersFather": "Abuelo materno",
-      "mothersMother": "Abuela materna",
-      "grandfather": "Abuelo",
-      "grandmother": "Abuela",
-      "grandparent": "Abuelo o abuela",
-      "otherGrandparent": "Otro abuelo o abuela",
-      "otherGrandfather": "Abuelo del otro lado",
-      "otherGrandmother": "Abuela del otro lado"
+      "mothersMother": "Abuela materna"
     },
     "ancestors": {
       "one": "antepasado conocido",
@@ -173,25 +167,13 @@
         "fathersFather": "Por {{name}}, tu abuelo paterno, tu árbol llega más lejos: {{count}} generaciones.",
         "fathersMother": "Por {{name}}, tu abuela paterna, tu árbol llega más lejos: {{count}} generaciones.",
         "mothersFather": "Por {{name}}, tu abuelo materno, tu árbol llega más lejos: {{count}} generaciones.",
-        "mothersMother": "Por {{name}}, tu abuela materna, tu árbol llega más lejos: {{count}} generaciones.",
-        "grandfather": "Por {{name}}, tu abuelo, tu árbol llega más lejos: {{count}} generaciones.",
-        "grandmother": "Por {{name}}, tu abuela, tu árbol llega más lejos: {{count}} generaciones.",
-        "grandparent": "Por {{name}}, tu abuelo o abuela, tu árbol llega más lejos: {{count}} generaciones.",
-        "otherGrandparent": "Por {{name}}, tu otro abuelo o abuela, tu árbol llega más lejos: {{count}} generaciones.",
-        "otherGrandfather": "Por {{name}}, tu abuelo del otro lado, tu árbol llega más lejos: {{count}} generaciones.",
-        "otherGrandmother": "Por {{name}}, tu abuela del otro lado, tu árbol llega más lejos: {{count}} generaciones."
+        "mothersMother": "Por {{name}}, tu abuela materna, tu árbol llega más lejos: {{count}} generaciones."
       },
       "unnamed": {
         "fathersFather": "Por tu abuelo paterno, tu árbol llega más lejos: {{count}} generaciones.",
         "fathersMother": "Por tu abuela paterna, tu árbol llega más lejos: {{count}} generaciones.",
         "mothersFather": "Por tu abuelo materno, tu árbol llega más lejos: {{count}} generaciones.",
-        "mothersMother": "Por tu abuela materna, tu árbol llega más lejos: {{count}} generaciones.",
-        "grandfather": "Por tu abuelo, tu árbol llega más lejos: {{count}} generaciones.",
-        "grandmother": "Por tu abuela, tu árbol llega más lejos: {{count}} generaciones.",
-        "grandparent": "Por tu abuelo o abuela, tu árbol llega más lejos: {{count}} generaciones.",
-        "otherGrandparent": "Por tu otro abuelo o abuela, tu árbol llega más lejos: {{count}} generaciones.",
-        "otherGrandfather": "Por tu abuelo del otro lado, tu árbol llega más lejos: {{count}} generaciones.",
-        "otherGrandmother": "Por tu abuela del otro lado, tu árbol llega más lejos: {{count}} generaciones."
+        "mothersMother": "Por tu abuela materna, tu árbol llega más lejos: {{count}} generaciones."
       }
     }
   },
@@ -237,13 +219,15 @@
   "viewer": {
     "seenAs": "Ves el árbol como",
     "hidden": "un familiar vivo",
+    "unnamed": "un familiar sin nombre",
     "change": "Cambiar",
     "back": "Volver a {{name}}",
     "backHidden": "Volver a verlo como antes",
     "seenAsDescendant": "Ves el árbol como descendiente de",
-    "oneSide": "Este árbol solo conoce a la familia de {{name}}. El otro lado de tu familia no está aquí.",
+    "oneSide": "Este árbol solo tiene a la familia de {{names}}. El resto de tu familia no está aquí.",
     "you": "Tú",
-    "between": "Un familiar que no está en el árbol"
+    "between": "Un familiar que no está en el árbol",
+    "both": "{{first}} y de {{second}}"
   },
   "relation": {
     "self": "Eres tú. El árbol se dibuja desde aquí.",
@@ -253,37 +237,19 @@
       "fathersFather": "Es tu abuelo paterno.",
       "fathersMother": "Es tu abuela paterna.",
       "mothersFather": "Es tu abuelo materno.",
-      "mothersMother": "Es tu abuela materna.",
-      "grandfather": "Es tu abuelo.",
-      "grandmother": "Es tu abuela.",
-      "grandparent": "Es tu abuelo o abuela.",
-      "otherGrandparent": "Es tu otro abuelo o abuela.",
-      "otherGrandfather": "Es tu abuelo del otro lado.",
-      "otherGrandmother": "Es tu abuela del otro lado."
+      "mothersMother": "Es tu abuela materna."
     },
     "isThrough": {
       "fathersFather": "Es tu {{kinship}} por tu abuelo paterno.",
       "fathersMother": "Es tu {{kinship}} por tu abuela paterna.",
       "mothersFather": "Es tu {{kinship}} por tu abuelo materno.",
-      "mothersMother": "Es tu {{kinship}} por tu abuela materna.",
-      "grandfather": "Es tu {{kinship}} por tu abuelo.",
-      "grandmother": "Es tu {{kinship}} por tu abuela.",
-      "grandparent": "Es tu {{kinship}} por tu abuelo o abuela.",
-      "otherGrandparent": "Es tu {{kinship}} por tu otro abuelo o abuela.",
-      "otherGrandfather": "Es tu {{kinship}} por tu abuelo del otro lado.",
-      "otherGrandmother": "Es tu {{kinship}} por tu abuela del otro lado."
+      "mothersMother": "Es tu {{kinship}} por tu abuela materna."
     },
     "wouldBeThrough": {
       "fathersFather": "Sería tu {{kinship}} por tu abuelo paterno.",
       "fathersMother": "Sería tu {{kinship}} por tu abuela paterna.",
       "mothersFather": "Sería tu {{kinship}} por tu abuelo materno.",
-      "mothersMother": "Sería tu {{kinship}} por tu abuela materna.",
-      "grandfather": "Sería tu {{kinship}} por tu abuelo.",
-      "grandmother": "Sería tu {{kinship}} por tu abuela.",
-      "grandparent": "Sería tu {{kinship}} por tu abuelo o abuela.",
-      "otherGrandparent": "Sería tu {{kinship}} por tu otro abuelo o abuela.",
-      "otherGrandfather": "Sería tu {{kinship}} por tu abuelo del otro lado.",
-      "otherGrandmother": "Sería tu {{kinship}} por tu abuela del otro lado."
+      "mothersMother": "Sería tu {{kinship}} por tu abuela materna."
     },
     "hadChildrenWith": "Tuvo hijos con tu {{kinship}}.",
     "hadChildrenWithYou": "Tuvo hijos contigo.",
@@ -345,25 +311,13 @@
       "fathersFather": "Por {{name}}, tu abuelo paterno",
       "fathersMother": "Por {{name}}, tu abuela paterna",
       "mothersFather": "Por {{name}}, tu abuelo materno",
-      "mothersMother": "Por {{name}}, tu abuela materna",
-      "grandfather": "Por {{name}}, tu abuelo",
-      "grandmother": "Por {{name}}, tu abuela",
-      "grandparent": "Por {{name}}, tu abuelo o abuela",
-      "otherGrandparent": "Por {{name}}, tu otro abuelo o abuela",
-      "otherGrandfather": "Por {{name}}, tu abuelo del otro lado",
-      "otherGrandmother": "Por {{name}}, tu abuela del otro lado"
+      "mothersMother": "Por {{name}}, tu abuela materna"
     },
     "throughHidden": {
       "fathersFather": "Por tu abuelo paterno",
       "fathersMother": "Por tu abuela paterna",
       "mothersFather": "Por tu abuelo materno",
-      "mothersMother": "Por tu abuela materna",
-      "grandfather": "Por tu abuelo",
-      "grandmother": "Por tu abuela",
-      "grandparent": "Por tu abuelo o abuela",
-      "otherGrandparent": "Por tu otro abuelo o abuela",
-      "otherGrandfather": "Por tu abuelo del otro lado",
-      "otherGrandmother": "Por tu abuela del otro lado"
+      "mothersMother": "Por tu abuela materna"
     },
     "throughAgain": "Por {{name}}, otra línea",
     "throughAgainHidden": "Por otra línea del mismo lado",
@@ -410,7 +364,38 @@
       "who": "¿A quién invitas?",
       "child": "Hijo o hija",
       "grandchild": "Nieto o nieta",
-      "greatGrandchild": "Bisnieto o bisnieta"
+      "greatGrandchild": "Bisnieto o bisnieta",
+      "role": "Para quien recibe el enlace, esta persona es",
+      "is": {
+        "child": {
+          "mother": "Su mamá",
+          "father": "Su papá"
+        },
+        "grandchild": {
+          "mother": "Su abuela",
+          "father": "Su abuelo"
+        },
+        "greatGrandchild": {
+          "mother": "Su bisabuela",
+          "father": "Su bisabuelo"
+        }
+      },
+      "through": {
+        "parent": {
+          "label": "¿Por su mamá o por su papá?",
+          "mother": "Por su mamá",
+          "father": "Por su papá"
+        },
+        "grandparent": {
+          "label": "¿Por su abuela o por su abuelo?",
+          "mother": "Por su abuela",
+          "father": "Por su abuelo"
+        }
+      },
+      "partner": "¿De quién más desciende?",
+      "also": "También de {{name}}",
+      "only": "De nadie más del árbol",
+      "asks": "Lo que no digas aquí se le pregunta a quien abra el enlace."
     }
   },
   "search": {
@@ -453,30 +438,38 @@
     },
     "outsider": {
       "title": "¿Quién de tu familia está en el árbol?",
-      "text": "Elige a tu madre o a tu padre, a uno de tus abuelos o a uno de tus bisabuelos. Luego nos dices qué es para ti y el árbol se dibuja desde ti. No hace falta tu nombre.",
+      "text": "Elige a tu mamá o a tu papá, a uno de tus abuelos o a uno de tus bisabuelos. Luego nos dices qué es para ti y por quién, y el árbol se dibuja desde ti. No hace falta tu nombre.",
       "label": "Busca a esa persona",
       "choose": "Es esta persona",
       "relation": "¿Qué es {{name}} para ti?",
       "relationHidden": "¿Qué es esa persona para ti?",
       "is": {
-        "parent": {
-          "female": "Es mi madre",
-          "male": "Es mi padre",
-          "unknown": "Es mi madre o mi padre"
-        },
-        "grandparent": {
-          "female": "Es mi abuela",
-          "male": "Es mi abuelo",
-          "unknown": "Es mi abuela o mi abuelo"
-        },
-        "greatGrandparent": {
-          "female": "Es mi bisabuela",
-          "male": "Es mi bisabuelo",
-          "unknown": "Es mi bisabuela o mi bisabuelo"
-        }
+        "m": "Es mi mamá",
+        "f": "Es mi papá",
+        "mm": "Es mi abuela: la mamá de mi mamá",
+        "mf": "Es mi abuelo: el papá de mi mamá",
+        "fm": "Es mi abuela: la mamá de mi papá",
+        "ff": "Es mi abuelo: el papá de mi papá",
+        "mmm": "Es mi bisabuela: la mamá de la mamá de mi mamá",
+        "mmf": "Es mi bisabuelo: el papá de la mamá de mi mamá",
+        "mfm": "Es mi bisabuela: la mamá del papá de mi mamá",
+        "mff": "Es mi bisabuelo: el papá del papá de mi mamá",
+        "fmm": "Es mi bisabuela: la mamá de la mamá de mi papá",
+        "fmf": "Es mi bisabuelo: el papá de la mamá de mi papá",
+        "ffm": "Es mi bisabuela: la mamá del papá de mi papá",
+        "fff": "Es mi bisabuelo: el papá del papá de mi papá"
       },
       "other": "Elegir a otra persona",
-      "back": "Sí estoy en el árbol"
+      "back": "Sí estoy en el árbol",
+      "partner": {
+        "title": "¿Y de quién más desciendes?",
+        "text": "Dinos si también desciendes de alguien que el árbol tiene junto a {{name}}.",
+        "textHidden": "Dinos si también desciendes de alguien que el árbol tiene junto a esa persona.",
+        "also": "También de {{name}}",
+        "none": "Solo de {{name}}",
+        "noneHidden": "Solo de esa persona",
+        "back": "Cambiar lo que es para mí"
+      }
     },
     "invitedDescendant": {
       "title": {
@@ -485,8 +478,27 @@
         "greatGrandchild": "¿Eres bisnieto o bisnieta de {{name}}?"
       },
       "text": "Si es así, el árbol se dibuja desde ti aunque no estés en él.",
-      "hidden": "Este árbol no muestra los nombres de las personas vivas. Quien te mandó el enlace eligió a esa persona en él."
-    }
+      "hidden": "Este árbol no muestra los nombres de las personas vivas. Quien te mandó el enlace eligió a esa persona en él.",
+      "said": {
+        "m": "Según el enlace, es tu mamá.",
+        "f": "Según el enlace, es tu papá.",
+        "mm": "Según el enlace, es la mamá de tu mamá.",
+        "mf": "Según el enlace, es el papá de tu mamá.",
+        "fm": "Según el enlace, es la mamá de tu papá.",
+        "ff": "Según el enlace, es el papá de tu papá.",
+        "mmm": "Según el enlace, es la mamá de la mamá de tu mamá.",
+        "mmf": "Según el enlace, es el papá de la mamá de tu mamá.",
+        "mfm": "Según el enlace, es la mamá del papá de tu mamá.",
+        "mff": "Según el enlace, es el papá del papá de tu mamá.",
+        "fmm": "Según el enlace, es la mamá de la mamá de tu papá.",
+        "fmf": "Según el enlace, es el papá de la mamá de tu papá.",
+        "ffm": "Según el enlace, es la mamá del papá de tu papá.",
+        "fff": "Según el enlace, es el papá del papá de tu papá."
+      },
+      "also": "Y que también desciendes de {{name}}.",
+      "back": "Volver a la pregunta"
+    },
+    "outsideUnavailable": "Este árbol no se puede dibujar desde alguien que no está en él."
   },
   "fan": {
     "title": "Abanico",
@@ -580,9 +592,7 @@
     "emptyTitle": "Todavía no conocemos a tus papás",
     "emptyTitleOther": "No conocemos a sus papás",
     "emptyText": "Aquí se acaba lo que sabemos. Si tienes una pista, cuéntasela a quien cuida el árbol.",
-    "unknownText": "Puede que el enlace esté incompleto o que alguien la haya quitado.",
-    "knownSide": "El lado que el árbol conoce",
-    "otherSide": "El otro lado"
+    "unknownText": "Puede que el enlace esté incompleto o que alguien la haya quitado."
   },
   "number": {
     "moreThan": {
@@ -1092,13 +1102,7 @@
         "fathersFather": "El de tu abuelo paterno",
         "fathersMother": "El de tu abuela paterna",
         "mothersFather": "El de tu abuelo materno",
-        "mothersMother": "El de tu abuela materna",
-        "grandfather": "El de tu abuelo",
-        "grandmother": "El de tu abuela",
-        "grandparent": "El de tu abuelo o abuela",
-        "otherGrandparent": "El de tu otro abuelo o abuela",
-        "otherGrandfather": "El de tu abuelo del otro lado",
-        "otherGrandmother": "El de tu abuela del otro lado"
+        "mothersMother": "El de tu abuela materna"
       },
       "missing": {
         "person": "No sabemos quién fue, así que no hay apellido que seguir.",
@@ -1237,13 +1241,7 @@
       "fathersFather": "por tu abuelo paterno",
       "fathersMother": "por tu abuela paterna",
       "mothersFather": "por tu abuelo materno",
-      "mothersMother": "por tu abuela materna",
-      "grandfather": "por tu abuelo",
-      "grandmother": "por tu abuela",
-      "grandparent": "por tu abuelo o abuela",
-      "otherGrandparent": "por tu otro abuelo o abuela",
-      "otherGrandfather": "por tu abuelo del otro lado",
-      "otherGrandmother": "por tu abuela del otro lado"
+      "mothersMother": "por tu abuela materna"
     },
     "unnamed": "Sin apellido: {{head}}",
     "shared": "{{surname}}: {{head}}",
@@ -1331,13 +1329,7 @@
           "fathersFather": "Por mi abuelo paterno, mi árbol llega más lejos: {{count}} generaciones.",
           "fathersMother": "Por mi abuela paterna, mi árbol llega más lejos: {{count}} generaciones.",
           "mothersFather": "Por mi abuelo materno, mi árbol llega más lejos: {{count}} generaciones.",
-          "mothersMother": "Por mi abuela materna, mi árbol llega más lejos: {{count}} generaciones.",
-          "grandfather": "Por mi abuelo, mi árbol llega más lejos: {{count}} generaciones.",
-          "grandmother": "Por mi abuela, mi árbol llega más lejos: {{count}} generaciones.",
-          "grandparent": "Por mi abuelo o abuela, mi árbol llega más lejos: {{count}} generaciones.",
-          "otherGrandparent": "Por mi otro abuelo o abuela, mi árbol llega más lejos: {{count}} generaciones.",
-          "otherGrandfather": "Por mi abuelo del otro lado, mi árbol llega más lejos: {{count}} generaciones.",
-          "otherGrandmother": "Por mi abuela del otro lado, mi árbol llega más lejos: {{count}} generaciones."
+          "mothersMother": "Por mi abuela materna, mi árbol llega más lejos: {{count}} generaciones."
         }
       }
     },
@@ -1422,13 +1414,7 @@
       "fathersFather": "mi abuelo paterno",
       "fathersMother": "mi abuela paterna",
       "mothersFather": "mi abuelo materno",
-      "mothersMother": "mi abuela materna",
-      "grandfather": "mi abuelo",
-      "grandmother": "mi abuela",
-      "grandparent": "mi abuelo o abuela",
-      "otherGrandparent": "mi otro abuelo o abuela",
-      "otherGrandfather": "mi abuelo del otro lado",
-      "otherGrandmother": "mi abuela del otro lado"
+      "mothersMother": "mi abuela materna"
     },
     "line": {
       "total": {

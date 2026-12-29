@@ -13,7 +13,6 @@ import { yearText } from '../../domain/year_text'
 import type { BranchRef } from '../../shared/ui/branch/branch'
 import { namePlaceholderKey } from '../../domain/tree/name_placeholder'
 import { isSaidToLive } from '../../domain/tree/said_to_live'
-import { branchWord } from '../../domain/tree/branch_words'
 
 /** What this page says of persons, grandparents and numbers, in the language of the app. */
 @Injectable()
@@ -48,12 +47,7 @@ export class SurnameTexts {
 
   /** By their relation when nobody recorded who they are, or the server hides it. */
   grandparent(branch: GrandparentBranch): string {
-    return this.givenNames().get(branch) || this.key(`cover.grandparent.${this.word(branch)}`)
-  }
-
-  /** The grandparent as the key of a text calls them: no side that nobody named. */
-  word(branch: GrandparentBranch): string {
-    return branchWord(branch, this.store.viewerSides())
+    return this.givenNames().get(branch) || this.key(`cover.grandparent.${branch}`)
   }
 
   branch(branch: GrandparentBranch | null): BranchRef | undefined {

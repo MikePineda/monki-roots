@@ -173,7 +173,6 @@ const RINGS_WITH_TEXT = 4
                     [viewerId]="store.viewer()"
                     [value]="value()"
                     [link]="personLink(place.person.id)"
-                    [sides]="store.viewerSides()"
                     (walk)="walk($event)"
                     (recentre)="recentre(place.person.id)"
                     (dismiss)="dismiss()"
@@ -289,10 +288,7 @@ export default class FanPage {
   protected readonly selected = computed(() => this.byPosition().get(this.choice().place ?? 0))
 
   protected readonly colouring = computed(() =>
-    fanColouring(
-      ...[this.places(), FAN_GENERATIONS, this.choice(), this.texts.language()],
-      this.isTheirs() ? this.store.viewerSides() : 'recorded'
-    )
+    fanColouring(this.places(), FAN_GENERATIONS, this.choice(), this.texts.language())
   )
 
   /** The grandparent is in the relationship and in the marker. */
@@ -301,6 +297,8 @@ export default class FanPage {
     const place = this.selected()
     if (colour === 'grandparent' || !place) return null
     const { value } = this.colouring().markAt(place.position)
+    // A colour says nothing of whoever is in no record.
+    if (value === '') return null
     return { name: { key: `fan.colour.${colour}`, params: {} }, text: value }
   })
 

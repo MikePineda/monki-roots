@@ -1,3 +1,4 @@
+import { shareablePersonId } from '../../domain/tree/device_only_person'
 import type { FamilyTree, FamilyTreePerson } from '../../core/tree/tree_view_models'
 import { cardNames, monogram, shortNames } from '../../domain/fan/short_name'
 import type { FamilyTreePlace } from '../../domain/family_tree/family_tree'
@@ -62,7 +63,10 @@ export class PersonMark implements TreeMark {
     return [
       this.about,
       ...this.actions.map(({ label }) => label),
-      ...(this.id === '1' ? [this.texts.key('fan.seePerson')] : []),
+      // The one in the middle leads to their page, if they have one: "you" may not.
+      ...(this.id === '1' && shareablePersonId(this.person.id) !== null
+        ? [this.texts.key('fan.seePerson')]
+        : []),
     ].join('. ')
   }
 }

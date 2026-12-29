@@ -1,4 +1,4 @@
-import { paternalSurname, type GrandparentBranch } from '@monkiroots/shared'
+import { NO_PERSON, paternalSurname, type GrandparentBranch } from '@monkiroots/shared'
 import { deceasedYear } from '../surnames/deceased_year'
 import { ancestorKinship } from '../tree/ancestor_kinship'
 import type { AnnotatedTree } from '../tree/annotated_tree'
@@ -30,11 +30,12 @@ export function constellationOfStars({ hangsFrom, generations }: SpanningTree): 
 /** Every constellation, the father's side first: the first of them is number 1. */
 export function constellations(
   { graph }: AnnotatedTree,
-  { rows, hangsFrom, generations, severalPaths }: SpanningTree,
+  stars: SpanningTree,
   { x, y, angle }: Pick<SkyLayout, 'x' | 'y' | 'angle'>,
   constellationOf: Uint8Array,
   isHollow: Uint8Array
 ): Constellation[] {
+  const { rows, generations, severalPaths } = stars
   const found: Constellation[] = []
   const keys: (string | null)[] = []
   for (let star = 0; star < rows.length; star++) {
@@ -46,7 +47,7 @@ export function constellations(
       found.push({
         surname: own?.surname ?? null,
         isShared: false,
-        ...headKinship(graph, rows, hangsFrom, star),
+        ...headKinship(graph, stars, star),
         ...{ stars: 0, nearest: HEADS_GENERATION, deepest: 0, oldest: null },
         ...{ legendary: 0, severalPaths: 0, x: 0, y: 0 },
       })
@@ -82,16 +83,24 @@ export function constellations(
 /** By the link and not by the recorded gender, which can be missing: so no two heads are alike. */
 function headKinship(
   graph: AnnotatedTree['graph'],
-  rows: Int32Array,
-  hangsFrom: Int32Array,
+  stars: SpanningTree,
   head: number
 ): { kinship: Constellation['kinship']; branch: GrandparentBranch } {
-  const grandparent = hangsFrom[head]
-  const parent = hangsFrom[grandparent]
-  const isFather = graph.fatherOf[rows[grandparent]] === rows[head]
+  const path = nearestOnPath(stars, head)
+  const isFather = graph.fatherOf[path[2]] === stars.rows[head]
   return {
     kinship: ancestorKinship(HEADS_GENERATION, isFather ? 'male' : 'female'),
-    // A head always has a grandparent under it.
-    branch: pathGrandparent(graph, [rows[0], rows[parent], rows[grandparent]])!.branch,
+    // A head always has a grandparent under it, with a star or without one.
+    branch: pathGrandparent(graph, path)!.branch,
   }
+}
+
+/**
+ * Graph positions of the viewer, the parent and the grandparent that a star is above, if
+ * it is that far: the way the walk came, also through whoever has no star.
+ */
+export function nearestOnPath({ rows, foundFrom }: SpanningTree, star: number): number[] {
+  const path: number[] = []
+  for (let row = rows[star]; row !== NO_PERSON; row = foundFrom[row]) path.unshift(row)
+  return path.slice(0, 3)
 }

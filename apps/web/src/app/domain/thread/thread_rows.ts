@@ -5,6 +5,7 @@ import { regionOfPlace } from '../history/region_of_place'
 import type { Language } from '../language'
 import type { Phrase } from '../phrase'
 import type { AncestorLineView } from '../tree/ancestor_line_view'
+import { isDeviceOnly } from '../tree/device_only_person'
 import { namePlaceholderKey } from '../tree/name_placeholder'
 import type { WrittenPlace } from '../tree/written_place'
 import { yearText } from '../year_text'
@@ -28,7 +29,8 @@ export interface ThreadRow {
   /** The key of what stands in the place of an empty name. */
   placeholder: string
   living: boolean
-  years: Phrase
+  /** `null` for whoever exists on a device only: the tree has no dates of them to miss. */
+  years: Phrase | null
   birthPlace: WrittenPlace | null
   /** 0 is the viewer. */
   generation: number
@@ -72,7 +74,7 @@ export function threadRows(
       name: person.name.trim(),
       placeholder: namePlaceholderKey(person),
       living: person.living,
-      years: lifespanPhrase(person, language),
+      years: isDeviceOnly(person.id) ? null : lifespanPhrase(person, language),
       birthPlace: person.birthPlace,
       generation: row,
       kinship: person.kinship[language],

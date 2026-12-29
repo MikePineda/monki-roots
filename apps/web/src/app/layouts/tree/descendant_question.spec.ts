@@ -1,7 +1,9 @@
+import { NOBODY_CHOSEN } from '../../domain/tree/viewer_choice'
 import { TestBed } from '@angular/core/testing'
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router'
 import { RouterTestingHarness } from '@angular/router/testing'
 import { redactLiving } from '@monkiroots/shared'
+import { below } from '../../../testing/descendants-of'
 import { installFakeDialog } from '../../../testing/fake-dialog'
 import { FakeBrowserTabs } from '../../../testing/fake-tree-lock-channel'
 import { FakeTreeServer, PASSPHRASE } from '../../../testing/fake-tree-server'
@@ -66,9 +68,12 @@ describe('somebody the tree does not have, before any page', () => {
       await press(person(name))
       await appears('outsider.relation')
     }
+    /** What a person of the tree can be to whoever asks, as the list offers it. */
+    const answers = () =>
+      [...host.querySelectorAll<HTMLElement>('[data-testid^="outsider.is."]')].map(spokenText)
     return {
       ...{ harness, host, all, id, appears, press, person, address, store, settled, enter },
-      outsideOf,
+      ...{ outsideOf, answers },
     }
   }
 
@@ -76,7 +81,8 @@ describe('somebody the tree does not have, before any page', () => {
   const policy = (living: 'hidden' | 'name_only') => {
     server.snapshot = fictionalSnapshot(redactLiving(fictionalFamily(), living))
   }
-  const asGrandchildOfGrandpa = rememberedDescendant({ personId: 'grandpa', steps: 2 })
+  /** "He is my grandfather: my mother's father", and nobody else of the tree. */
+  const asGrandchildOfGrandpa = rememberedDescendant(below('grandpa', 2))
 
   beforeEach(() => {
     localStorage.clear()
@@ -122,63 +128,163 @@ describe('somebody the tree does not have, before any page', () => {
       expect(id('outsider.title')).toBeNull()
     })
 
-    it('test_a_grandchild_of_somebody_in_the_tree_sees_it_from_themselves', async () => {
-      const { appears, id, press, host, store, address, outsideOf } = await visit('/t/glim/hilo')
+    it('test_a_grandchild_says_through_whom_and_sees_the_tree_from_themselves', async () => {
+      const { appears, id, press, host, store, address, outsideOf, answers } =
+        await visit('/t/glim/hilo')
       await outsideOf('Íñigo')
 
       expect(spokenText(id('outsider.relation'))).toBe('¿Qué es Íñigo Glimworth para ti?')
       expect(document.activeElement).toBe(id('outsider.relation'))
-      expect([1, 2, 3].map((steps) => spokenText(id(`outsider.is.${steps}`)))).toEqual([
-        ...['Es mi padre', 'Es mi abuelo', 'Es mi bisabuelo'],
+      // One press says the whole way up: no relative in between is left to guess.
+      expect(answers()).toEqual([
+        'Es mi papá',
+        'Es mi abuelo: el papá de mi mamá',
+        'Es mi abuelo: el papá de mi papá',
+        'Es mi bisabuelo: el papá de la mamá de mi mamá',
+        'Es mi bisabuelo: el papá del papá de mi mamá',
+        'Es mi bisabuelo: el papá de la mamá de mi papá',
+        'Es mi bisabuelo: el papá del papá de mi papá',
       ])
       // Nothing to type, and nothing changed yet.
       expect(host.querySelectorAll('input, textarea, select')).toHaveLength(0)
       expect([store.viewer(), remembered()]).toEqual(['root', null])
 
-      await press(id('outsider.is.2'))
+      await press(id('outsider.is.mf'))
+      await appears('outsider.partner')
+      // The tree has his wife too: whether she is the grandmother is asked, never assumed.
+      expect([store.viewer(), remembered()]).toEqual(['root', null])
+      await press(id('outsider.partner.none'))
       await appears('thread.person')
 
       expect([store.viewer(), store.descendantViewer()]).toEqual([
         DEVICE_VIEWER_ID,
-        { personId: 'grandpa', steps: 2 },
+        { personId: 'grandpa', line: ['mother', 'father'], partnerId: null },
       ])
       expect(remembered()).toBe(asGrandchildOfGrandpa)
       expect(address()).toBe('/t/glim/hilo')
       expect(spokenText(id('viewer.notice'))).toContain(
         'Ves el árbol como descendiente de Íñigo Glimworth'
       )
-      expect([id('who.title'), id('outsider.relation')]).toEqual([null, null])
+      expect([id('who.title'), id('outsider.relation'), id('outsider.partner')]).toEqual([
+        ...[null, null, null],
+      ])
+    })
+
+    it('test_the_other_ancestor_the_tree_has_beside_the_person_is_asked_about', async () => {
+      const { appears, id, all, press, host, store, outsideOf } = await visit()
+      await outsideOf('Íñigo')
+      await press(id('outsider.is.ff'))
+      await appears('outsider.partner')
+
+      expect(spokenText(id('outsider.partner'))).toBe('¿Y de quién más desciendes?')
+      expect(document.activeElement).toBe(id('outsider.partner'))
+      expect(host.querySelectorAll('h1')).toHaveLength(1)
+      expect(spokenText(host)).toContain(
+        'Dinos si también desciendes de alguien que el árbol tiene junto a Íñigo Glimworth.'
+      )
+      expect(
+        [...host.querySelectorAll('[data-testid^="outsider.partner."]')].map(spokenText)
+      ).toEqual(['También de Brisella Skrindle', 'Solo de Íñigo Glimworth'])
+      expect(all('outsider.partner.0')).toHaveLength(1)
+
+      // Back to what he is, and the answer can be another.
+      await press(id('outsider.line'))
+      await appears('outsider.relation')
+      expect(document.activeElement).toBe(id('outsider.relation'))
+      await press(id('outsider.is.ff'))
+      await appears('outsider.partner')
+      await press(id('outsider.partner.0'))
+      await appears('cover.tree')
+
+      expect(store.descendantViewer()).toEqual({
+        ...{ personId: 'grandpa', line: ['father', 'father'], partnerId: 'grandma' },
+      })
+      expect(remembered()).toBe(
+        rememberedDescendant({ ...below('grandpa', 2, 'grandma'), line: ['father', 'father'] })
+      )
+      expect(spokenText(id('viewer.notice'))).toContain(
+        'Ves el árbol como descendiente de Íñigo Glimworth y de Brisella Skrindle'
+      )
+    })
+
+    it('test_somebody_with_nobody_beside_them_in_the_tree_is_one_press', async () => {
+      const { appears, id, press, store, outsideOf } = await visit()
+      await outsideOf('Quimbo')
+      await press(id('outsider.is.fff'))
+      await appears('cover.tree')
+
+      expect(id('outsider.partner')).toBeNull()
+      expect(store.descendantViewer()).toEqual({
+        ...{ personId: 'founder', line: ['father', 'father', 'father'], partnerId: null },
+      })
     })
 
     it.each([
-      ['Zelpha', ['Es mi madre', 'Es mi abuela', 'Es mi bisabuela']],
-      ['Krellan', ['Es mi padre', 'Es mi abuelo', 'Es mi bisabuelo']],
-    ])('test_what_the_person_is_follows_their_gender: %s', async (name, words) => {
-      const { id, outsideOf } = await visit()
-      await outsideOf(name)
+      [
+        'Brisella',
+        'Es mi mamá',
+        'Es mi abuela: la mamá de mi papá',
+        'Es mi bisabuela: la mamá del papá de mi papá',
+      ],
+      [
+        'Krellan',
+        'Es mi papá',
+        'Es mi abuelo: el papá de mi papá',
+        'Es mi bisabuelo: el papá del papá de mi papá',
+      ],
+    ])(
+      'test_what_the_person_can_be_follows_their_gender: %s',
+      async (name, parent, grandparent, greatGrandparent) => {
+        const { outsideOf, answers } = await visit()
+        await outsideOf(name)
 
-      expect([1, 2, 3].map((steps) => spokenText(id(`outsider.is.${steps}`)))).toEqual(words)
-    })
+        expect(answers()).toHaveLength(7)
+        expect([answers()[0], answers()[2], answers()[6]]).toEqual([
+          ...[parent, grandparent, greatGrandparent],
+        ])
+      }
+    )
 
-    it('test_a_person_without_a_gender_gets_both_words_and_english_has_its_own', async () => {
+    it('test_a_person_without_a_gender_is_said_to_be_a_mother_or_a_father_by_whoever_asks', async () => {
       const family = fictionalFamily()
       family.persons.find(({ id }) => id === 'dad')!.gender = 'unknown'
       server.snapshot = fictionalSnapshot(family)
-      const { id, outsideOf, press, appears, harness } = await visit()
+      const { id, outsideOf, press, appears, harness, answers, store, person } = await visit()
       await outsideOf('Krellan')
 
-      expect(spokenText(id('outsider.is.2'))).toBe('Es mi abuela o mi abuelo')
+      // Every line twice: once ending in a mother, once in a father.
+      expect(answers()).toHaveLength(14)
+      expect(answers().slice(0, 4)).toEqual([
+        'Es mi mamá',
+        'Es mi papá',
+        'Es mi abuela: la mamá de mi mamá',
+        'Es mi abuelo: el papá de mi mamá',
+      ])
       TestBed.inject(LanguageService).choose('en')
       await harness.fixture.whenStable()
       await vi.waitFor(() =>
         expect(spokenText(id('outsider.relation'))).toBe('What is Krellan Glimworth to you?')
       )
-      expect(spokenText(id('outsider.is.1'))).toBe('My mother or my father')
+      expect(answers().slice(0, 3)).toEqual([
+        'She is my mother',
+        'He is my father',
+        "She is my grandmother: my mother's mother",
+      ])
 
       await press(id('outsider.other'))
       await appears('outsider.title')
       expect(spokenText(id('outsider.title'))).toBe('Who of your family is in the tree?')
       expect(document.activeElement).toBe(id('outsider.title'))
+
+      await press(person('Krellan'))
+      await appears('outsider.relation')
+      await press(id('outsider.is.m'))
+      await appears('outsider.partner')
+      await press(id('outsider.partner.none'))
+      await appears('cover.tree')
+      expect(store.descendantViewer()).toEqual({
+        ...{ personId: 'dad', line: ['mother'], partnerId: null },
+      })
     })
 
     it('test_a_hidden_living_person_is_chosen_without_a_name', async () => {
@@ -192,13 +298,37 @@ describe('somebody the tree does not have, before any page', () => {
 
       expect(spokenText(id('outsider.relation'))).toBe('¿Qué es esa persona para ti?')
       expect(spokenText(host)).not.toMatch(/Zelpha/)
-      await press(id('outsider.is.1'))
+      await press(id('outsider.is.m'))
       await appears('cover.tree')
-      expect(store.descendantViewer()).toEqual({ personId: 'root', steps: 1 })
+      expect(store.descendantViewer()).toEqual({
+        ...{ personId: 'root', line: ['mother'], partnerId: null },
+      })
       expect(spokenText(id('viewer.notice'))).toContain(
         'Ves el árbol como descendiente de un familiar vivo'
       )
       expect(spokenText(host)).not.toMatch(/Zelpha/)
+    })
+
+    it('test_a_hidden_living_partner_is_offered_without_a_name', async () => {
+      const family = fictionalFamily()
+      family.persons.find(({ id }) => id === 'mum')!.living = true
+      server.snapshot = fictionalSnapshot(redactLiving(family, 'hidden'))
+      const { id, press, appears, host, outsideOf, store } = await visit()
+      await outsideOf('Krellan')
+      await press(id('outsider.is.f'))
+      await appears('outsider.partner')
+
+      expect(spokenText(id('outsider.partner.0'))).toBe('También de un familiar vivo')
+      expect(spokenText(host)).not.toMatch(/Quorina/)
+      await press(id('outsider.partner.0'))
+      await appears('cover.tree')
+      expect(store.descendantViewer()).toEqual({
+        ...{ personId: 'dad', line: ['father'], partnerId: 'mum' },
+      })
+      expect(spokenText(id('viewer.notice'))).toContain(
+        'Ves el árbol como descendiente de Krellan Glimworth y de un familiar vivo'
+      )
+      expect(spokenText(host)).not.toMatch(/Quorina/)
     })
 
     it('test_a_device_only_viewer_is_not_asked_again_and_not_now_is_still_an_answer', async () => {
@@ -217,6 +347,18 @@ describe('somebody the tree does not have, before any page', () => {
       await first.press(first.id('who.notNow'))
       await first.appears('cover.tree')
       expect([first.store.viewer(), remembered()]).toEqual(['root', ''])
+    })
+
+    it('test_what_a_device_kept_before_the_way_up_was_asked_is_asked_again_and_never_guessed', async () => {
+      // "A grandchild of grandpa", as it was stored when nobody said through whom.
+      localStorage.setItem(viewerStorageKey('glim'), ' descendant:2:grandpa')
+      const { appears, id, store, settled } = await visit()
+      await appears('who.person')
+      await settled()
+
+      expect(spokenText(id('who.title'))).toBe('¿Quién eres?')
+      expect([id('cover.tree'), id('viewer.notice')]).toEqual([null, null])
+      expect([store.viewer(), store.descendantViewer()]).toEqual(['root', null])
     })
 
     it('test_a_new_version_without_the_chosen_person_asks_again', async () => {
@@ -245,20 +387,38 @@ describe('somebody the tree does not have, before any page', () => {
       await appears('outsider.title')
       await press(person('Krellan'))
       await appears('outsider.relation')
-      await press(id('outsider.is.1'))
+      await press(id('outsider.is.f'))
+      await appears('outsider.partner')
+      expect(spokenText(id('outsider.partner.0'))).toBe('También de Quorina Ñandrél')
+      await press(id('outsider.partner.0'))
       await appears('cover.tree')
 
       expect(address()).toBe('/t/glim')
-      expect(store.descendantViewer()).toEqual({ personId: 'dad', steps: 1 })
-      expect(remembered()).toBe(rememberedDescendant({ personId: 'dad', steps: 1 }))
+      expect(store.descendantViewer()).toEqual(below('dad', 1, 'mum'))
+      expect(remembered()).toBe(rememberedDescendant(below('dad', 1, 'mum')))
+    })
+
+    it('test_a_tree_that_serves_an_id_of_a_device_says_so_and_offers_no_way_out_of_it', async () => {
+      const family = fictionalFamily()
+      const stray = { ...family.persons.find(({ id }) => id === 'brother')!, id: DEVICE_VIEWER_ID }
+      family.persons.push(stray)
+      server.snapshot = fictionalSnapshot(family)
+      const { appears, id, settled } = await visit()
+      await appears('who.person')
+      await settled()
+
+      expect(id('who.outside')).toBeNull()
+      expect(spokenText(id('who.outsideUnavailable'))).toBe(
+        'Este árbol no se puede dibujar desde alguien que no está en él.'
+      )
     })
   })
 
-  describe('what the tree does not know of such a viewer', () => {
-    const ONE_SIDE =
-      'Este árbol solo conoce a la familia de Íñigo Glimworth. El otro lado de tu familia no está aquí.'
+  describe('what the tree does not have of such a viewer', () => {
+    const oneSide = (names: string) =>
+      `Este árbol solo tiene a la familia de ${names}. El resto de tu familia no está aquí.`
 
-    it('test_the_cover_says_that_only_one_side_is_known', async () => {
+    it('test_the_cover_says_whose_family_the_tree_has_and_that_the_rest_is_not_here', async () => {
       rememberViewer(asGrandchildOfGrandpa)
       const { appears, id, all, settled } = await visit()
       await appears('cover.ancestors')
@@ -269,10 +429,36 @@ describe('somebody the tree does not have, before any page', () => {
       )
       // Once, as a line of text and not as something that went wrong.
       expect(all('viewer.oneSide')).toHaveLength(1)
-      expect(spokenText(id('viewer.oneSide'))).toBe(ONE_SIDE)
+      expect(spokenText(id('viewer.oneSide'))).toBe(oneSide('Íñigo Glimworth'))
       expect(id('viewer.oneSide')!.tagName).toBe('P')
       expect(id('viewer.oneSide')!.closest('[role="alert"], [role="status"]')).toBeNull()
       expect(id('cover.failed')).toBeNull()
+    })
+
+    it.each([
+      [below('dad', 1), oneSide('Krellan Glimworth')],
+      // Both grandparents of one side: the other side is still not here.
+      [below('grandpa', 2, 'grandma'), oneSide('Íñigo Glimworth y de Brisella Skrindle')],
+      [below('grandpa', 3, 'grandma'), oneSide('Íñigo Glimworth y de Brisella Skrindle')],
+    ])('test_the_note_names_what_the_tree_has: %j', async (viewer, note) => {
+      rememberViewer(rememberedDescendant(viewer))
+      const { appears, id, settled } = await visit()
+      await appears('cover.ancestors')
+      await settled()
+
+      expect(spokenText(id('viewer.oneSide'))).toBe(note)
+    })
+
+    it('test_a_child_of_two_persons_of_the_tree_is_told_nothing_about_a_side_that_is_missing', async () => {
+      rememberViewer(rememberedDescendant(below('dad', 1, 'mum')))
+      const { appears, id, settled } = await visit()
+      await appears('cover.ancestors')
+      await settled()
+
+      expect(spokenText(id('viewer.notice'))).toContain(
+        'Ves el árbol como descendiente de Krellan Glimworth y de Quorina Ñandrél'
+      )
+      expect(id('viewer.oneSide')).toBeNull()
     })
 
     it('test_the_cover_of_somebody_of_the_tree_says_nothing_about_sides', async () => {
@@ -291,7 +477,7 @@ describe('somebody the tree does not have, before any page', () => {
       await settled()
 
       expect(all('viewer.oneSide')).toHaveLength(1)
-      expect(spokenText(id('viewer.oneSide'))).toBe(ONE_SIDE)
+      expect(spokenText(id('viewer.oneSide'))).toBe(oneSide('Íñigo Glimworth'))
       expect([id('fan.empty'), id('fan.failed'), id('fan.unknown')]).toEqual([null, null, null])
       expect(spokenText(host)).not.toMatch(/pista|cuéntasela|añad|agrega|falta/i)
     })
@@ -308,27 +494,28 @@ describe('somebody the tree does not have, before any page', () => {
 
     it('test_the_name_of_a_hidden_living_ancestor_stays_hidden_there', async () => {
       policy('hidden')
-      rememberViewer(rememberedDescendant({ personId: 'root', steps: 1 }))
+      rememberViewer(rememberedDescendant({ personId: 'root', line: ['mother'], partnerId: null }))
       const { appears, id, settled } = await visit()
       await appears('cover.ancestors')
       await settled()
 
-      expect(spokenText(id('viewer.oneSide'))).toBe(
-        'Este árbol solo conoce a la familia de un familiar vivo. El otro lado de tu familia no está aquí.'
-      )
+      expect(spokenText(id('viewer.oneSide'))).toBe(oneSide('un familiar vivo'))
     })
   })
 
   describe('an invitation for a descendant', () => {
-    it('test_an_invitation_for_a_grandchild_asks_before_it_changes_the_viewer', async () => {
-      const { appears, id, press, address, store, host, settled } = await visit(
-        '/t/glim/hilo?ancestor=grandpa&generations=2'
-      )
+    it('test_a_link_that_says_all_of_it_shows_what_it_says_and_asks_before_it_changes_the_viewer', async () => {
+      const url = '/t/glim/hilo?ancestor=grandpa&through=mf&partner=grandma'
+      const { appears, id, press, address, store, host, settled } = await visit(url)
       await appears('invited.title')
       await settled()
 
       expect(spokenText(id('invited.title'))).toBe('¿Eres nieto o nieta de Íñigo Glimworth?')
       expect(document.activeElement).toBe(id('invited.title'))
+      // "It's me" answers the way up too, so the reader sees it.
+      expect(spokenText(id('invited.line'))).toBe(
+        'Según el enlace, es el papá de tu mamá. Y que también desciendes de Brisella Skrindle.'
+      )
       expect(spokenText(id('invited.yes'))).toBe('Soy yo')
       expect(spokenText(id('invited.no'))).toBe('Soy otra persona')
       // Two answers, and the language and the theme below them as in every question.
@@ -339,13 +526,55 @@ describe('somebody the tree does not have, before any page', () => {
         ...[null, null, null, null],
       ])
       expect([store.viewer(), remembered()]).toEqual(['root', null])
-      expect(address()).toBe('/t/glim/hilo?ancestor=grandpa&generations=2')
+      expect(address()).toBe(url)
 
       await press(id('invited.yes'))
       await appears('thread.person')
-      expect([store.viewer(), remembered()]).toEqual([DEVICE_VIEWER_ID, asGrandchildOfGrandpa])
+      expect(store.descendantViewer()).toEqual(below('grandpa', 2, 'grandma'))
+      expect(remembered()).toBe(rememberedDescendant(below('grandpa', 2, 'grandma')))
       await vi.waitFor(() => expect(address()).toBe('/t/glim/hilo'))
-      expect(id('invited.title')).toBeNull()
+      expect([id('invited.title'), id('outsider.relation')]).toEqual([null, null])
+    })
+
+    it('test_a_link_that_does_not_say_through_whom_asks_its_reader_and_guesses_nothing', async () => {
+      const url = '/t/glim/hilo?ancestor=grandpa&generations=2'
+      const { appears, id, press, address, store, host, answers, harness } = await visit(url)
+      await appears('invited.title')
+
+      expect(spokenText(id('invited.title'))).toBe('¿Eres nieto o nieta de Íñigo Glimworth?')
+      expect(id('invited.line')).toBeNull()
+      await press(id('invited.yes'))
+      await appears('outsider.relation')
+
+      // Not yet: "a grandchild" does not say whether through the mother or the father.
+      expect([store.viewer(), remembered(), address()]).toEqual(['root', null, url])
+      expect(spokenText(id('outsider.relation'))).toBe('¿Qué es Íñigo Glimworth para ti?')
+      expect(document.activeElement).toBe(id('outsider.relation'))
+      // Only what a grandchild can say.
+      expect(answers()).toEqual([
+        'Es mi abuelo: el papá de mi mamá',
+        'Es mi abuelo: el papá de mi papá',
+      ])
+      expect(host.querySelectorAll('h1')).toHaveLength(1)
+      expect(host.querySelector('app-preferences')).toBeNull()
+      expect(spokenText(id('outsider.other'))).toBe('Volver a la pregunta')
+
+      await press(id('outsider.other'))
+      await appears('invited.title')
+      expect(document.activeElement).toBe(id('invited.title'))
+      expect(host.querySelector('app-preferences')).not.toBeNull()
+      await press(id('invited.yes'))
+      await appears('outsider.relation')
+      await press(id('outsider.is.ff'))
+      await appears('outsider.partner')
+      await press(id('outsider.partner.0'))
+      await appears('thread.person')
+      await harness.fixture.whenStable()
+
+      expect(store.descendantViewer()).toEqual({
+        ...{ personId: 'grandpa', line: ['father', 'father'], partnerId: 'grandma' },
+      })
+      await vi.waitFor(() => expect(address()).toBe('/t/glim/hilo'))
     })
 
     it.each([
@@ -359,6 +588,11 @@ describe('somebody the tree does not have, before any page', () => {
         '¿Eres bisnieto o bisnieta de Krellan Glimworth?',
         'Are you a great-grandchild of Krellan Glimworth?',
       ],
+      [
+        '/t/glim?ancestor=dad&through=fmf',
+        '¿Eres bisnieto o bisnieta de Krellan Glimworth?',
+        'Are you a great-grandchild of Krellan Glimworth?',
+      ],
     ])('test_every_distance_has_its_question_in_both_languages: %s', async (url, es, en) => {
       const { appears, id, harness } = await visit(url)
       await appears('invited.title')
@@ -369,12 +603,38 @@ describe('somebody the tree does not have, before any page', () => {
       await vi.waitFor(() => expect(spokenText(id('invited.title'))).toBe(en))
     })
 
-    it.each(['0', '4', '2.5', 'two', ''])(
-      'test_an_invitation_with_a_distance_that_is_not_allowed_asks_the_plain_question: %j',
-      async (generations) => {
-        const { appears, id, settled, store } = await visit(
-          `/t/glim?ancestor=dad&generations=${generations}`
+    it('test_what_a_link_says_of_the_way_up_is_said_in_english_too', async () => {
+      const { appears, id, harness } = await visit('/t/glim?ancestor=dad&through=fmf')
+      await appears('invited.line')
+
+      expect(spokenText(id('invited.line'))).toBe(
+        'Según el enlace, es el papá de la mamá de tu papá.'
+      )
+      TestBed.inject(LanguageService).choose('en')
+      await harness.fixture.whenStable()
+      await vi.waitFor(() =>
+        expect(spokenText(id('invited.line'))).toBe(
+          "According to the link, he is your father's mother's father."
         )
+      )
+    })
+
+    it.each([
+      'generations=0',
+      'generations=4',
+      'generations=2.5',
+      'generations=two',
+      'generations=',
+      'through=',
+      'through=x',
+      'through=mfmf',
+      'through=mf&generations=3',
+      'partner=mum',
+      'through=f&partner=dad',
+    ])(
+      'test_an_invitation_that_says_something_that_is_not_allowed_asks_the_plain_question: %j',
+      async (rest) => {
+        const { appears, id, settled, store } = await visit(`/t/glim?ancestor=dad&${rest}`)
         await appears('who.person')
         await settled()
 
@@ -384,27 +644,30 @@ describe('somebody the tree does not have, before any page', () => {
       }
     )
 
-    it('test_an_invitation_for_a_descendant_of_somebody_the_tree_does_not_serve_asks_the_plain_question', async () => {
-      const first = await visit('/t/glim?ancestor=zz-nobody-zz&generations=2')
-      await first.appears('who.person')
-      await first.settled()
+    it.each(['ancestor=zz-nobody-zz&generations=2', 'ancestor=dad&through=f&partner=zz-nobody-zz'])(
+      'test_an_invitation_about_somebody_the_tree_does_not_serve_asks_the_plain_question: %s',
+      async (query) => {
+        const first = await visit(`/t/glim?${query}`)
+        await first.appears('who.person')
+        await first.settled()
 
-      expect(spokenText(first.id('who.title'))).toBe('¿Quién eres?')
-      expect(first.id('invited.title')).toBeNull()
-      expect(
-        first.host.querySelector('[data-testid$="failed"], [data-testid$="unknown"]')
-      ).toBeNull()
-      await vi.waitFor(() => expect(first.address()).toBe('/t/glim'))
-      expect(first.host.innerHTML).not.toContain('zz-nobody-zz')
+        expect(spokenText(first.id('who.title'))).toBe('¿Quién eres?')
+        expect(first.id('invited.title')).toBeNull()
+        expect(
+          first.host.querySelector('[data-testid$="failed"], [data-testid$="unknown"]')
+        ).toBeNull()
+        await vi.waitFor(() => expect(first.address()).toBe('/t/glim'))
+        expect(first.host.innerHTML).not.toContain('zz-nobody-zz')
 
-      rememberViewer('mum')
-      const known = await visit('/t/glim?ancestor=zz-nobody-zz')
-      await known.appears('cover.tree')
-      await known.settled()
-      expect([known.id('who.title'), known.id('invited.title')]).toEqual([null, null])
-      await vi.waitFor(() => expect(known.address()).toBe('/t/glim'))
-      expect(known.store.viewer()).toBe('mum')
-    })
+        rememberViewer('mum')
+        const known = await visit(`/t/glim?${query}`)
+        await known.appears('cover.tree')
+        await known.settled()
+        expect([known.id('who.title'), known.id('invited.title')]).toEqual([null, null])
+        await vi.waitFor(() => expect(known.address()).toBe('/t/glim'))
+        expect(known.store.viewer()).toBe('mum')
+      }
+    )
 
     it('test_a_descendant_of_a_hidden_living_person_is_asked_without_a_name', async () => {
       policy('hidden')
@@ -425,8 +688,14 @@ describe('somebody the tree does not have, before any page', () => {
       expect(spokenText(host)).not.toMatch(/Zelpha/)
 
       await press(id('invited.yes'))
+      await appears('outsider.relation')
+      expect(spokenText(id('outsider.relation'))).toBe('What is that person to you?')
+      expect(spokenText(host)).not.toMatch(/Zelpha/)
+      await press(id('outsider.is.m'))
       await appears('cover.tree')
-      expect(store.descendantViewer()).toEqual({ personId: 'root', steps: 1 })
+      expect(store.descendantViewer()).toEqual({
+        ...{ personId: 'root', line: ['mother'], partnerId: null },
+      })
       expect(spokenText(host)).not.toMatch(/Zelpha/)
     })
 
@@ -437,6 +706,23 @@ describe('somebody the tree does not have, before any page', () => {
 
       expect(spokenText(id('invited.title'))).toBe('¿Eres nieto o nieta de Zelpha Glimworth?')
       expect(id('invited.hidden')).toBeNull()
+    })
+
+    it('test_a_descendant_of_somebody_who_died_without_a_name_is_never_called_living', async () => {
+      const family = fictionalFamily()
+      Object.assign(
+        family.persons.find(({ id }) => id === 'grandma')!,
+        {
+          ...{ displayName: '', givenName: '', surname: '' },
+        }
+      )
+      server.snapshot = fictionalSnapshot(family)
+      const { appears, id, host } = await visit('/t/glim?ancestor=grandma&through=fm')
+      await appears('invited.title')
+
+      expect(spokenText(id('invited.title'))).toBe('¿Eres nieto o nieta de un familiar sin nombre?')
+      expect(id('invited.hidden')).toBeNull()
+      expect(spokenText(host)).not.toMatch(/familiar vivo/i)
     })
 
     it('test_somebody_else_keeps_the_viewer_of_the_device_and_the_link_is_not_asked_again', async () => {
@@ -451,26 +737,55 @@ describe('somebody the tree does not have, before any page', () => {
       expect(address()).toBe('/t/glim')
     })
 
-    it('test_an_invitation_for_what_the_device_already_is_goes_straight_on', async () => {
-      localStorage.setItem(viewerStorageKey('glim'), asGrandchildOfGrandpa)
-      const { appears, id, address, store, settled } = await visit(
-        '/t/glim/hilo?grandparent=2&ancestor=grandpa&generations=2'
-      )
-      await appears('thread.person')
-      await settled()
+    it.each(['ancestor=grandpa&generations=2', 'ancestor=grandpa&through=mf'])(
+      'test_an_invitation_for_what_the_device_already_is_goes_straight_on: %s',
+      async (query) => {
+        localStorage.setItem(viewerStorageKey('glim'), asGrandchildOfGrandpa)
+        const { appears, id, address, store, settled } = await visit(
+          `/t/glim/hilo?grandparent=2&${query}`
+        )
+        await appears('thread.person')
+        await settled()
 
-      expect([id('invited.title'), id('who.title')]).toEqual([null, null])
-      expect(store.viewer()).toBe(DEVICE_VIEWER_ID)
-      await vi.waitFor(() => expect(address()).toBe('/t/glim/hilo?grandparent=2'))
+        expect([id('invited.title'), id('who.title')]).toEqual([null, null])
+        expect(store.viewer()).toBe(DEVICE_VIEWER_ID)
+        await vi.waitFor(() => expect(address()).toBe('/t/glim/hilo?grandparent=2'))
+      }
+    )
+
+    it.each([
+      ['a device that was asked', NOBODY_CHOSEN],
+      ['a grandchild of somebody', asGrandchildOfGrandpa],
+    ])(
+      'test_what_a_page_keeps_in_its_address_is_no_invitation_and_stays_there: %s',
+      async (_, remembered) => {
+        localStorage.setItem(viewerStorageKey('glim'), remembered)
+        // The second of the longest lines, as the thread writes it.
+        const { appears, address, id, settled } = await visit('/t/glim/hilo?grandparent=1&line=2')
+        await appears('thread.person')
+        await settled()
+
+        expect(address()).toBe('/t/glim/hilo?grandparent=1&line=2')
+        expect(id('invited.title')).toBeNull()
+      }
+    )
+
+    it('test_an_invitation_for_another_side_of_the_same_ancestor_is_asked_about', async () => {
+      localStorage.setItem(viewerStorageKey('glim'), asGrandchildOfGrandpa)
+      const { appears, id, store } = await visit('/t/glim?ancestor=grandpa&through=ff')
+      await appears('invited.title')
+
+      expect(spokenText(id('invited.line'))).toBe('Según el enlace, es el papá de tu papá.')
+      expect(store.descendantViewer()).toEqual(below('grandpa', 2))
     })
 
     it('test_an_invitation_for_a_descendant_waits_for_the_passphrase', async () => {
       server.unlocked = false
       const { appears, id, press, address, enter, store, host } = await visit(
-        '/t/glim/person/grandpa?ancestor=dad&generations=2'
+        '/t/glim/person/grandpa?ancestor=dad&through=mf'
       )
       await appears('unlock.name')
-      expect(address()).toBe('/t/glim/persona/grandpa?ancestor=dad&generations=2')
+      expect(address()).toBe('/t/glim/persona/grandpa?ancestor=dad&through=mf')
       expect(spokenText(host)).not.toMatch(/Krellan|Eres/)
 
       await enter(PASSPHRASE)
@@ -478,7 +793,7 @@ describe('somebody the tree does not have, before any page', () => {
       expect(spokenText(id('invited.title'))).toBe('¿Eres nieto o nieta de Krellan Glimworth?')
       await press(id('invited.yes'))
       await appears('person.header')
-      expect(store.descendantViewer()).toEqual({ personId: 'dad', steps: 2 })
+      expect(store.descendantViewer()).toEqual(below('dad', 2))
       await vi.waitFor(() => expect(address()).toBe('/t/glim/persona/grandpa'))
     })
   })

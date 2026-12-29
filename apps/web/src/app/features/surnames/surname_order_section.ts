@@ -118,7 +118,7 @@ import { SurnameTexts } from './surname_texts'
           }
         </ol>
       }
-      @if (order().known < order().positions) {
+      @if (order().hasGapsToFill) {
         <rt-note icon="feather" [text]="'surnames.order.gaps' | transloco" />
       }
     </rt-section>

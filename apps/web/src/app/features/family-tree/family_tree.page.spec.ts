@@ -12,13 +12,14 @@ import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-f
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { spokenText } from '../../../testing/spoken-text'
-import { notAFirstVisit } from '../../../testing/who-is-asked'
+import { notAFirstVisit, rememberViewer } from '../../../testing/who-is-asked'
 import { appRoutes } from '../../app.routes'
 import { LanguageService } from '../../core/i18n/language.service'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
 import type { TreeQueryKind } from '../../core/tree/tree_queries'
 import { TreeStore } from '../../core/tree/tree.store'
 import { MOST_GROWN_PLACES } from '../../domain/family_tree/tree_growth'
+import { rememberedDescendant } from '../../domain/tree/remembered_viewer'
 import { WorkerTreeEngine } from '../../core/tree/worker_tree_engine'
 import type { TreeMark } from '../../shared/ui/family-tree/family-tree-marks'
 import { RtFamilyTreeComponent } from '../../shared/ui/family-tree/family-tree.component'
@@ -280,6 +281,67 @@ describe('FamilyTreePage', () => {
     await focusIs('Brisella Skrindle')
     expect(url()).toBe(`${HOME}?focus=grandma`)
     expect(find('parent')).toBeNull()
+  })
+
+  describe('seen by somebody the tree does not have', () => {
+    const asGreatGrandchild = () =>
+      rememberViewer(
+        rememberedDescendant({
+          personId: 'mum',
+          line: ['father', 'mother', 'mother'],
+          partnerId: null,
+        })
+      )
+    const BETWEEN = 'Un familiar que no está en el árbol'
+
+    it('test_the_table_says_nothing_about_parents_that_no_record_is_missing', async () => {
+      asGreatGrandchild()
+      const { rows } = await render(fictionalFamily(), '?look=table&gen=5')
+      const read = rows().map(spokenText)
+
+      expect(read[0]).toMatch(/^Tú /)
+      expect(read.filter((row) => row.startsWith(BETWEEN))).toHaveLength(2)
+      // The gaps of the tree on the way up are of its records, and of nobody else.
+      expect(read.filter((row) => row.startsWith('No se sabe'))).toEqual([
+        'No se sabe quién fue la mamá de Quorina Ñandrél',
+        'No se sabe quién fue la mamá de Yortu Ñandrél',
+      ])
+      expect(read.join(' | ')).not.toMatch(/de Tú( |$)|de Un familiar|de un familiar/)
+    })
+
+    it('test_nobody_of_the_device_is_offered_a_page_or_a_tree_that_does_not_exist', async () => {
+      asGreatGrandchild()
+      const { rows, label, card, find, press } = await render(
+        fictionalFamily(),
+        '?look=table&gen=5'
+      )
+      const from = (row: HTMLElement) => row.querySelector('[data-testid="familyTree.from"]')
+      const between = rows().filter((row) => spokenText(row).startsWith(BETWEEN))
+      const mum = rows().find((row) => spokenText(row).startsWith('Quorina'))!
+
+      // A tree is drawn from a person of it, or from the viewer: never from somebody in between.
+      expect(between.map(from)).toEqual([null, null])
+      expect(from(mum)).not.toBeNull()
+      for (const row of [rows()[0], ...between]) {
+        expect(row.querySelector('a')!.getAttribute('href')).toBeNull()
+      }
+      expect(mum.querySelector('a')!.getAttribute('href')).toBe('/t/glim/persona/mum')
+
+      await press(find('view.chart'))
+      await vi.waitFor(() => expect(card('1')).not.toBeNull())
+      // The card in the middle leads to a page; "you" have none, so it does not say so.
+      expect(label('1')).toMatch(/^Tú\./)
+      expect(label('1')).not.toContain('Ver su página')
+      expect(spokenText(card('1'))).not.toContain('Ver su página')
+    })
+
+    it('test_the_card_in_the_middle_still_says_where_it_leads_for_a_person_of_the_tree', async () => {
+      asGreatGrandchild()
+      const { label, card } = await render(fictionalFamily(), '?focus=mum')
+
+      expect(label('1')).toContain('Ver su página')
+      expect(spokenText(card('1'))).toContain('Ver su página')
+    })
   })
 
   it('test_the_table_has_the_same_persons_gaps_and_actions', async () => {
