@@ -194,3 +194,4 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-29 The list of the family tree is still a table with underlined names; `DESIGN.md` asks for faces first in rows (`rt-table`, "in a card, faces").
 - 2026-12-29 Inicio: `DESIGN.md` draws no "Más opciones" on it and asks for one on every page. The three things to share are there for now; decide whether "Mi árbol en 5 tarjetas" deserves a place somebody finds without looking.
 - 2026-12-29 With nobody chosen, Inicio and "Datos curiosos" speak of the tree, and the cards they share still say "mis antepasados". Decide whether whoever only looks shares cards of the tree. The other pages (thread, fan, timeline, map, surnames) say "tus antepasados" to them as well.
+- 2026-12-29 The first view of the family tree names up to four children on a phone and nine on a wide stage; with more of them they are small faces until one comes nearer. Two rows of children would name them all.

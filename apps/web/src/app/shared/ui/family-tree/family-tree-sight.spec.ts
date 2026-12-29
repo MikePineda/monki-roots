@@ -57,6 +57,23 @@ describe('what is in sight of the family tree', () => {
     }
   })
 
+  it('test_whoever_is_not_in_the_tree_is_a_ring_alone_until_the_words_under_it_have_room', () => {
+    const family = fullFamily(2)
+    const ancestors = family.ancestors.map((mark) =>
+      mark.id === '2' ? { ...mark, missing: true } : mark
+    )
+    const layout = treeLayout({ ...family, ancestors, start: 2 }, 1)
+    const at = (id: string, zoom: number) => placed(layout, layout.byId.get(id)!, zoom)
+
+    // Their words take two lines, and the row of the nearest family has one.
+    expect(at('2', 56).size).toBe('mini')
+    expect(at('3', 56).size).toBe('small')
+    expect(faceMiddle(at('2', 56))).toBeCloseTo(faceMiddle(at('3', 56)))
+    const near = at('2', 90)
+    expect(near.size).toBe('small')
+    expect(near.height - near.face).toBeGreaterThanOrEqual(2 * 20)
+  })
+
   it('test_coming_nearer_turns_a_dot_into_a_frame_a_name_and_a_whole_card', () => {
     const drawing = fullFamily(8)
     const id = String(2 ** 8)
@@ -77,7 +94,7 @@ describe('what is in sight of the family tree', () => {
         if (at % 4 === 0) mark.name = 'Benigno Valdeluna de la Peñaluz y Monteniebla'
         if (at % 5 === 0) mark.lines = ['1900–1970', 'Legendary']
       }
-      const { cards } = sight(drawing, { full: 170, small: 100, mini: 50 }[size]!)
+      const { cards } = sight(drawing, { full: 200, small: 100, mini: 50 }[size]!)
       for (const row of [1, 2]) {
         const all = cards.filter((one) => one.row === row)
         expect(all.map((one) => one.size)).toEqual(all.map(() => size))

@@ -12,6 +12,7 @@ import {
   referenceSize,
   referenceWidth,
   smallFocusHeight,
+  personSize,
   sizeOf,
   widthOf,
   type TreeCardSize,
@@ -76,48 +77,48 @@ const STUB = { share: 0.3, most: 28 }
 export function placed(layout: TreeLayout, spot: TreeSpot, zoom: number): PlacedMark {
   const { rows, text, focusHalf } = layout
   const { mark, row, wide } = spot
-  const { room, foot, full } = rows.get(row)!
+  const own = rows.get(row)!
+  const { room, apart, foot, full } = own
+  const person = personSize(own, zoom, text)
   const at = { mark, row, x: spot.x * zoom, y: foot * zoom }
   const actions = (mark.actions?.length ?? 0) * ACTION
   if (spot === layout.spots[0]) {
-    const size = focusSize(focusHalf, zoom, text)
+    const size = focusSize(focusHalf, zoom, text, own.focusFullFrom)
     const width = focusBox(size, focusHalf, zoom, text)
     // As tall as whoever is beside it, once they have their whole name too.
+    const face = focusFace(size, width, person.size === 'small' ? person.face : 0)
     const height =
       size === 'full'
-        ? Math.max(focusHeight(mark, text), sizeOf(room * zoom, text) === 'full' ? full : 0)
+        ? Math.max(focusHeight(mark, text), person.size === 'full' ? full : 0)
         : size === 'small'
-          ? smallFocusHeight(text)
+          ? smallFocusHeight(face, text)
           : heightOf(size, width, full, text)
-    const face = focusFace(size, width)
     return { ...at, size, width, height, face, hang: size === 'full' ? actions : 0 }
   }
   const pixels = room * zoom
   const isReference = mark.kind === 'reference'
   // Neither who is drawn elsewhere nor who is missing has more to say from nearer.
   const isLesser = isReference || mark.missing === true
-  const size = isLesser ? referenceSize(sizeOf(pixels, text)) : sizeOf(pixels, text)
-  const own = (isReference ? referenceWidth : widthOf)(size, pixels, text)
-  const height = mark.kind === 'more' ? edgeHeight(size, text) : heightOf(size, own, full, text)
-  const face = faceOf(size, own, isLesser)
-  const width = own + (wide - 1) * pixels
-  const one = { ...at, size, width, height, face, hang: size === 'full' ? actions : 0 }
+  const hang = person.size === 'full' ? actions : 0
+  let one: PlacedMark
+  if (mark.kind === 'person' && !isLesser) one = { ...at, ...person, hang }
+  else {
+    const size = isLesser ? referenceSize(sizeOf(pixels, text)) : sizeOf(pixels, text)
+    const across = (isReference ? referenceWidth : widthOf)(
+      size,
+      size === 'small' ? apart * zoom : pixels,
+      text
+    )
+    const height =
+      mark.kind === 'more' ? edgeHeight(size, text) : heightOf(size, across, full, text)
+    const width = across + (wide - 1) * apart * zoom
+    const face = faceOf(size, across, isLesser)
+    one = { ...at, size, width, height, face, hang: size === 'full' ? actions : 0 }
+  }
   // A couple is joined at one height, whatever the size of each face.
   if (row === 0) one.y += faceMiddle(placed(layout, layout.spots[0], zoom)) - faceMiddle(one)
-  else if (isLesser) one.y += middleOfRow(at.y, pixels, full, text) - faceMiddle(one)
+  else if (isLesser) one.y += faceMiddle({ ...person, y: at.y }) - faceMiddle(one)
   return one
-}
-
-/** Of the faces of the persons who are drawn there in full. */
-function middleOfRow(y: number, pixels: number, full: number, text: number): number {
-  const size = sizeOf(pixels, text)
-  const width = widthOf(size, pixels, text)
-  return faceMiddle({
-    y,
-    size,
-    height: heightOf(size, width, full, text),
-    face: faceOf(size, width),
-  })
 }
 
 /** How high the middle of a face is, where the lines of a couple meet. */
@@ -134,6 +135,8 @@ export function faceMiddle({
 interface RowSight {
   y: number
   pixels: number
+  /** From one to the next. */
+  apart: number
   size: TreeCardSize
   width: number
   /** Where a line that comes down to one of them ends. */
@@ -168,7 +171,7 @@ export function treeSight(layout: TreeLayout, zoom: number, box: TreeBox): TreeS
     const x = spot.x * zoom
     const childX = spot.child < 0 ? x : spots[spot.child].x * zoom
     // Past the sides with its lines, which go no farther than the child and the other parent.
-    const reach = Math.max(row.width, row.pixels, at === 0 ? layout.focusHalf * 2 * zoom : 0)
+    const reach = Math.max(row.width, row.apart, at === 0 ? layout.focusHalf * 2 * zoom : 0)
     const other = 2 * childX - x
     if (Math.max(x, childX, other) + reach < box.left) continue
     if (Math.min(x, childX, other) - reach > box.right) continue
@@ -211,7 +214,7 @@ export function treeSight(layout: TreeLayout, zoom: number, box: TreeBox): TreeS
     if (isDot) continue
     if (spot.wide > 1) {
       const y = faceMiddle(one)
-      lines.add('gap', x - row.pixels / 2 + one.face / 2, y, x + row.pixels / 2 - one.face / 2, y)
+      lines.add('gap', x - row.apart / 2 + one.face / 2, y, x + row.apart / 2 - one.face / 2, y)
     }
     const stub = Math.min(STUB.most, row.pixels * STUB.share)
     if (spot.gap !== null) {
@@ -251,17 +254,19 @@ function rowsInSight(layout: TreeLayout, zoom: number, box: TreeBox): Map<number
   const { spots, rows, text } = layout
   const focus = placed(layout, spots[0], zoom)
   const sights = new Map<number, RowSight>()
-  for (const [row, { room, foot, tall, hang, full }] of rows) {
+  for (const [row, own] of rows) {
+    const { room, apart, foot, tall, hang } = own
     const pixels = room * zoom
-    const size = sizeOf(pixels, text)
+    const person = personSize(own, zoom, text)
+    const { size, width } = person
     const below = rows.get(row - 1)?.foot ?? foot + hang * room
-    const [width, y] = [widthOf(size, pixels, text), foot * zoom]
+    const y = foot * zoom
     const top =
       row === 0
         ? faceMiddle(focus) - focus.face / 2 - RING
-        : middleOfRow(y, pixels, full, text) - faceOf(size, width) / 2
+        : faceMiddle({ ...person, y }) - person.face / 2
     sights.set(row, {
-      ...{ y, pixels, size, width, top },
+      ...{ y, pixels, apart: apart * zoom, size, width, top },
       isSeen: (foot - tall * room) * zoom <= box.bottom && Math.max(foot, below) * zoom >= box.top,
     })
   }

@@ -181,8 +181,9 @@ describe('RtFamilyTree', () => {
     const zoom = () => place()[2]
     await ask('showWhole')
     const whole = zoom()
-    // The great-grandparents have a frame; everybody above them is a dot.
-    expect(host.querySelectorAll('rt-tree-card')).toHaveLength(15)
+    // Up to the grandparents they have a name; everybody above them is a dot.
+    expect(host.querySelectorAll('rt-tree-card[data-size="small"]')).toHaveLength(7)
+    expect(host.querySelectorAll('rt-tree-card')).toHaveLength(7)
     pointer('pointerdown', 150, 200, 1)
     pointer('pointerdown', 200, 200, 2)
     pointer('pointermove', 300, 200, 2)
@@ -775,6 +776,29 @@ describe('RtFamilyTree', () => {
       await page.draw(first(2))
       const folded = exact(page, anchor)
       expect(Math.hypot(folded[0] - at[0], folded[1] - at[1])).toBeLessThan(1)
+    })
+
+    it.each<[string, TreeWindow]>([
+      ['with names', { zoom: 100, x: 195, y: 640 }],
+      ['nearer', { zoom: 140, x: 195, y: 800 }],
+      ['with whole names', { zoom: 170, x: 195, y: 1260 }],
+    ])('test_of_two_equally_near_the_same_one_stays_at_every_step: %s', async (_name, window) => {
+      const page = await render(first(), window)
+      await drag(page, 0, 40)
+      await page.rested()
+      const people = Array.from({ length: 15 }, (_, at) => `${at + 1}`)
+      const places = () => people.map((id) => exact(page, id))
+      const before = places()
+      const moved = people.map(() => 0)
+      const steps = [[8], [8, 9], [8, 9, 10], [8, 9, 10, 11], [8, 9, 10, 11, 15], all]
+      for (const [at, opened] of steps.entries()) {
+        await page.draw(more(opened, at + 1))
+        for (const [who, [x, y]] of places().entries()) {
+          moved[who] = Math.max(moved[who], Math.hypot(x - before[who][0], y - before[who][1]))
+        }
+      }
+
+      expect(Math.min(...moved)).toBeLessThan(1)
     })
 
     it('test_whoever_has_the_keyboard_stays_where_they_are_and_keeps_it', async () => {
