@@ -21,6 +21,7 @@ import { NoteRow } from '../../layouts/feedback/note_row'
 import { InviteSheet } from '../../layouts/inviting/invite_sheet'
 import { PreferencesComponent } from '../../layouts/preferences/preferences'
 import { viewerWords } from '../../layouts/people/viewer_words'
+import { TourRow } from '../../layouts/tour/tour_row'
 import { AssistantSection } from '../../layouts/tree/assistant_section'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtCardComponent } from '../../shared/ui/card/card.component'
@@ -64,6 +65,7 @@ import { CloseTree } from './close_tree'
     RtStackComponent,
     RtTextDirective,
     RtWhoComponent,
+    TourRow,
     TranslocoPipe,
   ],
   providers: [PhraseTexts],
@@ -129,6 +131,7 @@ import { CloseTree } from './close_tree'
                   [detail]="'inviting.listActionDetail' | transloco"
                 ></a>
               </li>
+              <li><app-tour-row /></li>
               <li>
                 <button
                   rt-list-row

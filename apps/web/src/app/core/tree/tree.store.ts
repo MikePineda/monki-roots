@@ -97,6 +97,7 @@ import type {
   WhoMayBe,
 } from './tree_view_models'
 import { TREE_LOCK_CHANNEL } from './tree_lock_channel'
+import { TourMemory } from '../tour/tour_memory'
 import { ViewerStorage } from './viewer.storage'
 
 /** `ready` also covers a saved tree that could not be checked: see `fromCache`. */
@@ -175,6 +176,7 @@ export class TreeStore {
   private readonly saved = inject(SavedTrees)
   private readonly loader = inject(TreeEngineLoader)
   private readonly viewers = inject(ViewerStorage)
+  private readonly tourMemory = inject(TourMemory)
   private readonly clock = inject(CLOCK)
   private readonly updater = inject(AppUpdater)
   private readonly typed = inject(EntryText)
@@ -785,6 +787,8 @@ export class TreeStore {
     this.livingLink.forget(slug)
     // Also what this tab kept for itself while the storage was blocked.
     this.viewers.delete(slug)
+    // Asked again who they are, they are offered the tour again too.
+    this.tourMemory.forget(slug)
   }
 
   private start(

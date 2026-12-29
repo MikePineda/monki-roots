@@ -103,6 +103,7 @@ const PILL =
       <a
         #chip="routerLinkActive"
         data-testid="topLine.you"
+        data-tour="you"
         [class]="chipLook() + (chip.isActive ? ' bg-accent-soft' : '')"
         [routerLink]="youLink()"
         routerLinkActive
@@ -129,6 +130,7 @@ const PILL =
         <a
           #search
           data-testid="topLine.search"
+          data-tour="search"
           class="type-body ring-inside flex min-h-13 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-full border border-hairline-strong bg-surface-1 px-4 py-1 text-ink-2 transition-colors hover:border-accent @max-words:ml-auto @max-words:min-h-[52px] @max-words:w-[52px] @max-words:py-0 @max-words:flex-none @max-words:justify-center @max-words:px-0"
           [routerLink]="searchLink()"
         >
@@ -139,6 +141,7 @@ const PILL =
         <div
           #box
           data-testid="topLine.search"
+          data-tour="search"
           class="min-w-60 flex-1 basis-60 max-w-115 wide:min-w-80 wide:basis-80"
         >
           <ng-content select="[rtTopLineSearch]" />
@@ -189,6 +192,7 @@ const PILL =
         <a
           #settings="routerLinkActive"
           data-testid="topLine.settings"
+          data-tour="you"
           [class]="
             pill +
             (news() === null ? ' gap-2 pr-4' : ' gap-1.5 pr-2.5') +

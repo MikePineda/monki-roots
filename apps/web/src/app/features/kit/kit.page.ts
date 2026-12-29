@@ -123,6 +123,7 @@ import type { FoundPerson, FoundSurname } from '../../shared/ui/search-results/s
 import { RtSearchResultsComponent } from '../../shared/ui/search-results/search-results.component'
 import { RtFamilyFigureComponent } from '../../shared/ui/family-figure/family-figure.component'
 import type { FigureGroup, FigurePerson } from '../../shared/ui/family-figure/figure-group'
+import { RtRailActionComponent } from '../../shared/ui/rail/rail-action.component'
 import { RtRailComponent } from '../../shared/ui/rail/rail.component'
 import { RtTopLineComponent } from '../../shared/ui/top-line/top-line.component'
 import { RtWhoComponent } from '../../shared/ui/who/who.component'
@@ -142,6 +143,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtBranchPickerComponent,
     RtMoreOptionsComponent,
     RtPageHeadComponent,
+    RtRailActionComponent,
     RtRailComponent,
     RtTopLineComponent,
     RtWhoComponent,
@@ -867,7 +869,11 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 treeName="Familia Montefrío"
                 [items]="destinations()"
                 [note]="'nav.private' | transloco"
-              />
+              >
+                <button rt-rail-action type="button" icon="compass">
+                  {{ 'kit.showTour' | transloco }}
+                </button>
+              </rt-rail>
             </rt-stack>
 
             <rt-stack gap="sm">

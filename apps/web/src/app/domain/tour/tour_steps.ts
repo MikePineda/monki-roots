@@ -9,6 +9,8 @@ export interface TourStep {
   /** The name of what it points at (`data-tour`). */
   piece: string
   corners: 'card' | 'pill'
+  /** Its content reaches its edges, and the light leaves some air round it. */
+  loose: boolean
   /** Keys of the catalogs; `{{name}}` in them is whom the tree is drawn from. */
   heading: string
   sentences: string[]
@@ -25,16 +27,17 @@ export interface TourVisit {
 }
 
 const ALBUM: Record<WhoLooks, { heading: string; sentences: string[] }> = {
-  you: { heading: 'yours', sentences: ['you', 'touch'] },
-  outside: { heading: 'yours', sentences: ['outside', 'dashed', 'touch'] },
-  looking: { heading: 'looking', sentences: ['looking', 'touch'] },
-  watching: { heading: 'watching', sentences: ['watching', 'touch'] },
+  you: { heading: 'yours', sentences: ['you'] },
+  outside: { heading: 'yours', sentences: ['outside', 'dashed'] },
+  looking: { heading: 'looking', sentences: ['looking'] },
+  watching: { heading: 'watching', sentences: ['watching'] },
 }
 
 /** The steps of the tour: five, or four in a tree that has nobody to touch in its drawing. */
 export function tourSteps({ who, isDesktop, isKeeper, hasAncestors }: TourVisit): TourStep[] {
   const album = ALBUM[who]
   const size = isDesktop ? 'desktop' : 'phone'
+  const touch = isDesktop ? 'click' : 'touch'
   const you = who === 'looking' || who === 'watching' ? who : 'change'
   const step = (
     id: TourStepId,
@@ -42,17 +45,18 @@ export function tourSteps({ who, isDesktop, isKeeper, hasAncestors }: TourVisit)
     sentences: string[],
     over: Partial<TourStep> = {}
   ): TourStep => ({
-    ...{ id, page: 'home', piece: id, corners: 'card', ...over },
+    ...{ id, page: 'home', piece: id, corners: 'card', loose: false, ...over },
     heading: `tour.${id}.${heading}`,
     sentences: sentences.map((sentence) => `tour.${id}.${sentence}`),
   })
   return [
-    step('album', `title.${album.heading}`, album.sentences),
-    step('places', 'title', [size, 'each', 'lost']),
+    step('album', `title.${album.heading}`, [...album.sentences, touch]),
+    step('places', 'title', [size, 'each', isDesktop ? 'lostClick' : 'lost']),
     ...(hasAncestors
       ? [
-          step('person', 'title', ['piece', size], {
+          step('person', `title.${size}`, ['piece', size], {
             page: 'people',
+            loose: true,
             piece: isDesktop ? 'panel' : 'drawing',
           }),
         ]

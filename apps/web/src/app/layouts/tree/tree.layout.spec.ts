@@ -418,8 +418,15 @@ describe('TreeLayout', () => {
       server.unlocked = true
       const { appears, id } = await visit()
       await appears(navigation)
-      const items = [...id(navigation)!.querySelectorAll<HTMLElement>('a, button')]
+      const items = [...id(navigation)!.querySelectorAll<HTMLElement>('nav a, nav button')]
+      // Outside its landmark the rail has the tour at its foot; the bar of a phone has nothing.
+      const beside = [...id(navigation)!.querySelectorAll('a, button')].filter(
+        (control) => control.closest('nav') === null
+      )
 
+      expect(beside.map((control) => control.getAttribute('data-testid'))).toEqual(
+        navigation === 'rail' ? ['rail.tour'] : []
+      )
       expect(items.map((item) => spokenText(item))).toEqual(names)
       expect(items.map((item) => item.getAttribute('href'))).toEqual([
         ...['/t/glim', '/t/glim/mi-gente', '/t/glim/lugares'],

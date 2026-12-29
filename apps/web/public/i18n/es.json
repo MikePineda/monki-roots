@@ -2783,20 +2783,25 @@
       "dashed": "Un círculo punteado es alguien que no está en el árbol.",
       "looking": "Ahora ves el árbol como lo vería {{name}}.",
       "watching": "Abajo está {{name}}. Arriba, sus papás y sus abuelos.",
-      "touch": "Toca una cara y sabrás quién es."
+      "touch": "Toca una cara y sabrás quién es.",
+      "click": "Haz clic en una cara y sabrás quién es."
     },
     "places": {
       "title": "Cinco lugares para mirar",
       "phone": "Esta barra siempre está abajo.",
       "desktop": "Esta lista siempre está a la izquierda.",
       "each": "Cada lugar cuenta algo distinto de la familia.",
-      "lost": "¿Te perdiste? Toca Inicio."
+      "lost": "¿Te perdiste? Toca Inicio.",
+      "lostClick": "¿Te perdiste? Haz clic en Inicio."
     },
     "person": {
-      "title": "Toca a una persona",
+      "title": {
+        "phone": "Toca a una persona",
+        "desktop": "Elige a una persona"
+      },
       "piece": "Cada pedazo del dibujo es una persona.",
-      "phone": "Toca una, y abajo te decimos quién es.",
-      "desktop": "Toca una, y aquí te decimos quién es."
+      "phone": "Toca uno, y abajo te decimos quién es.",
+      "desktop": "Haz clic en uno, y aquí te decimos quién es."
     },
     "search": {
       "title": "Busca a alguien",
