@@ -1,4 +1,4 @@
-import { LAST_CALENDAR_YEAR } from '@monkiroots/shared'
+import { LAST_CALENDAR_YEAR, VISITOR_SIDES } from '@monkiroots/shared'
 import {
   GENERATIONS_PER_STEP,
   LEAST_TREE_GENERATIONS,
@@ -55,6 +55,8 @@ const isDescendantViewer: Check = (value) => {
   const isOfTheTree = (id: string) => isId(id) && !isDeviceOnly(id)
   return isOfTheTree(personId) && (partnerId === null || isOfTheTree(partnerId))
 }
+/** As long as the search takes a text: nobody types a longer name. */
+const TYPED_NAME = { name: isText, side: oneOf(VISITOR_SIDES), limit: isLimit }
 const JOURNEY_FILTER = { branch: orNull(isGrandparent), follow: orNull(isFollow) }
 
 /** One check for every field of every question: a new one does not compile without its own. */
@@ -71,6 +73,9 @@ const FIELDS: { [K in TreeQueryKind]: Record<keyof TreeQueryInput<K>, Check> } =
   surnames: { like: orNull(isText), limit: isLimit },
   viewer: {},
   living: {},
+  sides: {},
+  whoMayBe: TYPED_NAME,
+  parentsMayBe: { ...TYPED_NAME, thisYear: isYear },
   completeness: {},
   pedigreeCollapse: {},
   ancestorFan: { generations: wholeNumber(0, MAX_FAN_GENERATIONS), centreId: orMissing(isId) },

@@ -52,6 +52,10 @@ import {
 } from '../../domain/tree/surname_index'
 import { treeSummary, type SnapshotFacts } from '../../domain/tree/tree_summary'
 import { treeViewer } from '../../domain/tree/tree_viewer'
+import { whoMayBe } from '../../domain/visitor/name_candidates'
+import { parentsMayBe } from '../../domain/visitor/parent_suggestions'
+import { treeSides } from '../../domain/visitor/tree_sides'
+import { VisitorFamily } from '../../domain/visitor/visitor_family'
 import { ViewerPerspective } from '../../domain/tree/viewer_perspective'
 import { TreeEngineError } from './tree_engine_error'
 import type { LongestLinesView, TreeAnswer, TreeQuery, TreeQueryKind } from './tree_queries'
@@ -89,6 +93,8 @@ export class TreeQueryEngine {
   #homes: { graph: TreeGraph; homes: AncestorHomes } | null = null
   #cards: ViewerCards | null = null
   #journey: ViewerJourney | null = null
+  /** Of the served tree and its root: what a first visit asks is the same for every viewer. */
+  #visitors: VisitorFamily | null = null
 
   /** Throws the errors of `readSnapshot`, and `UnknownPersonError` for a tree without its root. */
   constructor(snapshot: TreeSnapshot) {
@@ -148,6 +154,16 @@ export class TreeQueryEngine {
       case 'living':
         // Of the tree as it is served: nobody of the device is a person of it.
         return this.#served.graph.persons.flatMap(({ id, living }) => (living ? [id] : []))
+      case 'sides':
+        // Of the root, and of the tree as it is served: a viewer changes neither.
+        return treeSides(this.#served.graph, this.#facts.rootPersonId)
+      case 'whoMayBe':
+        return whoMayBe(this.#visitorsOf(), query.name, query.side, query.limit)
+      case 'parentsMayBe':
+        return parentsMayBe(
+          ...[this.#visitorsOf(), query.name, query.side],
+          ...([query.thisYear, query.limit] as const)
+        )
       case 'viewer':
         return treeViewer(graph, viewerId, this.#facts.rootPersonId, viewerDescends?.personId)
       case 'completeness':
@@ -270,6 +286,18 @@ export class TreeQueryEngine {
         mothersMother: views(mothersMother),
       },
     }
+  }
+
+  /**
+   * The names of the living and whoever could be the parent of somebody alive, read once:
+   * a visitor types a name letter by letter. Never anybody of a device, who is in no
+   * served tree; another cutoff is another tree.
+   */
+  #visitorsOf(): VisitorFamily {
+    if (this.#visitors?.tree !== this.#served) {
+      this.#visitors = new VisitorFamily(this.#served, this.#facts.rootPersonId)
+    }
+    return this.#visitors
   }
 
   /** Kept like the viewer: a list is read page by page. Another cutoff is another tree. */

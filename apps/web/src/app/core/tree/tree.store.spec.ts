@@ -868,6 +868,52 @@ describe('TreeStore', () => {
     expect([search.status(), person.status()]).toEqual(['idle', 'idle'])
   })
 
+  describe('on a first visit', () => {
+    it('test_the_sides_of_the_family_are_asked_of_the_worker', async () => {
+      const store = await visitAndOpen()
+
+      expect(await value(asked(() => store.sides()))).toMatchObject({
+        paternal: { parent: { id: 'dad' }, title: { kind: 'surname', surname: 'Glimworth' } },
+        maternal: { parent: { id: 'mum' }, title: { kind: 'surname', surname: 'Ñandrél' } },
+      })
+    })
+
+    it('test_a_typed_name_is_asked_with_its_side_and_a_few_are_offered', async () => {
+      const store = await visitAndOpen()
+      const typed = { name: 'zelpha glimworth', side: 'maternal' as const }
+
+      const who = await value(asked(() => store.whoMayBe(() => typed)))
+
+      expect(who.candidates.map(({ person }) => person.id)).toEqual(['root'])
+      expect(questions().at(-1)).toMatchObject({ kind: 'whoMayBe', ...typed, limit: 8 })
+    })
+
+    it('test_whose_child_somebody_may_be_is_asked_with_the_year_of_today', async () => {
+      const store = await visitAndOpen()
+      const typed = { name: 'Dorvan Glimworth Ñandrél', side: 'unknown' as const }
+
+      const parents = await value(asked(() => store.parentsMayBe(() => typed)))
+
+      expect(parents.suggestions[0]).toMatchObject({
+        kind: 'couple',
+        viewer: { personId: 'dad', line: ['father'], partnerId: 'mum' },
+      })
+      expect(questions().at(-1)).toMatchObject({
+        ...{ kind: 'parentsMayBe', ...typed, limit: 8 },
+        thisYear: new Date().getFullYear(),
+      })
+    })
+
+    it('test_nothing_is_asked_while_no_name_was_typed', async () => {
+      const store = await visitAndOpen()
+      const who = asked(() => store.whoMayBe(() => ({ name: '  ', side: 'both' })))
+      const parents = asked(() => store.parentsMayBe(() => undefined))
+      TestBed.tick()
+
+      expect([who.status(), parents.status()]).toEqual(['idle', 'idle'])
+    })
+  })
+
   it('test_blocked_local_storage_keeps_the_viewer_for_this_visit', async () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new DOMException('blocked', 'SecurityError')

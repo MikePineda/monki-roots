@@ -115,11 +115,13 @@ describe('the years of the living', () => {
         'lineEndsPage',
         'longestLines',
         'nearest',
+        'parentsMayBe',
         'person',
       ],
       ...[
         'persons',
         'search',
+        'sides',
         'skyPersons',
         'skyStar',
         'summary',
@@ -127,7 +129,7 @@ describe('the years of the living', () => {
         'surnameOrder',
         'surnameThreads',
       ],
-      ...['thread', 'viewer'],
+      ...['thread', 'viewer', 'whoMayBe'],
     ])
     // Nor would the check see anything if it looked in the wrong fields.
     const told = [...everythingSaidAboutTheLiving(1, 'full', new Set())].join(' ')
@@ -181,6 +183,8 @@ function* everythingSaidAboutTheLiving(
     const surnameCarriers = surnameKeys.flatMap((key) =>
       [0, 1, 2, 3].map((page) => ask('surnameCarriers', { key, page }))
     )
+    // What somebody of the family would type: the name of a relative, or their own with those surnames.
+    const someNames = tree.persons.slice(0, 40).map((person) => person.displayName)
     // A record, so that a new kind of question does not compile until it is asked here.
     const answers: Record<TreeQueryKind, unknown[]> = {
       summary: [ask('summary', {})],
@@ -199,6 +203,12 @@ function* everythingSaidAboutTheLiving(
         ask('surnames', { like: null, limit: 50 }),
         ask('surnames', { like: 'a', limit: 50 }),
       ],
+      // The first visit names the living, and says nothing of when or where.
+      sides: [ask('sides', {})],
+      whoMayBe: someNames.map((name) => ask('whoMayBe', { name, side: 'paternal', limit: 50 })),
+      parentsMayBe: someNames.map((name) =>
+        ask('parentsMayBe', { name, side: 'unknown', thisYear: untilYear, limit: 50 })
+      ),
       completeness: [ask('completeness', {})],
       pedigreeCollapse: [ask('pedigreeCollapse', {})],
       ancestorFan: [fan],
