@@ -43,6 +43,9 @@ test.describe('J17 a new build', () => {
     'no service worker there (playwright.config.ts)'
   )
 
+  // The service worker may still be asking for the new build when everything was checked.
+  test.afterEach(({ context }) => context.unrouteAll({ behavior: 'ignoreErrors' }))
+
   test('test_a_reload_after_a_deploy_ends_in_the_new_build_with_everything_in_its_place', async ({
     page,
     context,
