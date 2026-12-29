@@ -209,3 +209,6 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-30 `rt-numbered-row` names the person a surname comes from and has no face: "Quimbo Glimworth · tu bisabuelo". With a face the number, the marker and the face would be three things before the word.
 - 2026-12-30 `hyphens-auto` is still on the names of `rt-family-figure`, `rt-album`, `rt-branch-picker` and `rt-rail`: Safari may cut a word there that would fit whole in the next line. Each needs a look at its narrowest column on a Mac, as the chip of the top line had.
 - 2026-12-30 In the window of an iPhone with the bars of Safari (390 by 664 px) the family tree has a stage of 288px, and the line over its top takes 36 of them.
+- 2026-12-30 Inviting: the address of the living link is only in the memory of the page, so after a reload the next "Invitar a la familia" makes another link, and a guest meets the limit of 10 a day and 20 open sooner. Decide whether a device may store the address of its own link.
+- 2026-12-30 Inviting: withdrawing a link that expired is not offered, as the design says, though whoever came in by it is still inside. Decide whether "Retirar" stays for those with entries.
+- 2026-12-30 "Cerrar este árbol" says "Para volver necesitas la frase" to a guest too, who came in by a link and does not know of one.
