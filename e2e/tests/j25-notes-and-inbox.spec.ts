@@ -237,6 +237,21 @@ test.describe('J25 a note to whoever keeps the tree, and their inbox', () => {
         await page.getByTestId('note.offer').click()
         await expectNoOverflow(page, 'the note')
         expect(await cutWords(page.getByTestId('note'))).toEqual([])
+
+        // It left and no answer came: the row and the sheet go on saying that it may be there.
+        await page.route(/\/feedback$/, (route) => route.abort('connectionreset'))
+        await page.getByTestId('note.text').locator('textarea').fill('Otro año.')
+        await page.getByTestId('note.send').click()
+        const warning = await page.getByTestId('note.refused').innerText()
+        await page.keyboard.press('Escape')
+        await expect(page.getByTestId('note.offer')).toContainText(
+          language === 'es' ? 'No sabemos si tu aviso llegó.' : 'We do not know whether'
+        )
+        expect(await cutWords(page.getByTestId('note.offer'))).toEqual([])
+        await expectNoOverflow(page, 'the page of a note that may have arrived')
+        await page.getByTestId('note.offer').click()
+        await expect(page.getByTestId('note.refused')).toHaveText(warning)
+        expect(await cutWords(page.getByTestId('note'))).toEqual([])
       })
     }
 
