@@ -13,7 +13,8 @@ import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { TreeGate } from '../../core/tree/tree_gate'
 import { TreeStore } from '../../core/tree/tree.store'
 import { DESTINATIONS, destinationPath } from '../../domain/address/destination'
-import { SEARCH_PATH, treePath, WHO_PATH } from '../../domain/address/tree_path'
+import { INVITATIONS_PATH, treePath, WHO_PATH } from '../../domain/address/tree_path'
+import { InviteSheet } from '../../layouts/inviting/invite_sheet'
 import { PreferencesComponent } from '../../layouts/preferences/preferences'
 import { viewerWords } from '../../layouts/people/viewer_words'
 import { AssistantSection } from '../../layouts/tree/assistant_section'
@@ -33,7 +34,7 @@ import { RtWhoComponent } from '../../shared/ui/who/who.component'
 import { CloseTree } from './close_tree'
 
 /**
- * "Tú y este árbol": who looks and the way to change it, how the app looks, help, what is
+ * "Tú y este árbol": who looks and the way to change it, how the app looks, inviting, help, what is
  * advanced, and what each of the five destinations holds. Three columns of groups on a
  * desktop, one on a phone.
  */
@@ -42,6 +43,7 @@ import { CloseTree } from './close_tree'
   imports: [
     AssistantSection,
     CloseTree,
+    InviteSheet,
     PreferencesComponent,
     RouterLink,
     RtButtonComponent,
@@ -90,22 +92,33 @@ import { CloseTree } from './close_tree'
                 <button
                   rt-list-row
                   type="button"
-                  kind="setting"
-                  icon="circle-help"
-                  data-testid="you.pages"
-                  [heading]="'you.help.pages' | transloco"
-                  (click)="showPages()"
+                  icon="user-plus"
+                  aria-haspopup="dialog"
+                  data-testid="you.invite"
+                  [heading]="'inviting.action' | transloco"
+                  [detail]="'inviting.actionDetail' | transloco"
+                  (click)="inviting.set(true)"
                 ></button>
               </li>
               <li>
                 <a
                   rt-list-row
-                  icon="user-plus"
-                  data-testid="you.invite"
-                  [routerLink]="links().search"
-                  [heading]="'you.help.invite' | transloco"
-                  [detail]="'you.help.inviteDetail' | transloco"
+                  icon="link"
+                  data-testid="you.invitations"
+                  [routerLink]="links().invitations"
+                  [heading]="'inviting.listAction' | transloco"
+                  [detail]="'inviting.listActionDetail' | transloco"
                 ></a>
+              </li>
+              <li>
+                <button
+                  rt-list-row
+                  type="button"
+                  icon="circle-help"
+                  data-testid="you.pages"
+                  [heading]="'you.help.pages' | transloco"
+                  (click)="showPages()"
+                ></button>
               </li>
             </ul>
           </rt-card>
@@ -146,6 +159,7 @@ import { CloseTree } from './close_tree'
         </ul>
       </rt-stack>
     </rt-stack>
+    <app-invite-sheet [(open)]="inviting" />
     <rt-dialog
       data-testid="you.sheet"
       [heading]="'you.who.sheet.title' | transloco"
@@ -206,10 +220,14 @@ export default class YouPage {
   private readonly pages = viewChild.required<ElementRef<HTMLElement>>('pages')
 
   protected readonly changing = signal(false)
+  protected readonly inviting = signal(false)
 
   protected readonly links = computed(() => {
     const tree = treePath(this.store.slug() ?? '')
-    return { tree, search: `${tree}/${SEARCH_PATH}`, who: `${tree}/${WHO_PATH}` }
+    return {
+      ...{ tree, who: `${tree}/${WHO_PATH}` },
+      invitations: `${tree}/${INVITATIONS_PATH}`,
+    }
   })
 
   /** Who looks, as the card and the sheet say it. `null` until the tree has answered. */

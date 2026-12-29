@@ -7,7 +7,6 @@ import {
   linkedSignal,
   output,
   signal,
-  type WritableSignal,
   viewChild,
 } from '@angular/core'
 import { Router, RouterLink } from '@angular/router'
@@ -29,6 +28,7 @@ import { placeNote } from '../../domain/tree/place_note'
 import { writtenPlacePhrase, type WrittenPlace } from '../../domain/tree/written_place'
 import { yearText } from '../../domain/year_text'
 import { shortenedWay } from '../../domain/tree/shortened_way'
+import { InviteSheet } from '../../layouts/inviting/invite_sheet'
 import { BackButton } from '../../layouts/people/back_button'
 import { personFaces } from '../../layouts/people/person_faces'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
@@ -45,8 +45,6 @@ import { RtRunningHeadComponent } from '../../shared/ui/running-head/running-hea
 import { RtSplitLastDirective } from '../../shared/ui/split/split-last.directive'
 import { RtSplitComponent } from '../../shared/ui/split/split.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
-import { DescendantInvitationSheet } from './descendant_invitation_sheet'
-import { InvitationSheet } from './invitation_sheet'
 import { PersonFamily } from './person_family'
 import { PersonPaths } from './person_paths'
 
@@ -58,8 +56,7 @@ import { PersonPaths } from './person_paths'
   selector: 'app-person-view',
   imports: [
     BackButton,
-    DescendantInvitationSheet,
-    InvitationSheet,
+    InviteSheet,
     PersonFamily,
     PersonPaths,
     RouterLink,
@@ -123,31 +120,17 @@ import { PersonPaths } from './person_paths'
           <rt-icon name="target" />
           {{ 'person.seeFan' | transloco }}
         </a>
-        @if (sheet().living) {
-          <button
-            rt-button
-            type="button"
-            aria-haspopup="dialog"
-            data-testid="person.invite"
-            (click)="invite($event)"
-          >
-            <rt-icon name="share-2" />
-            {{ 'person.invite.action' | transloco }}
-          </button>
-        }
-        <!-- Whoever descends from this person and is not in the tree: the dead have descendants too. -->
-        @if (store.takesOutsiders()) {
-          <button
-            rt-button
-            type="button"
-            aria-haspopup="dialog"
-            data-testid="person.inviteDescendant"
-            (click)="invite($event, invitingDescendant)"
-          >
-            <rt-icon name="user-plus" />
-            {{ 'person.inviteDescendant.action' | transloco }}
-          </button>
-        }
+        <!-- The same for everybody: one link for the family, and never one for this person. -->
+        <button
+          rt-button
+          type="button"
+          aria-haspopup="dialog"
+          data-testid="person.invite"
+          (click)="inviting.set(true)"
+        >
+          <rt-icon name="user-plus" />
+          {{ 'inviting.action' | transloco }}
+        </button>
       </rt-stack>
       <app-person-family rtSplitSide [sheet]="sheet()" />
       <!-- After the family on a phone; on a desktop under who they are, beside it. -->
@@ -237,12 +220,6 @@ import { PersonPaths } from './person_paths'
         }
       </ng-template>
     </rt-split>
-    @if (sheet().living) {
-      <app-invitation-sheet [personId]="sheet().id" [(open)]="inviting" />
-    }
-    @if (hasDescendantSheet()) {
-      <app-descendant-invitation-sheet [person]="sheet()" [(open)]="invitingDescendant" />
-    }
     @if (portrait(); as portrait) {
       <rt-dialog
         data-testid="person.portraitSheet"
@@ -261,6 +238,7 @@ import { PersonPaths } from './person_paths'
         }
       </rt-dialog>
     }
+    <app-invite-sheet [(open)]="inviting" />
   `,
 })
 export class PersonView {
@@ -382,22 +360,7 @@ export class PersonView {
     ].map(({ key, params }) => this.texts.key(key, params))
   })
 
-  /** Only a living person is invited: nobody else can open a link. */
   protected readonly inviting = signal(false)
-
-  /** Anybody has descendants whom the tree does not have. */
-  protected readonly invitingDescendant = signal(false)
-  /** Made when it is first asked for, and kept: closed, it gives the focus back from where it is. */
-  protected readonly hasDescendantSheet = linkedSignal<boolean, boolean>({
-    source: this.invitingDescendant,
-    computation: (isOpen, before) => isOpen || (before?.value ?? false),
-  })
-
-  protected invite(press: Event, sheet: WritableSignal<boolean> = this.inviting): void {
-    // Safari does not focus a button that is pressed, and the sheet gives the focus back.
-    if (press.currentTarget instanceof HTMLElement) press.currentTarget.focus()
-    sheet.set(true)
-  }
 
   protected readonly canSeeAs = computed(() => this.store.viewer() !== this.sheet().id)
 

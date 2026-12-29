@@ -87,6 +87,20 @@ describe('RtTableComponent', () => {
     expect(table.classList).not.toContain('desktop:[&_:is(td,th)]:wrap-break-word')
   })
 
+  it('test_a_table_of_words_begins_every_column_at_the_left_and_one_of_figures_ends_them', async () => {
+    const atTheRight = '[&_:is(td,th):not(:first-child)]:text-right'
+    const fixture = TestBed.createComponent(RtTableComponent)
+    await fixture.whenStable()
+    const table = fixture.nativeElement as HTMLElement
+    expect(table.classList).toContain(atTheRight)
+
+    fixture.componentRef.setInput('words', true)
+    await fixture.whenStable()
+    expect(table.classList).not.toContain(atTheRight)
+    expect(table.classList).toContain('[&_:is(td,th)]:text-left')
+    expect(table.classList).toContain('desktop:[&_:is(td,th)]:wrap-break-word')
+  })
+
   it('test_a_person_in_the_first_column_has_their_face_before_the_name', async () => {
     const [withFace, without] = (await render()).people
 

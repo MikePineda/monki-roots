@@ -11,6 +11,8 @@ import {
   FAMILY_TREE_PATH_IN_ENGLISH,
   FAN_PATH,
   FAN_PATH_IN_ENGLISH,
+  INVITATIONS_PATH,
+  INVITATIONS_PATH_IN_ENGLISH,
   JOURNEY_PATH,
   JOURNEY_PATH_IN_ENGLISH,
   LINE_ENDS_PATH,
@@ -326,6 +328,12 @@ function treeRoutes(): Routes {
       loadComponent: () => import('./features/you/you.page'),
     },
     alias(YOU_PATH_IN_ENGLISH, YOU_PATH),
+    {
+      path: INVITATIONS_PATH,
+      data: { view: 'inviting.list.title', wide: true },
+      loadComponent: () => import('./features/invitations/invitations.page'),
+    },
+    alias(INVITATIONS_PATH_IN_ENGLISH, INVITATIONS_PATH),
 
     ...OLD_ADDRESSES.map(([old, home]) => alias(old, home)),
   ]

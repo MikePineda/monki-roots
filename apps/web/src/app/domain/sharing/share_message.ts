@@ -2,8 +2,8 @@ import { treePath } from '../address/tree_path'
 
 /**
  * The page that the message of a card may lead to: the cover, which asks for the passphrase.
- * No person, no query: a card goes to anybody. An invitation is made for one person and has
- * an address of its own (`invitationAddress`).
+ * No person, no query: a card goes to anybody. What lets somebody in is a link of the
+ * family, with an address of its own (`entryLinkAddress`).
  */
 export function coverAddress(origin: string, slug: string): string {
   return `${origin}${treePath(slug)}`
