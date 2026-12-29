@@ -7,8 +7,12 @@ import { newSecret } from '#domain/oauth/secrets'
 import { HOURLY_ALLOWANCES, SessionAllowance } from '#domain/session_allowance'
 import { sessionKey } from '#domain/session_key'
 import { keepsTheTree } from '#domain/tree_keeper'
-import { parseUnlockedTrees, unlockedEntry } from '#domain/unlocked_trees'
+import { cookieEntries, parseUnlockedTrees, unlockedEntry } from '#domain/unlocked_trees'
 import { redactSecrets } from '#services/redact_secrets'
+import {
+  previousIsUnlocked,
+  previousParseUnlockedTrees,
+} from '#tests/support/previous_unlocked_trees'
 
 const MINUTE = 60_000
 const SID = 'AbCdEfGhIjKlMnOpQrStUv'
@@ -18,18 +22,64 @@ test.group('The session of an invitation', () => {
 
   test('test_an_entry_remembers_the_invitation_and_the_id_of_its_session', ({ assert }) => {
     const fromLink = { ...entry, invitationId: 7, sid: SID }
+    const withPassphrase = { ...entry, treeId: 2, sid: SID }
 
-    assert.deepEqual(parseUnlockedTrees([entry, fromLink]), [entry, fromLink])
+    const written = cookieEntries([entry, withPassphrase, fromLink])
+
+    assert.deepEqual(written, [
+      { treeId: 1, generation: 'aa', issuedAt: 1000 },
+      { treeId: 2, generation: 'aa', issuedAt: 1000, sid: SID },
+      { invitedTo: 1, invitationId: 7, generation: 'aa', issuedAt: 1000, sid: SID },
+    ])
+    assert.deepEqual(parseUnlockedTrees(written), [entry, withPassphrase, fromLink])
     assert.deepEqual(unlockedEntry([fromLink], { treeId: 1, generation: 'aa' }, 2000), fromLink)
     assert.isNull(unlockedEntry([fromLink], { treeId: 1, generation: 'bb' }, 2000))
     // Nothing else of what a cookie holds is carried along.
     assert.deepEqual(parseUnlockedTrees([{ ...entry, keeper: true, admin: 1 }]), [entry])
   })
 
+  test('test_the_version_before_invitations_reads_a_session_from_a_link_as_locked', ({
+    assert,
+  }) => {
+    // After a rollback that code reads these cookies, and it knows no invitation.
+    const key = { treeId: 1, generation: 'aa' }
+    const fromLink = cookieEntries([{ ...entry, invitationId: 7, sid: SID }])
+    const withPassphrase = cookieEntries([{ ...entry, sid: SID }])
+
+    assert.deepEqual(previousParseUnlockedTrees(fromLink), [])
+    assert.isFalse(previousIsUnlocked(previousParseUnlockedTrees(fromLink), key, 2000))
+    // Whoever typed the passphrase stays inside under either version.
+    assert.isTrue(previousIsUnlocked(previousParseUnlockedTrees(withPassphrase), key, 2000))
+    // The shape that it would take for the passphrase is written by nobody and read by nobody.
+    const mistaken = [{ ...entry, invitationId: 7, sid: SID }]
+    assert.isTrue(previousIsUnlocked(previousParseUnlockedTrees(mistaken), key, 2000))
+    assert.deepEqual(parseUnlockedTrees(mistaken), [])
+  })
+
+  test('test_an_entry_of_a_link_names_its_tree_once_and_its_invitation: {$i}')
+    .with([
+      { invitedTo: 1, generation: 'aa', issuedAt: 1000 },
+      { invitedTo: 1, treeId: 1, invitationId: 7, generation: 'aa', issuedAt: 1000 },
+      { invitedTo: 1, treeId: 2, invitationId: 7, generation: 'aa', issuedAt: 1000 },
+      { treeId: 1, invitationId: 7, generation: 'aa', issuedAt: 1000 },
+      { treeId: 1, invitedTo: 1, generation: 'aa', issuedAt: 1000 },
+      { invitationId: 7, generation: 'aa', issuedAt: 1000 },
+      { invitedTo: '1', invitationId: 7, generation: 'aa', issuedAt: 1000 },
+      { invitedTo: 1.5, invitationId: 7, generation: 'aa', issuedAt: 1000 },
+      { invitedTo: 1, invitationId: 7, generation: '', issuedAt: 1000 },
+      { invitedTo: 1, invitationId: 7, generation: 'aa', issuedAt: '1000' },
+      { invitedTo: 1, invitationId: 7, generation: 'aa' },
+    ])
+    .run(({ assert }, written) => {
+      assert.deepEqual(parseUnlockedTrees([written]), [])
+    })
+
   test('test_an_invitation_that_cannot_be_read_is_never_taken_for_the_passphrase: {$i}')
     .with([null, 0, -1, 1.5, '7', Number.MAX_SAFE_INTEGER + 1, Number.NaN, {}, [7], true])
     .run(({ assert }, invitationId) => {
       assert.deepEqual(parseUnlockedTrees([{ ...entry, invitationId }]), [])
+      const { treeId: invitedTo, ...rest } = entry
+      assert.deepEqual(parseUnlockedTrees([{ ...rest, invitedTo, invitationId }]), [])
     })
 
   test('test_a_session_id_that_cannot_be_read_opens_nothing: {$i}')

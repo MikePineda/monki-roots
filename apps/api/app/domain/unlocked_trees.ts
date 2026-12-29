@@ -26,29 +26,61 @@ export const UNLOCK_LIFETIME_MS = 180 * 24 * 60 * 60 * 1000
 /** Far below what one cookie can hold. */
 const MAX_UNLOCKED_TREES = 15
 
-/** Reads the decrypted cookie. Anything unexpected in it is nobody's key. */
-export function parseUnlockedTrees(value: unknown): UnlockedTree[] {
-  if (!Array.isArray(value)) return []
-  return value
-    .filter(
-      (entry): entry is UnlockedTree =>
-        Number.isInteger(entry?.treeId) &&
-        typeof entry.generation === 'string' &&
-        entry.generation !== '' &&
-        Number.isFinite(entry.issuedAt) &&
-        // An invitation that cannot be read is never taken for the passphrase.
-        (entry.invitationId === undefined || isRowId(entry.invitationId)) &&
-        (entry.sid === undefined || (typeof entry.sid === 'string' && SESSION_ID.test(entry.sid)))
-    )
-    .map(({ treeId, generation, issuedAt, invitationId, sid }) => ({
-      ...{ treeId, generation, issuedAt },
-      ...(invitationId !== undefined && { invitationId }),
-      ...(sid !== undefined && { sid }),
-    }))
-}
-
 /** 16 random bytes in base64url. */
 const SESSION_ID = /^[A-Za-z0-9_-]{22}$/
+
+/**
+ * Reads the decrypted cookie. Anything unexpected in it is nobody's key.
+ *
+ * The cookie has two shapes of entry, and this function and `cookieEntries` are the
+ * only ones that know them:
+ *
+ * - the passphrase: `{ treeId, generation, issuedAt, sid }`, as every version wrote it;
+ * - an invitation: `{ invitedTo, invitationId, generation, issuedAt, sid }`, with the
+ *   tree under another name.
+ *
+ * A version from before invitations reads an entry by its `treeId` and carries nothing
+ * else along. After a rollback it would take an invitation written the first way for
+ * the passphrase, a withdrawn one too. Without a `treeId` it reads nobody's key
+ * (`previous_unlocked_trees.ts` in the tests is that reader, frozen). So an entry with
+ * both a `treeId` and an `invitationId` is nobody's key here either: nothing writes it.
+ */
+export function parseUnlockedTrees(value: unknown): UnlockedTree[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((entry: unknown) => {
+    const read = readEntry(entry)
+    return read === null ? [] : [read]
+  })
+}
+
+/** What the cookie holds for these entries: the other side of `parseUnlockedTrees`. */
+export function cookieEntries(unlocked: readonly UnlockedTree[]): Record<string, unknown>[] {
+  return unlocked.map(({ treeId, generation, issuedAt, invitationId, sid }) => ({
+    ...(invitationId === undefined ? { treeId } : { invitedTo: treeId, invitationId }),
+    ...{ generation, issuedAt },
+    ...(sid !== undefined && { sid }),
+  }))
+}
+
+function readEntry(entry: unknown): UnlockedTree | null {
+  if (typeof entry !== 'object' || entry === null) return null
+  const { treeId, invitedTo, invitationId, generation, issuedAt, sid } = entry as Record<
+    string,
+    unknown
+  >
+  const isOfALink = invitedTo !== undefined || invitationId !== undefined
+  // An invitation that cannot be read is never taken for the passphrase.
+  if (isOfALink && (treeId !== undefined || !isRowId(invitationId))) return null
+  const tree = isOfALink ? invitedTo : treeId
+  if (!Number.isInteger(tree) || typeof generation !== 'string' || generation === '') return null
+  if (typeof issuedAt !== 'number' || !Number.isFinite(issuedAt)) return null
+  if (sid !== undefined && (typeof sid !== 'string' || !SESSION_ID.test(sid))) return null
+  return {
+    ...{ treeId: tree as number, generation, issuedAt },
+    ...(isOfALink && { invitationId: invitationId as number }),
+    ...(sid !== undefined && { sid }),
+  }
+}
 
 function isRowId(value: unknown): value is number {
   return Number.isSafeInteger(value) && (value as number) > 0

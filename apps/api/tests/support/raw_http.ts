@@ -3,8 +3,9 @@ import { request } from 'node:http'
 import type { IncomingHttpHeaders } from 'node:http'
 import { connect } from 'node:net'
 import encryption from '@adonisjs/core/services/encryption'
-import { CookieSerializer } from '@adonisjs/core/http'
+import { CookieClient, CookieSerializer } from '@adonisjs/core/http'
 import type Tree from '#models/tree'
+import { cookieEntries } from '#domain/unlocked_trees'
 import type { UnlockedTree } from '#domain/unlocked_trees'
 import { UNLOCK_COOKIE } from '#services/unlock_cookie'
 import env from '#start/env'
@@ -51,9 +52,20 @@ export async function rawSocket(message: string): Promise<string> {
 
 /** The value of the unlock cookie, as the server writes it. */
 export function encryptUnlocked(keys: UnlockedTree[]): string {
-  const value = new CookieSerializer(encryption.use()).encrypt(UNLOCK_COOKIE, keys)
+  return encryptCookieEntries(cookieEntries(keys))
+}
+
+/** The same for entries that no version writes: what a reader has to refuse. */
+export function encryptCookieEntries(entries: unknown[]): string {
+  const value = new CookieSerializer(encryption.use()).encrypt(UNLOCK_COOKIE, entries)
   if (value === null) throw new Error('nothing to encrypt')
   return value
+}
+
+/** What the server wrote into the unlock cookie of a `Cookie` header or a `Set-Cookie`. */
+export function decryptUnlocked(cookie: string): unknown {
+  const [, value] = cookie.split(';')[0].split(`${UNLOCK_COOKIE}=`)
+  return new CookieClient(encryption.use()).decrypt(UNLOCK_COOKIE, decodeURIComponent(value))
 }
 
 /** The `Cookie` header of a browser that unlocked these trees. */
