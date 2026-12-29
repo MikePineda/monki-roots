@@ -26,18 +26,20 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core'
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex min-w-0 flex-col gap-2' },
   template: `
-    <div class="flex min-h-(--target) items-center justify-between gap-2 empty:hidden">
+    <div class="flex min-h-(--target) flex-wrap items-center justify-between gap-2 empty:hidden">
       <ng-content select="[rtPageHeadBack]" />
       <ng-content select="[rtPageHeadAction]" />
     </div>
-    <div class="flex min-h-(--target) flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      @if (level() === 1) {
-        <h1 [class]="title">{{ heading() }}</h1>
-      } @else {
-        <div role="heading" [class]="title" [attr.aria-level]="level()">{{ heading() }}</div>
-      }
-      <ng-content select="[rtPageHeadOptions]" />
-    </div>
+    @if (heading(); as heading) {
+      <div class="flex min-h-(--target) flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        @if (level() === 1) {
+          <h1 [class]="title">{{ heading }}</h1>
+        } @else {
+          <div role="heading" [class]="title" [attr.aria-level]="level()">{{ heading }}</div>
+        }
+        <ng-content select="[rtPageHeadOptions]" />
+      </div>
+    }
     @if (lead(); as lead) {
       <p class="type-body wrap-anywhere text-ink-2" data-testid="pageHead.lead">{{ lead }}</p>
     }
@@ -45,7 +47,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core'
   `,
 })
 export class RtPageHeadComponent {
-  readonly heading = input.required<string>()
+  /** A page about a person has none here: their name is its title (`rt-person-header`). */
+  readonly heading = input<string>()
   /** One sentence: what the page shows and what to do on it. */
   readonly lead = input<string>()
   /** Only where a head is shown inside a page that has its own title, as the kit does. */

@@ -32,11 +32,7 @@ const NEAREST_OFFERED = 12
         <h1 rtText="display" tabindex="-1" data-testid="who.title">{{ heading() }}</h1>
         <p rtText="body" rtTextTone="secondary">{{ 'who.text' | transloco }}</p>
       </rt-stack>
-      <app-person-finder
-        [label]="'who.label' | transloco"
-        [chooses]="true"
-        (choose)="choose.emit($event)"
-      >
+      <app-person-finder [label]="'who.label' | transloco" (choose)="choose.emit($event)">
         @if (nearest.hasValue() && familyOf() !== null) {
           @let whose =
             familyOf() === undefined

@@ -609,14 +609,14 @@ describe('TreeLayout', () => {
       id('thread.ranking.documented')!.click()
       await harness.fixture.whenStable()
       look()
-      for (const [page, result] of [
-        ['buscar', 'people.person'],
-        ['quien-soy', 'who.person'],
+      for (const [page, result, count] of [
+        ['buscar', 'people.person', '1 persona con «quimbo»'],
+        ['quien-soy', 'who.person', '1 persona'],
       ]) {
         await harness.navigateByUrl(`/t/glim/${page}`)
         await appears('search.field')
         search(host, 'quimbo')
-        await vi.waitFor(() => expect(shows(id('search.count'))).toBe('1 persona'))
+        await vi.waitFor(() => expect(shows(id('search.count'))).toBe(count))
         await appears(result)
         await vi.waitFor(() => expect(JSON.stringify(location.getState())).toContain('quimbo'))
         look()

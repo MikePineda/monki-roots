@@ -99,6 +99,16 @@
     font: var(--type-title);
     font-variation-settings: var(--family-serif-axes);
   }
+  /* The name at the head of a person's page: a title on a phone, a display on a desktop. */
+  .person-name {
+    font: var(--type-title);
+    font-variation-settings: var(--family-serif-axes);
+
+    @variant desktop {
+      font: var(--type-display);
+      font-variation-settings: var(--family-serif-axes);
+    }
+  }
   .type-name {
     font: var(--type-name);
     font-variation-settings: var(--family-serif-axes);

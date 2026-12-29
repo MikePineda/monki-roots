@@ -17,7 +17,9 @@ export type PopoverAlign = 'start' | 'end'
 
 const SIZES: Record<PopoverSize, string> = {
   menu: 'desktop:w-100',
-  results: 'desktop:w-(--column-max)',
+  // Answers come and go while the page stays: what does not fit the window scrolls inside.
+  results:
+    'desktop:w-(--column-max) desktop:max-h-[calc(100dvh-var(--frame-top,0px)-var(--space-4))] desktop:overflow-y-auto',
 }
 const ALIGNS: Record<PopoverAlign, string> = { start: 'desktop:left-0', end: 'desktop:right-0' }
 
