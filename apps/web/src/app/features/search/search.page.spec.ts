@@ -178,6 +178,18 @@ describe('search and who am I', () => {
     expect(field().value).toBe('Glimworth')
   })
 
+  it('test_the_surnames_go_beside_the_last_seen_and_take_their_column_while_nobody_was_seen', async () => {
+    const { store, find, appears } = await visit('buscar')
+    const column = () => find('search.surnames')!.closest('[data-part]')!.getAttribute('data-part')
+    await appears('search.surnames')
+    expect(column()).toBe('main')
+
+    store.personSeen('dad')
+    await appears('search.recent')
+    expect(column()).toBe('side')
+    expect(find('search.recent')!.closest('[data-part]')!.getAttribute('data-part')).toBe('main')
+  })
+
   it('test_no_results_offer_the_closest_surnames', async () => {
     const { find, appears, all, type, people } = await visit('buscar')
     type('Glinworth')

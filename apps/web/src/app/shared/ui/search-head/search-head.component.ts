@@ -15,6 +15,10 @@ import { onSlashKey } from '../keyboard/slash-key'
  * keyboard; the title is only read aloud. A desktop shows the title and the field, and its
  * rail and its top line are the way out.
  *
+ * It is as wide as the page, so that nothing shows beside it while the answers scroll under
+ * it, and its field as wide as one column. It stays in sight as long as what holds both does:
+ * the answers go beside it in the same parent.
+ *
  * With a text so large that the two do not fit side by side, "Cancelar" goes under the
  * field.
  */
@@ -33,7 +37,7 @@ import { onSlashKey } from '../keyboard/slash-key'
     } @else {
       <div role="heading" [class]="title" [attr.aria-level]="level()">{{ heading() }}</div>
     }
-    <div class="flex flex-wrap items-end gap-x-2">
+    <div class="flex flex-wrap items-end gap-x-2 desktop:max-w-(--column-max)">
       <div class="min-w-0 flex-1 basis-48"><ng-content /></div>
       <span class="mb-1 flex desktop:hidden">
         <button rt-button type="button" variant="text" (click)="cancelled.emit()">

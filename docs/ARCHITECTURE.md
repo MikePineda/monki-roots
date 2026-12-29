@@ -886,6 +886,12 @@ CoverPage ─┬─ FamilyAlbumOfViewer ── domain/album ── ancestorFan  
 FanPage ── OneSideNote                                                      a viewer the tree does not have
 ```
 
+- No snapshot names the policy of the tree for the living. `tellsOfTheLiving` reads it from
+  the served tree: one date, source, title, lineage or marriage of somebody living can only
+  come from a tree that shows them in full. `TreeStore.withholdsLiving` is false then, and
+  the person, the fan and the sky do not say that anything is hidden. A tree in full with
+  nothing recorded of anybody alive looks the same as one that withholds it, and is taken
+  for one.
 - The family of a person has two shapes, faces on a phone and rows on a desktop, and only
   one of them is in the page (`rt-sized`). A spec is on a phone unless it says otherwise
   (`testing/desktop-window.ts`). `family_word.ts` says what each one is, to the viewer

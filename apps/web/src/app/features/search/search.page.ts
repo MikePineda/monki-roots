@@ -1,7 +1,9 @@
+import { NgTemplateOutlet } from '@angular/common'
 import {
   ChangeDetectionStrategy,
   Component,
   afterNextRender,
+  computed,
   effect,
   inject,
   linkedSignal,
@@ -22,6 +24,7 @@ import { SurnameChips } from '../../layouts/search/surname_chips'
 import { RtCardComponent } from '../../shared/ui/card/card.component'
 import { RtSearchHeadComponent } from '../../shared/ui/search-head/search-head.component'
 import { RtSplitComponent } from '../../shared/ui/split/split.component'
+import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextFieldComponent } from '../../shared/ui/text-field/text-field.component'
 
 const SURNAMES_OFFERED = 6
@@ -34,10 +37,12 @@ const SURNAMES_OFFERED = 6
 @Component({
   selector: 'app-search',
   imports: [
+    NgTemplateOutlet,
     PersonList,
     RtCardComponent,
     RtSearchHeadComponent,
     RtSplitComponent,
+    RtStackComponent,
     RtTextFieldComponent,
     SearchAnswers,
     SurnameChips,
@@ -45,7 +50,7 @@ const SURNAMES_OFFERED = 6
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <rt-split kind="column">
+    <rt-stack gap="sm">
       <rt-search-head
         [heading]="'search.title' | transloco"
         [cancelLabel]="'search.cancel' | transloco"
@@ -61,16 +66,33 @@ const SURNAMES_OFFERED = 6
         />
       </rt-search-head>
       @if (asked() === '') {
-        @if (recent.hasValue() && recent.value().length > 0) {
-          <rt-card padding="rows" data-testid="search.recent" [label]="'search.recent' | transloco">
-            <app-person-list [persons]="recent.value()" [label]="'search.recent' | transloco" />
-          </rt-card>
-        }
-        @if (surnames.hasValue() && surnames.value().length > 0) {
-          <rt-card data-testid="search.surnames" [label]="'search.surnames' | transloco">
-            <app-surname-chips [surnames]="surnames.value()" (look)="text.set($event)" />
-          </rt-card>
-        }
+        <rt-split kind="column">
+          @if (hasRecent()) {
+            <rt-card
+              padding="rows"
+              data-testid="search.recent"
+              [label]="'search.recent' | transloco"
+            >
+              <app-person-list
+                [persons]="recent.value() ?? []"
+                [label]="'search.recent' | transloco"
+              />
+            </rt-card>
+          } @else {
+            <!-- With nobody beside them they are the first thing under the field. -->
+            <ng-container [ngTemplateOutlet]="common" />
+          }
+          @if (hasRecent()) {
+            <ng-container ngProjectAs="[rtSplitSide]" [ngTemplateOutlet]="common" />
+          }
+        </rt-split>
+        <ng-template #common>
+          @if (surnames.hasValue() && surnames.value().length > 0) {
+            <rt-card data-testid="search.surnames" [label]="'search.surnames' | transloco">
+              <app-surname-chips [surnames]="surnames.value()" (look)="text.set($event)" />
+            </rt-card>
+          }
+        </ng-template>
       } @else {
         <app-search-answers
           [asked]="asked()"
@@ -79,7 +101,7 @@ const SURNAMES_OFFERED = 6
           (look)="text.set($event)"
         />
       }
-    </rt-split>
+    </rt-stack>
   `,
 })
 export default class SearchPage {
@@ -99,6 +121,9 @@ export default class SearchPage {
   })
 
   protected readonly recent = this.store.recentlySeen()
+  protected readonly hasRecent = computed(
+    () => this.recent.hasValue() && this.recent.value().length > 0
+  )
   protected readonly surnames = this.store.commonSurnames(SURNAMES_OFFERED)
 
   constructor() {

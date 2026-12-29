@@ -448,6 +448,8 @@ What it says depends on who looks, and only on that:
 | The owner looking as somebody   | that person's face, "Como Krellia"; under the top line a 48px strip on `accent-soft`: "Ves lo que vería Krellia" and "Volver a ti" | face, "Estás viendo el árbol como lo vería" over the name, and a filled pill "Volver a ti"                           |
 | Somebody who only looks         | `eye` on `warm-soft`, "Solo miras"                                                                                                 | the same icon, "Solo miras. El árbol se dibuja desde" over the name of the root, and a filled pill "Decir quién soy" |
 
+Where the line of a desktop is narrower than 1088px it says at its right what the chip of a phone says ("Solo miras", "Tú" over the first name), so that it is one row; the whole is still read aloud. With the narrow rail the field says "Buscar".
+
 The chip is a link to "Tú y este árbol" and is washed in `accent-soft` while that page is open. Somebody who only looks is told of the tree and never of themself: "los antepasados de este árbol", where the others read "tus antepasados" (Inicio, the curious facts), and whoever the tree is drawn from is "la persona al pie del árbol". The strip exists in the third case only; nobody who chose themself ever reads "Ves el árbol como" followed by their own name.
 
 ### rt-bottom-nav, rt-rail
@@ -501,6 +503,7 @@ The family as a pyramid of faces: four grandparents, two parents, "Tú", each fa
 
 - Phone: faces of 52px (56 for "Tú"), in a card. Desktop: 92px (108 for "Tú"), with a line above that says "Tú y los tuyos. Haz clic en alguien para ver quién es."
 - **Somebody who is not in the tree** has the dashed ring; two missing grandparents share one line of words under both rings: "No están en el árbol".
+- **Large text on a phone** (a card narrower than 15 times the text, 200 % among it): a quarter of the width breaks a name, so the same list is rows, each face beside the name and, in place of the lines, what each one is to you.
 - As Mi gente · Árbol it goes on upwards: the great-grandparents as a row of small faces without names, and a pill above them, "Hay 73 generaciones más arriba". A stepper under the stage says how many generations are in sight.
 
 ### rt-family-figure
@@ -516,7 +519,7 @@ The person chosen in a drawing, without leaving it.
 
 ### rt-person-header
 
-On a person's own page: face `large` (phone) or `xl` (desktop) beside the name (`title` on a phone, `display` on a desktop; italic past the legendary line), years, place, then the relation pill and how you reach them. For a living person only the owner sees dates, and the line says so: "Vive. Sus fechas solo las ves tú." Under it one filled button to see them in a drawing and one quiet button to invite. "Compartir" is in the back row (`rt-page-head`); this page has no "Más opciones". What else leads on from a person (their year, their country, the tree as they see it) is a card of rows at the end, "Más sobre esta persona".
+On a person's own page: face `large` (phone) or `xl` (desktop) beside the name (`title` on a phone, `display` on a desktop; italic past the legendary line), years, place, then the relation pill and how you reach them. For a living person only the owner sees dates, and the line says so: "Vive. Sus fechas solo las ves tú." Under it one filled button to see them in a drawing and one quiet button to invite. "Compartir" is in the back row (`rt-page-head`); this page has no "Más opciones". What else leads on from a person (their year, their country, the tree as they see it) is a card of rows at the end, "Más sobre esta persona". That the data of the living is not shown is said only where the tree withholds it; where it shows them, a living person reads as anybody else.
 
 ### rt-sheet, rt-dialog, rt-popover
 
@@ -595,7 +598,7 @@ For a viewer whose tree holds one side of their family only. Inicio and the fan 
 
 ### rt-search-results
 
-The answers to the search. A status line ("12 personas con «krell»", `role="status"`), up to five person rows with the found letters underlined and what each is to you, "Ver a las 12", and, when the word is also a surname, a row that leads to it ("van der Krell · 31 personas") with the `signature` icon. On a phone it is a page with the field in use and "Cancelar" in place of the top line. On a desktop it is a popover of 560px under the field, with "Esc para cerrar" and the keys said at its foot. The field is 320 to 460px wide: the popover hangs from its left edge and ends past it, never past the window, and scrolls inside when the window is low. The search only counts up to thirty, so above that the line says "Más de 30 personas con «krell»" and the way on "Ver a las 30 más cercanas". On a desktop the page of the search holds every answer and has the only field: the top line has none there.
+The answers to the search. A status line ("12 personas con «krell»", `role="status"`), up to five person rows with the found letters underlined and what each is to you, "Ver a las 12", and, when the word is also a surname, a row that leads to it ("van der Krell · 31 personas") with the `signature` icon. On a phone it is a page with the field in use and "Cancelar" in place of the top line. On a desktop it is a popover of 560px under the field, with "Esc para cerrar" and the keys said at its foot. The field is 320 to 460px wide: the popover hangs from its left edge and ends past it, never past the window, and scrolls inside when the window is low. The search only counts up to thirty, so above that the line says "Más de 30 personas con «krell»" and the way on "Ver a las 30 más cercanas". On a desktop the page of the search holds every answer and has the only field: the top line has none there. That page has two columns under its field: the people in the one of 560px, the surnames in the other.
 
 ### rt-list (Mi gente · Lista)
 
@@ -629,7 +632,7 @@ A line of a list whose order means something: the number in `ink-2`, the branch 
 
 ### rt-empty-state
 
-Says what is missing and offers one way on: "Aquí se acaba lo que sabemos".
+Says what is missing and offers one way on: "Aquí se acaba lo que sabemos". Its heading goes from `title` to `name` where the text is very large (narrower than 15 times the text), so that a name in it stays whole.
 
 ### rt-loading-state
 
