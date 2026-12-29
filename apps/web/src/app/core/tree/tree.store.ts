@@ -25,6 +25,7 @@ import type { Invitation } from '../../domain/invitation/invitation_address'
 import { viewerQuestion, type ViewerQuestion } from '../../domain/invitation/viewer_question'
 import { isSameDescendant, type DescendantViewer } from '../../domain/tree/descendant_viewer'
 import { rememberedDescendant } from '../../domain/tree/remembered_viewer'
+import { typedNameRead } from '../../domain/visitor/typed_name'
 import {
   descendantFrom,
   NOBODY_CHOSEN,
@@ -109,13 +110,29 @@ export type TreeState =
 /** Why the server could not be asked about a saved tree that is on screen. */
 export type StaleReason = 'offline' | 'failed'
 
-/** How many persons a typed name is answered with: more are namesakes nobody tells apart at a glance. */
-const NAMES_OFFERED = 8
+/**
+ * How many persons a page of the answer to a typed name has: more at once are namesakes
+ * nobody tells apart at a glance. There is more to show while a page and those before it
+ * are fewer than the `total` of the answer.
+ */
+export const NAMES_OFFERED = 8
 
 /** A full name as a visitor typed it, and the side of the family they said they are on. */
 export interface TypedVisitor {
+  /** As the field has it: no more than `typedNameRead` of it is sent. */
   name: string
   side: VisitorSide
+  /** Which page of the answer, from 0: the first one when it is left out. */
+  page?: number
+}
+
+/** The same, of somebody the tree does not have. */
+export interface TypedOutsider extends TypedVisitor {
+  /**
+   * Whoever they have just said they are, or were shown as: never offered as their own
+   * parent. Nobody when it is left out.
+   */
+  except?: string | null
 }
 
 /** How many of the persons last looked at are offered again. */
@@ -447,25 +464,31 @@ export class TreeStore {
     return this.ask('sides', () => ({}))
   }
 
-  /** "Is this you?": the living persons a typed full name may be. Idle while there is no name. */
+  /**
+   * "Is this you?": the living persons a typed full name may be, `NAMES_OFFERED` of them
+   * a page. Idle while there is no name.
+   */
   whoMayBe(typed: () => TypedVisitor | undefined): Resource<WhoMayBe | undefined> {
     return this.ask('whoMayBe', () => {
       const asked = typed()
       if (asked === undefined || asked.name.trim() === '') return undefined
-      return { name: asked.name, side: asked.side, limit: NAMES_OFFERED }
+      const { name, side, page = 0 } = asked
+      return { name: typedNameRead(name), side, limit: NAMES_OFFERED, page }
     })
   }
 
   /**
    * "Are you a child of these two?": whose child somebody the tree does not have may be,
-   * by the surnames of their typed full name. Idle while there is no name.
+   * by the surnames of their typed full name, the likeliest first and `NAMES_OFFERED` of
+   * them a page. Idle while there is no name.
    */
-  parentsMayBe(typed: () => TypedVisitor | undefined): Resource<ParentsMayBe | undefined> {
+  parentsMayBe(typed: () => TypedOutsider | undefined): Resource<ParentsMayBe | undefined> {
     return this.ask('parentsMayBe', () => {
       const asked = typed()
       if (asked === undefined || asked.name.trim() === '') return undefined
-      const { name, side } = asked
-      return { name, side, limit: NAMES_OFFERED, thisYear: this.thisYear() }
+      const { name, side, page = 0, except = null } = asked
+      const thisYear = this.thisYear()
+      return { name: typedNameRead(name), side, limit: NAMES_OFFERED, page, thisYear, except }
     })
   }
 

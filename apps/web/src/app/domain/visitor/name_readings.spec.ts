@@ -33,11 +33,11 @@ describe('the ways to read a typed full name', () => {
     ])
   })
 
-  it('test_a_reading_says_how_many_words_its_surnames_take', () => {
+  it('test_a_reading_says_at_which_word_its_first_surname_begins_the_earliest_one', () => {
     expect(nameReadings(nameWords('Tavrik van der Krell Skrindle'))).toEqual([
-      { first: 'krell', second: 'skrindle', surnameWords: 2 },
-      { first: 'krell skrindle', second: '', surnameWords: 2 },
-      { first: 'skrindle', second: '', surnameWords: 1 },
+      { first: 'krell', second: 'skrindle', firstFrom: 1 },
+      { first: 'krell skrindle', second: '', firstFrom: 1 },
+      { first: 'skrindle', second: '', firstFrom: 4 },
     ])
   })
 

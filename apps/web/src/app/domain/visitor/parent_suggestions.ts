@@ -1,23 +1,35 @@
-import type { TreeGraph, VisitorSide } from '@monkiroots/shared'
+import { NO_PERSON, type VisitorSide } from '@monkiroots/shared'
 import type { DescendantInvitation } from '../invitation/invitation_address'
-import type { DescendantLine } from '../tree/descendant_line'
+import type { DescendantLine, LineStep } from '../tree/descendant_line'
 import type { DescendantViewer } from '../tree/descendant_viewer'
 import { personRef, type PersonRef } from '../tree/person_ref'
+import { NO_GENERATION } from './generations_from_root'
+import { marriedNameStart } from './married_name'
+import { LowestRanked } from './lowest_ranked'
+import { isWholeNameOf } from './name_closeness'
 import { nameReadings } from './name_readings'
 import { nameWords } from './name_words'
-import { AS_PARENT } from './possible_parents'
-import { childRows, rowsBeside } from './rows_beside'
+import {
+  AS_GRANDPARENT,
+  IS_LIVING,
+  IS_MALE,
+  surnameRoles,
+  type PossibleParents,
+  type SurnameRoles,
+} from './possible_parents'
+import { childRows } from './rows_beside'
 import { isOnSide } from './side_members'
+import type { TypedName } from './typed_name'
 import type { VisitorFamily } from './visitor_family'
 
 /** How many relatives are named to tell a suggestion from another with the same names. */
 const RELATIVES_NAMED = 4
 
 /**
- * Whose child a visitor may be: the two parents at once, one parent, or the parents of
- * the father. The order of the kinds is the order of the list.
+ * Whose child a visitor may be: the two parents at once, one parent (`parent` where the
+ * tree does not know whether they are a man or a woman), or the parents of the father.
  */
-export const SUGGESTION_KINDS = ['couple', 'father', 'mother', 'grandparents'] as const
+export const SUGGESTION_KINDS = ['couple', 'father', 'mother', 'parent', 'grandparents'] as const
 
 export type SuggestionKind = (typeof SUGGESTION_KINDS)[number]
 
@@ -28,7 +40,10 @@ export interface ParentSuggestion {
   person: PersonRef
   /** The mother of a couple, or the father's mother when the tree has her beside him. */
   partner: PersonRef | null
-  /** Whoever else the tree has beside a parent alone: what tells them from a namesake. */
+  /**
+   * Whoever else the tree has beside a parent alone, less `except`: what tells them from
+   * a namesake.
+   */
   beside: PersonRef[]
   /** Some of the children the tree has of them, of both when they are two. */
   children: PersonRef[]
@@ -49,126 +64,270 @@ export interface ParentSuggestion {
   said: DescendantLine
 }
 
-export interface ParentsMayBe {
-  /** Couples first, then a parent alone, then grandparents; on the chosen side first in each. */
-  suggestions: ParentSuggestion[]
-  /** How many there are in all, also beyond the list. */
-  total: number
+/** What `parentsMayBe` is asked: the name, the side and the page, and what only it needs. */
+export interface ParentsAsked extends TypedName {
+  /** Nothing here looks at a clock. */
+  thisYear: number
+  /**
+   * Somebody who is never offered: whoever the visitor has just said they are, or was
+   * shown as. `null` for nobody; an id the tree does not have leaves nobody out.
+   */
+  except: string | null
 }
 
+export interface ParentsMayBe {
+  /** One page of them, the likeliest first (`parentsMayBe`). */
+  suggestions: ParentSuggestion[]
+  /** How many there are in all, on every page. */
+  total: number
+  /** The page this is, from 0: the next one is asked while `total` says there is more. */
+  page: number
+}
+
+/** What was found, before anybody is named: who, as what, and how likely. */
 interface Found {
   kind: SuggestionKind
   person: number
-  partner: number | null
+  partner: number
   onSide: boolean
-  /** How many typed words the surnames of the reading took. */
-  surnameWords: number
+  /** What the surname that found a parent alone says they are. */
+  said: LineStep
 }
+
+/** The generation of the parents of the root, counted from it, and that of its grandparents. */
+const PARENTS = 1
+const GRANDPARENTS = 2
+/** As far as a generation counts: further ones, and nobody tied to the root, are all far. */
+const FAR = 255
 
 /**
  * For somebody the tree does not have, from their typed full name, in the Hispanic order:
  * the first surname is the first of the father, the second the first of the mother. Each
  * reading of the name (`nameReadings`) is tried against the surnames of whoever could
- * have a living child, and every reading that finds somebody is kept:
+ * have an adult child alive (`possibleParents`), and every reading that finds somebody
+ * is kept.
+ *
+ * What is POSSIBLE is wide, so that nobody real is left out:
  *
  * - a couple of the tree, as two parents of a child or as partners, whose man carries the
  *   typed first surname and whose woman the second: both parents in one answer;
- * - without such a couple, each person who could be the father by the first surname, or
- *   the mother by the second, unless another reading found them in a couple;
- * - without a father, the men who could be the father's father, since the first surname
- *   goes from father to father, each with whoever the tree has beside him.
+ * - where a reading finds no such couple, each person who could be the father by the
+ *   first surname, or the mother by the second, unless another reading found them in a
+ *   couple;
+ * - every man of the first surname who could be a grandfather, with each woman the tree
+ *   has beside him who could be a grandmother: the first surname goes from father to
+ *   father, so they may be the parents of the father. They are offered beside the
+ *   parents, not instead of them. A
+ *   man with nobody beside him is offered so only when no man of the surname could be the
+ *   father, and a couple found as the two parents is not offered as grandparents too.
+ *
+ * Who is never offered: a woman as a father or a man as a mother; whoever carries the
+ * whole typed name with both surnames and is alive (the visitor or a namesake, never
+ * their own parent); `except`; and a man whose surname is only the ending that may be a
+ * married name ("Carla Wexby de Thorn" is no child of somebody called Thorn:
+ * `marriedNameStart`).
+ *
+ * What is LIKELY is the order, and the answer comes in pages of it:
+ *
+ * 1. the kind: a couple, then a parent alone, then grandparents;
+ * 2. the living first: of two couples with the same surnames, the one of 1850 is found
+ *    by the same rule and is nobody's parent today;
+ * 3. the generation: how near they are to that of the parents of the root, or of its
+ *    grandparents for grandparents. A visitor is alive, as the root is;
+ * 4. the chosen side first. It sits here, below what the tree knows and above the year:
+ *    the side is what the visitor said and is often a guess, so it never puts somebody of
+ *    another century above a living relative; but among relatives of one generation it
+ *    says more than who was born a year later, which would otherwise decide every time;
+ * 5. born most recently, and whoever nothing dates last;
+ * 6. the order of the tree.
  *
  * Nothing the surname cannot tell is made up. A parent alone who has somebody beside
  * them, and every grandparent, leave a question (`asks`): whether the visitor descends
- * from that partner too, and through which child. A person whose gender the tree does
- * not know may be either parent; a woman is never a father, nor a man a mother.
+ * from that partner too, and through which child. So does everybody whose gender the tree
+ * does not know, alone or in a couple: one press never makes them a father or a mother.
  */
-export function parentsMayBe(
-  family: VisitorFamily,
-  typed: string,
-  side: VisitorSide,
-  thisYear: number,
-  limit: number
-): ParentsMayBe {
+export function parentsMayBe(family: VisitorFamily, asked: ParentsAsked): ParentsMayBe {
   const { graph } = family.tree
-  if (!family.takesOutsiders) return { suggestions: [], total: 0 }
-  const { can, byFirstSurname } = family.possibleParents(thisYear)
-  const found = new Map<string, Found>()
-  const add = (kind: SuggestionKind, person: number, partner: number | null, words: number) => {
-    const pair =
-      partner === null ? `${person}` : `${Math.min(person, partner)},${Math.max(person, partner)}`
-    const key = `${kind === 'couple' || kind === 'grandparents' ? kind : 'parent'}:${pair}`
-    if (found.has(key)) return
-    const onSide = [person, partner].some(
-      (row) => row !== null && isOnSide(family.sides, row, side)
-    )
-    found.set(key, { kind, person, partner, onSide, surnameWords: words })
+  const page = Math.max(0, asked.page)
+  if (!family.takesOutsiders) return { suggestions: [], total: 0, page }
+  const possible = family.possibleParents(asked.thisYear)
+  const { can, traits } = possible
+  const words = nameWords(asked.name)
+  const married = marriedNameStart(words)
+  const except =
+    asked.except === null ? NO_PERSON : (graph.indexById.get(asked.except) ?? NO_PERSON)
+  const { persons } = graph
+  // What is known of each person in this answer. Only numbers are read and written for
+  // the thousands a name may find, and nothing is made for them.
+  const marks = new Uint8Array(persons.length)
+  if (except !== NO_PERSON) marks[except] = LEFT_OUT
+  for (const { row, names } of family.livingNamed(words)) {
+    if (isWholeNameOf(words, names)) marks[row] = LEFT_OUT
   }
-  const mayBe = (role: 'father' | 'mother', row: number) =>
-    graph.persons[row].gender !== (role === 'father' ? 'female' : 'male')
+  const rankOf = (step: number, person: number, partner: number) =>
+    likelihood(family, possible, asked.side, step, person, partner)
+  /** Two persons and what the surname said of the first, as one number: `Found`, less what `rank` says. */
+  const size = persons.length + 1
+  const codeOf = (person: number, partner: number, said: LineStep) =>
+    ((person * size + partner + 1) * 2 + (said === 'mother' ? 1 : 0)) as number
 
-  for (const { first, second, surnameWords } of nameReadings(nameWords(typed))) {
-    const men = (byFirstSurname.get(first) ?? []).filter((row) => mayBe('father', row))
-    const fathers = men.filter((row) => (can[row] & AS_PARENT) !== 0)
-    const mothers = (second === '' ? [] : (byFirstSurname.get(second) ?? [])).filter(
-      (row) => mayBe('mother', row) && (can[row] & AS_PARENT) !== 0
-    )
-    let couples = 0
+  const pairKey = (a: number, b: number) => Math.min(a, b) * size + Math.max(a, b)
+  /** Each couple once, whichever reading found it: its rank and its code. */
+  const couples = new Map<number, [rank: number, code: number]>()
+  /** Everybody else as numbers: nothing is made for the thousands a page does not show. */
+  const [alone, aloneRanks, grand, grandRanks]: number[][] = [[], [], [], []]
+  /** In which reading somebody was last found as a possible mother: a name has fewer than 256. */
+  const motherIn = new Uint8Array(persons.length)
+  let reading = 0
+  for (const { first, second, firstFrom } of nameReadings(words)) {
+    reading++
+    // A surname that is only the ending of a married name is nobody's father's.
+    const isEnding = married !== null && firstFrom >= married
+    const { men, fathers } = isEnding ? NOBODY : surnameRoles(possible, first)
+    const { mothers } = second === '' ? NOBODY : surnameRoles(possible, second)
+    for (const mother of mothers) if ((marks[mother] & LEFT_OUT) === 0) motherIn[mother] = reading
+    let [together, mayBeFather] = [0, false]
     for (const father of fathers) {
-      for (const mother of rowsBeside(graph, father)) {
-        if (!mothers.includes(mother)) continue
-        add('couple', father, mother, surnameWords)
-        couples++
+      if ((marks[father] & LEFT_OUT) !== 0) continue
+      mayBeFather = true
+      for (const mother of family.besideOf(father)) {
+        if (motherIn[mother] !== reading) continue
+        together++
+        const key = pairKey(father, mother)
+        if (couples.has(key)) continue
+        couples.set(key, [rankOf(COUPLE, father, mother), codeOf(father, mother, 'father')])
       }
     }
-    if (couples === 0) {
-      for (const father of fathers) add('father', father, null, surnameWords)
-      for (const mother of mothers) add('mother', mother, null, surnameWords)
+    if (together === 0) {
+      const one = (row: number, said: LineStep) => {
+        if ((marks[row] & (ALONE_SEEN | LEFT_OUT)) !== 0) return
+        marks[row] |= ALONE_SEEN
+        alone.push(codeOf(row, NO_PERSON, said))
+        aloneRanks.push(rankOf(ALONE, row, NO_PERSON))
+      }
+      for (const father of fathers) one(father, 'father')
+      for (const mother of mothers) one(mother, 'mother')
     }
-    if (fathers.length > 0) continue
     for (const grandfather of men) {
-      const beside = rowsBeside(graph, grandfather).filter((row) => mayBe('mother', row))
-      if (beside.length === 0) add('grandparents', grandfather, null, surnameWords)
-      for (const grandmother of beside) add('grandparents', grandfather, grandmother, surnameWords)
+      // Each man once: left out, or already offered with her or alone.
+      if ((marks[grandfather] & (LEFT_OUT | WITH_HER | ALONE_TOO)) !== 0) continue
+      if ((can[grandfather] & AS_GRANDPARENT) === 0) continue
+      // With each woman beside him, read once; alone when nobody is, and no man could be the father.
+      let beside = 0
+      for (const grandmother of family.besideOf(grandfather)) {
+        const cannot =
+          (can[grandmother] & AS_GRANDPARENT) === 0 || (marks[grandmother] & LEFT_OUT) !== 0
+        if (cannot || (traits[grandmother] & IS_MALE) !== 0) continue
+        beside++
+        grand.push(codeOf(grandfather, grandmother, 'father'))
+        grandRanks.push(rankOf(GRAND, grandfather, grandmother))
+      }
+      if (beside > 0) marks[grandfather] |= WITH_HER
+      if (beside === 0 && !mayBeFather) {
+        marks[grandfather] |= ALONE_TOO
+        grand.push(codeOf(grandfather, NO_PERSON, 'father'))
+        grandRanks.push(rankOf(GRAND, grandfather, NO_PERSON))
+      }
     }
   }
 
-  // Whoever was found with the other parent is not offered alone as well.
-  const inCouple = new Set<number>()
-  for (const { kind, person, partner } of found.values()) {
-    if (kind === 'couple') inCouple.add(person).add(partner!)
+  const from = page * Math.max(0, asked.limit)
+  const likeliest = new LowestRanked(from + Math.max(0, asked.limit))
+  for (const [key, [rank, code]] of couples) {
+    marks[Math.floor(key / size)] |= IN_COUPLE
+    marks[key % size] |= IN_COUPLE
+    likeliest.offer(rank, code)
   }
-  const kept = [...found.values()].filter(
-    ({ kind, person }) => (kind !== 'father' && kind !== 'mother') || !inCouple.has(person)
-  )
-  const order = (kind: SuggestionKind) => SUGGESTION_KINDS.indexOf(kind)
-  const ranked = kept.sort(
-    (a, b) =>
-      order(a.kind) - order(b.kind) ||
-      Number(b.onSide) - Number(a.onSide) ||
-      b.surnameWords - a.surnameWords ||
-      a.person - b.person ||
-      (a.partner ?? -1) - (b.partner ?? -1)
-  )
-  return {
-    suggestions: ranked.slice(0, Math.max(0, limit)).map((one) => suggestion(graph, one)),
-    total: ranked.length,
+  const personOf = (code: number) => Math.floor(code / 2 / size)
+  const partnerOf = (code: number) => (Math.floor(code / 2) % size) - 1
+  // Whoever was found with the other parent is not offered alone as well, nor the two as grandparents.
+  for (let at = 0; at < alone.length; at++) {
+    if ((marks[personOf(alone[at])] & IN_COUPLE) === 0) likeliest.offer(aloneRanks[at], alone[at])
   }
+  for (let at = 0; at < grand.length; at++) {
+    const [person, partner] = [personOf(grand[at]), partnerOf(grand[at])]
+    const isCouple =
+      couples.size > 0 && partner !== NO_PERSON && couples.has(pairKey(person, partner))
+    if (!isCouple) likeliest.offer(grandRanks[at], grand[at])
+  }
+  const suggestions = likeliest
+    .inOrder()
+    .slice(from)
+    .map(({ rank, code }) => {
+      const [step, person] = [Math.floor(rank / STEP), personOf(code)]
+      const said = code % 2 === 1 ? 'mother' : 'father'
+      const alone = persons[person].gender === 'unknown' ? 'parent' : said
+      const kind = step === COUPLE ? 'couple' : step === GRAND ? 'grandparents' : alone
+      const onSide = Math.floor(rank / SIDE) % 2 === 0
+      return suggestion(family, { kind, person, partner: partnerOf(code), onSide, said }, except)
+    })
+  return { suggestions, total: likeliest.total, page }
 }
 
-function suggestion(graph: TreeGraph, { kind, person, partner, onSide }: Found): ParentSuggestion {
+const NOBODY: SurnameRoles = { men: [], fathers: [], mothers: [] }
+/** The kinds in their order: the first part of the rank. */
+const [COUPLE, ALONE, GRAND] = [0, 1, 2]
+/**
+ * What an answer marks of a person: never offered; found as a parent alone; offered as a
+ * grandfather with whoever is beside him, or alone; found in a couple.
+ */
+const [LEFT_OUT, ALONE_SEEN, WITH_HER, ALONE_TOO, IN_COUPLE] = [1, 2, 4, 8, 16]
+/** What each part of a rank is worth: 4096 ages, 2 sides, 256 distances, 2 kinds of life. */
+const SIDE = 4096
+const STEP = SIDE * 2 * 256 * 2
+
+/** The order of `parentsMayBe` as one number, the likeliest the lowest. */
+function likelihood(
+  { generations, sides }: VisitorFamily,
+  { bornAgo, traits }: PossibleParents,
+  side: VisitorSide,
+  step: number,
+  person: number,
+  partner: number
+): number {
+  const theirs = step === GRAND ? GRANDPARENTS : PARENTS
+  let living = traits[person] & IS_LIVING
+  let apart = generationsApart(generations[person], theirs)
+  let ago = bornAgo[person]
+  let onSide = isOnSide(sides, person, side)
+  if (partner !== NO_PERSON) {
+    living |= traits[partner] & IS_LIVING
+    apart = Math.min(apart, generationsApart(generations[partner], theirs))
+    ago = Math.min(ago, bornAgo[partner])
+    onSide ||= isOnSide(sides, partner, side)
+  }
+  return (((step * 2 + (living === 0 ? 1 : 0)) * 256 + apart) * 2 + (onSide ? 0 : 1)) * SIDE + ago
+}
+
+function generationsApart(generation: number, from: number): number {
+  return generation === NO_GENERATION ? FAR : Math.min(FAR, Math.abs(generation - from))
+}
+
+function suggestion(
+  family: VisitorFamily,
+  { kind, person, partner, onSide, said: step }: Found,
+  except: number
+): ParentSuggestion {
+  const { graph } = family.tree
   const ref = (row: number) => personRef(graph.persons[row])
+  const isKnown = (row: number) => row === NO_PERSON || graph.persons[row].gender !== 'unknown'
   const personId = graph.persons[person].id
-  const beside = rowsBeside(graph, person)
-  const said: DescendantLine =
-    kind === 'grandparents' ? ['father', 'father'] : [kind === 'mother' ? 'mother' : 'father']
-  // Both parents were found, or nobody is beside the one: nothing is left to ask.
-  const isWhole = kind === 'couple' || (kind !== 'grandparents' && beside.length === 0)
-  const partnerId = partner === null ? null : graph.persons[partner].id
+  // Whoever is left out is not asked about as the other parent either.
+  const beside = family.besideOf(person).filter((row) => row !== except)
+  const said: DescendantLine = kind === 'grandparents' ? ['father', 'father'] : [step]
+  // Both parents were found, or nobody is beside the one, and the tree knows who is the
+  // father and who the mother: nothing is left to ask.
+  const isWhole =
+    kind === 'couple'
+      ? isKnown(person) && isKnown(partner)
+      : (kind === 'father' || kind === 'mother') && beside.length === 0
+  const partnerId = partner === NO_PERSON ? null : graph.persons[partner].id
   return {
-    ...{ kind, person: ref(person), partner: partner === null ? null : ref(partner), onSide },
-    beside: partner === null ? beside.slice(0, RELATIVES_NAMED).map(ref) : [],
-    children: childRows(graph, person, partner).slice(0, RELATIVES_NAMED).map(ref),
+    ...{ kind, person: ref(person), partner: partner === NO_PERSON ? null : ref(partner), onSide },
+    beside: partner === NO_PERSON ? beside.slice(0, RELATIVES_NAMED).map(ref) : [],
+    children: childRows(graph, person, partner === NO_PERSON ? null : partner)
+      .slice(0, RELATIVES_NAMED)
+      .map(ref),
     viewer: isWhole ? { personId, line: said, partnerId } : null,
     asks: isWhole
       ? null

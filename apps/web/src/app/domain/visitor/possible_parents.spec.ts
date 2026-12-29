@@ -65,6 +65,48 @@ describe('who of a tree could be a parent of somebody alive', () => {
     expect(of('stranger')).toBe(0)
   })
 
+  it('test_a_child_of_the_family_is_nobodys_parent_yet', () => {
+    const young = familyOf(
+      smallTree({
+        root: { living: true, father: 'dad' },
+        dad: { living: true, born: 1984 },
+        sister: { living: true, father: 'dad', born: 1996 },
+        brother: { living: true, father: 'dad', born: 1997 },
+        niece: { living: true, father: 'brother', born: 2015 },
+        // Nothing is recorded of this one: a relative without a child may still be a parent.
+        cousin: { living: true, father: 'dad' },
+        lost: { father: 'dad', born: 1900, died: 1908 },
+      })
+    )
+    const of = canOf(young)
+
+    expect(of('dad')).toBe(AS_PARENT | AS_GRANDPARENT)
+    // Twelve at the birth of somebody who is eighteen today, and no grandparent of one.
+    expect(of('sister')).toBe(AS_PARENT)
+    expect(of('brother')).toBe(0)
+    expect(of('niece')).toBe(0)
+    expect(of('cousin')).toBe(AS_PARENT | AS_GRANDPARENT)
+    expect(of('lost')).toBe(0)
+  })
+
+  it('test_a_place_in_the_family_without_a_record_is_nobodys_parent', () => {
+    const tree = visitingFamily()
+    tree.persons.push({ ...tree.persons[1], id: 'place' })
+    const annotated = annotateTree(tree)
+    const recorded = familyOf(tree)
+    // The same tree, whose last person is a place and no record.
+    const placed = new VisitorFamily(
+      { ...annotated, graph: { ...annotated.graph, recordedPersons: tree.persons.length - 1 } },
+      tree.rootPersonId
+    )
+    const listed = (family: VisitorFamily) =>
+      family.possibleParents(TODAY).byFirstSurname.get('glimworth')!.length
+
+    expect(canOf(recorded)('place')).toBe(AS_PARENT | AS_GRANDPARENT)
+    expect(canOf(placed)('place')).toBe(0)
+    expect(listed(placed)).toBe(listed(recorded) - 1)
+  })
+
   it('test_they_are_found_by_their_first_surname_without_particles', () => {
     const { byFirstSurname } = family.possibleParents(TODAY)
     const ids = (key: string) =>

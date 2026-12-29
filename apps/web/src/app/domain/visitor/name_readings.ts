@@ -6,8 +6,8 @@ export interface NameReading {
   first: string
   /** The second one; empty when the reading has one surname only. */
   second: string
-  /** How many telling words the surnames take: a reading that explains more is a better one. */
-  surnameWords: number
+  /** At which of the typed words the first surname begins: the earliest, where several readings are one. */
+  firstFrom: number
 }
 
 /**
@@ -28,7 +28,7 @@ export function nameReadings(typed: readonly string[]): NameReading[] {
       const reading = {
         first: tellingWords(firstWords).join(' '),
         second: secondWords.join(' '),
-        surnameWords: firstWords.length + secondWords.length,
+        firstFrom: start,
       }
       const key = `${reading.first}|${reading.second}`
       if (!readings.has(key)) readings.set(key, reading)

@@ -9,13 +9,14 @@ import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { DEVICE_VIEWER_ID } from '../../domain/tree/device_only_person'
 import { rememberedDescendant } from '../../domain/tree/remembered_viewer'
 import { AppUpdater } from '../app_update/app_updater'
+import { DEVICE_KEY_STORAGE, DeviceKey } from '../visitor/device_key'
 import { UnsentNotes } from '../visitor/unsent_notes'
 import { waitingAnswerKey, WaitingAnswers } from '../visitor/waiting_answers'
 import { SNAPSHOT_CACHE } from './snapshot_cache'
 import type { TreeEngine } from './tree_engine'
 import { TreeEngineLoader } from './tree_engine.loader'
 import { TREE_LOCK_CHANNEL, type TreeLockChannel } from './tree_lock_channel'
-import { TreeStore } from './tree.store'
+import { NAMES_OFFERED, TreeStore } from './tree.store'
 import { ViewerStorage, viewerStorageKey } from './viewer.storage'
 
 /** The same family after somebody added an ancestor; `without` leaves a person out. */
@@ -194,6 +195,18 @@ describe('TreeStore', () => {
 
     expect(Object.keys(localStorage)).toEqual([waitingAnswerKey('other')])
     expect([notes.read('family'), notes.read('other')?.text]).toEqual([null, 'Falta mi abuela.'])
+  })
+
+  it('test_locking_a_tree_keeps_the_key_of_the_device', async () => {
+    const store = await visitAndOpen()
+    // Of the whole origin and of no tree: the links this device made are listed by it.
+    const key = TestBed.inject(DeviceKey).read()
+
+    await store.treeLocked('family')
+
+    expect(localStorage.getItem(DEVICE_KEY_STORAGE)).toBe(key)
+    expect(TestBed.inject(DeviceKey).read()).toBe(key)
+    expect(TestBed.inject(DeviceKey).isKept()).toBe(true)
   })
 
   it('test_a_tree_locked_in_another_tab_forgets_them_here_too', async () => {
@@ -928,7 +941,37 @@ describe('TreeStore', () => {
       const who = await value(asked(() => store.whoMayBe(() => typed)))
 
       expect(who.candidates.map(({ person }) => person.id)).toEqual(['root'])
-      expect(questions().at(-1)).toMatchObject({ kind: 'whoMayBe', ...typed, limit: 8 })
+      expect(questions().at(-1)).toMatchObject({ kind: 'whoMayBe', ...typed, limit: 8, page: 0 })
+      expect(NAMES_OFFERED).toBe(8)
+    })
+
+    it('test_the_next_page_of_a_typed_name_is_asked_by_its_number', async () => {
+      const store = await visitAndOpen()
+      const typed = { name: 'zelpha glimworth', side: 'maternal' as const, page: 1 }
+
+      const who = await value(asked(() => store.whoMayBe(() => typed)))
+      await value(asked(() => store.parentsMayBe(() => ({ ...typed, page: 2 }))))
+
+      expect([who.candidates, who.total, who.page]).toEqual([[], 1, 1])
+      expect(questions().at(-2)).toMatchObject({ kind: 'whoMayBe', limit: 8, page: 1 })
+      expect(questions().at(-1)).toMatchObject({ kind: 'parentsMayBe', limit: 8, page: 2 })
+    })
+
+    it('test_a_pasted_text_is_cut_to_the_letters_of_a_name_before_it_is_asked', async () => {
+      const store = await visitAndOpen()
+      // Longer than the worker takes a text: uncut, the worker would refuse the question.
+      const pasted = `zelpha glimworth ${'z'.repeat(1500)}`
+
+      const who = await value(asked(() => store.whoMayBe(() => ({ name: pasted, side: 'both' }))))
+      const parents = await value(
+        asked(() => store.parentsMayBe(() => ({ name: pasted, side: 'both' })))
+      )
+
+      expect([who.total, parents.total]).toEqual([0, expect.any(Number)])
+      const names = questions()
+        .slice(-2)
+        .map((question) => (question as unknown as { name: string }).name)
+      expect(names).toEqual([pasted.slice(0, 400), pasted.slice(0, 400)])
     })
 
     it('test_whose_child_somebody_may_be_is_asked_with_the_year_of_today', async () => {
@@ -942,9 +985,23 @@ describe('TreeStore', () => {
         viewer: { personId: 'dad', line: ['father'], partnerId: 'mum' },
       })
       expect(questions().at(-1)).toMatchObject({
-        ...{ kind: 'parentsMayBe', ...typed, limit: 8 },
+        ...{ kind: 'parentsMayBe', ...typed, limit: 8, page: 0, except: null },
         thisYear: new Date().getFullYear(),
       })
+    })
+
+    it('test_whoever_the_visitor_said_they_are_goes_with_the_question_and_is_left_out', async () => {
+      const store = await visitAndOpen()
+      const typed = { name: 'Dorvan Glimworth Ñandrél', side: 'unknown' as const, except: 'dad' }
+
+      const parents = await value(asked(() => store.parentsMayBe(() => typed)))
+
+      expect(questions().at(-1)).toMatchObject({ kind: 'parentsMayBe', except: 'dad' })
+      const offered = parents.suggestions.flatMap(({ person, partner, beside }) =>
+        [person, partner, ...beside].map((one) => one?.id)
+      )
+      expect(offered).not.toContain('dad')
+      expect(offered).toContain('mum')
     })
 
     it('test_nothing_is_asked_while_no_name_was_typed', async () => {

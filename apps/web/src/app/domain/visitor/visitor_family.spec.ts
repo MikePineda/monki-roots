@@ -27,6 +27,32 @@ describe('what a first visit needs of a tree', () => {
     expect(familyOf(redactLiving(visitingFamily(), 'hidden')).living).toEqual([])
   })
 
+  it('test_a_place_in_the_family_without_a_record_is_nobody_a_name_may_be', () => {
+    const tree = visitingFamily()
+    // Somebody living with a name, as the father of the root has one.
+    tree.persons.push({ ...tree.persons[1], id: 'place' })
+    const annotated = annotateTree(tree)
+    const ids = (family: VisitorFamily) =>
+      family.living.map(({ row }) => family.tree.graph.persons[row].id)
+    const placed = new VisitorFamily(
+      { ...annotated, graph: { ...annotated.graph, recordedPersons: tree.persons.length - 1 } },
+      tree.rootPersonId
+    )
+
+    expect(ids(familyOf(tree))).toContain('place')
+    expect(ids(placed)).not.toContain('place')
+  })
+
+  it('test_who_is_beside_somebody_and_the_generations_are_read_once', () => {
+    const family = familyOf()
+    const row = (id: string) => family.tree.graph.indexById.get(id)!
+
+    expect(family.besideOf(row('grandpa'))).toEqual([row('grandma')])
+    expect(family.besideOf(row('grandpa'))).toBe(family.besideOf(row('grandpa')))
+    expect(family.generations[row('grandpa')]).toBe(2)
+    expect(family.generations).toBe(family.generations)
+  })
+
   it('test_the_sides_are_those_of_the_root_of_the_tree', () => {
     const family = familyOf()
     const side = (id: string) => family.sides[family.tree.graph.indexById.get(id)!]

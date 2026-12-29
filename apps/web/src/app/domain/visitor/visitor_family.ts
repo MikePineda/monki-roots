@@ -4,6 +4,7 @@ import type { AnnotatedTree } from '../tree/annotated_tree'
 import { generationsFromRoot } from './generations_from_root'
 import { personNames, type PersonNames } from './person_names'
 import { possibleParents, type PossibleParents } from './possible_parents'
+import { rowsBeside } from './rows_beside'
 import { sideMembers } from './side_members'
 
 /** Somebody living whom a typed name may be, with the words of their names. */
@@ -24,12 +25,14 @@ export class VisitorFamily {
   readonly sides: Uint8Array
   /** Every living person the tree names; empty under a policy that hides their names. */
   readonly living: readonly NamedLiving[]
+  readonly #livingByGiven = new Map<string, NamedLiving[]>()
   /**
    * Whether the tree can be drawn from somebody it does not have (`takesOutsiders`): one
    * that serves a reserved id cannot, and nobody is then offered as a parent.
    */
   readonly takesOutsiders: boolean
   readonly #names = new Map<number, PersonNames>()
+  readonly #beside: (readonly number[] | undefined)[] = []
   #generations: Int32Array | null = null
   #parents: { thisYear: number; parents: PossibleParents } | null = null
 
@@ -47,7 +50,11 @@ export class VisitorFamily {
       if (isDeviceOnly(person.id)) takesOutsiders = false
       if (!person.living || !isRecorded(graph, row)) continue
       const names = this.namesOf(row)
-      if (names.given.length > 0) living.push({ row, names })
+      if (names.given.length === 0) continue
+      living.push({ row, names })
+      const namesakes = this.#livingByGiven.get(names.given[0])
+      if (namesakes === undefined) this.#livingByGiven.set(names.given[0], [living.at(-1)!])
+      else namesakes.push(living.at(-1)!)
     }
     this.living = living
     this.takesOutsiders = takesOutsiders
@@ -63,11 +70,29 @@ export class VisitorFamily {
     return names
   }
 
-  /** Who could have a child or a grandchild alive in that year, by first surname. Kept for the year. */
+  /**
+   * The living whose first given name is one of these words: everybody a typed name may be
+   * is among them, since no given name may be left out. Found by the word, so that a name
+   * is not compared with a whole family at each letter that is typed.
+   */
+  livingNamed(words: readonly string[]): NamedLiving[] {
+    return [...new Set(words)].flatMap((word) => this.#livingByGiven.get(word) ?? [])
+  }
+
+  /** Whoever the tree has beside somebody (`rowsBeside`), read once. */
+  besideOf(row: number): readonly number[] {
+    return (this.#beside[row] ??= rowsBeside(this.tree.graph, row))
+  }
+
+  /** `generationsFromRoot`, by graph position. Read once. */
+  get generations(): Int32Array {
+    return (this.#generations ??= generationsFromRoot(this.tree.graph, this.root))
+  }
+
+  /** Who could have an adult child or grandchild alive in that year, by first surname. Kept for the year. */
   possibleParents(thisYear: number): PossibleParents {
     if (this.#parents?.thisYear !== thisYear) {
-      this.#generations ??= generationsFromRoot(this.tree.graph, this.root)
-      const parents = possibleParents(this.tree, this.#generations, thisYear, (row) =>
+      const parents = possibleParents(this.tree, this.generations, thisYear, (row) =>
         this.namesOf(row)
       )
       this.#parents = { thisYear, parents }
