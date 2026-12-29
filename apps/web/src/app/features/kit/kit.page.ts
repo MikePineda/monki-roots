@@ -89,7 +89,10 @@ import {
 import { RtRankedBarComponent } from '../../shared/ui/ranked-bar/ranked-bar.component'
 import { RtYearSliderComponent } from '../../shared/ui/year-slider/year-slider.component'
 import { RtShareCardComponent } from '../../shared/ui/share-card/share-card.component'
+import { RtDialogComponent } from '../../shared/ui/dialog/dialog.component'
 import { RtDisclosureComponent } from '../../shared/ui/disclosure/disclosure.component'
+import { RtPopoverComponent } from '../../shared/ui/popover/popover.component'
+import { RtPopoverTriggerDirective } from '../../shared/ui/popover/popover-trigger.directive'
 import { RtPersonHeaderComponent } from '../../shared/ui/person-header/person-header.component'
 import { RtSectionComponent } from '../../shared/ui/section/section.component'
 import { RtRunningHeadComponent } from '../../shared/ui/running-head/running-head.component'
@@ -157,7 +160,10 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtThreadComponent,
     RtThreadRowComponent,
     RtShareCardComponent,
+    RtDialogComponent,
     RtDisclosureComponent,
+    RtPopoverComponent,
+    RtPopoverTriggerDirective,
     RtLifeBarsComponent,
     RtPeriodBarsComponent,
     RtFamilyTreeComponent,
@@ -780,26 +786,217 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
 
             <rt-stack gap="sm">
               <h4 rtText="caption">{{ 'kit.sheet' | transloco }}</h4>
-              <button
-                rt-button
-                type="button"
-                [attr.data-testid]="'kit.' + theme + '.openSheet'"
-                (click)="sheet.set(theme)"
-              >
-                {{ 'kit.openSheet' | transloco }}
-              </button>
+              <rt-stack direction="row" gap="sm">
+                <button
+                  rt-button
+                  type="button"
+                  [attr.data-testid]="'kit.' + theme + '.openSheet'"
+                  (click)="sheet.set(theme)"
+                >
+                  {{ 'kit.showSheet' | transloco }}
+                </button>
+                <button
+                  rt-button
+                  type="button"
+                  [attr.data-testid]="'kit.' + theme + '.openLongSheet'"
+                  (click)="longSheet.set(theme)"
+                >
+                  {{ 'kit.showLongSheet' | transloco }}
+                </button>
+              </rt-stack>
               <rt-sheet
                 [attr.data-testid]="'kit.' + theme + '.sheet'"
-                [heading]="'kit.sheet' | transloco"
+                [heading]="'kit.sheetTitle' | transloco"
+                [lead]="'kit.sheetLead' | transloco"
                 [closeLabel]="'kit.closeSheet' | transloco"
                 [open]="sheet() === theme"
                 (openChange)="sheet.set($event ? theme : null)"
               >
                 <rt-stack>
                   <p rtText="body">{{ 'kit.sheetText' | transloco }}</p>
+                  <rt-card padding="rows">
+                    <ul rt-list>
+                      <li>
+                        <a
+                          rt-list-row
+                          routerLink="/__kit"
+                          kind="setting"
+                          icon="route"
+                          [heading]="'kit.row.tour' | transloco"
+                        ></a>
+                      </li>
+                      <li>
+                        <a
+                          rt-list-row
+                          routerLink="/__kit"
+                          kind="setting"
+                          icon="book-open"
+                          [heading]="'kit.row.help' | transloco"
+                        ></a>
+                      </li>
+                    </ul>
+                  </rt-card>
                   <button rt-button type="button">{{ 'kit.quiet' | transloco }}</button>
                 </rt-stack>
               </rt-sheet>
+              <rt-sheet
+                [attr.data-testid]="'kit.' + theme + '.longSheet'"
+                [heading]="'kit.longSheetTitle' | transloco"
+                [closeLabel]="'kit.closeSheet' | transloco"
+                [open]="longSheet() === theme"
+                (openChange)="longSheet.set($event ? theme : null)"
+              >
+                <rt-stack>
+                  <p rtText="body">{{ 'kit.longSheetText' | transloco }}</p>
+                  <rt-card padding="rows">
+                    <ul rt-list>
+                      @for (line of lives; track line.id) {
+                        <li>
+                          <div
+                            rt-person-row
+                            [name]="line.name"
+                            [detail]="line.detail"
+                            [face]="{ initials: line.name.slice(0, 1) }"
+                          ></div>
+                        </li>
+                      }
+                      @for (branch of branches; track branch.slot) {
+                        <li>
+                          <div
+                            rt-person-row
+                            [name]="branch.name"
+                            [detail]="'kit.generationsShort' | transloco: { count: branch.slot }"
+                            [face]="{ initials: branch.name.slice(0, 1), branch: branch.slot }"
+                          ></div>
+                        </li>
+                      }
+                    </ul>
+                  </rt-card>
+                  <button
+                    rt-button
+                    type="button"
+                    [attr.data-testid]="'kit.' + theme + '.longSheetEnd'"
+                    (click)="longSheet.set(null)"
+                  >
+                    {{ 'kit.longSheetEnd' | transloco }}
+                  </button>
+                </rt-stack>
+              </rt-sheet>
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.dialog' | transloco }}</h4>
+              <rt-stack direction="row" gap="sm">
+                <button
+                  rt-button
+                  type="button"
+                  [attr.data-testid]="'kit.' + theme + '.openDialog'"
+                  (click)="dialog.set(theme)"
+                >
+                  {{ 'kit.showDialog' | transloco }}
+                </button>
+              </rt-stack>
+              <rt-dialog
+                [attr.data-testid]="'kit.' + theme + '.dialog'"
+                [heading]="'kit.dialogTitle' | transloco"
+                [lead]="'kit.dialogLead' | transloco"
+                [closeLabel]="'kit.closeSheet' | transloco"
+                [closeKeyLabel]="'more.dismissKey' | transloco"
+                [open]="dialog() === theme"
+                (openChange)="dialog.set($event ? theme : null)"
+              >
+                <rt-stack>
+                  <p rtText="body">{{ 'kit.dialogText' | transloco }}</p>
+                  <rt-stack gap="sm">
+                    <button rt-button type="button" variant="primary">
+                      {{ 'share.action' | transloco }}
+                    </button>
+                    <button rt-button type="button">{{ 'share.save' | transloco }}</button>
+                  </rt-stack>
+                </rt-stack>
+              </rt-dialog>
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.popover' | transloco }}</h4>
+              <rt-popover
+                [attr.data-testid]="'kit.' + theme + '.menu'"
+                [label]="'kit.moreOptions' | transloco"
+                [open]="menu() === theme"
+                (openChange)="menu.set($event ? theme : null)"
+              >
+                <button rt-button rtPopoverTrigger type="button">
+                  <rt-icon name="ellipsis" />
+                  {{ 'kit.moreOptions' | transloco }}
+                </button>
+                <rt-stack gap="sm">
+                  <p rtText="label">{{ 'kit.popoverText' | transloco }}</p>
+                  <rt-card padding="rows">
+                    <ul rt-list>
+                      <li>
+                        <button
+                          rt-list-row
+                          type="button"
+                          kind="setting"
+                          icon="maximize"
+                          [heading]="'stage.enter' | transloco"
+                        ></button>
+                      </li>
+                      <li>
+                        <button
+                          rt-list-row
+                          type="button"
+                          kind="setting"
+                          icon="share-2"
+                          [heading]="'share.action' | transloco"
+                        ></button>
+                      </li>
+                    </ul>
+                  </rt-card>
+                </rt-stack>
+              </rt-popover>
+              <rt-popover
+                size="results"
+                [wide]="true"
+                [attr.data-testid]="'kit.' + theme + '.results'"
+                [label]="'search.results' | transloco"
+                [open]="searching() === theme"
+                (openChange)="searching.set($event ? theme : null)"
+              >
+                <rt-text-field
+                  rtPopoverAnchor
+                  kind="search"
+                  [label]="'kit.field.search' | transloco"
+                  [clearLabel]="'search.clear' | transloco"
+                  (valueChange)="searching.set($event ? theme : null)"
+                />
+                <rt-stack gap="sm">
+                  <p rtText="body-strong" role="status">{{ 'kit.results' | transloco }}</p>
+                  <rt-card padding="rows">
+                    <ul rt-list>
+                      <li>
+                        <a
+                          rt-person-row
+                          routerLink="/__kit"
+                          [name]="person"
+                          [detail]="'kit.row.aldara' | transloco"
+                          [face]="{ initials: 'AM', branch: 2 }"
+                          [found]="[[7, 11]]"
+                        ></a>
+                      </li>
+                      <li>
+                        <a
+                          rt-person-row
+                          routerLink="/__kit"
+                          name="Ginés Montefrío"
+                          [face]="{ initials: 'GM' }"
+                          [found]="[[6, 10]]"
+                        ></a>
+                      </li>
+                    </ul>
+                  </rt-card>
+                </rt-stack>
+              </rt-popover>
             </rt-stack>
 
             <rt-stack gap="sm">
@@ -1792,8 +1989,12 @@ export default class KitPage {
     })
   protected readonly place = signal<number | null>(8)
 
-  /** The theme whose sheet is open. */
+  /** The theme whose sheet is open, and so on for whatever else covers the page. */
   protected readonly sheet = signal<'light' | 'dark' | null>(null)
+  protected readonly longSheet = signal<'light' | 'dark' | null>(null)
+  protected readonly dialog = signal<'light' | 'dark' | null>(null)
+  protected readonly menu = signal<'light' | 'dark' | null>(null)
+  protected readonly searching = signal<'light' | 'dark' | null>(null)
   protected readonly passphrase = signal('río manso y pan caliente')
   protected readonly grandparent = signal('Aurelio')
   protected readonly chosen = signal(true)
