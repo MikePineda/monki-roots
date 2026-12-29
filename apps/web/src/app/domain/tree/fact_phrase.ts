@@ -4,12 +4,17 @@ import { numberText } from '../number_text'
 import type { Phrase } from '../phrase'
 import { pluralKey } from '../plural_key'
 import { yearText } from '../year_text'
+import { branchWord, type ViewerSides } from './branch_words'
 
 /** From here on the exact number of paths says less than "more than a million". */
 export const TOO_MANY_PATHS = 1_000_000n
 
 /** The sentence that tells a fact. */
-export function factPhrase(fact: TreeFact, language: Language): Phrase {
+export function factPhrase(
+  fact: TreeFact,
+  language: Language,
+  sides: ViewerSides = 'recorded'
+): Phrase {
   const number = (value: number | bigint) => numberText(value, language)
   switch (fact.kind) {
     case 'oldest_ancestor':
@@ -49,7 +54,7 @@ export function factPhrase(fact: TreeFact, language: Language): Phrase {
     case 'deepest_line_by_grandparent':
       // Never one: a grandparent is two generations away.
       return {
-        key: `fact.deepestLine.${fact.grandparent ? 'named' : 'unnamed'}.${fact.branch}`,
+        key: `fact.deepestLine.${fact.grandparent ? 'named' : 'unnamed'}.${branchWord(fact.branch, sides)}`,
         params: {
           count: number(fact.generations),
           ...(fact.grandparent && { name: fact.grandparent.name }),

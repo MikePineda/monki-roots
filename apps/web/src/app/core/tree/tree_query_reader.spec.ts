@@ -1,4 +1,5 @@
 import { fictionalSnapshot } from '../../../testing/fictional-family'
+import { DEVICE_VIEWER_ID, relativeBetweenId } from '../../domain/tree/device_only_person'
 import type { TreeQuery, TreeQueryKind } from './tree_queries'
 import { TreeRequestHandler } from './tree_request_handler'
 import { TREE_WORKER_PROTOCOL } from './tree_worker_protocol'
@@ -171,5 +172,34 @@ describe('questions at the boundary of the worker', () => {
         })
       }
     }
+  })
+
+  describe('from a viewer the tree does not have', () => {
+    const invalid = { protocol: TREE_WORKER_PROTOCOL, id: 1, ok: false, code: 'E_INVALID_REQUEST' }
+    const placed = { viewerId: DEVICE_VIEWER_ID, viewerDescends: { personId: 'dad', steps: 2 } }
+
+    it.each(kinds)('test_a_good_question_of_a_device_only_viewer_is_answered: %s', (kind) => {
+      expect(ask({ kind, ...GOOD[kind], ...placed })).toMatchObject({ ok: true })
+    })
+
+    it.each([
+      ...[null, 7, 'dad', [], {}, { personId: 'dad' }, { steps: 1 }],
+      ...[0, 4, 1.5, '2', null, NaN].map((steps) => ({ personId: 'dad', steps })),
+      ...BAD_ID.map((personId) => ({ personId, steps: 1 })),
+      // Nobody descends from somebody who exists on the device only.
+      { personId: DEVICE_VIEWER_ID, steps: 1 },
+      { personId: relativeBetweenId(1), steps: 1 },
+    ])('test_an_ancestor_that_makes_no_sense_is_an_invalid_request: %j', (viewerDescends) => {
+      expect(ask({ kind: 'summary', ...placed, viewerDescends })).toEqual(invalid)
+    })
+
+    it('test_a_device_only_viewer_without_an_ancestor_is_an_invalid_request', () => {
+      expect(ask({ kind: 'summary', viewerId: DEVICE_VIEWER_ID })).toEqual(invalid)
+    })
+
+    it('test_a_person_of_the_tree_is_never_placed_below_another', () => {
+      expect(ask({ kind: 'summary', ...placed, viewerId: 'root' })).toEqual(invalid)
+      expect(ask({ kind: 'summary', ...placed, viewerId: relativeBetweenId(1) })).toEqual(invalid)
+    })
   })
 })

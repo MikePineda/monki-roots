@@ -1,3 +1,4 @@
+import { rememberedDescendant } from '../tree/remembered_viewer'
 import { NOBODY_CHOSEN } from '../tree/viewer_choice'
 import type { Invitation } from './invitation_address'
 import { viewerQuestion } from './viewer_question'
@@ -70,6 +71,65 @@ describe('what a device is asked before the pages of a tree', () => {
     expect(viewerQuestion({ remembered: 'mum', invitation, ...tree })).toEqual({ kind: 'none' })
     expect(viewerQuestion({ remembered: NOBODY_CHOSEN, invitation, ...tree })).toEqual({
       kind: 'none',
+    })
+  })
+
+  describe('for a descendant of somebody in the tree', () => {
+    const grandchild = { personId: 'dad', steps: 2 } as const
+    const asGrandchild = rememberedDescendant(grandchild)
+    const descendant = (personId: string, steps: 1 | 2 | 3 = 2): Invitation => ({
+      ...{ kind: 'descendant', personId, steps },
+    })
+
+    it('test_a_device_that_said_whose_descendant_it_is_is_not_asked', () => {
+      expect(viewerQuestion({ remembered: asGrandchild, invitation: null, ...tree })).toEqual({
+        kind: 'none',
+      })
+    })
+
+    it('test_a_new_version_without_the_chosen_person_asks_again', () => {
+      const newer = { personIds: ['root', 'mum'], livingIds }
+
+      expect(viewerQuestion({ remembered: asGrandchild, invitation: null, ...newer })).toEqual({
+        kind: 'who',
+      })
+    })
+
+    it.each([null, 'root', NOBODY_CHOSEN, rememberedDescendant({ personId: 'dad', steps: 1 })])(
+      'test_an_invitation_for_a_descendant_is_a_question_whatever_the_device_answered: %j',
+      (remembered) => {
+        expect(viewerQuestion({ remembered, invitation: descendant('dad'), ...tree })).toEqual({
+          kind: 'invitedDescendant',
+          of: grandchild,
+        })
+      }
+    )
+
+    it('test_an_invitation_for_what_the_device_remembers_asks_nothing', () => {
+      expect(
+        viewerQuestion({ remembered: asGrandchild, invitation: descendant('dad'), ...tree })
+      ).toEqual({ kind: 'none' })
+    })
+
+    it('test_a_descendant_of_somebody_who_died_is_asked_about_like_one_of_the_living', () => {
+      expect(livingIds.has('grandpa')).toBe(false)
+      expect(
+        viewerQuestion({ remembered: null, invitation: descendant('grandpa', 3), ...tree })
+      ).toEqual({ kind: 'invitedDescendant', of: { personId: 'grandpa', steps: 3 } })
+    })
+
+    it('test_a_descendant_of_somebody_the_tree_does_not_serve_counts_as_none', () => {
+      const invitation = descendant('stranger', 1)
+
+      expect(viewerQuestion({ remembered: null, invitation, ...tree })).toEqual({ kind: 'who' })
+      expect(viewerQuestion({ remembered: 'mum', invitation, ...tree })).toEqual({ kind: 'none' })
+    })
+
+    it('test_a_viewer_of_the_tree_is_still_asked_whether_they_descend_from_themselves', () => {
+      // The link is about somebody who is not in the tree: being that ancestor answers nothing.
+      expect(viewerQuestion({ remembered: 'dad', invitation: descendant('dad'), ...tree })).toEqual(
+        { kind: 'invitedDescendant', of: grandchild }
+      )
     })
   })
 })

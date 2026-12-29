@@ -1,5 +1,6 @@
 import type { FeedFact, GrandparentBranch, LineRanking, TreeFact } from '@monkiroots/shared'
 import type { FamilyTreeAsks, FamilyTreeBranchesAsks } from '../../domain/family_tree/family_tree'
+import type { DescendantViewer } from '../../domain/tree/descendant_viewer'
 import type {
   AlivePage,
   AncestorFan,
@@ -225,6 +226,12 @@ export type TreeQuery<K extends TreeQueryKind = TreeQueryKind> = {
   [Kind in K]: {
     kind: Kind
     viewerId: string
+    /**
+     * The viewer is not in the tree: they are a descendant of this person, and `viewerId`
+     * is the id of the device-only viewer. The worker adds them for the answer and keeps
+     * the tree as it was served.
+     */
+    viewerDescends?: DescendantViewer
     /** The tree's own; the default of the genealogy core without it. */
     legendCutoffYear?: number
   } & TreeQueryInput<Kind>

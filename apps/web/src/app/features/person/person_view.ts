@@ -7,6 +7,7 @@ import {
   linkedSignal,
   output,
   signal,
+  type WritableSignal,
   viewChild,
 } from '@angular/core'
 import { Router, RouterLink } from '@angular/router'
@@ -41,6 +42,7 @@ import { RtPortraitComponent } from '../../shared/ui/portrait/portrait.component
 import { RtRunningHeadComponent } from '../../shared/ui/running-head/running-head.component'
 import { RtSheetComponent } from '../../shared/ui/sheet/sheet.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
+import { DescendantInvitationSheet } from './descendant_invitation_sheet'
 import { InvitationSheet } from './invitation_sheet'
 import { PersonFamily } from './person_family'
 import { PersonPaths } from './person_paths'
@@ -50,6 +52,7 @@ import { PersonPaths } from './person_paths'
   selector: 'app-person-view',
   imports: [
     BackButton,
+    DescendantInvitationSheet,
     InvitationSheet,
     PersonFamily,
     PersonPaths,
@@ -84,7 +87,7 @@ import { PersonPaths } from './person_paths'
     >
       <app-back-button rtRunningHeadBack testId="person.backAgain" />
     </rt-running-head>
-    <rt-stack gap="lg" [dimmed]="enlarged() || inviting()">
+    <rt-stack gap="lg" [dimmed]="enlarged() || inviting() || invitingDescendant()">
       <rt-person-header
         data-testid="person.header"
         [name]="name"
@@ -132,8 +135,8 @@ import { PersonPaths } from './person_paths'
           <app-share-button data-testid="person.share" [card]="card" />
         </rt-stack>
       }
-      @if (sheet().living) {
-        <rt-stack direction="row">
+      <rt-stack direction="row">
+        @if (sheet().living) {
           <button
             rt-button
             type="button"
@@ -145,8 +148,20 @@ import { PersonPaths } from './person_paths'
             <rt-icon name="share-2" />
             {{ 'person.invite.action' | transloco }}
           </button>
-        </rt-stack>
-      }
+        }
+        <!-- Whoever descends from this person and is not in the tree: the dead have descendants too. -->
+        <button
+          rt-button
+          type="button"
+          variant="text"
+          aria-haspopup="dialog"
+          data-testid="person.inviteDescendant"
+          (click)="invite($event, invitingDescendant)"
+        >
+          <rt-icon name="users" />
+          {{ 'person.inviteDescendant.action' | transloco }}
+        </button>
+      </rt-stack>
       @if (sheet().kinship.value.kind === 'ancestor' && sheet().examplePaths.length > 0) {
         <app-person-paths
           [sheet]="sheet()"
@@ -204,6 +219,9 @@ import { PersonPaths } from './person_paths'
     </rt-stack>
     @if (sheet().living) {
       <app-invitation-sheet [personId]="sheet().id" [(open)]="inviting" />
+    }
+    @if (hasDescendantSheet()) {
+      <app-descendant-invitation-sheet [personId]="sheet().id" [(open)]="invitingDescendant" />
     }
     @if (portrait(); as portrait) {
       <rt-sheet
@@ -263,7 +281,7 @@ export class PersonView {
   protected readonly relation = computed(() =>
     kinshipSentence(
       this.sheet().kinship,
-      { branch: this.branch(), legendary: this.legendary() },
+      { branch: this.branch(), legendary: this.legendary(), sides: this.store.viewerSides() },
       this.language()
     )
   )
@@ -344,10 +362,18 @@ export class PersonView {
   /** Only a living person is invited: nobody else can open a link. */
   protected readonly inviting = signal(false)
 
-  protected invite(press: Event): void {
+  /** Anybody has descendants whom the tree does not have. */
+  protected readonly invitingDescendant = signal(false)
+  /** Made when it is first asked for, and kept: closed, it gives the focus back from where it is. */
+  protected readonly hasDescendantSheet = linkedSignal<boolean, boolean>({
+    source: this.invitingDescendant,
+    computation: (isOpen, before) => isOpen || (before?.value ?? false),
+  })
+
+  protected invite(press: Event, sheet: WritableSignal<boolean> = this.inviting): void {
     // Safari does not focus a button that is pressed, and the sheet gives the focus back.
     if (press.currentTarget instanceof HTMLElement) press.currentTarget.focus()
-    this.inviting.set(true)
+    sheet.set(true)
   }
 
   protected seeAs(): void {

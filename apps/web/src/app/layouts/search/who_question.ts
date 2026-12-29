@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { TreeStore } from '../../core/tree/tree.store'
-import { RtNoteComponent } from '../../shared/ui/note/note.component'
+import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { PersonChooser } from './person_chooser'
@@ -10,8 +10,8 @@ import { PersonFinder } from './person_finder'
 const NEAREST_OFFERED = 12
 
 /**
- * "Who am I?": the closest family, a search, and what to do for somebody the tree does
- * not have. It only tells who was chosen: the page and the first visit go on from there.
+ * "Who am I?": the closest family, a search, and "I am not in the tree" for somebody it
+ * does not have. It only tells what was answered: whoever holds it goes on from there.
  * The family is the viewer's, who comes first in it; on a first visit that is the root.
  */
 @Component({
@@ -19,7 +19,7 @@ const NEAREST_OFFERED = 12
   imports: [
     PersonChooser,
     PersonFinder,
-    RtNoteComponent,
+    RtButtonComponent,
     RtStackComponent,
     RtTextDirective,
     TranslocoPipe,
@@ -52,8 +52,10 @@ const NEAREST_OFFERED = 12
           </rt-stack>
         }
       </app-person-finder>
-      <!-- Whoever is not in the tree: the place of "I am the child of…" when there is one. -->
-      <rt-note icon="users" data-testid="who.outside" [text]="'who.outside' | transloco" />
+      <!-- Whoever the tree does not have says whose child or grandchild they are. -->
+      <button rt-button type="button" data-testid="who.outside" (click)="outside.emit()">
+        {{ 'who.outside' | transloco }}
+      </button>
     </rt-stack>
   `,
 })
@@ -68,6 +70,8 @@ export class WhoQuestion {
   readonly familyOf = input<string | null>()
   /** The id of the person somebody said they are. */
   readonly choose = output<string>()
+  /** "I am not in the tree" was said. */
+  readonly outside = output<void>()
 
   protected readonly nearest = this.store.nearest(NEAREST_OFFERED)
 }

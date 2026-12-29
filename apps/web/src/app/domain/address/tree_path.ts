@@ -40,10 +40,6 @@ export function treePath(slug: string): string {
   return `/t/${encodeURIComponent(slug)}`
 }
 
-export function personPath(slug: string, personId: string): string {
-  return `${treePath(slug)}/${PERSON_PATH}/${encodeURIComponent(personId)}`
-}
-
 export function fanPath(slug: string, centreId?: string): string {
   const path = `${treePath(slug)}/${FAN_PATH}`
   return centreId === undefined ? path : `${path}/${encodeURIComponent(centreId)}`

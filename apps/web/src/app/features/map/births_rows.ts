@@ -3,12 +3,13 @@ import { RouterLink } from '@angular/router'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { TreeStore } from '../../core/tree/tree.store'
 import type { BirthView } from '../../core/tree/tree_view_models'
-import { personPath } from '../../domain/address/tree_path'
+import { personPath } from '../../domain/address/person_path'
 import { numberText } from '../../domain/number_text'
 import { lifespanPhrase } from '../../domain/thread/lifespan_phrase'
 import { writtenPlacePhrase } from '../../domain/tree/written_place'
 import { RtListComponent } from '../../shared/ui/list/list.component'
 import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
+import { namePlaceholderKey } from '../../domain/tree/name_placeholder'
 
 /** Some of those born in a country: when, where in it, and who they are to the viewer. */
 @Component({
@@ -50,7 +51,7 @@ export class BirthsRows {
     const written = writtenPlacePhrase(row.place, language)
     return {
       id,
-      name: row.name.trim() || texts.key(living ? 'thread.living' : 'thread.unnamed'),
+      name: row.name.trim() || texts.key(namePlaceholderKey({ id, living })),
       detail: [
         texts.say(lifespanPhrase({ birth: year, death: null, year: null }, language)),
         ...(written === null ? [] : [texts.say(written)]),

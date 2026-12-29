@@ -84,7 +84,7 @@ export class CardSetButton {
     const surnames = this.surnames.hasValue() ? this.surnames.value() : null
     return [
       numbers && numbersShareCard(numbers, language),
-      line && longest ? lineShareCard(line, longest, language) : null,
+      line && longest ? lineShareCard(line, longest, language, this.store.viewerSides()) : null,
       fan && fanShareCard(fan, language),
       this.map(),
       surnames && surnamesShareCard(surnames, language),

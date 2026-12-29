@@ -4,7 +4,7 @@ import { TranslocoPipe } from '@jsverse/transloco'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { TreeStore } from '../../core/tree/tree.store'
 import type { LifeLinePerson } from '../../core/tree/tree_view_models'
-import { personPath } from '../../domain/address/tree_path'
+import { personPath } from '../../domain/address/person_path'
 import { numberText } from '../../domain/number_text'
 import { lifespanPhrase } from '../../domain/thread/lifespan_phrase'
 import { lifeAxis, type LifeAxis } from '../../domain/timeline/life_axis'
@@ -19,6 +19,8 @@ import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTableComponent } from '../../shared/ui/table/table.component'
 import { RtTablePersonComponent } from '../../shared/ui/table/table-person.component'
 import { RtTableYearsComponent } from '../../shared/ui/table/table-years.component'
+import { namePlaceholderKey } from '../../domain/tree/name_placeholder'
+import { isSaidToLive } from '../../domain/tree/said_to_live'
 
 /** A line of the family, one life under the other from the viewer back, in stretches on their own axis. */
 @Component({
@@ -187,10 +189,10 @@ export class LifeLineChart {
       ...{ id, life, legendary, link: personPath(this.store.slug() ?? '', id) },
       name: isViewer
         ? texts.key('thread.you')
-        : person.name.trim() || texts.key(living ? 'thread.living' : 'thread.unnamed'),
+        : person.name.trim() || texts.key(namePlaceholderKey({ id, living })),
       years: [
         ...(lived ? [texts.say(lifespanPhrase(lived, language))] : []),
-        ...(living ? [texts.key('lineEnds.alive')] : []),
+        ...(isSaidToLive({ id, living }) ? [texts.key('lineEnds.alive')] : []),
         ...(!lived && !living ? [texts.key('thread.undated')] : []),
       ].join(' · '),
       relation: [

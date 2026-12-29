@@ -15,7 +15,9 @@ import { lastValue } from '../../core/last_value'
 import { EntryText } from '../../core/navigation/entry_text'
 import { TreeStore } from '../../core/tree/tree.store'
 import { WHO_PATH } from '../../domain/address/tree_path'
+import { descendantQuestionKey } from '../../domain/invitation/descendant_words'
 import type { ViewerQuestion } from '../../domain/invitation/viewer_question'
+import type { DescendantViewer } from '../../domain/tree/descendant_viewer'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
@@ -23,7 +25,7 @@ import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { PreferencesComponent } from '../preferences/preferences'
-import { WhoQuestion } from '../search/who_question'
+import { WhoOrOutside } from '../search/who_or_outside'
 
 /** One question is on screen at a time. */
 const NOT_NOW_MEANS = 'who-not-now-means'
@@ -46,17 +48,18 @@ const NOT_NOW_MEANS = 'who-not-now-means'
     RtStackComponent,
     RtTextDirective,
     TranslocoPipe,
-    WhoQuestion,
+    WhoOrOutside,
   ],
   providers: [PhraseTexts],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <rt-stack gap="lg">
       @if (invitedId() === undefined) {
-        <app-who-question
+        <app-who-or-outside
           [heading]="'who.first.title' | transloco"
           [familyOf]="seenAs()"
           (choose)="choose($event)"
+          (descend)="descend($event)"
         />
         <rt-stack gap="sm">
           <button
@@ -78,16 +81,15 @@ const NOT_NOW_MEANS = 'who-not-now-means'
         <rt-stack gap="sm">
           <h1 rtText="display" tabindex="-1" data-testid="invited.title">
             {{
-              'who.invited.title'
-                | transloco: { name: invited.name.trim() || ('viewer.hidden' | transloco) }
+              titleKey() | transloco: { name: invited.name.trim() || ('viewer.hidden' | transloco) }
             }}
           </h1>
-          <p rtText="body" rtTextTone="secondary">{{ 'who.invited.text' | transloco }}</p>
+          <p rtText="body" rtTextTone="secondary">{{ words() + '.text' | transloco }}</p>
           @if (invited.living && invited.name.trim() === '') {
             <rt-note
               icon="lock"
               data-testid="invited.hidden"
-              [text]="'who.invited.hidden' | transloco"
+              [text]="words() + '.hidden' | transloco"
             />
           }
         </rt-stack>
@@ -97,7 +99,7 @@ const NOT_NOW_MEANS = 'who-not-now-means'
             type="button"
             variant="primary"
             data-testid="invited.yes"
-            (click)="choose(invited.id)"
+            (click)="accept(invited.id)"
           >
             {{ 'who.invited.yes' | transloco }}
           </button>
@@ -141,9 +143,23 @@ export class WhoScreen {
   /** "I'm somebody else": the invitation does not count any more. */
   readonly declined = output<void>()
 
+  /** Set when the link names an ancestor of its reader, and not the reader. */
+  protected readonly descends = computed(() => {
+    const question = this.question()
+    return question.kind === 'invitedDescendant' ? question.of : null
+  })
+  /** Whom the link names: its reader, or the ancestor that its reader descends from. */
   protected readonly invitedId = computed(() => {
     const question = this.question()
-    return question.kind === 'invited' ? question.personId : undefined
+    return question.kind === 'invited' ? question.personId : this.descends()?.personId
+  })
+  /** The texts of the question in hand: "Are you …?" or "Are you a child of …?". */
+  protected readonly words = computed(() =>
+    this.descends() === null ? 'who.invited' : 'who.invitedDescendant'
+  )
+  protected readonly titleKey = computed(() => {
+    const descends = this.descends()
+    return descends === null ? 'who.invited.title' : descendantQuestionKey(descends.steps)
   })
   protected readonly persons = this.store.persons(() => {
     const id = this.invitedId()
@@ -182,6 +198,18 @@ export class WhoScreen {
   protected async choose(personId: string): Promise<void> {
     await this.leaveItsOwnPage()
     if (this.store.chooseViewer(personId)) this.forgetTyped()
+  }
+
+  /** Somebody the tree does not have said whose descendant they are. */
+  protected async descend(viewer: DescendantViewer): Promise<void> {
+    await this.leaveItsOwnPage()
+    if (this.store.chooseDescendantOf(viewer)) this.forgetTyped()
+  }
+
+  /** "It's me": the reader is the person of the link, or the descendant it speaks of. */
+  protected accept(personId: string): Promise<void> {
+    const descends = this.descends()
+    return descends === null ? this.choose(personId) : this.descend(descends)
   }
 
   protected async notNow(): Promise<void> {

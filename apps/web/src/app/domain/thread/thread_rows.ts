@@ -5,6 +5,7 @@ import { regionOfPlace } from '../history/region_of_place'
 import type { Language } from '../language'
 import type { Phrase } from '../phrase'
 import type { AncestorLineView } from '../tree/ancestor_line_view'
+import { namePlaceholderKey } from '../tree/name_placeholder'
 import type { WrittenPlace } from '../tree/written_place'
 import { yearText } from '../year_text'
 import { centuryRuler } from './century_ruler'
@@ -24,6 +25,8 @@ export interface ThreadRow {
   personId: string
   /** Empty when the server hides it, or nobody wrote one. */
   name: string
+  /** The key of what stands in the place of an empty name. */
+  placeholder: string
   living: boolean
   years: Phrase
   birthPlace: WrittenPlace | null
@@ -67,6 +70,7 @@ export function threadRows(
     return {
       personId: person.id,
       name: person.name.trim(),
+      placeholder: namePlaceholderKey(person),
       living: person.living,
       years: lifespanPhrase(person, language),
       birthPlace: person.birthPlace,

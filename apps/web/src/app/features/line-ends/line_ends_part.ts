@@ -7,7 +7,7 @@ import { lastValue } from '../../core/last_value'
 import { focusFirstLinkWhen } from '../../core/navigation/focus_when'
 import { TreeStore } from '../../core/tree/tree.store'
 import type { LineEndList, LineEndView } from '../../core/tree/tree_view_models'
-import { personPath } from '../../domain/address/tree_path'
+import { personPath } from '../../domain/address/person_path'
 import { countryName } from '../../domain/fan/country_name'
 import { numberText } from '../../domain/number_text'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
@@ -18,6 +18,7 @@ import { RtListComponent } from '../../shared/ui/list/list.component'
 import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
+import { namePlaceholderKey } from '../../domain/tree/name_placeholder'
 
 /** One page of a list of line ends, which it asks the worker for. */
 @Component({
@@ -99,7 +100,7 @@ export class LineEndsPart {
     const where = country && countryName(country.countryCode, language)
     return {
       id,
-      name: row.name.trim() || texts.key(living ? 'thread.living' : 'thread.unnamed'),
+      name: row.name.trim() || texts.key(namePlaceholderKey({ id, living })),
       detail: [
         texts.key('thread.step', {
           generation: numberText(row.generation, language),

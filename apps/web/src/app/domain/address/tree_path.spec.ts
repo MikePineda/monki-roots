@@ -1,5 +1,5 @@
 import { personAddress } from '@monkiroots/shared'
-import { personPath } from './tree_path'
+import { personPath } from './person_path'
 
 describe('addresses of a tree', () => {
   it('test_the_address_an_assistant_gives_of_a_person_is_the_page_of_that_person', () => {

@@ -14,7 +14,7 @@ import { TreeStore } from '../../core/tree/tree.store'
 import type { KinshipView } from '../../core/tree/tree_view_models'
 import type { PersonBrief } from '../../domain/tree/person_brief'
 import { personLine } from '../../domain/tree/person_line'
-import { personPath } from '../../domain/address/tree_path'
+import { personPath } from '../../domain/address/person_path'
 import type { Phrase } from '../../domain/phrase'
 import { numberText } from '../../domain/number_text'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
@@ -55,9 +55,7 @@ const PERSONS_SHOWN = 12
             kind="person"
             data-testid="people.person"
             [routerLink]="line.link"
-            [heading]="
-              line.name || ((line.living ? 'thread.living' : 'thread.unnamed') | transloco)
-            "
+            [heading]="line.name || (line.placeholder | transloco)"
             [detail]="line | personDetails: withPlace()"
             [note]="line.note ? (line.note | transloco) : undefined"
             [legendary]="line.legendary"

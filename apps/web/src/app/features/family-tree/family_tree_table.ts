@@ -15,7 +15,7 @@ import {
 import { RouterLink } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
 import type { FamilyTree, FamilyTreePerson } from '../../core/tree/tree_view_models'
-import { personPath } from '../../domain/address/tree_path'
+import { personPath } from '../../domain/address/person_path'
 import { placeAlong } from '../../domain/family_tree/tree_opening'
 import type { FamilyTreePlace } from '../../domain/family_tree/family_tree'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
@@ -24,7 +24,8 @@ import { RtTableComponent } from '../../shared/ui/table/table.component'
 import { RtTableGroupComponent } from '../../shared/ui/table/table-group.component'
 import { RtTablePersonComponent } from '../../shared/ui/table/table-person.component'
 import { RtTableYearsComponent } from '../../shared/ui/table/table-years.component'
-import { FamilyTreeTexts, markId } from './family_tree_texts'
+import { besideId, FamilyTreeTexts, markId } from './family_tree_texts'
+import { isSaidToLive } from '../../domain/tree/said_to_live'
 
 /** Rows that the page holds, one part after another: a tree that grew has thousands. */
 const ROWS_AT_ONCE = 300
@@ -234,11 +235,11 @@ export class FamilyTreeTable {
       centre,
       {
         ...{ id: 'partners', heading: this.texts.key('familyTree.partners') },
-        rows: partners.map(({ person }) => row(`p ${persons[person].id}`, person)),
+        rows: partners.map(({ person }) => row(besideId('p', persons, person), person)),
       },
       {
         ...{ id: 'children', heading: this.texts.key('familyTree.children') },
-        rows: children.map(({ person }) => row(`c ${persons[person].id}`, person)),
+        rows: children.map(({ person }) => row(besideId('c', persons, person), person)),
       },
       ...above,
     ].filter((group) => group.rows.length > 0)
@@ -291,7 +292,7 @@ export class FamilyTreeTable {
     this.focusRow(this.rows()[this.first()].id)
   }
 
-  protected link(person: FamilyTreePerson): string {
+  protected link(person: FamilyTreePerson): string | null {
     return personPath(this.slug(), person.id)
   }
 
@@ -303,7 +304,9 @@ export class FamilyTreeTable {
   }
 
   protected years(person: FamilyTreePerson): string {
-    return this.texts.years(person) ?? this.texts.key('fan.livingYears')
+    return (
+      this.texts.years(person) ?? (isSaidToLive(person) ? this.texts.key('fan.livingYears') : '')
+    )
   }
 
   protected goTo(id: string): void {

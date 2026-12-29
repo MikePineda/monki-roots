@@ -9,7 +9,7 @@ import { foldPath } from '../../domain/tree/folded_path'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
 import type { LinePersonView } from '../../domain/tree/line_person_view'
 import { personLine } from '../../domain/tree/person_line'
-import { personPath } from '../../domain/address/tree_path'
+import { personPath } from '../../domain/address/person_path'
 import { PersonDetailsPipe } from '../../layouts/people/person_details.pipe'
 import { RtThreadGapComponent } from '../../shared/ui/thread/thread-gap.component'
 import { RtThreadRowComponent } from '../../shared/ui/thread/thread-row.component'
@@ -48,11 +48,7 @@ import { RtThreadComponent } from '../../shared/ui/thread/thread.component'
           <li
             rt-thread-row
             data-testid="person.step"
-            [name]="
-              $first
-                ? ('person.you' | transloco)
-                : row.name || ((row.living ? 'thread.living' : 'thread.unnamed') | transloco)
-            "
+            [name]="$first ? ('person.you' | transloco) : row.name || (row.placeholder | transloco)"
             [detail]="
               $first
                 ? row.name
@@ -64,7 +60,7 @@ import { RtThreadComponent } from '../../shared/ui/thread/thread.component'
             [origin]="$first"
             [stretch]="$first ? 'begins' : $last ? 'ends' : 'through'"
             [legendary]="row.legendary"
-            [link]="$last ? undefined : row.link"
+            [link]="$last ? undefined : (row.link ?? undefined)"
           ></li>
         }
       }

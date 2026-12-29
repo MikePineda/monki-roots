@@ -16,7 +16,7 @@ import type { HistoryEvent } from '../../domain/history/history_event'
 import { threadRows, type ThreadRow } from '../../domain/thread/thread_rows'
 import type { GrandparentSlot } from '../../domain/tree/grandparent_slot'
 import { writtenPlacePhrase } from '../../domain/tree/written_place'
-import { personPath } from '../../domain/address/tree_path'
+import { personPath } from '../../domain/address/person_path'
 import { numberText } from '../../domain/number_text'
 import { yearText } from '../../domain/year_text'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
@@ -74,11 +74,7 @@ import { RtThreadRowComponent } from '../../shared/ui/thread/thread-row.componen
         <li
           rt-thread-row
           data-testid="thread.person"
-          [name]="
-            $first
-              ? ('thread.you' | transloco)
-              : row.name || ((row.living ? 'thread.living' : 'thread.unnamed') | transloco)
-          "
+          [name]="$first ? ('thread.you' | transloco) : row.name || (row.placeholder | transloco)"
           [detail]="
             ($first && row.name ? row.name + ' · ' : '') +
             (row.years.key | transloco: row.years.params) +
@@ -151,7 +147,8 @@ export class LineThread {
     return ` · ${typeof place === 'string' ? place : this.transloco.translate(place.key, place.params)}`
   }
 
-  protected linkTo(personId: string): string {
-    return personPath(this.store.slug() ?? '', personId)
+  /** Nothing for whoever exists on this device only: their row is plain. */
+  protected linkTo(personId: string): string | undefined {
+    return personPath(this.store.slug() ?? '', personId) ?? undefined
   }
 }

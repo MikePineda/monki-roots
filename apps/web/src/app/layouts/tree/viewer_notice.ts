@@ -13,8 +13,8 @@ import { RtViewerRowComponent } from '../../shared/ui/viewer-row/viewer-row.comp
     @if (names(); as names) {
       <rt-viewer-row
         data-testid="viewer.notice"
-        [label]="'viewer.seenAs' | transloco"
-        [name]="names.viewer.name.trim() || ('viewer.hidden' | transloco)"
+        [label]="(names.ancestor ? 'viewer.seenAsDescendant' : 'viewer.seenAs') | transloco"
+        [name]="(names.ancestor ?? names.viewer).name.trim() || ('viewer.hidden' | transloco)"
         [action]="
           names.rootGivenName.trim()
             ? ('viewer.back' | transloco: { name: names.rootGivenName.trim() })

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core'
 import { RouterLink } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
-import { personPath } from '../../domain/address/tree_path'
+import { personPath } from '../../domain/address/person_path'
 import type { StarView } from '../../domain/sky/viewer_sky'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
 import { kinshipSentence } from '../../domain/tree/kinship_phrase'
@@ -11,6 +11,8 @@ import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtFanPanelComponent } from '../../shared/ui/fan/fan-panel.component'
 import { RtIconComponent } from '../../shared/ui/icon/icon.component'
 import { SkyTexts } from './sky_texts'
+import { isDeviceOnly } from '../../domain/tree/device_only_person'
+import { TreeStore } from '../../core/tree/tree.store'
 
 /** Who the selected star is, the steps to the stars beside it and the way to their page. */
 @Component({
@@ -42,14 +44,18 @@ import { SkyTexts } from './sky_texts'
           {{ step.label | transloco }}
         </button>
       }
-      <a rt-button variant="primary" data-testid="sky.person" [routerLink]="link()">{{
-        'fan.seePerson' | transloco
-      }}</a>
+      <!-- Whoever exists on this device only has no page. -->
+      @if (link(); as link) {
+        <a rt-button variant="primary" data-testid="sky.person" [routerLink]="link">{{
+          'fan.seePerson' | transloco
+        }}</a>
+      }
     </rt-fan-panel>
   `,
 })
 export class StarSelection {
   protected readonly texts = inject(SkyTexts)
+  private readonly store = inject(TreeStore)
 
   readonly star = input.required<StarView>()
   readonly slug = input.required<string>()
@@ -77,9 +83,13 @@ export class StarSelection {
     return [
       known.map((text) => phrases.say(text)).join(' · '),
       phrases.say(
-        kinshipSentence(person.kinship, { branch, legendary: this.legendary() }, language)
+        kinshipSentence(
+          person.kinship,
+          { branch, legendary: this.legendary(), sides: this.store.viewerSides() },
+          language
+        )
       ),
-      person.living ? this.texts.key('person.livingHidden') : '',
+      person.living && !isDeviceOnly(person.id) ? this.texts.key('person.livingHidden') : '',
       severalPaths ? this.texts.key('sky.repeated') : '',
     ].filter((line) => line !== '')
   })

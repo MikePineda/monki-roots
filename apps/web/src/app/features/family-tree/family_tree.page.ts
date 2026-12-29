@@ -14,7 +14,8 @@ import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { TreeStore } from '../../core/tree/tree.store'
 import { treeEngineErrorCode } from '../../core/tree/tree_engine_error'
 import type { FamilyTreePerson } from '../../core/tree/tree_view_models'
-import { familyTreePath, personPath } from '../../domain/address/tree_path'
+import { personPath } from '../../domain/address/person_path'
+import { familyTreePath } from '../../domain/address/tree_path'
 import { LEAST_TREE_GENERATIONS, MOST_TREE_GENERATIONS } from '../../domain/family_tree/family_tree'
 import {
   familyTreeQuery,
@@ -38,6 +39,7 @@ import { RtStageFrameComponent } from '../../shared/ui/stage-frame/stage-frame.c
 import { RtStepperComponent } from '../../shared/ui/stepper/stepper.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { RtViewerRowComponent } from '../../shared/ui/viewer-row/viewer-row.component'
+import { deviceOnlyKind } from '../../domain/tree/device_only_person'
 import { FamilyTreeTable } from './family_tree_table'
 import { FamilyTreeTexts, markId } from './family_tree_texts'
 import { FamilyTreeWindows } from './family_tree_windows'
@@ -327,8 +329,11 @@ export default class FamilyTreePage {
 
   protected press({ kind, id, key }: TreeMark): void {
     if (kind === 'more') return this.follow(id)
+    // A relative who is not in the tree is nobody to start a tree from, and has no page.
+    if (deviceOnlyKind(key) === 'between') return
     if (key !== this.centre()?.id) return this.refocus(key)
-    void this.router.navigateByUrl(personPath(this.slug(), key))
+    const page = personPath(this.slug(), key)
+    if (page !== null) void this.router.navigateByUrl(page)
   }
 
   protected showParents(id: string): void {

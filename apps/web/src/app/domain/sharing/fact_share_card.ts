@@ -5,6 +5,7 @@ import type { CardCast } from './card_cast'
 import type { CardFacts } from './card_facts'
 import { factPeople } from './fact_people'
 import type { ShareCard } from './share_card'
+import type { ViewerSides } from '../tree/branch_words'
 
 /** The page says "your", "you" or "we" in these. The others are the same for everybody. */
 const TITLES_OF_THEIR_OWN: ReadonlySet<FeedFact['kind']> = new Set<FeedFact['kind']>([
@@ -20,12 +21,13 @@ const TITLES_OF_THEIR_OWN: ReadonlySet<FeedFact['kind']> = new Set<FeedFact['kin
 export function factShareCard(
   fact: FeedFact,
   cast: CardCast,
-  language: Language
+  language: Language,
+  sides: ViewerSides = 'recorded'
 ): ShareCard | null {
   const shareable = withoutTheLiving(fact, cast)
   if (shareable === null) return null
   // The address is for the link of the page: nothing of it goes into the card.
-  const [card] = factCards([shareable], '', language, ({ id }) => cast.names.get(id)!)
+  const [card] = factCards([shareable], '', language, ({ id }) => cast.names.get(id)!, sides)
   if (card === undefined) return null
   return {
     headline: {
@@ -41,11 +43,12 @@ export function factShareCard(
 /** The cards of all the facts that can be told, by the kind of the fact. */
 export function factShareCards(
   { facts, cast }: CardFacts,
-  language: Language
+  language: Language,
+  sides: ViewerSides = 'recorded'
 ): ReadonlyMap<string, ShareCard> {
   return new Map(
     facts.flatMap((fact) => {
-      const card = factShareCard(fact, cast, language)
+      const card = factShareCard(fact, cast, language, sides)
       return card === null ? [] : [[fact.kind, card] as const]
     })
   )

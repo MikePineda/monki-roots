@@ -4,7 +4,7 @@ import type { GrandparentBranch } from '@monkiroots/shared'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { TreeStore } from '../../core/tree/tree.store'
 import type { AliveView } from '../../core/tree/tree_view_models'
-import { personPath } from '../../domain/address/tree_path'
+import { personPath } from '../../domain/address/person_path'
 import { numberText } from '../../domain/number_text'
 import { pluralKey } from '../../domain/plural_key'
 import { lifespanPhrase } from '../../domain/thread/lifespan_phrase'
@@ -12,6 +12,7 @@ import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
 import type { BranchRef } from '../../shared/ui/branch/branch'
 import { RtListComponent } from '../../shared/ui/list/list.component'
 import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
+import { namePlaceholderKey } from '../../domain/tree/name_placeholder'
 
 /** Some of those who were alive in a year: how old they were, and who they are to the viewer. */
 @Component({
@@ -58,7 +59,7 @@ export class AliveRows {
     })
     return {
       id,
-      name: row.name.trim() || texts.key(living ? 'thread.living' : 'thread.unnamed'),
+      name: row.name.trim() || texts.key(namePlaceholderKey({ id, living })),
       detail: [
         age.isEstimate ? texts.key('timeline.about', { age: years }) : years,
         texts.say(lifespanPhrase({ birth: life.from, death: life.to, year: null }, language)),

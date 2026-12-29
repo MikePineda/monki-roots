@@ -3,6 +3,7 @@ import { TranslocoService, translateObjectSignal } from '@jsverse/transloco'
 import { LanguageService } from '../../core/i18n/language.service'
 import { numberText } from '../../domain/number_text'
 import type { FanText } from '../../domain/fan/fan_colouring'
+import { namePlaceholderKey } from '../../domain/tree/name_placeholder'
 
 /**
  * The words of the fan for a `computed`, which has to read a signal to notice
@@ -28,7 +29,7 @@ export class FanTexts {
   }
 
   /** Nobody is left without words: a hidden or a missing name says so. */
-  name({ name, living }: { name: string; living: boolean }): string {
-    return name.trim() || this.key(living ? 'thread.living' : 'thread.unnamed')
+  name(person: { id: string; name: string; living: boolean }): string {
+    return person.name.trim() || this.key(namePlaceholderKey(person))
   }
 }

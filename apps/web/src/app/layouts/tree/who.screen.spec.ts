@@ -115,9 +115,7 @@ describe('who am I, before any page', () => {
     ])
     expect(all('who.person')).toHaveLength(12)
     expect(spokenText(id('who.notNow'))).toBe('Ahora no')
-    expect(spokenText(id('who.outside'))).toBe(
-      '¿No estás en el árbol? Elige por ahora a tu madre, a tu padre o a uno de tus abuelos y verás su lado de la familia.'
-    )
+    expect(spokenText(id('who.outside'))).toBe('No estoy en el árbol')
     // Nothing of the page that was asked for, nor a way around the question.
     expect([id(page), id('nav'), id('viewer.notice'), id('back')]).toEqual([null, null, null, null])
     expect(host.querySelector('dialog')).toBeNull()
@@ -135,9 +133,7 @@ describe('who am I, before any page', () => {
     await harness.fixture.whenStable()
     await vi.waitFor(() => expect(spokenText(id('who.title'))).toBe('Who are you?'))
     expect(spokenText(id('who.notNow'))).toBe('Not now')
-    expect(spokenText(id('who.outside'))).toBe(
-      'Not in the tree? Choose your mother, your father or a grandparent for now and you will see their side of the family.'
-    )
+    expect(spokenText(id('who.outside'))).toBe('I am not in the tree')
   })
 
   it.each([

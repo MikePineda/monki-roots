@@ -7,7 +7,8 @@ export interface LifeBar {
   name: string
   /** The years and whatever else places the person. */
   detail: string
-  link: string
+  /** `null` for somebody without a page: the name is then plain. */
+  link: string | null
   /** Positions on the axis, 0 to 1; `null` draws no bar. */
   life: {
     start: number

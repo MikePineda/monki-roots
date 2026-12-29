@@ -10,6 +10,7 @@ import type { NestedPhrase } from '../../domain/phrase'
 import { pluralKey } from '../../domain/plural_key'
 import { writtenPlacePhrase } from '../../domain/tree/written_place'
 import { yearText } from '../../domain/year_text'
+import { namePlaceholderKey } from '../../domain/tree/name_placeholder'
 
 /** A sentence names this many countries, and counts the others. */
 const MOST_NAMED = 4
@@ -129,8 +130,9 @@ export class JourneyTexts {
   }
 
   /** Never empty, and never why: somebody living looks like anybody without a name. */
-  person({ name }: { name: string }): string {
-    return name.trim() || this.key('thread.unnamed')
+  person({ id, name }: { id: string; name: string }): string {
+    // Whoever lives says so nowhere here: only the two of a device have words of their own.
+    return name.trim() || this.key(namePlaceholderKey({ id, living: false }))
   }
 
   /** "octavo abuelo · 1712 · Vexmouth, España". */
