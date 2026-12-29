@@ -31,8 +31,7 @@ export default class TreeLocksController {
     }
 
     attempt.succeeded()
-    this.cookie.add(ctx, tree)
-    return summarizeTree(tree, true)
+    return summarizeTree(tree, this.cookie.add(ctx, tree))
   }
 
   /**

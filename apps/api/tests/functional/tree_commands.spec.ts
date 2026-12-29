@@ -25,6 +25,7 @@ import Snapshot from '#models/snapshot'
 import Tree from '#models/tree'
 import TreeImport from '#models/tree_import'
 import { Clock } from '#services/clock'
+import { InvitationRegistry } from '#services/invitation_registry'
 import { LOG_REDACTION } from '#services/log_redaction'
 import { GrantRegistry } from '#services/oauth/grant_registry'
 import { CONFIRMATION_QUESTION, PASSPHRASE_QUESTION } from '#services/passphrase_prompt'
@@ -363,7 +364,12 @@ test.group('Tree commands', (group) => {
       }
       app.container.swap(
         TreeRegistry,
-        () => new Overtaken(new GrantRegistry(new Clock()), new Clock())
+        () =>
+          new Overtaken(
+            new GrantRegistry(new Clock()),
+            new Clock(),
+            new InvitationRegistry(new Clock())
+          )
       )
       cleanup(() => app.container.restore(TreeRegistry))
 

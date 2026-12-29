@@ -28,7 +28,7 @@ export default class AssistantRequestsController {
       request.redirectUri,
       request.oauthClient.clientName
     )
-    const unlocked = await this.cookie.trees(ctx)
+    const unlocked = await this.cookie.treesOpenedWithThePassphrase(ctx)
     return {
       trust,
       name: displayName,
@@ -66,14 +66,16 @@ export default class AssistantRequestsController {
   }
 
   /**
-   * The tree, for whoever has its passphrase or unlocked it in this browser. A
+   * The tree, for whoever has its passphrase or unlocked it with it in this browser.
+   * A browser that came in with an invitation has to type the passphrase: a
+   * connection outlives the invitation, so only the passphrase may make one. A
    * tree that does not exist, one that takes no assistants and a wrong passphrase
    * get the same answer, count the same and take as long.
    */
   async #provenTree(ctx: HttpContext, slug: string, passphrase?: string): Promise<Tree> {
     const tree = await Tree.findBy('slug', slug)
     if (passphrase === undefined) {
-      if (tree?.assistantsAllowed && this.cookie.has(ctx, tree)) return tree
+      if (tree?.assistantsAllowed && (await this.cookie.hasThePassphrase(ctx, tree))) return tree
       throw new TreeApiError('E_TREE_NOT_FOUND')
     }
     const attempt = this.attempts.start(ctx, tree)

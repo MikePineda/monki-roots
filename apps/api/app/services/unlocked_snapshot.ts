@@ -18,7 +18,8 @@ export class UnlockedSnapshot {
   /** `null` alike for a tree that is unknown, locked or empty. */
   async find(ctx: HttpContext): Promise<ServedTree | null> {
     const tree = await Tree.findBy('slug', ctx.params.slug)
-    if (tree === null || tree.currentSnapshotId === null || !this.cookie.has(ctx, tree)) return null
+    if (tree === null || tree.currentSnapshotId === null) return null
+    if (!(await this.cookie.has(ctx, tree))) return null
     const snapshot = await Snapshot.query()
       .where('id', tree.currentSnapshotId)
       .select('id', 'tree_id', 'version', 'living_policy', 'payload_sha256')

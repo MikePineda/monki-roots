@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import { randomBytes } from 'node:crypto'
 import app from '@adonisjs/core/services/app'
 import router from '@adonisjs/core/services/router'
 import db from '@adonisjs/lucid/services/db'
@@ -18,18 +19,20 @@ import { encryptUnlocked, rawGet, unlockCookieFor } from '#tests/support/raw_htt
 import { portraitPack } from '#tests/support/tar_archive'
 import { PortraitFolder } from '#tests/support/portrait_folder'
 import { TreeFiles } from '#tests/support/tree_files'
+import {
+  callRoute,
+  outcomeOf,
+  rowsBehindTheRoutesOf,
+  TREE_ROUTES,
+  treeRouteCall,
+} from '#tests/support/tree_routes'
+import type { TreeRouteName } from '#tests/support/tree_routes'
+import { inviteTo } from '#tests/support/invitations'
 import { losslessWebp } from '#tests/support/webp_image'
 
 const WRONG = 'not the passphrase'
 /** Every route with a slug in its address, by name. */
-const ISOLATED_ROUTES = [
-  'show',
-  'snapshot',
-  'portraits.index',
-  'portraits.show',
-  'unlock',
-  'lock',
-] as const
+const ISOLATED_ROUTES = Object.keys(TREE_ROUTES) as TreeRouteName[]
 const NO_INDEX = 'noindex, nofollow'
 const url = (slug: string, action = '') => `/api/v1/trees/${slug}${action && `/${action}`}`
 
@@ -99,6 +102,8 @@ test.group('Tree unlock', (group) => {
       unlocked: true,
       snapshotVersion: 1,
       legendCutoffYear: 1500,
+      // Whoever has the passphrase keeps the tree.
+      keeper: true,
     })
     const [cookie] = response.header('set-cookie') as unknown as string[]
     for (const attribute of [/; HttpOnly/i, /; SameSite=Lax/i, /; Path=\/api(;|$)/i]) {
@@ -313,6 +318,30 @@ test.group('Tree unlock', (group) => {
           .json({ passphrase: WRONG })
         response.assertStatus(401)
         assert.isUndefined(response.header('set-cookie'))
+      } else if (route === 'invitations.redeem') {
+        // A link of mine opens nothing at the address of the other.
+        const { secret } = await inviteTo(mine)
+        const response = await client
+          .post(url(other.slug, 'invitations/redeem'))
+          .header('cookie', cookie)
+          .json({ secret })
+        response.assertStatus(404)
+        assert.isUndefined(response.header('set-cookie'))
+        assert.equal(await snapshotStatus(other.slug, cookie), 404)
+      } else if (route !== 'lock') {
+        // The same call with a row of each tree behind it: mine answers, the other is no tree.
+        const ofMine = await callRoute(
+          client,
+          treeRouteCall(route, mine.slug, await rowsBehindTheRoutesOf(mine)),
+          cookie
+        )
+        const ofOther = await callRoute(
+          client,
+          treeRouteCall(route, other.slug, await rowsBehindTheRoutesOf(other)),
+          cookie
+        )
+        assert.match(outcomeOf(ofMine), /^20[014]$/)
+        assert.equal(outcomeOf(ofOther), '404 E_TREE_NOT_FOUND')
       } else {
         // Locking the other tree must not unlock it, nor lock mine.
         const response = await client
@@ -450,7 +479,10 @@ test.group('Tree unlock', (group) => {
     let entries: UnlockedTree[] = []
     for (let treeId = 1000; treeId < 1100; treeId++) {
       const issuedAt = Date.now()
-      entries = withUnlocked(entries, { treeId, generation: newPassphraseGeneration(), issuedAt })
+      // As long as an entry gets: from a link, with the id of its session.
+      const from = { invitationId: 987_654_321, sid: randomBytes(16).toString('base64url') }
+      const entry = { treeId, generation: newPassphraseGeneration(), issuedAt, ...from }
+      entries = withUnlocked(entries, entry)
     }
 
     // Browsers drop a cookie of more than 4096 bytes, name and attributes included.

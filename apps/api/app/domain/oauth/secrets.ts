@@ -1,8 +1,9 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 
 /**
- * Prefixes of the bearer-like values the authorization server hands out.
- * They make a leaked value recognisable (secret scanners, log redaction in
+ * Prefixes of the bearer-like values this server hands out: those of the
+ * authorization server, and the secret of a link into a tree. They make a
+ * leaked value recognisable (secret scanners, log redaction in
  * app/services/redact_secrets.ts) and keep the kinds apart: a
  * refresh token never opens /mcp, a code is never a token.
  */
@@ -11,6 +12,7 @@ export const SECRET_PREFIXES = {
   refresh: 'mr_rt_',
   code: 'mr_ac_',
   request: 'mr_rq_',
+  invitation: 'mr_in_',
 } as const
 
 export type SecretKind = keyof typeof SECRET_PREFIXES
