@@ -122,12 +122,25 @@ const cutCards = (page: Page) =>
 /**
  * Up by the fathers to the note of a line that goes on, faster than it opens by itself: that
  * takes a moment without moving. Whoever stands on it follows the line with Enter or a tap.
+ *
+ * The four steps reach the page in one turn. Sent one by one they race the moment after
+ * which the tree opens more: a browser that takes longer than that between two keys (WebKit
+ * on a loaded runner) follows a line that opens ahead of it to its end, where no note is.
  */
 async function climb(page: Page) {
   await card(page, '1').focus()
   const edge = chart(page).locator('[data-kind="more"] button[data-mark]:focus')
   for (let tries = 0; tries < 8 && (await edge.count()) === 0; tries++) {
-    for (let step = 0; step < 4; step++) await page.keyboard.press('ArrowUp')
+    await page.evaluate(() => {
+      for (let step = 0; step < 4; step++) {
+        const key = new KeyboardEvent('keydown', {
+          key: 'ArrowUp',
+          bubbles: true,
+          cancelable: true,
+        })
+        document.activeElement!.dispatchEvent(key)
+      }
+    })
     await grown(page)
   }
   await expect(edge).toBeInViewport()
