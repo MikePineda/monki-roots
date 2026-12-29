@@ -51,6 +51,12 @@ const portrait = (personId: string) => ({
 })
 const src = (personId: string) => `/api/v1/trees/glim/portraits/${personId}?v=aaaa`
 
+/** What a tree may know of somebody alive. */
+const livingFacts = {
+  birth: { year: 1990, formal: '+1990', original: '1990', placeId: 'P1' },
+  sourceCount: 2,
+}
+
 describe('PersonPage', () => {
   let server: FakeTreeServer
   let leaveTheDesktop: (() => void) | undefined
@@ -214,15 +220,49 @@ describe('PersonPage', () => {
     expect(text(find('person.paths'))).toContain('Aquí están los 5 más cortos.')
   })
 
-  it('test_a_living_person_shows_only_what_the_snapshot_carries', async () => {
-    const { store, find, text, go } = await visit('root')
+  it.each([
+    ['name_only', 'ZG Zelpha Glimworth Es tu hija.'],
+    ['hidden', 'Familiar vivo Es tu hija.'],
+  ] as const)(
+    'test_a_tree_that_withholds_the_living_says_so_of_each_of_them: %s',
+    async (policy, who) => {
+      const tree = fictionalFamily()
+      Object.assign(
+        tree.persons.find(({ id }) => id === 'root')!,
+        livingFacts
+      )
+      const { store, find, text, go } = await visit('root', redactLiving(tree, policy))
+      store.chooseViewer('dad')
+      await go('root')
+
+      const header = text(find('person.header'))
+      expect(header).toContain(who)
+      expect(header).toMatch(/Los datos de las personas vivas no se muestran\.$/)
+      expect(header).not.toMatch(/\d|sin fechas/)
+      expect(find('person.reliability')).toBeNull()
+    }
+  )
+
+  it('test_a_tree_that_shows_the_living_tells_what_is_recorded_and_never_that_it_is_hidden', async () => {
+    const tree = fictionalFamily()
+    const zelpha = tree.persons.find(({ id }) => id === 'root')!
+    Object.assign(zelpha, livingFacts)
+    const { store, find, text, go } = await visit('root', tree)
     store.chooseViewer('dad')
     await go('root')
 
-    const header = text(find('person.header'))
-    expect(header).toBe(
-      'ZG Zelpha Glimworth Es tu hija. Los datos de las personas vivas no se muestran.'
+    expect(text(find('person.header'))).toMatch(
+      /^ZG Zelpha Glimworth n\. 1990 Nació en .+ Es tu hija\.$/
     )
+    expect(find('person.living')).toBeNull()
+    expect(text(find('person.reliability'))).toContain('2')
+  })
+
+  it('test_a_living_person_that_the_tree_shows_without_dates_is_undated_as_anybody_is', async () => {
+    const { store, find, text, go } = await visit('root')
+    store.chooseViewer('dad')
+    await go('root')
+    expect(text(find('person.header'))).toBe('ZG Zelpha Glimworth sin fechas Es tu hija.')
     expect(find('person.reliability')).toBeNull()
   })
 

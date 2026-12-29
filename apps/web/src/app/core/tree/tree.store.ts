@@ -148,6 +148,8 @@ interface ShownTree {
   personIds: readonly string[]
   /** Who of them is alive, as the tree says it. */
   livingIds: ReadonlySet<string>
+  /** The tree tells more of them than their names (`tellsOfTheLiving`). */
+  livingTold: boolean
   fromCache: boolean
   /** How many times the server had confirmed a tree by then; 0 while it has not this one. */
   check: number
@@ -496,6 +498,12 @@ export class TreeStore {
   viewerNames(): Resource<TreeViewer | undefined> {
     return this.ask('viewer', () => ({}))
   }
+
+  /**
+   * The tree on screen withholds the data of the living, as far as its snapshot says it
+   * (`tellsOfTheLiving`): a page says so of each of them, and never where they are shown.
+   */
+  readonly withholdsLiving = computed(() => this.tree()?.livingTold === false)
 
   /** The two sides of the family of the root, whoever looks at the tree. */
   sides(): Resource<TreeSides | undefined> {
@@ -888,7 +896,7 @@ export class TreeStore {
     portraits: SavedPortraits | null = null
   ): Promise<'shown' | 'failed' | 'app_too_old'> {
     let engine: TreeEngine | undefined
-    let living: readonly string[]
+    let living: TreeAnswer<'living'>
     try {
       engine = await this.loader.load(snapshot)
       // Who is alive is what the core read: one rule for a damaged value, in the place that decodes.
@@ -906,9 +914,10 @@ export class TreeStore {
     const previous = this.engine()
     const { generatedAt, rootPersonId, persons } = snapshot
     const check = fromCache ? 0 : ++this.checks
-    const livingIds = new Set(living)
+    const livingIds = new Set(living.ids)
     this.tree.set({
       ...{ engine, etag, generatedAt, rootPersonId, personIds: persons.id, livingIds },
+      livingTold: living.told,
       ...{ fromCache, check, portraits },
     })
     this.currentState.set('ready')

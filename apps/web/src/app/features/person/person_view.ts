@@ -18,6 +18,7 @@ import { TreeStore } from '../../core/tree/tree.store'
 import type { PersonSheet } from '../../core/tree/tree_view_models'
 import { numberText } from '../../domain/number_text'
 import { pluralKey } from '../../domain/plural_key'
+import { lifespanPhrase } from '../../domain/thread/lifespan_phrase'
 import { kinshipSentence } from '../../domain/tree/kinship_phrase'
 import { personYears } from '../../domain/tree/person_line'
 import { birthMoment } from '../../domain/tree/birth_moment'
@@ -108,7 +109,7 @@ import { PersonPaths } from './person_paths'
         [portraitAlt]="portraitAlt"
         (enlarge)="enlarged.set(true)"
       >
-        @if (sheet().living) {
+        @if (sheet().living && store.withholdsLiving()) {
           <rt-note
             icon="lock"
             tone="plain"
@@ -158,14 +159,15 @@ import { PersonPaths } from './person_paths'
             (choose)="choosePath.emit($event)"
           />
         }
-        @if (!sheet().living) {
+        <!-- Of the living only what is there to say: the sources that a tree shows of them. -->
+        @if (!sheet().living || isDocumented()) {
           @if (legendary()) {
             <rt-legend-marker
               data-testid="person.reliability"
               [heading]="'person.legendTitle' | transloco"
               [text]="'person.legendText' | transloco"
             />
-          } @else if (sheet().reliability === 'documented') {
+          } @else if (isDocumented()) {
             <rt-note
               icon="scroll-text"
               data-testid="person.reliability"
@@ -348,6 +350,7 @@ export class PersonView {
       }
     )
   })
+  protected readonly isDocumented = computed(() => (this.sheet().sourceCount ?? 0) > 0)
   protected readonly sources = computed(() =>
     numberText(this.sheet().sourceCount ?? 0, this.language())
   )
@@ -363,13 +366,17 @@ export class PersonView {
   protected readonly lines = computed(() => {
     const { birth, death, year, living } = this.sheet()
     const dated = { birth: birth?.dated ?? null, death: death?.dated ?? null, year, living }
+    // Of the living that the tree shows, a date nobody wrote is said as it is of anybody.
+    const isUndated = living && !this.store.withholdsLiving() && dated.birth === null
     const place = (key: string, written: WrittenPlace | null = null) => {
       const phrase = writtenPlacePhrase(written, this.language())
       if (phrase === null) return []
       return [{ key, params: { place: this.texts.say(phrase) } }]
     }
     return [
-      ...personYears(dated, this.language()),
+      ...(isUndated
+        ? [lifespanPhrase({ ...dated, year: null }, this.language())]
+        : personYears(dated, this.language())),
       ...place('person.bornIn', birth?.writtenPlace),
       ...place('person.diedIn', death?.writtenPlace),
     ].map(({ key, params }) => this.texts.key(key, params))
