@@ -2,6 +2,7 @@ import { Injector, inject, runInInjectionContext } from '@angular/core'
 import type { CanMatchFn, Route, Routes, UrlSegment } from '@angular/router'
 import type { DestinationId } from './domain/address/destination'
 import { OLD_ADDRESSES } from './domain/address/old_address'
+import { ENTRY_LINK_PATH } from './domain/invitation/entry_link'
 import { THREAD_PATH, THREAD_PATH_IN_ENGLISH } from './domain/thread/thread_path'
 import {
   COUNTRIES_PATH,
@@ -393,6 +394,11 @@ export function appRoutes(devMode: boolean): Routes {
           ? [{ path: KIT_PATH, loadComponent: () => import('./features/kit/kit.page') }]
           : []),
       ],
+    },
+    // Beside the tree and not inside: it has the frame of a first visit and none of its pages.
+    {
+      path: `t/:slug/${ENTRY_LINK_PATH}`,
+      loadComponent: () => import('./layouts/entry/entry.layout'),
     },
     {
       path: 't/:slug',

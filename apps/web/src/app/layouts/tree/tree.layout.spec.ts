@@ -114,6 +114,7 @@ describe('TreeLayout', () => {
 
   it('test_the_address_for_an_assistant_is_shown_only_when_the_tree_takes_them', async () => {
     server.unlocked = true
+    server.keeper = true
     // Among the advanced things of the page about whoever looks.
     const closed = await visit('/t/glim/tu')
     await closed.appears('you.close')
@@ -128,6 +129,7 @@ describe('TreeLayout', () => {
   it('test_without_an_update_the_page_says_this_copy_is_old', async () => {
     const reload = vi.fn()
     server.unlocked = true
+    server.keeper = true
     const served = server.snapshot
     const newer = { ...served, v: 3 } as unknown as typeof served
     server.snapshot = newer
@@ -156,6 +158,7 @@ describe('TreeLayout', () => {
 
   it('test_a_page_starts_right_under_the_top_line_with_no_gap_for_what_is_empty', async () => {
     server.unlocked = true
+    server.keeper = true
     const { appears, harness } = await visit('/t/glim')
     await appears('cover.tree')
     const page = harness.fixture.nativeElement as HTMLElement
@@ -172,6 +175,7 @@ describe('TreeLayout', () => {
     async function inUse(reload = vi.fn()) {
       worker = new FakeSwUpdate()
       server.unlocked = true
+      server.keeper = true
       const page = await visit('/t/glim', reload)
       TestBed.inject(NewBuild).watch()
       await page.appears('cover.tree')
@@ -328,6 +332,7 @@ describe('TreeLayout', () => {
 
     async function openCard() {
       server.unlocked = true
+      server.keeper = true
       const page = await visit()
       await vi.waitFor(() => expect(offered(page.host, 'share.open')).not.toBeNull())
       page.id('share.open')!.click()
@@ -386,7 +391,7 @@ describe('TreeLayout', () => {
 
   it.each([
     ['offline', () => (server.online = false)],
-    ['empty', () => ((server.unlocked = true), (server.snapshotVersion = null))],
+    ['empty', () => ((server.unlocked = server.keeper = true), (server.snapshotVersion = null))],
   ])('test_a_tree_that_cannot_be_shown_offers_another_try: %s', async (state, arrange) => {
     arrange()
     const { host, appears, id } = await visit()
@@ -394,6 +399,7 @@ describe('TreeLayout', () => {
 
     server.online = true
     server.unlocked = true
+    server.keeper = true
     server.snapshotVersion = 1
     id(`tree.${state}`)!.querySelector('button')!.click()
 
@@ -416,6 +422,7 @@ describe('TreeLayout', () => {
     'test_the_navigation_shows_the_five_destinations_and_nothing_else: %s',
     async (navigation, names) => {
       server.unlocked = true
+      server.keeper = true
       const { appears, id } = await visit()
       await appears(navigation)
       const items = [...id(navigation)!.querySelectorAll<HTMLElement>('a, button')]
@@ -435,6 +442,7 @@ describe('TreeLayout', () => {
     'test_the_navigation_marks_the_destination_of_the_page_on_screen: %s',
     async (navigation) => {
       server.unlocked = true
+      server.keeper = true
       const { harness, appears, id } = await visit()
       await appears(navigation)
       const [home, , , time] = id(navigation)!.querySelectorAll('a')
@@ -451,6 +459,7 @@ describe('TreeLayout', () => {
 
   it('test_the_pages_of_a_tree_have_one_main_part_a_way_to_skip_to_it_and_one_title', async () => {
     server.unlocked = true
+    server.keeper = true
     const { appears, host } = await visit('/t/glim/tiempo/la-linea')
     await appears('thread.line')
 
@@ -470,6 +479,7 @@ describe('TreeLayout', () => {
 
   it('test_a_page_not_yet_drawn_for_a_desktop_keeps_one_column_there_and_the_one_about_you_takes_the_width', async () => {
     server.unlocked = true
+    server.keeper = true
     const { appears, host, harness } = await visit('/t/glim/datos')
     await appears('facts.card')
     const column = () => host.querySelector('[data-region="content"]')!.hasAttribute('data-column')
@@ -517,6 +527,7 @@ describe('TreeLayout', () => {
 
     it('test_choosing_a_viewer_recalculates_every_view', async () => {
       server.unlocked = true
+      server.keeper = true
       const { harness, appears, id, host } = await visit('/t/glim')
       await appears('cover.ancestors')
       const ancestors = number(id('cover.ancestors'))
@@ -555,6 +566,7 @@ describe('TreeLayout', () => {
 
     it('test_the_top_line_offers_the_way_back_to_yourself_while_the_tree_is_seen_as_another', async () => {
       server.unlocked = true
+      server.keeper = true
       const { harness, appears, id, host } = await visit('/t/glim')
       await appears('cover.ancestors')
       const ancestors = number(id('cover.ancestors'))
@@ -579,6 +591,7 @@ describe('TreeLayout', () => {
 
     it('test_whoever_said_who_they_are_never_reads_that_they_see_the_tree_as_themself', async () => {
       server.unlocked = true
+      server.keeper = true
       const { appears, id } = await visit('/t/glim')
       await appears('cover.ancestors')
 
@@ -593,6 +606,7 @@ describe('TreeLayout', () => {
 
     it('test_no_address_carries_typed_text_or_names', async () => {
       server.unlocked = true
+      server.keeper = true
       server.snapshot = fictionalSnapshot(bornSomewhere())
       const { harness, host, appears, id } = await visit()
       const location = TestBed.inject(Location)
@@ -751,6 +765,7 @@ describe('TreeLayout', () => {
 
     it('test_the_tab_title_never_names_a_person', async () => {
       server.unlocked = true
+      server.keeper = true
       server.snapshot = fictionalSnapshot(bornSomewhere())
       document.title = 'monki-roots'
       const { harness, host, appears } = await visit('/t/glim/persona/dad')
@@ -827,6 +842,7 @@ describe('TreeLayout', () => {
   describe('the page about whoever looks', () => {
     async function openYou() {
       server.unlocked = true
+      server.keeper = true
       const page = await visit('/t/glim/tu')
       await page.appears('you.close')
       return page
@@ -864,6 +880,7 @@ describe('TreeLayout', () => {
 
     it('test_the_top_line_leads_to_the_page_and_says_while_it_is_open', async () => {
       server.unlocked = true
+      server.keeper = true
       const { harness, appears, id } = await visit()
       await appears('cover.ancestors')
       const [chip, settings] = [id('topLine.you')!, id('topLine.settings')!]
@@ -895,6 +912,7 @@ describe('TreeLayout', () => {
       'test_the_navigation_and_the_tabs_lead_to_every_view: %s, %s',
       async (destination, mode, seen, address) => {
         server.unlocked = true
+        server.keeper = true
         const { harness, appears, id } = await visit()
         await appears('cover.ancestors')
         id(`nav.${destination}`)!.click()
@@ -913,6 +931,7 @@ describe('TreeLayout', () => {
 
     it('test_the_facts_are_reached_from_the_first_page', async () => {
       server.unlocked = true
+      server.keeper = true
       const { harness, appears, id } = await visit()
       await appears('cover.allFacts')
       id('cover.allFacts')!.click()

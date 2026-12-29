@@ -10,7 +10,7 @@ import {
   untracked,
 } from '@angular/core'
 import { Title } from '@angular/platform-browser'
-import { Router, RouterLink, RouterOutlet } from '@angular/router'
+import { Router, RouterOutlet } from '@angular/router'
 import { TranslocoPipe, translateSignal } from '@jsverse/transloco'
 import { AppUpdater } from '../../core/app_update/app_updater'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
@@ -26,16 +26,14 @@ import {
   withoutInvitation,
   type InvitationQuery,
 } from '../../domain/invitation/invitation_address'
+import { entryLinkPath } from '../../domain/invitation/entry_link'
 import { DESTINATIONS, destinationPath } from '../../domain/address/destination'
 import { treePath } from '../../domain/address/tree_path'
 import { RtAppFrameComponent } from '../../shared/ui/app-frame/app-frame.component'
 import { RtBottomNavComponent } from '../../shared/ui/bottom-nav/bottom-nav.component'
-import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import type { Destination } from '../../shared/ui/destination/destination'
-import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { RtFirstVisitFrameComponent } from '../../shared/ui/first-visit-frame/first-visit-frame.component'
 import type { IconName } from '../../shared/ui/icon/icon-names'
-import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtRailComponent } from '../../shared/ui/rail/rail.component'
@@ -44,6 +42,7 @@ import { NewBuildNotice } from '../new_build/new_build_notice'
 import { ShareSheet } from '../sharing/share_sheet'
 import { OldAppNotice } from './old_app_notice'
 import { TopLine } from './top_line'
+import { TreeTrouble } from './tree_trouble'
 import { UnlockScreen } from './unlock.screen'
 import { WhoScreen } from './who.screen'
 
@@ -70,14 +69,10 @@ const ICONS: Record<(typeof DESTINATIONS)[number], IconName> = {
   imports: [
     NewBuildNotice,
     OldAppNotice,
-    RouterLink,
     RouterOutlet,
     RtAppFrameComponent,
     RtBottomNavComponent,
-    RtButtonComponent,
-    RtEmptyStateComponent,
     RtFirstVisitFrameComponent,
-    RtListRowComponent,
     RtLoadingStateComponent,
     RtNoteComponent,
     RtRailComponent,
@@ -85,6 +80,7 @@ const ICONS: Record<(typeof DESTINATIONS)[number], IconName> = {
     ShareSheet,
     TopLine,
     TranslocoPipe,
+    TreeTrouble,
     UnlockScreen,
     WhoScreen,
   ],
@@ -134,93 +130,27 @@ const ICONS: Record<(typeof DESTINATIONS)[number], IconName> = {
             <app-new-build-notice />
           }
           @switch (gate.screen()) {
-            @case ('loading') {
-              <rt-loading-state data-testid="tree.loading" [label]="'tree.loading' | transloco" />
-            }
             @case ('unlock') {
-              <app-unlock-screen />
-              <rt-note icon="lock" [text]="'unlock.private' | transloco" />
+              @if (comesByLink()) {
+                <rt-loading-state [label]="'tree.loading' | transloco" />
+              } @else {
+                <app-unlock-screen />
+                <rt-note icon="lock" [text]="'unlock.private' | transloco" />
+              }
             }
             @case ('tree') {
               @if (store.appIsTooOld() && updater.status() === 'unavailable') {
                 <app-old-app-notice />
               }
-              <!-- Before any page, whatever the address: the page it asks for comes after the answer. -->
-              <app-who-screen [question]="question()" (declined)="dropInvitation()" />
-            }
-            @case ('not_found') {
-              <rt-empty-state
-                data-testid="tree.notFound"
-                [level]="1"
-                [heading]="'tree.notFoundTitle' | transloco"
-                [text]="'tree.notFoundText' | transloco"
-              >
-                <a
-                  rt-list-row
-                  routerLink="/"
-                  icon="house"
-                  [heading]="'tree.goHome' | transloco"
-                ></a>
-              </rt-empty-state>
-            }
-            @case ('empty') {
-              <rt-empty-state
-                data-testid="tree.empty"
-                icon="hourglass"
-                [level]="1"
-                [heading]="'tree.emptyTitle' | transloco"
-                [text]="'tree.emptyText' | transloco"
-              >
-                <button rt-button type="button" (click)="retry()">
-                  {{ 'tree.retry' | transloco }}
-                </button>
-              </rt-empty-state>
-            }
-            @case ('offline') {
-              <rt-empty-state
-                data-testid="tree.offline"
-                icon="circle-alert"
-                [level]="1"
-                [heading]="'tree.offlineTitle' | transloco"
-                [text]="'tree.offlineText' | transloco"
-              >
-                <button rt-button type="button" (click)="retry()">
-                  {{ 'tree.retry' | transloco }}
-                </button>
-              </rt-empty-state>
-            }
-            @case ('app_too_old') {
-              @if (updater.status() === 'unavailable') {
-                <rt-empty-state
-                  data-testid="tree.oldApp"
-                  icon="hourglass"
-                  [level]="1"
-                  [heading]="'tree.oldAppTitle' | transloco"
-                  [text]="'tree.oldAppText' | transloco"
-                >
-                  <button rt-button type="button" (click)="updater.reload()">
-                    {{ 'tree.reload' | transloco }}
-                  </button>
-                </rt-empty-state>
+              @if (comesByLink()) {
+                <rt-loading-state [label]="'tree.loading' | transloco" />
               } @else {
-                <rt-loading-state
-                  data-testid="tree.updating"
-                  [label]="'tree.updating' | transloco"
-                />
+                <!-- Before any page, whatever the address: the page it asks for comes after the answer. -->
+                <app-who-screen [question]="question()" (declined)="dropInvitation()" />
               }
             }
-            @case ('failed') {
-              <rt-empty-state
-                data-testid="tree.failed"
-                icon="circle-alert"
-                [level]="1"
-                [heading]="'tree.failedTitle' | transloco"
-                [text]="'tree.failedText' | transloco"
-              >
-                <button rt-button type="button" (click)="retry()">
-                  {{ 'tree.retry' | transloco }}
-                </button>
-              </rt-empty-state>
+            @default {
+              <app-tree-trouble (retry)="retry()" />
             }
           }
         </rt-stack>
@@ -262,6 +192,16 @@ export default class TreeLayout {
   /** The tree is open and nothing is left to ask. */
   protected readonly pagesAreShown = computed(
     () => this.gate.screen() === 'tree' && this.question().kind === 'none'
+  )
+  /**
+   * Somebody who came by a link has a first visit of their own, at the address of the links:
+   * who they are is asked there, and there they are told how to come back once the tree is
+   * closed. Neither the question nor the door of whoever keeps the tree is for them.
+   */
+  protected readonly comesByLink = computed(() =>
+    this.gate.screen() === 'unlock'
+      ? this.gate.wasGuest()
+      : this.gate.screen() === 'tree' && this.gate.isGuest() && this.question().kind === 'who'
   )
   private readonly texts = inject(PhraseTexts)
   /** The five destinations, for the rail and for the bottom navigation: the same ones. */
@@ -314,6 +254,11 @@ export default class TreeLayout {
         this.sharing.close()
         void this.gate.open(slug)
       })
+    })
+    effect(() => {
+      if (!this.comesByLink()) return
+      const address = entryLinkPath(this.slug())
+      untracked(() => void this.router.navigateByUrl(address, { replaceUrl: true }))
     })
     // An open card speaks of the tree and the viewer it was made from, and of none after them.
     effect(() => {

@@ -2,18 +2,9 @@ import en from '../../public/i18n/en.json'
 import es from '../../public/i18n/es.json'
 import { FakeTreeServer, fakeInvitation } from '../testing/fake-tree-server'
 import { fakeDevice, leaveInside, visitInside } from '../testing/inviting-visit'
+import { FORBIDDEN, textsOf, type Texts } from '../testing/secret-words'
 import { spokenText } from '../testing/spoken-text'
 import { LANGUAGES } from './domain/language'
-
-/** Relatives do not know that the tree has a phrase: nothing about inviting may say one. */
-const FORBIDDEN =
-  /(?<!\p{L})(?:frases?|contraseñas?|claves?|llaves?|secret\p{L}*|c[oó]digos?|passphrases?|passwords?|phrases?|keys?|codes?)(?!\p{L})/iu
-
-interface Texts {
-  [key: string]: string | Texts
-}
-const textsOf = (texts: Texts): string[] =>
-  Object.values(texts).flatMap((one) => (typeof one === 'string' ? [one] : textsOf(one)))
 
 describe('what inviting says', () => {
   beforeEach(() => localStorage.clear())

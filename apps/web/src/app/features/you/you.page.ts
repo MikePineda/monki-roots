@@ -16,6 +16,7 @@ import { NewNotes } from '../../core/visitor/new_notes'
 import { DESTINATIONS, destinationPath } from '../../domain/address/destination'
 import { INBOX_PATH, INVITATIONS_PATH, treePath, WHO_PATH } from '../../domain/address/tree_path'
 import { NOTES_QUERY } from '../../domain/inbox/inbox_list'
+import { entryStepPath } from '../../domain/entry/entry_step'
 import { newsWords } from '../../domain/inbox/news_words'
 import { NoteRow } from '../../layouts/feedback/note_row'
 import { InviteSheet } from '../../layouts/inviting/invite_sheet'
@@ -28,6 +29,7 @@ import { RtColumnsComponent } from '../../shared/ui/columns/columns.component'
 import { RtDialogComponent } from '../../shared/ui/dialog/dialog.component'
 import { RtListComponent } from '../../shared/ui/list/list.component'
 import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
+import { RtMessageComponent } from '../../shared/ui/message/message.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtOptionGroupComponent } from '../../shared/ui/option/option-group.component'
 import { RtOptionComponent } from '../../shared/ui/option/option.component'
@@ -36,6 +38,7 @@ import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { RtWhoComponent } from '../../shared/ui/who/who.component'
 import { CloseTree } from './close_tree'
+import { ToldAnswerSource } from './told_answer'
 
 /**
  * "Tú y este árbol": who looks and the way to change it, how the app looks, inviting, help, what is
@@ -57,6 +60,7 @@ import { CloseTree } from './close_tree'
     RtDialogComponent,
     RtListComponent,
     RtListRowComponent,
+    RtMessageComponent,
     RtNoteComponent,
     RtOptionComponent,
     RtOptionGroupComponent,
@@ -66,7 +70,7 @@ import { CloseTree } from './close_tree'
     RtWhoComponent,
     TranslocoPipe,
   ],
-  providers: [PhraseTexts],
+  providers: [PhraseTexts, ToldAnswerSource],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <rt-stack gap="lg">
@@ -75,15 +79,36 @@ import { CloseTree } from './close_tree'
         <rt-stack gap="md">
           <rt-card data-testid="you.who" [label]="'you.who.heading' | transloco">
             @if (who(); as who) {
-              <rt-who
-                [face]="who.face"
-                [icon]="who.icon"
-                [label]="who.label"
-                [name]="who.name"
-                [detail]="who.detail"
-                [action]="who.action"
-                (act)="change()"
-              />
+              <rt-stack gap="md">
+                <rt-who
+                  [face]="who.face"
+                  [icon]="who.icon"
+                  [label]="who.label"
+                  [name]="who.name"
+                  [detail]="who.detail"
+                  [action]="who.action"
+                  [opens]="gate.isGuest() ? 'page' : 'dialog'"
+                  (act)="change()"
+                />
+                @if (told(); as told) {
+                  @if (told.name || told.note) {
+                    <rt-message
+                      data-testid="you.told"
+                      [heading]="'you.who.told' | transloco"
+                      [typed]="told.name ?? told.note"
+                      [lines]="told.name && told.note ? [{ typed: told.note }] : []"
+                    />
+                  }
+                  <rt-note
+                    tone="plain"
+                    data-testid="you.toldState"
+                    [icon]="told.hasArrived ? 'check' : 'hourglass'"
+                    [text]="
+                      (told.hasArrived ? 'you.who.toldArrived' : 'you.who.toldWaits') | transloco
+                    "
+                  />
+                }
+              </rt-stack>
             }
           </rt-card>
         </rt-stack>
@@ -243,6 +268,9 @@ export default class YouPage {
   private readonly rootNames = this.store.viewerNames()
   private readonly pages = viewChild.required<ElementRef<HTMLElement>>('pages')
 
+  /** What a guest said about themselves; whoever keeps the tree said it to nobody. */
+  protected readonly told = inject(ToldAnswerSource).told
+
   protected readonly changing = signal(false)
   protected readonly inviting = signal(false)
 
@@ -250,6 +278,7 @@ export default class YouPage {
     const tree = treePath(this.store.slug() ?? '')
     return {
       ...{ tree, who: `${tree}/${WHO_PATH}` },
+      correct: entryStepPath(this.store.slug() ?? '', 'side'),
       ...{ inbox: `${tree}/${INBOX_PATH}`, invitations: `${tree}/${INVITATIONS_PATH}` },
     }
   })
@@ -271,7 +300,9 @@ export default class YouPage {
     const watchDetail = rootName
       ? say('you.who.sheet.watchDetail', { name: rootName })
       : say('you.who.sheet.watchDetailHidden')
-    const change = say('you.who.change')
+    // Their answer goes to whoever keeps the tree: another one corrects it.
+    const isGuest = this.gate.isGuest()
+    const change = say(isGuest ? 'you.who.correct' : 'you.who.change')
     switch (kind) {
       case 'you':
         return {
@@ -292,6 +323,12 @@ export default class YouPage {
           ...{ answer: name, watchDetail },
         }
       case 'watching':
+        if (isGuest) {
+          return {
+            ...{ kind, face, icon: 'user' as const, label: say('topLine.drawnFrom'), name },
+            ...{ detail: say('you.who.unplaced'), action: change, answer: name, watchDetail },
+          }
+        }
         return {
           ...{ kind, face, icon: 'eye' as const, label: say('topLine.watchingFrom'), name },
           ...{ detail: say('you.who.watching'), action: change },
@@ -315,6 +352,7 @@ export default class YouPage {
 
   protected change(): void {
     if (this.store.whoLooks() === 'looking') this.store.lookAsYourself()
+    else if (this.gate.isGuest()) void this.router.navigateByUrl(this.links().correct)
     else this.changing.set(true)
   }
 

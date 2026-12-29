@@ -85,6 +85,180 @@
     "failed": "Tu frase puede estar bien. Espera un momento y vuelve a intentar.",
     "private": "Este árbol es privado. Solo la familia puede verlo."
   },
+  "entry": {
+    "private": "Árbol privado de la familia",
+    "language": "English",
+    "back": "Atrás",
+    "loading": "Un momento…",
+    "more": "Ver más",
+    "welcome": {
+      "title": "Este es el árbol de tu familia",
+      "notice": "Se armó con registros y con lo que la familia recuerda. Puede tener errores y sigue cambiando. Si algo no cuadra, avísale desde aquí a quien cuida el árbol.",
+      "say": "Al entrar nos dices quién eres. Tu nombre y tu respuesta le llegan a quien cuida el árbol, para que te agregue.",
+      "share": "Este enlace es de la familia. No lo pases a nadie más.",
+      "enter": "Entrar",
+      "entering": "Entrando…",
+      "offline": "No hay conexión. Conéctate a internet y toca «Entrar» otra vez.",
+      "failed": "No pudimos entrar. Espera un momento y toca «Entrar» otra vez.",
+      "waitSeconds": {
+        "one": "Hubo muchos intentos. Espera {{count}} segundo y toca «Entrar» otra vez.",
+        "other": "Hubo muchos intentos. Espera {{count}} segundos y toca «Entrar» otra vez."
+      },
+      "waitMinutes": {
+        "one": "Hubo muchos intentos. Espera {{count}} minuto y toca «Entrar» otra vez.",
+        "other": "Hubo muchos intentos. Espera {{count}} minutos y toca «Entrar» otra vez."
+      }
+    },
+    "closed": {
+      "title": "Este enlace ya no abre el árbol",
+      "text": "No pasa nada.",
+      "ask": "Pídele uno nuevo a quien te lo mandó. Hacer otro le toma un momento."
+    },
+    "again": {
+      "title": "Para entrar, abre tu enlace",
+      "text": "Busca el mensaje donde te mandaron el enlace del árbol y tócalo otra vez.",
+      "ask": "Si ya no abre, pídele uno nuevo a quien te lo mandó."
+    },
+    "side": {
+      "title": "¿De qué lado de la familia eres?",
+      "lead": "Este árbol junta dos familias. Así buscamos primero a los tuyos.",
+      "surname": "Los {{surname}}",
+      "parentsOf": "Papás de {{name}}",
+      "both": "De los dos",
+      "unknown": "No sé",
+      "hint": "Si no sabes, no pasa nada: te buscamos igual."
+    },
+    "name": {
+      "title": "¿Cómo te llamas?",
+      "label": "Tu nombre completo",
+      "clear": "Borrar el nombre",
+      "hint": "Le llega a quien cuida el árbol. No importan los acentos ni el orden.",
+      "how": {
+        "title": "Mientras escribes, el árbol te busca",
+        "you": "Si estás en el árbol, aquí sales tú.",
+        "parents": "Si no, buscamos a tus papás o a tus abuelos.",
+        "press": "Toca la respuesta que sea la tuya.",
+        "other": "Si no sales, hay otra forma: tocar a alguien que conozcas."
+      },
+      "you": "¿Eres tú?",
+      "are": {
+        "couples": {
+          "one": "¿Eres hijo o hija de ellos?",
+          "other": "¿Eres hijo o hija de alguna de estas parejas?"
+        },
+        "father": {
+          "one": "¿Es tu papá?",
+          "other": "¿Alguno es tu papá?"
+        },
+        "mother": {
+          "one": "¿Es tu mamá?",
+          "other": "¿Alguna es tu mamá?"
+        },
+        "parent": {
+          "one": "¿Es tu papá o tu mamá?",
+          "other": "¿Alguien de aquí es tu papá o tu mamá?"
+        },
+        "grandparents": {
+          "one": "¿Eres nieto o nieta de ellos?",
+          "other": "¿Eres nieto o nieta de alguno de ellos?"
+        }
+      },
+      "found": {
+        "one": "{{count}} respuesta posible",
+        "other": "{{count}} respuestas posibles"
+      },
+      "parents": "Papás: {{names}}",
+      "beside": "Con {{names}}",
+      "children": "Sus hijos: {{names}}",
+      "none": "Con ese nombre no encontramos a nadie. Es normal: el árbol no tiene a toda la familia.",
+      "noneHidden": "Este árbol no muestra los nombres de las personas vivas, así que no podemos buscarte por el tuyo.",
+      "notHere": "No me encuentro",
+      "notHereDetail": "Toca a alguien que conozcas y di qué es de ti."
+    },
+    "confirm": {
+      "you": "¿Eres tú?",
+      "parents": "¿Ellos son tus papás?",
+      "father": "¿Es tu papá?",
+      "mother": "¿Es tu mamá?",
+      "yesYou": "Sí, soy yo",
+      "noYou": "No soy yo",
+      "yesParents": "Sí, son mis papás",
+      "yesFather": "Sí, es mi papá",
+      "yesMother": "Sí, es mi mamá",
+      "no": "No"
+    },
+    "people": {
+      "eyebrow": "No saliste por tu nombre",
+      "title": "Toca a alguien que conozcas",
+      "label": "Busca a alguien de tu familia",
+      "clear": "Borrar la búsqueda",
+      "nearest": "La familia más cercana",
+      "all": "Ver a las {{count}} personas",
+      "results": "Personas encontradas",
+      "none": "No encontramos a nadie con ese nombre. Prueba con otra persona.",
+      "nobody": "No conozco a nadie de aquí",
+      "nobodyDetail": "Cuéntale a quien cuida el árbol quién eres."
+    },
+    "kinship": {
+      "title": "¿Qué es {{name}} de ti?",
+      "titleHidden": "¿Qué es esta persona de ti?",
+      "me": "Soy yo",
+      "is": {
+        "mother": "Es mi mamá",
+        "father": "Es mi papá",
+        "grandmother": "Es mi abuela",
+        "grandfather": "Es mi abuelo",
+        "greatGrandmother": "Es mi bisabuela",
+        "greatGrandfather": "Es mi bisabuelo"
+      },
+      "your": {
+        "mother": "tu mamá",
+        "father": "tu papá",
+        "grandmother": "tu abuela",
+        "grandfather": "tu abuelo",
+        "greatGrandmother": "tu bisabuela",
+        "greatGrandfather": "tu bisabuelo"
+      },
+      "other": "Otro parentesco",
+      "otherDetail": "Mi tío, mi padrino, mi suegro…",
+      "none": "Nada de esto"
+    },
+    "through": {
+      "title": "¿Por qué lado es {{kin}}?"
+    },
+    "partner": {
+      "title": "¿Quién es {{kin}}?",
+      "other": "Otra persona, o no sé"
+    },
+    "words": {
+      "title": "¿Qué eres de {{name}}?",
+      "titleHidden": "¿Qué eres de esta persona?",
+      "label": "Dilo con tus palabras",
+      "hint": "Por ejemplo: soy su ahijado.",
+      "next": "Seguir",
+      "nobodyTitle": "Cuéntale a quien cuida el árbol quién eres",
+      "nobodyLabel": "Con tus palabras",
+      "nobodyHint": "De quién eres hijo o hija, o quién te mandó el enlace. Si no quieres escribir, toca «Seguir».",
+      "count": "{{count}} de {{max}}",
+      "tooLong": "Es un poco largo. Quita algunas palabras."
+    },
+    "result": {
+      "seen": "Listo, {{name}}. Así te ve el árbol",
+      "ready": "Listo, {{name}}. Ya puedes entrar",
+      "person": "El árbol se dibuja desde ti.",
+      "descendant": "Todavía no estás en el árbol. Se dibuja desde tu familia.",
+      "other": "El árbol se dibuja desde {{name}}.",
+      "said": "Lo que escribiste",
+      "saidOf": "Lo que eres de {{name}}",
+      "sending": "Le estamos avisando a quien cuida el árbol…",
+      "sent": "Ya le avisamos a quien cuida el árbol.",
+      "offline": "No hay conexión. Tu respuesta está guardada y le llega a quien cuida el árbol cuando te conectes.",
+      "waiting": "Tu respuesta está guardada aquí y se vuelve a mandar sola.",
+      "refused": "Tu respuesta no le llegó a quien cuida el árbol. Puedes entrar igual, o tocar «Corregir» y decirlo otra vez.",
+      "enter": "Entrar",
+      "correct": "Corregir"
+    }
+  },
   "nav": {
     "label": "Principal",
     "skip": "Saltar al contenido",
@@ -139,7 +313,8 @@
       "1": "Hijo o hija de {{names}}",
       "2": "Nieto o nieta de {{names}}",
       "3": "Bisnieto o bisnieta de {{names}}"
-    }
+    },
+    "drawnFrom": "El árbol se dibuja desde"
   },
   "you": {
     "title": "Tú y este árbol",
@@ -166,7 +341,12 @@
         "close": "Cerrar",
         "closeKey": "Cerrar (Esc)",
         "options": "Tu respuesta"
-      }
+      },
+      "correct": "Corregir",
+      "told": "Lo que nos dijiste al entrar",
+      "toldArrived": "Quien cuida el árbol ya lo sabe.",
+      "toldWaits": "Está guardado aquí. Le llega a quien cuida el árbol en cuanto se pueda.",
+      "unplaced": "Todavía no tienes un lugar en el árbol."
     },
     "look": {
       "heading": "¿Cómo lo quieres ver?"
@@ -193,6 +373,7 @@
     "dismissKey": "Cerrar (Esc)",
     "close": "Cerrar este árbol",
     "closeDetail": "Se borra de este dispositivo. Para volver necesitas la frase.",
+    "closeDetailGuest": "Se borra de este dispositivo. Para volver, abre otra vez el enlace de la familia, o pide uno nuevo a quien te lo mandó.",
     "closing": "Cerrando el árbol…",
     "closeOffline": "No hay conexión, así que el árbol sigue abierto. Conéctate y vuelve a intentar.",
     "closeFailed": "No pudimos cerrar el árbol. Sigue abierto; vuelve a intentar."
@@ -2309,6 +2490,20 @@
       "through": "¿Por quién es nieto de Zorbel?",
       "byFather": "Por su papá",
       "byMother": "Por su mamá"
+    },
+    "peopleOption": {
+      "side": "Los Tarnáblix",
+      "couple": "Yortu y Krellia",
+      "parentsOf": "Papás de Quimbo",
+      "name": "Zorbel Tarnáblix",
+      "detail": "Papás: Yortu y Krellia"
+    },
+    "welcome": {
+      "label": "La puerta de un árbol",
+      "title": "Este es el árbol de tu familia",
+      "notice": "Puede tener errores y sigue cambiando.",
+      "enter": "Entrar",
+      "more": "Este enlace es de la familia."
     },
     "noteSide": "Este árbol conoce la familia de Yortu y de Krellia. Tu otro lado, el de tu mamá, no está aquí.",
     "actionRow": "Una cosa y lo que se hace con ella",

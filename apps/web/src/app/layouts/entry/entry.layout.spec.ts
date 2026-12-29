@@ -1,0 +1,395 @@
+import { ENTRY, openLink, visitedServer } from '../../../testing/entry-visit'
+import { leaveInside } from '../../../testing/inviting-visit'
+import { answeredQuestions } from '../../../testing/settled-tree'
+import { spokenText } from '../../../testing/spoken-text'
+import { notAFirstVisit, rememberViewer } from '../../../testing/who-is-asked'
+
+describe('coming in by a link', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+  })
+  afterEach(leaveInside)
+
+  const redeemed = (requests: string[]) => requests.filter((one) => one.endsWith('/redeem')).length
+
+  describe('the welcome', () => {
+    it('test_reading_the_link_sends_nothing_and_shows_only_the_name_of_the_tree', async () => {
+      const { appears, says, server, host } = await openLink()
+      await says('entry.welcome', /Este es el árbol/)
+      const welcome = spokenText(await appears('entry.welcome'))
+
+      expect(welcome).toContain('Este es el árbol de tu familia')
+      expect(welcome).toContain('Puede tener errores')
+      expect(welcome).toContain('No lo pases a nadie más')
+      expect(host.textContent).toContain('Familia Glimworth')
+      expect(host.textContent).not.toMatch(/Zelpha|Krellan|Quorina/)
+      expect(server.requests.every((one) => one.startsWith('GET'))).toBe(true)
+      expect(document.title).toBe('Familia Glimworth')
+    })
+
+    it('test_the_button_is_the_one_way_in_and_uses_the_link_once', async () => {
+      const { press, appears, find, server, hasLinkInAddress, url } = await openLink()
+      let open = () => undefined as void
+      server.holdEntry = new Promise<void>((resolve) => (open = resolve))
+      await appears('entry.enter')
+
+      find('entry.enter')!.click()
+      await vi.waitFor(() => expect(find('entry.enter')!.getAttribute('aria-busy')).toBe('true'))
+      find('entry.enter')!.click()
+      open()
+      await appears('entry.side')
+
+      expect(redeemed(server.requests)).toBe(1)
+      expect(hasLinkInAddress()).toBe(false)
+      expect(url()).toBe(`${ENTRY}?step=side`)
+      await press('entry.side.both')
+      expect(hasLinkInAddress()).toBe(false)
+    })
+
+    it.each([
+      ['no connection', { status: 0 }, /No hay conexión/],
+      ['a server that fails', { status: 500, code: 'E_FAILED' }, /No pudimos entrar/],
+      [
+        'too many tries',
+        { status: 429, code: 'E_TOO_MANY_REQUESTS', retryAfter: 30 },
+        /30 segundos/,
+      ],
+    ])(
+      'test_a_try_that_failed_says_why_and_the_button_tries_again: %s',
+      async (_, refused, why) => {
+        const { press, says, server, appears } = await openLink()
+        await appears('entry.enter')
+        if ('code' in refused) server.entryLink = refused as { status: number; code: string }
+        else server.online = false
+
+        await press('entry.enter')
+        await says('entry.problem', why)
+        server.entryLink = 'open'
+        server.online = true
+        await press('entry.enter')
+
+        await appears('entry.side')
+      }
+    )
+
+    it('test_the_other_language_is_one_press_away_by_its_own_name', async () => {
+      const { press, says } = await openLink()
+      await says('entry.language', 'English')
+      await press('entry.language')
+
+      await says('entry.title', 'This is your family’s tree')
+      await says('entry.language', 'Español')
+    })
+  })
+
+  it('test_a_link_that_opens_nothing_says_what_to_do_and_gives_no_reason', async () => {
+    const server = visitedServer()
+    server.entryLink = 'closed'
+    const { press, appears, host } = await openLink({ server })
+    await press('entry.enter')
+    const closed = spokenText(await appears('entry.closed'))
+
+    expect(closed).toContain('Este enlace ya no abre el árbol')
+    expect(closed).toContain('Pídele uno nuevo a quien te lo mandó')
+    expect(closed).not.toMatch(/venci|retir|canc|expir/i)
+    expect(host.querySelector('input')).toBeNull()
+    await vi.waitFor(() => expect(document.activeElement?.tagName).toBe('H1'))
+  })
+
+  it('test_the_address_without_a_link_asks_to_open_it_again_and_sends_nothing', async () => {
+    const { says, server } = await openLink({ address: ENTRY })
+
+    await says('entry.again', /abre tu enlace/)
+    expect(redeemed(server.requests)).toBe(0)
+  })
+
+  describe('somebody who is inside already', () => {
+    const inside = (keeper = false) => {
+      const server = visitedServer()
+      server.unlocked = true
+      server.keeper = keeper
+      return server
+    }
+
+    it('test_whoever_said_who_they_are_goes_on_to_the_tree_and_spends_no_link', async () => {
+      rememberViewer('aunt')
+      const { appears, server, url, hasLinkInAddress } = await openLink({ server: inside() })
+      await appears('topLine')
+
+      expect(url()).toBe('/t/glim')
+      expect(hasLinkInAddress()).toBe(false)
+      expect(redeemed(server.requests)).toBe(0)
+      expect(server.saidAnswers).toEqual([])
+    })
+
+    it('test_a_guest_who_never_said_it_is_asked_without_using_the_link', async () => {
+      const { appears, server, hasLinkInAddress } = await openLink({ server: inside() })
+      await appears('entry.side')
+
+      await vi.waitFor(() => expect(hasLinkInAddress()).toBe(false))
+      expect(redeemed(server.requests)).toBe(0)
+    })
+
+    it('test_whoever_keeps_the_tree_goes_on_to_it_and_has_the_question_they_always_had', async () => {
+      const { appears, url } = await openLink({ server: inside(true) })
+      await appears('who.notNow')
+
+      expect(url()).toBe('/t/glim')
+    })
+
+    it('test_a_guest_who_has_not_said_who_they_are_is_led_here_from_any_page', async () => {
+      const { appears, find } = await openLink({ server: inside(), address: '/t/glim/lugares' })
+      await appears('entry.side')
+
+      expect(find('who.notNow')).toBeNull()
+    })
+  })
+
+  describe('the questions', () => {
+    it('test_the_sides_are_their_surnames_and_the_couple_above_each', async () => {
+      const { press, says, title } = await openLink()
+      await press('entry.enter')
+
+      await says('entry.side.paternal', /Los Glimworth Íñigo y Brisella Papás de Krellan$/)
+      await says('entry.side.maternal', /Los Ñandrél Yortu y Fenna Papás de Quorina$/)
+      await vi.waitFor(() => expect(document.activeElement).toBe(title()))
+    })
+
+    it('test_a_namesake_is_told_by_their_parents_and_confirmed_before_it_counts', async () => {
+      const { comeIn, type, says, press, all, server, find } = await openLink()
+      await comeIn('paternal')
+      await type('entry.name.field', 'Tavrik Glimworth Skrindle')
+      await says('entry.name.you', '¿Eres tú?')
+      const candidates = all('entry.name.candidate').map(spokenText)
+
+      expect(candidates).toHaveLength(2)
+      expect(candidates[0]).toContain('Papás: Íñigo Glimworth Tarnablix y Brisella Skrindle')
+      expect(candidates[1]).toContain('Papás: Dorvan Glimworth y Ysolde Skrindle')
+      expect(candidates.join(' ')).not.toMatch(/\d{4}/)
+      await press('entry.name.candidate')
+      await says('entry.title', '¿Eres tú?')
+      expect(server.saidAnswers).toEqual([])
+      expect(find('entry.result')).toBeNull()
+      await press('entry.confirm.yes')
+
+      await says('entry.title', /Listo, Tavrik\. Así te ve el árbol/)
+      await says('entry.result.outcome', 'Ya le avisamos a quien cuida el árbol.')
+      expect(server.saidAnswers).toEqual([
+        {
+          ...{ name: 'Tavrik Glimworth Skrindle', side: 'paternal' },
+          identity: { kind: 'person', personId: 'uncle' },
+        },
+      ])
+    })
+
+    it('test_no_and_back_return_to_the_name_with_what_was_typed', async () => {
+      const { comeIn, type, press, appears, back, find } = await openLink()
+      const typed = () =>
+        find('entry.name.field')?.querySelector<HTMLInputElement>('input')?.value ?? null
+      await comeIn()
+      await type('entry.name.field', 'Tavrik Glimworth Skrindle')
+      await press('entry.name.candidate')
+      await press('entry.confirm.no')
+      await appears('entry.name')
+      expect(typed()).toBe('Tavrik Glimworth Skrindle')
+
+      await press('entry.name.candidate', 1)
+      await appears('entry.confirm')
+      await back()
+      await appears('entry.name.candidate')
+      expect(typed()).toBe('Tavrik Glimworth Skrindle')
+      await back()
+      await appears('entry.side')
+      expect(find('entry.back')).toBeNull()
+    })
+
+    it('test_the_child_of_a_couple_says_it_in_one_press_and_a_yes', async () => {
+      const { comeIn, type, says, press, server, appears, find } = await openLink()
+      await comeIn()
+      await type('entry.name.field', 'Pim de la Morplington Wobble de Thorn')
+      await says('entry.name.couples', '¿Eres hijo o hija de ellos?')
+      await press('entry.name.parents')
+      await says('entry.title', '¿Ellos son tus papás?')
+      await press('entry.confirm.yes')
+      await says('entry.title', /Listo, .?Pim.?\. Así te ve el árbol/u)
+
+      expect(server.saidAnswers.at(-1)?.identity).toEqual({
+        ...{ kind: 'descendant', ancestor: 'wobPa', through: 'f', partner: 'wobMa' },
+      })
+      const album = await appears('entry.result.album')
+      expect(album.querySelector('a')).toBeNull()
+      expect(find('entry.result.oneSide')).toBeNull()
+    })
+
+    it('test_the_field_goes_to_the_top_once_so_that_no_keyboard_covers_the_answers', async () => {
+      const { comeIn, type, appears, find, broughtInSight } = await openLink()
+      await comeIn()
+      await type('entry.name.field', 'Tavrik Glimworth')
+      await appears('entry.name.candidate')
+      await type('entry.name.field', 'Tavrik Glimworth Skrindle')
+      await answeredQuestions()
+
+      expect(broughtInSight).toEqual([find('entry.name.field')])
+    })
+
+    it('test_a_reload_in_the_middle_asks_from_the_first_question', async () => {
+      const server = visitedServer()
+      server.unlocked = true
+      const { appears, url } = await openLink({ server, address: `${ENTRY}?step=confirm` })
+      await appears('entry.side')
+
+      await vi.waitFor(() => expect(url()).toBe(`${ENTRY}?step=side`))
+    })
+
+    it('test_nobody_is_found_without_blame_and_there_is_another_way', async () => {
+      const { comeIn, type, appears, find } = await openLink()
+      await comeIn()
+      expect(find('entry.name.notHere')).toBeNull()
+      await type('entry.name.field', 'Xandor Quibble')
+      await appears('entry.name.none')
+
+      expect(find('entry.name.notHere')).not.toBeNull()
+    })
+  })
+
+  describe('"I can’t find myself"', () => {
+    async function lookFor(name: string) {
+      const visit = await openLink()
+      await visit.comeIn()
+      await visit.type('entry.name.field', 'Xandor Quibble')
+      await visit.press('entry.name.notHere')
+      await visit.type('entry.people.field', name)
+      await vi.waitFor(() => expect(visit.all('entry.people.one')).toHaveLength(1))
+      await answeredQuestions()
+      return visit
+    }
+
+    it('test_a_grandchild_says_through_whom_and_with_whom', async () => {
+      const { press, says, server } = await lookFor('Fenna')
+      await press('entry.people.one')
+      await says('entry.title', '¿Qué es Fenna Vexlantis de ti?')
+      await press('entry.kinship.grandmother')
+      await says('entry.title', '¿Por qué lado es tu abuela?')
+      await press('entry.through.fm')
+      await says('entry.title', '¿Quién es tu abuelo?')
+      await press('entry.partner.one')
+      await says('entry.title', /Listo/)
+
+      expect(server.saidAnswers.at(-1)?.identity).toEqual({
+        ...{ kind: 'descendant', ancestor: 'mumsMum', through: 'fm', partner: 'mumsDad' },
+      })
+      await says('entry.result.oneSide', /el de tu mamá, no está aquí/)
+    })
+
+    it('test_another_relation_is_told_in_their_words_which_are_shown_as_theirs', async () => {
+      const { press, says, server, type, find } = await lookFor('Fenna')
+      await press('entry.people.one')
+      await press('entry.kinship.other')
+      await says('entry.title', '¿Qué eres de Fenna Vexlantis?')
+      expect(find('entry.words.next')!.hasAttribute('disabled')).toBe(true)
+      await type('entry.words.field', 'Soy su ahijado')
+      await press('entry.words.next')
+      await says('entry.title', /Ya puedes entrar/)
+
+      expect(server.saidAnswers.at(-1)).toEqual({
+        ...{ name: 'Xandor Quibble', side: 'unknown' },
+        identity: { kind: 'other', personId: 'mumsMum', note: 'Soy su ahijado' },
+      })
+      expect(find('entry.result.words')!.querySelector('blockquote')?.textContent).toContain(
+        'Soy su ahijado'
+      )
+      expect(find('entry.result.album')).toBeNull()
+    })
+
+    it('test_whoever_knows_nobody_ends_with_an_answer_too_with_words_or_without', async () => {
+      const { press, says, server } = await lookFor('Fenna')
+      await press('entry.people.nobody')
+      await says('entry.title', 'Cuéntale a quien cuida el árbol quién eres')
+      await press('entry.words.next')
+      await says('entry.title', /Ya puedes entrar/)
+
+      expect(server.saidAnswers.at(-1)?.identity).toEqual({
+        ...{ kind: 'other', personId: null, note: null },
+      })
+    })
+
+    it('test_somebody_alive_can_be_themselves_after_all_and_nobody_dead_can', async () => {
+      const { press, server, says, find, back, type, all } = await lookFor('Yortu')
+      await press('entry.people.one')
+      await says('entry.title', /Yortu/)
+      expect(find('entry.kinship.me')).toBeNull()
+      await back()
+      await type('entry.people.field', 'Ombria')
+      await vi.waitFor(() => expect(spokenText(all('entry.people.one')[0])).toContain('Ombria'))
+      await press('entry.people.one')
+      await press('entry.kinship.me')
+      await says('entry.title', /Listo, Ombria/)
+
+      expect(server.saidAnswers.at(-1)?.identity).toEqual({ kind: 'person', personId: 'aunt' })
+    })
+  })
+
+  describe('the end', () => {
+    async function finish(server = visitedServer()) {
+      const visit = await openLink({ server })
+      await visit.comeIn()
+      await visit.type('entry.name.field', 'Ombria Lucía Ñandrél Vexlantis')
+      await visit.press('entry.name.candidate')
+      return visit
+    }
+
+    it('test_without_a_connection_the_answer_waits_and_they_come_in', async () => {
+      const { server, press, says, appears } = await finish()
+      server.online = false
+      await press('entry.confirm.yes')
+      await says('entry.result.outcome', /No hay conexión\. Tu respuesta está guardada/)
+      await press('entry.result.enter')
+
+      await appears('topLine')
+    })
+
+    it('test_a_refused_answer_is_said_and_can_be_corrected', async () => {
+      const { server, press, says, appears } = await finish()
+      server.refusedInbox = { status: 422, code: 'E_VALIDATION' }
+      await press('entry.confirm.yes')
+      await says('entry.result.outcome', /no le llegó a quien cuida el árbol/)
+      await press('entry.result.correct')
+
+      await appears('entry.name')
+    })
+
+    it('test_the_tree_takes_the_place_of_the_whole_visit_in_the_history', async () => {
+      const { press, appears, url, find } = await finish()
+      await press('entry.confirm.yes')
+      await press('entry.result.enter')
+      await appears('topLine')
+
+      expect(url()).toBe('/t/glim')
+      expect(find('entry.side')).toBeNull()
+    })
+
+    it('test_a_correction_sends_the_new_answer_and_leads_back_without_one', async () => {
+      const server = visitedServer()
+      server.unlocked = true
+      rememberViewer('aunt')
+      const { press, appears, url } = await openLink({ server, address: `${ENTRY}?step=side` })
+      await appears('entry.side')
+      await press('entry.back')
+      await appears('you.who')
+
+      expect(url()).toBe('/t/glim/tu')
+      expect(server.saidAnswers).toEqual([])
+    })
+  })
+
+  it('test_a_device_that_only_looked_before_is_not_asked_again', async () => {
+    notAFirstVisit()
+    const server = visitedServer()
+    server.unlocked = true
+    const { appears, find } = await openLink({ server })
+    await appears('topLine')
+
+    expect(find('entry.side')).toBeNull()
+  })
+})

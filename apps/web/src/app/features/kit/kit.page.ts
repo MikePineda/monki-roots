@@ -40,6 +40,7 @@ import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtOptionGroupComponent } from '../../shared/ui/option/option-group.component'
 import { RtOptionComponent } from '../../shared/ui/option/option.component'
 import { RtPanelComponent } from '../../shared/ui/panel/panel.component'
+import { RtPeopleOptionComponent } from '../../shared/ui/people-option/people-option.component'
 import { RtPersonChipComponent } from '../../shared/ui/person-chip/person-chip.component'
 import { RtPersonPanelComponent } from '../../shared/ui/person-panel/person-panel.component'
 import { RtPlacePanelComponent } from '../../shared/ui/place-panel/place-panel.component'
@@ -127,6 +128,7 @@ import { RtWhoComponent } from '../../shared/ui/who/who.component'
 import { RtViewerRowComponent } from '../../shared/ui/viewer-row/viewer-row.component'
 import { RtThreadGapComponent } from '../../shared/ui/thread/thread-gap.component'
 import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.component'
+import { RtWelcomeComponent } from '../../shared/ui/welcome/welcome.component'
 
 /** Every ui-kit component in both themes (`/__kit`, development only). */
 @Component({
@@ -173,6 +175,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtOptionGroupComponent,
     RtNumberedRowComponent,
     RtPanelComponent,
+    RtPeopleOptionComponent,
     RtPersonChipComponent,
     RtPersonPanelComponent,
     RtPersonPeekComponent,
@@ -233,6 +236,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtStickyComponent,
     RtViewerRowComponent,
     RtThreadGapComponent,
+    RtWelcomeComponent,
     TranslocoPipe,
   ],
   providers: [PhraseTexts],
@@ -604,6 +608,28 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                   [detail]="'kit.option.lookDetail' | transloco"
                 ></a>
               </rt-option-group>
+              <rt-option-group [attr.data-testid]="'kit.' + theme + '.peopleOptions'">
+                <button
+                  rt-people-option
+                  type="button"
+                  size="side"
+                  [heading]="'kit.peopleOption.side' | transloco"
+                  [names]="'kit.peopleOption.couple' | transloco"
+                  [detail]="'kit.peopleOption.parentsOf' | transloco"
+                  [faces]="[
+                    { initials: 'YT', branch: 1 },
+                    { initials: 'KM', branch: 2 },
+                  ]"
+                ></button>
+                <button
+                  rt-people-option
+                  type="button"
+                  [heading]="'kit.peopleOption.name' | transloco"
+                  [detail]="'kit.peopleOption.detail' | transloco"
+                  [found]="[[7, 16]]"
+                  [faces]="[{ initials: 'ZT' }]"
+                ></button>
+              </rt-option-group>
               <rt-option-group [columns]="2" [label]="'kit.option.through' | transloco">
                 <button
                   rt-option
@@ -622,6 +648,23 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                   (click)="side.set('mother')"
                 ></button>
               </rt-option-group>
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.welcome.label' | transloco }}</h4>
+              <rt-welcome [attr.data-testid]="'kit.' + theme + '.welcome'">
+                <h5 rtWelcomeTitle rtText="display">{{ 'kit.welcome.title' | transloco }}</h5>
+                <rt-note rtWelcomeNotice icon="feather" [text]="'kit.welcome.notice' | transloco" />
+                <button rtWelcomeWay rt-button type="button" variant="primary">
+                  {{ 'kit.welcome.enter' | transloco }}
+                </button>
+                <rt-note
+                  rtWelcomeMore
+                  tone="plain"
+                  icon="link"
+                  [text]="'kit.welcome.more' | transloco"
+                />
+              </rt-welcome>
             </rt-stack>
 
             <rt-stack gap="sm">
