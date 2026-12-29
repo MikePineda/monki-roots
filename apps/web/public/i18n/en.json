@@ -94,7 +94,7 @@
     "welcome": {
       "title": "This is your family’s tree",
       "notice": "It was made from records and from what the family remembers. It may have mistakes and it keeps changing. If something looks wrong, tell whoever looks after the tree from here.",
-      "say": "When you come in you tell us who you are. Your name and your answer reach whoever looks after the tree, so that they can add you.",
+      "say": "When you come in you tell us who you are. Your name and your answer reach whoever looks after the tree.",
       "share": "This link is for the family. Do not pass it on to anyone else.",
       "enter": "Come in",
       "entering": "Coming in…",
@@ -117,7 +117,13 @@
     "again": {
       "title": "To come in, open your link",
       "text": "Find the message with the link to the tree and tap it again.",
-      "ask": "If it no longer opens, ask whoever sent it to you for a new one."
+      "ask": "If it no longer opens, ask whoever sent it to you for a new one.",
+      "keeper": "I look after this tree"
+    },
+    "notOpened": {
+      "title": "We could not open the tree",
+      "text": "Check your connection and try again.",
+      "again": "Try again"
     },
     "side": {
       "title": "Which side of the family are you from?",
@@ -243,10 +249,12 @@
       "tooLong": "It is a little long. Take out some words."
     },
     "result": {
-      "seen": "Done, {{name}}. This is how the tree sees you",
-      "ready": "Done, {{name}}. You can come in now",
+      "seenNamed": "Done, {{name}}. This is how the tree sees you",
+      "seen": "Done. This is how the tree sees you",
+      "ready": "Done. You can come in now",
+      "notOpened": "We could not open the tree. Check your connection and tap “Come in” again.",
       "person": "The tree is drawn from you.",
-      "descendant": "You are not in the tree yet. It is drawn from your family.",
+      "descendant": "You are not in the tree. It is drawn from your family.",
       "other": "The tree is drawn from {{name}}.",
       "said": "What you wrote",
       "saidOf": "How you are related to {{name}}",
@@ -346,7 +354,7 @@
       "told": "What you told us on coming in",
       "toldArrived": "Whoever looks after the tree knows it.",
       "toldWaits": "It is saved here. It reaches whoever looks after the tree as soon as it can.",
-      "unplaced": "You have no place in the tree yet."
+      "unplaced": "You are not in the tree."
     },
     "look": {
       "heading": "How do you want to see it?"

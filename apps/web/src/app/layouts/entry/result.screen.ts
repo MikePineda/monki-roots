@@ -3,7 +3,6 @@ import { TranslocoPipe } from '@jsverse/transloco'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { lastValue } from '../../core/last_value'
 import { TreeStore } from '../../core/tree/tree.store'
-import { isolatedText } from '../../domain/inbox/isolated_text'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtCardComponent } from '../../shared/ui/card/card.component'
 import type { IconName } from '../../shared/ui/icon/icon-names'
@@ -89,6 +88,11 @@ const OUTCOMES: Record<Outcome, { key: string; icon: IconName }> = {
         >
           {{ 'entry.result.enter' | transloco }}
         </button>
+        @if (visit.notOpened()) {
+          <div role="alert" data-testid="entry.result.notOpened">
+            <rt-note icon="circle-alert" [text]="'entry.result.notOpened' | transloco" />
+          </div>
+        }
         <button
           rt-button
           type="button"
@@ -123,10 +127,11 @@ export class ResultScreen {
   )
 
   protected readonly title = computed(() => {
+    // By name only as the tree has it: the order of what they typed is theirs, not known.
     const known = this.ending?.kind === 'person' ? this.words()?.givenName : ''
-    const [typed] = this.visit.name().trim().split(/\s+/)
-    const name = known?.split(/\s+/)[0] || isolatedText(typed)
-    return this.texts.key(this.isPlaced ? 'entry.result.seen' : 'entry.result.ready', { name })
+    const name = known?.split(/\s+/)[0]
+    if (name) return this.texts.key('entry.result.seenNamed', { name })
+    return this.texts.key(this.isPlaced ? 'entry.result.seen' : 'entry.result.ready')
   })
   protected readonly drawn = computed(() => {
     if (this.ending?.kind === 'person') return this.texts.key('entry.result.person')

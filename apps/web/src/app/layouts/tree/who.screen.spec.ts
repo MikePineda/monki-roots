@@ -620,6 +620,16 @@ describe('who am I, before any page', () => {
       server.snapshot = fictionalSnapshot(familyWithLiving('dad', 'mum'))
     })
 
+    it('test_a_guest_is_led_to_the_questions_of_their_own_first_visit_and_not_asked_here', async () => {
+      server.keeper = false
+      const { appears, id, address } = await visit('/t/glim/tiempo/la-linea?you=dad')
+      await appears('entry.side')
+
+      expect([id('invited.yes'), id('who.notNow')]).toEqual([null, null])
+      expect(address()).toBe('/t/glim/invitacion?step=side')
+      expect(remembered()).toBeNull()
+    })
+
     it('test_an_invitation_asks_before_it_changes_the_viewer', async () => {
       const { appears, id, press, address, store, host } = await visit(
         '/t/glim/tiempo/la-linea?you=dad'

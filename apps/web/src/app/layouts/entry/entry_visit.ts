@@ -1,5 +1,5 @@
 import { Location } from '@angular/common'
-import { Injectable, computed, inject, signal } from '@angular/core'
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core'
 import { NavigationEnd, Router } from '@angular/router'
 import type { VisitorSide } from '@monkiroots/shared'
 import { WayBack } from '../../core/navigation/way_back'
@@ -68,6 +68,9 @@ export class EntryVisit {
   readonly outcome = signal<Outcome>('sending')
   /** Going into the tree: nothing is asked any more. */
   readonly leaving = signal(false)
+  /** The last try to go into the tree ended here, as when a part of the app did not load. */
+  readonly notOpened = signal(false)
+  private isGone = false
 
   readonly progress = computed<EntryProgress>(() => ({
     ...{ hasSide: this.side() !== null, hasName: this.name().trim() !== '' },
@@ -81,6 +84,10 @@ export class EntryVisit {
   /** They had answered on an earlier visit, and correct it. */
   private asksAgain = false
   private said = 0
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => (this.isGone = true))
+  }
 
   /** The next question, as a new entry of the history. */
   go(step: EntryStep): Promise<boolean> {
@@ -117,13 +124,6 @@ export class EntryVisit {
     if (this.isAsking()) return
     this.asksAgain = this.store.hasChosenViewer()
     this.isAsking.set(true)
-  }
-
-  /** "That's not me": back to the suggestions, where whoever was pressed is nobody to them again. */
-  async refuse(): Promise<void> {
-    // Not before: a question that loses whom it is about gives way to another by itself.
-    await this.backBy(1)
-    this.pending.set(null)
   }
 
   /** The tree was closed: nothing that was typed or answered stays in the page. */
@@ -213,14 +213,22 @@ export class EntryVisit {
 
   /**
    * Into the tree, in place of the first entry of this visit: going back from there leaves
-   * the tree and does not walk through the questions again.
+   * the tree and does not walk through the questions again. A tree that did not open leaves
+   * them where they were, with their answer and `notOpened`.
    */
   async enterTree(slug: string): Promise<void> {
     if (this.leaving()) return
     this.leaving.set(true)
+    this.notOpened.set(false)
     const depth = this.depth()
     if (depth > 0) await this.backBy(depth)
-    await this.router.navigateByUrl(treePath(slug), { replaceUrl: true })
+    const isInside = await this.router
+      .navigateByUrl(treePath(slug), { replaceUrl: true })
+      .catch(() => false)
+    if (isInside || this.isGone) return
+    if (this.ended() !== null) await this.go('result')
+    this.notOpened.set(true)
+    this.leaving.set(false)
   }
 
   private draw(ending: VisitorEnding): void {

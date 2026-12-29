@@ -520,6 +520,16 @@ describe('somebody the tree does not have, before any page', () => {
   })
 
   describe('an invitation for a descendant', () => {
+    it('test_a_guest_is_led_to_the_questions_of_their_own_first_visit_and_not_asked_here', async () => {
+      server.keeper = false
+      const { appears, id, address } = await visit('/t/glim?ancestor=grandpa&through=mf')
+      await appears('entry.side')
+
+      expect([id('invited.yes'), id('who.notNow')]).toEqual([null, null])
+      expect(address()).toBe('/t/glim/invitacion?step=side')
+      expect(remembered()).toBeNull()
+    })
+
     it('test_a_link_that_says_all_of_it_shows_what_it_says_and_asks_before_it_changes_the_viewer', async () => {
       const url = '/t/glim/tiempo/la-linea?ancestor=grandpa&through=mf&partner=grandma'
       const { appears, id, press, address, store, host, settled } = await visit(url)
