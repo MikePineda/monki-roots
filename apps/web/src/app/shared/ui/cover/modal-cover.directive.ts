@@ -1,0 +1,120 @@
+import {
+  DOCUMENT,
+  Directive,
+  ElementRef,
+  afterRenderEffect,
+  inject,
+  input,
+  output,
+} from '@angular/core'
+import { LastPress } from './last-press'
+
+/** What can take the focus inside what covers the page. */
+const FOCUSABLE =
+  'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), ' +
+  'textarea:not([disabled]), [tabindex="0"]'
+
+/**
+ * What covers the page over the veil, an `rt-sheet` or an `rt-dialog`: the one place that
+ * moves the focus and takes the page away from it.
+ *
+ * It is a native modal `<dialog>`, so the browser makes everything behind it inert and
+ * hides it from assistive technology, and paints the veil (`::backdrop`). The focus goes
+ * to the title that names the dialog, stays inside, and returns to what had it. Escape, the
+ * back gesture and a press on the veil ask to close (`dismissed`); whoever owns `shown`
+ * answers.
+ */
+@Directive({
+  selector: 'dialog[rtModalCover]',
+  host: {
+    'tabindex': '-1',
+    '(cancel)': 'dismiss($event)',
+    '(close)': 'closedByItself()',
+    '(pointerdown)': 'pressedOn = $event.target',
+    '(click)': 'closeFromTheVeil($event)',
+    '(keydown)': 'moveFocus($event)',
+  },
+})
+export class RtModalCoverDirective {
+  /** Whether it covers the page now. */
+  readonly shown = input.required<boolean>()
+  /** Somebody asked to close it. */
+  readonly dismissed = output<void>()
+
+  private readonly dialog = inject<ElementRef<HTMLDialogElement>>(ElementRef).nativeElement
+  private readonly document = inject(DOCUMENT)
+  private readonly lastPress = inject(LastPress)
+  /** What had the focus when it opened or, where a press gives none, what was pressed. */
+  private opener: Element | null = null
+  /** Where the press that ends in a click began; `null` for a click without one. */
+  protected pressedOn: EventTarget | null = null
+
+  constructor() {
+    // After the render, so the content is there when the focus looks for the title.
+    afterRenderEffect(() => {
+      const { dialog } = this
+      if (this.shown() && !dialog.open) this.show()
+      if (!this.shown() && dialog.open) this.hide()
+    })
+  }
+
+  private show(): void {
+    const { dialog, document } = this
+    const active = document.activeElement
+    this.opener = active === null || active === document.body ? this.lastPress.control() : active
+    dialog.showModal()
+    const title = dialog.getAttribute('aria-labelledby')
+    if (title !== null) document.getElementById(title)?.focus()
+  }
+
+  private hide(): void {
+    const { dialog, document, opener } = this
+    dialog.close()
+    this.opener = null
+    // A browser gives the focus back by itself. Where it did not, nobody has it now.
+    const active = document.activeElement
+    const isLost = active === null || active === document.body || dialog.contains(active)
+    if (isLost && opener instanceof HTMLElement && opener.isConnected) opener.focus()
+  }
+
+  /** Escape, or the back gesture. `shown` closes the dialog, so both always agree. */
+  protected dismiss(event: Event): void {
+    event.preventDefault()
+    this.dismissed.emit()
+  }
+
+  /** The event of a closing that `shown` asked for comes later, and may find it open again. */
+  protected closedByItself(): void {
+    if (this.shown() && !this.dialog.open) this.dismissed.emit()
+  }
+
+  /**
+   * The dialog has no padding of its own: a click that hits it directly is on the veil.
+   * One that began inside, as when a text is selected, is not a press on the veil.
+   */
+  protected closeFromTheVeil(event: Event): void {
+    const began = this.pressedOn
+    this.pressedOn = null
+    if (event.target === this.dialog && (began === null || began === this.dialog)) {
+      this.dismissed.emit()
+    }
+  }
+
+  /**
+   * Moves the focus itself: alone, Tab would leave through the browser's own controls, and
+   * Safari would skip every button. Option and Tab, its key for buttons, is kept in as well.
+   */
+  protected moveFocus(event: KeyboardEvent): void {
+    if (event.key !== 'Tab' || event.ctrlKey || event.metaKey) return
+    event.preventDefault()
+    const step = event.shiftKey ? -1 : 1
+    const focusable = [...this.dialog.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+      // Not in jsdom, where everything counts as shown.
+      (element) => element.checkVisibility?.() ?? true
+    )
+    const at = focusable.indexOf(event.target as HTMLElement)
+    // From the title, forwards goes to the first and backwards to the last.
+    const next = at === -1 && step === -1 ? -1 : at + step
+    focusable.at(next % focusable.length)?.focus()
+  }
+}
