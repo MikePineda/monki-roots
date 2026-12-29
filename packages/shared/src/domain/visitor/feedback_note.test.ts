@@ -30,6 +30,36 @@ test('test_a_note_has_one_to_a_thousand_characters_of_plain_text', () => {
   }
 })
 
+test('test_a_note_with_nothing_to_see_is_no_note', () => {
+  for (const text of [
+    '\u200B',
+    '\u200B\n\u200D',
+    '\u3164\u2800',
+    '\u{E0041}',
+    '\u0301',
+    '\u2028\u2029',
+  ]) {
+    assert.equal(readFeedbackNote({ text }), null, JSON.stringify(text))
+  }
+  assert.equal(readFeedbackNote({ text: 'wr\u200Bong\u2028date\u202E' })?.text, 'wrong\ndate')
+})
+
+test('test_only_a_plain_object_is_a_note', () => {
+  class Note {
+    text = 'x'
+  }
+  assert.equal(readFeedbackNote({ text: 'x' })?.text, 'x')
+  assert.equal(readFeedbackNote(Object.assign(Object.create(null), { text: 'x' }))?.text, 'x')
+  for (const value of [
+    new Note(),
+    Object.create({ text: 'x' }),
+    Object.assign([], { text: 'x' }),
+    Object.assign(new Map(), { text: 'x' }),
+  ]) {
+    assert.equal(readFeedbackNote(value), null)
+  }
+})
+
 test('test_what_is_not_a_note_is_refused', () => {
   for (const value of [undefined, null, 'x', [], [{ text: 'x' }]]) {
     assert.equal(readFeedbackNote(value), null)
