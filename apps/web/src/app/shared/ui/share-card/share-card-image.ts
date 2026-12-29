@@ -1,3 +1,4 @@
+import { afterFreeTime } from './free-time'
 import { drawnTexts } from './share-card-drawing'
 import {
   CARD_FORMATS,
@@ -15,7 +16,10 @@ import {
   type CardPaper,
 } from './share-card-painter'
 
-/** Milliseconds. A connection that hangs answers nothing, not even an error. */
+/**
+ * Milliseconds in which the device was free (`afterFreeTime`). A connection that hangs
+ * answers nothing, not even an error.
+ */
 export const LONGEST_WAIT_FOR_FONTS = 3000
 
 /** One of each file a card is drawn with; the weights share a file. */
@@ -26,6 +30,13 @@ const FACES: CardFont[] = [
   { face: 'interface', weight: 500, size: 40 },
   { face: 'interface', weight: 600, size: 40 },
 ]
+
+/** The fonts took too long. `arrived` says when they are there after all. */
+export class FontsAreLate extends Error {
+  constructor(readonly arrived: Promise<void>) {
+    super('The fonts of the card take too long')
+  }
+}
 
 /**
  * The card as a PNG, drawn on this device. It fails rather than use another
@@ -63,10 +74,11 @@ export async function shareCardImage(
   )
 }
 
+/** All at once: one after the other, a slow start would leave most of the files unasked for. */
 async function loadFaces(fonts: FontFaceSet, paper: CardPaper, said: string): Promise<void> {
-  for (const face of FACES) {
-    const loaded = await fonts.load(canvasFont(face, paper), said)
-    if (loaded.length === 0) throw new Error('The fonts of the card are not there')
+  const loaded = await Promise.all(FACES.map((face) => fonts.load(canvasFont(face, paper), said)))
+  if (loaded.some(({ length }) => length === 0)) {
+    throw new Error('The fonts of the card are not there')
   }
   await fonts.ready
 }
@@ -77,16 +89,16 @@ function areHere(fonts: FontFaceSet, paper: CardPaper, said: string): boolean {
 }
 
 /**
- * Fails when the time is over; what still comes is ignored. The time also passes while the
- * device draws other cards, and in Safari the end of it can come before the answer that the
- * fonts are there: so it asks once more before it gives up.
+ * Fails when the time is over. The time also passes while the device draws other cards, and
+ * in Safari the end of it can come before the answer that the fonts are there: so it asks
+ * once more before it gives up.
  */
 function soonEnough(work: Promise<void>, isDone: () => boolean): Promise<void> {
   return new Promise((resolve, reject) => {
-    const limit = setTimeout(() => {
+    const callOff = afterFreeTime(LONGEST_WAIT_FOR_FONTS, () => {
       if (isDone()) resolve()
-      else reject(new Error('The fonts of the card take too long'))
-    }, LONGEST_WAIT_FOR_FONTS)
-    work.then(resolve, reject).finally(() => clearTimeout(limit))
+      else reject(new FontsAreLate(work))
+    })
+    work.then(resolve, reject).finally(callOff)
   })
 }
