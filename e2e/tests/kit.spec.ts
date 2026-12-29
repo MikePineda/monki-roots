@@ -4,7 +4,8 @@ import { expect, test } from '../fixtures.ts'
 import { tabKey } from '../keyboard.ts'
 
 const THEMES = ['light', 'dark'] as const
-const WIDTHS = [360, 390]
+/** Two phones, and a desktop. */
+const WIDTHS = [360, 390, 1280]
 
 // The kit is in no production build: it runs on the development server.
 test.use({ baseURL: `http://127.0.0.1:${process.env.KIT_PORT}` })
@@ -51,6 +52,184 @@ test.describe('ui-kit', () => {
       })
     }
   }
+
+  test('test_the_small_pieces_fit_a_phone_with_text_at_200_percent', async ({ page }) => {
+    await openKit(page, 360)
+    await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
+
+    for (const theme of THEMES) {
+      for (const piece of [
+        ...['faces', 'card', 'round', 'passphrase', 'people', 'who', 'options', 'relation'],
+        ...['modes', 'look', 'note', 'table'],
+      ]) {
+        const past = await page.getByTestId(`kit.${theme}.${piece}`).evaluate((root) =>
+          [root, ...root.querySelectorAll('*')]
+            // What is typed in a field moves inside it: that is not a cut.
+            .filter((element) => element.localName !== 'input')
+            .filter(({ scrollWidth, clientWidth }) => {
+              const box = root.getBoundingClientRect()
+              return box.right > innerWidth + 0.5 || scrollWidth > clientWidth + 1
+            })
+            .map((element) => element.outerHTML.slice(0, 120))
+        )
+        expect(past, `${theme} ${piece}`).toEqual([])
+      }
+    }
+  })
+
+  for (const [width, large] of [
+    [390, 76],
+    [1280, 96],
+  ]) {
+    test(`test_a_face_is_a_circle_of_its_size_at_${width}_px`, async ({ page }) => {
+      await openKit(page, width)
+      const faces = page.getByTestId('kit.light.faceSizes').locator('rt-face')
+      await expect(faces).toHaveCount(4)
+
+      const boxes = await faces.evaluateAll((all) =>
+        all.map((face) => {
+          const { width: across, height } = face.getBoundingClientRect()
+          const round = getComputedStyle(face.firstElementChild!).borderRadius
+          return { across, height, round: parseFloat(round) >= across / 2 }
+        })
+      )
+
+      // In a row, in the head of a sheet, at the head of a person, and that head on a desktop.
+      expect(boxes.map(({ across }) => across)).toEqual([44, 56, large, 168])
+      for (const { across, height, round } of boxes) {
+        expect(height).toBe(across)
+        expect(round).toBe(true)
+      }
+    })
+  }
+
+  test('test_initials_are_38_percent_of_their_face_in_the_display_face', async ({ page }) => {
+    await openKit(page)
+    const initials = page.getByTestId('kit.light.faces').locator('rt-face span').first()
+
+    const { size, family, across } = await initials.evaluate((element) => ({
+      size: parseFloat(getComputedStyle(element).fontSize),
+      family: getComputedStyle(element).fontFamily.split(',')[0],
+      across: element.getBoundingClientRect().width,
+    }))
+
+    expect(family).toMatch(/^"?Fraunces"?$/)
+    expect(across).toBe(56)
+    expect(size).toBeCloseTo(56 * 0.38, 1)
+  })
+
+  test('test_buttons_and_fields_are_56_px_tall_and_fully_round', async ({ page }) => {
+    await openKit(page, 360)
+    const frame = page.getByTestId('kit.light')
+    const field = frame.getByTestId('kit.light.passphrase').locator('input').locator('..')
+    const shapes = await Promise.all(
+      [
+        frame.getByRole('button', { name: 'Entrar al árbol' }).first(),
+        frame.getByRole('button', { name: 'Ver el mapa' }).first(),
+        field,
+      ].map((one) =>
+        one.evaluate((element) => {
+          const { height } = element.getBoundingClientRect()
+          return { height, round: parseFloat(getComputedStyle(element).borderRadius) >= height / 2 }
+        })
+      )
+    )
+
+    expect(shapes).toEqual([
+      { height: 56, round: true },
+      { height: 56, round: true },
+      { height: 56, round: true },
+    ])
+    const round = frame.getByTestId('kit.light.round').getByRole('button', { name: 'Acercar' })
+    expect(await round.evaluate((one) => [one.clientWidth, one.clientHeight])).toEqual([46, 46])
+  })
+
+  test('test_a_field_in_use_has_an_edge_of_2_px_in_the_accent', async ({ page }) => {
+    await openKit(page)
+    const input = page.getByTestId('kit.light.passphrase').locator('input')
+    const edge = () =>
+      input.locator('..').evaluate((box) => {
+        const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(box)
+        const probe = document.createElement('span')
+        probe.style.color = 'var(--accent)'
+        box.append(probe)
+        const accent = getComputedStyle(probe).color
+        probe.remove()
+        return { outline: `${outlineStyle} ${outlineWidth}`, isAccent: outlineColor === accent }
+      })
+    expect((await edge()).outline).not.toBe('solid 2px')
+
+    await input.focus()
+
+    expect(await edge()).toEqual({ outline: 'solid 2px', isAccent: true })
+  })
+
+  test('test_every_name_of_a_list_of_people_begins_at_one_edge_after_its_face', async ({
+    page,
+  }) => {
+    await openKit(page, 360)
+    const rows = page.getByTestId('kit.light.people').locator('[rt-person-row]')
+    await expect(rows).toHaveCount(4)
+
+    const edges = await rows.evaluateAll((all) =>
+      all.map((row) => {
+        const face = row.querySelector('rt-face')!.getBoundingClientRect()
+        const name = row.querySelector('.type-name-row, .type-name-legendary')!
+        return {
+          face: [face.width, face.height],
+          gap: name.getBoundingClientRect().x - face.right,
+          height: row.getBoundingClientRect().height,
+        }
+      })
+    )
+
+    expect(new Set(edges.map(({ gap }) => gap)).size).toBe(1)
+    for (const { face, height } of edges) {
+      expect(face).toEqual([44, 44])
+      expect(height).toBeGreaterThanOrEqual(64)
+    }
+    // A long name wraps and its row grows: nothing is cut.
+    expect(Math.max(...edges.map(({ height }) => height))).toBeGreaterThan(64)
+  })
+
+  test('test_the_modes_of_a_page_are_tabs_that_the_arrows_walk', async ({ page }) => {
+    await openKit(page)
+    const tabs = page.getByTestId('kit.light.modes').getByRole('tab')
+    await expect(tabs).toHaveCount(4)
+    await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true')
+    await expect(tabs.nth(0)).toHaveCSS('font-weight', '700')
+    await expect(tabs.nth(1)).toHaveCSS('font-weight', '600')
+
+    await tabs.nth(0).focus()
+    await page.keyboard.press('ArrowRight')
+
+    await expect(tabs.nth(1)).toBeFocused()
+    await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
+    await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'false')
+    const heights = await tabs.evaluateAll((all) => all.map((tab) => tab.clientHeight + 2))
+    expect(heights).toEqual([48, 48, 48, 48])
+  })
+
+  test('test_an_answer_that_is_chosen_keeps_its_size_and_gets_a_check', async ({ page }) => {
+    await openKit(page, 360)
+    const options = page.getByTestId('kit.light.options').locator('[rt-option]')
+    const father = options.nth(1)
+    const size = () =>
+      father.evaluate((one) => {
+        const { width, height } = one.getBoundingClientRect()
+        return [width, height]
+      })
+    const before = await size()
+    await expect(father).not.toHaveAttribute('aria-pressed', 'true')
+
+    await father.click()
+
+    await expect(father).toHaveAttribute('aria-pressed', 'true')
+    await expect(options.nth(0)).toHaveAttribute('aria-pressed', 'false')
+    await expect(father.locator('svg')).toHaveCount(1)
+    expect(await size()).toEqual(before)
+    expect(before[1]).toBeGreaterThanOrEqual(64)
+  })
 
   test('test_stat_tile_fits_a_bce_year_at_360_px', async ({ page }) => {
     await openKit(page, 360)
