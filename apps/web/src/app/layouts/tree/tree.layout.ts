@@ -142,7 +142,7 @@ const ICONS: Record<(typeof DESTINATIONS)[number], IconName> = {
               @if (store.appIsTooOld() && updater.status() === 'unavailable') {
                 <app-old-app-notice />
               }
-              @if (comesByLink()) {
+              @if (isWaiting()) {
                 <rt-loading-state [label]="'tree.loading' | transloco" />
               } @else {
                 <!-- Before any page, whatever the address: the page it asks for comes after the answer. -->
@@ -186,7 +186,13 @@ export default class TreeLayout {
     ...{ you: this.you(), ancestor: this.ancestor(), generations: this.generations() },
     ...{ through: this.through(), partner: this.partner() },
   }))
-  private readonly invitation = computed(() => readInvitation(this.said()))
+  /**
+   * Whom an old link takes its reader for. A guest is not asked by it: what they answer
+   * reaches whoever keeps the tree, with their name, so it is asked where it is sent from.
+   */
+  private readonly invitation = computed(() =>
+    this.gate.isGuest() ? null : readInvitation(this.said())
+  )
   /** What is asked before the pages; only its answer changes who looks at the tree. */
   protected readonly question = this.store.viewerQuestion(this.invitation)
   /** The tree is open and nothing is left to ask. */
@@ -203,6 +209,11 @@ export default class TreeLayout {
       ? this.gate.wasGuest()
       : this.gate.screen() === 'tree' && this.gate.isGuest() && this.question().kind === 'who'
   )
+  /**
+   * Whose question it is depends on how this browser came in: none is shown before that is
+   * known, so nobody answers one that was not for them.
+   */
+  protected readonly isWaiting = computed(() => this.comesByLink() || !this.gate.knowsKeeper())
   private readonly texts = inject(PhraseTexts)
   /** The five destinations, for the rail and for the bottom navigation: the same ones. */
   protected readonly destinations = computed<Destination[]>(() => {
@@ -274,7 +285,8 @@ export default class TreeLayout {
       const isSettled = this.gate.screen() === 'tree' && !this.store.fromCache()
       const { kind } = this.question()
       const isAsked = kind === 'invited' || kind === 'invitedDescendant'
-      if (isSettled && carriesInvitation(this.said()) && !isAsked) {
+      // Where a guest is led next has no such key, and one navigation would undo the other.
+      if (isSettled && carriesInvitation(this.said()) && !isAsked && !this.comesByLink()) {
         untracked(() => this.dropInvitation())
       }
     })

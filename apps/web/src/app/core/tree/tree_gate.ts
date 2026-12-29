@@ -3,6 +3,7 @@ import type { TreeSummary } from '@monkiroots/shared'
 import { UnfinishedWork } from '../app_update/unfinished_work'
 import { ON_PAGE_RESTORED } from '../navigation/page_restored'
 import { OpenedTrees } from '../opened_trees/opened_trees'
+import { CameByLink } from '../visitor/came_by_link'
 import { KeptLink } from '../visitor/kept_link'
 import { LivingLinkStore } from '../visitor/living_link_store'
 import { VisitorAnswers } from '../visitor/visitor_answers'
@@ -36,6 +37,7 @@ export class TreeGate {
   private readonly work = inject(UnfinishedWork)
   private readonly answers = inject(VisitorAnswers)
   private readonly keptLink = inject(KeptLink)
+  private readonly cameByLink = inject(CameByLink)
   private readonly livingLink = inject(LivingLinkStore)
 
   private readonly currentSlug = signal<string | null>(null)
@@ -70,21 +72,28 @@ export class TreeGate {
   readonly isKeeper = computed(() => this.keeperOf() !== null)
 
   /**
-   * Whether this browser is inside by a link: the server said so in this visit. Not known,
-   * as without a connection, is neither this nor `isKeeper`.
+   * Whether this browser is inside by a link: the server says so, or, while it has not
+   * answered or cannot be asked, the device remembers it (`CameByLink`).
    */
-  readonly isGuest = computed(() => this.tree()?.unlocked === true && !this.isKeeper())
+  readonly isGuest = computed(() => {
+    const [tree, slug] = [this.tree(), this.currentSlug()]
+    if (tree !== null) return tree.unlocked && !this.isKeeper()
+    return slug !== null && this.lookUpState() !== 'not_found' && this.cameByLink.has(slug)
+  })
 
-  /** The tree that this visit was last inside of by a link; it stays when the tree is closed. */
-  private readonly guestOf = signal<string | null>(null)
+  /** The closed tree whose door somebody asked for on the screen that is for guests. */
+  private readonly doorOf = signal<string | null>(null)
 
   /**
-   * Somebody who came in by a link is outside again, in this very visit: they closed the
-   * tree or their link was withdrawn. Their way back is a link, never the passphrase.
+   * Somebody who came in by a link is outside again, since today or since another visit:
+   * they closed the tree or their link was withdrawn. Their way back is a link, never the
+   * passphrase, unless they say that they keep the tree (`showDoor`).
    */
-  readonly wasGuest = computed(
-    () => this.guestOf() === this.currentSlug() && this.tree()?.unlocked === false
-  )
+  readonly wasGuest = computed(() => {
+    const slug = this.currentSlug()
+    if (slug === null || this.tree()?.unlocked !== false || this.doorOf() === slug) return false
+    return this.cameByLink.has(slug)
+  })
 
   readonly screen = computed<TreeScreen>(() => {
     const slug = this.currentSlug()
@@ -128,6 +137,14 @@ export class TreeGate {
     if (this.tree()?.slug === slug) return this.keeperOf() === slug
     const result = await this.client.lookUp(slug)
     return result.kind === 'found' && result.tree.unlocked && result.tree.keeper === true
+  }
+
+  /**
+   * Whoever keeps the tree and once came in by a link on this device asks for its door, for
+   * this visit only: the device forgets the link when the passphrase opens the tree.
+   */
+  showDoor(isAsked: boolean): void {
+    this.doorOf.set(isAsked ? this.currentSlug() : null)
   }
 
   /** Shows the tree of an address, or tries again after a failure. */
@@ -232,7 +249,8 @@ export class TreeGate {
       this.over(tree.slug)
       return
     }
-    this.guestOf.set(tree.keeper === true ? null : tree.slug)
+    if (tree.keeper === true) this.cameByLink.forget(tree.slug)
+    else this.cameByLink.remember(tree.slug)
     this.openedTrees.remember(tree)
     // Reading it drops one whose day came, also when nobody invites in this visit.
     this.livingLink.read(tree.slug)

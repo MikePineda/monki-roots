@@ -10,6 +10,7 @@ import { FakeBrowserTabs } from '../../../testing/fake-tree-lock-channel'
 import { FAKE_SECRET } from '../../../testing/visitor-requests'
 import { ON_PAGE_RESTORED } from '../navigation/page_restored'
 import { OpenedTrees } from '../opened_trees/opened_trees'
+import { cameByLinkKey } from '../visitor/came_by_link'
 import { KeptLink } from '../visitor/kept_link'
 import { livingLinkKey } from '../visitor/living_link_store'
 import { VisitorAnswers } from '../visitor/visitor_answers'
@@ -137,7 +138,8 @@ describe('TreeGate', () => {
     expect(gate.screen()).toBe('unlock')
     expect(gate.treeName()).toBe('Familia Glimworth')
     expect(cache.entries.size).toBe(0)
-    expect(localStorage).toHaveLength(0)
+    // Nothing of the tree or of who looked: only that the way back is a link.
+    expect({ ...localStorage }).toEqual({ [cameByLinkKey('glim')]: '1' })
     expect(TestBed.inject(TreeStore).version()).toBeNull()
   })
 
@@ -293,6 +295,58 @@ describe('TreeGate', () => {
 
       expect(await gate.keeps('glim')).toBe(true)
       expect(server.requests).toHaveLength(asked)
+    })
+
+    it('test_a_guest_is_a_guest_without_a_connection_too', async () => {
+      server.unlocked = true
+      await settled(await visitAndOpen(), 'tree')
+      server.online = false
+      const later = await visitAndOpen()
+      await settled(later, 'tree')
+
+      expect([later.isGuest(), later.isKeeper()]).toEqual([true, false])
+    })
+
+    it('test_a_guest_whose_link_was_withdrawn_with_the_app_closed_was_a_guest', async () => {
+      server.unlocked = true
+      await settled(await visitAndOpen(), 'tree')
+      server.unlocked = false
+      const later = await visitAndOpen()
+      await settled(later, 'unlock')
+
+      expect([later.wasGuest(), later.isGuest()]).toEqual([true, false])
+    })
+
+    it('test_the_passphrase_makes_a_keeper_of_whoever_was_a_guest_for_good', async () => {
+      server.unlocked = true
+      const gate = await visitAndOpen()
+      await settled(gate, 'tree')
+      await gate.close()
+      expect(gate.wasGuest()).toBe(true)
+      await gate.unlock(PASSPHRASE)
+      await gate.close()
+      expect(gate.wasGuest()).toBe(false)
+
+      server.online = false
+      expect((await visitAndOpen()).isGuest()).toBe(false)
+    })
+
+    it('test_whoever_says_they_keep_the_tree_finds_its_door_in_this_visit_only', async () => {
+      server.unlocked = true
+      const gate = await visitAndOpen()
+      await settled(gate, 'tree')
+      await gate.close()
+      gate.showDoor(true)
+      expect(gate.wasGuest()).toBe(false)
+      gate.showDoor(false)
+      expect(gate.wasGuest()).toBe(true)
+    })
+
+    it('test_a_device_that_was_never_inside_is_no_guest', async () => {
+      const gate = await visitAndOpen()
+      await settled(gate, 'unlock')
+
+      expect([gate.wasGuest(), gate.isGuest()]).toEqual([false, false])
     })
 
     it('test_without_a_connection_nobody_is_known_to_keep_a_tree', async () => {
