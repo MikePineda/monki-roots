@@ -487,6 +487,9 @@ FactsPage ─┬─ TreeStore.feedFacts   every fact the tree can tell, from the
   ("more than 8 million"). The count of paths crosses as a `bigint`.
 - A name or a surname leads to the search with its text in the state of the
   navigation (`entryTextState`), never in the address.
+- **Whose ancestors.** To whoever has not said who they are (`whoLooks` is `watching`) Inicio
+  and the feed speak of the tree: every sentence of a fact has a twin under `ofTree`
+  (`fact_of_the_tree.ts`), and its spec finds one that is missing or says "tus".
 - Inicio keeps its five facts (`treeFacts`) for the fact of the day, with its own words. Its
   three rows ("Datos curiosos") say one value each and lead to the page behind it.
 
