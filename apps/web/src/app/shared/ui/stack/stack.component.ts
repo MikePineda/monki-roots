@@ -8,6 +8,8 @@ import {
 
 /** `row-from-desktop` is a column on a phone, where a row would squeeze what it holds. */
 export type StackDirection = 'column' | 'row' | 'row-from-desktop'
+/** Where it is shown: on a phone alone when something beside it says the same on a desktop. */
+export type StackShown = 'always' | 'phone'
 export type StackGap = 'none' | 'sm' | 'md' | 'lg'
 
 const DIRECTIONS: Record<StackDirection, string> = {
@@ -37,10 +39,13 @@ export class RtStackComponent {
    */
   readonly fill = input(false, { transform: booleanAttribute })
 
+  readonly shown = input<StackShown>('always')
+
   protected readonly classes = computed(() =>
     [
       `flex ${DIRECTIONS[this.direction()]} ${GAPS[this.gap()]}`,
       ...(this.fill() ? [FILL] : []),
+      ...(this.shown() === 'phone' ? ['desktop:hidden'] : []),
     ].join(' ')
   )
 }

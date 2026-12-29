@@ -1,36 +1,47 @@
-import { shareablePersonId } from '../../domain/tree/device_only_person'
+import { deviceOnlyKind, shareablePersonId } from '../../domain/tree/device_only_person'
+import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
 import type { FamilyTree, FamilyTreePerson } from '../../core/tree/tree_view_models'
-import { cardNames, monogram, shortNames } from '../../domain/fan/short_name'
+import { monogram, shortNames } from '../../domain/fan/short_name'
+import { uniqueGrandparent } from '../../domain/fan/unique_grandparent'
 import type { FamilyTreePlace } from '../../domain/family_tree/family_tree'
 import { numberText } from '../../domain/number_text'
-import type { PortraitSource } from '../../shared/ui/portrait/portrait.component'
+import type { BranchSlot } from '../../shared/ui/branch/branch'
+import type { FaceImage } from '../../shared/ui/face/face'
 import type { TreeMark } from '../../shared/ui/family-tree/family-tree-marks'
 import { markId, type FamilyTreeTexts } from './family_tree_texts'
 import { isSaidToLive } from '../../domain/tree/said_to_live'
 
-/** In the frame of somebody whose name nobody wrote, or who is living and hidden. */
+/** The viewer's parents and grandparents keep their place, whoever they are. */
+const MISSED_UP_TO = 2
+
+/** In the circle of somebody whose name nobody wrote, or who is living and hidden. */
 const NO_NAME = '?'
 
 /**
- * Somebody on a card. A drawing can have thousands, and a stage has room for some dozens, so
- * what only a card says is worked out when one asks.
+ * Somebody with a face. A drawing can have thousands, and a stage has room for some dozens, so
+ * what only a face says is worked out when one asks.
  */
 export class PersonMark implements TreeMark {
   readonly kind: 'person' | 'reference' = 'person'
   readonly key: string
   readonly name: string
   readonly legendary: boolean
+  readonly you: boolean
+  /** A relative of the viewer who exists on this device only. */
+  readonly missing: boolean
 
   constructor(
     protected readonly texts: FamilyTreeTexts,
     readonly id: string,
     protected readonly person: FamilyTreePerson,
-    readonly portrait: PortraitSource | undefined,
+    readonly portrait: FaceImage | undefined,
     readonly actions: NonNullable<TreeMark['actions']>
   ) {
     this.key = person.id
     this.name = texts.name(person)
     this.legendary = person.reliability === 'legendary'
+    this.you = person.kinship.value.kind === 'self'
+    this.missing = deviceOnlyKind(person.id) === 'between'
   }
 
   get lines(): string[] {
@@ -38,18 +49,23 @@ export class PersonMark implements TreeMark {
   }
 
   get shortNames(): readonly string[] {
+    if (this.missing) return [this.texts.missing('one')]
+    if (deviceOnlyKind(this.person.id) === 'viewer') return [this.texts.key('person.you')]
     const short = shortNames(this.person)
     return short.length === 0 && isSaidToLive(this.person)
       ? [this.texts.key('fan.livingShort')]
       : short
   }
 
-  get cardNames(): readonly string[] {
-    return cardNames(this.person)
+  /** The grandparent they are reached through, when there is only one. */
+  get branch(): BranchSlot | undefined {
+    const grandparent = uniqueGrandparent(this.person.kinship.value)
+    return grandparent === null ? undefined : GRANDPARENT_SLOTS[grandparent]
   }
 
   /** Of the name as it is shown, never of what the server hid. */
   get initials(): string {
+    if (deviceOnlyKind(this.person.id) === 'viewer') return this.texts.key('person.you')
     return monogram(this.person.name) || NO_NAME
   }
 
@@ -80,7 +96,7 @@ export class ReferenceMark extends PersonMark {
     texts: FamilyTreeTexts,
     { number, home }: FamilyTreePlace,
     person: FamilyTreePerson,
-    portrait: PortraitSource | undefined
+    portrait: FaceImage | undefined
   ) {
     super(texts, number, person, portrait, [])
     this.home = home!
@@ -101,6 +117,7 @@ export class EdgeMark implements TreeMark {
   readonly key: string
   readonly kind: TreeMark['kind']
   readonly lines: readonly string[] = []
+  readonly missing: boolean
 
   constructor(
     private readonly texts: FamilyTreeTexts,
@@ -109,9 +126,15 @@ export class EdgeMark implements TreeMark {
   ) {
     this.id = this.key = markId(place)
     this.kind = place.kind
+    const [focus] = tree.slots
+    this.missing =
+      place.kind !== 'more' &&
+      place.generation <= MISSED_UP_TO &&
+      tree.persons[focus.person].kinship.value.kind === 'self'
   }
 
   get name(): string {
+    if (this.missing) return this.texts.missing(this.kind === 'end' ? 'both' : 'one')
     return this.texts.gap(this.tree, this.place)
   }
 
@@ -122,6 +145,8 @@ export class EdgeMark implements TreeMark {
   }
 
   get label(): string {
+    // Of a parent that no record lacks there is nothing else to say.
+    if (this.kind === 'outside') return this.name
     return this.texts.gapOf(this.tree, this.place)
   }
 }

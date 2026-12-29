@@ -72,6 +72,12 @@ export const KIT_LAYOUT_PATHS = KIT_LAYOUT_ROUTES.map((route) => route.path!)
  */
 export const KIT_NAVIGATION_PATH = `${KIT_PATH}/navigation`
 
+/**
+ * Whoever was chosen in a drawing: `rt-person-peek` on a phone and `rt-person-panel` beside it
+ * on a desktop. Both need a stage and the whole window.
+ */
+export const KIT_CHOSEN_PATH = `${KIT_PATH}/chosen`
+
 const FAN_SEGMENTS = FAN_PATH.split('/')
 
 /**
@@ -126,10 +132,16 @@ function treeRoutes(): Routes {
       matcher: fanRoute,
       loadComponent: () => import('./features/fan/fan.page'),
     }),
-    pageOf('people', 'familyTree', 'familyTree.title', {
-      path: FAMILY_TREE_PATH,
-      loadComponent: () => import('./features/family-tree/family_tree.page'),
-    }),
+    pageOf(
+      'people',
+      'familyTree',
+      'familyTree.title',
+      {
+        path: FAMILY_TREE_PATH,
+        loadComponent: () => import('./features/family-tree/family_tree.page'),
+      },
+      { wide: true }
+    ),
     pageOf('people', 'sky', 'sky.title', {
       path: STAR_CHART_PATH,
       loadComponent: () => import('./features/sky/sky.page'),
@@ -249,6 +261,7 @@ export function appRoutes(devMode: boolean): Routes {
             path: KIT_NAVIGATION_PATH,
             loadComponent: () => import('./features/kit/navigation.page'),
           },
+          { path: KIT_CHOSEN_PATH, loadComponent: () => import('./features/kit/chosen.page') },
         ]
       : []),
     {

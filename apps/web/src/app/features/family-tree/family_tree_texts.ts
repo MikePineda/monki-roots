@@ -63,7 +63,7 @@ export class FamilyTreeTexts {
     return this.phrases.say(shortKinship(kinship, this.phrases.language()))
   }
 
-  /** What a card says under the name. */
+  /** What is under the name. */
   lines(person: FamilyTreePerson): string[] {
     const years = this.years(person)
     return [
@@ -80,6 +80,11 @@ export class FamilyTreeTexts {
       return this.counted('familyTree.more', persons[slots[place.child].person].above)
     }
     return this.key(place.kind === 'end' ? 'familyTree.end' : 'familyTree.unknown')
+  }
+
+  /** Under the ring of whoever is missed in the family of the viewer. */
+  missing(who: 'one' | 'both'): string {
+    return this.key(`familyTree.missing.${who}`)
   }
 
   gapOf(tree: FamilyTree, place: FamilyTreePlace): string {

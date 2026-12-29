@@ -485,7 +485,15 @@
       "also": "Also from {{name}}",
       "only": "Nobody else in the tree",
       "asks": "What you do not say here is asked of whoever opens the link."
-    }
+    },
+    "chosen": "The person you chose",
+    "panel": "What is beside the drawing",
+    "panelTab": "Person",
+    "everybody": "Everybody",
+    "seeEverybody": "See everybody in a list",
+    "nobodyTitle": "Nobody chosen yet",
+    "nobodyText": "Tap a face in the drawing and it says here who it is, or find them in the list.",
+    "way": "You get there like this:"
   },
   "search": {
     "title": "Search",
@@ -1899,7 +1907,7 @@
     "keys": "Up arrow: to their father, or open more where the line goes on. Shift and up arrow: to their mother. Down arrow: to their child. Left and right: to somebody else in the same row. Enter: put them in the middle, or open their page if they are there already. Plus and minus: zoom in and out. Zero: see the whole tree. Home: back to the middle.",
     "whole": "See the whole tree",
     "toFocus": "Go to who is in the middle",
-    "help": "Move the tree with one finger and zoom in with two. More generations open as you go up. Tap a name to put them in the middle, and again to see their page. Where it says how many more generations there are, tap to follow that line. Dotted lines lead to whom we do not know. Each person is there only once: where another branch leads to them, a small card with an arrow goes to their place.",
+    "help": "Move the tree with one finger and zoom in with two. More generations open as you go up. Tap a face to put it in the middle, and again to see their page. Where it says how many more generations there are, tap to follow that line. Dotted lines lead to whom we do not know. Each person is there only once: where another branch leads to them, a small face with an arrow goes to their place.",
     "unknown": "Not known",
     "end": "This is as far as we know",
     "unknownOf": {
@@ -1955,7 +1963,16 @@
     "rulerCentury": "Gen. {{generation}} · {{century}} c.",
     "rulerCenturies": "Gen. {{generation}} · {{from}}–{{to}} c.",
     "earlierRows": "Show the ones before: from {{from}} on",
-    "referenceRow": "Already in the tree"
+    "referenceRow": "Already in the tree",
+    "lead": "Tap a face to see who it is.",
+    "seeAll": "See all",
+    "size": "Size",
+    "allOpen": "All that is known is in view.",
+    "missing": {
+      "one": "Not in the tree",
+      "both": "Not in the tree"
+    },
+    "leadTable": "The same people as in the drawing, in a list."
   },
   "assistant": {
     "title": "Connect an assistant",
@@ -2027,6 +2044,13 @@
         "looking": "As another person",
         "watching": "Only looks"
       }
+    },
+    "chosen": {
+      "title": "The person who was chosen",
+      "lead": "Who they are, without leaving the drawing: at the foot of a phone, at its side from 1024 px. Everybody is invented.",
+      "case": "What was chosen",
+      "person": "Somebody",
+      "nobody": "Nobody"
     }
   },
   "connect": {
@@ -2069,6 +2093,7 @@
   },
   "stage": {
     "enter": "View full screen",
-    "leave": "Leave full screen"
+    "leave": "Leave full screen",
+    "whole": "Whole screen"
   }
 }

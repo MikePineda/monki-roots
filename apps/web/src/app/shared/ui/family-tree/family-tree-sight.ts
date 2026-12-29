@@ -3,6 +3,8 @@ import type { TreeMark } from './family-tree-marks'
 import {
   ACTION,
   edgeHeight,
+  faceOf,
+  focusFace,
   focusBox,
   focusHeight,
   focusSize,
@@ -25,6 +27,8 @@ export interface PlacedMark {
   width: number
   height: number
   size: TreeCardSize
+  /** Across the circle, from the top of the card; the two circles of a pair are alike. */
+  face: number
   /** Below the foot, for what the card offers besides itself. */
   hang: number
 }
@@ -61,10 +65,8 @@ export const MOST_FRAMES = 240
 export const LINES_FROM = 2.5
 /** Wide enough to be a ring. */
 const RING_FROM = 4
-/** How far above the foot of the cards the line of a couple is. */
-const COUPLE = { most: 26, share: 0.35 }
-/** A line goes behind the card and ends before its foot, so that it does not come out below. */
-const BEHIND = 2
+/** A line down to the focus ends at its ring, and not at the face inside it. */
+const RING = 4
 /** Between the lines of a focus with several partners. */
 const NEXT_COUPLE = 9
 /** A dashed line to nobody, as a part of the room and in pixels. */
@@ -73,27 +75,59 @@ const STUB = { share: 0.3, most: 28 }
 /** Where somebody is and how large, in pixels. */
 export function placed(layout: TreeLayout, spot: TreeSpot, zoom: number): PlacedMark {
   const { rows, text, focusHalf } = layout
-  const { mark, row } = spot
+  const { mark, row, wide } = spot
   const { room, foot, full } = rows.get(row)!
   const at = { mark, row, x: spot.x * zoom, y: foot * zoom }
   const actions = (mark.actions?.length ?? 0) * ACTION
   if (spot === layout.spots[0]) {
     const size = focusSize(focusHalf, zoom, text)
     const width = focusBox(size, focusHalf, zoom, text)
+    // As tall as whoever is beside it, once they have their whole name too.
     const height =
       size === 'full'
-        ? focusHeight(mark, text)
+        ? Math.max(focusHeight(mark, text), sizeOf(room * zoom, text) === 'full' ? full : 0)
         : size === 'small'
           ? smallFocusHeight(text)
           : heightOf(size, width, full, text)
-    return { ...at, size, width, height, hang: size === 'full' ? actions : 0 }
+    const face = focusFace(size, width)
+    return { ...at, size, width, height, face, hang: size === 'full' ? actions : 0 }
   }
   const pixels = room * zoom
   const isReference = mark.kind === 'reference'
-  const size = isReference ? referenceSize(sizeOf(pixels, text)) : sizeOf(pixels, text)
-  const width = (isReference ? referenceWidth : widthOf)(size, pixels, text)
-  const height = mark.kind === 'more' ? edgeHeight(size, text) : heightOf(size, width, full, text)
-  return { ...at, size, width, height, hang: size === 'full' ? actions : 0 }
+  // Neither who is drawn elsewhere nor who is missing has more to say from nearer.
+  const isLesser = isReference || mark.missing === true
+  const size = isLesser ? referenceSize(sizeOf(pixels, text)) : sizeOf(pixels, text)
+  const own = (isReference ? referenceWidth : widthOf)(size, pixels, text)
+  const height = mark.kind === 'more' ? edgeHeight(size, text) : heightOf(size, own, full, text)
+  const face = faceOf(size, own, isLesser)
+  const width = own + (wide - 1) * pixels
+  const one = { ...at, size, width, height, face, hang: size === 'full' ? actions : 0 }
+  // A couple is joined at one height, whatever the size of each face.
+  if (row === 0) one.y += faceMiddle(placed(layout, layout.spots[0], zoom)) - faceMiddle(one)
+  else if (isLesser) one.y += middleOfRow(at.y, pixels, full, text) - faceMiddle(one)
+  return one
+}
+
+/** Of the faces of the persons who are drawn there in full. */
+function middleOfRow(y: number, pixels: number, full: number, text: number): number {
+  const size = sizeOf(pixels, text)
+  const width = widthOf(size, pixels, text)
+  return faceMiddle({
+    y,
+    size,
+    height: heightOf(size, width, full, text),
+    face: faceOf(size, width),
+  })
+}
+
+/** How high the middle of a face is, where the lines of a couple meet. */
+export function faceMiddle({
+  y,
+  height,
+  size,
+  face,
+}: Pick<PlacedMark, 'y' | 'height' | 'size' | 'face'>): number {
+  return size === 'full' || size === 'small' ? y - height + face / 2 : y - height / 2
 }
 
 /** What the persons of a generation share at a zoom. */
@@ -102,6 +136,8 @@ interface RowSight {
   pixels: number
   size: TreeCardSize
   width: number
+  /** Where a line that comes down to one of them ends. */
+  top: number
   /** Whether any part of it, or of the lines down to the next one, can be in sight. */
   isSeen: boolean
 }
@@ -113,7 +149,7 @@ interface RowSight {
  * each step of a pinch: whoever is out of sight costs a comparison and nothing else.
  */
 export function treeSight(layout: TreeLayout, zoom: number, box: TreeBox): TreeSight {
-  const { spots, text } = layout
+  const { spots } = layout
   const cards: PlacedMark[] = []
   const dots = new Map<number, DotsOfRow>()
   const lines = new Lines(box)
@@ -138,8 +174,8 @@ export function treeSight(layout: TreeLayout, zoom: number, box: TreeBox): TreeS
     if (Math.min(x, childX, other) - reach > box.right) continue
 
     const isDot = row.size === 'dot'
-    // Among dots there is no room to say what is not drawn.
-    if (isDot && spot.mark.kind === 'more') continue
+    // Among dots there is no room to say what is not drawn, or who is missing.
+    if (isDot && !isSomebody(spot.mark)) continue
     // There can be thousands of these, at each step of a pinch.
     if (isDot && at > 0) {
       const half = row.width / 2
@@ -153,33 +189,38 @@ export function treeSight(layout: TreeLayout, zoom: number, box: TreeBox): TreeS
     const one = placed(layout, spot, zoom)
     if (isDot && at > 0) {
       one.size = 'dot'
-      one.width = one.height = row.width
+      one.width = one.height = one.face = row.width
     } else if (isSeen(one, box)) {
       cards.push(one)
       addPerson(spot, one.y, one.width, one.height)
     }
     if (row.pixels < LINES_FROM) continue
     if (spot.child >= 0) {
-      const childY = rows.get(spots[spot.child].row)!.y
+      const childTop = rows.get(spots[spot.child].row)!.top
       const isCouple = spots[at + 1]?.child === spot.child
       const isSecond = spots[at - 1]?.child === spot.child
       if (isCouple) {
-        const y = coupleLine(one, text)
+        const y = faceMiddle(one)
         lines.add(isDot ? 'descent' : 'couple', x, y, spots[at + 1].x * zoom, y)
-        lines.add('descent', childX, y, childX, childY - BEHIND)
+        lines.add('descent', childX, y, childX, childTop)
       } else if (!isSecond) {
-        lines.add('descent', x, one.y - BEHIND, childX, childY - BEHIND)
+        // Behind the face and the name, which have the paper of the plate.
+        lines.add('descent', x, faceMiddle(one), childX, childTop)
       }
     }
     if (isDot) continue
+    if (spot.wide > 1) {
+      const y = faceMiddle(one)
+      lines.add('gap', x - row.pixels / 2 + one.face / 2, y, x + row.pixels / 2 - one.face / 2, y)
+    }
     const stub = Math.min(STUB.most, row.pixels * STUB.share)
     if (spot.gap !== null) {
       const side = spot.gap === 'left' ? -1 : 1
-      const [edge, y] = [x + (side * one.width) / 2, coupleLine(one, text)]
+      const [edge, y] = [x + (side * one.face) / 2, faceMiddle(one)]
       lines.add('gap', edge, y, edge + side * stub, y)
     }
     if (spot.isEnd) {
-      const top = one.y - one.height
+      const top = faceMiddle(one) - one.face / 2
       lines.add('gap', x, top, x, top - Math.min(stub, 16))
     }
   }
@@ -208,13 +249,19 @@ export function personsInView(
 
 function rowsInSight(layout: TreeLayout, zoom: number, box: TreeBox): Map<number, RowSight> {
   const { spots, rows, text } = layout
+  const focus = placed(layout, spots[0], zoom)
   const sights = new Map<number, RowSight>()
-  for (const [row, { room, foot, tall, hang }] of rows) {
+  for (const [row, { room, foot, tall, hang, full }] of rows) {
     const pixels = room * zoom
     const size = sizeOf(pixels, text)
     const below = rows.get(row - 1)?.foot ?? foot + hang * room
+    const [width, y] = [widthOf(size, pixels, text), foot * zoom]
+    const top =
+      row === 0
+        ? faceMiddle(focus) - focus.face / 2 - RING
+        : middleOfRow(y, pixels, full, text) - faceOf(size, width) / 2
     sights.set(row, {
-      ...{ y: foot * zoom, pixels, size, width: widthOf(size, pixels, text) },
+      ...{ y, pixels, size, width, top },
       isSeen: (foot - tall * room) * zoom <= box.bottom && Math.max(foot, below) * zoom >= box.top,
     })
   }
@@ -235,6 +282,7 @@ function rowsInSight(layout: TreeLayout, zoom: number, box: TreeBox): Map<number
     if (all <= MOST_FRAMES || sight?.size !== 'mini') continue
     sight.size = 'dot'
     sight.width = widthOf('dot', sight.pixels, text)
+    sight.top = sight.y - sight.width
   }
   return sights
 }
@@ -270,21 +318,14 @@ function addDot(
 
 const tenth = (value: number) => Math.round(value * 10) / 10
 
-/** The line of a couple, from the foot of their row. */
-function coupleLine({ y, height, size }: PlacedMark, text: number): number {
-  if (size === 'dot') return y - height / 2
-  return y - Math.min(COUPLE.most * text, height * COUPLE.share)
-}
-
 function familyLines(layout: TreeLayout, zoom: number, lines: Lines): void {
-  const { spots, rows, text } = layout
+  const { spots, rows } = layout
   const family = spots.filter(({ child, row }) => child < 0 && row <= 0)
   const boxes = family.map((spot) => placed(layout, spot, zoom))
   const partners = boxes.filter(({ row }, at) => at > 0 && row === 0)
   const kids = boxes.filter(({ row }) => row < 0)
   const [focus] = boxes
-  const rise = (partner: number) =>
-    Math.min(COUPLE.most * text, focus.height * COUPLE.share) + Math.max(0, partner) * NEXT_COUPLE
+  const rise = (partner: number) => -faceMiddle(focus) + Math.max(0, partner) * NEXT_COUPLE
   for (const [at, { x }] of partners.entries()) lines.add('couple', 0, -rise(at), x, -rise(at))
   if (kids.length === 0) return
   const ofPartner = spots
@@ -292,7 +333,8 @@ function familyLines(layout: TreeLayout, zoom: number, lines: Lines): void {
     .map(({ mark }) => (mark as TreeMark & { partner: number }).partner)
   const groups = [...new Set(ofPartner)]
   const hang = rows.get(0)!.hang > 0 ? focus.hang : 0
-  const below = kids[0].y - kids[0].height - hang
+  const top = faceMiddle(kids[0]) - kids[0].face / 2
+  const below = top - hang
   // Between the focus and the first partner, and between two partners, there is a drop.
   const drop = (partner: number) =>
     partner < 0 ? 0 : partners[partner].x - partners[partner].width / 2 - 4
@@ -302,8 +344,8 @@ function familyLines(layout: TreeLayout, zoom: number, lines: Lines): void {
     const xs = [from, ...kids.filter((_, at) => ofPartner[at] === partner).map(({ x }) => x)]
     lines.add('descent', from, partner < 0 ? 0 : -rise(partner), from, bus)
     lines.add('descent', Math.min(...xs), bus, Math.max(...xs), bus)
-    for (const [at, { x, y }] of kids.entries()) {
-      if (ofPartner[at] === partner) lines.add('descent', x, bus, x, y - BEHIND)
+    for (const [at, { x }] of kids.entries()) {
+      if (ofPartner[at] === partner) lines.add('descent', x, bus, x, top)
     }
   }
 }

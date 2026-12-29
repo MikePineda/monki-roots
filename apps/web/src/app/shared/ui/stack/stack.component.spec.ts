@@ -11,6 +11,7 @@ import { RtStackComponent } from './stack.component'
       ><p>Tema</p>
       <p>Idioma</p></rt-stack
     >
+    <rt-stack id="phone" shown="phone"><p>Tema</p></rt-stack>
   `,
 })
 class Host {}
@@ -35,5 +36,14 @@ describe('RtStackComponent', () => {
 
     expect([...classList]).toEqual(expect.arrayContaining(['flex-col', 'desktop:flex-row']))
     expect([...classList]).not.toContain('flex-row')
+  })
+
+  it('test_a_stack_for_a_phone_is_away_where_something_beside_it_says_the_same', async () => {
+    const fixture = TestBed.createComponent(Host)
+    await fixture.whenStable()
+    const stack = (id: string) => (fixture.nativeElement as HTMLElement).querySelector(`#${id}`)!
+
+    expect(stack('phone').classList).toContain('desktop:hidden')
+    expect(stack('plain').classList).not.toContain('desktop:hidden')
   })
 })
