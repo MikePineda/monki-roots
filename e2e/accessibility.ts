@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 /** No serious or critical axe violation on the page as it is now. */
 export async function expectNoSeriousViolations(page: Page): Promise<void> {
@@ -53,4 +53,26 @@ export async function expectLargeTargets(page: Page): Promise<void> {
       .map(({ element, box }) => `${box.width}x${box.height} ${element.textContent}`)
   )
   expect(small).toEqual([])
+}
+
+/** The words on screen inside some elements that take more than one line: cut in two. */
+export async function cutWords(within: Locator): Promise<string[]> {
+  return within.evaluateAll((all) =>
+    all.flatMap((one) => {
+      const cut: string[] = []
+      const texts = document.createTreeWalker(one, NodeFilter.SHOW_TEXT)
+      for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
+        // What only a screen reader has is in a box of one pixel.
+        if ((text.parentElement?.getBoundingClientRect().width ?? 0) <= 1) continue
+        for (const word of text.textContent!.matchAll(/\S+/g)) {
+          const range = document.createRange()
+          range.setStart(text, word.index)
+          range.setEnd(text, word.index + word[0].length)
+          const lines = new Set([...range.getClientRects()].map(({ top }) => Math.round(top)))
+          if (lines.size > 1) cut.push(word[0])
+        }
+      }
+      return cut
+    })
+  )
 }

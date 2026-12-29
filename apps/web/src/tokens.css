@@ -205,6 +205,15 @@
   --breakpoint-wide: 80rem; /* 1280px */
 }
 
+/**
+ * Narrower than this, a row has no room for two words side by side: `@max-words:` in the
+ * kit. In rem on purpose. A phone of 360px is there from text at 140 % on, and the rem of a
+ * container is that of the root, so it hears what `font-size` says as well.
+ */
+@theme {
+  --container-words: 15rem;
+}
+
 [data-theme='light'] {
   color-scheme: light;
 }

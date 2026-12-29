@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import {
+  cutWords,
   expectLargeTargets,
   expectNoOverflow,
   expectNoSeriousViolations,
@@ -7,6 +8,7 @@ import {
 import { faces, openAsTheRoot, told } from '../cover.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
+import { goTo } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 
 const top = async (page: Page, id: string) => (await page.getByTestId(id).boundingBox())!.y
@@ -76,22 +78,36 @@ test.describe('J22 inicio', () => {
     await page.setViewportSize({ width: 360, height: 740 })
     await page.goto(FAMILY.path)
     await expect(page.getByTestId('cover.oldest')).toBeVisible()
-    /** Words of an element that take more than one line. */
-    const cut = (selector: string) =>
-      page.locator(selector).evaluateAll((all) =>
-        all.flatMap((one) => {
-          const text = document.createTreeWalker(one, NodeFilter.SHOW_TEXT).nextNode() as Text
-          return [...text.data.matchAll(/\S+/g)].flatMap((word) => {
-            const range = document.createRange()
-            range.setStart(text, word.index)
-            range.setEnd(text, word.index + word[0].length)
-            return new Set([...range.getClientRects()].map(({ top }) => top)).size > 1 ? word : []
-          })
-        })
+    expect(await cutWords(page.locator('h1'))).toEqual([])
+    expect(
+      await cutWords(
+        page.locator('[data-part="name"], [data-part="question"], [data-part="value"]')
       )
-    expect(await cut('h1')).toEqual([])
-    expect(await cut('[data-part="name"], [data-part="question"], [data-part="value"]')).toEqual([])
+    ).toEqual([])
   })
+
+  for (const width of [360, 390]) {
+    test(`test_with_text_at_200_percent_the_bars_have_whole_words_and_leave_the_page_in_sight_${width}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 740 })
+      await openAsTheRoot(page)
+      await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
+      const [line, nav] = ['top-line', 'nav'].map((name) => page.locator(`[data-region="${name}"]`))
+      expect(await cutWords(line.locator('a:visible'))).toEqual([])
+      expect(await cutWords(nav.locator('a:visible'))).toEqual([])
+      await expectLargeTargets(page)
+      const [top, foot] = [(await line.boundingBox())!, (await nav.boundingBox())!]
+      expect(top.height).toBeLessThanOrEqual(100)
+      expect(foot.y - (top.y + top.height)).toBeGreaterThan(740 / 2)
+      // Every pill can be pressed, and the heavier word of the current one still fits in two rows.
+      for (const name of ['people', 'places', 'time', 'surnames'] as const) {
+        await goTo(page, name)
+        expect(await cutWords(nav.locator('a:visible')), name).toEqual([])
+        expect((await nav.boundingBox())!.height, name).toBe(foot.height)
+      }
+    })
+  }
 
   for (const language of LANGUAGES) {
     for (const theme of THEMES) {

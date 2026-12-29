@@ -44,7 +44,10 @@ const TYPING = 'input, textarea, select, [contenteditable=""], [contenteditable=
 
 const CHIP =
   'ring-inside flex min-h-13 max-w-[45%] shrink-0 cursor-pointer items-center gap-2 rounded-full ' +
-  'py-1 pr-4 pl-1 text-ink-1 transition-colors hover:bg-surface-2 desktop:hidden'
+  'py-1 pr-4 pl-1 text-ink-1 transition-colors hover:bg-surface-2 desktop:hidden ' +
+  // Large text: the room beside the round search, and edges that do not grow with the words.
+  '@max-words:min-h-[52px] @max-words:max-w-none @max-words:min-w-0 @max-words:shrink ' +
+  '@max-words:gap-[8px] @max-words:py-[4px] @max-words:pr-[16px] @max-words:pl-[4px]'
 /** One line while it fits in the row at all: it goes under the name before its words break. */
 const PILL =
   'type-label inline-flex min-h-11 max-w-full shrink-0 cursor-pointer items-center ' +
@@ -63,6 +66,10 @@ const PILL =
  *   looks takes the room it needs first (the search gives up to 140px of its own), then its
  *   words wrap, then its pills go under them; nothing is cut.
  *
+ * Large text on a phone (a row under `--container-words`, 15 times the size of the text) leaves no room for two
+ * words side by side. The search is then its magnifier in a circle, the chip says its first
+ * line alone, and the strip only its way back: what is not seen is still read aloud.
+ *
  * Both are in the page and one of them is not displayed. The search is a link to the page
  * that searches, and `/` follows it from anywhere but a field. The chip and the pill are
  * washed while their page is open, and say so (`aria-current`).
@@ -71,10 +78,10 @@ const PILL =
   selector: 'rt-top-line',
   imports: [RouterLink, RouterLinkActive, RtFaceComponent, RtIconCircleComponent, RtIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex min-w-0 flex-col' },
+  host: { class: '@container flex min-w-0 flex-col' },
   template: `
     <div
-      class="flex min-h-(--top-line) min-w-0 items-center gap-2 py-2 desktop:min-h-(--top-line-desktop) desktop:flex-wrap desktop:gap-x-4"
+      class="flex min-h-(--top-line) min-w-0 items-center gap-2 py-2 max-desktop:@max-words:gap-[8px] max-desktop:@max-words:py-[8px] desktop:min-h-(--top-line-desktop) desktop:flex-wrap desktop:gap-x-4"
     >
       <a
         #chip="routerLinkActive"
@@ -90,20 +97,26 @@ const PILL =
           <rt-icon-circle [name]="who().icon ?? 'user'" />
         }
         <span class="flex min-w-0 flex-col">
-          <span class="type-label wrap-anywhere font-bold">{{ who().short }}</span>&ngsp;
+          <span class="type-label font-bold wrap-break-word hyphens-auto">{{
+            who().short
+          }}</span>&ngsp;
           @if (who().shortDetail; as detail) {
-            <span class="type-caption wrap-anywhere text-ink-2">{{ detail }}</span>
+            <span class="type-caption wrap-break-word text-ink-2 @max-words:sr-only">{{
+              detail
+            }}</span>
           }
         </span>
       </a>
       <a
         #search
         data-testid="topLine.search"
-        class="type-body ring-inside flex min-h-13 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-full border border-hairline-strong bg-surface-1 px-4 py-1 text-ink-2 transition-colors hover:border-accent desktop:min-h-11.5 desktop:max-w-115 desktop:min-w-60 desktop:basis-60 wide:min-w-80 wide:basis-80"
+        class="type-body ring-inside flex min-h-13 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-full border border-hairline-strong bg-surface-1 px-4 py-1 text-ink-2 transition-colors hover:border-accent max-desktop:@max-words:ml-auto max-desktop:@max-words:min-h-[52px] max-desktop:@max-words:w-[52px] max-desktop:@max-words:py-0 max-desktop:@max-words:flex-none max-desktop:@max-words:justify-center max-desktop:@max-words:px-0 desktop:min-h-11.5 desktop:max-w-115 desktop:min-w-60 desktop:basis-60 wide:min-w-80 wide:basis-80"
         [routerLink]="searchLink()"
       >
         <rt-icon class="text-accent" name="search" />
-        <span class="min-w-0 flex-1 wrap-anywhere desktop:hidden">{{ searchShort() }}</span>
+        <span class="min-w-0 flex-1 wrap-anywhere @max-words:sr-only desktop:hidden">{{
+          searchShort()
+        }}</span>
         <span class="type-caption min-w-0 flex-1 wrap-anywhere max-desktop:hidden">{{
           searchLabel()
         }}</span>
@@ -169,14 +182,16 @@ const PILL =
     </div>
     @if (who().strip; as strip) {
       <div
-        class="mb-2 flex min-h-12 items-center justify-between gap-3 rounded-md bg-accent-soft pr-2 pl-4 desktop:hidden"
+        class="mb-2 flex min-h-12 items-center justify-between gap-3 rounded-md bg-accent-soft pr-2 pl-4 @max-words:mb-[8px] @max-words:min-h-[48px] @max-words:justify-center @max-words:px-[8px] desktop:hidden"
         data-testid="topLine.strip"
       >
-        <p class="type-caption min-w-0 wrap-anywhere text-ink-1">{{ strip.text }}</p>
+        <p class="type-caption min-w-0 wrap-anywhere text-ink-1 @max-words:sr-only">
+          {{ strip.text }}
+        </p>
         <button
           type="button"
           data-testid="topLine.back"
-          class="type-label ring-inside min-h-12 shrink-0 cursor-pointer rounded-full px-3 text-accent hover:text-accent-hover active:text-accent-pressed"
+          class="type-label ring-inside min-h-12 shrink-0 @max-words:min-h-[48px] cursor-pointer rounded-full px-3 text-accent hover:text-accent-hover active:text-accent-pressed"
           (click)="act.emit()"
         >
           {{ strip.action }}
