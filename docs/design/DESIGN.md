@@ -487,7 +487,11 @@ At least 64px, the whole row is the target, chevron in `accent` at the end.
 
 ### rt-option
 
-An answer to a question: a row of at least 64px on `surface-1` with 20px corners, alone in its own card, 8px from the next. The sentence in `body-strong`, an optional second line in `year` type, optionally a face or an icon circle first, the chevron last. Chosen: `accent-soft`, a 2px `accent` edge and a check instead of the chevron. Two short answers side by side ("Sí" / "No", "Por su papá" / "Por su mamá") are the same thing in two equal columns of 56px.
+An answer to a question: a row of at least 64px on `surface-1` with 20px corners, alone in its own card, 8px from the next. The sentence in `body-strong`, an optional second line in `year` type, optionally a face or an icon circle first, the chevron last. Chosen: `accent-soft`, a 2px `accent` edge and a check instead of the chevron. Two short answers side by side ("Sí" / "No", "Por su papá" / "Por su mamá") are the same thing in two equal columns of 56px, one under the other where a column would be narrower than 8rem (very large text).
+
+### rt-people-option
+
+One person or a couple as an answer: a row of at least 64px on `surface-1` with 20px corners, 8px from the next. A 48px face, or two of 44px (the second 8px over the first, with a 2px edge in the colour of the row), the name in `name-row` with what somebody typed underlined 2px, one line in `year` type that tells them from the others, and the chevron. Of the living that line says their parents, whoever is beside them or their children, never a year; of the dead, their years. A side of the family is the same thing larger: at least 96px, faces of 64px, "Los Tarnáblix" in `name`, the given names of the couple in `label` and "Papás de …" in `caption`. Shown without the chevron it says who was chosen and is nothing to press.
 
 ### rt-note
 
@@ -567,7 +571,8 @@ Five steps, shown once after the first answer and again from "Tú y este árbol"
 
 - Somebody of the tree: "El árbol se dibuja desde ti."
 - Somebody who is not in it: "No estás en el árbol. Se dibuja desde tus papás."
-- "Cambiar" opens a sheet, "¿Quién eres?", with three options: the present answer (chosen, "Es lo que dijiste al entrar."), "Elegir otra vez" and "Solo quiero mirar". Under them: "Solo cambia en este teléfono. Nadie más lo ve."
+- Somebody who came in by a link: under it "Lo que nos dijiste al entrar", with the name and the words they typed as a quotation, and "Quien cuida el árbol ya lo sabe." "Corregir" asks the questions of the first visit again; there is no sheet and no "Solo quiero mirar". Without a place in the tree: "El árbol se dibuja desde …" and "Todavía no tienes un lugar en el árbol."
+- For whoever keeps the tree, "Cambiar" opens a sheet, "¿Quién eres?", with three options: the present answer (chosen, "Es lo que dijiste al entrar."), "Elegir otra vez" and "Solo quiero mirar". Under them: "Solo cambia en este teléfono. Nadie más lo ve."
 
 ### rt-first-visit
 
@@ -582,7 +587,19 @@ The screens before the app. One question per screen, its answers as options or a
 7. **The partner**, when the tree knows one: the couple as a figure, "¿Tu mamá es Mirvela?", "Sí, ella es mi mamá" and "No, mi mamá es otra persona" ("No hace falta decir quién.").
 8. **The answer, before going in**: "Listo. Así te ve el árbol", the sentence ("Eres hijo o hija de …"), the album as it will be drawn, the note about the side that is missing, "Ver el recorrido (1 minuto)" (filled), "Entrar sin recorrido" (quiet), and "Corregir" at the top right.
 
-Everything a visitor answers is kept on that device only, and the screens say so.
+Everything a visitor answers here is kept on that device only, and the screens say so. This is the first visit of whoever has the phrase; whoever opens a link of the family has the one below.
+
+### rt-welcome and coming in by a link
+
+Somebody who opens the link of the family says who they are, one question on each screen, and cannot skip it. No screen names a phrase, a password or a key, says that whoever keeps the tree has an inbox, or offers "Solo quiero mirar". Whoever keeps the tree is "quien cuida el árbol", never a name. "Atrás" stands alone over every question but the first and goes one question back with everything that was typed.
+
+1. **The welcome.** `rt-welcome` in the frame of the first visit: a small empty album as its mark (four tinted faces, two warm ones, one with a ring, on a card), the name of the tree, "Este es el árbol de tu familia", a note with `feather` (made from records and from what the family remembers, may have mistakes, keeps changing, there is a way to say so), "Entrar" (filled) and two quiet lines: what coming in tells whoever keeps the tree, and that the link is not to be passed on. Nothing about the people of the tree. What went wrong is said under the button, which tries again. On a desktop the title and the way in are at the left and the mark and the notice at the right, 360px wide. The other language is a text button with its own name at the foot of a phone and at the top right of a desktop.
+2. **A link that opens nothing**: "Este enlace ya no abre el árbol", "No pasa nada.", and a note that says whom to ask for a new one. No reason, no field and no button. Without a link in the page (after a reload or after closing the tree): "Para entrar, abre tu enlace".
+3. **"¿De qué lado de la familia eres?"**: the two sides as large `rt-people-option`, then "De los dos" and "No sé" side by side.
+4. **"¿Cómo te llamas?"**: one field. Until something is typed, four lines say what will happen. Then the groups under their questions: "¿Eres tú?", "¿Eres hijo o hija de ellos?", one parent, the grandparents, eight at a time with "Ver más"; and last "No me encuentro". On a phone the field goes to the top of the window with the first answers, so the keyboard does not cover them; on a desktop the answers are in a second column as wide as the field (`rt-split`, `halves`).
+5. **"¿Eres tú?"**: whom they pressed, "Sí, soy yo" and "No soy yo". A press among the suggestions never counts by itself.
+6. **"No me encuentro"**: somebody they know, looked for or among the closest family (four, then all twelve), or "No conozco a nadie de aquí". Then "¿Qué es Zorbel de ti?" ("Soy yo" for the living, the words that follow the person's sex, "Otro parentesco"), through which side, and who the other one is. Another relation is told in one text of their own.
+7. **"Listo, Brixa. Así te ve el árbol"**: the album as they will see it, which leads nowhere here, the note about the side that is missing, whether the answer arrived, "Entrar" (filled) and "Corregir". The button of the tour goes before "Entrar". Whoever has no place in the tree reads "Ya puedes entrar" and their own words as a quotation.
 
 ### rt-invite
 
