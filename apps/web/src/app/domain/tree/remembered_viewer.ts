@@ -10,6 +10,11 @@ export type RememberedViewer =
   | { kind: 'person'; personId: string }
   /** Somebody the tree does not have, who said whose descendant they are. */
   | { kind: 'descendant'; of: DescendantViewer }
+  /**
+   * The tree as somebody else sees it, for a while ("Ver el árbol como esta persona"), and
+   * what the device had answered about itself, as it was kept: the way back.
+   */
+  | { kind: 'look'; personId: string; self: string | null }
 
 /**
  * A descendant is kept as one text, in the place of the id of a person. It begins with a
@@ -24,6 +29,24 @@ export function rememberedDescendant({ personId, line, partnerId }: DescendantVi
 }
 
 /**
+ * A look is kept as one text in the place of the viewer too, with the answer it stands
+ * over inside it: so the lock, a new version, a blocked storage and the other tab treat it
+ * as they treat any answer. It begins with a space, like a descendant.
+ */
+const LOOK = ' looking:'
+
+/** `kept` is what the device remembers now. A look from a look keeps the first answer. */
+export function rememberedLook(personId: string, kept: string | null): string {
+  return `${LOOK}${JSON.stringify([personId, selfOf(kept)])}`
+}
+
+/** What the device answered about itself, whoever it looks as meanwhile. */
+export function selfOf(kept: string | null): string | null {
+  const remembered = readRememberedViewer(kept)
+  return remembered.kind === 'look' ? remembered.self : kept
+}
+
+/**
  * `null` is a device that remembers nothing; the empty text is "not now". A descendant
  * that does not say all of it (through whom, and with whom) is nobody this tree has: the
  * device is asked again, and nothing is made up for what it did not keep.
@@ -31,9 +54,27 @@ export function rememberedDescendant({ personId, line, partnerId }: DescendantVi
 export function readRememberedViewer(kept: string | null): RememberedViewer {
   if (kept === null) return { kind: 'unasked' }
   if (kept === '') return { kind: 'nobody' }
+  if (kept.startsWith(LOOK)) {
+    return keptLook(kept.slice(LOOK.length)) ?? { kind: 'person', personId: kept }
+  }
   if (!kept.startsWith(DESCENDANT)) return { kind: 'person', personId: kept }
   const of = keptDescendant(kept.slice(DESCENDANT.length))
   return of === null ? { kind: 'person', personId: kept } : { kind: 'descendant', of }
+}
+
+/** A look over a look was never written: it says nothing, like any text that is not whole. */
+function keptLook(text: string): RememberedViewer | null {
+  let kept: unknown
+  try {
+    kept = JSON.parse(text)
+  } catch {
+    return null
+  }
+  if (!Array.isArray(kept) || kept.length !== 2) return null
+  const [personId, self] = kept as unknown[]
+  if (typeof personId !== 'string' || personId === '') return null
+  if (self !== null && (typeof self !== 'string' || self.startsWith(LOOK))) return null
+  return { kind: 'look', personId, self }
 }
 
 function keptDescendant(text: string): DescendantViewer | null {

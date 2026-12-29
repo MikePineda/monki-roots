@@ -272,6 +272,7 @@ describe('TreeQueryEngine', () => {
     expect(ask('viewer', {}, 'dad')).toMatchObject({
       viewer: { id: 'dad', name: 'Krellan Glimworth' },
       root: { id: 'root', name: 'Zelpha Glimworth' },
+      ...{ viewerGivenName: 'Krellan', rootGivenName: 'Zelpha' },
     })
   })
 
