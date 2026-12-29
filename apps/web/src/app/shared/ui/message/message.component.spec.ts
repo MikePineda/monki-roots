@@ -85,10 +85,12 @@ describe('RtMessageComponent', () => {
 
   it('test_a_message_is_a_group_named_by_whom_it_is_about', async () => {
     const { message } = await render()
-    const heading = message.querySelector(`#${message.getAttribute('aria-labelledby')}`)!
+    const named = message.getAttribute('aria-labelledby')!.split(' ')
+    const name = named.map((id) => spokenText(message.querySelector(`#${id}`))).join(' ')
 
     expect(message.getAttribute('role')).toBe('group')
-    expect(spokenText(heading)).toBe('Zorbel Glimworth')
+    // With the label over it: what tells a name that somebody typed from the words of the app.
+    expect(name).toBe('Aviso sobre Zorbel Glimworth')
   })
 
   it('test_without_an_address_its_heading_is_no_link', async () => {

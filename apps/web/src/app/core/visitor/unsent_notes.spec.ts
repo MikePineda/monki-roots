@@ -25,6 +25,21 @@ describe('UnsentNotes', () => {
     expect(notes.read('glim')).toBeNull()
   })
 
+  it('test_a_note_that_may_have_arrived_stays_so_until_it_is_forgotten', () => {
+    notes.keep('glim', note)
+    expect(notes.mayHaveArrived('glim')).toBe(false)
+
+    notes.keep('glim', note, true)
+    // Edited, or refused for another reason since: the one before may still be there.
+    notes.keep('glim', { ...note, text: 'Nació antes.' })
+    expect(notes.mayHaveArrived('glim')).toBe(true)
+    expect(notes.mayHaveArrived('other')).toBe(false)
+
+    notes.forget('glim')
+    notes.keep('glim', note)
+    expect(notes.mayHaveArrived('glim')).toBe(false)
+  })
+
   it('test_whoever_reads_it_follows_what_happens_to_it', () => {
     const shown = computed(() => notes.read('glim')?.text ?? '')
 

@@ -280,12 +280,12 @@ export default class InboxPage {
     }
   }
 
-  protected askToErase({ id, heading }: InboxCard): void {
+  protected askToErase({ id, called }: InboxCard): void {
     this.saidNothing()
     const kind = this.shown() === 'notes' ? 'note' : 'entry'
     const note = this.notes.rows().find((one) => one.id === id)
     this.asking.set({
-      ...{ kind, id, name: heading },
+      ...{ kind, id, name: called },
       erase: () =>
         kind === 'note' && note !== undefined
           ? this.inbox.eraseNote(this.slug(), note)

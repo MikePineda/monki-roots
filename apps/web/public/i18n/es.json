@@ -645,6 +645,7 @@
     "detail": "Avísale a quien cuida el árbol.",
     "detailForKeeper": "Apúntalo en tu buzón.",
     "waiting": "Tienes un aviso sin terminar. Toca aquí para seguir. Si cierras la app, se pierde.",
+    "unsure": "No sabemos si tu aviso llegó. Toca aquí para verlo. Si cierras la app, se pierde.",
     "about": "Sobre {{name}}",
     "aboutTree": "Sobre el árbol en general",
     "label": "¿Qué no cuadra?",
@@ -683,7 +684,7 @@
       "noAnswer": "No llegó respuesta, así que no sabemos si tu aviso llegó. Lo que escribiste sigue aquí. Si lo mandas otra vez, puede llegar dos veces."
     },
     "onItsWay": "Tu aviso va en camino…",
-    "readerNameless": "Solo lo lee quien cuida el árbol. Le llega sin tu nombre, porque no lo has dicho."
+    "readerNameless": "Solo lo lee quien cuida el árbol. Le llega sin tu nombre."
   },
   "inbox": {
     "title": "Buzón",
@@ -800,7 +801,8 @@
       "offline": "No llegó respuesta, así que no sabemos si se borró. Conéctate y vuelve a intentar.",
       "failed": "Algo falló, así que no sabemos si se borró. Vuelve a intentar en un momento."
     },
-    "typedName": "Dice llamarse"
+    "typedName": "Dice llamarse",
+    "typedNameOf": "Dice llamarse {{name}}"
   },
   "search": {
     "title": "Buscar",

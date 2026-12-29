@@ -5,7 +5,9 @@ import { FakeTreeServer, fakeVisitor } from '../../../testing/fake-tree-server'
 import { leaveInside, visitInside } from '../../../testing/inviting-visit'
 import { spokenText } from '../../../testing/spoken-text'
 import { TreeGate } from '../../core/tree/tree_gate'
+import { TREE_LOCK_CHANNEL_NAME } from '../../core/tree/tree_lock_channel'
 import { FeedbackNotes } from '../../core/visitor/feedback_notes'
+import { VisitorAnswers } from '../../core/visitor/visitor_answers'
 
 const DAD = '/persona/dad'
 
@@ -159,11 +161,32 @@ describe('NoteSheet', () => {
 
   it('test_a_guest_who_gave_no_name_is_told_that_the_note_arrives_without_one', async () => {
     const server = new FakeTreeServer()
-    server.ownVisitor = fakeVisitor({ name: null })
+    server.ownVisitor = fakeVisitor({
+      name: null,
+      identity: { kind: 'other', personId: null, note: null },
+    })
     const { open, dialog } = await visit(DAD, server)
     await open()
 
-    await vi.waitFor(() => expect(spokenText(dialog())).toContain('Le llega sin tu nombre'))
+    await vi.waitFor(() => expect(spokenText(dialog())).toContain('Le llega sin tu nombre.'))
+    expect(spokenText(dialog())).not.toContain('porque')
+  })
+
+  it('test_a_guest_who_only_said_which_person_they_are_is_not_told_that_nobody_will_know', async () => {
+    const server = new FakeTreeServer()
+    server.ownVisitor = fakeVisitor({
+      name: null,
+      identity: { kind: 'person', personId: 'dad' },
+    })
+    const { open, dialog, harness } = await visit(DAD, server)
+    const own = vi.spyOn(TestBed.inject(VisitorAnswers), 'own')
+    await open()
+    await vi.waitFor(() => expect(own).toHaveBeenCalled())
+    await own.mock.results[0].value
+    await harness.fixture.whenStable()
+
+    expect(spokenText(dialog())).toContain('Solo lo lee quien cuida el árbol.')
+    expect(spokenText(dialog())).not.toContain('sin tu nombre')
   })
 
   it('test_a_text_that_is_too_long_is_not_cut_and_cannot_be_sent', async () => {
@@ -230,6 +253,67 @@ describe('NoteSheet', () => {
       expect(field().value).toBe('')
       expect(document.activeElement).toBe(field())
       expect(spokenText(dialog())).toContain('Sobre el árbol en general')
+    })
+
+    describe('after an answer that never came', () => {
+      async function lost() {
+        const inside = await visit(DAD)
+        await inside.open()
+        await inside.type('Nació dos años antes.')
+        inside.server.online = false
+        await inside.press('note.send')
+        await inside.says('note.refused', /puede llegar dos veces/)
+        inside.server.online = true
+        return inside
+      }
+
+      it('test_the_row_and_the_sheet_still_say_that_nobody_knows_whether_it_arrived', async () => {
+        const { open, close, says, field, press, appears } = await lost()
+        await close()
+
+        await says(
+          'note.offer',
+          '¿Algo no cuadra? No sabemos si tu aviso llegó. Toca aquí para verlo. Si cierras la app, se pierde.'
+        )
+        await open()
+        expect(field().value).toBe('Nació dos años antes.')
+        await says('note.refused', /^No llegó respuesta.*puede llegar dos veces/)
+        await says('note.send', 'Intentar de nuevo')
+
+        await press('note.send')
+        await appears('note.sent')
+        await close()
+        await says('note.offer', /Avísale a quien cuida el árbol\.$/)
+      })
+
+      it('test_on_another_page_it_is_not_called_unfinished', async () => {
+        const { open, harness, says, find, press } = await lost()
+        await harness.navigateByUrl('/t/glim/tu')
+        await says('note.offer', /No sabemos si tu aviso llegó/)
+        await open()
+
+        await says('note.refused', /puede llegar dos veces/)
+        expect(find('note.unfinished')).toBeNull()
+        await press('note.discard')
+        expect(find('note.refused')).toBeNull()
+        await says('note.send', 'Enviar')
+      })
+    })
+
+    it('test_closing_another_tree_in_another_tab_loses_nothing_typed_in_this_one', async () => {
+      const { open, type, close, says, field } = await visit(DAD)
+      const gate = TestBed.inject(TreeGate)
+      await open()
+      await type('Nació en 1948.')
+      const otherTab = new BroadcastChannel(TREE_LOCK_CHANNEL_NAME)
+      otherTab.postMessage('other')
+      await vi.waitFor(() => expect(gate.timesClosed('other')).toBe(1))
+      otherTab.close()
+      await close()
+
+      await says('note.offer', /Tienes un aviso sin terminar/)
+      await open()
+      expect(field().value).toBe('Nació en 1948.')
     })
 
     const bringBack = () =>

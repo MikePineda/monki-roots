@@ -59,7 +59,7 @@ import type { CardWork, InboxCard } from './inbox_card'
               tabindex="-1"
               data-testid="inbox.card"
               [attr.data-card]="card.id"
-              [attr.aria-label]="card.heading"
+              [attr.aria-label]="card.called"
             >
               <ng-container [ngTemplateOutlet]="whole" [ngTemplateOutletContext]="{ card }" />
             </section>
@@ -98,7 +98,7 @@ import type { CardWork, InboxCard } from './inbox_card'
               tabindex="-1"
               data-testid="inbox.card"
               [attr.data-card]="card.id"
-              [attr.aria-label]="card.heading"
+              [attr.aria-label]="card.called"
             >
               <ng-container
                 [ngTemplateOutlet]="whole"
@@ -147,7 +147,7 @@ import type { CardWork, InboxCard } from './inbox_card'
             [attr.data-testid]="'inbox.mark.' + state"
             [attr.aria-label]="
               (wide ? 'inbox.act.markOf.' + state : 'inbox.act.' + state + 'Of')
-                | transloco: { name: card.heading }
+                | transloco: { name: card.called }
             "
             [variant]="wide ? (state === 'done' ? 'primary' : 'quiet') : 'text'"
             [loading]="isSaving(card, state)"
@@ -163,7 +163,7 @@ import type { CardWork, InboxCard } from './inbox_card'
           variant="text"
           aria-haspopup="dialog"
           data-testid="inbox.erase"
-          [attr.aria-label]="'inbox.act.eraseOf' | transloco: { name: card.heading }"
+          [attr.aria-label]="'inbox.act.eraseOf' | transloco: { name: card.called }"
           (click)="erase.emit(card)"
         >
           {{ 'inbox.act.erase' | transloco }}

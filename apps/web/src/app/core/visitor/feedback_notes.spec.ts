@@ -16,7 +16,10 @@ describe('FeedbackNotes', () => {
     notes = TestBed.inject(FeedbackNotes)
   })
 
-  afterEach(() => server.verify())
+  afterEach(() => {
+    server.verify()
+    vi.restoreAllMocks()
+  })
 
   it.each<[string, FeedbackNote]>([
     ['a person', aboutDad],
@@ -90,6 +93,25 @@ describe('FeedbackNotes', () => {
     expect(await again).toEqual({ kind: 'sent', receipt })
     expect(notes.unsent('glim')).toBeNull()
   })
+
+  it.each([
+    ['with a connection', true],
+    ['without one', false],
+  ])(
+    'test_only_a_note_that_left_the_device_may_have_arrived_when_no_answer_comes: %s',
+    async (_, isOnline) => {
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(isOnline)
+      const sent = notes.send('glim', aboutDad)
+      server.expectOne(route('/feedback')).error(new ProgressEvent('error'))
+      await sent
+
+      expect(notes.mayHaveArrived('glim')).toBe(isOnline)
+      notes.keep('glim', { ...aboutDad, text: 'Nació antes.' })
+      expect(notes.mayHaveArrived('glim')).toBe(isOnline)
+      notes.discard('glim')
+      expect(notes.mayHaveArrived('glim')).toBe(false)
+    }
+  )
 
   it('test_a_tree_that_is_no_longer_open_here_keeps_nothing_typed_in_it', async () => {
     const sent = notes.send('glim', aboutDad)

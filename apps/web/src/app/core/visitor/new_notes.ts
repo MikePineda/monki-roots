@@ -28,9 +28,11 @@ export class NewNotes {
 
   constructor() {
     effect(() => {
+      const slug = this.gate.keeperOf()
+      if (slug === null) return
       // Closed and opened again is another visit, also when both are its keeper's.
-      this.gate.timesClosed()
-      if (this.gate.keeperOf() !== null) untracked(() => this.recount())
+      this.gate.timesClosed(slug)
+      untracked(() => this.recount())
     })
     onComeBack(() => {
       if (this.clock().getTime() - this.countedAt >= SHORTEST_COUNT_MS) this.recount()
