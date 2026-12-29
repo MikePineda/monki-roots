@@ -2,7 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { type Bar, RtBarChartComponent } from '../../shared/ui/bar-chart/bar-chart.component'
-import type { BranchRef } from '../../shared/ui/branch/branch'
+import type { AlbumFace, AlbumFamily } from '../../shared/ui/album/album-family'
+import { RtAlbumComponent } from '../../shared/ui/album/album.component'
+import type { BranchRef, BranchSlot } from '../../shared/ui/branch/branch'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { RtBottomNavComponent } from '../../shared/ui/bottom-nav/bottom-nav.component'
 import { RtBranchPickerComponent } from '../../shared/ui/branch-picker/branch-picker.component'
@@ -11,6 +13,8 @@ import { RtCardComponent } from '../../shared/ui/card/card.component'
 import { RtChartFrameComponent } from '../../shared/ui/chart-frame/chart-frame.component'
 import { RtChartTableDirective } from '../../shared/ui/chart-frame/chart-table.directive'
 import { RtChartViewDirective } from '../../shared/ui/chart-frame/chart-view.directive'
+import { RtDoorComponent } from '../../shared/ui/door/door.component'
+import { RtDoorsComponent } from '../../shared/ui/door/doors.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import type { Face } from '../../shared/ui/face/face'
 import { RtFaceComponent } from '../../shared/ui/face/face.component'
@@ -129,6 +133,9 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtChartFrameComponent,
     RtChartTableDirective,
     RtChartViewDirective,
+    RtAlbumComponent,
+    RtDoorComponent,
+    RtDoorsComponent,
     RtEmptyStateComponent,
     RtEventNoteComponent,
     RtFaceComponent,
@@ -640,6 +647,45 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
             </rt-stack>
 
             <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.album' | transloco }}</h4>
+              <rt-card>
+                <rt-album
+                  [attr.data-testid]="'kit.' + theme + '.album'"
+                  [family]="album()"
+                  [label]="'album.label.your' | transloco"
+                  [hint]="'album.hint.your' | transloco"
+                />
+              </rt-card>
+              <rt-card>
+                <rt-album
+                  [attr.data-testid]="'kit.' + theme + '.albumOfOneSide'"
+                  [family]="albumOfOneSide()"
+                  [label]="'album.label.your' | transloco"
+                />
+              </rt-card>
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.doors' | transloco }}</h4>
+              <ul rt-doors>
+                @for (door of doors; track door.id) {
+                  <li>
+                    <a
+                      rt-door
+                      routerLink="/__kit"
+                      [icon]="door.icon"
+                      [name]="'nav.' + door.id | transloco"
+                      [question]="'nav.question.' + door.id | transloco"
+                      [value]="
+                        door.count && ('cover.ancestors.other' | transloco: { count: door.count })
+                      "
+                    ></a>
+                  </li>
+                }
+              </ul>
+            </rt-stack>
+
+            <rt-stack gap="sm">
               <h4 rtText="caption">{{ 'kit.statRows' | transloco }}</h4>
               <rt-card padding="rows">
                 <ul rt-list>
@@ -1143,6 +1189,17 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 [sentence]="'kit.fact' | transloco"
               >
                 <a rt-list-row routerLink="/__kit" [heading]="'kit.row.thread' | transloco"></a>
+              </rt-fact-card>
+              <rt-fact-card
+                tone="warm"
+                [level]="5"
+                [heading]="'cover.factTitle' | transloco"
+                [sentence]="'kit.fact' | transloco"
+              >
+                <button rt-button rtFactAction type="button" variant="text">
+                  <rt-icon name="refresh-cw" />
+                  {{ 'cover.anotherFact' | transloco }}
+                </button>
               </rt-fact-card>
             </rt-stack>
 
@@ -2083,6 +2140,43 @@ export default class KitPage {
     { label: 'XX–XXI', value: 203, century: 6 },
   ]
 
+  protected readonly doors = [
+    { id: 'people', icon: 'users', count: '1,284' },
+    { id: 'surnames', icon: 'signature', count: null },
+  ] as const
+  /** A portrait, initials, and a name of several words. */
+  protected readonly album = computed<AlbumFamily>(() => {
+    const you = this.texts.key('viewer.you')
+    return {
+      sides: [
+        [this.relative('Aurelio', 1), this.relative('Ofelia', 2)],
+        [this.relative('Fermín Baltasar', 3), this.relative('Clotilde', 4)],
+      ],
+      parents: [this.relative('Aldara'), this.relative('Ginés')],
+      viewer: { ...this.relative(you), face: { initials: 'JB', you: true } },
+    }
+  })
+  /** Somebody who is not in the tree, three steps below a couple that is. */
+  protected readonly albumOfOneSide = computed<AlbumFamily>(() => {
+    const missing = (name: string, note?: string): AlbumFace => ({
+      ...{ face: { missing: true }, name, note },
+    })
+    const both = missing(this.texts.key('album.notInTree.both'))
+    const one = this.texts.key('album.notInTree.one')
+    return {
+      sides: [both, both],
+      parents: [
+        missing(this.texts.key('kit.albumFather'), one),
+        missing(this.texts.key('kit.albumMother'), one),
+      ],
+      viewer: { face: { initials: this.texts.key('viewer.you'), you: true }, name: '' },
+      beyond: {
+        ...{ side: 1, child: 0 },
+        people: [this.relative('Fermín', 3), this.relative('Clotilde', 3)],
+      },
+    }
+  })
+
   protected readonly river: RiverBranch[] = [
     { slot: 1, name: 'Aurelio', reach: 1 },
     { slot: 2, name: 'Ofelia', reach: 0.46 },
@@ -2171,6 +2265,11 @@ export default class KitPage {
   protected readonly passphrase = signal('río manso y pan caliente')
   protected readonly grandparent = signal('Aurelio')
   protected readonly chosen = signal(true)
+
+  private relative(name: string, branch?: BranchSlot): AlbumFace {
+    const portrait = branch === 1 ? this.portrait : undefined
+    return { face: { initials: name[0], branch, portrait }, name, link: '/__kit' }
+  }
 
   private card(id: string, name: string, year: number, hasPortrait = false): TreeMark {
     return {

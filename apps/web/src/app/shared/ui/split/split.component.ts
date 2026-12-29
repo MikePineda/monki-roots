@@ -1,4 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core'
+import { NgTemplateOutlet } from '@angular/common'
+import { ChangeDetectionStrategy, Component, computed, contentChild, input } from '@angular/core'
+import { isDesktopWide } from '../breakpoint/desktop-width'
+import { RtSplitLastDirective } from './split-last.directive'
 
 /**
  * What the two parts are from a desktop on, by what DESIGN.md gives each page:
@@ -34,21 +37,38 @@ const AWAY_ON_A_PHONE = 'max-desktop:hidden'
  * everybody) says which of the two a phone shows with `phone`; the other is not displayed
  * there, so nobody reads or reaches it. A desktop always shows both.
  *
+ * Something of the main part that a phone shows after the side goes in an
+ * `<ng-template rtSplitLast>` (the fact of the day on Inicio).
+ *
  * The main part always comes first in the page, so reading and the Tab key go the way of
  * the eye on every screen. The parts are plain boxes: what is in them names itself.
  */
 @Component({
   selector: 'rt-split',
+  imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class]': 'classes()', '[attr.data-kind]': 'kind()' },
   template: `
-    <div [class]="part('main')" data-part="main"><ng-content /></div>
+    <div [class]="part('main')" data-part="main">
+      <ng-content />
+      @if (desktop() && last(); as last) {
+        <ng-container [ngTemplateOutlet]="last.content" />
+      }
+    </div>
     <div [class]="part('side')" data-part="side"><ng-content select="[rtSplitSide]" /></div>
+    @if (!desktop() && last(); as last) {
+      <div [class]="part('main')" data-part="last">
+        <ng-container [ngTemplateOutlet]="last.content" />
+      </div>
+    }
   `,
 })
 export class RtSplitComponent {
   readonly kind = input<SplitKind>('panel')
   readonly phone = input<SplitOnPhone>('both')
+
+  protected readonly desktop = isDesktopWide()
+  protected readonly last = contentChild(RtSplitLastDirective)
 
   protected readonly classes = computed(() => `grid gap-3 ${KINDS[this.kind()]}`)
 

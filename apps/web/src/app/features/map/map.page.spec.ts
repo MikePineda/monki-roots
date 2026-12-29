@@ -304,7 +304,9 @@ describe('MapPage', () => {
     await harness.navigateByUrl('/t/glim')
     await vi.waitFor(() => expect(find('cover.countries')).not.toBeNull())
 
-    expect(find('cover.countries')!.querySelector('dd')!.textContent!.trim()).toBe(onTheMap)
+    expect(find('cover.countries')!.querySelector('[data-part="value"]')!.textContent!.trim()).toBe(
+      `${onTheMap} países`
+    )
   })
 
   it('test_the_slider_asks_the_worker_for_nothing', async () => {

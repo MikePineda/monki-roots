@@ -10,6 +10,7 @@ import { installFakeCanvas, removeFakeCanvas } from '../../../testing/fake-canva
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { installFakeDialog } from '../../../testing/fake-dialog'
 import { i18nTesting } from '../../../testing/i18n-testing'
+import { offered } from '../../../testing/more-options'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { spokenText } from '../../../testing/spoken-text'
 import { SwUpdate } from '@angular/service-worker'
@@ -328,7 +329,7 @@ describe('TreeLayout', () => {
     async function openCard() {
       server.unlocked = true
       const page = await visit()
-      await page.appears('share.open')
+      await vi.waitFor(() => expect(offered(page.host, 'share.open')).not.toBeNull())
       page.id('share.open')!.click()
       await page.harness.fixture.whenStable()
       const sheetIsOpen = () => page.find('[data-testid="share"] dialog')?.hasAttribute('open')
@@ -478,8 +479,13 @@ describe('TreeLayout', () => {
     await appears('you.who')
     expect(column()).toBe(false)
 
+    // Two columns: the first page was drawn for that width too.
     await harness.navigateByUrl('/t/glim')
     await appears('cover.tree')
+    expect(column()).toBe(false)
+
+    await harness.navigateByUrl('/t/glim/apellidos')
+    await appears('surnames.ranked')
     expect(column()).toBe(true)
   })
 
@@ -500,7 +506,8 @@ describe('TreeLayout', () => {
   })
 
   describe('the viewer', () => {
-    const number = (tile: HTMLElement | null) => tile?.querySelector('dd')?.textContent?.trim()
+    const number = (door: HTMLElement | null) =>
+      door?.querySelector('[data-part="value"]')?.textContent?.trim()
     const shows = spokenText
     const search = (host: HTMLElement, text: string) => {
       const field = host.querySelector<HTMLInputElement>('[data-testid="search.field"] input')!
@@ -513,7 +520,12 @@ describe('TreeLayout', () => {
       const { harness, appears, id, host } = await visit('/t/glim')
       await appears('cover.ancestors')
       const ancestors = number(id('cover.ancestors'))
-      const river = host.querySelectorAll('[data-testid="cover.river"] li').length
+      const faces = () =>
+        [...host.querySelectorAll('[data-testid="cover.album"] a')].map((one) =>
+          one.getAttribute('href')
+        )
+      const album = faces()
+      expect(album).toContain('/t/glim/persona/dad')
       await harness.navigateByUrl('/t/glim/persona/dad')
       await appears('person.seeAs')
       id('person.seeAs')!.click()
@@ -521,7 +533,8 @@ describe('TreeLayout', () => {
       await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/t/glim'))
       await appears('cover.ancestors')
       expect(number(id('cover.ancestors'))).not.toBe(ancestors)
-      expect(host.querySelectorAll('[data-testid="cover.river"] li')).not.toHaveLength(river)
+      await vi.waitFor(() => expect(faces()).not.toEqual([]))
+      expect(faces()).not.toEqual(album)
       await harness.navigateByUrl('/t/glim/tiempo/la-linea')
       await appears('thread.person')
       expect(shows(id('thread.person'))).toContain('Krellan')
@@ -541,11 +554,12 @@ describe('TreeLayout', () => {
 
     it('test_the_top_line_offers_the_way_back_to_yourself_while_the_tree_is_seen_as_another', async () => {
       server.unlocked = true
-      const { harness, appears, id } = await visit('/t/glim')
+      const { harness, appears, id, host } = await visit('/t/glim')
       await appears('cover.ancestors')
       const ancestors = number(id('cover.ancestors'))
       expect(id('topLine.strip')).toBeNull()
-      expect(id('cover.viewer')).not.toBeNull()
+      const title = () => host.querySelector('h1')?.textContent
+      expect(title()).toBe(server.snapshot.treeName)
 
       TestBed.inject(TreeStore).lookAs('dad')
       await appears('topLine.strip')
@@ -554,7 +568,7 @@ describe('TreeLayout', () => {
         'Estás viendo el árbol como lo vería Krellan Glimworth Volver a ti'
       )
       await vi.waitFor(() => expect(number(id('cover.ancestors'))).not.toBe(ancestors))
-      expect(id('cover.viewer')).toBeNull()
+      expect(title()).toBe('La familia de Krellan')
 
       id('topLine.back')!.click()
       await harness.fixture.whenStable()
@@ -759,7 +773,7 @@ describe('TreeLayout', () => {
       expect(titles).toEqual(
         [
           'Persona',
-          'Tu árbol en números',
+          'Inicio',
           'El hilo más largo',
           'Abanico',
           'Buscar',

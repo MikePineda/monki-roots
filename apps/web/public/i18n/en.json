@@ -179,7 +179,7 @@
     "pages": {
       "heading": "What is on each page?",
       "go": "Go to {{name}}",
-      "home": "The numbers of your tree and a fact about your family every day.",
+      "home": "You, your parents and your grandparents, and a fact about your family every day.",
       "people": "Your ancestors as a fan, as a tree, as a sky of stars or as a list.",
       "places": "Where they were born: the map, the journey from generation to generation and the countries.",
       "time": "Your longest line, where each branch ends and who was alive in each year.",
@@ -196,12 +196,7 @@
     "closeFailed": "We could not close the tree. It is still open; try again."
   },
   "cover": {
-    "title": "Your tree in numbers",
     "loading": "Counting your family…",
-    "viewer": "Seen as {{name}}",
-    "hiddenViewer": "Seen as a living relative",
-    "river": "Your tree drawn as a river: you are the mouth and your grandparents are the tributaries",
-    "you": "You",
     "grandparent": {
       "fathersFather": "Father’s father",
       "fathersMother": "Father’s mother",
@@ -209,28 +204,95 @@
       "mothersMother": "Mother’s mother"
     },
     "ancestors": {
-      "one": "known ancestor",
-      "other": "known ancestors"
+      "one": "{{count}} person",
+      "other": "{{count}} people"
     },
     "generations": {
-      "one": "generation",
-      "other": "generations"
+      "one": "{{count}} generation",
+      "other": "{{count}} generations"
     },
-    "oldest": "oldest year",
     "countries": {
-      "one": "country",
-      "other": "countries"
+      "one": "{{count}} country",
+      "other": "{{count}} countries"
     },
     "surnames": {
-      "one": "surname",
-      "other": "surnames"
+      "one": "{{count}} surname",
+      "other": "{{count}} surnames"
     },
     "factTitle": "Fact of the day",
     "anotherFact": "Another fact",
     "seeMap": "See the map",
-    "seeSurnames": "See them",
-    "seeSky": "See your sky",
-    "seeJourney": "Take the journey"
+    "hello": {
+      "named": "Hello, {{name}}.",
+      "unnamed": "Hello."
+    },
+    "familyOf": "The family of {{name}}",
+    "lead": {
+      "yours": {
+        "one": "This is the tree of your family: {{count}} known ancestor.",
+        "other": "This is the tree of your family: {{count}} known ancestors.",
+        "none": "This is the tree of your family."
+      },
+      "looking": {
+        "one": "There is {{count}} known ancestor in their tree.",
+        "other": "There are {{count}} known ancestors in their tree.",
+        "none": "We do not know their ancestors yet."
+      },
+      "watching": {
+        "one": "Here is the one known ancestor of {{name}}.",
+        "other": "Here are the {{count}} known ancestors of {{name}}.",
+        "none": "The tree is drawn from {{name}}."
+      }
+    },
+    "oneSide": {
+      "mother": "This tree knows the family of {{names}}. Your other side, your mum’s, is not here.",
+      "father": "This tree knows the family of {{names}}. Your other side, your dad’s, is not here."
+    },
+    "doors": "What do you want to know?",
+    "repeatedName": {
+      "one": "{{name}}, {{count}} time",
+      "other": "{{name}}, {{count}} times"
+    },
+    "allFacts": "See the {{count}} curious facts",
+    "shareFact": "Share the fact of the day"
+  },
+  "album": {
+    "label": {
+      "your": "You, your parents and your grandparents",
+      "their": "{{name}}, their parents and their grandparents"
+    },
+    "hint": {
+      "your": "You and yours. Click on somebody to see who they are.",
+      "their": "Click on somebody to see who they are."
+    },
+    "notInTree": {
+      "one": "Not in the tree",
+      "both": "They are not in the tree"
+    },
+    "your": {
+      "father": "your dad",
+      "mother": "your mum",
+      "fathersFather": "your father’s father",
+      "fathersMother": "your father’s mother",
+      "mothersFather": "your mother’s father",
+      "mothersMother": "your mother’s mother",
+      "fathersParents": "your father’s parents",
+      "mothersParents": "your mother’s parents",
+      "greatGrandfather": "your great-grandfather",
+      "greatGrandmother": "your great-grandmother"
+    },
+    "their": {
+      "father": "their dad",
+      "mother": "their mum",
+      "fathersFather": "their father’s father",
+      "fathersMother": "their father’s mother",
+      "mothersFather": "their mother’s father",
+      "mothersMother": "their mother’s mother",
+      "fathersParents": "their father’s parents",
+      "mothersParents": "their mother’s parents",
+      "greatGrandfather": "their great-grandfather",
+      "greatGrandmother": "their great-grandmother"
+    }
   },
   "fact": {
     "oldestAncestor": "The oldest year among your ancestors is {{year}}, and it belongs to {{name}}.",
@@ -1786,7 +1848,11 @@
     "pageHead": "Head of a page",
     "branchPicker": "The four branches",
     "who": "Who looks",
-    "navigationPage": "The navigation in its frame"
+    "navigationPage": "The navigation in its frame",
+    "album": "The album",
+    "albumFather": "Your dad",
+    "albumMother": "Your mum",
+    "doors": "Doors"
   },
   "journey": {
     "title": "The journey",
@@ -2016,7 +2082,8 @@
         "both": "Both",
         "main": "Only the main part",
         "side": "Only the side"
-      }
+      },
+      "last": "Under the main part on a wide screen, at the end on a phone"
     },
     "columns": {
       "title": "Columns",
