@@ -100,6 +100,53 @@ describe('RtShareCardComponent', () => {
     }
   })
 
+  it('test_a_card_asks_for_all_its_faces_at_once', async () => {
+    const asked: string[] = []
+    Object.assign(document.fonts, {
+      load: (font: string) => {
+        asked.push(font)
+        return new Promise(() => undefined)
+      },
+    })
+    const fixture = TestBed.createComponent(RtShareCardComponent)
+    for (const [name, value] of Object.entries({ content: CONTENT, alt: '', loadingLabel: '' })) {
+      fixture.componentRef.setInput(name, value)
+    }
+    fixture.componentRef.setInput('failedLabel', '')
+    fixture.detectChanges()
+
+    // One after the other, the second file is not even on its way until the first one is here.
+    await vi.waitFor(() => expect(asked).toHaveLength(5))
+    fixture.destroy()
+  })
+
+  it('test_a_card_that_gave_up_is_drawn_when_its_fonts_arrive_after_all', async () => {
+    vi.useFakeTimers()
+    try {
+      const arrive: (() => void)[] = []
+      const load = document.fonts.load.bind(document.fonts)
+      Object.assign(document.fonts, {
+        load: () => new Promise((resolve) => arrive.push(() => resolve([{}] as never))),
+      })
+      const rendered = render()
+      await vi.advanceTimersByTimeAsync(LONGEST_WAIT_FOR_FONTS + 200)
+      const { fixture, host } = await rendered
+      expect(host.textContent).toContain('No se pudo')
+
+      Object.assign(document.fonts, { load })
+      arrive.forEach((now) => now())
+      await vi.advanceTimersByTimeAsync(200)
+      await fixture.whenStable()
+
+      expect(host.querySelector('[data-failed]')).toBeNull()
+      expect(host.querySelector('img')).not.toBeNull()
+      expect(fixture.componentInstance.hasFailed()).toBe(false)
+      expect(fixture.componentInstance.image()).not.toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('test_the_digits_of_a_number_have_one_width', async () => {
     await render()
     const alone = canvas.strokes.flatMap(({ text }) => (text?.length === 1 ? text : []))

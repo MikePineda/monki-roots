@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core'
 import { RtNoteComponent } from '../note/note.component'
-import { shareCardImage } from './share-card-image'
+import { FontsAreLate, shareCardImage } from './share-card-image'
 import {
   CARD_FORMATS,
   CARD_WIDTH,
@@ -21,6 +21,7 @@ import {
 /**
  * A card to share, as the image that will arrive: 1080 by 1350 or, for a
  * story, by 1920. Always on paper, also in the dark theme. `image` is that very file.
+ * A card that gave up waiting for its fonts is drawn when they arrive after all.
  */
 @Component({
   selector: 'rt-share-card',
@@ -65,11 +66,22 @@ export class RtShareCardComponent {
   })
   /** The file, once it is drawn. */
   readonly image = computed(() => (this.drawing.hasValue() ? this.drawing.value() : null))
-  /** There will be no image. */
+  /** There is no image, and there will be none unless its fonts arrive late. */
   readonly hasFailed = computed(() => this.drawing.error() !== undefined)
   protected readonly address = signal<string | null>(null)
 
   constructor() {
+    effect((onCleanup) => {
+      const error = this.drawing.error()
+      if (!(error instanceof FontsAreLate)) return
+      let isStillWanted = true
+      onCleanup(() => (isStillWanted = false))
+      error.arrived.then(
+        () => isStillWanted && this.drawing.reload(),
+        // They never will: what the card says stays true.
+        () => undefined
+      )
+    })
     effect((onCleanup) => {
       const image = this.image()
       if (image === null) return this.address.set(null)
