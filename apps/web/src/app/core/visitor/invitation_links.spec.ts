@@ -49,6 +49,16 @@ describe('InvitationLinks', () => {
   it.each([
     ['too many in an hour', refusal(429, 'E_TOO_MANY_INVITATIONS', 600), 'tooMany'],
     ['a tree with as many links as it may have', refusal(409, 'E_TREE_INVITATIONS_FULL'), 'full'],
+    [
+      'as many links of guests as a tree may have',
+      refusal(409, 'E_GUEST_INVITATIONS_FULL'),
+      'full',
+    ],
+    [
+      'a day in which guests made too many',
+      refusal(429, 'E_TOO_MANY_GUEST_INVITATIONS', 3600),
+      'tooMany',
+    ],
     ['a tree that is not open here', refusal(404, 'E_TREE_NOT_FOUND'), 'locked'],
   ])('test_%s_makes_no_link', async (_, answer, kind) => {
     const made = links.make('glim')

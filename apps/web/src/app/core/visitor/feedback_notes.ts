@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core'
 import type { FeedbackNote, FeedbackReceipt } from '@monkiroots/shared'
+import { noteToSend } from '../../domain/visitor/note_to_send'
 import type { Refusal } from '../../domain/visitor/refusal'
 import { TreeRequests } from './tree_requests'
 import { UnsentNotes } from './unsent_notes'
@@ -22,19 +23,29 @@ export class FeedbackNotes {
   private readonly requests = inject(TreeRequests)
   private readonly notes = inject(UnsentNotes)
 
-  /** The text goes as it was typed, less the spaces around it. */
+  /**
+   * The text goes as the server would keep it (`noteToSend`). One with nothing to see in
+   * it, or longer than the server takes, is `invalid` and asks the server nothing; the
+   * long one stays in `unsent`, for whoever wrote it to shorten.
+   */
   async send(slug: string, note: FeedbackNote): Promise<SentNote> {
-    const typed: FeedbackNote = { ...note, text: note.text.trim() }
-    // Nothing to send, and nothing to keep.
-    if (typed.text === '') return { kind: 'invalid' }
-    const answered = await this.requests.write<FeedbackReceipt>('POST', slug, '/feedback', typed)
+    const toSend = noteToSend(note)
+    if (toSend.kind === 'empty') return { kind: 'invalid' }
+    if (toSend.kind === 'tooLong') {
+      this.notes.keep(slug, note)
+      return { kind: 'invalid' }
+    }
+    const answered = await this.requests.write<FeedbackReceipt>(
+      ...(['POST', slug, '/feedback'] as const),
+      toSend.note
+    )
     if (answered.ok) {
       this.notes.forget(slug)
       return { kind: 'sent', receipt: answered.value }
     }
     // A tree that is closed keeps nothing typed in it.
     if (answered.refusal.kind === 'locked') this.notes.forget(slug)
-    else this.notes.keep(slug, typed)
+    else this.notes.keep(slug, toSend.note)
     return answered.refusal
   }
 

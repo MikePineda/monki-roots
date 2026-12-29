@@ -33,7 +33,7 @@ describe('what is sent of what a visitor ended with', () => {
     expect(visitorAnswer({ name: 'Ysolde', side: null, ending: ENDINGS.other }).identity).toEqual({
       kind: 'other',
       personId: 'dad',
-      note: 'Soy   su vecina',
+      note: 'Soy su vecina',
     })
   })
 
@@ -45,13 +45,39 @@ describe('what is sent of what a visitor ended with', () => {
     })
   })
 
-  it('test_the_name_goes_as_it_was_typed_less_the_spaces_around_it', () => {
-    const name = '  Íñigo  de la MORPLINGTON '
+  it('test_the_name_goes_as_it_was_typed_with_its_letters_and_single_spaces', () => {
+    const name = '  Íñigo \t de la\u00a0MORPLINGTON '
 
     expect(visitorAnswer({ name, side: null, ending: ENDINGS.nobody }).name).toBe(
-      'Íñigo  de la MORPLINGTON'
+      'Íñigo de la MORPLINGTON'
     )
-    expect(visitorAnswer({ name: '   ', side: null, ending: ENDINGS.nobody }).name).toBeNull()
+  })
+
+  it('test_what_nobody_sees_in_a_name_or_a_note_is_not_sent', () => {
+    // A zero width space, a mark that turns the direction around, a selector of a variation.
+    const ending = { kind: 'other' as const, personId: null, note: 'Ve\u200bcina\u202e \ufe0f' }
+    const { name, identity } = visitorAnswer({ name: 'Tav\u200drik\u2060', side: null, ending })
+
+    expect(name).toBe('Tavrik')
+    expect(identity).toMatchObject({ note: 'Vecina' })
+  })
+
+  it.each(['', '   ', '\u200b\u200d', '\u2800 \ufeff', '<>'])(
+    'test_a_text_with_nothing_to_see_in_it_is_none: %j',
+    (text) => {
+      const ending = { kind: 'other' as const, personId: 'dad', note: text }
+      const { name, identity } = visitorAnswer({ name: text, side: null, ending })
+
+      expect(name).toBeNull()
+      expect(identity).toEqual({ kind: 'other', personId: 'dad', note: null })
+    }
+  )
+
+  it('test_what_is_sent_is_what_the_server_would_keep', () => {
+    const ending = { kind: 'other' as const, personId: null, note: ' una\u200b  <b>nota</b> ' }
+    const answer = visitorAnswer({ name: ' Ysolde\u00a0 Skrindle\ufe0f ', side: null, ending })
+
+    expect(readVisitorAnswer(structuredClone(answer))).toEqual(answer)
   })
 
   it('test_a_name_and_a_note_stop_where_the_server_does', () => {
@@ -62,6 +88,14 @@ describe('what is sent of what a visitor ended with', () => {
     expect([...name!]).toHaveLength(VISITOR_NAME_MAX)
     expect(name!.endsWith('👪')).toBe(true)
     expect(identity).toMatchObject({ note: 'x'.repeat(VISITOR_NOTE_MAX) })
+  })
+
+  it('test_a_cut_never_leaves_a_space_at_the_end', () => {
+    const long = `${'x'.repeat(VISITOR_NAME_MAX - 1)} y`
+
+    expect(visitorAnswer({ name: long, side: null, ending: ENDINGS.nobody }).name).toBe(
+      'x'.repeat(VISITOR_NAME_MAX - 1)
+    )
   })
 
   it.each(Object.values(ENDINGS))('test_the_server_reads_every_answer: $kind', (ending) => {

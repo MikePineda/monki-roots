@@ -32,7 +32,10 @@ export class InvitationLinks {
   private readonly device = inject(DeviceKey)
   private readonly location = inject(DOCUMENT).location
 
-  /** `tooMany` with its wait, or `full` when the tree has as many open links as it may. */
+  /**
+   * `tooMany` with its wait (this session in an hour, or everybody who came in by a link
+   * in a day), or `full` when the tree has as many open links as it may.
+   */
   async make(slug: string): Promise<MadeLink> {
     const answered = await this.requests.write<CreatedInvitation>(
       ...(['POST', slug, '/invitations', {}] as const),
