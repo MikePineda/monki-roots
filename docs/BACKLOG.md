@@ -192,3 +192,5 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-29 In `rt-person-panel` the parents of a parent of the viewer have the warm wash, and the tint of their branch in the drawing: `PersonBrief` does not say which grandparent somebody is reached through. The sheet of a person could say it for each relative.
 - 2026-12-29 "Poner en el centro" of `rt-person-panel` has nothing to do in the family tree, where whoever is chosen is in the middle already: it says "Volver a ti" there. The fan and the sky need the other one.
 - 2026-12-29 The list of the family tree is still a table with underlined names; `DESIGN.md` asks for faces first in rows (`rt-table`, "in a card, faces").
+- 2026-12-29 Inicio: `DESIGN.md` draws no "Más opciones" on it and asks for one on every page. The three things to share are there for now; decide whether "Mi árbol en 5 tarjetas" deserves a place somebody finds without looking.
+- 2026-12-29 At 200 % on a phone the top line breaks "Buscar" and "Solo miras" inside a word, and the bottom navigation breaks "Inicio": the cure of the page head (`basis-[min-content]`) may serve both.
