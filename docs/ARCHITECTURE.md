@@ -441,7 +441,7 @@ ThreadPage ─┬─ TreeStore.grandparentReach, longestLines   from the worker
 - `app-how-to-read` ("Cómo leer esta página") stands under the head on a phone, open on the
   first visit (`PagesMet`, names of pages in `localStorage`), and at the top of the side on a
   desktop. Going back finds it as it was left, or the page would be another height.
-  Where the page is a drawing it stands under it. Under the tour a page does not count as visited.
+  Where the page is a drawing it stands under it, and under what is said of it on the tree. Under the tour a page does not count as visited.
 
 ### The tour
 
