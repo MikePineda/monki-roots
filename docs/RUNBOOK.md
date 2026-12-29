@@ -297,6 +297,18 @@ node ace tree:invitations <slug> --revoke=all
 - The list never shows what opens a link: only its hash is stored. A link that was lost
   is withdrawn and made again.
 - A device on which the tree was already read keeps its copy until it is opened online.
+- **How many.** With the passphrase: 100 links of a tree that are neither withdrawn nor
+  expired. Whoever came in with a link, all of them together: 100 open ones, and 30 new
+  ones in 24 hours. The two are counted apart, so guests never use up yours. A tree keeps
+  what 5,000 visitors said and 500 notes that wait: erase some when it is full.
+- **Going back to an older version of the app.** A version from before links reads the
+  session of a link as no session: whoever came in with a link is locked out while it
+  runs and is inside again once the newer version is back; whoever typed the passphrase
+  stays inside under both. `tree:passphrase <slug>` is the safe move whenever you go back
+  and doubt who is inside: on any version it ends every session and every link of before,
+  because a link belongs to the passphrase it was made under. The older version marks
+  nothing, though: back on the newer one those links read `open` in the list and open
+  nothing, until `tree:invitations <slug> --revoke=all` right then marks them.
 
 **What is stored about a visitor.** The first screen of a tree asks who is looking, and
 tells them that the answer is kept. One row for each session holds what they typed and
@@ -315,7 +327,10 @@ node ace tree:feedback <slug> --forget=12       # or all
 ```
 
 These two commands print what people typed, because you asked to read it. No log line and
-no other command does. Erasing a visitor keeps the notes they sent, from nobody.
+no other command does. Each typed value is between quotes, with `\"` for a quote that was
+typed and `\u{…}` for what nobody sees, on a line (`name:`, `text:`) or in a cell of its
+own: whatever is outside quotes are the words of the command. Erasing a visitor keeps the
+notes they sent, from nobody.
 
 ## Back up
 
@@ -338,8 +353,9 @@ progress.
   600; encrypt them before they leave the machine.
 - **It also holds what visitors said and sent**: the tables `tree_visitors` and
   `tree_feedback`, with the names and texts they typed, and `tree_invitations`, which
-  has no secret that opens a link. A row erased since comes back with a restore: erase
-  it again.
+  has no secret that opens a link. A restore brings back the table as it was: a visitor
+  or a note erased since is there again, and **a link withdrawn since opens again**, with
+  the sessions that came in through it. Step 6 of "Restore" says what to run.
 - `APP_KEY` is not in it. Keep it somewhere else. With another key the devices have to
   unlock their trees again, but **the assistants stay connected**. When you change it because
   it leaked, also run `node ace tree:connections <slug> --revoke=all` on every tree.
@@ -386,6 +402,11 @@ progress.
    disconnected since the copy are connected again**: as soon as the service is up, run
    `node ace tree:connections <slug> --revoke=all` on every tree that takes assistants, or
    start it with `MCP_ENABLED=false` until that is done. Those you want connect again.
+   **Links withdrawn since the copy open again**, and their sessions are inside again:
+   `tree:passphrase` ends them all, links and sessions. If you keep the passphrases,
+   run `node ace tree:invitations <slug>` and withdraw again each one (`--revoke=<number>`,
+   or `--revoke=all`). Then erase again what was erased since:
+   `tree:visitors <slug> --forget=…` and `tree:feedback <slug> --forget=…`.
 
 7. **Load the portrait packs again** when the trees have portraits. The copy knows who has
    which image but not the images, and a file that is missing is a 404. Loading reads
