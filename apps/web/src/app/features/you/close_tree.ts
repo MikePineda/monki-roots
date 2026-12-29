@@ -4,6 +4,7 @@ import { TranslocoPipe } from '@jsverse/transloco'
 import { TreeStore } from '../../core/tree/tree.store'
 import { TreeGate } from '../../core/tree/tree_gate'
 import { treePath } from '../../domain/address/tree_path'
+import { entryLinkPath } from '../../domain/invitation/entry_link'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
@@ -31,7 +32,9 @@ type Closing = 'idle' | 'closing' | 'offline' | 'failed'
       >
         {{ 'more.close' | transloco }}
       </button>
-      <p rtText="label">{{ 'more.closeDetail' | transloco }}</p>
+      <p rtText="label" data-testid="you.closeDetail">
+        {{ (gate.isKeeper() ? 'more.closeDetail' : 'more.closeDetailGuest') | transloco }}
+      </p>
       <div aria-live="polite">
         @if (closing() === 'offline') {
           <rt-note icon="circle-alert" [text]="'more.closeOffline' | transloco" />
@@ -43,7 +46,7 @@ type Closing = 'idle' | 'closing' | 'offline' | 'failed'
   `,
 })
 export class CloseTree {
-  private readonly gate = inject(TreeGate)
+  protected readonly gate = inject(TreeGate)
   private readonly store = inject(TreeStore)
   private readonly router = inject(Router)
   protected readonly closing = signal<Closing>('idle')
@@ -51,9 +54,12 @@ export class CloseTree {
   protected async close(): Promise<void> {
     this.closing.set('closing')
     const slug = this.store.slug()
+    const isGuest = this.gate.isGuest()
     const { kind } = await this.gate.close()
     this.closing.set(kind === 'locked' ? 'idle' : kind)
+    if (kind !== 'locked' || slug === null) return
     // The door, at the address of the tree: whoever opens it next starts at its first page.
-    if (kind === 'locked' && slug !== null) void this.router.navigateByUrl(treePath(slug))
+    // Whoever came by a link is told how to come back by one.
+    void this.router.navigateByUrl(isGuest ? entryLinkPath(slug) : treePath(slug))
   }
 }

@@ -53,6 +53,8 @@ describe('names that look like placeholders', () => {
     }
     const server = new FakeTreeServer()
     server.unlocked = true
+    // "Who am I?" is a page of whoever keeps the tree.
+    server.keeper = true
     server.snapshot = fictionalSnapshot(family)
     vi.spyOn(globalThis, 'fetch').mockImplementation(server.fetch)
     TestBed.configureTestingModule({

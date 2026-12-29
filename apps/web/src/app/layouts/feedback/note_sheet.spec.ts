@@ -339,7 +339,7 @@ describe('NoteSheet', () => {
       await type('Nació en 1948.')
       server.unlocked = false
       bringBack()
-      await appears('unlock.passphrase')
+      await appears('entry.again')
 
       expect(TestBed.inject(FeedbackNotes).unsent('glim')).toBeNull()
     })
@@ -382,7 +382,7 @@ describe('NoteSheet', () => {
       server.holdInbox = new Promise((resolve) => (letGo = resolve))
       sendButton().click()
       await TestBed.inject(TreeGate).close()
-      await appears('unlock.passphrase')
+      await appears('entry.again')
       server.online = false
       letGo()
       await new Promise((resolve) => setTimeout(resolve, 20))

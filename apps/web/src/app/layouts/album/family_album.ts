@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core'
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core'
 import type { GrandparentBranch } from '@monkiroots/shared'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { PortraitStore } from '../../core/portrait/portrait.store'
@@ -42,6 +42,9 @@ export class FamilyAlbumOfViewer {
   private readonly store = inject(TreeStore)
   private readonly portraits = inject(PortraitStore)
   private readonly texts = inject(PhraseTexts)
+  /** Whether each face leads to its page. Not where the album only says how the tree sees somebody. */
+  readonly linked = input(true)
+
   private readonly fan = this.store.ancestorFan(() => GENERATIONS)
 
   protected readonly album = computed(() => {
@@ -79,7 +82,7 @@ export class FamilyAlbumOfViewer {
     return {
       family,
       label: this.texts.key(`album.label.${whose}`, { name }),
-      hint: this.texts.key(`album.hint.${whose}`),
+      hint: this.linked() ? this.texts.key(`album.hint.${whose}`) : undefined,
     }
   })
 
@@ -126,6 +129,7 @@ export class FamilyAlbumOfViewer {
   }
 
   private link(person: FanPerson): string | null {
+    if (!this.linked()) return null
     return personPath(this.store.slug() ?? '', person.id)
   }
 }

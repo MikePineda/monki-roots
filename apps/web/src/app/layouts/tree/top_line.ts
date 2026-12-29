@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { Router } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
+import { TreeGate } from '../../core/tree/tree_gate'
 import { TreeStore } from '../../core/tree/tree.store'
 import { NewNotes } from '../../core/visitor/new_notes'
 import { SEARCH_PATH, treePath, WHO_PATH, YOU_PATH } from '../../domain/address/tree_path'
@@ -35,6 +36,7 @@ import { TopSearch } from '../search/top_search'
   `,
 })
 export class TopLine {
+  private readonly gate = inject(TreeGate)
   private readonly store = inject(TreeStore)
   private readonly router = inject(Router)
   private readonly texts = inject(PhraseTexts)
@@ -82,6 +84,10 @@ export class TopLine {
         }
       }
       case 'watching':
+        // Whoever came by a link did say who they are: the tree has no place for them yet.
+        if (this.gate.isGuest()) {
+          return { icon: 'user', short: say('you'), label: say('drawnFrom'), name }
+        }
         return {
           ...{ icon: 'eye', short: say('watching'), label: say('watchingFrom') },
           ...{ name, action: say('say') },

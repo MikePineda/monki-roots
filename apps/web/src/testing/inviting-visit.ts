@@ -38,6 +38,15 @@ export async function visitInside(
 ) {
   server.unlocked = true
   notAFirstVisit()
+  return visitApp(`/t/glim${address}`, server, language)
+}
+
+/** The whole app at any address, on a device as it is and with whatever the server says. */
+export async function visitApp(
+  address: string,
+  server = new FakeTreeServer(),
+  language: Language = 'es'
+) {
   installFakeDialog()
   vi.stubGlobal('Worker', FakeTreeWorker)
   vi.spyOn(globalThis, 'fetch').mockImplementation(server.fetch)
@@ -73,7 +82,7 @@ export async function visitInside(
         : expect(spokenText(find(id))).toMatch(text)
     )
   const dialog = () => host.querySelector<HTMLDialogElement>('dialog[open]')
-  await harness.navigateByUrl(`/t/glim${address}`)
+  await harness.navigateByUrl(address)
   /** What the app sent about the links, by its method. */
   const sent = () =>
     server.requests
