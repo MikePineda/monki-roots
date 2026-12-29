@@ -15,6 +15,15 @@ const FOCUSABLE =
   'textarea:not([disabled]), [tabindex="0"]'
 
 /**
+ * Whether nobody in particular has the focus: the page, or something that `control` stands
+ * in. Safari gives it to that when a button is pressed (`main`, in the frame of the app).
+ */
+const isAround = (active: Element | null, control: Element | null) =>
+  active === null ||
+  active === active.ownerDocument.body ||
+  (active !== control && active.contains(control))
+
+/**
  * What covers the page over the veil, an `rt-sheet` or an `rt-dialog`: the one place that
  * moves the focus and takes the page away from it.
  *
@@ -61,7 +70,8 @@ export class RtModalCoverDirective {
   private show(): void {
     const { dialog, document } = this
     const active = document.activeElement
-    this.opener = active === null || active === document.body ? this.lastPress.control() : active
+    const pressed = this.lastPress.control()
+    this.opener = isAround(active, pressed) ? pressed : active
     dialog.showModal()
     const title = dialog.getAttribute('aria-labelledby')
     if (title !== null) document.getElementById(title)?.focus()
@@ -73,7 +83,7 @@ export class RtModalCoverDirective {
     this.opener = null
     // A browser gives the focus back by itself. Where it did not, nobody has it now.
     const active = document.activeElement
-    const isLost = active === null || active === document.body || dialog.contains(active)
+    const isLost = isAround(active, opener) || dialog.contains(active)
     if (isLost && opener instanceof HTMLElement && opener.isConnected) opener.focus()
   }
 
