@@ -30,6 +30,7 @@ export default class TreeList extends BaseCommand {
           'Import',
           'Living',
           'Assistants',
+          'Links',
           'Corrections',
           'Portraits',
         ])
@@ -43,6 +44,7 @@ export default class TreeList extends BaseCommand {
           parserVersion,
           portraitCount,
           correctionCount,
+          invitationCount,
         } = tree
         table.row([
           slug,
@@ -53,6 +55,7 @@ export default class TreeList extends BaseCommand {
           parserVersion === null ? '-' : isOutdatedImport(parserVersion) ? 'import again' : 'ok',
           describeLiving(tree),
           describeAssistants(tree),
+          String(invitationCount),
           String(correctionCount),
           String(portraitCount),
         ])
