@@ -85,6 +85,180 @@
     "failed": "Your passphrase may be right. Wait a moment and try again.",
     "private": "This tree is private. Only the family can see it."
   },
+  "entry": {
+    "private": "Private family tree",
+    "language": "Español",
+    "back": "Back",
+    "loading": "One moment…",
+    "more": "Show more",
+    "welcome": {
+      "title": "This is your family’s tree",
+      "notice": "It was made from records and from what the family remembers. It may have mistakes and it keeps changing. If something looks wrong, tell whoever looks after the tree from here.",
+      "say": "When you come in you tell us who you are. Your name and your answer reach whoever looks after the tree, so that they can add you.",
+      "share": "This link is for the family. Do not pass it on to anyone else.",
+      "enter": "Come in",
+      "entering": "Coming in…",
+      "offline": "There is no connection. Connect to the internet and tap “Come in” again.",
+      "failed": "We could not let you in. Wait a moment and tap “Come in” again.",
+      "waitSeconds": {
+        "one": "There were many tries. Wait {{count}} second and tap “Come in” again.",
+        "other": "There were many tries. Wait {{count}} seconds and tap “Come in” again."
+      },
+      "waitMinutes": {
+        "one": "There were many tries. Wait {{count}} minute and tap “Come in” again.",
+        "other": "There were many tries. Wait {{count}} minutes and tap “Come in” again."
+      }
+    },
+    "closed": {
+      "title": "This link no longer opens the tree",
+      "text": "That is all right.",
+      "ask": "Ask whoever sent it to you for a new one. It only takes them a moment."
+    },
+    "again": {
+      "title": "To come in, open your link",
+      "text": "Find the message with the link to the tree and tap it again.",
+      "ask": "If it no longer opens, ask whoever sent it to you for a new one."
+    },
+    "side": {
+      "title": "Which side of the family are you from?",
+      "lead": "This tree joins two families. This way we look for yours first.",
+      "surname": "The {{surname}} family",
+      "parentsOf": "Parents of {{name}}",
+      "both": "Both",
+      "unknown": "I don’t know",
+      "hint": "If you don’t know, that is fine: we look for you all the same."
+    },
+    "name": {
+      "title": "What is your name?",
+      "label": "Your full name",
+      "clear": "Clear the name",
+      "hint": "It reaches whoever looks after the tree. Accents and order do not matter.",
+      "how": {
+        "title": "As you type, the tree looks for you",
+        "you": "If you are in the tree, you show up here.",
+        "parents": "If not, we look for your parents or your grandparents.",
+        "press": "Tap the answer that is yours.",
+        "other": "If you don’t show up, there is another way: tap someone you know."
+      },
+      "you": "Is this you?",
+      "are": {
+        "couples": {
+          "one": "Are you a child of these two?",
+          "other": "Are you a child of one of these couples?"
+        },
+        "father": {
+          "one": "Is this your father?",
+          "other": "Is one of them your father?"
+        },
+        "mother": {
+          "one": "Is this your mother?",
+          "other": "Is one of them your mother?"
+        },
+        "parent": {
+          "one": "Is this your father or your mother?",
+          "other": "Is one of them your father or your mother?"
+        },
+        "grandparents": {
+          "one": "Are you a grandchild of theirs?",
+          "other": "Are you a grandchild of any of them?"
+        }
+      },
+      "found": {
+        "one": "{{count}} possible answer",
+        "other": "{{count}} possible answers"
+      },
+      "parents": "Parents: {{names}}",
+      "beside": "With {{names}}",
+      "children": "Their children: {{names}}",
+      "none": "We found nobody by that name. That is normal: the tree does not have the whole family.",
+      "noneHidden": "This tree does not show the names of living people, so we cannot look for you by yours.",
+      "notHere": "I can’t find myself",
+      "notHereDetail": "Tap someone you know and say how you are related."
+    },
+    "confirm": {
+      "you": "Is this you?",
+      "parents": "Are they your parents?",
+      "father": "Is this your father?",
+      "mother": "Is this your mother?",
+      "yesYou": "Yes, it’s me",
+      "noYou": "That’s not me",
+      "yesParents": "Yes, they are my parents",
+      "yesFather": "Yes, he is my father",
+      "yesMother": "Yes, she is my mother",
+      "no": "No"
+    },
+    "people": {
+      "eyebrow": "You did not show up by name",
+      "title": "Tap someone you know",
+      "label": "Look for someone in your family",
+      "clear": "Clear the search",
+      "nearest": "The closest family",
+      "all": "Show all {{count}} people",
+      "results": "People found",
+      "none": "We found nobody by that name. Try another person.",
+      "nobody": "I don’t know anyone here",
+      "nobodyDetail": "Tell whoever looks after the tree who you are."
+    },
+    "kinship": {
+      "title": "What is {{name}} to you?",
+      "titleHidden": "What is this person to you?",
+      "me": "That’s me",
+      "is": {
+        "mother": "She is my mother",
+        "father": "He is my father",
+        "grandmother": "She is my grandmother",
+        "grandfather": "He is my grandfather",
+        "greatGrandmother": "She is my great-grandmother",
+        "greatGrandfather": "He is my great-grandfather"
+      },
+      "your": {
+        "mother": "your mother",
+        "father": "your father",
+        "grandmother": "your grandmother",
+        "grandfather": "your grandfather",
+        "greatGrandmother": "your great-grandmother",
+        "greatGrandfather": "your great-grandfather"
+      },
+      "other": "Another relation",
+      "otherDetail": "My uncle, my godfather, my father-in-law…",
+      "none": "None of these"
+    },
+    "through": {
+      "title": "Which side is {{kin}} on?"
+    },
+    "partner": {
+      "title": "Who is {{kin}}?",
+      "other": "Someone else, or I don’t know"
+    },
+    "words": {
+      "title": "How are you related to {{name}}?",
+      "titleHidden": "How are you related to this person?",
+      "label": "Say it in your own words",
+      "hint": "For example: I am their godson.",
+      "next": "Continue",
+      "nobodyTitle": "Tell whoever looks after the tree who you are",
+      "nobodyLabel": "In your own words",
+      "nobodyHint": "Whose child you are, or who sent you the link. If you would rather not write, tap “Continue”.",
+      "count": "{{count}} of {{max}}",
+      "tooLong": "It is a little long. Take out some words."
+    },
+    "result": {
+      "seen": "Done, {{name}}. This is how the tree sees you",
+      "ready": "Done, {{name}}. You can come in now",
+      "person": "The tree is drawn from you.",
+      "descendant": "You are not in the tree yet. It is drawn from your family.",
+      "other": "The tree is drawn from {{name}}.",
+      "said": "What you wrote",
+      "saidOf": "How you are related to {{name}}",
+      "sending": "We are telling whoever looks after the tree…",
+      "sent": "Whoever looks after the tree knows now.",
+      "offline": "There is no connection. Your answer is saved, and reaches whoever looks after the tree when you connect.",
+      "waiting": "Your answer is saved here and is sent again by itself.",
+      "refused": "Your answer did not reach whoever looks after the tree. You can come in all the same, or tap “Correct” and say it again.",
+      "enter": "Come in",
+      "correct": "Correct"
+    }
+  },
   "nav": {
     "label": "Main",
     "skip": "Skip to the content",
@@ -139,7 +313,8 @@
       "1": "A child of {{names}}",
       "2": "A grandchild of {{names}}",
       "3": "A great-grandchild of {{names}}"
-    }
+    },
+    "drawnFrom": "The tree is drawn from"
   },
   "you": {
     "title": "You and this tree",
@@ -166,7 +341,12 @@
         "close": "Close",
         "closeKey": "Close (Esc)",
         "options": "Your answer"
-      }
+      },
+      "correct": "Correct",
+      "told": "What you told us on coming in",
+      "toldArrived": "Whoever looks after the tree knows it.",
+      "toldWaits": "It is saved here. It reaches whoever looks after the tree as soon as it can.",
+      "unplaced": "You have no place in the tree yet."
     },
     "look": {
       "heading": "How do you want to see it?"
@@ -193,6 +373,7 @@
     "dismissKey": "Close (Esc)",
     "close": "Close this tree",
     "closeDetail": "It is erased from this device. To come back you need the passphrase.",
+    "closeDetailGuest": "It is erased from this device. To come back, open the family’s link again, or ask whoever sent it to you for a new one.",
     "closing": "Closing the tree…",
     "closeOffline": "You are offline, so the tree is still open. Connect and try again.",
     "closeFailed": "We could not close the tree. It is still open; try again."
@@ -2307,6 +2488,20 @@
       "through": "Through whom is he a grandchild of Zorbel?",
       "byFather": "Through his dad",
       "byMother": "Through his mum"
+    },
+    "peopleOption": {
+      "side": "The Tarnáblix family",
+      "couple": "Yortu and Krellia",
+      "parentsOf": "Parents of Quimbo",
+      "name": "Zorbel Tarnáblix",
+      "detail": "Parents: Yortu and Krellia"
+    },
+    "welcome": {
+      "label": "The door of a tree",
+      "title": "This is your family’s tree",
+      "notice": "It may have mistakes and it keeps changing.",
+      "enter": "Come in",
+      "more": "This link is for the family."
     },
     "noteSide": "This tree knows the family of Yortu and Krellia. Your other side, your mum’s, is not here.",
     "actionRow": "A thing and what is done with it",

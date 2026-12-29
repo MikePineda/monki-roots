@@ -76,6 +76,23 @@ export class TreeGate {
 
   readonly isKeeper = computed(() => this.keeperOf() !== null)
 
+  /**
+   * Whether this browser is inside by a link: the server said so in this visit. Not known,
+   * as without a connection, is neither this nor `isKeeper`.
+   */
+  readonly isGuest = computed(() => this.tree()?.unlocked === true && !this.isKeeper())
+
+  /** The tree that this visit was last inside of by a link; it stays when the tree is closed. */
+  private readonly guestOf = signal<string | null>(null)
+
+  /**
+   * Somebody who came in by a link is outside again, in this very visit: they closed the
+   * tree or their link was withdrawn. Their way back is a link, never the passphrase.
+   */
+  readonly wasGuest = computed(
+    () => this.guestOf() === this.currentSlug() && this.tree()?.unlocked === false
+  )
+
   readonly screen = computed<TreeScreen>(() => {
     const slug = this.currentSlug()
     const lookUp = this.lookUpState()
@@ -212,6 +229,7 @@ export class TreeGate {
       this.over(tree.slug)
       return
     }
+    this.guestOf.set(tree.keeper === true ? null : tree.slug)
     this.openedTrees.remember(tree)
     // Reading it drops one whose day came, also when nobody invites in this visit.
     this.livingLink.read(tree.slug)

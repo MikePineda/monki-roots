@@ -285,8 +285,8 @@ describe('every page, seen by somebody who is not in the tree', () => {
     const server = new FakeTreeServer()
     server.unlocked = true
     server.invitations = [fakeInvitation()]
-    // Only whoever keeps the tree has an inbox.
-    server.keeper = address.startsWith('/tu/buzon')
+    // Only whoever keeps the tree has an inbox and the page "Who am I?".
+    server.keeper = /^\/(?:tu\/buzon|quien-soy)/.test(address)
     server.visitors = [fakeVisitor()]
     server.notes = [fakeNote({ visitor: fakeVisitor() })]
     server.snapshot = fictionalSnapshot(tree)

@@ -91,6 +91,7 @@ describe('somebody the tree does not have, before any page', () => {
     installFakeDialog()
     server = new FakeTreeServer()
     server.unlocked = true
+    server.keeper = true
     cache = new MemorySnapshotCache()
     tabs = new FakeBrowserTabs()
     vi.stubGlobal('Worker', FakeTreeWorker)

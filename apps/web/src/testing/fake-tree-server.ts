@@ -6,6 +6,7 @@ import type {
   PortraitEntry,
   TreeSnapshot,
   TreeSummary,
+  VisitorAnswer,
   VisitorRecord,
 } from '@monkiroots/shared'
 import { fictionalSnapshot } from './fictional-family'
@@ -34,6 +35,15 @@ export class FakeTreeServer {
   invitations: InvitationView[] = []
   /** Answers every request about the links in place of the server, while it is set. */
   refusedLinks: { status: number; code: string; retryAfter?: number } | null = null
+  /**
+   * How coming in by `FAKE_SECRET` ends. `closed` is what the server says of a link that was
+   * withdrawn, is too old or never was: it gives no reason.
+   */
+  entryLink: 'open' | 'closed' | { status: number; code: string; retryAfter?: number } = 'open'
+  /** What coming in by a link waits for before it is answered. */
+  holdEntry: Promise<void> | null = null
+  /** Everything this session said about itself, the last one at the end. */
+  readonly saidAnswers: VisitorAnswer[] = []
   /** Links it lists and does not withdraw: they answer as if they were of another device. */
   goneLinks: number[] = []
   /** What this session said about itself. */
@@ -65,6 +75,10 @@ export class FakeTreeServer {
     if (!this.exists || slug !== 'glim') return json(404, { code: 'E_TREE_NOT_FOUND' })
     if (route === '/snapshot') return this.#snapshot(new Headers(init?.headers))
     if (route === '/portraits') return this.#portraits(new Headers(init?.headers))
+    if (route === '/invitations/redeem') {
+      await this.holdEntry
+      return this.#redeem(String(init?.body))
+    }
     if (route.startsWith('/invitations')) {
       return this.#links(init?.method ?? 'GET', Number(route.split('/')[2]))
     }
@@ -116,6 +130,19 @@ export class FakeTreeServer {
     return json(201, { invitation, secret: FAKE_SECRET })
   }
 
+  #redeem(body: string): Response {
+    const { secret } = JSON.parse(body) as { secret: string }
+    if (typeof this.entryLink === 'object') {
+      const { status, code, retryAfter } = this.entryLink
+      return json(status, { code }, retryAfter ? { 'Retry-After': `${retryAfter}` } : {})
+    }
+    if (secret !== FAKE_SECRET || this.entryLink === 'closed') {
+      return json(404, { code: 'E_INVITATION_NOT_FOUND' })
+    }
+    this.unlocked = true
+    return json(200, this.summary())
+  }
+
   #inbox(method: string, route: string, page: number, body: unknown): Response {
     if (!this.unlocked) return json(404, { code: 'E_TREE_NOT_FOUND' })
     if (this.refusedInbox !== null) {
@@ -127,6 +154,12 @@ export class FakeTreeServer {
       )
     }
     const [, kind, id] = route.split('/')
+    if (kind === 'visitor' && method === 'PUT') {
+      const answer = JSON.parse(String(body)) as VisitorAnswer
+      this.saidAnswers.push(answer)
+      this.ownVisitor = fakeVisitor(answer)
+      return json(200, this.ownVisitor)
+    }
     if (kind === 'visitor') return json(200, { visitor: this.ownVisitor })
     if (kind === 'feedback' && method === 'POST') {
       const note = JSON.parse(String(body)) as FeedbackNote
@@ -183,6 +216,8 @@ export class FakeTreeServer {
     const { passphrase } = JSON.parse(body) as { passphrase: string }
     if (passphrase !== PASSPHRASE) return json(401, { code: 'E_INVALID_PASSPHRASE' })
     this.unlocked = true
+    // Whoever knows it keeps the tree.
+    this.keeper = true
     return json(200, this.summary())
   }
 }
