@@ -19,6 +19,9 @@ const GOOD: { [K in TreeQueryKind]: Omit<TreeQuery<K>, 'kind' | 'viewerId'> } = 
   surnames: { like: null, limit: 5 },
   viewer: {},
   living: {},
+  sides: {},
+  whoMayBe: { name: 'Tavrik Glimworth', side: 'paternal', limit: 8 },
+  parentsMayBe: { name: 'Tavrik Glimworth', side: 'unknown', thisYear: untilYear, limit: 8 },
   completeness: {},
   pedigreeCollapse: {},
   ancestorFan: { generations: 7, centreId: 'dad' },
@@ -65,6 +68,11 @@ const BAD_PAGE = [undefined, null, '0', -1, 0.5, NaN, Infinity, 2 ** 53]
 const BAD_YEAR = [undefined, null, '1650', 0, 1650.5, NaN, Infinity, 10_000, -10_000]
 const BAD_BRANCH = [undefined, 'constructor', 1, ['fathersFather']]
 const BAD_CODE = [undefined, null, 'es', 'ESP', 7, ['ES']]
+const BAD_TYPED_NAME = {
+  name: [undefined, null, 7, TOO_LONG, ['Tavrik']],
+  side: [undefined, null, 'constructor', 'fathers', 1, ['paternal']],
+  limit: BAD_COUNT,
+}
 const BAD_FILTER = {
   branch: BAD_BRANCH,
   follow: [
@@ -92,6 +100,8 @@ const BAD: Partial<Record<TreeQueryKind, Record<string, readonly unknown[]>>> = 
     ],
   },
   surnames: { like: [undefined, 7, TOO_LONG, ['a']], limit: BAD_COUNT },
+  whoMayBe: BAD_TYPED_NAME,
+  parentsMayBe: { ...BAD_TYPED_NAME, thisYear: BAD_YEAR },
   ancestorFan: {
     generations: [undefined, null, '7', -1, 0.5, NaN, Infinity, 13],
     centreId: BAD_ID.slice(1),

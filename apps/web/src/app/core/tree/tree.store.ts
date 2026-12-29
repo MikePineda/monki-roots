@@ -13,6 +13,7 @@ import type {
   LineRanking,
   TreeFact,
   TreeSnapshot,
+  VisitorSide,
 } from '@monkiroots/shared'
 import { AppUpdater } from '../app_update/app_updater'
 import { CLOCK } from '../clock'
@@ -69,6 +70,7 @@ import type {
   LineEndsPage,
   LineEndsSummary,
   OriginsSummary,
+  ParentsMayBe,
   PedigreeCollapse,
   PersonSheet,
   RelatedPerson,
@@ -83,8 +85,10 @@ import type {
   SurnameRanking,
   SurnameThreadView,
   TimelineSummary,
+  TreeSides,
   TreeSummary,
   TreeViewer,
+  WhoMayBe,
 } from './tree_view_models'
 import { TREE_LOCK_CHANNEL } from './tree_lock_channel'
 import { ViewerStorage } from './viewer.storage'
@@ -102,6 +106,15 @@ export type TreeState =
 
 /** Why the server could not be asked about a saved tree that is on screen. */
 export type StaleReason = 'offline' | 'failed'
+
+/** How many persons a typed name is answered with: more are namesakes nobody tells apart at a glance. */
+const NAMES_OFFERED = 8
+
+/** A full name as a visitor typed it, and the side of the family they said they are on. */
+export interface TypedVisitor {
+  name: string
+  side: VisitorSide
+}
 
 /** How many of the persons last looked at are offered again. */
 const PERSONS_REMEMBERED = 5
@@ -423,6 +436,33 @@ export class TreeStore {
   /** Who looks at the tree, and the person it belongs to. */
   viewerNames(): Resource<TreeViewer | undefined> {
     return this.ask('viewer', () => ({}))
+  }
+
+  /** The two sides of the family of the root, whoever looks at the tree. */
+  sides(): Resource<TreeSides | undefined> {
+    return this.ask('sides', () => ({}))
+  }
+
+  /** "Is this you?": the living persons a typed full name may be. Idle while there is no name. */
+  whoMayBe(typed: () => TypedVisitor | undefined): Resource<WhoMayBe | undefined> {
+    return this.ask('whoMayBe', () => {
+      const asked = typed()
+      if (asked === undefined || asked.name.trim() === '') return undefined
+      return { name: asked.name, side: asked.side, limit: NAMES_OFFERED }
+    })
+  }
+
+  /**
+   * "Are you a child of these two?": whose child somebody the tree does not have may be,
+   * by the surnames of their typed full name. Idle while there is no name.
+   */
+  parentsMayBe(typed: () => TypedVisitor | undefined): Resource<ParentsMayBe | undefined> {
+    return this.ask('parentsMayBe', () => {
+      const asked = typed()
+      if (asked === undefined || asked.name.trim() === '') return undefined
+      const { name, side } = asked
+      return { name, side, limit: NAMES_OFFERED, thisYear: this.thisYear() }
+    })
   }
 
   completeness(): Resource<Completeness | undefined> {
