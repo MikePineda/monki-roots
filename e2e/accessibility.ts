@@ -3,9 +3,9 @@ import { expect, type Locator, type Page } from '@playwright/test'
 
 /** No serious or critical axe violation on the page as it is now. */
 export async function expectNoSeriousViolations(page: Page): Promise<void> {
-  // Colours fade in; axe has to see the final ones.
+  // Colours fade in; axe has to see the final ones. One that was cancelled is over as well.
   await page.evaluate(() =>
-    Promise.all(document.getAnimations().map((animation) => animation.finished))
+    Promise.allSettled(document.getAnimations().map((animation) => animation.finished))
   )
   const { violations } = await new AxeBuilder({ page }).analyze()
   const serious = violations.filter(({ impact }) => impact === 'serious' || impact === 'critical')

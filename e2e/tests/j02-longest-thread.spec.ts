@@ -7,7 +7,7 @@ import {
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { tabKey } from '../keyboard.ts'
-import { branch, goTo } from '../navigation.ts'
+import { branch, goTo, openMoreOptions } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 import { openThread } from '../thread.ts'
 import { sayNotNow } from '../who.ts'
@@ -51,21 +51,27 @@ test.describe('J02 the longest thread', () => {
     for (const branch of BRANCHES)
       await expect(segment(page, branch)).toHaveText(/\p{L}+.*\d+ gen\./u)
     await expect(segment(page, 'fathersFather')).toHaveAttribute('aria-pressed', 'true')
+    // The first ones and the oldest, and how many there are between them.
+    await expect(persons(page)).toHaveCount(5)
+    await expect(persons(page).last()).toHaveText(/\d+\u00a0a\.\u00a0C\./)
+    await page.getByTestId('thread.fold').click()
     await expect(persons(page)).toHaveCount(77)
     const heading = await page.getByTestId('thread.heading').textContent()
 
     await (await branch(page, 'thread.grandparent', 'mothersMother')).click()
     await expect(page.getByTestId('thread.heading')).not.toHaveText(heading!)
     await expect(persons(page)).not.toHaveCount(77)
-    expect(new URL(page.url()).search).toBe('?grandparent=4')
+    expect(new URL(page.url()).search).toBe('?grandparent=4&whole=1')
 
     await (await branch(page, 'thread.grandparent', 'fathersFather')).click()
     await expect(persons(page)).toHaveCount(77)
+    await openMoreOptions(page)
     await page.getByTestId('thread.ranking.documented').click()
     await expect(page.getByTestId('thread.legend')).toHaveCount(0)
     expect(await persons(page).count()).toBeLessThan(77)
     await page.getByTestId('thread.ranking.total').click()
     await expect(persons(page)).toHaveCount(77)
+    await page.keyboard.press('Escape')
 
     const oldest = persons(page).last()
     await oldest.scrollIntoViewIfNeeded()
@@ -80,7 +86,7 @@ test.describe('J02 the longest thread', () => {
     const name = first.locator('.type-name-legendary')
     await expect(name).toBeInViewport()
     expect((await separator.boundingBox())!.y).toBeLessThan((await name.boundingBox())!.y)
-    await expect(page.locator('.type-name-legendary').nth(1)).toHaveText(await name.innerText())
+    await expect(page.locator('.type-name-legendary').first()).toHaveText(await name.innerText())
   })
 
   test.describe('on a device that already entered', () => {
@@ -88,6 +94,7 @@ test.describe('J02 the longest thread', () => {
 
     test('test_a_shared_line_opens_as_it_was_seen', async ({ page }) => {
       await openThread(page, '?grandparent=1')
+      await openMoreOptions(page)
       const second = page.getByTestId('thread.lines').getByRole('button').nth(1)
       await second.click()
       await expect(page).toHaveURL(/\?grandparent=1&line=2$/)
@@ -103,7 +110,7 @@ test.describe('J02 the longest thread', () => {
     })
 
     test('test_back_from_a_person_returns_to_the_same_place_of_the_same_line', async ({ page }) => {
-      await openThread(page, '?grandparent=1&ranking=documented')
+      await openThread(page, '?grandparent=1&whole=1&ranking=documented')
       const heading = await page.getByTestId('thread.heading').textContent()
       const row = persons(page).nth(14)
       await toTop(page, 14)
@@ -116,7 +123,7 @@ test.describe('J02 the longest thread', () => {
 
       await page.goBack()
       await expect(page.getByTestId('thread.heading')).toHaveText(heading!)
-      await expect(page).toHaveURL(/\/tiempo\/la-linea\?grandparent=1&ranking=documented$/)
+      await expect(page).toHaveURL(/\/tiempo\/la-linea\?grandparent=1&whole=1&ranking=documented$/)
       await expect.poll(async () => Math.abs((await scrolled()) - before)).toBeLessThanOrEqual(2)
       await expect(row).toBeInViewport()
     })

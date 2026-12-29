@@ -29,7 +29,7 @@ async function openOldest(page: Page) {
 
 /** Somebody with two siblings, a year and a country, up the line of the mother's mother. */
 async function openWithSiblings(page: Page) {
-  await page.goto(`${FAMILY.path}/tiempo/la-linea?grandparent=4`)
+  await page.goto(`${FAMILY.path}/tiempo/la-linea?grandparent=4&whole=1`)
   await page.getByTestId('thread.person').nth(5).getByRole('link').click()
   await expect(siblings(page).first()).toBeVisible()
 }

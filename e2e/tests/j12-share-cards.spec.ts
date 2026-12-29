@@ -309,7 +309,7 @@ test.describe('J12 cards to share', () => {
   })
 
   test('test_an_open_surname_and_an_ancestor_have_a_card', async ({ page }) => {
-    await page.goto(`${FAMILY.path}/apellidos`)
+    await page.goto(`${FAMILY.path}/apellidos/mas-comunes`)
     await page.getByTestId('surnames.ranked').first().click()
     await page.getByTestId('surnames.shareOne').getByRole('button').click()
     await expect(preview(page)).toBeVisible()
