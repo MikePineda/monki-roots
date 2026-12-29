@@ -293,9 +293,9 @@ test.describe('the app on a desktop', () => {
       const skip = page.getByRole('button', { name: 'Saltar al contenido' })
       await expect(skip).toBeFocused()
       await expect(skip).toBeInViewport()
-      // After it come the rail, then the top line, then the page.
+      // After it come the rail with the tour at its foot, then the top line, then the page.
       const stops: string[] = []
-      for (let press = 0; press < 9; press++) {
+      for (let press = 0; press < 10; press++) {
         await page.keyboard.press('Tab')
         stops.push(
           await page.evaluate(
@@ -304,10 +304,10 @@ test.describe('the app on a desktop', () => {
           )
         )
       }
-      expect(stops.slice(0, 5)).toEqual(['rail', 'rail', 'rail', 'rail', 'rail'])
-      expect(stops.slice(5)).toEqual(['top-line', 'top-line', 'top-line', 'content'])
+      expect(stops.slice(0, 6)).toEqual(['rail', 'rail', 'rail', 'rail', 'rail', 'rail'])
+      expect(stops.slice(6)).toEqual(['top-line', 'top-line', 'top-line', 'content'])
 
-      for (let press = 0; press < 9; press++) await page.keyboard.press('Shift+Tab')
+      for (let press = 0; press < 10; press++) await page.keyboard.press('Shift+Tab')
       await expect(skip).toBeFocused()
       await page.keyboard.press('Enter')
       await expect(page.getByRole('main')).toBeFocused()

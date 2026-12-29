@@ -249,9 +249,6 @@ import { OtherParentsSheet } from './other_parents_sheet'
             </rt-person-panel>
           </rt-split>
         }
-        @if (!isAlone() && choice().look === 'chart') {
-          <app-how-to-read at="page" page="familyTree" />
-        }
         <!-- Below the drawing, which stays where it is while the focus changes. -->
         <rt-stack shown="phone" gap="sm">
           @if (!isTheirs()) {
@@ -270,6 +267,9 @@ import { OtherParentsSheet } from './other_parents_sheet'
             </p>
           }
         </rt-stack>
+        @if (!isAlone() && choice().look === 'chart') {
+          <app-how-to-read at="page" page="familyTree" />
+        }
         @if (!isAlone() && choice().open.length > 0) {
           <rt-stack direction="row">
             <button
