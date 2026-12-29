@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  computed,
   input,
   output,
   viewChild,
@@ -14,6 +15,7 @@ import type { IconName } from '../icon/icon-names'
 import { RtIconCircleComponent } from '../icon/icon-circle.component'
 import { RtIconComponent } from '../icon/icon.component'
 import { onSlashKey } from '../keyboard/slash-key'
+import { RtStatePillComponent } from '../state-pill/state-pill.component'
 
 /**
  * Who looks at the tree, in the words of each size of screen. The four who can look
@@ -38,12 +40,20 @@ export interface TopLineWho {
   strip?: { text: string; action: string }
 }
 
+/** How many wait: the number that is seen and the words that are read ("3", "3 nuevos"). */
+export interface TopLineNews {
+  count: string
+  label: string
+}
+
 const CHIP =
-  'ring-inside flex min-h-13 max-w-[45%] shrink-0 cursor-pointer items-center gap-2 rounded-full ' +
+  'ring-inside flex min-h-13 shrink-0 cursor-pointer items-center gap-2 rounded-full ' +
   'py-1 pr-4 pl-1 text-ink-1 transition-colors hover:bg-surface-2 desktop:hidden ' +
   // Large text: the room beside the round search, and edges that do not grow with the words.
   '@max-words:min-h-[52px] @max-words:max-w-none @max-words:min-w-0 @max-words:shrink ' +
   '@max-words:gap-[8px] @max-words:py-[4px] @max-words:pr-[16px] @max-words:pl-[4px]'
+/** Its share of the row, and beside it the room of the count, which takes none from the words. */
+const CHIP_WIDTH = { alone: ' max-w-[45%]', counted: ' max-w-[calc(45%+2rem)]' }
 /** One line while it fits in the row at all: it goes under the name before its words break. */
 const PILL =
   'type-label inline-flex min-h-11 max-w-full shrink-0 cursor-pointer items-center ' +
@@ -75,7 +85,14 @@ const PILL =
  */
 @Component({
   selector: 'rt-top-line',
-  imports: [RouterLink, RouterLinkActive, RtFaceComponent, RtIconCircleComponent, RtIconComponent],
+  imports: [
+    RouterLink,
+    RouterLinkActive,
+    RtFaceComponent,
+    RtIconCircleComponent,
+    RtIconComponent,
+    RtStatePillComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: '@container flex min-w-0 flex-col' },
   template: `
@@ -85,7 +102,7 @@ const PILL =
       <a
         #chip="routerLinkActive"
         data-testid="topLine.you"
-        [class]="chipLook + (chip.isActive ? ' bg-accent-soft' : '')"
+        [class]="chipLook() + (chip.isActive ? ' bg-accent-soft' : '')"
         [routerLink]="youLink()"
         routerLinkActive
         ariaCurrentWhenActive="page"
@@ -103,6 +120,9 @@ const PILL =
             }}</span>
           }
         </span>
+        @if (news(); as news) {
+          <rt-state-pill tone="count" [text]="news.count" [label]="news.label" />
+        }
       </a>
       @if (!desktop()) {
         <a
@@ -178,6 +198,9 @@ const PILL =
         >
           <rt-icon name="user" />
           {{ youLabel() }}
+          @if (news(); as news) {
+            <rt-state-pill tone="count" [text]="news.count" [label]="news.label" />
+          }
         </a>
       </div>
     </div>
@@ -207,6 +230,8 @@ export class RtTopLineComponent {
   readonly youLink = input.required<string>()
   /** What the pill of a desktop that leads there says: "Tú y ajustes". */
   readonly youLabel = input.required<string>()
+  /** What waits for whoever keeps the tree, at the end of both ways to their page. */
+  readonly news = input<TopLineNews | null>(null)
   /** The page that searches. */
   readonly searchLink = input.required<string>()
   /** What it says on a phone, in one line beside the chip: "Buscar". */
@@ -216,7 +241,9 @@ export class RtTopLineComponent {
   /** The way back, or the way to say who looks: the pill of a desktop and the strip of a phone. */
   readonly act = output<void>()
 
-  protected readonly chipLook = CHIP
+  protected readonly chipLook = computed(
+    () => CHIP + (this.news() === null ? CHIP_WIDTH.alone : CHIP_WIDTH.counted)
+  )
   protected readonly pill = PILL
   protected readonly desktop = isDesktopWide()
   private readonly search = viewChild<ElementRef<HTMLElement>>('search')

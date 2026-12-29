@@ -268,6 +268,37 @@ describe('TreeGate', () => {
       await settled(gate, 'tree')
       expect([gate.keeperOf(), gate.isKeeper()]).toEqual([null, false])
     })
+
+    it.each([
+      ['keeper', true, true, true],
+      ['guest', true, false, false],
+      ['keeper whose tree is locked', false, true, false],
+    ])(
+      'test_an_address_of_the_keeper_asks_who_keeps_the_tree_before_it_is_open: %s',
+      async (_, unlocked, keeper, keeps) => {
+        Object.assign(server, { unlocked, keeper })
+        const gate = visit()
+
+        expect(await gate.keeps('glim')).toBe(keeps)
+        // Nothing but what any address of the tree asks.
+        expect(server.requests).toEqual(['GET /api/v1/trees/glim'])
+      }
+    )
+
+    it('test_an_open_tree_is_not_asked_again_who_keeps_it', async () => {
+      Object.assign(server, { unlocked: true, keeper: true })
+      const gate = await visitAndOpen()
+      await settled(gate, 'tree')
+      const asked = server.requests.length
+
+      expect(await gate.keeps('glim')).toBe(true)
+      expect(server.requests).toHaveLength(asked)
+    })
+
+    it('test_without_a_connection_nobody_is_known_to_keep_a_tree', async () => {
+      server.online = false
+      expect(await visit().keeps('glim')).toBe(false)
+    })
   })
 
   describe('what a visitor said while there was no connection', () => {

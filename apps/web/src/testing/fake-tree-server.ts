@@ -1,4 +1,13 @@
-import type { InvitationView, PortraitEntry, TreeSnapshot, TreeSummary } from '@monkiroots/shared'
+import type {
+  FeedbackEntry,
+  FeedbackNote,
+  FeedbackState,
+  InvitationView,
+  PortraitEntry,
+  TreeSnapshot,
+  TreeSummary,
+  VisitorRecord,
+} from '@monkiroots/shared'
 import { fictionalSnapshot } from './fictional-family'
 import { FAKE_SECRET } from './visitor-requests'
 
@@ -27,12 +36,26 @@ export class FakeTreeServer {
   refusedLinks: { status: number; code: string; retryAfter?: number } | null = null
   /** Links it lists and does not withdraw: they answer as if they were of another device. */
   goneLinks: number[] = []
+  /** What this session said about itself. */
+  ownVisitor: VisitorRecord | null = null
+  /** The inbox of the keeper: who came in, and the notes, newest first. */
+  visitors: VisitorRecord[] = []
+  notes: FeedbackEntry[] = []
+  /** How many rows a page of the inbox has. */
+  perPage = 50
+  /** Answers every request about notes and visitors in place of the server, while it is set. */
+  refusedInbox: { status: number; code: string; retryAfter?: number } | null = null
+  /** Every note that arrived. */
+  readonly sentNotes: FeedbackNote[] = []
+  /** What a request about notes and visitors waits for before it is answered. */
+  holdInbox: Promise<void> | null = null
   #served: TreeSnapshot | null = null
   /** Method and path of every request. */
   readonly requests: string[] = []
 
   readonly fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    const [, slug, route = ''] = /\/api\/v1\/trees\/([^/]+)(\/[\w/]+)?$/.exec(String(input)) ?? []
+    const [, slug, route = '', page] =
+      /\/api\/v1\/trees\/([^/]+)(\/[\w/]+)?(?:\?page=(\d+))?$/.exec(String(input)) ?? []
     this.requests.push(`${init?.method ?? 'GET'} ${String(input)}`)
     if (!this.online) throw new TypeError('fetch failed')
     if (route === '/lock') {
@@ -44,6 +67,11 @@ export class FakeTreeServer {
     if (route === '/portraits') return this.#portraits(new Headers(init?.headers))
     if (route.startsWith('/invitations')) {
       return this.#links(init?.method ?? 'GET', Number(route.split('/')[2]))
+    }
+    if (/^\/(?:visitors?|feedback)\b/.test(route)) {
+      await this.holdInbox
+      if (!this.online) throw new TypeError('fetch failed')
+      return this.#inbox(init?.method ?? 'GET', route, Number(page ?? 1), init?.body)
     }
     if (route === '/unlock') return this.#unlock(String(init?.body))
     const waiting = this.nextSummary
@@ -88,6 +116,47 @@ export class FakeTreeServer {
     return json(201, { invitation, secret: FAKE_SECRET })
   }
 
+  #inbox(method: string, route: string, page: number, body: unknown): Response {
+    if (!this.unlocked) return json(404, { code: 'E_TREE_NOT_FOUND' })
+    if (this.refusedInbox !== null) {
+      const { status, code, retryAfter } = this.refusedInbox
+      return json(
+        status,
+        { code },
+        retryAfter === undefined ? {} : { 'Retry-After': `${retryAfter}` }
+      )
+    }
+    const [, kind, id] = route.split('/')
+    if (kind === 'visitor') return json(200, { visitor: this.ownVisitor })
+    if (kind === 'feedback' && method === 'POST') {
+      const note = JSON.parse(String(body)) as FeedbackNote
+      this.sentNotes.push(note)
+      return json(201, { id: this.sentNotes.length, createdAt: new Date().toISOString() })
+    }
+    if (!this.keeper) return json(403, { code: 'E_KEEPER_ONLY' })
+    if (method === 'GET') {
+      const rows = kind === 'visitors' ? this.visitors : this.notes
+      const shown = rows.slice((page - 1) * this.perPage, page * this.perPage)
+      const answer = { page, perPage: this.perPage, total: rows.length }
+      return json(200, { [kind]: shown, ...answer })
+    }
+    const isIt = (one: { id: number }) => one.id === Number(id)
+    const rows: { id: number }[] = kind === 'visitors' ? this.visitors : this.notes
+    if (!rows.some(isIt)) {
+      return json(404, {
+        code: kind === 'visitors' ? 'E_VISITOR_NOT_FOUND' : 'E_FEEDBACK_NOT_FOUND',
+      })
+    }
+    if (method === 'DELETE') {
+      if (kind === 'visitors') this.visitors = this.visitors.filter((one) => !isIt(one))
+      else this.notes = this.notes.filter((one) => !isIt(one))
+      return new Response(null, { status: 204 })
+    }
+    const { state } = JSON.parse(String(body)) as { state: FeedbackState }
+    this.notes = this.notes.map((one) => (isIt(one) ? { ...one, state } : one))
+    return json(200, this.notes.find(isIt))
+  }
+
   #snapshot(sent: Headers): Response {
     if (!this.unlocked || this.snapshotVersion === null) {
       return json(404, { code: 'E_TREE_NOT_FOUND' })
@@ -127,6 +196,25 @@ export function fakeInvitation(rest: Partial<InvitationView> = {}): InvitationVi
     ...{ id: 1, createdAt: new Date(now).toISOString(), usedCount: 0, maxUses: 50 },
     ...{ expiresAt: new Date(now + 30 * DAY_MS).toISOString(), lastUsedAt: null },
     ...{ withdrawnAt: null, state: 'open', ...rest },
+  }
+}
+
+/** Somebody who came in and said who they are, now. */
+export function fakeVisitor(rest: Partial<VisitorRecord> = {}): VisitorRecord {
+  const now = new Date().toISOString()
+  return {
+    ...{ id: 1, invitationId: 1, name: 'Brixa Solmarín', side: null },
+    ...{ identity: { kind: 'person', personId: 'dad' }, createdAt: now, updatedAt: now },
+    ...rest,
+  }
+}
+
+/** A note that arrived now and nobody opened. */
+export function fakeNote(rest: Partial<FeedbackEntry> = {}): FeedbackEntry {
+  return {
+    ...{ id: 1, personId: 'dad', page: 'person', text: 'Nació dos años antes.' },
+    ...{ state: 'new', createdAt: new Date().toISOString(), visitor: null },
+    ...rest,
   }
 }
 

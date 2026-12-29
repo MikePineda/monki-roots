@@ -33,6 +33,9 @@ import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
 import { RtModeTabsComponent } from '../../shared/ui/mode-tabs/mode-tabs.component'
 import { RtNumberedRowComponent } from '../../shared/ui/numbered-row/numbered-row.component'
+import { RtMessageRowComponent } from '../../shared/ui/message/message-row.component'
+import { RtMessageComponent } from '../../shared/ui/message/message.component'
+import { RtTextAreaComponent } from '../../shared/ui/text-area/text-area.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtOptionGroupComponent } from '../../shared/ui/option/option-group.component'
 import { RtOptionComponent } from '../../shared/ui/option/option.component'
@@ -162,7 +165,10 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtListRowComponent,
     RtLoadingStateComponent,
     RtModeTabsComponent,
+    RtMessageComponent,
+    RtMessageRowComponent,
     RtNoteComponent,
+    RtTextAreaComponent,
     RtOptionComponent,
     RtOptionGroupComponent,
     RtNumberedRowComponent,
@@ -1336,6 +1342,68 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
               />
               <rt-note icon="key-round" [text]="'kit.noteKey' | transloco" />
               <rt-note icon="hourglass" tone="plain" [text]="'kit.noteText' | transloco" />
+            </rt-stack>
+
+            <rt-stack gap="sm" [attr.data-testid]="'kit.' + theme + '.message'">
+              <h4 rtText="caption">{{ 'kit.message' | transloco }}</h4>
+              <rt-text-area
+                [label]="'note.label' | transloco"
+                [hint]="'note.reader' | transloco"
+                [count]="'note.count' | transloco: { count: 71, max: 1000 }"
+                [value]="'kit.messageText' | transloco"
+              />
+              <rt-text-area
+                [label]="'note.label' | transloco"
+                [error]="'note.tooLong.other' | transloco: { count: 12 }"
+              />
+              <rt-message
+                [heading]="longName"
+                link="/__kit"
+                [level]="5"
+                [face]="{ portrait: portrait }"
+                [state]="{ text: 'inbox.state.new' | transloco, tone: 'new' }"
+                [words]="'kit.messageText' | transloco"
+                [lines]="['inbox.when.today' | transloco: { time: '11:05' }]"
+              >
+                <button rt-button type="button" variant="text">
+                  {{ 'inbox.act.seen' | transloco }}
+                </button>
+                <button rt-button type="button" variant="text">
+                  {{ 'inbox.act.erase' | transloco }}
+                </button>
+              </rt-message>
+              <rt-card padding="flush">
+                <ul rt-list>
+                  @for (isChosen of [true, false]; track isChosen) {
+                    <li>
+                      <button
+                        rt-message-row
+                        type="button"
+                        icon="feather"
+                        [heading]="'inbox.tree' | transloco"
+                        [words]="'kit.messageText' | transloco"
+                        [when]="'inbox.when.today' | transloco: { time: '11:05' }"
+                        [state]="{
+                          text: 'inbox.state.done' | transloco,
+                          tone: 'past',
+                          icon: 'check',
+                        }"
+                        [selected]="isChosen"
+                      ></button>
+                    </li>
+                  }
+                </ul>
+              </rt-card>
+              <button
+                rt-list-row
+                wash
+                kind="setting"
+                type="button"
+                icon="circle-help"
+                [heading]="'note.action' | transloco"
+                [detail]="'note.detail' | transloco"
+                [pill]="'inbox.new.other' | transloco: { count: 3 }"
+              ></button>
             </rt-stack>
 
             <rt-stack>

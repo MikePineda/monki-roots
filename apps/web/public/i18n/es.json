@@ -640,6 +640,165 @@
       "notWithdrawn": "No pudimos retirarlo. Vuelve a intentar en un momento."
     }
   },
+  "note": {
+    "action": "¿Algo no cuadra?",
+    "detail": "Avísale a quien cuida el árbol.",
+    "detailForKeeper": "Apúntalo en tu buzón.",
+    "waiting": "Tienes un aviso sin mandar. Toca aquí para seguir.",
+    "about": "Sobre {{name}}",
+    "aboutTree": "Sobre el árbol en general",
+    "label": "¿Qué no cuadra?",
+    "reader": "Solo lo lee quien cuida el árbol.",
+    "readerNamed": "Solo lo lee quien cuida el árbol. Le llega con tu nombre.",
+    "readerKeeper": "Solo lo lees tú.",
+    "count": "{{count}} de {{max}}",
+    "tooLong": {
+      "one": "Es muy largo: quita {{count}} letra.",
+      "other": "Es muy largo: quita {{count}} letras."
+    },
+    "send": "Enviar",
+    "sending": "Enviando…",
+    "again": "Intentar de nuevo",
+    "legend": "Lo de antes de {{year}} es leyenda: nadie lo puede comprobar.",
+    "unfinished": "Este aviso se quedó sin mandar. Mándalo o bórralo, y luego escribes otro.",
+    "discard": "Borrar lo que escribí",
+    "thanks": "Gracias",
+    "thanksNamed": "Gracias, {{name}}",
+    "arrived": "Tu aviso ya le llegó a quien cuida el árbol.",
+    "arrivedKeeper": "Ya está en tu buzón.",
+    "sent": "Lo que mandaste",
+    "refused": {
+      "offline": "No hay conexión. Lo que escribiste sigue aquí: cuando vuelva, toca «Intentar de nuevo».",
+      "tooManySeconds": {
+        "one": "Mandaste muchos avisos seguidos. Lo que escribiste sigue aquí. Podrás mandarlo en {{count}} segundo.",
+        "other": "Mandaste muchos avisos seguidos. Lo que escribiste sigue aquí. Podrás mandarlo en {{count}} segundos."
+      },
+      "tooManyMinutes": {
+        "one": "Mandaste muchos avisos seguidos. Lo que escribiste sigue aquí. Podrás mandarlo en {{count}} minuto.",
+        "other": "Mandaste muchos avisos seguidos. Lo que escribiste sigue aquí. Podrás mandarlo en {{count}} minutos."
+      },
+      "full": "Hay muchos avisos sin leer y no cabe otro. Lo que escribiste sigue aquí: prueba más tarde.",
+      "invalid": "Este aviso no se puede mandar así. Lo que escribiste sigue aquí: prueba a decirlo con otras palabras.",
+      "failed": "Algo falló y no sabemos si llegó. Lo que escribiste sigue aquí. Vuelve a intentar en un momento."
+    }
+  },
+  "inbox": {
+    "title": "Buzón",
+    "lead": "Solo lo ves tú, que cuidas el árbol.",
+    "back": "Volver a Tú y este árbol",
+    "detail": "Quién ha entrado y qué te avisan.",
+    "new": {
+      "one": "{{count}} nuevo",
+      "other": "{{count}} nuevos",
+      "more": "Más de {{count}} nuevos"
+    },
+    "lists": "Qué quieres ver",
+    "entries": "Quién ha entrado",
+    "notes": "Avisos",
+    "notesNew": "Avisos · {{news}}",
+    "loading": "Abriendo tu buzón…",
+    "more": "Ver más",
+    "moreLoading": "Buscando más…",
+    "shown": "{{shown}} de {{total}}",
+    "stale": {
+      "offline": "No hay conexión. Ves lo que ya se había abierto.",
+      "failed": "No pudimos buscar lo nuevo. Ves lo que ya se había abierto."
+    },
+    "offlineTitle": "No hay conexión",
+    "offlineText": "Conéctate para ver tu buzón.",
+    "failedTitle": "No pudimos abrir tu buzón",
+    "failedText": "Lo que hay en él sigue ahí. Vuelve a intentar en un momento.",
+    "again": "Intentar de nuevo",
+    "noEntriesTitle": "Todavía no entra nadie",
+    "noEntriesText": "Cuando alguien entre con un enlace, aquí verás cómo se llama y quién dice que es.",
+    "noNotesTitle": "No hay avisos",
+    "noNotesText": "Cuando alguien vea algo que no cuadra y te lo diga, llega aquí.",
+    "nameless": "No dijo su nombre",
+    "somebodyGone": "alguien que ya no está en el árbol",
+    "personGone": "Alguien que ya no está en el árbol",
+    "tree": "El árbol en general",
+    "noteAbout": "Aviso sobre",
+    "entryOf": "Entró",
+    "from": "Lo mandó {{name}}",
+    "fromNobody": "No sabemos quién lo mandó",
+    "state": {
+      "new": "Nuevo",
+      "seen": "Visto",
+      "done": "Resuelto"
+    },
+    "when": {
+      "today": "Hoy, {{time}}",
+      "yesterday": "Ayer, {{time}}",
+      "day": "El {{date}}"
+    },
+    "said": {
+      "person": "Dice ser {{name}}.",
+      "present": "Esa persona ya está en el árbol.",
+      "missing": "No encontró su nombre en el árbol. Si falta, se agrega donde armas el árbol, no en esta app.",
+      "descendant": {
+        "1": "Dice ser hijo o hija de {{names}}.",
+        "2": {
+          "m": "Dice ser nieto o nieta de {{names}}, por su mamá.",
+          "f": "Dice ser nieto o nieta de {{names}}, por su papá."
+        },
+        "3": {
+          "mm": "Dice ser bisnieto o bisnieta de {{names}}, por la mamá de su mamá.",
+          "mf": "Dice ser bisnieto o bisnieta de {{names}}, por el papá de su mamá.",
+          "fm": "Dice ser bisnieto o bisnieta de {{names}}, por la mamá de su papá.",
+          "ff": "Dice ser bisnieto o bisnieta de {{names}}, por el papá de su papá."
+        }
+      },
+      "other": {
+        "words": "Otro parentesco: «{{note}}».",
+        "wordsNear": "Otro parentesco, cerca de {{name}}: «{{note}}».",
+        "silent": "No dijo qué es de la familia.",
+        "silentNear": "Dice ser algo de {{name}}, sin decir qué."
+      },
+      "side": {
+        "paternal": "Viene del lado del papá de {{root}}.",
+        "maternal": "Viene del lado de la mamá de {{root}}.",
+        "both": "Viene de los dos lados de la familia de {{root}}."
+      }
+    },
+    "act": {
+      "seen": "Visto",
+      "seenOf": "Visto: {{name}}",
+      "done": "Resuelto",
+      "doneOf": "Resuelto: {{name}}",
+      "erase": "Borrar",
+      "eraseOf": "Borrar: {{name}}",
+      "saving": "Guardando…",
+      "mark": {
+        "seen": "Marcar como visto",
+        "done": "Marcar como resuelto"
+      },
+      "markOf": {
+        "seen": "Marcar como visto: {{name}}",
+        "done": "Marcar como resuelto: {{name}}"
+      }
+    },
+    "marked": {
+      "seen": "Marcado como visto: {{name}}",
+      "done": "Marcado como resuelto: {{name}}"
+    },
+    "problem": {
+      "offline": "No llegó respuesta, así que no sabemos si se guardó. Conéctate y vuelve a intentar.",
+      "failed": "Algo falló, así que no sabemos si se guardó. Vuelve a intentar en un momento."
+    },
+    "gone": "Eso ya no estaba en el buzón: se borró desde otro lugar.",
+    "erase": {
+      "noteTitle": "¿Borrar este aviso?",
+      "noteText": "Se borra para siempre. Si ya lo arreglaste, también puedes dejarlo como resuelto.",
+      "entryTitle": "¿Borrar esta entrada?",
+      "entryText": "Se borra para siempre lo que dijo de sí. La persona sigue viendo el árbol: para quitárselo, retira el enlace con el que entró.",
+      "confirm": "Borrar",
+      "working": "Borrando…",
+      "keep": "Dejarlo como está",
+      "done": "Listo. Se borró.",
+      "offline": "No llegó respuesta, así que no sabemos si se borró. Conéctate y vuelve a intentar.",
+      "failed": "Algo falló, así que no sabemos si se borró. Vuelve a intentar en un momento."
+    }
+  },
   "search": {
     "title": "Buscar",
     "label": "Nombre o apellido",
@@ -2197,7 +2356,9 @@
     "album": "El álbum",
     "albumFather": "Tu papá",
     "albumMother": "Tu mamá",
-    "doors": "Puertas"
+    "doors": "Puertas",
+    "message": "Algo que alguien mandó",
+    "messageText": "Nació en Villa Serena, no en Puerto Almendro.\nLo dice su acta."
   },
   "journey": {
     "title": "El viaje",
@@ -2467,7 +2628,8 @@
         "outside": "Alguien que no está",
         "looking": "Como otra persona",
         "watching": "Solo mira"
-      }
+      },
+      "news": "Buzón con 3 nuevos"
     },
     "chosen": {
       "title": "La persona elegida",

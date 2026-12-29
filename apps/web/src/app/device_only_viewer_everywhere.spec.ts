@@ -6,7 +6,7 @@ import type { TreeData } from '@monkiroots/shared'
 import { installFakeCanvas, removeFakeCanvas } from '../testing/fake-canvas'
 import { installFakeDialog } from '../testing/fake-dialog'
 import { asDesktop } from '../testing/desktop-window'
-import { FakeTreeServer, fakeInvitation } from '../testing/fake-tree-server'
+import { FakeTreeServer, fakeInvitation, fakeNote, fakeVisitor } from '../testing/fake-tree-server'
 import { FakeTreeWorker } from '../testing/fake-tree-worker'
 import { below } from '../testing/descendants-of'
 import { fictionalFamily, fictionalSnapshot } from '../testing/fictional-family'
@@ -71,6 +71,8 @@ const PAGES: [name: string, address: string, part: string][] = [
   ['the countries', '/lugares/paises', 'map.table'],
   ['you and this tree', '/tu', 'you.who'],
   ['the links of this device', '/tu/invitaciones', 'invitations.link'],
+  ['who came in', '/tu/buzon', 'inbox.card'],
+  ['the notes', '/tu/buzon?list=notes', 'inbox.card'],
 ]
 
 /**
@@ -124,6 +126,8 @@ const MAY_BE_SAID = {
     '⟦you⟧ ⟦you⟧ ⟦you⟧',
     // The first row of the nearest stars, as a table: who looks, and that they are alive.
     '⟦you⟧ ⟦you⟧ ⟦you⟧ · vive',
+    // The way to the page about them, with the count of whoever keeps the tree.
+    '⟦you⟧ # # nuevo',
   ]),
   en: new Set<string>([
     'You get there like this: ⟦you⟧ › N › N',
@@ -157,6 +161,7 @@ const MAY_BE_SAID = {
     '⟦you⟧ ⟦you⟧ living · The line begins here',
     '⟦you⟧ ⟦you⟧ ⟦you⟧',
     '⟦you⟧. ⟦you⟧. Living ⟦you⟧ ⟦you⟧',
+    '⟦you⟧ # # new',
   ]),
 }
 
@@ -280,6 +285,10 @@ describe('every page, seen by somebody who is not in the tree', () => {
     const server = new FakeTreeServer()
     server.unlocked = true
     server.invitations = [fakeInvitation()]
+    // Only whoever keeps the tree has an inbox.
+    server.keeper = address.startsWith('/tu/buzon')
+    server.visitors = [fakeVisitor()]
+    server.notes = [fakeNote({ visitor: fakeVisitor() })]
     server.snapshot = fictionalSnapshot(tree)
     vi.spyOn(globalThis, 'fetch').mockImplementation(server.fetch)
     TestBed.configureTestingModule({

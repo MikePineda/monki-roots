@@ -16,6 +16,9 @@ export const YOU_PATH_IN_ENGLISH = 'you'
 /** The links into the tree that this device made, not to be taken for the page a link opens. */
 export const INVITATIONS_PATH = `${YOU_PATH}/invitaciones`
 export const INVITATIONS_PATH_IN_ENGLISH = `${YOU_PATH_IN_ENGLISH}/invitations`
+/** What only whoever keeps the tree reads. For anybody else it is an address of no page. */
+export const INBOX_PATH = `${YOU_PATH}/buzon`
+export const INBOX_PATH_IN_ENGLISH = `${YOU_PATH_IN_ENGLISH}/inbox`
 
 export const PERSON_PATH = 'persona'
 export const PERSON_PATH_IN_ENGLISH = 'person'

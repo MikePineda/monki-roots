@@ -54,6 +54,12 @@ export class FeedbackNotes {
     return this.notes.read(slug)
   }
 
+  /** What somebody was writing and did not send, as they typed it. Nothing to see in it is no note. */
+  keep(slug: string, note: FeedbackNote): void {
+    if (noteToSend(note).kind === 'empty') this.notes.forget(slug)
+    else this.notes.keep(slug, note)
+  }
+
   /** Whoever wrote it gave up on it. */
   discard(slug: string): void {
     this.notes.forget(slug)
