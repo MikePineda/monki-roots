@@ -36,6 +36,10 @@ export const BRACES = {
 export const inboxFamily = (project: string): Family =>
   familyOf(`${setting('E2E_INBOX_SLUG')}-${project}`)
 
+/** The same family once more for each project, which relatives come into by a link. */
+export const entryFamily = (project: string): Family =>
+  familyOf(`${setting('E2E_ENTRY_SLUG')}-${project}`)
+
 /** Where a device keeps who looks at the family tree, or that it said "not now". */
 export const VIEWER_KEY = FAMILY.viewerKey
 
@@ -48,3 +52,7 @@ export const UNLOCKED_STATE = join(dirname(setting('DB_PATH')), 'unlocked.json')
 
 /** The same cookies on a device that was never asked who it is: the tree asks first. */
 export const FIRST_VISIT_STATE = join(dirname(setting('DB_PATH')), 'first-visit.json')
+
+/** The device of whoever keeps `entryFamily`, unlocked once like the others. */
+export const entryKeeperState = (project: string): string =>
+  join(dirname(setting('DB_PATH')), `entry-keeper-${project}.json`)

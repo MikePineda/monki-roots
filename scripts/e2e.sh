@@ -84,13 +84,15 @@ braces_root_id="$(node e2e/write-braces-document.mjs "$RUN_DIR/braces.json")"
   node ace tree:create "$E2E_BRACES_SLUG" --name="{{name}}" --root="$braces_root_id"
   node ace tree:import "$E2E_BRACES_SLUG" "$RUN_DIR/braces.json"
 )
-echo "e2e: importing the family once more for the inbox of each project"
+echo "e2e: importing the family twice more for each project: its inbox and its first visits"
 for project in mobile-chromium desktop-chromium mobile-webkit; do
-  (
-    cd "$API_BUILD"
-    node ace tree:create "$E2E_INBOX_SLUG-$project" --name="$E2E_TREE_NAME" --root="$root_person_id"
-    node ace tree:import "$E2E_INBOX_SLUG-$project" "$RUN_DIR/family.json"
-  )
+  for slug in "$E2E_INBOX_SLUG-$project" "$E2E_ENTRY_SLUG-$project"; do
+    (
+      cd "$API_BUILD"
+      node ace tree:create "$slug" --name="$E2E_TREE_NAME" --root="$root_person_id"
+      node ace tree:import "$slug" "$RUN_DIR/family.json"
+    )
+  done
 done
 
 echo "e2e: running Playwright on port $PORT"
