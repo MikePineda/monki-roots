@@ -1,10 +1,13 @@
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import type { DatabaseQueryBuilderContract } from '@adonisjs/lucid/types/querybuilder'
 import { INVITATION_TERMS, keepsItsSessions } from '@monkiroots/shared'
 import {
   GUEST_INVITATIONS_WINDOW_MS,
   MAX_GUEST_INVITATIONS_PER_DAY,
+  MAX_GUEST_INVITATIONS_PER_ROOT_PER_DAY,
+  MAX_OPEN_GUEST_INVITATIONS_PER_ROOT,
   MAX_OPEN_GUEST_INVITATIONS_PER_TREE,
   MAX_OPEN_KEEPER_INVITATIONS_PER_TREE,
 } from '#domain/invitation_limits'
@@ -24,7 +27,8 @@ export interface NewInvitation {
 /**
  * Why no invitation was made. `locked`: the maker lost the tree while asking.
  * `tree_full`: the links made with the passphrase. `guests_full` and `guests_spent`:
- * those made by whoever came in through a link, open ones and those of the last day.
+ * those made by whoever came in through a link, open ones and those of the last day,
+ * of the line of the maker or of the whole tree (`invitation_limits.ts`).
  */
 export type MakeRefusal =
   | { refused: 'locked' | 'tree_full' | 'guests_full' }
@@ -63,36 +67,13 @@ export class InvitationRegistry {
       if (isCurrent !== 1 || (maker !== null && !(await this.keepsOpen(maker, tree, trx)))) {
         return { refused: 'locked' }
       }
-      // Two pools that never mix: what a guest makes takes nothing from the keeper.
-      const pool = () => {
-        const links = trx.from('tree_invitations').where('tree_id', tree.id)
-        return maker === null
-          ? links.whereNull('parent_invitation_id')
-          : links.whereNotNull('parent_invitation_id')
-      }
-      if (maker !== null) {
-        const since = now - GUEST_INVITATIONS_WINDOW_MS
-        const [{ ofTheDay, first }] = await pool()
-          .where('created_at', '>', since)
-          .count('* as ofTheDay')
-          .min('created_at as first')
-        if (Number(ofTheDay) >= MAX_GUEST_INVITATIONS_PER_DAY) {
-          const wait = Number(first) + GUEST_INVITATIONS_WINDOW_MS - now
-          return { refused: 'guests_spent', retryAfterSeconds: Math.max(1, Math.ceil(wait / 1000)) }
-        }
-      }
-      const [{ open }] = await pool()
-        // A version from before links changes a passphrase and marks nothing.
-        .where('passphrase_generation', tree.passphraseGeneration)
-        .whereNull('withdrawn_at')
-        .where('expires_at', '>', now)
-        .count('* as open')
-      if (maker === null && Number(open) >= MAX_OPEN_KEEPER_INVITATIONS_PER_TREE) {
-        return { refused: 'tree_full' }
-      }
-      if (maker !== null && Number(open) >= MAX_OPEN_GUEST_INVITATIONS_PER_TREE) {
-        return { refused: 'guests_full' }
-      }
+      // Pools that never mix: what a guest makes takes nothing from the keeper.
+      const root = maker === null ? null : await this.#rootOf(tree, maker, trx)
+      const refusal =
+        root === null
+          ? await this.#refusalForTheKeeper(tree, now, trx)
+          : await this.#refusalForAGuest(tree, root, now, trx)
+      if (refusal !== null) return refusal
 
       const secret = newSecret('invitation')
       const invitation = await TreeInvitation.create(
@@ -102,6 +83,7 @@ export class InvitationRegistry {
           passphraseGeneration: tree.passphraseGeneration,
           makerKeyHash,
           parentInvitationId: maker,
+          rootInvitationId: root,
           maxUses,
           usedCount: 0,
           lastUsedAt: null,
@@ -165,6 +147,24 @@ export class InvitationRegistry {
     return row !== null && row !== undefined && keepsItsSessions(row)
   }
 
+  /**
+   * The link with that number and every link made by whoever came in through it, to any
+   * depth; `null` when the tree has no link with that number.
+   */
+  async lineOf(tree: Tree, id: number): Promise<number[] | null> {
+    const line: { id: number }[] = await db.rawQuery(
+      `with recursive line(id) as (
+         select id from tree_invitations where id = :id and tree_id = :treeId
+         union
+         select made.id from tree_invitations made
+           join line on made.parent_invitation_id = line.id
+       )
+       select id from line`,
+      { id, treeId: tree.id }
+    )
+    return line.length === 0 ? null : line.map((link) => link.id)
+  }
+
   /** Those a device made for a tree, newest first, whatever became of them. */
   madeWith(tree: Tree, deviceKey: string): Promise<TreeInvitation[]> {
     return this.#newestFirst(tree).where('maker_key_hash', hashSecret(deviceKey)).exec()
@@ -197,6 +197,103 @@ export class InvitationRegistry {
       .whereNull('withdrawn_at')
       .update({ withdrawn_at: this.clock.now().getTime() })
     return affectedRows(withdrawn)
+  }
+
+  /**
+   * The link made with the passphrase that `maker` descends from, or is. Rows that a
+   * version from before roots wrote have none yet: they get theirs first, so that every
+   * link of a guest is counted for its line.
+   */
+  async #rootOf(tree: Tree, maker: number, trx: TransactionClientContract): Promise<number> {
+    await trx.rawQuery(
+      `with recursive line(id, root) as (
+         select id, id from tree_invitations
+          where tree_id = :treeId and parent_invitation_id is null
+         union all
+         select made.id, line.root from tree_invitations made
+           join line on made.parent_invitation_id = line.id
+       )
+       update tree_invitations
+          set root_invitation_id = (select root from line where line.id = tree_invitations.id)
+        where tree_id = :treeId and parent_invitation_id is not null
+          and root_invitation_id is null`,
+      { treeId: tree.id }
+    )
+    const { root }: { root: number | null } = await trx
+      .from('tree_invitations')
+      .where({ id: maker, tree_id: tree.id })
+      .select({ root: 'root_invitation_id' })
+      .firstOrFail()
+    return root ?? maker
+  }
+
+  async #refusalForTheKeeper(
+    tree: Tree,
+    now: number,
+    trx: TransactionClientContract
+  ): Promise<MakeRefusal | null> {
+    const made = trx
+      .from('tree_invitations')
+      .where('tree_id', tree.id)
+      .whereNull('parent_invitation_id')
+    const open = await this.#open(made, tree, now)
+    return open >= MAX_OPEN_KEEPER_INVITATIONS_PER_TREE ? { refused: 'tree_full' } : null
+  }
+
+  /**
+   * First the share of the line of `root`, then the ceiling of the tree. A line whose
+   * root was withdrawn is in neither count of a day: only whoever has the passphrase or
+   * the server withdraws a root, so no guest gets a share back by withdrawing.
+   */
+  async #refusalForAGuest(
+    tree: Tree,
+    root: number,
+    now: number,
+    trx: TransactionClientContract
+  ): Promise<MakeRefusal | null> {
+    const ofGuests = () =>
+      trx.from('tree_invitations').where('tree_id', tree.id).whereNotNull('parent_invitation_id')
+    const ofTheLine = () => ofGuests().where('root_invitation_id', root)
+    const ofLinesThatStand = () =>
+      ofGuests().whereIn('root_invitation_id', (roots) =>
+        roots
+          .from('tree_invitations')
+          .whereNull('parent_invitation_id')
+          .whereNull('withdrawn_at')
+          .select('id')
+      )
+    const days: [ReturnType<typeof ofGuests>, number][] = [
+      [ofTheLine(), MAX_GUEST_INVITATIONS_PER_ROOT_PER_DAY],
+      [ofLinesThatStand(), MAX_GUEST_INVITATIONS_PER_DAY],
+    ]
+    for (const [made, most] of days) {
+      const [{ ofTheDay, first }] = await made
+        .where('created_at', '>', now - GUEST_INVITATIONS_WINDOW_MS)
+        .count('* as ofTheDay')
+        .min('created_at as first')
+      if (Number(ofTheDay) >= most) {
+        const wait = Number(first) + GUEST_INVITATIONS_WINDOW_MS - now
+        return { refused: 'guests_spent', retryAfterSeconds: Math.max(1, Math.ceil(wait / 1000)) }
+      }
+    }
+    if ((await this.#open(ofTheLine(), tree, now)) >= MAX_OPEN_GUEST_INVITATIONS_PER_ROOT) {
+      return { refused: 'guests_full' }
+    }
+    if ((await this.#open(ofGuests(), tree, now)) >= MAX_OPEN_GUEST_INVITATIONS_PER_TREE) {
+      return { refused: 'guests_full' }
+    }
+    return null
+  }
+
+  /** How many of these links still let somebody in. */
+  async #open(links: DatabaseQueryBuilderContract, tree: Tree, now: number): Promise<number> {
+    const [{ open }] = await links
+      // A version from before links changes a passphrase and marks nothing.
+      .where('passphrase_generation', tree.passphraseGeneration)
+      .whereNull('withdrawn_at')
+      .where('expires_at', '>', now)
+      .count('* as open')
+    return Number(open)
   }
 
   #newestFirst(tree: Tree) {
