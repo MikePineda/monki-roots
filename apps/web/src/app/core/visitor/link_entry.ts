@@ -9,7 +9,7 @@ import {
   type Event,
 } from '@angular/router'
 import type { RedeemInvitationRequest, TreeSummary } from '@monkiroots/shared'
-import { readEntrySecret } from '../../domain/invitation/entry_link'
+import { readEntrySecret, type EntryLink } from '../../domain/invitation/entry_link'
 import type { RefusalKind } from '../../domain/visitor/refusal'
 import { TreeGate } from '../tree/tree_gate'
 import { KeptLink } from './kept_link'
@@ -114,13 +114,13 @@ export class LinkEntry {
       { secret } satisfies RedeemInvitationRequest
     )
     if (answered.ok) {
-      this.kept.spend({ slug, secret })
+      await this.spend({ slug, secret })
       await this.gate.entered(answered.value)
       return { kind: 'entered' }
     }
     const { refusal } = answered
     // It opens nothing, or never as it was sent: there is nothing to try again.
-    if (!WAITS_FOR.includes(refusal.kind)) this.kept.spend({ slug, secret })
+    if (!WAITS_FOR.includes(refusal.kind)) await this.spend({ slug, secret })
     switch (refusal.kind) {
       case 'closedLink':
         return { kind: 'closedLink' }
@@ -172,6 +172,15 @@ export class LinkEntry {
   /** Whether the address on screen, or what the Router remembers of it, has a link. */
   private isInAddress(): boolean {
     return this.addresses().some((address) => readEntrySecret(fragmentOf(address)) !== null)
+  }
+
+  /**
+   * This link is of no more use. Whoever went back to its address before the answer came
+   * is on it now, and no navigation will end there again to clean it.
+   */
+  private async spend(link: EntryLink): Promise<void> {
+    this.kept.spend(link)
+    if (this.hasSpent()) await this.takeOut(() => this.hasSpent())
   }
 
   /** Whether one of the two has a link that is spent. */
