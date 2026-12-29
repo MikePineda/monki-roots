@@ -152,6 +152,20 @@ describe('TreeLayout', () => {
     expect(reload).toHaveBeenCalledTimes(2)
   })
 
+  it('test_a_page_starts_right_under_the_top_line_with_no_gap_for_what_is_empty', async () => {
+    server.unlocked = true
+    const { appears, harness } = await visit('/t/glim')
+    await appears('cover.tree')
+    const page = harness.fixture.nativeElement as HTMLElement
+    const outlet = page.querySelector('rt-app-frame router-outlet')!
+
+    // The live region of the notice waits outside the column of the page, which has no gap.
+    const news = page.querySelector('app-new-build-notice')!
+    expect(news.closest('[rtFrameNotice]')).not.toBeNull()
+    expect(outlet.parentElement!.contains(news)).toBe(false)
+    expect([...outlet.parentElement!.classList]).toContain('gap-0')
+  })
+
   describe('a newer build', () => {
     async function inUse(reload = vi.fn()) {
       worker = new FakeSwUpdate()

@@ -36,6 +36,8 @@ const WIDE = `${COLUMN} desktop:max-w-(--content-max)`
  *   until there is room for its words. Narrow, it is 88px with the text of the browser and
  *   grows with a larger one (5.5rem), or a word under an icon would break by syllables.
  * - `rtFrameTopLine`: who looks and the search. It does not scroll away.
+ * - `rtFrameNotice`: what the app says over any page, a newer build for one. It takes no
+ *   room while it holds no `rt-note`, so a live region can wait there.
  * - the page itself, in the one `<main>`.
  * - `rtFrameNav`: the bottom navigation, below a desktop. It pads itself over the safe
  *   area, since its paper reaches the edge of the screen.
@@ -100,6 +102,8 @@ const WIDE = `${COLUMN} desktop:max-w-(--content-max)`
           [attr.data-column]="column() ? '' : null"
           data-region="content"
         >
+          <!-- In the page before it says anything, and with room under it only then. -->
+          <div class="has-[rt-note]:pb-4"><ng-content select="[rtFrameNotice]" /></div>
           <ng-content />
         </div>
       </main>
