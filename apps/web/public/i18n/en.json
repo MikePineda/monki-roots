@@ -172,10 +172,8 @@
       "heading": "How do you want to see it?"
     },
     "help": {
-      "heading": "Do you need help?",
-      "pages": "What is on each page",
-      "invite": "Invite a relative",
-      "inviteDetail": "Look for the person: the invitation is on their page."
+      "heading": "The family and help",
+      "pages": "What is on each page"
     },
     "advanced": {
       "heading": "Advanced things"
@@ -515,56 +513,6 @@
     "seeFan": "See their fan",
     "seeTimeline": "See their year on the timeline",
     "seeMap": "See their country on the map",
-    "invite": {
-      "action": "Invite to the tree",
-      "title": "Invite to the tree",
-      "messageLabel": "What is sent",
-      "message": "I invite you to our family tree. Open the link and you will see it from your place.",
-      "passphrase": "The family passphrase goes separately: send it some other way.",
-      "copy": "Copy the invitation",
-      "copied": "Invitation copied.",
-      "copyFailed": "We could not copy the invitation.",
-      "shareFailed": "It could not be shared. Copy the invitation and send it yourself."
-    },
-    "inviteDescendant": {
-      "action": "Invite a descendant",
-      "title": "Invite a descendant",
-      "who": "Whom do you invite?",
-      "child": "Child",
-      "grandchild": "Grandchild",
-      "greatGrandchild": "Great-grandchild",
-      "role": "To whoever gets the link, this person is",
-      "is": {
-        "child": {
-          "mother": "Their mother",
-          "father": "Their father"
-        },
-        "grandchild": {
-          "mother": "Their grandmother",
-          "father": "Their grandfather"
-        },
-        "greatGrandchild": {
-          "mother": "Their great-grandmother",
-          "father": "Their great-grandfather"
-        }
-      },
-      "through": {
-        "parent": {
-          "label": "Through their mother or their father?",
-          "mother": "Through their mother",
-          "father": "Through their father"
-        },
-        "grandparent": {
-          "label": "Through their grandmother or their grandfather?",
-          "mother": "Through their grandmother",
-          "father": "Through their grandfather"
-        }
-      },
-      "partner": "Who else do they descend from?",
-      "also": "Also from {{name}}",
-      "only": "Nobody else in the tree",
-      "asks": "What you do not say here is asked of whoever opens the link."
-    },
     "chosen": "The person you chose",
     "panel": "What is beside the drawing",
     "panelTab": "Person",
@@ -588,6 +536,106 @@
     },
     "more": "More about this person",
     "noChildren": "If they have children, they are not in the tree. You can still invite them."
+  },
+  "inviting": {
+    "action": "Invite the family",
+    "actionDetail": "One link that works for everybody.",
+    "listAction": "Invitations",
+    "listActionDetail": "The links you have made and how many came in.",
+    "message": "This is our family tree. To see it, tap the link and say who you are. It is only for the family and works until {{date}}.",
+    "sheet": {
+      "making": "Getting the link ready…",
+      "ready": "The link is ready.",
+      "lasts": "It works for {{days}} days: until {{date}}.",
+      "until": "It works until {{date}}.",
+      "uses": "It is good for {{max}} entries.",
+      "used": "{{entered}}.",
+      "says": "Whoever opens it says who they are, and whoever looks after the tree is told.",
+      "saysToYou": "Whoever opens it says who they are, and you are told.",
+      "note": "Whoever has the link can come in: send it only to your family. You can withdraw it whenever you want.",
+      "share": "Share the link",
+      "copy": "Copy the link",
+      "copied": "Copied. Now paste it in your family's chat.",
+      "copyFailed": "We could not copy it. Select this link and copy it yourself:",
+      "shareFailed": "It could not be shared. Copy the link and send it yourself.",
+      "list": "See the links you have made",
+      "again": "Try again"
+    },
+    "refused": {
+      "offline": "There is no connection. Connect and try again.",
+      "tooManySeconds": {
+        "one": "Many links were made in a row. The ones you already sent still work. You can make another in {{count}} second.",
+        "other": "Many links were made in a row. The ones you already sent still work. You can make another in {{count}} seconds."
+      },
+      "tooManyMinutes": {
+        "one": "Many links were made in a row. The ones you already sent still work. You can make another in {{count}} minute.",
+        "other": "Many links were made in a row. The ones you already sent still work. You can make another in {{count}} minutes."
+      },
+      "tooManyHours": {
+        "one": "Many links were made in a row. The ones you already sent still work. You can make another in {{count}} hour.",
+        "other": "Many links were made in a row. The ones you already sent still work. You can make another in {{count}} hours."
+      },
+      "full": "There are too many open links. Withdraw one you no longer use and try again.",
+      "fullOfTheFamily": "The family already has many open links. If you made one you no longer use, withdraw it. If not, ask whoever invited you to send theirs.",
+      "failed": "We could not get the link ready. Try again in a moment."
+    },
+    "link": {
+      "today": "Link from today",
+      "todayAndTime": "Link from today, {{time}}",
+      "day": "Link from {{date}}",
+      "dayAndTime": "Link from {{date}}, {{time}}",
+      "entering": {
+        "none": "Nobody has come in",
+        "one": "{{count}} of {{max}} has come in",
+        "other": "{{count}} of {{max}} have come in"
+      },
+      "entered": {
+        "none": "Nobody came in",
+        "one": "{{count}} came in",
+        "other": "{{count}} came in"
+      },
+      "until": {
+        "open": "Works until {{date}}",
+        "expired": "Ended on {{date}}",
+        "withdrawn": "Withdrawn on {{date}}",
+        "usedUp": "It is full and nobody else can come in"
+      },
+      "detail": "{{entered}}. {{until}}."
+    },
+    "list": {
+      "title": "Invitations",
+      "lead": "The links you made on this device. If you withdraw one, whoever came in with it can no longer see the tree.",
+      "back": "Back to You and this tree",
+      "rows": "Your links",
+      "loading": "Looking for your links…",
+      "emptyTitle": "There are no links yet",
+      "emptyText": "One is enough for your whole family to come in. Here you will see how many have.",
+      "offlineTitle": "There is no connection",
+      "offlineText": "Connect to see the links you have made.",
+      "failedTitle": "We could not get your links",
+      "failedText": "They still work as before. Try again in a moment.",
+      "forThisVisit": "This browser keeps nothing once it is closed. If you close it, your links will no longer be listed here, but they will still work.",
+      "link": "Link",
+      "entered": "Came in",
+      "until": "Until when",
+      "what": "What to do"
+    },
+    "withdraw": {
+      "action": "Withdraw",
+      "actionOf": "Withdraw: {{name}}",
+      "title": "Withdraw this link?",
+      "text": {
+        "none": "Nobody has come in with it. Whoever has it will not be able to use it.",
+        "one": "The person who came in with it can no longer see the tree. The links they made stop working too, and so does the way in of whoever used them.",
+        "other": "The {{count}} people who came in with it can no longer see the tree. The links they made stop working too, and so does the way in of whoever used them."
+      },
+      "confirm": "Withdraw the link",
+      "working": "Withdrawing the link…",
+      "keep": "Leave it as it is",
+      "done": "Done. That link no longer opens the tree.",
+      "offline": "There is no connection, so the link is still open. Connect and try again.",
+      "failed": "We could not withdraw it and it is still open. Try again in a moment."
+    }
   },
   "search": {
     "title": "Search",
@@ -2096,6 +2144,9 @@
       "byMother": "Through his mum"
     },
     "noteSide": "This tree knows the family of Yortu and Krellia. Your other side, your mum’s, is not here.",
+    "actionRow": "A thing and what is done with it",
+    "actionRowName": "Link from December {{name}}",
+    "actionRowDetail": "6 of 50 have come in. Works until January 23.",
     "noteKey": "The family phrase is not in the link. Send it apart, some other way.",
     "notePlain": "We use the countries of today, even if they had another name or other borders then.",
     "relations": "What somebody is to you",

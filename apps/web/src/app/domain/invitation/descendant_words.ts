@@ -1,9 +1,4 @@
-import {
-  lineCode,
-  type DescendantLine,
-  type DescendantSteps,
-  type LineStep,
-} from '../tree/descendant_line'
+import { lineCode, type DescendantLine, type DescendantSteps } from '../tree/descendant_line'
 
 const DESCENDANTS = { 1: 'child', 2: 'grandchild', 3: 'greatGrandchild' } as const
 
@@ -33,26 +28,4 @@ export function lineAnswerKey(line: DescendantLine): string {
  */
 export function invitedLineKey(line: DescendantLine): string {
   return `who.invitedDescendant.said.${lineCode(line)}`
-}
-
-/** "A grandchild": whom the page of a person offers to invite. */
-export function invitedDescendantKey(steps: DescendantSteps): string {
-  return `person.inviteDescendant.${DESCENDANTS[steps]}`
-}
-
-/**
- * "Through their mother": what the sender of an invitation says of each relative between
- * its reader and the person of the page, and the question that asks it. The first is a
- * parent of the reader, the second a grandparent.
- */
-export function throughKey(at: 0 | 1, word: LineStep | 'label'): string {
-  return `person.inviteDescendant.through.${at === 0 ? 'parent' : 'grandparent'}.${word}`
-}
-
-/**
- * "Their grandmother": what the person of the page is to the reader of an invitation,
- * which its sender says where the tree does not know whether they are a woman or a man.
- */
-export function ancestorRoleKey(steps: DescendantSteps, step: LineStep): string {
-  return `person.inviteDescendant.is.${DESCENDANTS[steps]}.${step}`
 }

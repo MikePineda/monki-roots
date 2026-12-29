@@ -1,5 +1,6 @@
-import type { PortraitEntry, TreeSnapshot, TreeSummary } from '@monkiroots/shared'
+import type { InvitationView, PortraitEntry, TreeSnapshot, TreeSummary } from '@monkiroots/shared'
 import { fictionalSnapshot } from './fictional-family'
+import { FAKE_SECRET } from './visitor-requests'
 
 export const PASSPHRASE = 'río manso y pan caliente'
 
@@ -20,12 +21,16 @@ export class FakeTreeServer {
   retryAfter: number | null = null
   /** Answers the next request for the summary instead of the server. */
   nextSummary: Promise<Response> | null = null
+  /** The links of this device, newest first. */
+  invitations: InvitationView[] = []
+  /** Answers every request about the links in place of the server, while it is set. */
+  refusedLinks: { status: number; code: string; retryAfter?: number } | null = null
   #served: TreeSnapshot | null = null
   /** Method and path of every request. */
   readonly requests: string[] = []
 
   readonly fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    const [, slug, route = ''] = /\/api\/v1\/trees\/([^/]+)(\/\w+)?$/.exec(String(input)) ?? []
+    const [, slug, route = ''] = /\/api\/v1\/trees\/([^/]+)(\/[\w/]+)?$/.exec(String(input)) ?? []
     this.requests.push(`${init?.method ?? 'GET'} ${String(input)}`)
     if (!this.online) throw new TypeError('fetch failed')
     if (route === '/lock') {
@@ -35,6 +40,9 @@ export class FakeTreeServer {
     if (!this.exists || slug !== 'glim') return json(404, { code: 'E_TREE_NOT_FOUND' })
     if (route === '/snapshot') return this.#snapshot(new Headers(init?.headers))
     if (route === '/portraits') return this.#portraits(new Headers(init?.headers))
+    if (route.startsWith('/invitations')) {
+      return this.#links(init?.method ?? 'GET', Number(route.split('/')[2]))
+    }
     if (route === '/unlock') return this.#unlock(String(init?.body))
     const waiting = this.nextSummary
     this.nextSummary = null
@@ -51,6 +59,31 @@ export class FakeTreeServer {
       ...(this.unlocked && this.connectorUrl !== null && { connectorUrl: this.connectorUrl }),
       ...(this.unlocked && this.keeper && { keeper: true as const }),
     }
+  }
+
+  #links(method: string, id: number): Response {
+    if (!this.unlocked) return json(404, { code: 'E_TREE_NOT_FOUND' })
+    if (this.refusedLinks !== null) {
+      const { status, code, retryAfter } = this.refusedLinks
+      const headers: Record<string, string> =
+        retryAfter === undefined ? {} : { 'Retry-After': String(retryAfter) }
+      return json(status, { code }, headers)
+    }
+    if (method === 'GET') return json(200, { invitations: this.invitations })
+    if (method === 'DELETE') {
+      if (!this.invitations.some((one) => one.id === id)) {
+        return json(404, { code: 'E_INVITATION_NOT_FOUND' })
+      }
+      this.invitations = this.invitations.map((one) =>
+        one.id === id
+          ? { ...one, state: 'withdrawn' as const, withdrawnAt: new Date().toISOString() }
+          : one
+      )
+      return new Response(null, { status: 204 })
+    }
+    const invitation = fakeInvitation({ id: this.invitations.length + 1 })
+    this.invitations = [invitation, ...this.invitations]
+    return json(201, { invitation, secret: FAKE_SECRET })
   }
 
   #snapshot(sent: Headers): Response {
@@ -80,6 +113,18 @@ export class FakeTreeServer {
     if (passphrase !== PASSPHRASE) return json(401, { code: 'E_INVALID_PASSPHRASE' })
     this.unlocked = true
     return json(200, this.summary())
+  }
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** A link made now, for fifty entries in thirty days. */
+export function fakeInvitation(rest: Partial<InvitationView> = {}): InvitationView {
+  const now = Date.now()
+  return {
+    ...{ id: 1, createdAt: new Date(now).toISOString(), usedCount: 0, maxUses: 50 },
+    ...{ expiresAt: new Date(now + 30 * DAY_MS).toISOString(), lastUsedAt: null },
+    ...{ withdrawnAt: null, state: 'open', ...rest },
   }
 }
 

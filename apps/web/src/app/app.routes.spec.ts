@@ -184,6 +184,7 @@ describe('routes', () => {
       ['/time/line-ends', '/tiempo/donde-se-corta'],
       ['/time/who-lived', '/tiempo/quien-vivia'],
       ['/you', '/tu'],
+      ['/you/invitations', '/tu/invitaciones'],
     ])('test_a_destination_or_an_english_word_%s_leads_to_%s', async (address, home) => {
       expect(await landing(address)).toBe(home)
     })

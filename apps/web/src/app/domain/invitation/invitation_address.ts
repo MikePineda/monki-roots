@@ -1,7 +1,5 @@
-import { treePath } from '../address/tree_path'
 import {
   isDescendantSteps,
-  lineCode,
   readLineCode,
   type DescendantLine,
   type DescendantSteps,
@@ -10,6 +8,9 @@ import type { DescendantViewer } from '../tree/descendant_viewer'
 import { shareablePersonId } from '../tree/device_only_person'
 
 /**
+ * Links with somebody of the tree in them. The app writes none any more: one link lets the
+ * whole family in (`entry_link.ts`). Relatives still hold them, so they are read as ever.
+ *
  * Whom an address takes its reader for: `/t/glim?you=p7`. English in both languages,
  * like every key, and its value is the id that the page of a person has in its path.
  */
@@ -68,42 +69,6 @@ type InvitationKey = (typeof KEYS)[number]
 
 /** The keys of an invitation as an address has them: anything, because anybody can edit one. */
 export type InvitationQuery = Readonly<Partial<Record<InvitationKey, unknown>>>
-
-/**
- * The cover of a tree for somebody who is probably that person. It carries an id and
- * nothing else: no name, and never the passphrase, which travels apart.
- */
-export function invitationAddress(origin: string, slug: string, personId: string): string {
-  return `${origin}${treePath(slug)}?${INVITED_KEY}=${encodeURIComponent(personId)}`
-}
-
-/**
- * The cover of a tree for a child, a grandchild or a great-grandchild of one of its
- * persons: ids and letters, no name and never the passphrase. With a line it says all a
- * viewer is made of; without one (`null`) it says how far below, and its reader is asked
- * the rest. `null` for an ancestor or a partner who exists on a device only, whom no
- * link can name.
- */
-export function descendantInvitationAddress(
-  origin: string,
-  slug: string,
-  invited: Pick<DescendantInvitation, 'personId' | 'steps' | 'line' | 'partnerId'>
-): string | null {
-  const id = shareablePersonId(invited.personId)
-  if (id === null) return null
-  const query = [`${ANCESTOR_KEY}=${encodeURIComponent(id)}`]
-  if (invited.line === null) {
-    if (invited.steps !== 1) query.push(`${GENERATIONS_KEY}=${invited.steps}`)
-  } else {
-    query.push(`${THROUGH_KEY}=${lineCode(invited.line)}`)
-    if (invited.partnerId !== null) {
-      const partner = shareablePersonId(invited.partnerId)
-      if (partner === null) return null
-      query.push(`${PARTNER_KEY}=${encodeURIComponent(partner)}`)
-    }
-  }
-  return `${origin}${treePath(slug)}?${query.join('&')}`
-}
 
 /** The whole of an invitation for a descendant is a viewer; `null` while its reader has to say the rest. */
 export function invitedViewer(invitation: DescendantInvitation): DescendantViewer | null {
