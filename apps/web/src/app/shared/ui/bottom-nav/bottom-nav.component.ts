@@ -4,13 +4,14 @@ import type { Destination } from '../destination/destination'
 import { RtIconComponent } from '../icon/icon.component'
 
 /**
- * A pill of 62px in a bar of 68px. Five of them share a phone of 360px, so a pill has no
- * padding at its sides: the longest word ("Apellidos") is one line there. A longer one, or
- * a larger text, breaks rather than touch its neighbour, and the bar grows.
+ * A pill of 62px in a bar of 68px. Five of them share a phone of 360px, so a pill has 3px
+ * at its sides and no more. Each takes a fifth, or what its words need in one line: when large
+ * text leaves no room for the five, those that do not fit go to a row under the others, and
+ * no word is ever cut in two. Its 62px do not grow with the text: the words do.
  */
 const PILL =
-  'type-caption ring-inside flex min-h-15.5 min-w-0 cursor-pointer flex-col items-center ' +
-  'justify-center gap-0.5 rounded-md py-1 text-center transition-colors'
+  'type-caption ring-inside flex min-h-[62px] min-w-max flex-1 cursor-pointer flex-col items-center ' +
+  'justify-center gap-0.5 rounded-md px-[3px] py-[4px] text-center transition-colors'
 const IDLE = 'text-ink-2 hover:text-accent-hover active:text-accent-pressed'
 /** Three cues: the wash, the accent and the weight. */
 const CURRENT = 'bg-accent-soft font-bold text-accent'
@@ -30,7 +31,7 @@ const CURRENT = 'bg-accent-soft font-bold text-accent'
       'pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]',
   },
   template: `
-    <nav class="grid auto-cols-fr grid-flow-col px-0.5 py-0.75" [attr.aria-label]="label()">
+    <nav class="flex flex-wrap px-0.5 py-0.75" [attr.aria-label]="label()">
       @for (item of items(); track item.id) {
         <a
           #link="routerLinkActive"
@@ -42,7 +43,7 @@ const CURRENT = 'bg-accent-soft font-bold text-accent'
           [attr.data-testid]="'nav.' + item.id"
         >
           <rt-icon [name]="item.icon" />
-          <span class="max-w-full wrap-anywhere hyphens-auto">{{ item.label }}</span>
+          <span>{{ item.label }}</span>
         </a>
       }
     </nav>
