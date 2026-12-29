@@ -24,6 +24,8 @@ describe('RtStackComponent', () => {
     // Inside `rt-app-frame`, whose page is a column: what fills it reaches the foot of the window.
     expect([...stack('plain').classList]).not.toContain('flex-1')
     expect([...stack('filling').classList]).toContain('flex-1')
+    // And so does the page that a router outlet puts in it.
+    expect([...stack('filling').classList]).toContain('[&>router-outlet+*]:flex-1')
   })
 
   it('test_a_row_from_a_desktop_on_is_a_column_on_a_phone_where_a_row_would_squeeze', async () => {
