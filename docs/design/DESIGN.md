@@ -505,7 +505,7 @@ The family as a pyramid of faces: four grandparents, two parents, "Tú", each fa
 
 ### rt-family-figure
 
-The family of one person, on their page: their parents above, the person (ringed) and whom they had children with joined by a double line, their children below. Faces `medium`, the given name and under it what they are to the person ("su papá", "ella", "tuvieron hijos") or to you ("tu papá", "tu tío"). When the children are not in the tree a note takes their place: "Sus hijos no están en el árbol. Puedes invitarlos igual." On a desktop the same family is three labelled lists of person rows.
+The family of one person, on their page: their parents above, the person (ringed) and whom they had children with joined by a double line, their children below. Faces `medium`, the given name and under it what they are to the person ("su papá", "ella", "tuvieron hijos") or to you ("tu papá", "tu tío"). When the children are not in the tree a note takes their place: "Sus hijos no están en el árbol. Puedes invitarlos igual." On a desktop the same family is three labelled lists of person rows. More than twelve children begin folded. Where the text is so large that two words do not fit side by side, the figure becomes rows under those labels.
 
 ### rt-person-peek, rt-person-panel
 
@@ -516,7 +516,7 @@ The person chosen in a drawing, without leaving it.
 
 ### rt-person-header
 
-On a person's own page: face `large` (phone) or `xl` (desktop) beside the name (`title` on a phone, `display` on a desktop; italic past the legendary line), years, place, then the relation pill and how you reach them. For a living person only the owner sees dates, and the line says so: "Vive. Sus fechas solo las ves tú." Under it one filled button to see them in a drawing and one quiet button to invite.
+On a person's own page: face `large` (phone) or `xl` (desktop) beside the name (`title` on a phone, `display` on a desktop; italic past the legendary line), years, place, then the relation pill and how you reach them. For a living person only the owner sees dates, and the line says so: "Vive. Sus fechas solo las ves tú." Under it one filled button to see them in a drawing and one quiet button to invite. "Compartir" is in the back row (`rt-page-head`); this page has no "Más opciones". What else leads on from a person (their year, their country, the tree as they see it) is a card of rows at the end, "Más sobre esta persona".
 
 ### rt-sheet, rt-dialog, rt-popover
 
@@ -595,7 +595,7 @@ For a viewer whose tree holds one side of their family only. Inicio and the fan 
 
 ### rt-search-results
 
-The answers to the search. A status line ("12 personas con «krell»", `role="status"`), up to five person rows with the found letters underlined and what each is to you, "Ver a las 12", and, when the word is also a surname, a row that leads to it ("van der Krell · 31 personas") with the `signature` icon. On a phone it is a page with the field in use and "Cancelar" in place of the top line. On a desktop it is a popover of 560px under the field, with "Esc para cerrar" and the keys said at its foot.
+The answers to the search. A status line ("12 personas con «krell»", `role="status"`), up to five person rows with the found letters underlined and what each is to you, "Ver a las 12", and, when the word is also a surname, a row that leads to it ("van der Krell · 31 personas") with the `signature` icon. On a phone it is a page with the field in use and "Cancelar" in place of the top line. On a desktop it is a popover of 560px under the field, with "Esc para cerrar" and the keys said at its foot. The field is 320 to 460px wide: the popover hangs from its left edge and ends past it, never past the window, and scrolls inside when the window is low. The search only counts up to thirty, so above that the line says "Más de 30 personas con «krell»" and the way on "Ver a las 30 más cercanas". On a desktop the page of the search holds every answer and has the only field: the top line has none there.
 
 ### rt-list (Mi gente · Lista)
 
