@@ -18,6 +18,8 @@ import type {
 import { AppUpdater } from '../app_update/app_updater'
 import { CLOCK } from '../clock'
 import { EntryText } from '../navigation/entry_text'
+import { UnsentNotes } from '../visitor/unsent_notes'
+import { WaitingAnswers } from '../visitor/waiting_answers'
 import { cardSurnameLevel } from '../../domain/sharing/card_surname_level'
 import type { Invitation } from '../../domain/invitation/invitation_address'
 import { viewerQuestion, type ViewerQuestion } from '../../domain/invitation/viewer_question'
@@ -154,6 +156,8 @@ export class TreeStore {
   private readonly clock = inject(CLOCK)
   private readonly updater = inject(AppUpdater)
   private readonly typed = inject(EntryText)
+  private readonly waitingAnswers = inject(WaitingAnswers)
+  private readonly unsentNotes = inject(UnsentNotes)
   private readonly otherTabs = inject(TREE_LOCK_CHANNEL)
 
   private readonly currentState = signal<TreeState>('idle')
@@ -703,6 +707,9 @@ export class TreeStore {
     }
     this.setLegendCutoff(slug, undefined)
     this.typed.forget(slug)
+    // What a visitor said about themselves and did not reach the server, and a note they did not send.
+    this.waitingAnswers.delete(slug)
+    this.unsentNotes.forget(slug)
     // Also what this tab kept for itself while the storage was blocked.
     this.viewers.delete(slug)
   }
