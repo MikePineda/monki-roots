@@ -96,9 +96,7 @@ const PILL =
           <rt-icon-circle [name]="who().icon ?? 'user'" />
         }
         <span class="flex min-w-0 flex-col">
-          <span class="type-label font-bold wrap-break-word hyphens-auto">{{
-            who().short
-          }}</span>&ngsp;
+          <span class="type-label font-bold wrap-break-word">{{ who().short }}</span>&ngsp;
           @if (who().shortDetail; as detail) {
             <span class="type-caption wrap-break-word text-ink-2 @max-words:sr-only">{{
               detail

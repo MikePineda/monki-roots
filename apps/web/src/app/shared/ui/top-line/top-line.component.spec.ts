@@ -127,6 +127,17 @@ describe('RtTopLineComponent', () => {
     expect(text('who')).toBe(desktop)
   })
 
+  it('test_a_name_on_the_chip_goes_to_the_next_line_whole_before_it_is_cut', async () => {
+    const { find } = await render(LOOKING)
+    const words = [...find('you')!.querySelectorAll('span')].find(
+      (one) => one.children.length === 0 && one.textContent === 'Como Krellia'
+    )!
+
+    // Safari has the hyphens of Spanish, and would write "Como Kre-" and "llia".
+    expect(words.classList).not.toContain('hyphens-auto')
+    expect(words.classList).toContain('wrap-break-word')
+  })
+
   it('test_short_of_room_the_eye_has_the_words_of_the_chip_and_a_reader_all_of_them', async () => {
     const { find, text } = await render(WATCHING)
     const short = find('who')!.querySelector('[data-part="short"]')!
