@@ -3,9 +3,9 @@ import type { FeedbackEntry, FeedbackState } from '@monkiroots/shared'
 import { personsOfVisitor } from '@monkiroots/shared'
 import { CLOCK } from '../../core/clock'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
-import { isolatedText } from '../../domain/inbox/isolated_text'
 import { momentPhrase } from '../../domain/inbox/moment_phrase'
 import { saidPhrases } from '../../domain/inbox/said_phrases'
+import type { MessageLine } from '../../shared/ui/message/message-line'
 import type { MessageState } from '../../shared/ui/message/message-state'
 import type { InboxCard } from './inbox_card'
 import { inboxPeople } from './inbox_people'
@@ -32,12 +32,14 @@ export function noteCards(notes: () => readonly FeedbackEntry[]): Signal<InboxCa
       ...(visitor === null ? [] : personsOfVisitor(visitor.identity)),
     ])
   )
-  const senderOf = ({ visitor }: FeedbackEntry) => {
+  const senderOf = ({ visitor }: FeedbackEntry): MessageLine[] => {
     if (visitor === null) return [texts.key('inbox.fromNobody')]
     const name = visitor.name?.trim()
+    const { sentence, typed } = saidPhrases(visitor, { ...people, root: people.root() })
     return [
-      name ? texts.key('inbox.from', { name: isolatedText(name) }) : texts.key('inbox.nameless'),
-      texts.say(saidPhrases(visitor, people.named, people.root()).sentence),
+      ...(name ? [texts.key('inbox.from'), { typed: name }] : [texts.key('inbox.nameless')]),
+      texts.say(sentence),
+      ...(typed === null ? [] : [{ typed }]),
     ]
   }
 
@@ -50,9 +52,9 @@ export function noteCards(notes: () => readonly FeedbackEntry[]): Signal<InboxCa
         heading: about?.name ?? texts.key('inbox.tree'),
         ...{ link: about?.path ?? null, face: about?.face ?? null },
         icon: about === null ? ('feather' as const) : undefined,
-        label: texts.key('inbox.noteAbout'),
+        ...{ label: texts.key('inbox.noteAbout'), isTypedHeading: false },
         state: { ...LOOKS[note.state], text: texts.key(`inbox.state.${note.state}`) },
-        words: note.text,
+        ...{ words: null, typed: note.text },
         lines: senderOf(note),
         ...{ when, people: [], marks: MARKS[note.state] },
       }

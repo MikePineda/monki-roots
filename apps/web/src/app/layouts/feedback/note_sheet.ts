@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   DestroyRef,
   ElementRef,
   afterRenderEffect,
@@ -41,7 +42,7 @@ import type { NoteAbout } from './note_about'
 type Step =
   | { kind: 'writing' }
   | { kind: 'sending' }
-  | { kind: 'refused'; refusal: Refusal }
+  | { kind: 'refused'; refusal: Refusal; wasOnline: boolean }
   | { kind: 'sent'; text: string }
 
 /**
@@ -52,7 +53,8 @@ type Step =
  * What was typed is lost only when its writer erases it. A note that was refused stays in
  * the field; one that was left half written is kept in the memory of the tab, one for each
  * tree (`FeedbackNotes.unsent`), and is what the next sheet opens with, whatever that one is
- * about. Nothing is sent by itself. Once the tree is closed here nothing is kept.
+ * about. One that is on its way is kept by `FeedbackNotes` alone, and only if it is refused.
+ * Nothing is sent by itself. Once the tree is closed here nothing is kept.
  */
 @Component({
   selector: 'app-note-sheet',
@@ -85,7 +87,7 @@ type Step =
             <p rtText="body">
               {{ (gate.isKeeper() ? 'note.arrivedKeeper' : 'note.arrived') | transloco }}
             </p>
-            <rt-message [heading]="'note.sent' | transloco" [words]="sent.text" />
+            <rt-message [heading]="'note.sent' | transloco" [typed]="sent.text" />
             <button rt-button type="button" data-testid="note.close" (click)="open.set(false)">
               {{ 'more.dismiss' | transloco }}
             </button>
@@ -157,6 +159,7 @@ export class NoteSheet {
   private readonly work = inject(UnfinishedWork)
   private readonly texts = inject(PhraseTexts)
   private readonly destroyed = inject(DestroyRef)
+  private readonly document = inject(DOCUMENT)
   private readonly faces = personFaces()
   private readonly thanks = viewChild<ElementRef<HTMLElement>>('thanks')
   private readonly area = viewChild(RtTextAreaComponent)
@@ -171,6 +174,8 @@ export class NoteSheet {
   private readonly subject = signal<Omit<FeedbackNote, 'text'>>({ personId: null, page: null })
   /** The name this session gave, once the server said it. */
   private readonly ownName = signal<string | null>(null)
+  /** The server said that this session gave none. */
+  private readonly isNameless = signal(false)
   /** The tree the open sheet belongs to, and how many times one had been closed by then. */
   private begun: { slug: string; closed: number } | null = null
 
@@ -207,6 +212,7 @@ export class NoteSheet {
 
   protected readonly reader = computed(() => {
     if (this.gate.isKeeper()) return 'note.readerKeeper'
+    if (this.isNameless()) return 'note.readerNameless'
     return this.ownName() === null ? 'note.reader' : 'note.readerNamed'
   })
 
@@ -232,7 +238,7 @@ export class NoteSheet {
   protected readonly refused = computed(() => {
     const step = this.step()
     if (step.kind !== 'refused') return null
-    return this.texts.say(refusedNotePhrase(step.refusal, this.texts.language()))
+    return this.texts.say(refusedNotePhrase(step.refusal, this.texts.language(), step.wasOnline))
   })
 
   /** From when on the tree is more than legend, where the note may be about that. */
@@ -257,6 +263,7 @@ export class NoteSheet {
     if (begun === null) return
     this.step.set({ kind: 'sending' })
     const text = this.text()
+    const wasOnline = this.document.defaultView?.navigator.onLine !== false
     const done = this.work.begin()
     const result = await this.notes.send(begun.slug, { ...this.subject(), text }).finally(done)
     // The tree was closed meanwhile, here or in another tab: nothing typed in it stays.
@@ -268,7 +275,7 @@ export class NoteSheet {
       this.step.set({ kind: 'sent', text: sent.kind === 'ready' ? sent.note.text : text })
       return
     }
-    this.step.set({ kind: 'refused', refusal: result })
+    this.step.set({ kind: 'refused', refusal: result, wasOnline })
     if (result.kind === 'locked') void this.gate.open(begun.slug)
   }
 
@@ -297,13 +304,15 @@ export class NoteSheet {
   private leave(): void {
     const { begun } = this
     this.begun = null
-    const isWritten = this.sent() !== null
-    if (begun !== null && !isWritten && this.isStillOpen(begun)) {
+    // One that is on its way is no unsent note: it would be offered, and sent, twice.
+    const isGone = this.sent() !== null || this.isSending()
+    if (begun !== null && !isGone && this.isStillOpen(begun)) {
       this.notes.keep(begun.slug, { ...this.subject(), text: this.text() })
     }
     if (this.destroyed.destroyed) return
     this.startAfresh()
     this.ownName.set(null)
+    this.isNameless.set(false)
   }
 
   private startAfresh(): void {
@@ -316,14 +325,17 @@ export class NoteSheet {
   }
 
   private isStillOpen({ closed }: { closed: number }): boolean {
-    // Whichever of the two hears first that it was locked.
-    return this.store.state() === 'ready' && this.gate.timesClosed() === closed
+    // Whichever of the two hears first that it was locked. A tree that is asked for again, as
+    // when the browser brings the page back, is not closed: nothing typed is lost for that.
+    return this.store.state() !== 'locked' && this.gate.timesClosed() === closed
   }
 
   private async askWhoWrites(begun: { slug: string }): Promise<void> {
     if (this.gate.isKeeper()) return
     const own = await this.answers.own(begun.slug)
     if (this.destroyed.destroyed || begun !== this.begun || own.kind !== 'own') return
-    this.ownName.set(own.visitor?.name?.trim() || null)
+    const name = own.visitor?.name?.trim() || null
+    this.ownName.set(name)
+    this.isNameless.set(name === null)
   }
 }

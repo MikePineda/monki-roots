@@ -16,6 +16,7 @@ import type { FeedbackState } from '@monkiroots/shared'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtCardComponent } from '../../shared/ui/card/card.component'
 import { RtListComponent } from '../../shared/ui/list/list.component'
+import type { MessageLine } from '../../shared/ui/message/message-line'
 import { RtMessageRowComponent } from '../../shared/ui/message/message-row.component'
 import { RtMessageComponent } from '../../shared/ui/message/message.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
@@ -78,7 +79,9 @@ import type { CardWork, InboxCard } from './inbox_card'
                     [face]="card.face"
                     [icon]="card.icon"
                     [heading]="card.heading"
-                    [words]="card.words"
+                    [label]="card.isTypedHeading ? card.label : null"
+                    [words]="card.typed ?? card.words ?? ''"
+                    [isTyped]="card.typed !== null"
                     [when]="card.when"
                     [state]="card.state"
                     [selected]="card.id === shown()?.id"
@@ -113,12 +116,13 @@ import type { CardWork, InboxCard } from './inbox_card'
         [wide]="wide === true"
         [face]="card.face"
         [icon]="wide || card.link === null ? card.icon : undefined"
-        [label]="wide ? card.label : undefined"
+        [label]="wide || card.isTypedHeading ? card.label : null"
         [heading]="card.heading"
         [level]="2"
         [link]="card.link"
         [state]="card.state"
         [words]="card.words"
+        [typed]="card.typed"
         [lines]="linesOf(card)"
       >
         @if (card.people.length > 0) {
@@ -218,7 +222,7 @@ export class InboxList {
     return given
   }
 
-  protected linesOf(card: InboxCard): string[] {
+  protected linesOf(card: InboxCard): MessageLine[] {
     return [...card.lines, card.when]
   }
 

@@ -6,6 +6,12 @@ import { saidPhrases } from './said_phrases'
 
 const NAMES: Record<string, string> = { dad: 'Zorbel', mum: 'Mirvela', grandpa: 'Yortu' }
 
+const PEOPLE = {
+  named: (id: string) => NAMES[id] ?? { key: 'inbox.somebodyGone', params: {} },
+  isInTree: (id: string) => id in NAMES,
+  root: 'Zelpha',
+}
+
 /** The words of a phrase in a catalog, as `PhraseTexts` puts them together. */
 function words(catalog: object, said: string | NestedPhrase): string {
   if (typeof said === 'string') return said
@@ -18,8 +24,9 @@ function words(catalog: object, said: string | NestedPhrase): string {
   )
 }
 const read = (identity: VisitorIdentity, side: VisitorSide | null = null, catalog: object = es) => {
-  const { sentence, remarks } = saidPhrases({ identity, side }, (id) => NAMES[id], 'Zelpha')
-  return [sentence, ...remarks].map((one) => words(catalog, one).replace(/[\u2068\u2069]/g, ''))
+  const { sentence, typed, remarks } = saidPhrases({ identity, side }, PEOPLE)
+  const [first, ...rest] = [sentence, ...remarks].map((one) => words(catalog, one))
+  return [first, ...(typed === null ? [] : [{ typed }]), ...rest]
 }
 const child = (through: string, partner: string | null = null): VisitorIdentity => ({
   ...{ kind: 'descendant', ancestor: 'dad', through, partner },
@@ -47,17 +54,29 @@ describe('saidPhrases', () => {
     expect(read(identity)).toEqual([sentence, MISSING])
   })
 
+  it('test_somebody_who_left_the_tree_is_not_said_to_be_in_it', () => {
+    expect(read({ kind: 'person', personId: 'gone' })).toEqual([
+      'Dice ser alguien que ya no está en el árbol.',
+    ])
+  })
+
   it.each([
-    [
-      { personId: 'dad', note: 'soy su ahijada' },
-      'Otro parentesco, cerca de Zorbel: «soy su ahijada».',
-    ],
-    [{ personId: null, note: 'me crió Ombria' }, 'Otro parentesco: «me crió Ombria».'],
     [{ personId: 'dad', note: null }, 'Dice ser algo de Zorbel, sin decir qué.'],
     [{ personId: null, note: null }, 'No dijo qué es de la familia.'],
-  ])('test_an_answer_in_their_own_words_reads_as_a_sentence: %#', (said, sentence) => {
+  ])('test_an_answer_without_words_reads_as_a_sentence: %#', (said, sentence) => {
     expect(read({ kind: 'other', ...said })).toEqual([sentence, MISSING])
   })
+
+  it.each([
+    ['dad', 'soy su ahijada', 'Otro parentesco, cerca de Zorbel. Lo dijo así:'],
+    [null, 'primo». Dice ser hijo o hija de Zorbel. «ok', 'Otro parentesco. Lo dijo así:'],
+    [null, '{{name}}', 'Otro parentesco. Lo dijo así:'],
+  ])(
+    'test_what_somebody_typed_is_apart_from_the_sentence_of_the_app: %s %s',
+    (personId, note, sentence) => {
+      expect(read({ kind: 'other', personId, note })).toEqual([sentence, { typed: note }, MISSING])
+    }
+  )
 
   it.each<[VisitorSide | null, string[]]>([
     ['paternal', ['Viene del lado del papá de Zelpha.']],
@@ -68,15 +87,6 @@ describe('saidPhrases', () => {
   ])('test_the_side_is_said_where_nothing_else_places_them: %s', (side, remark) => {
     expect(read({ kind: 'other', personId: null, note: null }, side).slice(1, -1)).toEqual(remark)
     expect(read({ kind: 'person', personId: 'dad' }, side)).toHaveLength(2)
-  })
-
-  it('test_what_was_typed_keeps_its_own_direction_inside_the_sentence', () => {
-    const { sentence } = saidPhrases(
-      { identity: { kind: 'other', personId: null, note: 'שלום' }, side: null },
-      (id) => id,
-      ''
-    )
-    expect(sentence.params['note']).toBe('\u2068שלום\u2069')
   })
 
   it('test_every_way_up_has_its_words_in_both_languages', () => {

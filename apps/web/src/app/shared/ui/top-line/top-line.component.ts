@@ -57,7 +57,7 @@ const CHIP_WIDTH = { alone: ' max-w-[45%]', counted: ' max-w-[calc(45%+2rem)]' }
 /** One line while it fits in the row at all: it goes under the name before its words break. */
 const PILL =
   'type-label inline-flex min-h-11 max-w-full shrink-0 cursor-pointer items-center ' +
-  'justify-center gap-2 rounded-full px-4 py-1 text-center transition-colors'
+  'justify-center rounded-full py-1 pl-4 text-center transition-colors'
 
 /**
  * Who looks and the search, on every page.
@@ -97,7 +97,8 @@ const PILL =
   host: { class: '@container flex min-w-0 flex-col' },
   template: `
     <div
-      class="flex min-h-(--top-line) min-w-0 items-center gap-2 py-2 max-desktop:@max-words:gap-[8px] max-desktop:@max-words:py-[8px] desktop:min-h-(--top-line-desktop) desktop:flex-wrap desktop:gap-x-4"
+      class="flex min-h-(--top-line) min-w-0 items-center gap-2 py-2 max-desktop:@max-words:gap-[8px] max-desktop:@max-words:py-[8px] desktop:min-h-(--top-line-desktop) desktop:flex-wrap"
+      [class]="news() === null ? 'desktop:gap-x-4' : 'desktop:gap-x-3'"
     >
       <a
         #chip="routerLinkActive"
@@ -147,7 +148,8 @@ const PILL =
            than it needs. Short of room, its words wrap, then its pills go under them, and
            with a text so large that nothing fits beside the search it is a row of its own. -->
       <div
-        class="ml-auto flex max-w-max flex-[99_1_0%] flex-wrap items-center justify-end gap-x-3 gap-y-1 max-desktop:hidden"
+        class="ml-auto flex max-w-max flex-[99_1_0%] flex-wrap items-center justify-end gap-y-1 max-desktop:hidden"
+        [class]="news() === null ? 'gap-x-3' : 'gap-x-2'"
         data-testid="topLine.who"
       >
         <!-- Its room in the row before the pills go under it: 240px, or less when it needs less. -->
@@ -177,7 +179,7 @@ const PILL =
             data-testid="topLine.act"
             [class]="
               pill +
-              ' bg-accent-fill font-bold text-on-accent hover:bg-accent-fill-hover active:bg-accent-fill-pressed'
+              ' pr-4 bg-accent-fill font-bold text-on-accent hover:bg-accent-fill-hover active:bg-accent-fill-pressed'
             "
             (click)="act.emit()"
           >
@@ -189,6 +191,7 @@ const PILL =
           data-testid="topLine.settings"
           [class]="
             pill +
+            (news() === null ? ' gap-2 pr-4' : ' gap-1.5 pr-2.5') +
             ' border border-hairline-strong text-accent hover:border-accent hover:text-accent-hover ' +
             (settings.isActive ? 'bg-accent-soft' : 'bg-surface-0 hover:bg-accent-soft')
           "
@@ -196,7 +199,10 @@ const PILL =
           routerLinkActive
           ariaCurrentWhenActive="page"
         >
-          <rt-icon name="user" />
+          <!-- The count takes the place of the icon, and the line stands closer: the search beside it keeps its words. -->
+          @if (news() === null) {
+            <rt-icon name="user" />
+          }
           {{ youLabel() }}
           @if (news(); as news) {
             <rt-state-pill tone="count" [text]="news.count" [label]="news.label" />

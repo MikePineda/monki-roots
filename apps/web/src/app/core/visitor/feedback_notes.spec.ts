@@ -99,6 +99,15 @@ describe('FeedbackNotes', () => {
     expect(notes.unsent('glim')).toBeNull()
   })
 
+  it('test_a_note_is_on_its_way_until_its_answer', async () => {
+    const sent = notes.send('glim', aboutDad)
+    expect([notes.isSending('glim'), notes.isSending('other')]).toEqual([true, false])
+
+    server.expectOne(route('/feedback')).flush(...refusal(500, 'E_ANYTHING'))
+    await sent
+    expect(notes.isSending('glim')).toBe(false)
+  })
+
   it('test_whoever_wrote_a_note_can_give_up_on_it', async () => {
     const sent = notes.send('glim', aboutDad)
     server.expectOne(route('/feedback')).error(new ProgressEvent('error'))
