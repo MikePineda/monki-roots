@@ -441,6 +441,23 @@ ThreadPage ─┬─ TreeStore.grandparentReach, longestLines   from the worker
 - `app-how-to-read` ("Cómo leer esta página") stands under the head on a phone, open on the
   first visit (`PagesMet`, names of pages in `localStorage`), and at the top of the side on a
   desktop. Going back finds it as it was left, or the page would be another height.
+  Where the page is a drawing it stands under it. Under the tour a page does not count as visited.
+
+### The tour
+
+- `TreeTour` (`layouts/tour/tree_tour.ts`) says whether it is offered, on, and at which step.
+  Any screen under `/t/:slug` calls `start()`, or `start({ instead: true })` when that screen
+  comes before the pages and is over then, as the answer to a link; `decline()` turns it down.
+  The layout draws it (`view`) and loads it when it starts: nothing of it is in the first script.
+- `domain/tour/tour_steps.ts` chooses the steps and their words from who looks, the window, the
+  keeper and whether there is anybody to touch. A step names its piece, and the page marks it
+  with `data-tour`; a spec looks for each of them in its page.
+- `rt-tour` measures its piece in every frame, so a page that loads, a turned phone and a larger
+  text need no case of their own. `placeTour` is the pure rule of where both stand.
+- `?tour=1` on the first page gives the tour an entry of its own in the history: "back" leaves
+  the tour and nothing else. An address that still has it with no tour on loses it.
+- `TourMemory` keeps one word for each tree in `localStorage` from the moment it starts or is
+  turned down, and forgets it when the device forgets the tree. A tree that is closed ends it.
 
 - The counts beside the grandparents are always the total. The ranking only
   changes the lines below.
