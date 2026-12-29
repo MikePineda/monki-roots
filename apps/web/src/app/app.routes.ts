@@ -228,13 +228,13 @@ function treeRoutes(): Routes {
     // Reached from another page.
     {
       path: `${PERSON_PATH}/:personId`,
-      data: { view: 'person.title' },
+      data: { view: 'person.title', wide: true },
       loadComponent: () => import('./features/person/person.page'),
     },
     alias(`${PERSON_PATH_IN_ENGLISH}/:personId`, `${PERSON_PATH}/:personId`),
     {
       path: SEARCH_PATH,
-      data: { view: 'search.title' },
+      data: { view: 'search.title', wide: true, searches: true },
       loadComponent: () => import('./features/search/search.page'),
     },
     alias(SEARCH_PATH_IN_ENGLISH, SEARCH_PATH),

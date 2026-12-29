@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core'
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core'
 import { Router } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
@@ -6,6 +6,7 @@ import { TreeStore } from '../../core/tree/tree.store'
 import { SEARCH_PATH, treePath, WHO_PATH, YOU_PATH } from '../../domain/address/tree_path'
 import { RtTopLineComponent, type TopLineWho } from '../../shared/ui/top-line/top-line.component'
 import { viewerWords } from '../people/viewer_words'
+import { TopSearch } from '../search/top_search'
 
 /**
  * The top line of the pages of a tree: who looks, in the words of each of the four who can,
@@ -13,7 +14,7 @@ import { viewerWords } from '../people/viewer_words'
  */
 @Component({
   selector: 'app-top-line',
-  imports: [RtTopLineComponent, TranslocoPipe],
+  imports: [RtTopLineComponent, TopSearch, TranslocoPipe],
   providers: [PhraseTexts],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -22,11 +23,12 @@ import { viewerWords } from '../people/viewer_words'
       [youLink]="links().you"
       [youLabel]="'topLine.settings' | transloco"
       [searchLink]="links().search"
-      [searchLabel]="'nav.search' | transloco"
       [searchShort]="'nav.searchShort' | transloco"
-      [keyLabel]="'nav.key' | transloco"
+      [searching]="searching()"
       (act)="act()"
-    />
+    >
+      <app-top-search rtTopLineSearch />
+    </rt-top-line>
   `,
 })
 export class TopLine {
@@ -34,6 +36,9 @@ export class TopLine {
   private readonly router = inject(Router)
   private readonly texts = inject(PhraseTexts)
   private readonly words = viewerWords()
+
+  /** The page on screen is the one that searches. */
+  readonly searching = input(false)
 
   protected readonly links = computed(() => {
     const tree = treePath(this.store.slug() ?? '')

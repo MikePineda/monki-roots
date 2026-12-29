@@ -17,6 +17,10 @@ export interface OnScreen {
   box(): DOMRect
 }
 
+/** As wide as a page drawn for a desktop, with the padding the frame gives it. */
+const WIDE =
+  'max-w-(--column-max) desktop:max-w-[calc(var(--content-max)+2*var(--page-pad-desktop))] desktop:px-6 wide:px-(--page-pad-desktop) '
+
 /** Its measured height, for the `scroll-padding-top` of `styles.css`: it grows with the text. */
 const HEIGHT = '--running-head'
 
@@ -46,7 +50,8 @@ const HEIGHT = '--running-head'
           'border-b border-hairline-strong bg-surface-0 ' +
           (still()
             ? ''
-            : 'fixed right-0 left-(--frame-left,0px) top-(--frame-top,0px) z-10 mx-auto max-w-(--column-max) px-4 ' +
+            : 'fixed right-0 left-(--frame-left,0px) top-(--frame-top,0px) z-10 mx-auto px-4 ' +
+              (wide() ? wideLook : 'max-w-(--column-max) ') +
               'pt-(--frame-safe-top,env(safe-area-inset-top))')
         "
       >
@@ -72,9 +77,12 @@ export class RtRunningHeadComponent {
   readonly passes = input<readonly OnScreen[]>([])
   /** Which of them is at the top of the view. */
   readonly position = model(0)
+  /** Over a page that takes the width of a desktop, instead of one column. */
+  readonly wide = input(false)
   /** Always there and in its place, as the kit shows it. */
   readonly still = input(false)
 
+  protected readonly wideLook = WIDE
   protected readonly shown = signal(false)
   private readonly root = inject(DOCUMENT).documentElement
   private readonly bar = viewChild<ElementRef<HTMLElement>>('bar')

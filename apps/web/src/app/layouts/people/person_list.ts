@@ -9,7 +9,7 @@ import {
 import { RouterLink } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { LanguageService } from '../../core/i18n/language.service'
-import { PortraitStore } from '../../core/portrait/portrait.store'
+import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { TreeStore } from '../../core/tree/tree.store'
 import type { KinshipView } from '../../core/tree/tree_view_models'
 import type { PersonBrief } from '../../domain/tree/person_brief'
@@ -19,8 +19,9 @@ import type { Phrase } from '../../domain/phrase'
 import { numberText } from '../../domain/number_text'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtListComponent } from '../../shared/ui/list/list.component'
-import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
+import { RtPersonRowComponent } from '../../shared/ui/person-row/person-row.component'
 import { PersonDetailsPipe } from './person_details.pipe'
+import { personFaces } from './person_faces'
 
 /** `kinship` is left out where the list already says what they are. */
 export type ListedPerson = PersonBrief & {
@@ -32,9 +33,9 @@ export type ListedPerson = PersonBrief & {
 }
 
 /** Longer lists begin folded. */
-const PERSONS_SHOWN = 12
+export const PERSONS_SHOWN = 12
 
-/** Persons, each one a link to their page. */
+/** Persons with their faces, each one a link to their page. It goes in an `rt-card` of rows. */
 @Component({
   selector: 'app-person-list',
   imports: [
@@ -42,25 +43,37 @@ const PERSONS_SHOWN = 12
     RouterLink,
     RtButtonComponent,
     RtListComponent,
-    RtListRowComponent,
+    RtPersonRowComponent,
     TranslocoPipe,
   ],
+  providers: [PhraseTexts],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul rt-list [attr.aria-label]="label()">
       @for (line of shown(); track line.id) {
         <li>
-          <a
-            rt-list-row
-            kind="person"
-            data-testid="people.person"
-            [routerLink]="line.link"
-            [heading]="line.name || (line.placeholder | transloco)"
-            [detail]="line | personDetails: withPlace()"
-            [note]="line.note ? (line.note | transloco) : undefined"
-            [legendary]="line.legendary"
-            [portrait]="withPortrait() ? portraits.of(line.id) : undefined"
-          ></a>
+          @if (line.link) {
+            <a
+              rt-person-row
+              data-testid="people.person"
+              [routerLink]="line.link"
+              [name]="line.name || (line.placeholder | transloco)"
+              [face]="line.face"
+              [detail]="line | personDetails: withPlace()"
+              [note]="line.note ? (line.note | transloco) : undefined"
+              [legendary]="line.legendary"
+            ></a>
+          } @else {
+            <!-- Somebody who is not in the tree has no page. -->
+            <div
+              rt-person-row
+              data-testid="people.person"
+              [name]="line.name || (line.placeholder | transloco)"
+              [face]="line.face"
+              [detail]="line | personDetails: withPlace()"
+              [note]="line.note ? (line.note | transloco) : undefined"
+            ></div>
+          }
         </li>
       }
     </ul>
@@ -84,14 +97,12 @@ const PERSONS_SHOWN = 12
 })
 export class PersonList {
   private readonly store = inject(TreeStore)
-  protected readonly portraits = inject(PortraitStore)
+  private readonly faces = personFaces()
   private readonly language = inject(LanguageService).language
 
   readonly persons = input.required<readonly ListedPerson[]>()
   readonly label = input.required<string>()
   readonly withPlace = input(false)
-  /** Shows the faces of those who have a portrait. */
-  readonly withPortrait = input(false)
   /** Folds a long list behind "show all". */
   readonly folds = input(false)
 
@@ -108,6 +119,7 @@ export class PersonList {
         ...line,
         details: [...line.details, ...(person.remarks ?? [])],
         note: person.note,
+        face: this.faces.faceOf(person, this.faces.branchOf(person.kinship)?.slot),
         link: personPath(slug, person.id),
       }
     })

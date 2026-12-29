@@ -81,7 +81,11 @@ const WIDE = `${COLUMN} desktop:max-w-(--content-max)`
     <div class="flex min-w-0 flex-1 flex-col">
       <header
         #top
-        [class]="'sticky top-0 z-10 bg-surface-0 pt-[env(safe-area-inset-top)] ' + gutter"
+        [class]="
+          'sticky top-0 z-10 bg-surface-0 pt-[env(safe-area-inset-top)] ' +
+          (ownTop() ? 'max-desktop:hidden ' : '') +
+          gutter
+        "
       >
         <div
           [class]="
@@ -118,6 +122,8 @@ export class RtAppFrameComponent {
   readonly skipLabel = input<string>()
   /** The page keeps the one column of a phone on a desktop as well. */
   readonly column = input(false)
+  /** On a phone the page has a line of its own in place of the top line, as the search does. */
+  readonly ownTop = input(false)
 
   protected readonly gutter = GUTTER
   protected readonly narrow = COLUMN

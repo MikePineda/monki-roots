@@ -554,7 +554,22 @@
     "seeEverybody": "Ver la lista de todos",
     "nobodyTitle": "Nadie elegido todavía",
     "nobodyText": "Toca una cara del dibujo y aquí se dice quién es, o búscala en la lista.",
-    "way": "Llegas así:"
+    "way": "Llegas así:",
+    "word": {
+      "parent": {
+        "male": "su papá",
+        "female": "su mamá",
+        "unknown": "su papá o su mamá"
+      },
+      "child": {
+        "male": "su hijo",
+        "female": "su hija",
+        "unknown": "su hijo o hija"
+      },
+      "coParent": "tuvieron hijos"
+    },
+    "more": "Más sobre esta persona",
+    "noChildren": "Si tiene hijos, no están en el árbol. Puedes invitarlos igual."
   },
   "search": {
     "title": "Buscar",
@@ -571,7 +586,22 @@
     "surnames": "Apellidos con más gente",
     "noneTitle": "Nadie se llama «{{text}}»",
     "noneText": "Antes los nombres se escribían de muchas formas. Prueba con menos letras o solo con el apellido.",
-    "similar": "Lo más parecido"
+    "similar": "Lo más parecido",
+    "cancel": "Cancelar",
+    "status": {
+      "one": "{{count}} persona con «{{text}}»",
+      "other": "{{count}} personas con «{{text}}»"
+    },
+    "statusMore": "Más de {{count}} personas con «{{text}}»",
+    "all": "Ver a las {{count}}",
+    "allClosest": "Ver a las {{count}} más cercanas",
+    "surnameFound": {
+      "one": "Un apellido · {{count}} antepasado",
+      "other": "Un apellido · {{count}} antepasados"
+    },
+    "surnamesFound": "Apellidos encontrados",
+    "close": "Esc para cerrar",
+    "keys": "↑ ↓ para moverte, Enter para abrir"
   },
   "who": {
     "title": "¿Quién soy?",

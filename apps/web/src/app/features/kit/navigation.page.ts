@@ -19,6 +19,7 @@ import { RtRailComponent } from '../../shared/ui/rail/rail.component'
 import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/segmented-control.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
+import { RtSearchBoxComponent } from '../../shared/ui/search-box/search-box.component'
 import { RtTopLineComponent, type TopLineWho } from '../../shared/ui/top-line/top-line.component'
 import { RtWhoComponent } from '../../shared/ui/who/who.component'
 
@@ -48,6 +49,7 @@ type Case = (typeof CASES)[number]
     RtSegmentedControlComponent,
     RtStackComponent,
     RtTextDirective,
+    RtSearchBoxComponent,
     RtTopLineComponent,
     RtWhoComponent,
     TranslocoPipe,
@@ -70,11 +72,18 @@ type Case = (typeof CASES)[number]
         searchLink="/__kit"
         [who]="who()"
         [youLabel]="'topLine.settings' | transloco"
-        [searchLabel]="'nav.search' | transloco"
         [searchShort]="'nav.searchShort' | transloco"
-        [keyLabel]="'nav.key' | transloco"
         (act)="case.set('you')"
-      />
+      >
+        <rt-search-box
+          rtTopLineSearch
+          [label]="'nav.search' | transloco"
+          [resultsLabel]="'search.results' | transloco"
+          [keyLabel]="'nav.key' | transloco"
+          [closeLabel]="'search.close' | transloco"
+          [keysLabel]="'search.keys' | transloco"
+        />
+      </rt-top-line>
       <rt-stack fill gap="lg">
         <rt-page-head
           [heading]="'kitLayout.navigation.title' | transloco"

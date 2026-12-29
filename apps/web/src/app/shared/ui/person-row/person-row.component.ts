@@ -60,6 +60,9 @@ import { foundParts, type FoundRange } from './found-parts'
           <span class="min-w-0 wrap-anywhere">{{ detail() }}</span>
         </span>
       }
+      @if (note(); as note) {
+        <span class="type-label block font-bold wrap-anywhere text-ink-1">{{ note }}</span>
+      }
     </span>
     @if (selected()) {
       <rt-icon class="text-accent" name="check" />
@@ -76,6 +79,8 @@ export class RtPersonRowComponent {
   readonly face = input.required<Face>()
   /** The years, or what they are to you, or both: "1931–c. 1974 · tu abuela". */
   readonly detail = input<string>()
+  /** A third line that has to be noticed. */
+  readonly note = input<string>()
   /** Their branch, where nothing else on the page says it: its marker stands before the years. */
   readonly branch = input<BranchRef>()
   /** A person past the legendary line: the name in italics. */

@@ -92,7 +92,7 @@ const ICONS: Record<(typeof DESTINATIONS)[number], IconName> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (pagesAreShown()) {
-      <rt-app-frame [skipLabel]="'nav.skip' | transloco" [column]="!wide()">
+      <rt-app-frame [skipLabel]="'nav.skip' | transloco" [column]="!wide()" [ownTop]="searching()">
         <rt-rail
           rtFrameRail
           data-testid="rail"
@@ -102,7 +102,7 @@ const ICONS: Record<(typeof DESTINATIONS)[number], IconName> = {
           [items]="destinations()"
           [note]="'nav.private' | transloco"
         />
-        <app-top-line rtFrameTopLine data-testid="topLine" />
+        <app-top-line rtFrameTopLine data-testid="topLine" [searching]="searching()" />
         <div rtFrameNotice>
           <!-- A copy too old for the tree has a notice of its own, with the same way out. -->
           @if (!store.appIsTooOld()) {
@@ -286,6 +286,11 @@ export default class TreeLayout {
    * The others keep the one column of a phone there, until their own redesign.
    */
   protected readonly wide = signal(false)
+  /**
+   * Whether the page on screen is the one that searches (`searches` in its route): its field
+   * is the only one, and on a phone it stands in place of the top line.
+   */
+  protected readonly searching = signal(false)
   private readonly viewTitle = translateSignal(computed(() => this.view() ?? 'app.name'))
 
   constructor() {
@@ -333,6 +338,7 @@ export default class TreeLayout {
   protected shown(data: Record<string, unknown>): void {
     this.view.set((data['view'] as string | undefined) ?? null)
     this.wide.set(data['wide'] === true)
+    this.searching.set(data['searches'] === true)
   }
 
   /** Out of the address, in the same entry of the history: asked once, it is not asked again. */

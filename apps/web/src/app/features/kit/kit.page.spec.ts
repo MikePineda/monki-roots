@@ -7,8 +7,11 @@ import { LanguageService } from '../../core/i18n/language.service'
 import { KIT_LAYOUT_PATHS } from '../../app.routes'
 import KitPage from './kit.page'
 
-/** A frame or an arrangement of a whole page: it needs the screen, so it has a page of its own. */
-const LAYOUT = /^shared\/ui\/(?:app-frame|split|columns|first-visit-frame)\//
+/**
+ * A frame or an arrangement of a whole page: it needs the screen, so it has a page of its own.
+ * `sized` draws nothing: it chooses which of two contents this screen has.
+ */
+const LAYOUT = /^shared\/ui\/(?:app-frame|split|columns|first-visit-frame|sized)\//
 
 /** Every selector of the ui-kit, as its sources declare it. */
 const selectors = appSources()

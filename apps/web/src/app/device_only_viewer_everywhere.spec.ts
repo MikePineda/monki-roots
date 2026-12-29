@@ -5,6 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing'
 import type { TreeData } from '@monkiroots/shared'
 import { installFakeCanvas, removeFakeCanvas } from '../testing/fake-canvas'
 import { installFakeDialog } from '../testing/fake-dialog'
+import { asDesktop } from '../testing/desktop-window'
 import { FakeTreeServer } from '../testing/fake-tree-server'
 import { FakeTreeWorker } from '../testing/fake-tree-worker'
 import { below } from '../testing/descendants-of'
@@ -77,6 +78,15 @@ const MAY_BE_SAID = {
   // Their place in a drawing, in a thread and on a way; what the viewer said each relative
   // in between is to them; and that "you" are alive. Nothing about dates, places or gaps.
   es: new Set<string>([
+    // The way to an ancestor on their page, and their children under it on a phone.
+    'Llegas así: ⟦you⟧ › N › N',
+    'Llegas así: ⟦you⟧ › N › N › N › N › N',
+    'Llegas así: ⟦you⟧ › ⟦between⟧ › N',
+    'Llegas así: ⟦you⟧ › ⟦between⟧ › N › N › N › N',
+    'Llegas así: ⟦you⟧ › ⟦between⟧ › ⟦between⟧ › N',
+    'Llegas así: ⟦you⟧ › ⟦between⟧ › ⟦between⟧ › N › N › N › N',
+    '⟦between⟧ su hija ⟦between⟧, su hija',
+    '⟦you⟧ su hijo o hija ⟦you⟧, su hijo o hija',
     'Abanico de siete generaciones de antepasados. En el centro: ⟦you⟧. La lista tiene a las mismas personas.',
     'Ver el árbol desde ⟦you⟧',
     'Árbol genealógico. En el centro: ⟦you⟧. La vista de tabla tiene los mismos datos.',
@@ -111,6 +121,14 @@ const MAY_BE_SAID = {
     '⟦you⟧ ⟦you⟧ ⟦you⟧ · vive',
   ]),
   en: new Set<string>([
+    'You get there like this: ⟦you⟧ › N › N',
+    'You get there like this: ⟦you⟧ › N › N › N › N › N',
+    'You get there like this: ⟦you⟧ › ⟦between⟧ › N',
+    'You get there like this: ⟦you⟧ › ⟦between⟧ › N › N › N › N',
+    'You get there like this: ⟦you⟧ › ⟦between⟧ › ⟦between⟧ › N',
+    'You get there like this: ⟦you⟧ › ⟦between⟧ › ⟦between⟧ › N › N › N › N',
+    '⟦between⟧ their daughter ⟦between⟧, their daughter',
+    '⟦you⟧ their child ⟦you⟧, their child',
     'Family tree. In the middle: ⟦you⟧. The table view has the same data.',
     'Fan of seven generations of ancestors. In the middle: ⟦you⟧. The list has the same people.',
     'See the tree from ⟦you⟧',
@@ -226,6 +244,7 @@ function sentencesAbout(host: HTMLElement): string[] {
  */
 describe('every page, seen by somebody who is not in the tree', () => {
   let errors: unknown[]
+  let leaveTheDesktop: (() => void) | undefined
   const SAID = { es: new Set<string>(), en: new Set<string>() }
 
   beforeEach(() => {
@@ -243,6 +262,8 @@ describe('every page, seen by somebody who is not in the tree', () => {
     vi.restoreAllMocks()
     document.body.replaceChildren()
     removeFakeCanvas()
+    leaveTheDesktop?.()
+    leaveTheDesktop = undefined
   })
 
   async function visit(
@@ -305,7 +326,9 @@ describe('every page, seen by somebody who is not in the tree', () => {
       /Familiar vivo|Living relative|un familiar vivo|a living relative/
     )
     // Whoever has no name gets words in its place: no row is a blank.
-    for (const row of host.querySelectorAll('a[rt-list-row], button[rt-list-row]')) {
+    for (const row of host.querySelectorAll(
+      'a[rt-list-row], button[rt-list-row], [rt-person-row]'
+    )) {
       expect(spokenText(row as HTMLElement).trim(), `${where}: a blank row`).not.toBe('')
     }
   }
@@ -323,10 +346,19 @@ describe('every page, seen by somebody who is not in the tree', () => {
     }
   })
 
+  // The page of a person draws the family on a phone and lists it on a desktop.
+  const atBothSizes = [
+    ...PAGES.map((page) => [...page, 'phone'] as const),
+    ...PAGES.filter(([name]) => name.startsWith('person')).map(
+      (page) => [...page, 'desktop'] as const
+    ),
+  ]
+
   describe.each(VIEWERS)('%s', (_, viewer) => {
-    it.each(PAGES)(
-      'test_a_device_only_viewer_sees_every_page_without_an_error_or_an_id_of_the_device: %s',
-      async (name, address, part) => {
+    it.each(atBothSizes)(
+      'test_a_device_only_viewer_sees_every_page_without_an_error_or_an_id_of_the_device: %s, %s, %s, %s',
+      async (name, address, part, size) => {
+        if (size === 'desktop') leaveTheDesktop = asDesktop()
         const { host, appears, settled, store, harness } = await visit(address, viewer)
         await vi.waitFor(() => expect(FakeTreeWorker.started).toHaveLength(1))
         listenToTheWorker()

@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { Router, provideRouter } from '@angular/router'
+import { asDesktop } from '../../../../testing/desktop-window'
 import { RtTopLineComponent, type TopLineWho } from './top-line.component'
 
 @Component({ selector: 'app-blank', template: '' })
@@ -43,17 +44,19 @@ const WATCHING: TopLineWho = {
       youLink="/tu"
       youLabel="Tú y ajustes"
       searchLink="/buscar"
-      searchLabel="Buscar a alguien por nombre o apellido"
       searchShort="Buscar"
-      keyLabel="tecla"
+      [searching]="searching()"
       [who]="who()"
       (act)="acted.set(acted() + 1)"
-    />
+    >
+      <input rtTopLineSearch id="search-field" />
+    </rt-top-line>
   `,
 })
 class Host {
   readonly who = signal(YOU)
   readonly acted = signal(0)
+  readonly searching = signal(false)
 }
 
 describe('RtTopLineComponent', () => {
@@ -194,22 +197,41 @@ describe('RtTopLineComponent', () => {
     ])
   })
 
-  it('test_the_search_is_a_link_with_words_at_both_sizes_and_the_key_that_goes_to_it', async () => {
-    const { find } = await render()
+  it('test_on_a_phone_the_search_is_a_link_with_one_word', async () => {
+    const { find, host } = await render()
     const search = find('search')!
-    const [short, long, key] = [...search.querySelectorAll(':scope > span')]
 
     expect(search.getAttribute('href')).toBe('/buscar')
-    // One word beside the chip of a phone, so the pill is one line of 52px.
-    expect(short.textContent).toBe('Buscar')
-    expect(short.classList).toContain('desktop:hidden')
-    expect(long.textContent).toBe('Buscar a alguien por nombre o apellido')
-    expect(long.classList).toContain('max-desktop:hidden')
-    // What a voice says to press it is in what the eye reads, at both sizes.
-    expect(long.textContent!.startsWith(short.textContent!)).toBe(true)
-    expect(key.textContent?.replace(/\s+/g, ' ').trim()).toBe('tecla /')
-    // Beside the narrow rail the words about who looks need the room: no key is shown.
-    expect(key.classList).toContain('max-wide:hidden')
+    // One word beside the chip, so the pill is one line of 52px.
+    expect(search.textContent.trim()).toBe('Buscar')
+    expect(host.querySelector('#search-field')).toBeNull()
+  })
+
+  describe('on a desktop', () => {
+    let back: () => void
+    beforeEach(() => (back = asDesktop()))
+    afterEach(() => back())
+
+    it('test_the_search_is_a_field_and_the_slash_key_goes_to_it', async () => {
+      const { find, host, key, router } = await render()
+      document.body.append(host)
+      const field = host.querySelector('#search-field')
+
+      expect(field?.closest('[data-testid="topLine.search"]')).not.toBeNull()
+      expect(find('search')!.querySelector('a')).toBeNull()
+      await key('/', document.body)
+      expect(document.activeElement).toBe(field)
+      expect(router.url).toBe('/')
+      host.remove()
+    })
+
+    it('test_the_page_that_searches_has_no_second_field_over_it', async () => {
+      const { find, fixture } = await render()
+      fixture.componentInstance.searching.set(true)
+      await fixture.whenStable()
+
+      expect(find('search')).toBeNull()
+    })
   })
 
   it('test_the_slash_key_goes_to_the_search_from_anywhere_but_a_field', async () => {
