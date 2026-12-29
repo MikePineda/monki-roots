@@ -219,13 +219,23 @@ TreeLayout ── TreeGate ─┬─ TreeAccessClient   summary, unlock, lock
   no request. A proxy in front logs it as it logs the path of a person's page.
   `readInvitation` gives an `Invitation` with a kind: another thing to say about
   the reader is another key and another kind.
-- The second kind is `?ancestor=<person id>`, with `generations=2` or `3` for a
-  grandchild or a great-grandchild; a child is the default and left out. The
-  reader is not in the tree and descends from that person. It has keys of its
-  own, and not a value of `you`, so a copy of the app from before it asks
-  nothing where it would have asked "Are you …?" about the ancestor. A distance
-  that is not written as 1, 2 or 3, or an address with both `you` and
-  `ancestor`, says nothing. Both keys are taken out together.
+- The second kind is `?ancestor=<person id>&through=<letters>`, with
+  `&partner=<person id>` when its reader also descends from somebody the tree
+  has beside that person. The reader is not in the tree and descends from that
+  person; `through` is the way up from the reader, a letter `m` or `f` for each of
+  one to three steps, the ancestor last: `through=mf` is "my mother's father". A
+  link whose sender did not say the way is `?ancestor=<person id>` with
+  `generations=2` or `3` (a child is the default and left out): its reader is
+  asked the rest after "It's me", and nothing is guessed. These are keys of
+  their own, and not values of `you`, so a copy of the app from before them
+  asks nothing where it would have asked "Are you …?" about the ancestor. A line
+  or a distance that is not written as it should be, a line beside a distance
+  that is not its own, a partner without a line or equal to the ancestor, a key
+  written twice, or an address with both `you` and `ancestor`, says nothing.
+  All the keys are taken out together, from the address of any page of the
+  tree: none of them is a key of a page (`INVITATION_KEYS`, and
+  `architecture.spec.ts` reads the query of every page to hold it; `line` is
+  the thread's).
 - **No address is made of somebody who exists on a device only**
   (`shareablePersonId`): `personPath` and `descendantInvitationAddress` give
   `null`, `familyTreeQuery` leaves the focus out, the fan has no such centre,
@@ -655,7 +665,11 @@ CoverPage, FanPage ── OneSideNote                                           
   the address asks for: the question is a screen of the layout, so there is
   nothing to carry over. From the address of the question itself an answer
   leads to the cover. `viewerQuestion` (`domain/invitation`) decides from what
-  the device remembers, what the address says and who is in the tree.
+  the device remembers, what the address says and who is in the tree. Who of
+  them is living is asked of the worker (`living`), which read the snapshot
+  once: the page has no second reading of that column. Somebody without a name
+  is "a living relative" or "a relative without a name" by that
+  (`nameless_key.ts`), never the first for somebody who died.
   "Not now" is an answer too (`NOBODY_CHOSEN`): the tree stays as its root sees
   it, whoever that comes to be, and the device is not asked again. The question
   says so beside the button, with the name of the root or the words for a name
@@ -695,11 +709,19 @@ CoverPage, FanPage ── OneSideNote                                           
 - **A descendant of anybody is invited**, from the page of that person, living
   or not: the dead have descendants whom the tree does not have.
   `DescendantInvitationSheet` asks whether it is for a child, a grandchild or a
-  great-grandchild and hands over the same words with the other kind of link.
-  `InvitationHandOver` is what both sheets hand to the device, so the rules
-  above are written once. Opening the link asks "Are you a child of …?"
-  (`descendant_words.ts`: never "son" or "daughter"), about the dead as about
-  the living, and only "It's me" changes the viewer.
+  great-grandchild, through whom at each step in between (their mother or their
+  father), what the person is where the tree does not know their gender, and
+  whether the reader also descends from somebody the tree has beside the person
+  (`partners_beside.ts`). What the tree knows is not asked. Once all of it is
+  said the link carries `through` and `partner`; until then it carries the
+  distance, and the sheet says that its reader will be asked the rest. The
+  names of the partners are the only names in the sheet. `InvitationHandOver`
+  is what both sheets hand to the device, so the rules above are written once.
+  Opening the link asks "Are you a child of …?" (`descendant_words.ts`: never
+  "son" or "daughter"), about the dead as about the living, and shows what the
+  link says of the way up ("According to the link, he is your mother's
+  father"), because "It's me" answers that too. Only "It's me" changes the
+  viewer; on a link without a line it leads to `LineQuestion` first.
 - `WayBack` goes back inside the app, or to the cover for somebody who opened
   a link. `ScrollReturn` waits for the content of a page before it restores
   the scroll, and its patience only runs out while nothing is loading. A page that came
@@ -710,58 +732,98 @@ CoverPage, FanPage ── OneSideNote                                           
 A cousin, an aunt or an uncle is often not in the tree, and their mother or
 their grandfather is. "I am not in the tree" (`OutsideQuestion`, in the place of
 "Who am I?" through `WhoOrOutside`) asks for that person, with the same closest
-family and search, and what they are to whoever asks: a parent, a grandparent or
-a great-grandparent. No name is asked and nothing is typed but the search.
+family and search. No name is asked and nothing is typed but the search.
 
-- **Who they are.** A `DescendantViewer` is an ancestor in the tree and 1, 2 or
-  3 steps. The viewer is "you" (`DEVICE_VIEWER_ID`), and with 2 or 3 steps there
-  are one or two relatives in between (`relativeBetweenId`). Their ids begin with
-  a space, which no import leaves at the start of an id, so they can never be a
-  person of a tree; a tree that had one anyway takes no such viewer.
+- **Nothing is guessed.** `LineQuestion` then asks what that person is to
+  whoever asks, as one list of whole ways up (`linesTo`): "She is my mother",
+  "He is my grandfather: my mother's father", "… my great-grandfather: the
+  father of my mother's mother". Seven answers for a person whose gender the
+  tree knows, fourteen otherwise, which is how a person without a gender is
+  said to be a mother or a father. One press says every relative in between.
+  When the tree has somebody beside that person (a co-parent or a partner), a
+  second step asks whether the viewer descends from them too, or only from the
+  one chosen. Four presses at most, from "I am not in the tree" to the cover.
+- **Who they are.** A `DescendantViewer` is a person of the tree, the `line` up
+  to them (one to three steps, each `mother` or `father`, the nearest first)
+  and a `partnerId` or `null`. The viewer is "you" (`DEVICE_VIEWER_ID`), and
+  with two or three steps there are one or two relatives in between
+  (`relativeBetweenId`). The last of the chain hangs from the person by the
+  last step of the line and from the partner by the other role, so a child of
+  two persons of the tree has both sides of it.
+- **Ids that no tree has.** Theirs begin with a space. An export document is
+  read without the spaces around an id, and a pack with such an id is refused
+  (`imported_person_id.ts` in the API: `E_INVALID_TREE_PACK`). A tree stored
+  before that check could still serve one: `takesOutsiders` is then false, "I
+  am not in the tree" is replaced by a sentence that says so, the invitation
+  for a descendant is not offered, and a remembered descendant is asked again.
 - **Where they live.** In the memory of the worker and of the tab. The device
   keeps the answer in the place of the viewer (`remembered_viewer.ts`:
-  `monkiroots:viewer:<slug>`), so every rule of the viewer holds for it without
-  a second path: forgotten by a lock, kept across reloads and new versions,
-  asked again when a new version no longer has the ancestor (`standingAnswer`),
-  kept in memory where the storage is blocked, and taken from another tab by a
-  tab that still asks. The snapshot, IndexedDB and the server never see it.
+  `monkiroots:viewer:<slug>`, as ` descendant:` and a JSON list of the letters
+  of the line, the person and the partner), so every rule of the viewer holds
+  for it without a second path: forgotten by a lock, kept across reloads and
+  new versions, asked again when a new version no longer has the person or the
+  partner (`standingAnswer`), kept in memory where the storage is blocked, and
+  taken from another tab by a tab that still asks. What a copy of the app from
+  before the line kept (a distance and no way up) is asked again, not
+  completed. The snapshot, IndexedDB and the server never see any of it.
 - **How the worker sees it.** Every question carries `viewerDescends` beside
-  `viewerId` (`TREE_WORKER_PROTOCOL` 17). `treeSeenByDescendant` copies the
-  arrays of the graph with room for one to three more rows, after everybody, and
-  keeps what was worked out for each person: nothing of the tree is indexed
-  again. The engine keeps the last such tree (`#seenBy`), so the cost is paid
-  when the viewer changes, and what is remembered for each viewer follows as for
-  any other. `device_only_viewer.spec.ts` holds the switch under a tenth of
-  indexing a tree of 100,000 persons (some 10 ms against 600 ms on a laptop).
-- **What they are to every rule.** Living persons without a name, a date, a
-  place or a source, of unknown gender. So no rule dates or names them, no card
-  is about them, and "you" is somebody living wherever a rule looks at the
-  living. Each has one parent: the ancestor is the mother of the one below when
-  the tree says she is a woman, and the father otherwise, as the graph does with
-  a link without a role; a relative in between has no gender and is a father.
-  They count where places of the family are counted (the known ancestors of the
-  cover, the fan and the star chart).
+  `viewerId` (`TREE_WORKER_PROTOCOL` 18), and the reader of the worker refuses
+  one without a whole line. `treeSeenByDescendant` copies the arrays of the
+  graph with room for one to three more rows, after everybody, and keeps what
+  was worked out for each person: nothing of the tree is indexed again. The
+  engine keeps the last such tree (`#seenBy`), so the cost is paid when the
+  viewer changes. `device_only_viewer.spec.ts` holds the switch under a tenth
+  of indexing a tree of 100,000 persons (some 10 ms against 600 ms on a laptop).
+- **They are no records.** `TreeGraph.recordedPersons` is how many rows the
+  tree itself has, and `isRecorded` tells them from the rows of a device. A walk
+  goes through a row of the device and never lists, counts, names or dates it:
+  known ancestors, "N of M", stars, generations filled, parents known, the
+  timeline's undated, the map's unknown country, surnames, the journey, line
+  ends and the cover count the persons of the tree only, and a relative in
+  between is neither a known ancestor nor one whose data is missing. Their
+  generation is still a generation, so the persons of the tree keep their true
+  distance from the viewer.
+- **A place outside the tree is no gap.** The parent that a row of the device
+  does not have (the other parent of "you", the other side of a relative in
+  between) is nobody the tree could know. `isPlaceOutside` (shared) says so for
+  a way up, the family tree has the place kind `outside` (drawn as nothing, no
+  row in its table, no "nobody knows who the mother of … was"), and the
+  surnames page has `missing: 'outside'` and calls its gaps an invitation only
+  when one of them is a gap of a person of the tree (`hasGapsToFill`).
+- **The oracle.** `device_only_relatives_are_no_ancestors.spec.ts` asks every
+  kind of question as a child, a grandchild and a great-grandchild of a person,
+  with and without a partner, and compares with the same tree plus a recorded
+  child without data (`withRecordedChild`): one step below, every answer is
+  that child's less what a record adds; further below, the totals are the
+  child's and the series move by a generation. `every-answer.ts` is a record
+  of all kinds of question, so a new kind does not compile until it is asked.
 - **What the pages say.** `name_placeholder.ts` gives "Tú" and "A relative who
   is not in the tree" in the place of a name, never "a living relative", and
-  `said_to_live.ts` keeps the word "living" from a relative nobody recorded. The
-  worker gives no page, no card and no drawing around a relative in between
-  (`inTheTree`, `notInBetween`: the error of somebody the tree never had), they
-  are no line end to fix (`recorded_line_ends.ts`), and the closest family and
-  the search list persons of the tree only.
-- **Sides nobody named.** Two or three steps below, the tree does not know
-  whether the ancestor is on the father's or the mother's side of the viewer, so
-  `branch_words.ts` gives words without a side ("your grandfather", "your other
-  grandmother", "the side the tree knows") to every page and card that names a
-  branch. One step below, the sides are the recorded ones.
-- **What the tree does not know.** `ViewerNotice` says "You see the tree as a
+  `said_to_live.ts` keeps the word "living" from a relative nobody recorded.
+  The worker gives no page, no card and no drawing around a relative in between
+  (`inTheTree`, `notInBetween`: the error of somebody the tree never had), no
+  page offers to open one or to start a tree or a fan from one, and the closest
+  family and the search list persons of the tree only. The words for a side
+  ("your mother's father", paternal and maternal lines, the order of the
+  surnames) are the recorded ones, because the viewer said every step.
+- **What the tree does not have.** `ViewerNotice` says "You see the tree as a
   descendant of …", and `OneSideNote` says once on the cover and under the fan
-  that the tree only knows the family of that person. The empty half of the fan
-  is not an error and nobody is asked to fill it.
-- `device_only_viewer_everywhere.spec.ts` walks every page as a child, a
-  grandchild and a great-grandchild in both languages, and fails on an error, a
-  question the worker refuses, a missing translation, an id of the device in the
-  page or its address, or a side nobody named. `device_only_people_on_cards.spec.ts`
-  does the same for everything a card sends.
+  what the tree holds: "This tree only has the family of X" or "of X and Y",
+  "the rest of your family is not here". A child of two persons of the tree
+  has both sides and gets no note.
+- **The guard.** `device_only_viewer_everywhere.spec.ts` walks every page as a
+  child, a grandchild and a great-grandchild, of one person and of two, in both
+  languages, and below a person whose parents nobody recorded. It fails on an
+  error, a question the worker refuses, a missing translation, or anything of
+  the device in the page or its address (`leftOfTheDevice` reads the text as
+  an address, a markup or a JSON text wrote it, from the values themselves).
+  It marks the words for "you" and for a relative in between in the catalogs it
+  loads, takes every sentence of the page with a mark, and fails on one that is
+  not in its list of what may be said of them, by shape; a sentence of the list
+  that no page says any more fails too. `device_only_people_on_cards.spec.ts`
+  dumps every share card: one step below, each is word for word the card of a
+  recorded child; further below, the cards about all the ancestors are the
+  child's; and none names "you", a relative in between or an id of the device.
 
 ### The tree on the device (`core/tree`, `domain/tree`)
 
@@ -789,7 +851,7 @@ ViewerStorage ──┘                              └── this thread, when
   the worker and the viewer of that tree. A tree is written to IndexedDB
   (`monkiroots`, one record per slug) and `localStorage`
   (`monkiroots:viewer:<slug>`: the id of a person, whose descendant the viewer
-  is, or empty after "not now")
+  is and through whom, or empty after "not now")
   and nowhere else: `tree_privacy.spec.ts`. A lock also drops the answer that a
   tab kept in memory because the storage was blocked.
 - **In every tab.** `TreeLockChannel` (a `BroadcastChannel`) carries the slug of
