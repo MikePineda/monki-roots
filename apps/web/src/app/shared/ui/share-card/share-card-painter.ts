@@ -64,8 +64,8 @@ export function readPaper(page: Document): CardPaper {
   }
   const colours = Object.fromEntries(TONES.map((tone) => [tone, colour(tone)]))
   const families = {
-    display: style.getPropertyValue('--family-serif').trim(),
-    interface: style.getPropertyValue('--family-sans').trim(),
+    display: style.getPropertyValue('--family-card-serif').trim(),
+    interface: style.getPropertyValue('--family-card-sans').trim(),
   }
   paper.remove()
   return { colours: colours as CardPaper['colours'], families }

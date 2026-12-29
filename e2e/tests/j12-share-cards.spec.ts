@@ -20,11 +20,14 @@ const FACTS = `${FAMILY.path}/datos`
 const STATIC_FILES = [
   // The icons of the page, of its navigation and of the sheet are parts of this one file.
   '/sprite/icons.svg',
-  // The interface and the display fonts, which the page, the sheet and the card are written in.
+  // The interface and the display fonts, which the page and the sheet are written in.
+  '/fonts/nunito-sans-latin-opsz-normal.woff2',
+  '/fonts/fraunces-latin-full-normal.woff2',
+  // Italics: the "Tú" at the mouth of the river on the cover, and legendary names.
+  '/fonts/fraunces-latin-full-italic.woff2',
+  // The two faces of the card itself.
   '/fonts/source-sans-3-latin-wght-normal.woff2',
   '/fonts/libre-caslon-condensed-latin-wght-normal.woff2',
-  // Italics: the "Tú" at the mouth of the river on the cover, and legendary names.
-  '/fonts/libre-caslon-condensed-latin-wght-italic.woff2',
   // The shapes of the countries, which the page of the map and its card draw.
   '/geo/world.json',
 ]

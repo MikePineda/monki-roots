@@ -15,6 +15,8 @@
           "/*.js",
           "/i18n/*.json",
           "/sprite/*.svg",
+          "/fonts/fraunces-latin-full-*.woff2",
+          "/fonts/nunito-sans-latin-opsz-*.woff2",
           "/fonts/*-latin-wght-*.woff2"
         ]
       }

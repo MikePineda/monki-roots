@@ -26,7 +26,7 @@ const ROW =
       <span
         [class]="
           'block wrap-anywhere ' +
-          (legendaryLabel() ? 'type-name-legendary text-ink-2' : 'type-name')
+          (legendaryLabel() ? 'type-name-legendary text-ink-2' : 'type-name-row')
         "
         >{{ name() }}</span
       >

@@ -54,6 +54,6 @@ export class RtStatTileComponent {
   protected readonly classes = computed(() =>
     this.hero()
       ? 'flex w-full flex-row-reverse flex-wrap-reverse items-baseline justify-end gap-x-3 border-b border-hairline pb-2'
-      : 'relative flex flex-col-reverse justify-end has-[a]:min-w-24 has-[a]:pb-6'
+      : 'relative flex flex-col-reverse justify-end has-[a]:min-w-24'
   )
 }

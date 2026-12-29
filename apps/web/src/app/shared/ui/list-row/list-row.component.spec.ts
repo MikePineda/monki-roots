@@ -63,7 +63,7 @@ describe('RtListRowComponent', () => {
   it('test_people_use_the_serif_and_destinations_the_sans', async () => {
     const [person, destination] = (await render()).rows
 
-    expect(person.querySelector('.type-name')?.textContent).toContain('Aldara')
+    expect(person.querySelector('.type-name-row')?.textContent).toContain('Aldara')
     expect(destination.querySelector('.type-body-strong')?.textContent).toContain('Mapa')
   })
 

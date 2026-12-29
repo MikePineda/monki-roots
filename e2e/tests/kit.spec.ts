@@ -116,9 +116,34 @@ test.describe('ui-kit', () => {
         .map((font) => `${font.family.replaceAll('"', '')} ${font.style}`)
     )
 
+    expect(loaded).toContain('Fraunces normal')
+    expect(loaded).toContain('Fraunces italic')
+    expect(loaded).toContain('Nunito Sans normal')
+    // The share cards of the kit are still drawn in the two faces of the atlas.
     expect(loaded).toContain('Libre Caslon Condensed normal')
-    expect(loaded).toContain('Libre Caslon Condensed italic')
     expect(loaded).toContain('Source Sans 3 normal')
+  })
+
+  test('test_the_display_face_is_soft_and_never_wonky', async ({ page }) => {
+    await openKit(page)
+    const title = page.locator('.type-title').first()
+    await expect(title).toBeVisible()
+
+    const set = await title.evaluate((element) => {
+      const { fontFamily, fontVariationSettings, fontOpticalSizing, fontWeight } =
+        getComputedStyle(element)
+      return {
+        family: fontFamily.split(',')[0],
+        fontVariationSettings,
+        fontOpticalSizing,
+        fontWeight,
+      }
+    })
+
+    expect(set.family).toMatch(/^"?Fraunces"?$/)
+    expect(set.fontVariationSettings.replaceAll("'", '"')).toBe('"SOFT" 100, "WONK" 0')
+    expect(set.fontOpticalSizing).toBe('auto')
+    expect(set.fontWeight).toBe('560')
   })
 
   test('test_keyboard_focus_shows_a_ring', async ({ page, browserName }) => {
@@ -138,8 +163,8 @@ test.describe('ui-kit', () => {
   test('test_selected_segment_is_heavier_than_the_others', async ({ page }) => {
     await openKit(page)
 
-    await expect(page.getByTestId('shell.language.es')).toHaveCSS('font-weight', '600')
-    await expect(page.getByTestId('shell.language.en')).toHaveCSS('font-weight', '500')
+    await expect(page.getByTestId('shell.language.es')).toHaveCSS('font-weight', '700')
+    await expect(page.getByTestId('shell.language.en')).toHaveCSS('font-weight', '600')
   })
 
   test('test_passphrase_can_be_revealed_without_leaving_the_field', async ({ page }) => {

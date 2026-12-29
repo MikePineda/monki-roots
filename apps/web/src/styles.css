@@ -24,10 +24,16 @@
   --color-accent-fill-hover: var(--accent-fill-hover);
   --color-accent-fill-pressed: var(--accent-fill-pressed);
   --color-on-accent: var(--on-accent);
+  --color-warm-soft: var(--warm-soft);
+  --color-scrim: var(--scrim);
   --color-branch-1: var(--branch-1);
   --color-branch-2: var(--branch-2);
   --color-branch-3: var(--branch-3);
   --color-branch-4: var(--branch-4);
+  --color-branch-1-soft: var(--branch-1-soft);
+  --color-branch-2-soft: var(--branch-2-soft);
+  --color-branch-3-soft: var(--branch-3-soft);
+  --color-branch-4-soft: var(--branch-4-soft);
   --color-country-1: var(--country-1);
   --color-country-2: var(--country-2);
   --color-country-3: var(--country-3);
@@ -56,6 +62,8 @@
   --radius-*: initial;
   --radius-sm: var(--corner-1);
   --radius-md: var(--corner-2);
+  --radius-lg: var(--corner-3);
+  --radius-xl: var(--corner-4);
   --radius-full: var(--corner-round);
 
   --shadow-*: initial;
@@ -68,29 +76,44 @@
   --default-transition-timing-function: ease-out;
 }
 
-/* One class per style of the type scale. Below the utilities, so `font-semibold` can win. */
+/*
+ * One class per style of the type scale. Below the utilities, so `font-bold` can win.
+ * `font` puts every axis of a variable font back to the file's own default, so each style
+ * in the display serif says its axes again after it.
+ */
 @layer components {
   .type-number-hero {
     font: var(--type-number-hero);
+    font-variation-settings: var(--family-serif-axes);
     letter-spacing: var(--type-number-hero-tracking);
   }
   .type-display {
     font: var(--type-display);
+    font-variation-settings: var(--family-serif-axes);
   }
   .type-number {
     font: var(--type-number);
+    font-variation-settings: var(--family-serif-axes);
   }
   .type-title {
     font: var(--type-title);
+    font-variation-settings: var(--family-serif-axes);
   }
   .type-name {
     font: var(--type-name);
+    font-variation-settings: var(--family-serif-axes);
+  }
+  .type-name-row {
+    font: var(--type-name-row);
+    font-variation-settings: var(--family-serif-axes);
   }
   .type-name-legendary {
     font: var(--type-name-legendary);
+    font-variation-settings: var(--family-serif-axes);
   }
   .type-lead {
     font: var(--type-lead);
+    font-variation-settings: var(--family-serif-axes);
   }
   .type-body {
     font: var(--type-body);
@@ -108,20 +131,27 @@
   .type-caption {
     font: var(--type-caption);
   }
+  .type-sky {
+    font: var(--type-sky);
+  }
   .type-fan {
     font: var(--type-fan);
   }
+  .type-face {
+    font: var(--type-face);
+    font-variation-settings: var(--family-serif-axes);
+  }
   .type-fan-centre {
     font: var(--type-fan-centre);
-  }
-  .portrait-initials {
-    font: var(--portrait-initials);
+    font-variation-settings: var(--family-serif-axes);
   }
   .type-card-name {
     font: var(--type-card-name);
+    font-variation-settings: var(--family-serif-axes);
   }
   .type-card-name-legendary {
     font: var(--type-card-name-legendary);
+    font-variation-settings: var(--family-serif-axes);
   }
 }
 
