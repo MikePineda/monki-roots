@@ -234,12 +234,12 @@ way. The app stands in them: the pages of a tree in `rt-app-frame` (`TreeLayout`
 passphrase, the question of who looks and the pages outside a tree in `rt-first-visit-frame`
 (`TreeLayout`, `ShellLayout`).
 
-| Primitive              | Regions, in the order they are read                                                                             | From a desktop on                                                                                              |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `rt-app-frame`         | `rtFrameRail`, `rtFrameTopLine` (the banner), the page (the one `main`), `rtFrameNav`                           | the rail at the left, 88px wide and 264px from `wide`; no navigation at the foot; the content up to 1240px     |
-| `rt-split`             | the main part, then `rtSplitSide`                                                                               | two columns: `panel` (the rest and 360 to 400px), `column` (560px and the rest), `person` (540px and the rest) |
-| `rt-columns`           | its children, as they are given                                                                                 | two or three equal columns                                                                                     |
-| `rt-first-visit-frame` | `rtFirstVisitName` and the language (desktop), the page (the one `main`), the language (phone, in the `footer`) | one column of 920px; the name of the tree at the top left and the language at the top right                    |
+| Primitive              | Regions, in the order they are read                                                                                                   | From a desktop on                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `rt-app-frame`         | `rtFrameRail`, `rtFrameTopLine` (the banner), the page (the one `main`), `rtFrameNav`                                                 | the rail at the left, 88px wide and 264px from `wide`; no navigation at the foot; the content up to 1240px     |
+| `rt-split`             | the main part, then `rtSplitSide`, and `rtSplitLast` where there is one (after the side on a phone, under the main part on a desktop) | two columns: `panel` (the rest and 360 to 400px), `column` (560px and the rest), `person` (540px and the rest) |
+| `rt-columns`           | its children, as they are given                                                                                                       | two or three equal columns                                                                                     |
+| `rt-first-visit-frame` | `rtFirstVisitName` and the language (desktop), the page (the one `main`), the language (phone, in the `footer`)                       | one column of 920px; the name of the tree at the top left and the language at the top right                    |
 
 - **Two breakpoints, named once.** `desktop` (1024px) and `wide` (1280px) are theme values in
   `tokens.css`, because a media query cannot read a custom property: Tailwind makes the
@@ -487,7 +487,8 @@ FactsPage ─┬─ TreeStore.feedFacts   every fact the tree can tell, from the
   ("more than 8 million"). The count of paths crosses as a `bigint`.
 - A name or a surname leads to the search with its text in the state of the
   navigation (`entryTextState`), never in the address.
-- The cover keeps its five facts (`treeFacts`) and its own words.
+- Inicio keeps its five facts (`treeFacts`) for the fact of the day, with its own words. Its
+  three rows ("Datos curiosos") say one value each and lead to the page behind it.
 
 ### Cards to share
 
@@ -528,8 +529,9 @@ page ── TreeStore.cardFacts, cardLine, cardNumbers, cardOrigins, cardFan, ca
 - **A drawing is data until the kit paints it** (`card_drawing.ts`): which places of the
   fan are filled, which countries are inked, how long a bar is. Words inside a
   drawing are in the alternative text and in the copied text as well.
-- The share button is in a row right under the sentence that its card says, on every
-  page. With nothing to say there is no button.
+- The share button is in a row right under the sentence that its card says, or in "Más
+  opciones": Inicio has its three there (the numbers, the fact of the day, "Mi árbol en 5
+  tarjetas"). With nothing to say there is no button.
 - The map of a card is the file the page of the map uses, `/geo/world.json`. The cover
   asks for it when somebody presses "Mi árbol en 5 tarjetas". Without it the card
   says the same in words.
@@ -853,7 +855,9 @@ WhoPage, WhoScreen ── WhoOrOutside ─┬─ WhoQuestion ───── Per
                                     └─ OutsideQuestion ─ PersonFinder ── PersonChooser
 TreeLayout ─┬─ WhoScreen ── TreeStore.viewerQuestion ── domain/invitation   before any page
             └─ TopLine           who looks; YouPage changes it
-CoverPage, FanPage ── OneSideNote                                           a viewer the tree does not have
+CoverPage ─┬─ FamilyAlbumOfViewer ── domain/album ── ancestorFan             Inicio: the faces, and
+           └─ CoverDoors, CoverRecords                                       what there is behind each door
+FanPage ── OneSideNote                                                      a viewer the tree does not have
 ```
 
 - `kinship_view.ts` says what a person is to the viewer; `kinship_phrase.ts`
@@ -1036,10 +1040,18 @@ family and search. No name is asked and nothing is typed but the search.
   family and the search list persons of the tree only. The words for a side
   ("your mother's father", paternal and maternal lines, the order of the
   surnames) are the recorded ones, because the viewer said every step.
+- **The album of Inicio.** `familyAlbum` (`domain/album`) puts the fan of whoever looks into
+  places: the viewer, two parents, four grandparents, and for a viewer the tree does not
+  have the couple it does know, further up (`beyond`). A place without a person is drawn
+  dashed and is no link. `layouts/album` gives it names, portraits (`PortraitStore`) and
+  addresses; a living person that the policy hides has no name in the snapshot, so the
+  album has none to show. `rt-album` is a list in the order it is read, top row first, and
+  each face says its relation to a screen reader; its lines are decoration.
 - **What the tree does not have.** The top line and the page about whoever
-  looks say "A grandchild of …" (`viewer_words.ts`), and `OneSideNote` says once on the cover and under the fan
+  looks say "A grandchild of …" (`viewer_words.ts`), and `OneSideNote` says once under the fan
   what the tree holds: "This tree only has the family of X" or "of X and Y",
-  "the rest of your family is not here". A child of two persons of the tree
+  "the rest of your family is not here". Inicio says it in the place of its lead, with the
+  side that is missing: "Your other side, your mum's, is not here". A child of two persons of the tree
   has both sides and gets no note.
 - **The guard.** `device_only_viewer_everywhere.spec.ts` walks every page as a
   child, a grandchild and a great-grandchild, of one person and of two, in both
