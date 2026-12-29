@@ -130,7 +130,8 @@ export class RtThreadRowComponent {
   }
 
   /**
-   * With a large text a row can be taller than the room under the running head. A browser
+   * With a large text a row can be taller than the room between the running head and the
+   * navigation at the foot. A browser
    * brings what gets the focus into view by its nearest edge, and coming from below that is
    * the foot of the row: its name stays under the head. The key that brought the focus shows
    * the top; a finger or a pointer is left alone, the page must not move under it.
@@ -138,10 +139,12 @@ export class RtThreadRowComponent {
   protected showTop(event: KeyboardEvent, link: HTMLElement): void {
     if (event.key !== 'Tab') return
     const view = link.ownerDocument.defaultView!
-    const head = parseFloat(
-      view.getComputedStyle(link.ownerDocument.documentElement).scrollPaddingTop
-    )
-    const room = view.innerHeight - (Number.isFinite(head) ? head : 0)
+    const page = view.getComputedStyle(link.ownerDocument.documentElement)
+    // What the head takes at the top and the navigation of a phone at the foot; `auto` is none.
+    const taken = [page.scrollPaddingTop, page.scrollPaddingBottom]
+      .map(parseFloat)
+      .reduce((sum, part) => sum + (Number.isFinite(part) ? part : 0), 0)
+    const room = view.innerHeight - taken
     if (link.getBoundingClientRect().height > room) link.scrollIntoView({ block: 'start' })
   }
 

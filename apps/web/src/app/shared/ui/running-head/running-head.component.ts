@@ -26,6 +26,9 @@ const HEIGHT = '--running-head'
  * one with `rtRunningHeadBack` before the text. It comes once `after` has
  * scrolled away and goes when it returns.
  *
+ * In the frame of the app it stands under the top line and beside the rail, over the column
+ * of the page (`--frame-top`, `--frame-left`); anywhere else at the top of the window.
+ *
  * `position` is the first of `passes` that starts below it, so it never covers the
  * row it names. It is plain text, not a live region: it changes with every
  * row, and a screen reader already reads the rows.
@@ -43,7 +46,8 @@ const HEIGHT = '--running-head'
           'border-b border-hairline-strong bg-surface-0 ' +
           (still()
             ? ''
-            : 'fixed inset-x-0 top-0 z-10 mx-auto w-full max-w-(--column-max) px-4 pt-[env(safe-area-inset-top)]')
+            : 'fixed right-0 left-(--frame-left,0px) top-(--frame-top,0px) z-10 mx-auto max-w-(--column-max) px-4 ' +
+              'pt-(--frame-safe-top,env(safe-area-inset-top))')
         "
       >
         <div class="flex min-h-(--row) items-center gap-3">
@@ -105,7 +109,9 @@ export class RtRunningHeadComponent {
     const after = this.after()
     const passes = this.passes()
     const bar = this.bar()
-    const isShown = after !== undefined && after.box().bottom < 0
+    // Under the top line of the app, what scrolled past its foot is out of sight already.
+    const top = Number.parseFloat(this.root.style.getPropertyValue('--frame-top')) || 0
+    const isShown = after !== undefined && after.box().bottom < top
     this.shown.set(isShown)
     const edge = isShown ? (bar?.nativeElement.getBoundingClientRect().bottom ?? 0) : 0
     if (edge > 0) this.root.style.setProperty(HEIGHT, `${edge}px`)

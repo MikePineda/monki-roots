@@ -123,7 +123,7 @@ describe('RtThreadComponent', () => {
 
   describe('a row taller than the screen', () => {
     /** The link of the first row, as tall as said, on a screen of 844 px with a head of 113. */
-    async function tallRow(height: number) {
+    async function tallRow(height: number, foot?: string) {
       const { fixture, rows } = await render()
       fixture.componentInstance.link.set('/t/glim/persona/1')
       await fixture.whenStable()
@@ -131,6 +131,7 @@ describe('RtThreadComponent', () => {
       vi.spyOn(link, 'getBoundingClientRect').mockReturnValue({ height } as DOMRect)
       vi.spyOn(window, 'getComputedStyle').mockReturnValue({
         scrollPaddingTop: '113px',
+        ...(foot === undefined ? {} : { scrollPaddingBottom: foot }),
       } as CSSStyleDeclaration)
       vi.stubGlobal('innerHeight', 844)
       const shown = (link.scrollIntoView = vi.fn())
@@ -155,6 +156,31 @@ describe('RtThreadComponent', () => {
 
     it('test_a_row_that_fits_is_left_where_the_browser_put_it', async () => {
       const { press, shown } = await tallRow(731)
+
+      press('Tab')
+
+      expect(shown).not.toHaveBeenCalled()
+    })
+
+    // The navigation at the foot of a phone takes its part of the window too.
+    it('test_the_room_ends_where_the_navigation_at_the_foot_begins', async () => {
+      const { press, shown } = await tallRow(656, '76px')
+
+      press('Tab')
+
+      expect(shown).toHaveBeenCalledWith({ block: 'start' })
+    })
+
+    it('test_a_row_that_fits_above_the_navigation_at_the_foot_is_left_alone', async () => {
+      const { press, shown } = await tallRow(655, '76px')
+
+      press('Tab')
+
+      expect(shown).not.toHaveBeenCalled()
+    })
+
+    it('test_a_desktop_without_a_bar_at_its_foot_takes_nothing_from_the_room', async () => {
+      const { press, shown } = await tallRow(731, 'auto')
 
       press('Tab')
 

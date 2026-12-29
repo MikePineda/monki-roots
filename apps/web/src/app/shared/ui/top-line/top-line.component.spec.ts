@@ -1,0 +1,237 @@
+import { Component, signal } from '@angular/core'
+import { TestBed } from '@angular/core/testing'
+import { Router, provideRouter } from '@angular/router'
+import { RtTopLineComponent, type TopLineWho } from './top-line.component'
+
+@Component({ selector: 'app-blank', template: '' })
+class Blank {}
+
+const YOU: TopLineWho = {
+  face: { initials: 'QT' },
+  short: 'Tú',
+  shortDetail: 'Quorina',
+  label: 'Tú eres',
+  name: 'Quorina Tarnáblix',
+}
+const OUTSIDE: TopLineWho = {
+  icon: 'user',
+  short: 'Tú',
+  label: 'Tú eres',
+  name: 'Hijo o hija de Zorbel y de Mirvela',
+}
+const LOOKING: TopLineWho = {
+  face: { initials: 'K' },
+  short: 'Como Krellia',
+  label: 'Estás viendo el árbol como lo vería',
+  name: 'Krellia Vexlantis',
+  action: 'Volver a ti',
+  strip: { text: 'Ves lo que vería Krellia', action: 'Volver a ti' },
+}
+const WATCHING: TopLineWho = {
+  icon: 'eye',
+  short: 'Solo miras',
+  label: 'Solo miras. El árbol se dibuja desde',
+  name: 'Zelpha Glimworth',
+  action: 'Decir quién soy',
+}
+
+@Component({
+  imports: [RtTopLineComponent],
+  template: `
+    <input id="field" />
+    <rt-top-line
+      youLink="/tu"
+      youLabel="Tú y ajustes"
+      searchLink="/buscar"
+      searchLabel="Buscar a alguien por nombre o apellido"
+      searchShort="Buscar"
+      keyLabel="tecla"
+      [who]="who()"
+      (act)="acted.set(acted() + 1)"
+    />
+  `,
+})
+class Host {
+  readonly who = signal(YOU)
+  readonly acted = signal(0)
+}
+
+describe('RtTopLineComponent', () => {
+  async function render(who: TopLineWho = YOU, url = '/') {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: '', pathMatch: 'full', component: Blank },
+          { path: 'tu', component: Blank },
+          { path: 'buscar', component: Blank },
+        ]),
+      ],
+    })
+    const fixture = TestBed.createComponent(Host)
+    fixture.componentInstance.who.set(who)
+    document.body.append(fixture.nativeElement as HTMLElement)
+    const router = TestBed.inject(Router)
+    await router.navigateByUrl(url)
+    await fixture.whenStable()
+    const host = fixture.nativeElement as HTMLElement
+    const find = (id: string) => host.querySelector<HTMLElement>(`[data-testid="topLine.${id}"]`)
+    /** What is read: a face beside a name is for the eye only. */
+    const text = (id: string) => {
+      const read = find(id)?.cloneNode(true) as HTMLElement | undefined
+      read?.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove())
+      return read?.textContent?.replace(/\s+/g, ' ').trim()
+    }
+    const key = async (name: string, from: EventTarget, held: KeyboardEventInit = {}) => {
+      const event = new KeyboardEvent('keydown', {
+        key: name,
+        bubbles: true,
+        cancelable: true,
+        ...held,
+      })
+      from.dispatchEvent(event)
+      await fixture.whenStable()
+      return event
+    }
+    return { fixture, host, find, text, key, router, page: fixture.componentInstance }
+  }
+
+  afterEach(() => document.body.replaceChildren())
+
+  it.each([
+    ['somebody who said it is them', YOU, 'Tú Quorina', 'Tú eres Quorina Tarnáblix Tú y ajustes'],
+    [
+      'somebody the tree does not have',
+      OUTSIDE,
+      'Tú',
+      'Tú eres Hijo o hija de Zorbel y de Mirvela Tú y ajustes',
+    ],
+    [
+      'whoever sees it as another person',
+      LOOKING,
+      'Como Krellia',
+      'Estás viendo el árbol como lo vería Krellia Vexlantis Volver a ti Tú y ajustes',
+    ],
+    [
+      'whoever only looks',
+      WATCHING,
+      'Solo miras',
+      'Solo miras. El árbol se dibuja desde Zelpha Glimworth Decir quién soy Tú y ajustes',
+    ],
+  ])('test_the_top_line_says_who_looks_for_%s', async (_, who, chip, desktop) => {
+    const { text } = await render(who)
+
+    expect(text('you')).toBe(chip)
+    expect(text('who')).toBe(desktop)
+  })
+
+  it('test_a_person_has_their_face_and_anybody_else_an_icon_in_a_circle_at_both_sizes', async () => {
+    const faces = async (who: TopLineWho) => {
+      const { find } = await render(who)
+      TestBed.resetTestingModule()
+      return ['you', 'who'].map((id) => [
+        find(id)!.querySelector('rt-face') !== null,
+        find(id)!.querySelector('rt-icon-circle use')?.getAttribute('href')?.split('#')[1] ?? null,
+      ])
+    }
+
+    expect(await faces(YOU)).toEqual([
+      [true, null],
+      [true, null],
+    ])
+    expect(await faces(OUTSIDE)).toEqual([
+      [false, 'user'],
+      [false, 'user'],
+    ])
+    expect(await faces(WATCHING)).toEqual([
+      [false, 'eye'],
+      [false, 'eye'],
+    ])
+  })
+
+  it('test_only_whoever_sees_the_tree_as_another_person_has_the_strip_and_its_way_back', async () => {
+    for (const who of [YOU, OUTSIDE, WATCHING]) {
+      expect((await render(who)).find('strip')).toBeNull()
+      TestBed.resetTestingModule()
+    }
+    const { find, text, page } = await render(LOOKING)
+
+    expect(text('strip')).toBe('Ves lo que vería Krellia Volver a ti')
+    expect(find('strip')!.classList).toContain('bg-accent-soft')
+    expect(find('strip')!.classList).toContain('desktop:hidden')
+    find('back')!.click()
+    find('act')!.click()
+
+    expect(page.acted()).toBe(2)
+  })
+
+  it('test_the_chip_of_a_phone_and_the_side_of_a_desktop_are_never_shown_together', async () => {
+    const { find } = await render()
+
+    expect(find('you')!.classList).toContain('desktop:hidden')
+    expect(find('who')!.classList).toContain('max-desktop:hidden')
+  })
+
+  it('test_the_chip_and_the_pill_lead_to_the_page_about_you_and_are_washed_while_it_is_open', async () => {
+    const elsewhere = await render()
+    const links = (find: (id: string) => HTMLElement | null) => [find('you')!, find('settings')!]
+
+    expect(links(elsewhere.find).map((link) => link.getAttribute('href'))).toEqual(['/tu', '/tu'])
+    expect(links(elsewhere.find).map((link) => link.getAttribute('aria-current'))).toEqual([
+      null,
+      null,
+    ])
+    expect(elsewhere.find('you')!.classList).not.toContain('bg-accent-soft')
+    TestBed.resetTestingModule()
+
+    const there = await render(YOU, '/tu')
+    expect(links(there.find).map((link) => link.getAttribute('aria-current'))).toEqual([
+      'page',
+      'page',
+    ])
+    expect(links(there.find).map((link) => link.classList.contains('bg-accent-soft'))).toEqual([
+      true,
+      true,
+    ])
+  })
+
+  it('test_the_search_is_a_link_with_words_at_both_sizes_and_the_key_that_goes_to_it', async () => {
+    const { find } = await render()
+    const search = find('search')!
+    const [short, long, key] = [...search.querySelectorAll(':scope > span')]
+
+    expect(search.getAttribute('href')).toBe('/buscar')
+    // One word beside the chip of a phone, so the pill is one line of 52px.
+    expect(short.textContent).toBe('Buscar')
+    expect(short.classList).toContain('desktop:hidden')
+    expect(long.textContent).toBe('Buscar a alguien por nombre o apellido')
+    expect(long.classList).toContain('max-desktop:hidden')
+    // What a voice says to press it is in what the eye reads, at both sizes.
+    expect(long.textContent!.startsWith(short.textContent!)).toBe(true)
+    expect(key.textContent?.replace(/\s+/g, ' ').trim()).toBe('tecla /')
+    // Beside the narrow rail the words about who looks need the room: no key is shown.
+    expect(key.classList).toContain('max-wide:hidden')
+  })
+
+  it('test_the_slash_key_goes_to_the_search_from_anywhere_but_a_field', async () => {
+    const { key, router, host } = await render()
+
+    const typed = await key('/', host.querySelector('#field')!)
+    expect([router.url, typed.defaultPrevented]).toEqual(['/', false])
+
+    const held = await key('/', document.body, { ctrlKey: true })
+    expect([router.url, held.defaultPrevented]).toEqual(['/', false])
+
+    const pressed = await key('/', document.body)
+    await vi.waitFor(() => expect(router.url).toBe('/buscar'))
+    expect(pressed.defaultPrevented).toBe(true)
+  })
+
+  it('test_a_top_line_that_is_gone_hears_no_key', async () => {
+    const { fixture, key, router } = await render()
+    fixture.destroy()
+
+    const pressed = await key('/', document.body)
+
+    expect([router.url, pressed.defaultPrevented]).toEqual(['/', false])
+  })
+})

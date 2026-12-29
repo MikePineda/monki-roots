@@ -6,7 +6,7 @@ import { RtAppFrameComponent } from './app-frame.component'
 @Component({
   imports: [RtAppFrameComponent],
   template: `
-    <rt-app-frame [skipLabel]="skip()">
+    <rt-app-frame [skipLabel]="skip()" [column]="column()">
       <nav rtFrameNav aria-label="Abajo"><a id="in-nav" href="/">Inicio</a></nav>
       <h1>Mi gente</h1>
       <a id="in-content" href="/">Krellia</a>
@@ -17,6 +17,7 @@ import { RtAppFrameComponent } from './app-frame.component'
 })
 class Host {
   readonly skip = signal<string | undefined>('Saltar al contenido')
+  readonly column = signal(false)
 }
 
 describe('RtAppFrameComponent', () => {
@@ -114,5 +115,87 @@ describe('RtAppFrameComponent', () => {
     await fixture.whenStable()
 
     expect((fixture.nativeElement as HTMLElement).querySelector('main #alone')).not.toBeNull()
+  })
+
+  it('test_a_page_with_nothing_to_put_beside_itself_keeps_one_column_on_a_desktop_too', async () => {
+    const { fixture, region } = await render()
+    const wide = region('content').className
+    expect(region('content').hasAttribute('data-column')).toBe(false)
+    expect(wide).toContain('desktop:max-w-(--content-max)')
+
+    fixture.componentInstance.column.set(true)
+    await fixture.whenStable()
+
+    // The column of a phone, centred in what the rail leaves; the top line keeps its width.
+    expect(region('content').hasAttribute('data-column')).toBe(true)
+    expect(region('content').className).toContain('max-w-(--column-max)')
+    expect(region('content').className).not.toContain('--content-max')
+    expect(region('top-line').className).toContain('desktop:max-w-(--content-max)')
+  })
+
+  describe('what stays over the page', () => {
+    /** Stands for the browser: it says a size once it is asked to watch, and again on demand. */
+    class FakeObserver {
+      static all: FakeObserver[] = []
+      readonly watched: Element[] = []
+      constructor(readonly report: () => void) {
+        FakeObserver.all.push(this)
+      }
+      observe(element: Element) {
+        this.watched.push(element)
+      }
+      disconnect() {
+        this.watched.length = 0
+      }
+    }
+    const root = document.documentElement
+    const kept = () =>
+      ['--frame-top', '--frame-foot', '--frame-left'].map((name) =>
+        root.style.getPropertyValue(name)
+      )
+    const tall = (element: Element, height: number) =>
+      vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({ height } as DOMRect)
+    const wide = (element: Element, width: number) =>
+      vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({ width } as DOMRect)
+
+    beforeEach(() => {
+      FakeObserver.all = []
+      vi.stubGlobal('ResizeObserver', FakeObserver)
+    })
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('test_the_frame_says_how_tall_its_top_line_and_its_navigation_are_now_and_how_wide_its_rail', async () => {
+      const { host, region } = await render()
+      const [observer] = FakeObserver.all
+      tall(host.querySelector('header')!, 116)
+      tall(region('nav'), 96)
+      wide(region('rail'), 88)
+
+      observer.report()
+
+      // A larger text or a second row makes them taller than their token: what gets the
+      // focus stops clear of what they measure (styles.css), and whatever a page keeps at
+      // the top of the window stands under the top line and beside the rail.
+      expect(observer.watched).toEqual([
+        host.querySelector('header'),
+        region('nav'),
+        region('rail'),
+      ])
+      expect(kept()).toEqual(['116px', '96px', '88px'])
+    })
+
+    it('test_a_frame_that_is_gone_leaves_nothing_behind', async () => {
+      const { fixture, host, region } = await render()
+      const [observer] = FakeObserver.all
+      tall(host.querySelector('header')!, 68)
+      tall(region('nav'), 68)
+      wide(region('rail'), 0)
+      observer.report()
+
+      fixture.destroy()
+
+      expect(kept()).toEqual(['', '', ''])
+      expect(observer.watched).toEqual([])
+    })
   })
 })
