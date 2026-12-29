@@ -313,3 +313,6 @@ One dated line per thing that did not work as written.
 - 2026-12-30 A question that loses what it is about while the browser is on its way back replaces the entry it is leaving. What goes with "no" is dropped after the navigation ended (`EntryVisit.refuse`).
 - 2026-12-30 Six tests that unlock at once are over the five attempts of a client, though every one is right: an attempt comes back only with its answer. Trees that many tests use are unlocked one after the other in `unlock.setup.ts`. A link that opens nothing costs an attempt for a minute too, for the whole run.
 - 2026-12-30 A second column hides what a scroll does to it: bringing the field to the top for the keyboard of a phone pushed the first answer out of a desktop. The help for one column asks first whether there is one.
+- 2026-12-30 `routerLinkActiveOptions: { exact: true }` compares the query too: with `?tour=1` no destination was the current one. `destinationMatch` ignores the query.
+- 2026-12-30 `focus()` scrolls what holds the element. A dialog whose content had no height yet opened with its title cut: `rtModalCover` focuses with `preventScroll`.
+- 2026-12-30 Hidden words count for `toHaveText`: a button with one text for a phone and one for a desktop needs `useInnerText`.
