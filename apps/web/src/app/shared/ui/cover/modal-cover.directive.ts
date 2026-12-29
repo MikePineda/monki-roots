@@ -80,7 +80,8 @@ export class RtModalCoverDirective {
     const { dialog, document } = this
     dialog.showModal()
     const title = dialog.getAttribute('aria-labelledby')
-    if (title !== null) document.getElementById(title)?.focus()
+    // It opens at its top, also where its content has no height yet, as the card of the tour.
+    if (title !== null) document.getElementById(title)?.focus({ preventScroll: true })
   }
 
   private ask(): void {

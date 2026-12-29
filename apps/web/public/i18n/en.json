@@ -2978,20 +2978,25 @@
       "dashed": "A dashed circle is somebody who is not in the tree.",
       "looking": "You are seeing the tree as {{name}} would.",
       "watching": "At the bottom is {{name}}. Above, their parents and grandparents.",
-      "touch": "Touch a face to know who it is."
+      "touch": "Touch a face to know who it is.",
+      "click": "Click a face to know who it is."
     },
     "places": {
       "title": "Five places to look at",
       "phone": "This bar is always at the bottom.",
       "desktop": "This list is always on the left.",
       "each": "Each place tells something different about the family.",
-      "lost": "Lost? Touch Home."
+      "lost": "Lost? Touch Home.",
+      "lostClick": "Lost? Click Home."
     },
     "person": {
-      "title": "Touch a person",
+      "title": {
+        "phone": "Touch a person",
+        "desktop": "Choose a person"
+      },
       "piece": "Each piece of the drawing is a person.",
       "phone": "Touch one, and we tell you who it is below.",
-      "desktop": "Touch one, and we tell you who it is here."
+      "desktop": "Click one, and we tell you who it is here."
     },
     "search": {
       "title": "Look for somebody",

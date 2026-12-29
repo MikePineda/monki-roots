@@ -28,6 +28,8 @@ describe('tourSteps', () => {
   it('test_a_desktop_is_told_of_the_list_at_the_left_and_shown_the_side_panel', () => {
     expect(step('places').sentences[0]).toBe('tour.places.phone')
     expect(step('places', { isDesktop: true }).sentences[0]).toBe('tour.places.desktop')
+    expect(step('album').sentences).toContain('tour.album.touch')
+    expect(step('album', { isDesktop: true }).sentences).toContain('tour.album.click')
     expect(step('person').piece).toBe('drawing')
     expect(step('person', { isDesktop: true }).piece).toBe('panel')
   })
