@@ -511,6 +511,16 @@ describe('FanPage', () => {
     await vi.waitFor(() => expect(url()).toBe('/t/glim/persona/dad'))
   })
 
+  it('test_a_tree_that_shows_the_living_never_says_that_it_hides_them', async () => {
+    const tree = fictionalFamily()
+    tree.persons.find(({ id }) => id === 'dad')!.living = true
+    const { tap, text } = await render(tree, '?colour=century')
+
+    await tap(2)
+    expect(text('fan.panel')).toContain('1950')
+    expect(text('fan.panel')).not.toContain('no se muestran')
+  })
+
   it('test_a_living_person_shows_only_the_name', async () => {
     const tree = fictionalFamily()
     tree.persons.find(({ id }) => id === 'dad')!.living = true

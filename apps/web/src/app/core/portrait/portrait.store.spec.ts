@@ -318,7 +318,9 @@ describe('PortraitStore', () => {
     // It says who is alive, which a tree asks while it opens, and nothing else.
     const engine: TreeEngine = {
       ask: ({ kind }) =>
-        kind === 'living' ? Promise.resolve([] as never) : new Promise(() => undefined),
+        kind === 'living'
+          ? Promise.resolve({ ids: [], told: false } as never)
+          : new Promise(() => undefined),
       close: () => undefined,
     }
     const load = async () => engine

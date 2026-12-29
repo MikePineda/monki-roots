@@ -398,7 +398,7 @@ export default class FanPage {
     const person = isDeviceOnly(place.person.id) ? this.ofTheDevice(place.person) : this.person()
     if (person?.id !== place.person.id) return null
     const remarks = [
-      place.person.living && !isDeviceOnly(person.id)
+      place.person.living && !isDeviceOnly(person.id) && this.store.withholdsLiving()
         ? this.texts.key('person.livingHidden')
         : this.value(),
       place.repeated ? this.texts.key('fan.repeated') : null,

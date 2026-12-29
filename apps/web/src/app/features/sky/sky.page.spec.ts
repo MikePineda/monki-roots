@@ -316,6 +316,20 @@ describe('SkyPage', () => {
     }
   })
 
+  it.each([
+    ['full', false],
+    ['name_only', true],
+    ['hidden', true],
+  ] as const)(
+    'test_only_a_tree_that_withholds_the_living_says_that_it_does: %s',
+    async (policy, isSaid) => {
+      const { tapYourself, text } = await render(redactLiving(fictionalFamily(), policy))
+      await tapYourself()
+
+      expect(text('sky.peek')!.includes('vivas no se muestran')).toBe(isSaid)
+    }
+  )
+
   it('test_a_viewer_without_known_parents_has_an_honest_page', async () => {
     const { text, find } = await render(smallTree({ root: {} }))
 
