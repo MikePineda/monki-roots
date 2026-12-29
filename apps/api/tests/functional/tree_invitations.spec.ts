@@ -8,18 +8,26 @@ import type { CreatedInvitation, InvitationList, InvitationView } from '@monkiro
 import { syntheticTree } from '@monkiroots/shared/testing'
 import { FACTORY_PASSPHRASE, TreeFactory } from '#database/factories/tree_factory'
 import { FACTORY_DEVICE_KEY } from '#database/factories/tree_invitation_factory'
-import { MAX_OPEN_INVITATIONS_PER_TREE } from '#domain/invitation_limits'
+import {
+  MAX_GUEST_INVITATIONS_PER_DAY,
+  MAX_OPEN_GUEST_INVITATIONS_PER_TREE,
+  MAX_OPEN_KEEPER_INVITATIONS_PER_TREE,
+} from '#domain/invitation_limits'
 import { hashSecret, newSecret } from '#domain/oauth/secrets'
 import { RedeemLimiter } from '#domain/redeem_limiter'
 import { HOURLY_ALLOWANCES, SessionAllowance } from '#domain/session_allowance'
 import { UnlockLimiter } from '#domain/unlock_limiter'
-import type Tree from '#models/tree'
+import Tree from '#models/tree'
 import TreeInvitation from '#models/tree_invitation'
 import { Clock } from '#services/clock'
 import { InvitationRegistry } from '#services/invitation_registry'
 import { TreeRegistry } from '#services/tree_registry'
 import { inviteTo, linkCookieFor, passphraseCookieFor } from '#tests/support/invitations'
-import { unlockCookieFor } from '#tests/support/raw_http'
+import {
+  previousIsUnlocked,
+  previousParseUnlockedTrees,
+} from '#tests/support/previous_unlocked_trees'
+import { decryptUnlocked, encryptCookieEntries, unlockCookieFor } from '#tests/support/raw_http'
 import { TreeFiles } from '#tests/support/tree_files'
 import { unmaskedLogger } from '#tests/support/unmasked_logger'
 
@@ -875,29 +883,40 @@ test.group('Tree invitations', (group) => {
     later.assertStatus(201)
   })
 
-  test('test_a_tree_holds_two_hundred_links_that_are_neither_withdrawn_nor_expired', async ({
-    client,
-    assert,
-  }) => {
-    const [tree, other] = [await servedTree(), await servedTree(syntheticTree({ seed: 2 }))]
-    assert.equal(MAX_OPEN_INVITATIONS_PER_TREE, 200)
-    const now = time.now
-    const rows = Array.from({ length: 199 }, (_, index) => ({
+  /** Rows written straight into the table: links that some devices made two days ago. */
+  async function fill(tree: Tree, count: number, attributes: Record<string, unknown> = {}) {
+    const rows = Array.from({ length: count }, (_, index) => ({
       tree_id: tree.id,
-      secret_hash: hashSecret(`open ${index}`),
+      secret_hash: hashSecret(`filled ${tree.id} ${index} ${JSON.stringify(attributes)}`),
       passphrase_generation: tree.passphraseGeneration,
-      // Of many devices, a day ago: nobody is near the limit of an hour.
       maker_key_hash: hashSecret(`device ${index}`),
       max_uses: 50,
       // Used up is neither withdrawn nor expired: it counts.
       used_count: index % 2 === 0 ? 50 : 0,
-      expires_at: now + 29 * DAY,
-      created_at: now - DAY,
+      expires_at: time.now + 28 * DAY,
+      created_at: time.now - 2 * DAY,
+      ...attributes,
     }))
-    await db.table('tree_invitations').multiInsert(rows)
-    await inviteTo(tree, ['withdrawn'])
+    // SQLite takes a few hundred rows in one statement, and no more.
+    for (let from = 0; from < rows.length; from += 100) {
+      await db.table('tree_invitations').multiInsert(rows.slice(from, from + 100))
+    }
+  }
+
+  test('test_a_tree_holds_a_hundred_open_links_made_with_the_passphrase', async ({
+    client,
+    assert,
+  }) => {
+    const [tree, other] = [await servedTree(), await servedTree(syntheticTree({ seed: 2 }))]
+    assert.equal(MAX_OPEN_KEEPER_INVITATIONS_PER_TREE, 100)
+    await fill(tree, 99)
+    const { invitation } = await inviteTo(tree, ['withdrawn'])
     await inviteTo(tree, ['expired'])
     await inviteTo(other)
+    // Whatever the guests made is counted apart: they never fill the pool of the keeper.
+    await fill(tree, 100, { parent_invitation_id: invitation.id })
+    // Links of a passphrase of before open nothing, also when no version marked them.
+    await fill(tree, 100, { passphrase_generation: 'an-older-one' })
 
     const last = await make(client, tree)
     const oneMore = await make(client, tree, { key: OTHER_DEVICE_KEY })
@@ -918,6 +937,256 @@ test.group('Tree invitations', (group) => {
     time.now += 29 * DAY
     const afterTheyExpired = await make(client, tree)
     afterTheyExpired.assertStatus(201)
+  })
+
+  test('test_the_guests_of_a_tree_hold_a_hundred_open_links_of_their_own', async ({
+    client,
+    assert,
+  }) => {
+    const [tree, other] = [await servedTree(), await servedTree(syntheticTree({ seed: 2 }))]
+    assert.equal(MAX_OPEN_GUEST_INVITATIONS_PER_TREE, 100)
+    const { invitation } = await inviteTo(tree)
+    const elsewhere = await inviteTo(other)
+    const cookie = linkCookieFor(tree, invitation.id)
+    await fill(tree, 50)
+    await fill(tree, 99, { parent_invitation_id: invitation.id })
+    await fill(tree, 5, { parent_invitation_id: invitation.id, withdrawn_at: time.now })
+    await fill(tree, 5, { parent_invitation_id: invitation.id, expires_at: time.now })
+    await fill(other, 100, { parent_invitation_id: elsewhere.invitation.id })
+    await fill(tree, 100, {
+      parent_invitation_id: invitation.id,
+      passphrase_generation: 'an-older-one',
+    })
+
+    const last = await make(client, tree, { cookie })
+    const oneMore = await make(client, tree, { cookie })
+    const ofTheKeeper = await make(client, tree)
+
+    last.assertStatus(201)
+    oneMore.assertStatus(409)
+    oneMore.assertBody({
+      code: 'E_GUEST_INVITATIONS_FULL',
+      message: 'The guests of this tree have too many links open',
+    })
+    oneMore.assertHeader('cache-control', 'no-store')
+    assert.isUndefined(oneMore.header('retry-after'))
+    // The keeper is never told "full" for what guests made.
+    ofTheKeeper.assertStatus(201)
+    await ownerWithdraws(tree, last.body().invitation.id)
+    const again = await make(client, tree, { cookie })
+    again.assertStatus(201)
+  })
+
+  test('test_the_guests_of_a_tree_make_thirty_links_in_a_day_whatever_their_sessions', async ({
+    client,
+    assert,
+  }) => {
+    const [tree, other] = [await servedTree(), await servedTree(syntheticTree({ seed: 2 }))]
+    assert.equal(MAX_GUEST_INVITATIONS_PER_DAY, 30)
+    const { invitation } = await inviteTo(tree)
+    const elsewhere = await inviteTo(other)
+    await fill(other, 30, { parent_invitation_id: elsewhere.invitation.id, created_at: time.now })
+    // A link gives fifty sessions, each with an allowance of its own for the hour.
+    const session = () => linkCookieFor(tree, invitation.id)
+    for (let made = 0; made < 30; made++) {
+      const response = await make(client, tree, { cookie: session() })
+      response.assertStatus(201)
+      time.now += 60_000
+    }
+    // Withdrawing gives nothing back: it is what was made that counts.
+    await db
+      .from('tree_invitations')
+      .whereNotNull('parent_invitation_id')
+      .update({ withdrawn_at: time.now })
+
+    const oneMore = await make(client, tree, { cookie: session() })
+    const ofTheKeeper = await make(client, tree)
+
+    oneMore.assertStatus(429)
+    oneMore.assertBody({
+      code: 'E_TOO_MANY_GUEST_INVITATIONS',
+      message: 'The guests of this tree made too many links today',
+    })
+    // The first one was made 30 minutes ago, and leaves the day in 23 hours and a half.
+    oneMore.assertHeader('retry-after', String(23.5 * 3600))
+    oneMore.assertHeader('cache-control', 'no-store')
+    ofTheKeeper.assertStatus(201)
+    const rows = await TreeInvitation.query().where('tree_id', tree.id)
+    assert.lengthOf(rows, 32)
+    time.now += 23.5 * HOUR - 1
+    const stillTooEarly = await make(client, tree, { cookie: session() })
+    stillTooEarly.assertStatus(429)
+    stillTooEarly.assertHeader('retry-after', '1')
+    time.now += 1
+    const later = await make(client, tree, { cookie: session() })
+    later.assertStatus(201)
+  })
+
+  test('test_a_use_is_counted_only_while_the_link_lets_somebody_in: {$self}')
+    .with(['used up', 'withdrawn', 'expired', 'of an older passphrase', 'of another tree'] as const)
+    .run(async ({ assert }, what) => {
+      // Asked straight to the registry: what it read a moment ago may have changed since.
+      const [tree, other] = [await servedTree(), await TreeFactory.create()]
+      const { invitation } = await inviteTo(tree, [], { usedCount: 7 })
+      const invitations = await registry()
+      const change = {
+        'used up': { used_count: 50 },
+        'withdrawn': { withdrawn_at: time.now },
+        'expired': { expires_at: time.now },
+        'of an older passphrase': { passphrase_generation: 'an-older-one' },
+        'of another tree': { tree_id: other.id },
+      }[what]
+      await db.from('tree_invitations').where('id', invitation.id).update(change)
+      const before = await db.from('tree_invitations').where('id', invitation.id).first()
+
+      const counted = await invitations.countUse(invitation, tree)
+
+      assert.isFalse(counted)
+      assert.deepEqual(await db.from('tree_invitations').where('id', invitation.id).first(), before)
+    })
+
+  test('test_a_use_of_an_open_link_is_counted_once', async ({ assert }) => {
+    const tree = await servedTree()
+    const { invitation } = await inviteTo(tree, [], { usedCount: 49 })
+    const invitations = await registry()
+
+    assert.isTrue(await invitations.countUse(invitation, tree))
+    assert.isFalse(await invitations.countUse(invitation, tree))
+
+    assert.equal(await rowField(invitation, 'usedCount'), 50)
+    assert.equal(await rowField(invitation, 'lastUsedAt'), time.now)
+  })
+
+  test('test_a_secret_is_looked_for_in_its_tree_and_under_its_passphrase_only', async ({
+    assert,
+  }) => {
+    const [tree, other] = [await servedTree(), await TreeFactory.create()]
+    const good = await inviteTo(tree)
+    // Neither is withdrawn: a version from before invitations changes a passphrase and leaves them.
+    const older = await inviteTo(tree, [], { passphraseGeneration: 'an-older-one' })
+    const elsewhere = await inviteTo(other, [], { passphraseGeneration: tree.passphraseGeneration })
+    const invitations = await registry()
+
+    const found = await invitations.findBySecret(tree, good.secret)
+
+    assert.equal(found?.id, good.invitation.id)
+    assert.isNull(await invitations.findBySecret(tree, older.secret))
+    assert.isNull(await invitations.findBySecret(tree, elsewhere.secret))
+    assert.isNull(await invitations.findBySecret(other, good.secret))
+    assert.isNull(await invitations.findBySecret(null, good.secret))
+    assert.isNull(await invitations.findBySecret(tree, null))
+  })
+
+  test('test_a_session_goes_on_only_with_a_link_of_its_tree_and_of_its_passphrase: {$self}')
+    .with(['of an older passphrase', 'of another tree'] as const)
+    .run(async ({ client, assert }, what) => {
+      const [tree, other] = [await servedTree(), await TreeFactory.create()]
+      const good = await inviteTo(tree)
+      // Neither is withdrawn, and the one of the other tree has this tree's token.
+      const { invitation } =
+        what === 'of an older passphrase'
+          ? await inviteTo(tree, [], { passphraseGeneration: 'an-older-one' })
+          : await inviteTo(other, [], { passphraseGeneration: tree.passphraseGeneration })
+      const invitations = await registry()
+
+      assert.isTrue(await invitations.keepsOpen(good.invitation.id, tree))
+      assert.isFalse(await invitations.keepsOpen(invitation.id, tree))
+      assert.isTrue(await reads(client, tree, linkCookieFor(tree, good.invitation.id)))
+      assert.isFalse(await reads(client, tree, linkCookieFor(tree, invitation.id)))
+    })
+
+  test('test_the_registry_makes_no_link_for_a_maker_who_is_no_longer_inside: {$self}')
+    .with(['a withdrawn link', 'a link of another tree', 'an older passphrase'] as const)
+    .run(async ({ assert }, maker) => {
+      // Asked straight to the registry: the door let the maker in a moment before.
+      const [tree, other] = [await servedTree(), await TreeFactory.create()]
+      const asItWasRead = await Tree.findOrFail(tree.id)
+      const withdrawn = await inviteTo(tree, ['withdrawn'])
+      const elsewhere = await inviteTo(other, [], {
+        passphraseGeneration: tree.passphraseGeneration,
+      })
+      const invitations = await registry()
+      const before = await TreeInvitation.all()
+      if (maker === 'an older passphrase') {
+        const trees = await app.container.make(TreeRegistry)
+        await trees.changePassphrase(tree.slug, 'another long passphrase of the Glimworths')
+      }
+      const parentInvitationId = {
+        'a withdrawn link': withdrawn.invitation.id,
+        'a link of another tree': elsewhere.invitation.id,
+        'an older passphrase': null,
+      }[maker]
+
+      const made = await invitations.make(asItWasRead, {
+        deviceKey: FACTORY_DEVICE_KEY,
+        parentInvitationId,
+      })
+
+      assert.deepEqual(made, { refused: 'locked' })
+      assert.lengthOf(await TreeInvitation.all(), before.length)
+    })
+
+  test('test_a_rollback_reads_a_session_from_a_link_as_locked', async ({ client, assert }) => {
+    // The version before invitations knows one kind of entry, and reads these cookies again
+    // when a deployment goes back to it (`tests/support/previous_unlocked_trees.ts`).
+    const tree = await servedTree()
+    const { secret } = await inviteTo(tree)
+    const key = { treeId: tree.id, generation: tree.passphraseGeneration }
+    const previouslyUnlocked = (cookie: string) =>
+      previousIsUnlocked(previousParseUnlockedTrees(decryptUnlocked(cookie)), key, time.now)
+
+    const fromLink = cookieOf(await redeem(client, tree, secret))
+    const unlocked = await client
+      .post(url(tree.slug, 'unlock'))
+      .json({ passphrase: FACTORY_PASSPHRASE })
+    const withPassphrase = cookieOf(unlocked)
+
+    assert.isTrue(await reads(client, tree, fromLink))
+    assert.isFalse(previouslyUnlocked(fromLink))
+    assert.deepEqual(previousParseUnlockedTrees(decryptUnlocked(fromLink)), [])
+    // Whoever typed the passphrase stays inside under either version.
+    assert.isTrue(await reads(client, tree, withPassphrase))
+    assert.isTrue(previouslyUnlocked(withPassphrase))
+  })
+
+  test('test_a_browser_with_both_keeps_only_its_passphrases_through_a_rollback', async ({
+    client,
+    assert,
+  }) => {
+    const [tree, other] = [await servedTree(), await servedTree(syntheticTree({ seed: 2 }))]
+    const { secret } = await inviteTo(tree)
+    const unlocked = await client
+      .post(url(other.slug, 'unlock'))
+      .json({ passphrase: FACTORY_PASSPHRASE })
+
+    const both = cookieOf(await redeem(client, tree, secret, cookieOf(unlocked)))
+
+    assert.isTrue(await reads(client, tree, both))
+    assert.isTrue(await reads(client, other, both))
+    assert.deepEqual(
+      previousParseUnlockedTrees(decryptUnlocked(both)).map(({ treeId }) => treeId),
+      [other.id]
+    )
+  })
+
+  test('test_an_entry_that_the_previous_version_would_take_for_the_passphrase_opens_nothing', async ({
+    client,
+    assert,
+  }) => {
+    const tree = await servedTree()
+    const { invitation } = await inviteTo(tree)
+    const entry = { generation: tree.passphraseGeneration, issuedAt: time.now }
+    const cookieWith = (entries: unknown[]) => encryptCookieEntries(entries).split(';')[0]
+
+    // A link named beside a `treeId`: nobody writes it, so nobody is let in with it.
+    const mistaken = cookieWith([{ ...entry, treeId: tree.id, invitationId: invitation.id }])
+    const written = cookieWith([{ ...entry, invitedTo: tree.id, invitationId: invitation.id }])
+
+    assert.isTrue(await reads(client, tree, written))
+    assert.isFalse(await reads(client, tree, mistaken))
+    const summary = await client.get(url(tree.slug)).header('cookie', mistaken)
+    summary.assertBodyContains({ unlocked: false })
+    assert.notProperty(summary.body(), 'keeper')
   })
 
   test('test_a_device_lists_only_the_links_it_made_newest_first_and_no_secret', async ({

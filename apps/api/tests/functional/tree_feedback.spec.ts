@@ -87,6 +87,22 @@ test.group('Tree feedback', (group) => {
       .header('cookie', cookie)
       .json({})
 
+  test('test_a_note_keeps_nothing_that_nobody_sees', async ({ client, assert }) => {
+    const { tree, cookie } = await visited()
+
+    const unseen = await send(client, tree, cookie, { text: '\u200B\u3164\u2028\u{E0041}' })
+    const seen = await send(client, tree, cookie, { text: 'wr\u200Bong\u2028da\u202Ete' })
+
+    unseen.assertStatus(422)
+    unseen.assertBody(REFUSED)
+    seen.assertStatus(201)
+    const kept = await TreeFeedback.query().where('tree_id', tree.id)
+    assert.deepEqual(
+      kept.map(({ text }) => text),
+      ['wrong\ndate']
+    )
+  })
+
   test('test_anybody_inside_tells_whoever_keeps_the_tree_that_something_is_not_right', async ({
     client,
     assert,

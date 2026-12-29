@@ -34,6 +34,8 @@ export default class TreeVisitorController {
       throw new TreeApiError('E_INVALID_VISITOR')
     }
     this.door.spend(ctx, 'visitor_changes', session, 'E_TOO_MANY_VISITOR_CHANGES')
-    return visitorRecord(await this.book.write(tree, session, answer))
+    const visitor = await this.book.write(tree, session, answer)
+    if (visitor === null) throw new TreeApiError('E_TREE_VISITORS_FULL')
+    return visitorRecord(visitor)
   }
 }

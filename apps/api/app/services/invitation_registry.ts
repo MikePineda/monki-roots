@@ -2,7 +2,12 @@ import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { INVITATION_TERMS, keepsItsSessions } from '@monkiroots/shared'
-import { MAX_OPEN_INVITATIONS_PER_TREE } from '#domain/invitation_limits'
+import {
+  GUEST_INVITATIONS_WINDOW_MS,
+  MAX_GUEST_INVITATIONS_PER_DAY,
+  MAX_OPEN_GUEST_INVITATIONS_PER_TREE,
+  MAX_OPEN_KEEPER_INVITATIONS_PER_TREE,
+} from '#domain/invitation_limits'
 import { hashSecret, newSecret } from '#domain/oauth/secrets'
 import Tree from '#models/tree'
 import TreeInvitation from '#models/tree_invitation'
@@ -16,8 +21,14 @@ export interface NewInvitation {
   parentInvitationId: number | null
 }
 
-/** Why no invitation was made. `locked`: the maker lost the tree while asking. */
-export type MakeRefusal = { refused: 'locked' } | { refused: 'tree_full' }
+/**
+ * Why no invitation was made. `locked`: the maker lost the tree while asking.
+ * `tree_full`: the links made with the passphrase. `guests_full` and `guests_spent`:
+ * those made by whoever came in through a link, open ones and those of the last day.
+ */
+export type MakeRefusal =
+  | { refused: 'locked' | 'tree_full' | 'guests_full' }
+  | { refused: 'guests_spent'; retryAfterSeconds: number }
 
 export interface MadeInvitation {
   refused: null
@@ -52,13 +63,36 @@ export class InvitationRegistry {
       if (isCurrent !== 1 || (maker !== null && !(await this.keepsOpen(maker, tree, trx)))) {
         return { refused: 'locked' }
       }
-      const [{ open }] = await trx
-        .from('tree_invitations')
-        .where('tree_id', tree.id)
+      // Two pools that never mix: what a guest makes takes nothing from the keeper.
+      const pool = () => {
+        const links = trx.from('tree_invitations').where('tree_id', tree.id)
+        return maker === null
+          ? links.whereNull('parent_invitation_id')
+          : links.whereNotNull('parent_invitation_id')
+      }
+      if (maker !== null) {
+        const since = now - GUEST_INVITATIONS_WINDOW_MS
+        const [{ ofTheDay, first }] = await pool()
+          .where('created_at', '>', since)
+          .count('* as ofTheDay')
+          .min('created_at as first')
+        if (Number(ofTheDay) >= MAX_GUEST_INVITATIONS_PER_DAY) {
+          const wait = Number(first) + GUEST_INVITATIONS_WINDOW_MS - now
+          return { refused: 'guests_spent', retryAfterSeconds: Math.max(1, Math.ceil(wait / 1000)) }
+        }
+      }
+      const [{ open }] = await pool()
+        // A version from before links changes a passphrase and marks nothing.
+        .where('passphrase_generation', tree.passphraseGeneration)
         .whereNull('withdrawn_at')
         .where('expires_at', '>', now)
         .count('* as open')
-      if (Number(open) >= MAX_OPEN_INVITATIONS_PER_TREE) return { refused: 'tree_full' }
+      if (maker === null && Number(open) >= MAX_OPEN_KEEPER_INVITATIONS_PER_TREE) {
+        return { refused: 'tree_full' }
+      }
+      if (maker !== null && Number(open) >= MAX_OPEN_GUEST_INVITATIONS_PER_TREE) {
+        return { refused: 'guests_full' }
+      }
 
       const secret = newSecret('invitation')
       const invitation = await TreeInvitation.create(
