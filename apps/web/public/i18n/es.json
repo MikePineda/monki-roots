@@ -1873,6 +1873,54 @@
     "stepAllow": "Se abre una página de este sitio: elige el árbol y permite la lectura.",
     "stepAsk": "Regresa al chat y pregunta, por ejemplo, quién vivió más años."
   },
+  "kitLayout": {
+    "title": "Los marcos de una página",
+    "lead": "Cada uno tiene su página, porque necesita la pantalla entera. Míralos a 360, 1024 y 1440 px de ancho.",
+    "back": "Volver al kit",
+    "skip": "Saltar al contenido",
+    "rail": "Riel",
+    "topLine": "Línea superior",
+    "content": "Contenido",
+    "nav": "Navegación",
+    "row": "Renglón {{n}}",
+    "appFrame": {
+      "title": "El marco de la app",
+      "lead": "En un teléfono: la línea superior, la página y la navegación abajo. Desde 1024 px: el riel a la izquierda, la línea superior y la página."
+    },
+    "split": {
+      "title": "Dos partes",
+      "lead": "La parte principal y la lateral: una junto a otra desde 1024 px, una bajo la otra en un teléfono.",
+      "main": "Parte principal",
+      "side": "Parte lateral",
+      "kind": {
+        "label": "Qué partes son",
+        "panel": "Dibujo y panel",
+        "column": "Columna y resto",
+        "person": "Persona y familia"
+      },
+      "phone": {
+        "label": "Qué ve un teléfono",
+        "both": "Las dos",
+        "main": "Solo la principal",
+        "side": "Solo la lateral"
+      }
+    },
+    "columns": {
+      "title": "Columnas",
+      "lead": "Dos o tres columnas iguales desde 1024 px, una sola en un teléfono.",
+      "groups": "Tres grupos",
+      "cards": "Dos tarjetas",
+      "list": "Una lista en tres columnas",
+      "column": "Columna {{n}}"
+    },
+    "firstVisit": {
+      "title": "El marco de la primera visita",
+      "lead": "Sin riel ni línea superior: una columna al centro. El idioma va al pie en un teléfono y arriba a la derecha desde 1024 px.",
+      "tree": "El árbol de la familia",
+      "living": "Viven",
+      "grandparents": "Los abuelos"
+    }
+  },
   "connect": {
     "title": "Conectar un asistente",
     "loading": "Cargando la solicitud…",
