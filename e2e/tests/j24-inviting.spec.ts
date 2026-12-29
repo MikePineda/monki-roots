@@ -83,7 +83,8 @@ test.describe('J24 inviting the family with one link', () => {
     await expect(page.getByTestId('invitations.withdraw')).toHaveCount(0)
 
     await theirs.goto(FAMILY.path)
-    await expect(theirs.getByTestId('unlock.name')).toBeVisible()
+    // The way back of a guest is a link: they are never asked for what they do not have.
+    await expect(theirs.getByTestId('entry.again')).toBeVisible()
     await expect(theirs.getByTestId('cover.fact')).toHaveCount(0)
     await relative.close()
 
@@ -134,7 +135,7 @@ test.describe('J24 inviting the family with one link', () => {
     await expect(page.getByTestId('invitations.said')).not.toBeEmpty()
     for (const shut of [theirs, farther]) {
       await shut.goto(FAMILY.path)
-      await expect(shut.getByTestId('unlock.name')).toBeVisible()
+      await expect(shut.getByTestId('entry.again')).toBeVisible()
     }
     await guest.close()
     await third.close()
