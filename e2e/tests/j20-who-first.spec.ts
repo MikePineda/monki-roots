@@ -91,7 +91,7 @@ test.describe('J20 who am I, before any page', () => {
       await expect(question).toHaveText('¿Quién eres?')
       await expect(question).toBeFocused()
       await expect(page.getByTestId('who.person').first()).toBeVisible()
-      await expect(page.getByTestId('who.outside')).toContainText('¿No estás en el árbol?')
+      await expect(page.getByTestId('who.outside')).toHaveText('No estoy en el árbol')
       await expect(page.getByTestId('nav')).toHaveCount(0)
       await expect(page.getByTestId('cover.fact')).toHaveCount(0)
       await expect(page).toHaveTitle(FAMILY.name)

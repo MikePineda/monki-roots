@@ -44,3 +44,46 @@ export async function anAncestorWhoDied(browser: Browser): Promise<string> {
     await inside.close()
   }
 }
+
+/**
+ * A grandparent of the root, by the name the tree shows: the second step up its longest
+ * line. Somebody the tree does not have can say they are a grandchild of this person.
+ */
+export async function aGrandparentOfTheRoot(browser: Browser): Promise<string> {
+  const inside = await browser.newContext({ storageState: UNLOCKED_STATE })
+  try {
+    const page = await inside.newPage()
+    await page.goto(`${FAMILY.path}/hilo`)
+    await page.getByTestId('thread.person').nth(2).getByRole('link').click()
+    await expect(page.getByTestId('person.family')).toBeVisible()
+    return (await page.getByTestId('person.header').getByRole('heading').innerText()).trim()
+  } finally {
+    await inside.close()
+  }
+}
+
+/**
+ * An invitation for a descendant as somebody inside the tree makes it: on the page of an
+ * ancestor who died long ago, for somebody that many generations below. Its link, and
+ * the name the page shows.
+ */
+export async function inviteADescendant(
+  browser: Browser,
+  generations: 1 | 2 | 3
+): Promise<{ link: string; name: string }> {
+  const inside = await browser.newContext({ storageState: UNLOCKED_STATE })
+  try {
+    const page = await inside.newPage()
+    await page.goto(`${FAMILY.path}/hilo`)
+    await page.getByTestId('thread.person').last().getByRole('link').click()
+    await expect(page.getByTestId('person.family')).toBeVisible()
+    const name = await page.getByTestId('person.header').getByRole('heading').innerText()
+    await page.getByTestId('person.inviteDescendant').click()
+    await page.getByTestId(`inviteDescendant.who.${generations}`).click()
+    await expect(page.getByTestId('invite.passphrase')).toBeVisible()
+    const link = await page.getByTestId('invite.address').innerText()
+    return { link: link.trim(), name: name.trim() }
+  } finally {
+    await inside.close()
+  }
+}
