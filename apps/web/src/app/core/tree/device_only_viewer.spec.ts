@@ -331,7 +331,16 @@ describe('a viewer who is not in the tree', () => {
     )
     expect(who(next(2)).viewer.id).toBe(DEVICE_VIEWER_ID)
     // A few arrays are copied; the tree is neither decoded nor put in order again.
-    expect(Math.max(child, greatGrandchild)).toBeLessThan(40)
+    expect(Math.max(child, greatGrandchild)).toBeLessThan(SWITCH_BUDGET_MS)
+    // And whatever the machine: far from what indexing the same tree costs on it.
     expect(Math.max(child, greatGrandchild)).toBeLessThan(index[0] / 10)
   })
 })
+
+/**
+ * CPU time to place a viewer below a person of 100,000, on the cheapest of seven rounds.
+ * Measured on a laptop: 7 to 8 ms alone and 8 to 18 ms inside the whole suite. A measured
+ * value is a quarter of its limit at most, because a shared runner is three times slower
+ * (`docs/LESSONS.md`, 2026-12-23): four times the 18 ms, rounded up.
+ */
+const SWITCH_BUDGET_MS = 80
