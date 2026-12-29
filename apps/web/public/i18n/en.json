@@ -375,6 +375,7 @@
     "text": "Choose your name and the tree is drawn from you.",
     "label": "Look for your name",
     "nearest": "Your closest family",
+    "nearestOf": "The closest family of {{name}}",
     "choose": "This is me",
     "chosen": "You see the tree as this person",
     "first": {
@@ -382,6 +383,7 @@
     },
     "outside": "Not in the tree? Choose your mother, your father or a grandparent for now and you will see their side of the family.",
     "notNow": "Not now",
+    "notNowMeans": "If you choose “Not now”, you will see the tree as {{name}}.",
     "invited": {
       "title": "Are you {{name}}?",
       "text": "If it is you, the tree is drawn from you.",

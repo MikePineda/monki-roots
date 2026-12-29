@@ -18,8 +18,9 @@ import { AppUpdater } from '../app_update/app_updater'
 import { CLOCK } from '../clock'
 import { EntryText } from '../navigation/entry_text'
 import { cardSurnameLevel } from '../../domain/sharing/card_surname_level'
+import type { Invitation } from '../../domain/invitation/invitation_address'
 import { viewerQuestion, type ViewerQuestion } from '../../domain/invitation/viewer_question'
-import { NOBODY_CHOSEN, viewerFrom } from '../../domain/tree/viewer_choice'
+import { NOBODY_CHOSEN, standingAnswer, viewerFrom } from '../../domain/tree/viewer_choice'
 import { SavedTrees } from './saved_trees'
 import type { SavedPortraits } from './snapshot_cache'
 import { SnapshotClient } from './snapshot.client'
@@ -103,6 +104,8 @@ interface ShownTree {
   generatedAt: string
   rootPersonId: string
   personIds: readonly string[]
+  /** Who of them is alive, as the tree says it. */
+  livingIds: ReadonlySet<string>
   fromCache: boolean
   /** How many times the server had confirmed a tree by then; 0 while it has not this one. */
   check: number
@@ -187,8 +190,14 @@ export class TreeStore {
     return tree && viewerFrom(this.chosenViewer(), tree)
   })
 
+  /** What this device answered and the tree on screen can still take: a person of it, or "not now". */
+  private readonly answer = computed(() => {
+    const tree = this.tree()
+    return tree && standingAnswer(this.chosenViewer(), tree.personIds)
+  })
+
   /** This device answered who looks at the tree, "not now" included. Until then it is its root, unasked. */
-  readonly hasChosenViewer = computed(() => this.chosenViewer() !== null)
+  readonly hasChosenViewer = computed(() => this.answer() !== null)
 
   /** Somebody else than the root of the tree looks at it. */
   readonly isSeenAsSomeoneElse = computed(() => {
@@ -200,6 +209,12 @@ export class TreeStore {
     this.otherTabs.listen((slug) => {
       this.forget(slug)
       void this.saved.lockedElsewhere(slug)
+    })
+    // A tab that still waits for an answer takes the one given in another. One that has its own keeps it.
+    this.viewers.answeredElsewhere((slug, answer) => {
+      if (slug === this.slug() && this.tree() !== null && this.answer() === null) {
+        this.chosenViewer.set(answer)
+      }
     })
   }
 
@@ -279,14 +294,15 @@ export class TreeStore {
 
   /**
    * What this device is asked before the pages of the tree on screen: who looks at it
-   * while it remembers nobody, or whether `invited`, whom an address names, is right.
+   * while it has no answer, or whether what an address says about its reader is right.
    */
-  viewerQuestion(invited: () => string | null): Signal<ViewerQuestion> {
+  viewerQuestion(invitation: () => Invitation | null): Signal<ViewerQuestion> {
     return computed(() => {
       const tree = this.tree()
       if (tree === null) return { kind: 'none' }
+      const { personIds, livingIds } = tree
       const remembered = this.chosenViewer()
-      return viewerQuestion({ remembered, invited: invited(), personIds: tree.personIds })
+      return viewerQuestion({ remembered, invitation: invitation(), personIds, livingIds })
     })
   }
 
@@ -586,7 +602,6 @@ export class TreeStore {
 
   private async wipe(slug: string): Promise<void> {
     this.forget(slug)
-    this.viewers.delete(slug)
     await this.saved.locked(slug)
   }
 
@@ -600,6 +615,8 @@ export class TreeStore {
     }
     this.setLegendCutoff(slug, undefined)
     this.typed.forget(slug)
+    // Also what this tab kept for itself while the storage was blocked.
+    this.viewers.delete(slug)
   }
 
   private start(
@@ -631,6 +648,7 @@ export class TreeStore {
         return this.tree() === null ? this.wipe(slug) : this.treeLocked(slug)
       case 'not_modified':
         this.tree.update((tree) => tree && { ...tree, fromCache: false, check: ++this.checks })
+        this.forgetGoneViewer(slug)
         return
       case 'fresh':
         return this.showFresh(slug, result.snapshot, result.etag, signal)
@@ -661,7 +679,7 @@ export class TreeStore {
         // Its ETag brought a 304: ask again without one.
         if (isCurrent) return this.load(slug, signal)
       }
-      if (isCurrent) return
+      if (isCurrent) return this.forgetGoneViewer(slug)
     }
     this.giveUp(result.kind === 'offline' ? 'offline_without_cache' : 'failed')
   }
@@ -696,6 +714,7 @@ export class TreeStore {
     if (signal.aborted) return
     if (shown === 'app_too_old') return this.updateApp()
     if (shown === 'failed') return this.giveUp('failed')
+    this.forgetGoneViewer(slug)
     const savedAt = new Date().toISOString()
     const legendCutoffYear = this.legendCutoffYear()
     await this.saved.save({
@@ -727,13 +746,27 @@ export class TreeStore {
     const previous = this.engine()
     const { generatedAt, rootPersonId, persons } = snapshot
     const check = fromCache ? 0 : ++this.checks
+    const livingIds = new Set(persons.id.filter((_, person) => persons.living[person] === 1))
     this.tree.set({
-      ...{ engine, etag, generatedAt, rootPersonId, personIds: persons.id },
+      ...{ engine, etag, generatedAt, rootPersonId, personIds: persons.id, livingIds },
       ...{ fromCache, check, portraits },
     })
     this.currentState.set('ready')
     previous?.close()
     return 'shown'
+  }
+
+  /**
+   * The server confirmed a tree without whom this device chose: that answer is of no use
+   * any more, so it is not kept, and the device is asked again.
+   */
+  private forgetGoneViewer(slug: string): void {
+    const tree = this.tree()
+    if (slug !== this.slug() || tree === null || tree.fromCache) return
+    if (this.chosenViewer() !== null && this.answer() === null) {
+      this.chosenViewer.set(null)
+      this.viewers.delete(slug)
+    }
   }
 
   /** A tree on screen stays there: only a lock takes it away. */

@@ -8,9 +8,13 @@ import {
   input,
   output,
 } from '@angular/core'
+import { ActivatedRoute, Router } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
+import { PhraseTexts } from '../../core/i18n/phrase_texts'
+import { lastValue } from '../../core/last_value'
 import { EntryText } from '../../core/navigation/entry_text'
 import { TreeStore } from '../../core/tree/tree.store'
+import { WHO_PATH } from '../../domain/address/tree_path'
 import type { ViewerQuestion } from '../../domain/invitation/viewer_question'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
@@ -18,16 +22,23 @@ import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-s
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
+import { PreferencesComponent } from '../preferences/preferences'
 import { WhoQuestion } from '../search/who_question'
+
+/** One question is on screen at a time. */
+const NOT_NOW_MEANS = 'who-not-now-means'
 
 /**
  * What a tree asks before its pages: who looks at it, on a device that remembers nobody,
  * or whether the link that brought somebody is right about them. Nothing changes until
- * somebody answers, and "not now" leaves the tree as its root sees it.
+ * somebody answers, and "not now" leaves the tree as its root sees it, which the question
+ * says by name. It is the first screen of a relative who may read another language, so the
+ * language and the theme are here too.
  */
 @Component({
   selector: 'app-who-screen',
   imports: [
+    PreferencesComponent,
     RtButtonComponent,
     RtEmptyStateComponent,
     RtLoadingStateComponent,
@@ -37,17 +48,33 @@ import { WhoQuestion } from '../search/who_question'
     TranslocoPipe,
     WhoQuestion,
   ],
+  providers: [PhraseTexts],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (invitedId() === undefined) {
-      <rt-stack gap="lg">
-        <app-who-question [heading]="'who.first.title' | transloco" (choose)="choose($event)" />
-        <button rt-button type="button" data-testid="who.notNow" (click)="notNow()">
-          {{ 'who.notNow' | transloco }}
-        </button>
-      </rt-stack>
-    } @else if (invited(); as invited) {
-      <rt-stack gap="lg">
+    <rt-stack gap="lg">
+      @if (invitedId() === undefined) {
+        <app-who-question
+          [heading]="'who.first.title' | transloco"
+          [familyOf]="seenAs()"
+          (choose)="choose($event)"
+        />
+        <rt-stack gap="sm">
+          <button
+            rt-button
+            type="button"
+            data-testid="who.notNow"
+            [attr.aria-describedby]="seenAs() === null ? null : notNowMeans"
+            (click)="notNow()"
+          >
+            {{ 'who.notNow' | transloco }}
+          </button>
+          @if (seenAs(); as name) {
+            <p rtText="label" data-testid="who.notNowMeans" [id]="notNowMeans">
+              {{ 'who.notNowMeans' | transloco: { name } }}
+            </p>
+          }
+        </rt-stack>
+      } @else if (invited(); as invited) {
         <rt-stack gap="sm">
           <h1 rtText="display" tabindex="-1" data-testid="invited.title">
             {{
@@ -70,7 +97,7 @@ import { WhoQuestion } from '../search/who_question'
             type="button"
             variant="primary"
             data-testid="invited.yes"
-            (click)="store.chooseViewer(invited.id)"
+            (click)="choose(invited.id)"
           >
             {{ 'who.invited.yes' | transloco }}
           </button>
@@ -78,27 +105,36 @@ import { WhoQuestion } from '../search/who_question'
             {{ 'who.invited.no' | transloco }}
           </button>
         </rt-stack>
-      </rt-stack>
-    } @else if (persons.error()) {
-      <rt-empty-state
-        data-testid="invited.failed"
-        icon="circle-alert"
-        [level]="1"
-        [heading]="'tree.failedTitle' | transloco"
-        [text]="'tree.failedText' | transloco"
-      >
-        <button rt-button type="button" (click)="store.restart()">
-          {{ 'tree.retry' | transloco }}
-        </button>
-      </rt-empty-state>
-    } @else {
-      <rt-loading-state data-testid="invited.loading" [label]="'tree.loading' | transloco" />
-    }
+      } @else if (persons.error()) {
+        <rt-empty-state
+          data-testid="invited.failed"
+          icon="circle-alert"
+          [level]="1"
+          [heading]="'tree.failedTitle' | transloco"
+          [text]="'tree.failedText' | transloco"
+        >
+          <button rt-button type="button" (click)="store.restart()">
+            {{ 'tree.retry' | transloco }}
+          </button>
+        </rt-empty-state>
+      } @else {
+        <rt-loading-state data-testid="invited.loading" [label]="'tree.loading' | transloco" />
+      }
+      @if (invitedId() === undefined || invited()) {
+        <app-preferences scope="who" [listed]="true" />
+      }
+    </rt-stack>
   `,
 })
 export class WhoScreen {
   protected readonly store = inject(TreeStore)
   private readonly typed = inject(EntryText)
+  private readonly texts = inject(PhraseTexts)
+  private readonly router = inject(Router)
+  /** The frame of the tree, whose pages wait behind the question. */
+  private readonly frame = inject(ActivatedRoute)
+
+  protected readonly notNowMeans = NOT_NOW_MEANS
 
   /** Never `none`: then the pages are on screen instead. */
   readonly question = input.required<ViewerQuestion>()
@@ -120,6 +156,16 @@ export class WhoScreen {
     return persons.find((person) => person.id === id)
   })
 
+  private readonly names = lastValue(this.store.viewerNames())
+  /**
+   * Whom the tree is seen as while nobody answered, its root, in the words for a name
+   * that the tree hides. `null` until the tree has told.
+   */
+  protected readonly seenAs = computed(() => {
+    const names = this.names()
+    return names === undefined ? null : names.root.name.trim() || this.texts.key('viewer.hidden')
+  })
+
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement
     let asked: HTMLElement | null = null
@@ -133,13 +179,28 @@ export class WhoScreen {
     })
   }
 
-  protected choose(personId: string): void {
+  protected async choose(personId: string): Promise<void> {
+    await this.leaveItsOwnPage()
     if (this.store.chooseViewer(personId)) this.forgetTyped()
   }
 
-  protected notNow(): void {
+  protected async notNow(): Promise<void> {
+    await this.leaveItsOwnPage()
     this.store.chooseNobody()
     this.forgetTyped()
+  }
+
+  /**
+   * The page of "Who am I?" would ask again what was just answered: from its address an
+   * answer leads to the cover. It moves before the answer, so that page is never drawn.
+   */
+  private async leaveItsOwnPage(): Promise<void> {
+    if (this.frame.firstChild?.snapshot.routeConfig?.path !== WHO_PATH) return
+    await this.router.navigate(['./'], {
+      relativeTo: this.frame,
+      queryParamsHandling: 'preserve',
+      replaceUrl: true,
+    })
   }
 
   /** The page that comes now has the same entry of the history: a name typed here is not its text. */

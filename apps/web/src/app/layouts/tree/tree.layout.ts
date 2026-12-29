@@ -20,7 +20,12 @@ import { PortraitStore } from '../../core/portrait/portrait.store'
 import { CardSharing } from '../../core/sharing/card_sharing'
 import { TreeGate } from '../../core/tree/tree_gate'
 import { TreeStore } from '../../core/tree/tree.store'
-import { readInvitation, withoutInvitation } from '../../domain/invitation/invitation_address'
+import {
+  carriesInvitation,
+  readInvitation,
+  withoutInvitation,
+  type InvitationQuery,
+} from '../../domain/invitation/invitation_address'
 import { THREAD_PATH } from '../../domain/thread/thread_path'
 import { fanPath, SEARCH_PATH, treePath } from '../../domain/address/tree_path'
 import { RtBottomNavComponent } from '../../shared/ui/bottom-nav/bottom-nav.component'
@@ -210,9 +215,11 @@ export default class TreeLayout {
   /** From the query: whom a link takes its reader for. */
   readonly you = input<unknown>()
 
-  private readonly invited = computed(() => readInvitation(this.you()))
+  /** Every key of an invitation that the address has. */
+  private readonly said = computed<InvitationQuery>(() => ({ you: this.you() }))
+  private readonly invitation = computed(() => readInvitation(this.said()))
   /** What is asked before the pages; only its answer changes who looks at the tree. */
-  protected readonly question = this.store.viewerQuestion(this.invited)
+  protected readonly question = this.store.viewerQuestion(this.invitation)
   /** The tree is open and nothing is left to ask. */
   protected readonly pagesAreShown = computed(
     () => this.gate.screen() === 'tree' && this.question().kind === 'none'
@@ -262,10 +269,11 @@ export default class TreeLayout {
       this.gate.screen()
       untracked(() => this.sharing.close())
     })
-    // An invitation with nothing to ask has done its part. A saved copy may not have its person yet.
+    // An invitation with nothing to ask has done its part, and so has a key that is none.
+    // A saved copy may not have its person yet: the key waits for what the server says.
     effect(() => {
       const isSettled = this.gate.screen() === 'tree' && !this.store.fromCache()
-      if (isSettled && this.invited() !== null && this.question().kind !== 'invited') {
+      if (isSettled && carriesInvitation(this.said()) && this.question().kind !== 'invited') {
         untracked(() => this.dropInvitation())
       }
     })

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing'
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router'
 import { RouterTestingHarness } from '@angular/router/testing'
-import { redactLiving } from '@monkiroots/shared'
+import { redactLiving, type TreeData } from '@monkiroots/shared'
 import { installFakeDialog } from '../../../testing/fake-dialog'
 import { FakeBrowserTabs } from '../../../testing/fake-tree-lock-channel'
 import { FakeTreeServer, PASSPHRASE } from '../../../testing/fake-tree-server'
@@ -16,6 +16,7 @@ import { appRoutes } from '../../app.routes'
 import { LanguageService } from '../../core/i18n/language.service'
 import { EntryText } from '../../core/navigation/entry_text'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
+import { THEME_STORAGE_KEY } from '../../core/theme/theme.service'
 import { TREE_LOCK_CHANNEL } from '../../core/tree/tree_lock_channel'
 import { TreeStore } from '../../core/tree/tree.store'
 import { viewerStorageKey } from '../../core/tree/viewer.storage'
@@ -65,6 +66,18 @@ describe('who am I, before any page', () => {
   const policy = (living: 'hidden' | 'name_only') => {
     server.snapshot = fictionalSnapshot(redactLiving(fictionalFamily(), living))
   }
+  /** The family with some more of its persons alive, as an invitation needs them. */
+  const familyWithLiving = (...ids: string[]): TreeData => {
+    const family = fictionalFamily()
+    for (const person of family.persons) if (ids.includes(person.id)) person.living = true
+    return family
+  }
+  const type = (host: HTMLElement, text: string) => {
+    const field = host.querySelector<HTMLInputElement>('[data-testid="search.field"] input')!
+    field.value = text
+    field.dispatchEvent(new Event('input'))
+    return field
+  }
 
   beforeEach(() => {
     localStorage.clear()
@@ -95,10 +108,10 @@ describe('who am I, before any page', () => {
 
     expect(spokenText(id('who.title'))).toBe('¿Quién eres?')
     expect(host.querySelectorAll('h1')).toHaveLength(1)
-    // Nobody is marked as chosen yet: the root is one more to choose.
+    // Nobody is marked as chosen yet: the root is one more to choose, and nobody is "tú".
     expect(all('who.person').map(spokenText).slice(0, 2)).toEqual([
-      'Zelpha Glimworth tú Soy yo',
-      'Krellan Glimworth n. 1950 · tu padre Soy yo',
+      'Zelpha Glimworth Soy yo',
+      'Krellan Glimworth n. 1950 Soy yo',
     ])
     expect(all('who.person')).toHaveLength(12)
     expect(spokenText(id('who.notNow'))).toBe('Ahora no')
@@ -151,9 +164,7 @@ describe('who am I, before any page', () => {
   it('test_somebody_found_by_their_name_is_chosen_and_the_name_stays_nowhere', async () => {
     const { appears, id, all, press, host, address, store } = await visit('/t/glim/buscar')
     await appears('who.person')
-    const field = host.querySelector<HTMLInputElement>('[data-testid="search.field"] input')!
-    field.value = 'zorvan'
-    field.dispatchEvent(new Event('input'))
+    type(host, 'zorvan')
     await vi.waitFor(() => expect(all('who.person').map(spokenText)).toHaveLength(1))
     await vi.waitFor(() => expect(TestBed.inject(EntryText).isHeld()).toBe(true))
     await press(all('who.person')[0])
@@ -223,7 +234,337 @@ describe('who am I, before any page', () => {
     expect(id('cover.tree')).toBeNull()
   })
 
+  it('test_not_now_says_whose_tree_will_be_seen', async () => {
+    const { appears, id, harness } = await visit()
+    await appears('who.notNowMeans')
+
+    expect(spokenText(id('who.notNowMeans'))).toBe(
+      'Si eliges «Ahora no», verás el árbol como Zelpha Glimworth.'
+    )
+    // Whoever reaches the button without seeing the screen is told the same.
+    const described = id('who.notNow')!.getAttribute('aria-describedby')!
+    expect(document.getElementById(described)).toBe(id('who.notNowMeans'))
+    TestBed.inject(LanguageService).choose('en')
+    await harness.fixture.whenStable()
+    await vi.waitFor(() =>
+      expect(spokenText(id('who.notNowMeans'))).toBe(
+        'If you choose “Not now”, you will see the tree as Zelpha Glimworth.'
+      )
+    )
+  })
+
+  it('test_not_now_never_names_a_root_whose_name_the_tree_hides', async () => {
+    policy('hidden')
+    const { appears, id, host, harness } = await visit()
+    await appears('who.notNowMeans')
+
+    expect(spokenText(id('who.notNowMeans'))).toBe(
+      'Si eliges «Ahora no», verás el árbol como un familiar vivo.'
+    )
+    expect(spokenText(id('who.nearest'))).toBe('La familia más cercana de un familiar vivo')
+    expect(spokenText(host)).not.toMatch(/Zelpha/)
+    TestBed.inject(LanguageService).choose('en')
+    await harness.fixture.whenStable()
+    await vi.waitFor(() =>
+      expect(spokenText(id('who.notNowMeans'))).toBe(
+        'If you choose “Not now”, you will see the tree as a living relative.'
+      )
+    )
+    expect(spokenText(id('who.nearest'))).toBe('The closest family of a living relative')
+  })
+
+  it('test_the_first_visit_list_does_not_speak_as_the_root', async () => {
+    const { appears, id, all, host, press, person, harness, settled } = await visit()
+    await appears('who.person')
+    await settled()
+    const asTheRoot = /\b(tú|tu|tus|you|your)\b/i
+    const rows = () => all('who.person').map(spokenText)
+
+    // The family is named after whom the tree belongs to, and a row is a person and their years.
+    expect(spokenText(id('who.nearest'))).toBe('La familia más cercana de Zelpha Glimworth')
+    expect(id('who.nearest')!.tagName).toBe('H2')
+    expect(host.querySelector('ul')!.getAttribute('aria-label')).toBe(
+      'La familia más cercana de Zelpha Glimworth'
+    )
+    expect(rows()).toHaveLength(12)
+    expect(rows().slice(0, 3)).toEqual([
+      'Zelpha Glimworth Soy yo',
+      'Krellan Glimworth n. 1950 Soy yo',
+      'Quorina Ñandrél n. 1955 Soy yo',
+    ])
+    expect(rows().filter((row) => asTheRoot.test(row))).toEqual([])
+    expect(all('who.person').filter((row) => row.getAttribute('aria-current'))).toEqual([])
+
+    // Nor the persons found by their name.
+    type(host, 'glimworth')
+    await vi.waitFor(() => expect(rows()).not.toHaveLength(12))
+    await settled()
+    expect(rows()).toContain('Íñigo Glimworth 1920–1990 Soy yo')
+    expect(rows().filter((row) => asTheRoot.test(row))).toEqual([])
+    TestBed.inject(LanguageService).choose('en')
+    await harness.fixture.whenStable()
+    await vi.waitFor(() => expect(rows()).toContain('Íñigo Glimworth 1920–1990 This is me'))
+    expect(rows().filter((row) => asTheRoot.test(row))).toEqual([])
+    TestBed.inject(LanguageService).choose('es')
+    await harness.fixture.whenStable()
+
+    // After the answer the page of the question speaks from whoever answered.
+    await press(person('Krellan'))
+    await appears('cover.tree')
+    await harness.navigateByUrl('/t/glim/quien-soy')
+    await appears('who.person')
+    await settled()
+    expect(spokenText(id('who.nearest'))).toBe('Tu familia más cercana')
+    expect(rows().slice(0, 2)).toEqual([
+      'Krellan Glimworth n. 1950 · tú Ves el árbol como esta persona',
+      'Zelpha Glimworth tu hija Soy yo',
+    ])
+  })
+
+  it('test_the_question_can_change_language_and_theme', async () => {
+    const { appears, id, press, host } = await visit()
+    await appears('who.person')
+    const pressed = (name: string) => id(name)!.getAttribute('aria-pressed')
+
+    // After the question and its answers, for whoever reads the screen from the top.
+    const last = [...host.querySelectorAll('button')].at(-1)!
+    expect(last.closest('app-preferences')).not.toBeNull()
+    expect(
+      id('who.notNow')!.compareDocumentPosition(id('who.theme.light')!) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+
+    await press(id('who.language.en'))
+    await vi.waitFor(() => expect(spokenText(id('who.title'))).toBe('Who are you?'))
+    expect(document.documentElement.lang).toBe('en')
+    expect([pressed('who.language.en'), pressed('who.language.es')]).toEqual(['true', 'false'])
+    expect(spokenText(id('who.nearest'))).toBe('The closest family of Zelpha Glimworth')
+
+    await press(id('who.theme.dark'))
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark')
+    // The question is still the question, and nobody was chosen by the way.
+    expect([id('who.person') !== null, remembered()]).toEqual([true, null])
+
+    await press(id('who.theme.light'))
+    await press(id('who.language.es'))
+    await vi.waitFor(() => expect(spokenText(id('who.title'))).toBe('¿Quién eres?'))
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+  })
+
+  it('test_the_passphrase_can_be_asked_in_the_other_language_and_theme', async () => {
+    server.unlocked = false
+    const { appears, id, press } = await visit()
+    await appears('unlock.name')
+
+    await press(id('unlock.language.en'))
+    await vi.waitFor(() => expect(spokenText(id('unlock.submit'))).toBe('Enter the tree'))
+    await press(id('unlock.theme.dark'))
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+  })
+
+  it.each(['not now', 'somebody'])(
+    'test_a_name_typed_in_the_question_is_not_kept_with_the_page_that_comes: %s',
+    async (answer) => {
+      // A page that has no search of its own to empty what the entry keeps.
+      const { appears, id, all, press, host, address } = await visit('/t/glim/hilo')
+      await appears('who.person')
+      type(host, 'zorvan')
+      await vi.waitFor(() => expect(all('who.person').map(spokenText)).toHaveLength(1))
+      await vi.waitFor(() => expect(TestBed.inject(EntryText).isHeld()).toBe(true))
+
+      await press(answer === 'not now' ? id('who.notNow') : all('who.person')[0])
+      await appears('nav')
+
+      expect(address()).toBe('/t/glim/hilo')
+      expect(TestBed.inject(EntryText).isHeld()).toBe(false)
+    }
+  )
+
+  it('test_not_now_leaves_the_search_of_the_page_empty', async () => {
+    const { appears, id, all, press, host, address } = await visit('/t/glim/buscar')
+    await appears('who.person')
+    type(host, 'zorvan')
+    await vi.waitFor(() => expect(all('who.person').map(spokenText)).toHaveLength(1))
+
+    await press(id('who.notNow'))
+    await appears('search.surnames')
+
+    expect(address()).toBe('/t/glim/buscar')
+    expect(host.querySelector<HTMLInputElement>('[data-testid="search.field"] input')!.value).toBe(
+      ''
+    )
+    expect(id('search.count')?.textContent?.trim()).toBe('')
+    expect(id('search.results')).toBeNull()
+  })
+
+  it.each([
+    ['/t/glim/quien-soy', 'somebody'],
+    ['/t/glim/who-am-i', 'somebody'],
+    ['/t/glim/quien-soy', 'not now'],
+  ])(
+    'test_a_first_visit_at_the_page_of_the_question_lands_on_the_cover: %s, %s',
+    async (url, answer) => {
+      const { appears, id, press, person, address, store, settled } = await visit(url)
+      await appears('who.person')
+      expect(spokenText(id('who.title'))).toBe('¿Quién eres?')
+
+      await press(answer === 'not now' ? id('who.notNow') : person('Krellan'))
+      await appears('cover.tree')
+      await settled()
+
+      // Not the same question again, as a page.
+      expect(address()).toBe('/t/glim')
+      expect([id('who.title'), id('who.person')]).toEqual([null, null])
+      expect(store.viewer()).toBe(answer === 'not now' ? 'root' : 'dad')
+      expect(remembered()).toBe(answer === 'not now' ? NOBODY_CHOSEN : 'dad')
+    }
+  )
+
+  it('test_a_remembered_viewer_the_tree_no_longer_has_is_asked_again', async () => {
+    rememberViewer('zz-left-the-tree')
+    const { appears, id, press, settled, store, host } = await visit('/t/glim/hilo')
+    await appears('who.person')
+    await settled()
+
+    // Not seen as the root in silence: asked, with nobody marked, and the old answer is gone.
+    expect(spokenText(id('who.title'))).toBe('¿Quién eres?')
+    expect([id('thread.person'), id('viewer.notice'), id('nav')]).toEqual([null, null, null])
+    expect(store.hasChosenViewer()).toBe(false)
+    expect(remembered()).toBeNull()
+    expect(host.innerHTML).not.toContain('zz-left-the-tree')
+
+    await press(id('who.notNow'))
+    await appears('thread.person')
+    expect(remembered()).toBe(NOBODY_CHOSEN)
+  })
+
+  describe('a browser that keeps nothing', () => {
+    beforeEach(() => {
+      const blocked = () => {
+        throw new DOMException('The operation is insecure', 'SecurityError')
+      }
+      for (const method of ['getItem', 'setItem', 'removeItem'] as const) {
+        vi.spyOn(Storage.prototype, method).mockImplementation(blocked)
+      }
+    })
+
+    it.each(['not now', 'somebody'])(
+      'test_with_storage_blocked_the_answer_lasts_for_the_visit: %s',
+      async (answer) => {
+        const { appears, id, press, person, store, settled, harness } = await visit()
+        await appears('who.person')
+        await press(answer === 'not now' ? id('who.notNow') : person('Krellan'))
+        await appears('cover.tree')
+
+        // The browser brings the page back, and the app looks at the tree again.
+        await store.recheck()
+        await appears('cover.tree')
+        await settled()
+        expect([id('who.title'), store.viewer()]).toEqual([
+          null,
+          answer === 'not now' ? 'root' : 'dad',
+        ])
+
+        // Out of the tree and in again, without loading the app once more.
+        await harness.navigateByUrl('/')
+        await harness.navigateByUrl('/t/glim/hilo')
+        await appears('thread.person')
+        await settled()
+        expect([id('who.title'), store.viewer()]).toEqual([
+          null,
+          answer === 'not now' ? 'root' : 'dad',
+        ])
+      }
+    )
+
+    it('test_with_storage_blocked_closing_the_tree_still_forgets_the_answer', async () => {
+      const { appears, id, press, person, enter } = await visit()
+      await appears('who.person')
+      await press(person('Krellan'))
+      await appears('cover.tree')
+      id('nav.more')!.click()
+      await appears('more.close')
+      await press(id('more.close'))
+      await appears('unlock.name')
+
+      await enter(PASSPHRASE)
+      await appears('who.person')
+      expect(id('cover.tree')).toBeNull()
+    })
+  })
+
+  describe('two tabs', () => {
+    const answeredInTheOtherTab = (answer: string) => {
+      localStorage.setItem(viewerStorageKey('glim'), answer)
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: viewerStorageKey('glim'),
+          newValue: answer,
+          storageArea: localStorage,
+        })
+      )
+    }
+
+    it.each([
+      ['dad', 'dad'],
+      [NOBODY_CHOSEN, 'root'],
+    ])(
+      'test_an_answer_given_in_another_tab_is_taken_by_the_one_that_still_asks: %j',
+      async (answer, viewer) => {
+        const { appears, id, store, address, harness } = await visit('/t/glim/hilo')
+        await appears('who.person')
+
+        answeredInTheOtherTab(answer)
+        await harness.fixture.whenStable()
+        await appears('thread.person')
+
+        expect([id('who.title'), store.viewer(), address()]).toEqual([null, viewer, '/t/glim/hilo'])
+        expect(id('viewer.notice') !== null).toBe(viewer !== 'root')
+      }
+    )
+
+    it('test_a_tab_that_has_its_viewer_keeps_it_when_another_tab_chooses', async () => {
+      rememberViewer('mum')
+      const { appears, id, store, harness, settled } = await visit()
+      await appears('cover.tree')
+
+      answeredInTheOtherTab('dad')
+      await harness.fixture.whenStable()
+      await settled()
+
+      expect(store.viewer()).toBe('mum')
+      expect(spokenText(id('viewer.notice'))).toContain('Quorina Ñandrél')
+    })
+
+    it('test_an_answer_for_another_tree_or_for_nobody_of_this_one_is_not_an_answer', async () => {
+      const { appears, id, store, harness, settled } = await visit()
+      await appears('who.person')
+
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: viewerStorageKey('moor'),
+          newValue: 'dad',
+          storageArea: localStorage,
+        })
+      )
+      answeredInTheOtherTab('zz-nobody-zz')
+      await harness.fixture.whenStable()
+      await settled()
+
+      expect([id('who.title') !== null, store.viewer(), store.hasChosenViewer()]).toEqual([
+        true,
+        'root',
+        false,
+      ])
+    })
+  })
+
   describe('an invitation', () => {
+    beforeEach(() => {
+      server.snapshot = fictionalSnapshot(familyWithLiving('dad', 'mum'))
+    })
+
     it('test_an_invitation_asks_before_it_changes_the_viewer', async () => {
       const { appears, id, press, address, store, host } = await visit('/t/glim/hilo?you=dad')
       await appears('invited.title')
@@ -232,7 +573,10 @@ describe('who am I, before any page', () => {
       expect(document.activeElement).toBe(id('invited.title'))
       expect(spokenText(id('invited.yes'))).toBe('Soy yo')
       expect(spokenText(id('invited.no'))).toBe('Soy otra persona')
-      expect(host.querySelectorAll('button')).toHaveLength(2)
+      // Two answers and nothing else to press but the theme and the language.
+      expect(
+        [...host.querySelectorAll('button')].filter((button) => !button.closest('app-preferences'))
+      ).toHaveLength(2)
       expect([id('invited.hidden'), id('who.title'), id('nav'), id('thread.person')]).toEqual([
         null,
         null,
@@ -377,6 +721,134 @@ describe('who am I, before any page', () => {
       await appears('cover.tree')
       expect([store.viewer(), remembered()]).toEqual(['root', 'root'])
       await vi.waitFor(() => expect(address()).toBe('/t/glim'))
+    })
+    it('test_an_invitation_for_somebody_who_died_asks_the_plain_question', async () => {
+      const first = await visit('/t/glim?you=grandpa')
+      await first.appears('who.person')
+      await first.settled()
+
+      expect(spokenText(first.id('who.title'))).toBe('¿Quién eres?')
+      expect([first.id('invited.title'), first.id('invited.hidden')]).toEqual([null, null])
+      await vi.waitFor(() => expect(first.address()).toBe('/t/glim'))
+      expect([first.store.viewer(), remembered()]).toEqual(['root', null])
+
+      // A device that has a viewer has nothing to be asked.
+      rememberViewer('mum')
+      const known = await visit('/t/glim/hilo?you=grandpa')
+      await known.appears('thread.person')
+      await known.settled()
+      expect([known.id('who.title'), known.id('invited.title')]).toEqual([null, null])
+      await vi.waitFor(() => expect(known.address()).toBe('/t/glim/hilo'))
+      expect(known.store.viewer()).toBe('mum')
+    })
+
+    it('test_somebody_who_died_without_a_name_is_never_asked_about_as_a_living_relative', async () => {
+      const family = familyWithLiving('dad')
+      Object.assign(
+        family.persons.find(({ id }) => id === 'grandma')!,
+        {
+          ...{ displayName: '', givenName: '', surname: '' },
+        }
+      )
+      server.snapshot = fictionalSnapshot(family)
+      const { appears, id, settled, host } = await visit('/t/glim?you=grandma')
+      await appears('who.person')
+      await settled()
+
+      expect(id('invited.title')).toBeNull()
+      expect(spokenText(host)).not.toMatch(/familiar vivo/i)
+    })
+
+    it.each([
+      ['/t/glim/hilo?you=dad&you=mum', '/t/glim/hilo'],
+      ['/t/glim/hilo?grandparent=2&you=dad&you=dad', '/t/glim/hilo?grandparent=2'],
+      ['/t/glim/hilo?you=', '/t/glim/hilo'],
+    ])(
+      'test_a_key_written_twice_or_empty_is_no_invitation_and_leaves_the_address: %s',
+      async (url, clean) => {
+        const first = await visit(url)
+        await first.appears('who.person')
+        await first.settled()
+        expect(first.id('invited.title')).toBeNull()
+        await vi.waitFor(() => expect(first.address()).toBe(clean))
+        expect(remembered()).toBeNull()
+
+        rememberViewer('mum')
+        const known = await visit(url)
+        await known.appears('thread.person')
+        await known.settled()
+        expect([known.id('who.title'), known.id('invited.title')]).toEqual([null, null])
+        await vi.waitFor(() => expect(known.address()).toBe(clean))
+        expect(known.store.viewer()).toBe('mum')
+      }
+    )
+
+    it('test_an_invitation_waits_in_the_address_while_a_saved_copy_waits_for_the_server', async () => {
+      // The copy of this device is from before the invited was in the tree.
+      const older = fictionalFamily()
+      older.persons = older.persons.filter(({ id }) => id !== 'halfSister')
+      older.parentLinks = older.parentLinks.filter(({ childId }) => childId !== 'halfSister')
+      cache.entries.set('glim', {
+        slug: 'glim',
+        etag: '"0"',
+        version: fictionalSnapshot(older).v,
+        savedAt: '2026-01-01T00:00:00Z',
+        snapshot: fictionalSnapshot(older),
+      })
+      server.snapshot = fictionalSnapshot(familyWithLiving('halfSister'))
+      let answer!: () => void
+      const serverAnswers = new Promise<void>((resolve) => (answer = resolve))
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        if (String(input).endsWith('/snapshot')) await serverAnswers
+        return server.fetch(input, init)
+      })
+      rememberViewer('mum')
+
+      const { appears, id, settled, address, store, press } = await visit(
+        '/t/glim/hilo?you=halfSister'
+      )
+      await appears('thread.person')
+      await settled()
+      // The saved tree has nobody to ask about: its pages are shown, and the key is kept.
+      expect([store.fromCache(), id('invited.title')]).toEqual([true, null])
+      expect(address()).toBe('/t/glim/hilo?you=halfSister')
+
+      answer()
+      await appears('invited.title')
+      expect(spokenText(id('invited.title'))).toBe('¿Eres Ombria Glimworth?')
+      expect([store.fromCache(), store.viewer()]).toEqual([false, 'mum'])
+      expect(address()).toBe('/t/glim/hilo?you=halfSister')
+
+      await press(id('invited.yes'))
+      await appears('thread.person')
+      expect(store.viewer()).toBe('halfSister')
+      await vi.waitFor(() => expect(address()).toBe('/t/glim/hilo'))
+    })
+
+    it('test_an_invitation_at_the_page_of_the_question_lands_on_the_cover', async () => {
+      const { appears, id, press, address, store, settled } = await visit(
+        '/t/glim/quien-soy?you=dad'
+      )
+      await appears('invited.title')
+      await press(id('invited.yes'))
+      await appears('cover.tree')
+      await settled()
+
+      await vi.waitFor(() => expect(address()).toBe('/t/glim'))
+      expect([id('who.title'), store.viewer()]).toEqual([null, 'dad'])
+    })
+
+    it('test_the_invited_question_can_change_language_and_theme', async () => {
+      const { appears, id, press } = await visit('/t/glim?you=dad')
+      await appears('invited.title')
+
+      await press(id('who.language.en'))
+      await vi.waitFor(() =>
+        expect(spokenText(id('invited.title'))).toBe('Are you Krellan Glimworth?')
+      )
+      await press(id('who.theme.dark'))
+      expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+      expect(remembered()).toBeNull()
     })
   })
 })

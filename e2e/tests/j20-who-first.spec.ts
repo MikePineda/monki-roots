@@ -8,10 +8,15 @@ import { FAMILY, FIRST_VISIT_STATE, UNLOCKED_STATE, VIEWER_KEY } from '../family
 import { expect, test } from '../fixtures.ts'
 import { tabKey } from '../keyboard.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
-import { inviteAParent } from '../who.ts'
+import { anAncestorWhoDied, inviteAParent } from '../who.ts'
 
 const ancestors = (page: Page) => page.getByTestId('cover.ancestors').locator('dd')
 const remembered = (page: Page) => page.evaluate((key) => localStorage.getItem(key), VIEWER_KEY)
+const field = (page: Page) => page.getByTestId('search.field').locator('input')
+/** What the entry of the history keeps of what was typed. */
+const typed = (page: Page) => page.evaluate(() => JSON.stringify(history.state))
+/** "tú", "tu padre", "your father": what a row would say if it spoke as somebody. */
+const SPOKEN_AS_SOMEBODY = /(^|[\s·])(tú|tus?|you|your)($|[\s·])/i
 
 async function expectNoQuestion(page: Page) {
   await expect(page.getByTestId('cover.fact')).toBeVisible()
@@ -91,9 +96,20 @@ test.describe('J20 who am I, before any page', () => {
       await expect(page.getByTestId('cover.fact')).toHaveCount(0)
       await expect(page).toHaveTitle(FAMILY.name)
 
+      // Nobody answered yet: a row is a person, not what they are to the root, and the
+      // question says whose family it is and whose tree "Ahora no" leaves on screen.
+      const rows = page.getByTestId('who.person')
+      await expect(rows).toHaveCount(12)
+      await expect(rows.filter({ hasText: SPOKEN_AS_SOMEBODY })).toHaveCount(0)
+      const meaning = page.getByTestId('who.notNowMeans')
+      await expect(meaning).toHaveText(/^\s*Si eliges «Ahora no», verás el árbol como \S.*\.\s*$/)
+      const [, root] = /como (.+)\.$/.exec((await meaning.innerText()).trim())!
+      await expect(page.getByTestId('who.nearest')).toHaveText(`La familia más cercana de ${root}`)
+      await expect(rows.first()).toContainText(root)
+
       // The keyboard reaches the field first, and "Ahora no" after the family.
       await page.keyboard.press(tabKey(browserName))
-      await expect(page.getByTestId('search.field').locator('input')).toBeFocused()
+      await expect(field(page)).toBeFocused()
       await page.getByTestId('who.notNow').focus()
       await page.keyboard.press('Enter')
 
@@ -106,8 +122,9 @@ test.describe('J20 who am I, before any page', () => {
       await expectNoQuestion(page)
       await expect(ancestors(page)).toHaveText('384')
 
-      // The way back to the question is where it was.
+      // The way back to the question is where it was, and the tree is whose it said.
       await page.getByTestId('nav.more').click()
+      await expect(page.getByTestId('viewer.choice')).toContainText(root)
       await page.getByTestId('viewer.choice').getByRole('link').click()
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('¿Quién soy?')
       await expect(page.getByTestId('who.notNow')).toHaveCount(0)
@@ -118,11 +135,107 @@ test.describe('J20 who am I, before any page', () => {
       await expect(page.getByTestId('who.person').first()).toBeVisible()
       await expect(page.getByTestId('thread.line')).toHaveCount(0)
 
-      await page.getByTestId('who.person').nth(1).click()
+      // Found by their name, which the entry of the history keeps while the question is there.
+      const name = await page.getByTestId('who.person').nth(1).locator('.type-name').innerText()
+      await field(page).fill(name)
+      await expect(page.getByTestId('search.count')).not.toBeEmpty()
+      await expect.poll(() => typed(page)).toContain(name)
+      await page.getByTestId('who.person').filter({ hasText: name }).first().click()
       await expect(page.getByTestId('thread.line')).toBeVisible()
       await expect(page).toHaveURL(`${FAMILY.path}/hilo?grandparent=4`)
+      await expect(page.getByTestId('viewer.notice')).toContainText(name)
+      // The page that came has the same entry, and nothing of the name is left in it.
+      await expect.poll(() => typed(page)).not.toContain(name)
+      expect(await typed(page)).not.toContain('searchText')
+    })
+
+    test('test_not_now_leaves_no_typed_name_behind', async ({ page }) => {
+      await page.goto(`${FAMILY.path}/hilo`)
+      await expect(page.getByTestId('who.person').first()).toBeVisible()
+      await field(page).fill('zandrobar')
+      await expect(page.getByTestId('search.count')).not.toBeEmpty()
+      await expect(
+        page.getByTestId('who.person').filter({ hasText: SPOKEN_AS_SOMEBODY })
+      ).toHaveCount(0)
+      await expect.poll(() => typed(page)).toContain('zandrobar')
+
+      await page.getByTestId('who.notNow').click()
+      await expect(page.getByTestId('thread.line')).toBeVisible()
+      await expect.poll(() => typed(page)).not.toContain('zandrobar')
+      expect(await typed(page)).not.toContain('searchText')
+    })
+
+    test('test_a_first_visit_at_the_page_of_the_question_lands_on_the_cover', async ({ page }) => {
+      await page.goto(`${FAMILY.path}/who-am-i`)
+      await expect(page.getByTestId('who.title')).toHaveText('¿Quién eres?')
+      await page.getByTestId('who.person').nth(1).click()
+
+      await expect(ancestors(page)).not.toHaveText('384')
       await expect(page.getByTestId('viewer.notice')).toBeVisible()
-      expect(await page.evaluate(() => JSON.stringify(history.state))).not.toContain('searchText')
+      await expect(page).toHaveURL(FAMILY.path)
+      await expect(page.getByTestId('who.title')).toHaveCount(0)
+    })
+
+    test('test_the_question_changes_language_and_theme_with_the_keyboard', async ({
+      page,
+      browserName,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 740 })
+      await page.goto(FAMILY.path)
+      await expect(page.getByTestId('who.person').first()).toBeVisible()
+      const tab = tabKey(browserName)
+
+      // After "Ahora no" come the theme and the language, one stop each.
+      await page.getByTestId('who.notNow').focus()
+      for (const stop of ['who.theme.light', 'who.theme.dark', 'who.theme.system']) {
+        await page.keyboard.press(tab)
+        await expect(page.getByTestId(stop)).toBeFocused()
+      }
+      await page.getByTestId('who.theme.dark').focus()
+      await page.keyboard.press('Enter')
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+      await page.keyboard.press(tab)
+      await page.keyboard.press(tab)
+      await expect(page.getByTestId('who.language.es')).toBeFocused()
+      await page.keyboard.press(tab)
+      await page.keyboard.press('Enter')
+
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+      await expect(page.getByTestId('who.title')).toHaveText('Who are you?')
+      await expect(page.getByTestId('who.notNowMeans')).toHaveText(
+        /^\s*If you choose “Not now”, you will see the tree as \S.*\.\s*$/
+      )
+      await expect(
+        page.getByTestId('who.person').filter({ hasText: SPOKEN_AS_SOMEBODY })
+      ).toHaveCount(0)
+      await expect(page.getByTestId('who.language.en')).toBeFocused()
+      await expectNoOverflow(page, 'who, dark and in English')
+      await expectLargeTargets(page)
+      await expectNoSeriousViolations(page)
+      // Nobody was chosen by the way, and the choice is kept for the pages.
+      expect(await remembered(page)).toBeNull()
+      await page.getByTestId('who.notNow').click()
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your tree in numbers')
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    })
+
+    test('test_an_invitation_for_somebody_who_died_or_written_twice_asks_the_plain_question', async ({
+      page,
+      browser,
+    }) => {
+      const died = await anAncestorWhoDied(browser)
+      await page.goto(`${FAMILY.path}?you=${encodeURIComponent(died)}`)
+      await expect(page.getByTestId('who.title')).toHaveText('¿Quién eres?')
+      await expect(page.getByTestId('invited.title')).toHaveCount(0)
+      await expect(page).toHaveURL(FAMILY.path)
+
+      const { link } = await inviteAParent(browser)
+      const living = new URL(link).searchParams.get('you')!
+      await page.goto(`${link}&you=${encodeURIComponent(living)}`)
+      await expect(page.getByTestId('who.title')).toHaveText('¿Quién eres?')
+      await expect(page.getByTestId('invited.title')).toHaveCount(0)
+      await expect(page).toHaveURL(FAMILY.path)
+      expect(await remembered(page)).toBeNull()
     })
 
     test('test_somebody_else_than_the_invited_gets_the_plain_question_and_a_wrong_link_too', async ({

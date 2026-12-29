@@ -311,6 +311,63 @@ describe('TreeStore', () => {
     expect((await value(asked(() => store.summary()))).viewer.id).toBe('root')
   })
 
+  it('test_a_viewer_the_server_no_longer_has_is_forgotten_and_the_device_is_asked_again', async () => {
+    const store = await visitAndOpen()
+    const question = store.viewerQuestion(() => null)
+    store.chooseViewer('brother')
+    expect([store.hasChosenViewer(), question()]).toEqual([true, { kind: 'none' }])
+
+    serve(fictionalSnapshot(newerFamily('brother')), '"two"')
+    await store.refresh()
+
+    expect([store.hasChosenViewer(), question()]).toEqual([false, { kind: 'who' }])
+    expect(localStorage.getItem(viewerStorageKey('family'))).toBeNull()
+    // The next visit is asked too, and "not now" is an answer that no tree takes away.
+    const later = await visitAndOpen()
+    expect(later.hasChosenViewer()).toBe(false)
+    later.chooseNobody()
+    serve(fictionalSnapshot(newerFamily('dad')), '"three"')
+    await later.refresh()
+    expect([later.hasChosenViewer(), localStorage.getItem(viewerStorageKey('family'))]).toEqual([
+      true,
+      '',
+    ])
+  })
+
+  it('test_a_viewer_missing_from_a_saved_copy_is_kept_until_the_server_says', async () => {
+    serve(fictionalSnapshot(newerFamily('brother')), '"old"')
+    await visitAndOpen()
+    localStorage.setItem(viewerStorageKey('family'), 'brother')
+    offline()
+
+    const store = await visitAndOpen()
+    // Asked while the copy has nobody to see the tree as, and nothing is thrown away yet.
+    expect([store.fromCache(), store.hasChosenViewer(), store.viewer()]).toEqual([
+      true,
+      false,
+      'root',
+    ])
+    expect(localStorage.getItem(viewerStorageKey('family'))).toBe('brother')
+
+    serve(fictionalSnapshot(), '"new"')
+    await store.refresh()
+    expect([store.fromCache(), store.hasChosenViewer(), store.viewer()]).toEqual([
+      false,
+      true,
+      'brother',
+    ])
+  })
+
+  it('test_only_the_living_whom_the_tree_has_are_asked_about', async () => {
+    const store = await visitAndOpen()
+    const about = (personId: string) => store.viewerQuestion(() => ({ kind: 'self', personId }))()
+
+    // The root is the one living person of this family.
+    expect(about('root')).toEqual({ kind: 'invited', personId: 'root' })
+    expect(about('dad')).toEqual({ kind: 'who' })
+    expect(about('nobody')).toEqual({ kind: 'who' })
+  })
+
   it('test_changing_the_viewer_recomputes_kinship_and_longest_lines', async () => {
     const store = await visitAndOpen()
     const sheet = asked(() => store.person(() => 'grandpa'))

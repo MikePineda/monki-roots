@@ -20,6 +20,7 @@ import { RtRiverComponent } from '../../shared/ui/river/river.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextFieldComponent } from '../../shared/ui/text-field/text-field.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
+import { PreferencesComponent } from '../preferences/preferences'
 
 type Attempt = 'idle' | 'submitting' | 'wrong' | 'limited' | 'offline' | 'failed'
 
@@ -30,6 +31,7 @@ type Attempt = 'idle' | 'submitting' | 'wrong' | 'limited' | 'offline' | 'failed
 @Component({
   selector: 'app-unlock-screen',
   imports: [
+    PreferencesComponent,
     RtButtonComponent,
     RtRiverComponent,
     RtStackComponent,
@@ -74,6 +76,8 @@ type Attempt = 'idle' | 'submitting' | 'wrong' | 'limited' | 'offline' | 'failed
           </button>
         </rt-stack>
       </form>
+      <!-- The first screen of a relative, who may read the other language. -->
+      <app-preferences scope="unlock" [listed]="true" />
     </rt-stack>
   `,
 })
