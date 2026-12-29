@@ -26,6 +26,7 @@ export const MAIN_PAGES = [
   { path: '/lugares/viaje?look=table', ready: 'journey.table' },
   { path: '/quien-soy', ready: 'who.person' },
   { path: '/tu', ready: 'you.close' },
+  { path: '/tu/invitaciones', ready: 'invitations.empty' },
 ] as const
 
 /** Opens every main page, then the page of the last person of the thread. */
