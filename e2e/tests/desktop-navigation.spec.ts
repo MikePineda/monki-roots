@@ -93,6 +93,14 @@ async function expectTargetsForAPointer(page: Page, message: string) {
   expect(small, message).toEqual([])
 }
 
+/** An answer to the keeper with this many notes that nobody has seen. */
+const newNotes = (total: number) => {
+  const createdAt = '2026-12-28T17:05:00.000Z'
+  const note = { personId: null, page: null, text: 'Faltan fotos.', state: 'new', createdAt }
+  const feedback = Array.from({ length: total }, (_, id) => ({ ...note, id, visitor: null }))
+  return { feedback, page: 1, perPage: Math.max(50, total), total }
+}
+
 test.describe('the app on a desktop', () => {
   test('test_a_relative_unlocks_and_reaches_every_destination_and_every_mode_by_the_rail', async ({
     page,
@@ -383,45 +391,62 @@ test.describe('the app on a desktop', () => {
       expect(new Set(tops.map(Math.round)).size).toBe(1)
     })
 
-    for (const language of LANGUAGES) {
-      test(`test_the_top_line_of_a_desktop_is_one_row_and_its_field_says_whole_words_${language}`, async ({
-        page,
-      }) => {
-        await prefer(page, language, 'light')
-        await page.goto(FAMILY.path)
-        await expect(page.getByTestId('topLine.act')).toBeVisible()
-        for (const width of [1024, 1279, 1280, 1366, 1440]) {
-          await page.setViewportSize({ width, height: 768 })
-          const tops = await page
-            .locator('[data-testid="topLine.search"], [data-testid="topLine.who"] > *')
-            .evaluateAll((all) =>
-              all.map((one) => {
-                const { top, height } = one.getBoundingClientRect()
-                return { middle: Math.round(top + height / 2), height }
-              })
+    test.describe('with the notes of whoever keeps the tree', () => {
+      // The answers are invented here, and a service worker would ask for them itself.
+      test.use({ serviceWorkers: 'block' })
+
+      for (const language of LANGUAGES) {
+        for (const waiting of [0, 3, 42, 120]) {
+          const counted = waiting === 0 ? '' : `_with_${waiting}_new_notes`
+          test(`test_the_top_line_of_a_desktop_is_one_row_and_its_field_says_whole_words_${language}${counted}`, async ({
+            page,
+          }) => {
+            await page.route(/\/feedback\?page=/, (route) =>
+              route.fulfill({ json: newNotes(waiting) })
             )
-          expect(tops).toHaveLength(4)
-          const middles = tops.map(({ middle }) => middle)
-          expect(Math.max(...middles) - Math.min(...middles), String(width)).toBeLessThanOrEqual(1)
-          expect(Math.max(...tops.map(({ height }) => height)), String(width)).toBeLessThanOrEqual(
-            48
-          )
-          const { needed, room } = await page
-            .getByTestId('topLine.search')
-            .locator('input')
-            .evaluate((field: HTMLInputElement) => {
-              const words = document.createElement('span')
-              words.textContent = field.placeholder
-              words.style.cssText = `font: ${getComputedStyle(field).font}; position: absolute; white-space: nowrap`
-              document.body.append(words)
-              const needed = words.getBoundingClientRect().width
-              words.remove()
-              return { needed, room: field.clientWidth }
-            })
-          expect(needed, `the words of the field at ${width}`).toBeLessThanOrEqual(room)
+            await prefer(page, language, 'light')
+            await page.goto(FAMILY.path)
+            await expect(page.getByTestId('topLine.act')).toBeVisible()
+            const pill = page.getByTestId('topLine.settings').locator('rt-state-pill')
+            await expect(pill).toHaveCount(waiting === 0 ? 0 : 1)
+            for (const width of [1024, 1279, 1280, 1366, 1440]) {
+              await page.setViewportSize({ width, height: 768 })
+              const tops = await page
+                .locator('[data-testid="topLine.search"], [data-testid="topLine.who"] > *')
+                .evaluateAll((all) =>
+                  all.map((one) => {
+                    const { top, height } = one.getBoundingClientRect()
+                    return { middle: Math.round(top + height / 2), height }
+                  })
+                )
+              expect(tops).toHaveLength(4)
+              const middles = tops.map(({ middle }) => middle)
+              expect(
+                Math.max(...middles) - Math.min(...middles),
+                String(width)
+              ).toBeLessThanOrEqual(1)
+              expect(
+                Math.max(...tops.map(({ height }) => height)),
+                String(width)
+              ).toBeLessThanOrEqual(48)
+              const { needed, room } = await page
+                .getByTestId('topLine.search')
+                .locator('input')
+                .evaluate((field: HTMLInputElement) => {
+                  const words = document.createElement('span')
+                  words.textContent = field.placeholder
+                  words.style.cssText = `font: ${getComputedStyle(field).font}; position: absolute; white-space: nowrap`
+                  document.body.append(words)
+                  const needed = words.getBoundingClientRect().width
+                  words.remove()
+                  return { needed, room: field.clientWidth }
+                })
+              expect(needed, `the words of the field at ${width}`).toBeLessThanOrEqual(room)
+            }
+          })
         }
-      })
-    }
+      }
+    })
 
     test('test_the_places_take_the_width_with_their_countries_beside_the_drawing', async ({
       page,

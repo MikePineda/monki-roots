@@ -72,6 +72,7 @@ test.describe('a note and the inbox on a desktop', () => {
     await expect(keeper.getByTestId('topLine.settings')).not.toContainText('nuevo')
 
     await keeper.getByTestId('inbox.list.entries').click()
+    await expect(rows).toContainText(GUEST.words)
     await expect(shown).toContainText(GUEST.words)
     await expect(shown).toContainText('se agrega donde armas el árbol')
     await close()
