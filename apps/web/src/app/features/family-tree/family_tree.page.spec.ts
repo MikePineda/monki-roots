@@ -364,7 +364,8 @@ describe('FamilyTreePage', () => {
       const { option, rows, label, card } = await render(fictionalFamily(), '?look=table&gen=5')
       const from = (row: HTMLElement) => row.querySelector('[data-testid="familyTree.from"]')
       const between = rows().filter((row) => spokenText(row).startsWith(BETWEEN))
-      const mum = rows().find((row) => spokenText(row).startsWith('Quorina'))!
+      const mum = rows().find((row) => spokenText(row).startsWith('QÑ Quorina'))!
+      expect(mum.querySelector('rt-face')).not.toBeNull()
 
       // A tree is drawn from a person of it, or from the viewer: never from somebody in between.
       expect(between.map(from)).toEqual([null, null])

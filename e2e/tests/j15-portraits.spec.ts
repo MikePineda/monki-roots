@@ -154,9 +154,9 @@ test.describe('J15 the portraits', () => {
     const seen = new Set<boolean>()
     for (const position of [4, 5, 6, 7, 8, 9]) {
       await page.goto(`${FAMILY.path}/mi-gente/abanico?place=${position}`)
-      const panel = page.getByTestId('fan.panel')
+      const panel = page.getByTestId('fan.peek')
       await expect(panel).toBeVisible()
-      const href = (await page.getByTestId('fan.person').getAttribute('href'))!
+      const href = (await page.getByTestId('fan.peek.page').getAttribute('href'))!
       const has = known.has(href.split('/').at(-1)!)
       seen.add(has)
       if (has) await expectDrawn(panel.locator('img'))

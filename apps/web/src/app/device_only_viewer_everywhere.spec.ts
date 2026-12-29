@@ -77,7 +77,7 @@ const MAY_BE_SAID = {
   // Their place in a drawing, in a thread and on a way; what the viewer said each relative
   // in between is to them; and that "you" are alive. Nothing about dates, places or gaps.
   es: new Set<string>([
-    'Abanico de siete generaciones de antepasados. En el centro: ⟦you⟧. La vista de tabla tiene los mismos datos.',
+    'Abanico de siete generaciones de antepasados. En el centro: ⟦you⟧. La lista tiene a las mismas personas.',
     'Ver el árbol desde ⟦you⟧',
     'Árbol genealógico. En el centro: ⟦you⟧. La vista de tabla tiene los mismos datos.',
     '⟦between⟧ Gen. # · tu abuela',
@@ -105,13 +105,14 @@ const MAY_BE_SAID = {
     '⟦you⟧ Por aquí llegas a esta persona',
     '⟦you⟧ vive',
     '⟦you⟧ vive · Aquí empieza la línea',
-    '⟦you⟧ ⟦you⟧',
+    // A row of a list: "Tú" in the circle, as the name and as what they are to themselves.
+    '⟦you⟧ ⟦you⟧ ⟦you⟧',
     // The first row of the nearest stars, as a table: who looks, and that they are alive.
-    '⟦you⟧ ⟦you⟧ · vive',
+    '⟦you⟧ ⟦you⟧ ⟦you⟧ · vive',
   ]),
   en: new Set<string>([
     'Family tree. In the middle: ⟦you⟧. The table view has the same data.',
-    'Fan of seven generations of ancestors. In the middle: ⟦you⟧. The table view has the same data.',
+    'Fan of seven generations of ancestors. In the middle: ⟦you⟧. The list has the same people.',
     'See the tree from ⟦you⟧',
     '⟦between⟧ Gen. # · your father',
     '⟦between⟧ Gen. # · your grandmother',
@@ -131,7 +132,7 @@ const MAY_BE_SAID = {
     '⟦you⟧ This is how you reach this person',
     '⟦you⟧ living',
     '⟦you⟧ living · The line begins here',
-    '⟦you⟧ ⟦you⟧',
+    '⟦you⟧ ⟦you⟧ ⟦you⟧',
     '⟦you⟧. ⟦you⟧. Living ⟦you⟧ ⟦you⟧',
   ]),
 }

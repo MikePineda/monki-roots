@@ -19,7 +19,6 @@ export const TEXT_STYLES = [
   'sky',
   'fan',
   'face',
-  'fan-centre',
 ] as const
 
 export type TextStyle = (typeof TEXT_STYLES)[number]
@@ -47,7 +46,6 @@ const CLASSES: Record<TextStyle, string> = {
   'fan': 'type-fan',
   // Initials in a face: as large as its container says.
   'face': 'type-face',
-  'fan-centre': 'type-fan-centre',
 }
 const TONES: Record<TextTone, string> = {
   primary: 'text-ink-1',

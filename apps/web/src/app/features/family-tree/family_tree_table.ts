@@ -19,6 +19,7 @@ import type { FamilyTree, FamilyTreePerson } from '../../core/tree/tree_view_mod
 import { personPath } from '../../domain/address/person_path'
 import { placeAlong } from '../../domain/family_tree/tree_opening'
 import type { FamilyTreePlace } from '../../domain/family_tree/family_tree'
+import { rowFace } from '../../layouts/people/row_face'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtIconComponent } from '../../shared/ui/icon/icon.component'
 import { RtTableComponent } from '../../shared/ui/table/table.component'
@@ -100,6 +101,7 @@ interface Row {
                     rt-table-person
                     [routerLink]="link(person)"
                     [name]="texts.name(person)"
+                    [face]="face(person)"
                     [detail]="detail(person)"
                     [legendary]="person.reliability === 'legendary'"
                   ></a>
@@ -188,6 +190,7 @@ interface Row {
 })
 export class FamilyTreeTable {
   protected readonly texts = inject(FamilyTreeTexts)
+  protected readonly face = rowFace()
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement
 
   private readonly injector = inject(Injector)

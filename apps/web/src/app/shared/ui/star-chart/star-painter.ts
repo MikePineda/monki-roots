@@ -9,7 +9,7 @@ import {
 import { onScreen, rimRadius, type StarStage, type StarWindow } from './star-window'
 
 const TONES = [
-  'surface-0',
+  'surface-1',
   'ink-1',
   'ink-2',
   'ink-3',
@@ -168,7 +168,7 @@ export function paintSky(
       if (size < LEAST_HOLLOW) dot(pen, across(star), down(star), size)
       else circle(pen, across(star), down(star), size)
     }
-    pen.fillStyle = colours[size < LEAST_HOLLOW ? 'ink-3' : 'surface-0']
+    pen.fillStyle = colours[size < LEAST_HOLLOW ? 'ink-3' : 'surface-1']
     pen.fill()
     if (size >= LEAST_HOLLOW) stroke(pen, colours['ink-2'], Math.max(0.8, size / 3))
   }
@@ -179,6 +179,8 @@ export function paintOver(
   pen: StarPen,
   sky: StarSky,
   names: readonly StarName[],
+  /** Who the pole is, written under it. Empty for nothing. */
+  poleName: string,
   selected: number | null,
   ink: StarInk,
   window: StarWindow,
@@ -190,7 +192,7 @@ export function paintOver(
   pen.setLineDash([])
   pen.beginPath()
   circle(pen, window.x, window.y, pole * 1.7)
-  pen.fillStyle = colours['surface-0']
+  pen.fillStyle = colours['surface-1']
   pen.fill()
   stroke(pen, colours['ink-1'], 1.5)
   pen.beginPath()
@@ -208,6 +210,13 @@ export function paintOver(
     const [text, y] = [String(ring), window.y - sky.radii[ring] * radius]
     write(pen, text, window.x, y, ink.caption, 'ink-2', ink)
     const [half, up] = [pen.measureText(text).width / 2 + 2, ink.caption.line / 2]
+    written.push({ left: window.x - half, right: window.x + half, top: y - up, bottom: y + up })
+  }
+
+  if (poleName !== '') {
+    const y = window.y + pole * 1.7 + ink.name.line / 2 + 2
+    write(pen, poleName, window.x, y, ink.name, 'ink-1', ink)
+    const [half, up] = [pen.measureText(poleName).width / 2 + 4, ink.name.line / 2]
     written.push({ left: window.x - half, right: window.x + half, top: y - up, bottom: y + up })
   }
 
@@ -240,7 +249,7 @@ export function paintOver(
     const around = Math.max(10, starRadius(sky.magnitudes[selected], window.scale) * 1.6 + 4)
     pen.beginPath()
     circle(pen, at.x, at.y, around)
-    stroke(pen, colours['surface-0'], 7)
+    stroke(pen, colours['surface-1'], 7)
     stroke(pen, colours.accent, 3)
   }
 }
@@ -251,7 +260,7 @@ function stroke(pen: StarPen, colour: string, width: number): void {
   pen.stroke()
 }
 
-/** On a halo of the page, or the lines would run through the letters. */
+/** On a halo of the plate, or the lines would run through the letters. */
 function write(
   pen: StarPen,
   text: string,
@@ -262,7 +271,7 @@ function write(
   { colours }: StarInk
 ): void {
   pen.font = font
-  pen.strokeStyle = colours['surface-0']
+  pen.strokeStyle = colours['surface-1']
   pen.lineWidth = 5
   pen.strokeText(text, x, y)
   pen.fillStyle = colours[tone]

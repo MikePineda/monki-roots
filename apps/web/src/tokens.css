@@ -123,7 +123,6 @@
   /* Initials or "Tú" inside a face, 38 % of it: it needs a container around it. */
   --type-face: 560 38cqi / 1 var(--family-serif);
   /* Until the fan has a face at its centre. */
-  --type-fan-centre: 560 19px / 1 var(--family-serif);
   --type-number-hero-tracking: -0.0107em; /* -0.6px at 56px */
 
   /* Spacing: multiples of 4px. */

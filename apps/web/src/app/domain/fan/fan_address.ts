@@ -10,6 +10,9 @@ export type FanColour = (typeof FAN_COLOURS)[number]
 
 export type FanLook = 'chart' | 'table'
 
+/** The grandparents: the nearest generation that everybody wants to see whole. */
+const FIRST_LISTED = 2
+
 /** What is chosen on the fan page. The centre is in the path. */
 export interface FanChoice {
   colour: FanColour
@@ -18,6 +21,8 @@ export interface FanChoice {
   place: number | null
   /** Position in the list of countries, from 0. */
   country: number
+  /** The one that the list reads, where it reads one at a time. */
+  generation: number
 }
 
 /** The query of the address. `null` leaves a parameter out. */
@@ -27,6 +32,7 @@ export interface FanQuery {
   look: string | null
   place: string | null
   country: string | null
+  gen: string | null
 }
 
 /** Takes anything, because anybody can edit an address: what it cannot read is the default. */
@@ -36,16 +42,18 @@ export function readFanAddress(query: { [Name in keyof FanQuery]?: unknown }): F
     look: query.look === 'table' ? 'table' : 'chart',
     place: count(query.place),
     country: (count(query.country) ?? 1) - 1,
+    generation: query.gen === '0' ? 0 : (count(query.gen) ?? FIRST_LISTED),
   }
 }
 
 /** Positions only, never a name or a place: `?colour=country&country=2&place=9`. */
-export function fanQuery({ colour, look, place, country }: FanChoice): FanQuery {
+export function fanQuery({ colour, look, place, country, generation }: FanChoice): FanQuery {
   return {
     colour: colour === 'grandparent' ? null : colour,
     look: look === 'chart' ? null : look,
     place: place === null ? null : String(place),
     country: country === 0 || colour !== 'country' ? null : String(country + 1),
+    gen: generation === FIRST_LISTED ? null : String(generation),
   }
 }
 

@@ -645,11 +645,13 @@ describe('TreeLayout', () => {
       host
         .querySelector('[data-position="4"]')!
         .dispatchEvent(new Event('click', { bubbles: true }))
-      await appears('fan.panel')
+      await appears('fan.peek.centre')
       look()
-      id('fan.recentre')!.click()
+      id('fan.peek.centre')!.click()
       await appears('fan.centre')
       look()
+      openMoreOptions(host)
+      await appears('fan.view.table')
       id('fan.view.table')!.click()
       await appears('fan.table')
       look()
@@ -683,8 +685,10 @@ describe('TreeLayout', () => {
       host
         .querySelector('[data-star-stage]')!
         .dispatchEvent(new MouseEvent('click', { clientX: 195, clientY: 195, bubbles: true }))
-      await appears('sky.panel')
+      await appears('sky.peek')
       look()
+      openMoreOptions(host)
+      await appears('sky.view.table')
       id('sky.view.table')!.click()
       await appears('sky.group')
       host.querySelectorAll<HTMLElement>('[data-testid="sky.group"]')[1].click()

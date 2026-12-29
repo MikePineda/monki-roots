@@ -170,6 +170,25 @@ describe('ViewerSky', () => {
     for (const nobody of [-1, 9, 1.5]) expect(sky.star(nobody)).toBeNull()
   })
 
+  it('test_a_star_knows_the_stars_of_its_family_by_who_they_are', () => {
+    const sky = skyOf(fictionalFamily())
+    const dad = Array.from(sky.chart().x.keys()).find(
+      (star) => sky.star(star)!.person.id === 'dad'
+    )!
+    const near = sky.star(dad)!.near
+
+    // Both parents, the child, and the other parent of that child.
+    expect(near.map(({ id }) => id).sort()).toEqual(['grandma', 'grandpa', 'mum', 'root'])
+    for (const { id, star } of near) expect(sky.star(star)!.person.id).toBe(id)
+    // Whoever is no star is not there: the pole has no children in the sky.
+    expect(
+      sky
+        .star(0)!
+        .near.map(({ id }) => id)
+        .sort()
+    ).toEqual(['dad', 'mum'])
+  })
+
   it('test_the_persons_of_a_constellation_come_nearest_first_and_some_at_a_time', () => {
     const sky = skyOf(syntheticTree({ seed: 9, personCount: 4000, depth: 13 }))
     const at = sky
