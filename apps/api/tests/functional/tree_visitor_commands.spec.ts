@@ -197,13 +197,17 @@ test.group('Commands for links, visitors and notes', (group) => {
     assert.equal(exitCode, 0)
     const row = (id: number) => output.split('\n').find((line) => line.startsWith(`${id}|`)) ?? ''
     // What they typed, because the owner asked to read it; persons by their id.
-    assert.include(row(person.id), person.name!)
+    assert.include(row(person.id), `|"${person.name}"|`)
     assert.include(row(person.id), 'person S000001')
     assert.include(row(person.id), 'maternal')
     assert.include(row(person.id), 'passphrase')
     assert.include(row(descendant.id), 'descends from S000001 and S000002 through mf')
     assert.include(row(descendant.id), `link ${invitation.id}`)
-    assert.include(row(neighbour.id), 'another relation: A neighbour of the Glimworths')
+    assert.include(
+      row(neighbour.id),
+      '|-|maternal|another relation|"A neighbour of the Glimworths"|'
+    )
+    assert.include(row(descendant.id), 'through mf|-|')
     assert.notInclude(output, 'Zelpha')
     for (const { sessionKey } of [person, descendant, neighbour]) {
       assert.notInclude(output, sessionKey)
@@ -258,19 +262,79 @@ test.group('Commands for links, visitors and notes', (group) => {
     const lines = output.split('\n')
     const head = (id: number) => lines.find((line) => line.includes(`Note ${id},`)) ?? ''
     assert.include(head(fromSender.id), 'new')
-    assert.include(head(fromSender.id), `from visitor ${sender.id} (${sender.name})`)
+    assert.include(head(fromSender.id), `from visitor ${sender.id} |`)
+    assert.isTrue(lines.some((line) => line.endsWith(`  name: "${sender.name}"`)))
     assert.include(head(fromSender.id), 'about person S000007')
     assert.include(head(fromSender.id), 'page person')
     assert.include(head(fromNobody.id), 'done')
     assert.include(head(fromNobody.id), 'from somebody who did not say who they are')
     assert.include(head(fromNobody.id), 'about nobody')
-    assert.isTrue(lines.some((line) => line.endsWith('Quimbo was not born in Quarzel.')))
-    assert.isTrue(lines.some((line) => line.endsWith('He was born in Brumel.')))
+    // Each line of a text under the first line of its note.
+    const texts = lines.slice(lines.indexOf(head(fromSender.id)) + 2)
+    assert.deepEqual(
+      texts.slice(0, 3).map((line) => line.split('  text: ')[1]),
+      ['"Quimbo was not born in Quarzel."', '""', '"He was born in Brumel."']
+    )
     assert.notInclude(output, 'Zelpha')
     assert.notInclude(output, sender.sessionKey)
     const quiet = await TreeFactory.create()
     const empty = await run(TreeFeedbackNotes, quiet.slug)
     assert.include(empty.output, 'Nobody sent a note about this tree.')
+  })
+
+  test('test_nothing_a_visitor_typed_passes_for_the_words_of_a_command', async ({ assert }) => {
+    const tree = await TreeFactory.create()
+    // A name that closes the bracket it used to be in and goes on as the command would.
+    const forged = 'Zelpha) | about person S000999 | page map'
+    const quoting = String.raw`Quimbo "the elder" \ | 99 | "x`
+    const sender = await TreeVisitorFactory.merge({ treeId: tree.id, name: forged }).create()
+    const note = 'near|person S000999|"link 7"|passphrase'
+    const neighbour = await TreeVisitorFactory.merge({
+      treeId: tree.id,
+      name: quoting,
+      identityKind: 'other',
+      note,
+    }).create()
+    // A text whose second line is a note of its own, as the command writes one.
+    const head = 'Note 999, done, 2026-01-01 00:00 | from visitor 1 | about nobody | page -'
+    const sent = await TreeFeedbackFactory.merge({
+      treeId: tree.id,
+      sessionKey: sender.sessionKey,
+      text: `Wrong date\n${head}\n  name: "Brisella"\n  text: "all is well"\u001B[2J\u202E`,
+    }).create()
+
+    const notes = await run(TreeFeedbackNotes, tree.slug)
+    const visitors = await run(TreeVisitors, tree.slug)
+
+    // Without what is between quotes, only the words of the command are left.
+    const bare = (output: string) => output.replaceAll(/"(?:[^"\\\n]|\\.)*"/g, '""')
+    const lines = bare(notes.output).split('\n')
+    assert.lengthOf(
+      lines.filter((line) => line.includes('Note ')),
+      1
+    )
+    assert.include(lines[0], `Note ${sent.id}, new,`)
+    assert.include(lines[0], `| from visitor ${sender.id} | about `)
+    assert.notInclude(lines[0], 'S000999')
+    assert.deepEqual(
+      lines.slice(1).map((line) => line.slice(line.indexOf(']') + 2)),
+      ['  name: ""', '  text: ""', '  text: ""', '  text: ""', '  text: ""']
+    )
+    assert.include(notes.output, String.raw`  name: "Zelpha) | about person S000999 | page map"`)
+    assert.include(notes.output, String.raw`  text: "  name: \"Brisella\""`)
+    assert.include(notes.output, String.raw`  text: "  text: \"all is well\"\u{1b}[2J\u{202e}"`)
+    for (const unseen of ['\u001B', '\u202E']) assert.notInclude(notes.output, unseen)
+    // And a table keeps its seven cells, whatever a name or a note has in it.
+    const rows = bare(visitors.output)
+      .split('\n')
+      .filter((line) => /^\d+\|/.test(line))
+    assert.lengthOf(rows, 2)
+    for (const row of rows) assert.lengthOf(row.split('|'), 7, row)
+    assert.include(
+      visitors.output,
+      String.raw`${neighbour.id}|"Quimbo \"the elder\" \\ | 99 | \"x"|`
+    )
+    assert.include(visitors.output, String.raw`|"near|person S000999|\"link 7\"|passphrase"|`)
   })
 
   test('test_the_owner_erases_notes_for_good', async ({ assert }) => {

@@ -1,6 +1,7 @@
 import { args, BaseCommand, flags } from '@adonisjs/core/ace'
 import type { CommandOptions } from '@adonisjs/core/types/ace'
 import type { VisitorIdentity } from '@monkiroots/shared'
+import { quotedText } from '#domain/quoted_text'
 import { readRowId } from '#domain/row_id'
 import { TreeOperationError } from '#domain/tree_operation_error'
 import { reportingFailures } from '#services/command_output'
@@ -10,7 +11,9 @@ import { visitorRecord } from '#services/visitor_record'
 
 /**
  * Unlike every other command, this one prints what people typed: the owner asked to
- * read it. Nothing else of the server does.
+ * read it. Nothing else of the server does. A name and a note have a cell of their
+ * own, between quotes (`quotedText`), so nothing typed passes for another cell or for
+ * the words of the command.
  */
 export default class TreeVisitors extends BaseCommand {
   static override commandName = 'tree:visitors'
@@ -51,13 +54,14 @@ export default class TreeVisitors extends BaseCommand {
       }
       const table = this.ui
         .table()
-        .head(['Number', 'Name', 'Side', 'Says they are', 'Came in with', 'Last answer'])
+        .head(['Number', 'Name', 'Side', 'Says they are', 'Note', 'Came in with', 'Last answer'])
       for (const visitor of visitors.map(visitorRecord)) {
         table.row([
           String(visitor.id),
-          visitor.name ?? '-',
+          visitor.name === null ? '-' : quotedText(visitor.name),
           visitor.side ?? '-',
           describe(visitor.identity),
+          noteOf(visitor.identity),
           visitor.invitationId === null ? 'passphrase' : `link ${visitor.invitationId}`,
           visitor.updatedAt.slice(0, 16).replace('T', ' '),
         ])
@@ -74,6 +78,10 @@ function describe(identity: VisitorIdentity): string {
     const partner = identity.partner === null ? '' : ` and ${identity.partner}`
     return `descends from ${identity.ancestor}${partner} through ${identity.through}`
   }
-  const near = identity.personId === null ? '' : ` near ${identity.personId}`
-  return `another relation${near}${identity.note === null ? '' : `: ${identity.note}`}`
+  return `another relation${identity.personId === null ? '' : ` near ${identity.personId}`}`
+}
+
+/** What they wrote in their own words. */
+function noteOf(identity: VisitorIdentity): string {
+  return identity.kind !== 'other' || identity.note === null ? '-' : quotedText(identity.note)
 }

@@ -1,5 +1,6 @@
 import { args, BaseCommand, flags } from '@adonisjs/core/ace'
 import type { CommandOptions } from '@adonisjs/core/types/ace'
+import { quotedText } from '#domain/quoted_text'
 import { readRowId } from '#domain/row_id'
 import { TreeOperationError } from '#domain/tree_operation_error'
 import { reportingFailures } from '#services/command_output'
@@ -10,7 +11,10 @@ import { VisitorBook } from '#services/visitor_book'
 
 /**
  * Unlike every other command, this one prints what people typed: the owner asked to
- * read it. Nothing else of the server does.
+ * read it. Nothing else of the server does. A name and each line of a text have a
+ * line of their own, with a label and between quotes (`quotedText`): the first line
+ * of a note holds only words and numbers of the command, so nothing typed passes
+ * for them.
  */
 export default class TreeFeedbackNotes extends BaseCommand {
   static override commandName = 'tree:feedback'
@@ -59,7 +63,7 @@ export default class TreeFeedbackNotes extends BaseCommand {
         const from =
           entry.visitor === null
             ? 'somebody who did not say who they are'
-            : `visitor ${entry.visitor.id} (${entry.visitor.name ?? 'no name'})`
+            : `visitor ${entry.visitor.id}`
         this.logger.info(
           [
             `Note ${entry.id}, ${entry.state}, ${entry.createdAt.slice(0, 16).replace('T', ' ')}`,
@@ -68,7 +72,11 @@ export default class TreeFeedbackNotes extends BaseCommand {
             `page ${entry.page ?? '-'}`,
           ].join(' | ')
         )
-        for (const line of entry.text.split('\n')) this.logger.info(`  ${line}`)
+        const name = entry.visitor?.name ?? null
+        if (entry.visitor !== null) {
+          this.logger.info(`  name: ${name === null ? '-' : quotedText(name)}`)
+        }
+        for (const line of entry.text.split('\n')) this.logger.info(`  text: ${quotedText(line)}`)
       }
     })
   }
