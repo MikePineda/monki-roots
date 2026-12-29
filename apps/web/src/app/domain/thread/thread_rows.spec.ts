@@ -52,14 +52,10 @@ describe('threadRows', () => {
     ).toBe(false)
   })
 
-  it('test_an_event_continues_the_ruler_of_the_person_before_it', () => {
+  it('test_an_event_is_told_above_the_first_person_who_was_born_before_it', () => {
     const rows = threadRows(line([1560, 1510, 1480], 2), [event], 'es')
 
-    expect(rows.map((row) => row.event)).toEqual([
-      null,
-      null,
-      { year: '1492', title: 'Something', century: 2, legendary: false },
-    ])
+    expect(rows.map((row) => row.event)).toEqual([null, null, { year: '1492', title: 'Something' }])
   })
 
   it('test_the_name_of_a_doubtful_place_brings_no_history_of_that_land', () => {
@@ -74,11 +70,9 @@ describe('threadRows', () => {
     expect(told(true)).toBeUndefined()
   })
 
-  it('test_the_thread_begins_at_the_viewer_and_ends_at_the_oldest', () => {
+  it('test_the_viewer_is_generation_zero_and_each_row_is_one_farther', () => {
     const rows = threadRows(line([20, -10, -40]), [], 'en')
 
-    expect(rows.map(({ stretch }) => stretch)).toEqual(['begins', 'through', 'ends'])
-    expect(rows.map(({ mark }) => mark)).toEqual(['1st', '1st BCE', null])
     expect(rows.map(({ generation }) => generation)).toEqual([0, 1, 2])
   })
 })

@@ -113,7 +113,11 @@
       "countries": "Countries",
       "thread": "The line",
       "lineEnds": "Where it ends",
-      "timeline": "Who was alive"
+      "timeline": "Who was alive",
+      "yours": "Yours",
+      "reach": "How far back",
+      "common": "Most common",
+      "generations": "By generation"
     },
     "moreOptions": "More options",
     "search": "Search by name or surname",
@@ -368,7 +372,21 @@
     "legendTitle": "Here the legend begins",
     "legendText": "From here back everything is from before {{year}}: the names may come from chronicles and we cannot vouch for them.",
     "emptyTitle": "We do not know your grandparents yet",
-    "emptyText": "The thread climbs through them. If you know who they are, tell whoever looks after the tree so they can add them."
+    "emptyText": "The thread climbs through them. If you know who they are, tell whoever looks after the tree so they can add them.",
+    "lead": {
+      "yours": "Your family going back, one person after another: from child to father or mother.",
+      "other": "The family going back, one person after another: from child to father or mother."
+    },
+    "generation": "Generation {{generation}}",
+    "kinship": "your {{kinship}}",
+    "legendary": "legend",
+    "showAll": "See the {{count}} generations that follow",
+    "showLess": "See only the first ones and the last",
+    "known": "Known generations",
+    "oldest": "The oldest year",
+    "legendFrom": "Legend begins",
+    "atGeneration": "generation {{generation}}",
+    "shareLine": "Share this line"
   },
   "viewer": {
     "seenAs": "You see the tree as",
@@ -1132,7 +1150,6 @@
       "unknown": "no data",
       "unknownDetail": "we do not know yet who they were"
     },
-    "note": "A line ends where nobody has written down the parents yet, not where the family ends.",
     "generations": {
       "title": "What we know, by generation",
       "complete": "We know them all up to generation {{generation}}",
@@ -1161,7 +1178,7 @@
     "failed": "We could not bring these people.",
     "all": "All sides",
     "ends": {
-      "title": "The people where it ends",
+      "title": "The nearest ones to you",
       "one": "{{count}} person without recorded parents.",
       "other": "{{count}} people without recorded parents, from the nearest to the farthest."
     },
@@ -1177,7 +1194,8 @@
     "part": "People {{from}} to {{to}}",
     "missing": {
       "father": "We do not know their father",
-      "mother": "We do not know their mother"
+      "mother": "We do not know their mother",
+      "both": "We do not know their parents"
     },
     "noCountry": "no country",
     "alive": "living",
@@ -1188,12 +1206,23 @@
       "legendary": "legend"
     },
     "emptyTitle": "Your tree ends with you",
-    "emptyText": "Nobody has written down yet who your parents are. If you know, tell whoever looks after the tree so they can add them."
+    "emptyText": "Nobody has written down yet who your parents are. If you know, tell whoever looks after the tree so they can add them.",
+    "summaryOther": {
+      "one": "The tree ends at {{count}} person: nobody has written down yet who their parents were.",
+      "other": "The tree ends at {{count}} people: nobody has written down yet who their parents were."
+    },
+    "kinship": "your {{kinship}} · generation {{generation}}",
+    "seeAll": "See all {{count}}",
+    "table": {
+      "person": "Person",
+      "year": "Year",
+      "kinship": "What they are to you"
+    },
+    "byWhom": "Through which grandparent"
   },
   "timeline": {
     "title": "Timeline",
     "loading": "Placing your family in time…",
-    "who": "Who was alive in…?",
     "year": "Year",
     "steps": "Move the year",
     "earlier": {
@@ -1232,7 +1261,6 @@
     },
     "about": "about {{age}}",
     "part": "People {{from}} to {{to}} who were alive in {{year}}",
-    "estimates": "When a date is missing we work it out: a life of 60 years, or 30 years before their children. That is why we sometimes say “about” or “c.”.",
     "undated": {
       "one": "{{count}} ancestor is missing here: they have no date we can use.",
       "other": "{{count}} ancestors are missing here: they have no date we can use."
@@ -1241,7 +1269,7 @@
     "periods": {
       "title": "Your ancestors through the centuries",
       "help": "Tap a period to see who was alive then.",
-      "finding": "Most known ancestors: {{period}}, with {{count}}",
+      "finding": "Most known ancestors: {{period}} ({{count}})",
       "measure": "Ancestors who were alive at some point of each period. Whoever lived in two periods counts in both.",
       "period": "Period",
       "split": "By grandparent",
@@ -1271,7 +1299,17 @@
       "generation": "Generation {{from}}"
     },
     "emptyTitle": "There are no dates yet",
-    "emptyText": "Nobody has written down when your ancestors lived. If you know a year, tell whoever looks after the tree so they can add it."
+    "emptyText": "Nobody has written down when your ancestors lived. If you know a year, tell whoever looks after the tree so they can add it.",
+    "lead": {
+      "yours": "Choose a year and see which of your ancestors were alive then.",
+      "other": "Choose a year and see who of the family was alive then."
+    },
+    "today": "today",
+    "had": "They were {{age}}",
+    "kinship": "your {{kinship}}",
+    "seeAll": "See all {{count}}",
+    "aliveTitle": "Who was alive in {{year}}",
+    "splitTitle": "Through which grandparent"
   },
   "map": {
     "title": "Origins map",
@@ -1422,7 +1460,6 @@
     "emptyText": "Surnames come from them. If you know who they are, tell whoever looks after the tree so they can add them.",
     "partFailed": "We could not get this part.",
     "order": {
-      "title": "Your surnames",
       "choose": "How many surnames",
       "summary": "{{known}}; {{different}}.",
       "summaryShort": "{{known}}.",
@@ -1499,10 +1536,11 @@
         "one": "See the person on this line",
         "other": "See the {{count}} people on this line"
       },
-      "chainLabel": "Line of the surname {{surname}}"
+      "chainLabel": "Line of the surname {{surname}}",
+      "chainLess": "See less"
     },
     "ranking": {
-      "title": "The surnames of your ancestors",
+      "title": "Most common surnames",
       "distinct": {
         "one": "Among your ancestors there is {{count}} different surname.",
         "other": "Among your ancestors there are {{count}} different surnames."
@@ -1565,6 +1603,45 @@
       "unshared": "Unique",
       "all": "See the {{count}} generations",
       "less": "See fewer generations"
+    },
+    "lead": {
+      "yours": {
+        "yours": "The surnames you carry, and who each one comes from.",
+        "other": "The surnames of the family, and who each one comes from."
+      },
+      "reach": {
+        "yours": "Your surname and those of your grandparents, from child to father, as far as they can be followed.",
+        "other": "The surnames of the family, from child to father, as far as they can be followed."
+      },
+      "common": {
+        "yours": "Every surname of your ancestors, starting with the one most of them carry.",
+        "other": "Every surname of the family, starting with the one most people carry."
+      },
+      "generations": {
+        "yours": "How many different surnames there were in each generation of your ancestors.",
+        "other": "How many different surnames there were in each generation of the family."
+      }
+    },
+    "side": {
+      "times": {
+        "one": "It reaches you once",
+        "other": "It reaches you {{count}} times"
+      },
+      "through": "It comes to you through {{people}}.",
+      "people": "People who carry it",
+      "reach": "How far back it goes",
+      "generations": {
+        "one": "{{count}} generation",
+        "other": "{{count}} generations"
+      },
+      "givers": "Who gave it to you",
+      "everybody": {
+        "one": "See who carries it",
+        "other": "See all {{count}} people"
+      },
+      "rank": "Place among the most common",
+      "rankValue": "No. {{rank}}",
+      "positions": "Your surname number {{list}}"
     }
   },
   "sky": {
@@ -2388,5 +2465,44 @@
     "enter": "View full screen",
     "leave": "Leave full screen",
     "whole": "Whole screen"
+  },
+  "reading": {
+    "title": "How to read this page",
+    "thread": {
+      "1": "The number says how many generations away that person is.",
+      "2": "A diamond is something that happened in the world at that time.",
+      "3": "Before {{year}} the names may be legend: they are in italics, with a dashed circle."
+    },
+    "asTable": "Show the charts as tables",
+    "lineEnds": {
+      "1": "A line “ends” where we no longer know who somebody’s parents were.",
+      "2": "It is not a mistake: it is as far as the papers go.",
+      "3": "Do you know who the parents of somebody here were? Tell whoever keeps the tree."
+    },
+    "timeline": {
+      "1": "Move the year with your finger or with the two buttons, and the list changes with it.",
+      "2": "In the bars, a filled part is a recorded date and a dashed one is worked out.",
+      "3": "When a date is missing we work it out: a life of 60 years, or 30 years before their children. That is why we sometimes say “about” or “c.”."
+    },
+    "surnames": {
+      "1": "They go in the traditional order: first your father’s, then your mother’s, and so on back.",
+      "2": "The colour and the shape say which grandparent it comes through.",
+      "3": "Tap a surname to see who it comes from."
+    },
+    "surnameReach": {
+      "1": "We follow each surname back, from child to father.",
+      "2": "It stops where nobody has written down who the father was, or where he had another surname.",
+      "3": "Do you know who comes next? Tell whoever looks after the tree."
+    },
+    "commonSurnames": {
+      "1": "The number says how many ancestors carry that surname.",
+      "2": "“From generation 3” means that it first appears with your great-grandparents.",
+      "3": "One surname written in several ways counts as one."
+    },
+    "surnameGenerations": {
+      "1": "Each bar is a generation; those at the top are the closest to you.",
+      "2": "The longer it is, the more surnames that only one person carries.",
+      "3": "Going back, surnames multiply, because each person had two parents."
+    }
   }
 }

@@ -113,7 +113,11 @@
       "countries": "Países",
       "thread": "La línea",
       "lineEnds": "Dónde se corta",
-      "timeline": "Quién vivía"
+      "timeline": "Quién vivía",
+      "yours": "Los tuyos",
+      "reach": "Hasta dónde llegan",
+      "common": "Los más comunes",
+      "generations": "Por generación"
     },
     "moreOptions": "Más opciones",
     "search": "Buscar a alguien por nombre o apellido",
@@ -368,7 +372,21 @@
     "legendTitle": "Aquí empieza la leyenda",
     "legendText": "De aquí hacia atrás todo es de antes de {{year}}: los nombres pueden venir de crónicas y no podemos asegurarlos.",
     "emptyTitle": "Todavía no conocemos a tus abuelos",
-    "emptyText": "El hilo sube por ellos. Si sabes quiénes son, cuéntaselo a quien cuida el árbol para que los agregue."
+    "emptyText": "El hilo sube por ellos. Si sabes quiénes son, cuéntaselo a quien cuida el árbol para que los agregue.",
+    "lead": {
+      "yours": "Tu familia hacia atrás, una persona tras otra: de hijo a papá o mamá.",
+      "other": "La familia hacia atrás, una persona tras otra: de hijo a papá o mamá."
+    },
+    "generation": "Generación {{generation}}",
+    "kinship": "tu {{kinship}}",
+    "legendary": "leyenda",
+    "showAll": "Ver las {{count}} generaciones que siguen",
+    "showLess": "Ver solo las primeras y la última",
+    "known": "Generaciones conocidas",
+    "oldest": "El año más antiguo",
+    "legendFrom": "Empieza la leyenda",
+    "atGeneration": "generación {{generation}}",
+    "shareLine": "Compartir esta línea"
   },
   "viewer": {
     "seenAs": "Ves el árbol como",
@@ -1132,7 +1150,6 @@
       "unknown": "sin datos",
       "unknownDetail": "todavía no sabemos quién fue"
     },
-    "note": "Una línea se corta donde nadie ha anotado a los papás todavía, no donde termina la familia.",
     "generations": {
       "title": "Lo que conocemos por generación",
       "complete": "Los conocemos a todos hasta la generación {{generation}}",
@@ -1161,7 +1178,7 @@
     "failed": "No pudimos traer estas personas.",
     "all": "Todos los lados",
     "ends": {
-      "title": "Las personas donde se corta",
+      "title": "Las más cercanas a ti",
       "one": "{{count}} persona sin papás anotados.",
       "other": "{{count}} personas sin papás anotados, de la más cercana a la más lejana."
     },
@@ -1177,7 +1194,8 @@
     "part": "Personas {{from}} a {{to}}",
     "missing": {
       "father": "No conocemos a su papá",
-      "mother": "No conocemos a su mamá"
+      "mother": "No conocemos a su mamá",
+      "both": "No conocemos a sus papás"
     },
     "noCountry": "sin país",
     "alive": "vive",
@@ -1188,12 +1206,23 @@
       "legendary": "leyenda"
     },
     "emptyTitle": "Tu árbol se corta en ti",
-    "emptyText": "Nadie ha anotado todavía quiénes son tus papás. Si lo sabes, cuéntaselo a quien cuida el árbol para que los agregue."
+    "emptyText": "Nadie ha anotado todavía quiénes son tus papás. Si lo sabes, cuéntaselo a quien cuida el árbol para que los agregue.",
+    "summaryOther": {
+      "one": "El árbol se corta en {{count}} persona: nadie ha anotado todavía quiénes fueron sus papás.",
+      "other": "El árbol se corta en {{count}} personas: nadie ha anotado todavía quiénes fueron sus papás."
+    },
+    "kinship": "tu {{kinship}} · generación {{generation}}",
+    "seeAll": "Ver las {{count}}",
+    "table": {
+      "person": "Persona",
+      "year": "Año",
+      "kinship": "Qué es de ti"
+    },
+    "byWhom": "Por cuál de los abuelos"
   },
   "timeline": {
     "title": "Línea del tiempo",
     "loading": "Poniendo a tu familia en el tiempo…",
-    "who": "¿Quién vivía en…?",
     "year": "Año",
     "steps": "Mover el año",
     "earlier": {
@@ -1232,7 +1261,6 @@
     },
     "about": "alrededor de {{age}}",
     "part": "Personas {{from}} a {{to}} que vivían en {{year}}",
-    "estimates": "Cuando falta una fecha, la calculamos: 60 años de vida, o 30 años antes que sus hijos. Por eso a veces decimos “alrededor de” o “c.”.",
     "undated": {
       "one": "Falta {{count}} antepasado: no tiene ninguna fecha que podamos usar.",
       "other": "Faltan {{count}} antepasados: no tienen ninguna fecha que podamos usar."
@@ -1271,7 +1299,17 @@
       "generation": "Generación {{from}}"
     },
     "emptyTitle": "Todavía no hay fechas",
-    "emptyText": "Nadie ha anotado cuándo vivieron tus antepasados. Si sabes algún año, cuéntaselo a quien cuida el árbol para que lo agregue."
+    "emptyText": "Nadie ha anotado cuándo vivieron tus antepasados. Si sabes algún año, cuéntaselo a quien cuida el árbol para que lo agregue.",
+    "lead": {
+      "yours": "Elige un año y ve quiénes de tus antepasados vivían entonces.",
+      "other": "Elige un año y ve quiénes de la familia vivían entonces."
+    },
+    "today": "hoy",
+    "had": "Tenía {{age}}",
+    "kinship": "tu {{kinship}}",
+    "seeAll": "Ver a los {{count}}",
+    "aliveTitle": "Quiénes vivían en {{year}}",
+    "splitTitle": "Por cuál de los abuelos"
   },
   "map": {
     "title": "Mapa de orígenes",
@@ -1422,7 +1460,6 @@
     "emptyText": "Los apellidos vienen de ellos. Si sabes quiénes son, cuéntaselo a quien cuida el árbol para que los agregue.",
     "partFailed": "No pudimos traer esta parte.",
     "order": {
-      "title": "Tus apellidos",
       "choose": "Cuántos apellidos",
       "summary": "{{known}}; {{different}}.",
       "summaryShort": "{{known}}.",
@@ -1499,10 +1536,11 @@
         "one": "Ver a la persona de esta línea",
         "other": "Ver a las {{count}} personas de esta línea"
       },
-      "chainLabel": "Línea del apellido {{surname}}"
+      "chainLabel": "Línea del apellido {{surname}}",
+      "chainLess": "Ver menos"
     },
     "ranking": {
-      "title": "Los apellidos de tus antepasados",
+      "title": "Apellidos más comunes",
       "distinct": {
         "one": "Entre tus antepasados hay {{count}} apellido distinto.",
         "other": "Entre tus antepasados hay {{count}} apellidos distintos."
@@ -1565,6 +1603,45 @@
       "unshared": "Únicos",
       "all": "Ver las {{count}} generaciones",
       "less": "Ver menos generaciones"
+    },
+    "lead": {
+      "yours": {
+        "yours": "Los apellidos que llevas y de quién viene cada uno.",
+        "other": "Los apellidos de la familia y de quién viene cada uno."
+      },
+      "reach": {
+        "yours": "Tu apellido y los de tus abuelos, de hijo a papá, hasta donde se puede seguir.",
+        "other": "Los apellidos de la familia, de hijo a papá, hasta donde se puede seguir."
+      },
+      "common": {
+        "yours": "Todos los apellidos de tus antepasados, empezando por el que más se repite.",
+        "other": "Todos los apellidos de la familia, empezando por el que más se repite."
+      },
+      "generations": {
+        "yours": "Cuántos apellidos distintos había en cada generación de tus antepasados.",
+        "other": "Cuántos apellidos distintos había en cada generación de la familia."
+      }
+    },
+    "side": {
+      "times": {
+        "one": "Te llega una vez",
+        "other": "Te llega {{count}} veces"
+      },
+      "through": "Te llega por {{people}}.",
+      "people": "Personas que lo llevan",
+      "reach": "Hasta dónde llega",
+      "generations": {
+        "one": "{{count}} generación",
+        "other": "{{count}} generaciones"
+      },
+      "givers": "Quiénes te lo dieron",
+      "everybody": {
+        "one": "Ver quién lo lleva",
+        "other": "Ver a las {{count}} personas"
+      },
+      "rank": "Lugar entre los más comunes",
+      "rankValue": "{{rank}}.º",
+      "positions": "Tu apellido número {{list}}"
     }
   },
   "sky": {
@@ -2388,5 +2465,44 @@
     "enter": "Ver en pantalla completa",
     "leave": "Salir de la pantalla completa",
     "whole": "Pantalla completa"
+  },
+  "reading": {
+    "title": "Cómo leer esta página",
+    "thread": {
+      "1": "El número dice cuántas generaciones hay hasta esa persona.",
+      "2": "Un rombo es algo que pasó en el mundo en ese tiempo.",
+      "3": "Antes de {{year}} los nombres pueden ser leyenda: van en cursiva y con el círculo punteado."
+    },
+    "asTable": "Ver las gráficas como tablas",
+    "lineEnds": {
+      "1": "Una línea «se corta» donde ya no sabemos quiénes fueron los papás de alguien.",
+      "2": "No es un error: es hasta donde llegan los papeles.",
+      "3": "¿Sabes quiénes fueron los papás de alguien de aquí? Cuéntaselo a quien cuida el árbol."
+    },
+    "timeline": {
+      "1": "Mueve el año con el dedo o con los dos botones, y la lista cambia con él.",
+      "2": "En las barras, lo lleno es una fecha anotada y lo punteado, una calculada.",
+      "3": "Cuando falta una fecha, la calculamos: 60 años de vida, o 30 años antes que sus hijos. Por eso a veces decimos “alrededor de” o “c.”."
+    },
+    "surnames": {
+      "1": "Van en el orden de siempre: primero el de tu papá, luego el de tu mamá, y así hacia atrás.",
+      "2": "El color y la forma dicen por cuál de tus abuelos te llega.",
+      "3": "Toca un apellido para saber de quién viene."
+    },
+    "surnameReach": {
+      "1": "Seguimos cada apellido hacia atrás, de hijo a papá.",
+      "2": "Se detiene donde nadie ha anotado quién fue el papá, o donde él llevaba otro apellido.",
+      "3": "¿Sabes quién sigue? Cuéntaselo a quien cuida el árbol."
+    },
+    "commonSurnames": {
+      "1": "El número dice cuántos antepasados llevan ese apellido.",
+      "2": "«Desde la generación 3» quiere decir que aparece por primera vez con tus bisabuelos.",
+      "3": "Un mismo apellido escrito de varias formas cuenta como uno."
+    },
+    "surnameGenerations": {
+      "1": "Cada barra es una generación; las de arriba son las más cercanas a ti.",
+      "2": "Entre más larga, más apellidos que lleva una sola persona.",
+      "3": "Hacia atrás los apellidos se multiplican, porque cada persona tuvo dos papás."
+    }
   }
 }

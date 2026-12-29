@@ -5,7 +5,7 @@ import { lastValue } from '../../core/last_value'
 import { entryTextState } from '../../core/navigation/entry_text'
 import { TreeStore } from '../../core/tree/tree.store'
 import { personPath } from '../../domain/address/person_path'
-import { SEARCH_PATH, SURNAMES_PATH, treePath } from '../../domain/address/tree_path'
+import { SEARCH_PATH, COMMON_SURNAMES_PATH, treePath } from '../../domain/address/tree_path'
 import { numberText } from '../../domain/number_text'
 import { pluralKey } from '../../domain/plural_key'
 import { surnamesEntryText } from '../../domain/surnames/surnames_entry'
@@ -169,7 +169,7 @@ export class SearchAnswers {
       detail: this.texts.key(pluralKey('search.surnameFound', ancestors, language), {
         count: numberText(ancestors, language),
       }),
-      link: `${treePath(this.store.slug() ?? '')}/${SURNAMES_PATH}`,
+      link: `${treePath(this.store.slug() ?? '')}/${COMMON_SURNAMES_PATH}`,
       state: entryTextState(surnamesEntryText({ text: surname, selected: key })),
     }))
   })

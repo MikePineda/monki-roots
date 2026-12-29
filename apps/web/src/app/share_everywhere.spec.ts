@@ -118,7 +118,7 @@ describe('sharing from every section', () => {
   })
 
   it('test_an_open_surname_has_a_card_of_its_own', async () => {
-    const { find, press, pressForCard, sharing } = await visit('/apellidos')
+    const { find, press, pressForCard, sharing } = await visit('/apellidos/mas-comunes')
     await press('surnames.ranked')
     await pressForCard('surnames.shareOne')
 
@@ -134,7 +134,7 @@ describe('sharing from every section', () => {
       ['', 'cover.ancestors'],
       ['/tiempo/la-linea', 'thread.person'],
       ['/mi-gente/abanico', 'fan.known'],
-      ['/tiempo/donde-se-corta', 'lineEnds.summary'],
+      ['/tiempo/donde-se-corta', 'lineEnds.generations'],
       ['/lugares/mapa', 'map.count'],
       ['/tiempo/quien-vivia', 'timeline.count'],
       ['/apellidos', 'surnames.orderSummary'],
@@ -146,7 +146,10 @@ describe('sharing from every section', () => {
       await settled()
       expect(allOffered(host, 'share.open'), address).toEqual([])
       // Nothing to send, so nothing to open, but where the drawing has options of its own.
-      const hasOptions = ['/mi-gente/abanico', '/mi-gente/cielo', '/lugares/mapa'].includes(address)
+      const hasOptions = [
+        ...['/mi-gente/abanico', '/mi-gente/cielo', '/lugares/mapa'],
+        ...['/tiempo/la-linea', '/tiempo/donde-se-corta', '/tiempo/quien-vivia'],
+      ].includes(address)
       expect(find('moreOptions.open') !== null, address).toBe(hasOptions)
       expect(find('cover.shareSet')).toBeNull()
       TestBed.resetTestingModule()
@@ -314,7 +317,7 @@ describe('sharing from every section', () => {
 
   it('test_a_surname_known_only_from_the_living_has_no_action', async () => {
     const { find, press } = await visit(
-      '/apellidos',
+      '/apellidos/mas-comunes',
       smallTree({
         root: { father: 'dad', mother: 'mum', surname: 'Glimworth', living: true },
         dad: { surname: 'Glimworth', living: true },

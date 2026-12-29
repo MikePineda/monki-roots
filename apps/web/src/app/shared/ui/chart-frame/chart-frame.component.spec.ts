@@ -27,6 +27,20 @@ class Probe {
 }
 
 @Component({
+  selector: 'app-told',
+  imports: [RtChartFrameComponent, RtChartTableDirective, RtChartViewDirective],
+  template: `
+    <rt-chart-frame heading="Finding" measure="Measure" [shows]="shows()">
+      <p rtChartView>marks</p>
+      <p rtChartTable>rows</p>
+    </rt-chart-frame>
+  `,
+})
+class Told {
+  readonly shows = signal<'chart' | 'table' | 'both'>('both')
+}
+
+@Component({
   selector: 'app-no-table',
   imports: [RtChartFrameComponent, RtChartViewDirective],
   template: `<rt-chart-frame ${FRAME}><p rtChartView>marks</p></rt-chart-frame>`,
@@ -58,6 +72,22 @@ describe('RtChartFrameComponent', () => {
 
     await press('Gráfica')
     expect(host.textContent).toContain('marks')
+  })
+
+  it('test_a_page_that_says_what_to_show_leaves_no_switch', async () => {
+    const fixture = TestBed.createComponent(Told)
+    const host = fixture.nativeElement as HTMLElement
+    for (const [shows, marks, rows] of [
+      ['both', true, true],
+      ['chart', true, false],
+      ['table', false, true],
+    ] as const) {
+      fixture.componentInstance.shows.set(shows)
+      await fixture.whenStable()
+      const said = host.textContent!
+      expect([said.includes('marks'), said.includes('rows')], shows).toEqual([marks, rows])
+      expect(host.querySelector('button')).toBeNull()
+    }
   })
 
   it('test_chart_frame_is_a_figure_named_by_its_finding_and_measure', async () => {

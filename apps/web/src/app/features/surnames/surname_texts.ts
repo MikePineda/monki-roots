@@ -56,24 +56,35 @@ export class SurnameTexts {
       : { slot: GRANDPARENT_SLOTS[branch], name: this.grandparent(branch) }
   }
 
-  /** "Gen. 3 · tu bisabuelo · 1812"; of somebody living, that they are and no year. */
-  details({ id, generation, kinship, year, living, legendary }: SurnamePerson): string[] {
+  /**
+   * "tu bisabuelo · 1812", and under it "generación 3"; of somebody living, that they are and
+   * no year.
+   */
+  details(person: SurnamePerson, ...remarks: string[]): { detail: string; note?: string } {
+    const { id, generation, kinship, year, living, legendary } = person
     const language = this.phrases.language()
-    return [
-      generation === 0
-        ? this.key('thread.you')
-        : this.key('thread.step', {
-            generation: this.number(generation),
-            kinship: kinship[language],
-          }),
-      isSaidToLive({ id, living })
-        ? this.key('lineEnds.alive')
-        : year === null
-          ? this.key('thread.undated')
-          : year.event === 'death'
-            ? this.key('thread.died', { year: yearText(year, language) })
-            : yearText(year, language),
+    const when = isSaidToLive({ id, living })
+      ? this.key('lineEnds.alive')
+      : year === null
+        ? this.key('thread.undated')
+        : year.event === 'death'
+          ? this.key('thread.died', { year: yearText(year, language) })
+          : yearText(year, language)
+    const notes = [
+      ...(generation === 0
+        ? []
+        : [this.key('thread.atGeneration', { generation: this.number(generation) })]),
       ...(legendary ? [this.key('person.legendary')] : []),
+      ...remarks,
     ]
+    return {
+      detail: [
+        generation === 0
+          ? this.key('thread.you')
+          : this.key('timeline.kinship', { kinship: kinship[language] }),
+        when,
+      ].join(' · '),
+      ...(notes.length > 0 && { note: notes.join(' · ') }),
+    }
   }
 }

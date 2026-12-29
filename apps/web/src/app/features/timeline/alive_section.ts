@@ -12,8 +12,12 @@ import type { GrandparentBranch } from '@monkiroots/shared'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import type { AlivePage } from '../../core/tree/tree_view_models'
 import { numberText } from '../../domain/number_text'
-import { ALIVE_PAGE } from '../../domain/timeline/timeline_page_size'
+import { focusFirstLinkWhen } from '../../core/navigation/focus_when'
+import { ALIVE_PAGE, ALIVE_PREVIEW } from '../../domain/timeline/timeline_page_size'
 import { yearText } from '../../domain/year_text'
+import { isDesktopWide } from '../../shared/ui/breakpoint/desktop-width'
+import { RtCardComponent } from '../../shared/ui/card/card.component'
+import { RtSectionLabelComponent } from '../../shared/ui/section-label/section-label.component'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
@@ -27,6 +31,8 @@ import { AliveRows } from './alive_rows'
     AlivePart,
     AliveRows,
     RtButtonComponent,
+    RtCardComponent,
+    RtSectionLabelComponent,
     RtStackComponent,
     RtTextDirective,
     TranslocoPipe,
@@ -34,25 +40,37 @@ import { AliveRows } from './alive_rows'
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <rt-stack gap="sm">
-      <rt-stack gap="none">
-        <app-alive-rows [rows]="answer().rows" [label]="partLabel(0)" [names]="names()" />
+      <h2 rt-section-label>{{ 'timeline.aliveTitle' | transloco: { year: yearName() } }}</h2>
+      <rt-card [padding]="desktop() ? 'normal' : 'rows'">
+        <app-alive-rows
+          [rows]="firstRows()"
+          [label]="partLabel(0)"
+          [names]="names()"
+          [year]="answer().year"
+          [until]="until()"
+        />
         @for (page of parts(); track page) {
           <app-alive-part
             [year]="answer().year"
             [page]="page"
             [label]="partLabel(page)"
             [names]="names()"
+            [until]="until()"
             [takesFocus]="page === asked()"
           />
         }
-      </rt-stack>
-      @if (pagesInAll() > 1) {
+      </rt-card>
+      @if (pagesInAll() > 1 && !isPreview()) {
         <p rtText="label" aria-live="polite" data-testid="timeline.shown">{{ shown() }}</p>
       }
-      @if (parts().length + 1 < pagesInAll()) {
+      @if (isPreview() || parts().length + 1 < pagesInAll()) {
         <rt-stack direction="row">
           <button rt-button type="button" data-testid="timeline.more" (click)="more()">
-            {{ 'lineEnds.more' | transloco }}
+            {{
+              isPreview()
+                ? ('timeline.seeAll' | transloco: { count: totalText() })
+                : ('lineEnds.more' | transloco)
+            }}
           </button>
         </rt-stack>
       }
@@ -63,10 +81,14 @@ export class AliveSection {
   private readonly texts = inject(PhraseTexts)
 
   readonly answer = input.required<AlivePage>()
-  /** How many pages are open; an address can ask for more than there are. */
+  /** How many pages are open, 0 for the preview; an address can ask for more than there are. */
   readonly pages = input.required<number>()
   readonly names = input.required<Record<GrandparentBranch, string>>()
+  /** The last year of the timeline. */
+  readonly until = input.required<number>()
   readonly pagesChange = output<number>()
+
+  protected readonly desktop = isDesktopWide()
 
   private readonly year = computed(() => this.answer().year)
   /** The page the button just opened; none for another year, nor on arrival. */
@@ -75,6 +97,16 @@ export class AliveSection {
     computation: () => null,
   })
 
+  protected readonly isPreview = computed(
+    () => this.pages() === 0 && this.answer().total > ALIVE_PREVIEW
+  )
+  protected readonly firstRows = computed(() =>
+    this.answer().rows.slice(0, this.isPreview() ? ALIVE_PREVIEW : undefined)
+  )
+  protected readonly totalText = computed(() => this.number(this.answer().total))
+  protected readonly yearName = computed(() =>
+    yearText({ year: this.answer().year, isEstimate: false }, this.texts.language())
+  )
   protected readonly pagesInAll = computed(() => Math.ceil(this.answer().total / ALIVE_PAGE))
   protected readonly parts = computed(() =>
     Array.from(
@@ -90,6 +122,19 @@ export class AliveSection {
     })
   })
 
+  /** The button that opened the list went away: the reader goes on from the first new person. */
+  private readonly opened = linkedSignal<number, boolean>({
+    source: this.year,
+    computation: () => false,
+  })
+
+  constructor() {
+    focusFirstLinkWhen(
+      () => this.opened() && !this.isPreview(),
+      () => ALIVE_PREVIEW
+    )
+  }
+
   protected partLabel(page: number): string {
     const { total, year } = this.answer()
     return this.texts.key('timeline.part', {
@@ -100,6 +145,11 @@ export class AliveSection {
   }
 
   protected more(): void {
+    if (this.isPreview()) {
+      this.opened.set(true)
+      this.pagesChange.emit(1)
+      return
+    }
     const next = this.parts().length + 1
     this.asked.set(next)
     this.pagesChange.emit(next + 1)

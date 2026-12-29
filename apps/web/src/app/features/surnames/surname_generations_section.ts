@@ -1,24 +1,13 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  model,
-  signal,
-} from '@angular/core'
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core'
 import { TranslocoPipe } from '@jsverse/transloco'
 import type { SurnameGeneration } from '../../core/tree/tree_view_models'
 import { surnameBlur, unsharedPart } from '../../domain/surnames/surname_blur'
 import { surnameGenerationsShown } from '../../domain/surnames/surname_generations_shown'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
-import {
-  RtChartFrameComponent,
-  type ChartView,
-} from '../../shared/ui/chart-frame/chart-frame.component'
+import { isDesktopWide } from '../../shared/ui/breakpoint/desktop-width'
+import { RtChartFrameComponent } from '../../shared/ui/chart-frame/chart-frame.component'
 import { RtChartTableDirective } from '../../shared/ui/chart-frame/chart-table.directive'
 import { RtChartViewDirective } from '../../shared/ui/chart-frame/chart-view.directive'
-import { RtSectionComponent } from '../../shared/ui/section/section.component'
 import { RtShareBarsComponent } from '../../shared/ui/share-bars/share-bars.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTableComponent } from '../../shared/ui/table/table.component'
@@ -33,7 +22,6 @@ import { SurnameTexts } from './surname_texts'
     RtChartFrameComponent,
     RtChartTableDirective,
     RtChartViewDirective,
-    RtSectionComponent,
     RtShareBarsComponent,
     RtStackComponent,
     RtTableComponent,
@@ -42,21 +30,23 @@ import { SurnameTexts } from './surname_texts'
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <rt-section [heading]="'surnames.generations.title' | transloco">
+    <rt-stack gap="md">
       <p rtText="lead" data-testid="surnames.richest">{{ richest() }}</p>
       <rt-chart-frame
         data-testid="surnames.generations"
-        [level]="3"
+        [level]="2"
         [heading]="conclusion()"
         [lead]="'surnames.generations.lead' | transloco"
         [measure]="'surnames.generations.measure' | transloco"
-        [viewLabel]="'fan.view' | transloco"
-        [chartLabel]="'fan.chart' | transloco"
-        [tableLabel]="'fan.table' | transloco"
-        [(view)]="look"
+        [shows]="desktop() ? 'both' : look()"
       >
         <rt-share-bars rtChartView [bars]="shown()" />
-        <table rt-table rtChartTable [attr.aria-label]="'surnames.generations.title' | transloco">
+        <table
+          rt-table
+          roomy
+          rtChartTable
+          [attr.aria-label]="'surnames.generations.title' | transloco"
+        >
           <thead>
             <tr>
               <th scope="col">{{ 'surnames.generations.generation' | transloco }}</th>
@@ -97,7 +87,7 @@ import { SurnameTexts } from './surname_texts'
           </button>
         </rt-stack>
       }
-    </rt-section>
+    </rt-stack>
   `,
 })
 export class SurnameGenerationsSection {
@@ -105,7 +95,9 @@ export class SurnameGenerationsSection {
 
   /** Never empty. */
   readonly generations = input.required<readonly SurnameGeneration[]>()
-  readonly look = model.required<ChartView>()
+  /** What a phone shows; a desktop has both. */
+  readonly look = input.required<'chart' | 'table'>()
+  protected readonly desktop = isDesktopWide()
 
   protected readonly limit = computed(() => surnameGenerationsShown(this.generations()))
   protected readonly isWhole = signal(false)

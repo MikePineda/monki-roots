@@ -14,6 +14,7 @@ import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
+import { openMoreOptions } from '../../../testing/more-options'
 import { spokenText } from '../../../testing/spoken-text'
 import { notAFirstVisit } from '../../../testing/who-is-asked'
 import { appRoutes } from '../../app.routes'
@@ -51,11 +52,11 @@ function manySurnames(): TreeData {
 }
 
 /** 30 persons with one surname, and 40 with one of their own above them. */
-function manyCarriers(): TreeData {
+function manyCarriers(name = 'Glim'): TreeData {
   const persons: Record<string, SmallTreePerson> = {}
   for (let at = 0; at < 71; at++) {
     const letters = [...String(at).padStart(2, '0')].map((digit) => 'bcdfhjklmn'[Number(digit)])
-    const surname = at <= 30 ? 'Glim' : `Zo${letters[0]}u${letters[1]}ix`
+    const surname = at <= 30 ? name : `Zo${letters[0]}u${letters[1]}ix`
     persons[`p${at}`] = { father: `p${at + 1}`, surname }
   }
   return smallTree(persons)
@@ -64,6 +65,7 @@ function manyCarriers(): TreeData {
 describe('SurnamesPage', () => {
   let server: FakeTreeServer
 
+  /** `address` is what comes after the one of the surnames: the tab, and its query. */
   async function render(tree: TreeData = fictionalFamily(), address = '') {
     server.snapshot = fictionalSnapshot(tree)
     TestBed.configureTestingModule({
@@ -99,7 +101,7 @@ describe('SurnamesPage', () => {
     }
     const url = () => TestBed.inject(Router).url
     await vi.waitFor(() => {
-      if (!find('surnames.totals') && !find('surnames.empty')) throw new Error('still loading')
+      if (!find('pageHead.lead') && !find('surnames.empty')) throw new Error('still loading')
     })
     await harness.fixture.whenStable()
     return { harness, store, host, all, find, text, texts, press, type, url }
@@ -197,7 +199,7 @@ describe('SurnamesPage', () => {
   })
 
   it('test_a_surname_thread_says_why_it_stops', async () => {
-    const { text, texts, press, all } = await render()
+    const { text, texts, press, all } = await render(undefined, '/hasta-donde-llegan')
 
     expect(text('surnames.longest')).toBe(
       'El que más lejos llega es Glimworth: 3 generaciones de padre a hijo.'
@@ -228,7 +230,8 @@ describe('SurnamesPage', () => {
         m: { father: 'mf', surname: 'Tarn' },
         mf: { father: 'mff', surname: 'Tarn', born: 1931 },
         mff: { surname: 'Tarn' },
-      })
+      }),
+      '/hasta-donde-llegan'
     )
 
     expect(texts('surnames.threadReach').slice(0, 3)).toEqual([
@@ -239,7 +242,7 @@ describe('SurnamesPage', () => {
   })
 
   it('test_the_totals_say_how_many_surnames_are_carried_by_one_ancestor', async () => {
-    const { text } = await render(eightSurnames())
+    const { text } = await render(eightSurnames(), '/mas-comunes')
 
     // Glimworth, Tarnablix and Morplin are carried by more than one.
     expect(text('surnames.totals')).toBe(
@@ -251,7 +254,7 @@ describe('SurnamesPage', () => {
 
   it('test_the_ranking_is_paged_by_the_engine', async () => {
     const asked = vi.spyOn(FakeTreeWorker.prototype, 'postMessage')
-    const { all, text, press, find, url } = await render(manySurnames())
+    const { all, text, press, find, url } = await render(manySurnames(), '/mas-comunes')
     const pages = () =>
       asked.mock.calls
         .map(([message]) => (message as { query?: { kind: string; page: number } }).query)
@@ -264,14 +267,14 @@ describe('SurnamesPage', () => {
 
     await vi.waitFor(() => expect(all('surnames.ranked')).toHaveLength(50))
     expect(pages()).toContain(1)
-    expect(url()).toBe('/t/glim/apellidos?pages=2')
+    expect(url()).toBe('/t/glim/apellidos/mas-comunes?pages=2')
     await press('surnames.more')
     await vi.waitFor(() => expect(all('surnames.ranked')).toHaveLength(59))
     expect(find('surnames.more')).toBeNull()
   })
 
   it('test_a_surname_opens_its_spellings_and_those_who_carry_it', async () => {
-    const { all, text, texts, press, find, url } = await render()
+    const { all, text, texts, press, find, url } = await render(undefined, '/mas-comunes')
     await vi.waitFor(() => expect(all('surnames.ranked')).toHaveLength(5))
     const row = all('surnames.ranked').find((one) => one.textContent.includes('Vexlantis'))!
     expect(spokenText(row)).toContain('desde la generación 3, por Íñigo, Yortu · siglo XIX')
@@ -280,26 +283,32 @@ describe('SurnamesPage', () => {
     await vi.waitFor(() => expect(all('surnames.carrier')).toHaveLength(2))
     expect(text('surnames.carrierCount')).toBe('2 antepasados, del más cercano al más lejano.')
     expect(text('surnames.spellings')).toBe('Escrito siempre igual.')
-    expect(texts('surnames.carrier')[0]).toContain('Quimbo Vexlantis Gen. 3 · tu bisabuelo · 1890')
+    expect(texts('surnames.carrier')[0]).toBe(
+      'QV Quimbo Vexlantis tu bisabuelo · 1890 generación 3'
+    )
     expect(row.getAttribute('aria-pressed')).toBe('true')
-    expect(url()).toBe('/t/glim/apellidos')
+    expect(url()).toBe('/t/glim/apellidos/mas-comunes')
     await press('surnames.close')
     expect(find('surnames.panel')).toBeNull()
   })
 
   it('test_the_typed_surname_never_appears_in_the_address', async () => {
     const location = () => TestBed.inject(Location)
-    const { all, type, text, press, find, url, harness } = await render()
+    const { all, type, text, press, find, url, harness } = await render(
+      manyCarriers('Vexlantis'),
+      '/mas-comunes'
+    )
     const writes = [vi.spyOn(location(), 'go'), vi.spyOn(location(), 'replaceState')]
     type('vexlan')
     await vi.waitFor(() => expect(text('surnames.found')).toBe('1 apellido con «vexlan».'))
     await vi.waitFor(() => expect(all('surnames.ranked')).toHaveLength(1))
     await press('surnames.ranked')
     await vi.waitFor(() => expect(find('surnames.panel')).not.toBeNull())
-    await press('surnames.level.16')
+    await vi.waitFor(() => expect(find('surnames.morePeople')).not.toBeNull())
+    await press('surnames.morePeople')
 
-    // Kept beside the address, also after another number is written in it.
-    expect(url()).toBe('/t/glim/apellidos?count=16')
+    // Kept beside the address, also after a number is written in it.
+    expect(url()).toBe('/t/glim/apellidos/mas-comunes?people=2')
     await vi.waitFor(() =>
       expect(JSON.stringify(location().getState())).toMatch(/vexlan.*vexlantis/)
     )
@@ -319,37 +328,40 @@ describe('SurnamesPage', () => {
   })
 
   it('test_another_search_closes_the_open_surname_and_starts_from_the_first_page', async () => {
-    const { all, type, press, find, url } = await render(manyCarriers(), '?look=table')
+    const { all, type, press, find, url } = await render(manyCarriers(), '/mas-comunes?look=table')
     await press('surnames.more')
     await vi.waitFor(() => expect(all('surnames.ranked')).toHaveLength(41))
     await press('surnames.ranked')
     await vi.waitFor(() => expect(find('surnames.morePeople')).not.toBeNull())
     await press('surnames.morePeople')
     await vi.waitFor(() => expect(all('surnames.carrier')).toHaveLength(30))
-    expect(url()).toBe('/t/glim/apellidos?look=table&pages=2&people=2')
+    expect(url()).toBe('/t/glim/apellidos/mas-comunes?look=table&pages=2&people=2')
 
     // The open surname is among the results too.
     type('g')
     await vi.waitFor(() => expect(all('surnames.ranked')).toHaveLength(1))
-    await vi.waitFor(() => expect(url()).toBe('/t/glim/apellidos?look=table'))
+    await vi.waitFor(() => expect(url()).toBe('/t/glim/apellidos/mas-comunes?look=table'))
     expect(all('surnames.ranked')[0].textContent).toContain('Glim')
     expect(find('surnames.panel')).toBeNull()
   })
 
   it('test_another_surname_opens_from_its_first_page_of_persons', async () => {
-    const { all, press, find, url } = await render(manyCarriers())
+    const { all, press, find, url } = await render(manyCarriers(), '/mas-comunes')
     await press('surnames.ranked')
     await vi.waitFor(() => expect(find('surnames.morePeople')).not.toBeNull())
     await press('surnames.morePeople')
-    expect(url()).toBe('/t/glim/apellidos?people=2')
+    expect(url()).toBe('/t/glim/apellidos/mas-comunes?people=2')
     await press(all('surnames.ranked')[1])
 
-    expect(url()).toBe('/t/glim/apellidos')
+    expect(url()).toBe('/t/glim/apellidos/mas-comunes')
     expect(all('surnames.ranked')[1].getAttribute('aria-pressed')).toBe('true')
   })
 
   it('test_each_entry_of_the_history_has_its_own_search', async () => {
-    const { harness, type, text, press, find } = await render(fictionalFamily(), '?count=16')
+    const { harness, type, text, press, find } = await render(
+      fictionalFamily(),
+      '/mas-comunes?look=table'
+    )
     TestBed.inject(Router).setUpLocationChangeListener()
     const field = () => find('surnames.field')!.querySelector('input')!.value
     type('vexlan')
@@ -358,7 +370,7 @@ describe('SurnamesPage', () => {
     await vi.waitFor(() => expect(find('surnames.panel')).not.toBeNull())
 
     // As "Más" does, and the page is the same component.
-    await harness.navigateByUrl('/t/glim/apellidos')
+    await harness.navigateByUrl('/t/glim/apellidos/mas-comunes')
     expect(field()).toBe('')
     expect(find('surnames.panel')).toBeNull()
     type('skrin')
@@ -368,12 +380,11 @@ describe('SurnamesPage', () => {
     await vi.waitFor(() => expect(field()).toBe('vexlan'))
     await vi.waitFor(() => expect(text('surnames.found')).toContain('«vexlan»'))
     await vi.waitFor(() => expect(find('surnames.panel')).not.toBeNull())
-    await press('surnames.level.4')
     expect(JSON.stringify(TestBed.inject(Location).getState())).toMatch(/vexlan.*vexlantis/)
   })
 
   it('test_a_carrier_says_another_spelling_and_a_thread_an_uncertain_year', async () => {
-    const { all, text, texts, press } = await render(
+    const { harness, all, text, texts, press } = await render(
       smallTree({
         root: { father: 'f', mother: 'm', surname: 'Glím', living: true },
         f: { father: 'ff', surname: 'Glím' },
@@ -381,7 +392,8 @@ describe('SurnamesPage', () => {
         fff: { surname: 'GLIM' },
         m: { father: 'mf', surname: 'Tarn' },
         mf: { surname: 'Tarn', died: 1700 },
-      })
+      }),
+      '/hasta-donde-llegan'
     )
     expect(texts('surnames.threadReach').slice(0, 1)).toEqual([
       'Son 4 generaciones de padre a hijo. La fecha más antigua que tenemos es c. 1650; más arriba siguen sin fecha.',
@@ -389,6 +401,8 @@ describe('SurnamesPage', () => {
     expect(texts('surnames.threadReach')).toContain(
       'Llega al menos a 1700: solo conocemos 1 generación.'
     )
+    await harness.navigateByUrl('/t/glim/apellidos/mas-comunes')
+    await vi.waitFor(() => expect(all('surnames.ranked')).toHaveLength(2))
     await press('surnames.ranked')
     await vi.waitFor(() => expect(all('surnames.carrier')).toHaveLength(3))
     expect(text('surnames.spellings')).toBe('Escrito de 2 formas: Glím, GLIM.')
@@ -403,13 +417,18 @@ describe('SurnamesPage', () => {
     'test_no_year_is_shown_for_a_living_person_on_the_surnames_page: %s',
     async (policy) => {
       const family = eightSurnames()
-      const { host, all, press } = await render(
+      const { harness, host, all, press } = await render(
         policy === 'full' ? family : redactLiving(family, policy)
       )
+      let seen = spokenText(host)
+      await harness.navigateByUrl('/t/glim/apellidos/hasta-donde-llegan')
+      await vi.waitFor(() => expect(all('surnames.chain')).not.toEqual([]))
       for (const chain of all('surnames.chain')) await press(chain)
+      seen += spokenText(host)
+      await harness.navigateByUrl('/t/glim/apellidos/mas-comunes')
+      await vi.waitFor(() => expect(all('surnames.ranked')).not.toEqual([]))
       const names = all('surnames.ranked').map((row) => row.querySelector('span')!.textContent)
       expect(names).not.toEqual([])
-      let seen = spokenText(host)
       for (const at of names.keys()) {
         await press(all('surnames.ranked')[at])
         await vi.waitFor(() => expect(all('surnames.carrier')).not.toEqual([]))
@@ -422,7 +441,10 @@ describe('SurnamesPage', () => {
   )
 
   it('test_the_table_says_everything_the_chart_says', async () => {
-    const { host, find, press, url, text } = await render(eightSurnames())
+    const { host, find, press, url, text, harness } = await render(
+      eightSurnames(),
+      '/por-generacion'
+    )
     const section = find('surnames.generations')!
     const bars = [...section.querySelectorAll('rt-share-bars li')].map((bar) => spokenText(bar))
     expect(bars).toEqual(['Gen. 1 · 2 de 2', 'Gen. 2 · 4 de 4', 'Gen. 3 · 4 de 6'])
@@ -433,7 +455,9 @@ describe('SurnamesPage', () => {
     expect(text('surnames.richest')).toBe(
       'La generación con más apellidos distintos es la 3: tiene 5.'
     )
-    await press([...section.querySelectorAll('button')].at(-1)!)
+    openMoreOptions(host)
+    await harness.fixture.whenStable()
+    await press('charts.asTable')
 
     await vi.waitFor(() => expect(host.querySelectorAll('tbody tr')).toHaveLength(3))
     const numbers = [...host.querySelectorAll('tbody tr')].map((row) =>
@@ -447,7 +471,7 @@ describe('SurnamesPage', () => {
     expect(bars.map((bar) => bar.match(/\d+/g))).toEqual(
       numbers.map(([generation, , named, , unshared]) => [generation, unshared, named])
     )
-    expect(url()).toBe('/t/glim/apellidos?look=table')
+    expect(url()).toBe('/t/glim/apellidos/por-generacion?look=table')
   })
 
   it('test_a_tree_of_120_generations_shows_the_first_ones_until_it_is_asked_for_all', async () => {
@@ -455,7 +479,7 @@ describe('SurnamesPage', () => {
       ...{ seed: 3, personCount: 1500, depth: 10, spineLength: 120, collapseRate: 0 },
       twoSurnames: true,
     })
-    const { host, find, press } = await render(tree, '?look=table')
+    const { host, find, press, harness } = await render(tree, '/por-generacion?look=table')
     const rows = () => host.querySelectorAll('tbody tr').length
     const more = () => find('surnames.allGenerations')!
     const first = rows()
@@ -463,8 +487,9 @@ describe('SurnamesPage', () => {
     expect(first).toBeLessThanOrEqual(30)
     expect(spokenText(more())).toBe('Ver las 120 generaciones')
     expect(more().getAttribute('aria-expanded')).toBe('false')
-    const [chart] = find('surnames.generations')!.querySelectorAll('button')
-    await press(chart)
+    openMoreOptions(host)
+    await harness.fixture.whenStable()
+    await press('charts.asTable')
     expect(host.querySelectorAll('rt-share-bars li')).toHaveLength(first)
 
     await press(more())
@@ -476,6 +501,99 @@ describe('SurnamesPage', () => {
     const { text, find } = await render(smallTree({ root: { surname: 'Glim' } }))
 
     expect(text('surnames.empty')).toContain('Todavía no conocemos a tus papás')
-    expect(find('surnames.totals')).toBeNull()
+    expect(find('surnames.orderSummary')).toBeNull()
+  })
+
+  it('test_each_tab_shows_one_thing_and_says_what_it_is', async () => {
+    const { harness, host, find, text, url, store } = await render()
+    store.chooseViewer('root')
+    await harness.fixture.whenStable()
+    const shown = ['surnames.inOrder', 'surnames.thread', 'surnames.ranked', 'surnames.generations']
+    const seen = [[url(), text('pageHead.lead'), shown.filter((id) => find(id) !== null)]]
+    for (const mode of ['reach', 'common', 'generations']) {
+      find(`modes.${mode}`)!.click()
+      await vi.waitFor(() =>
+        expect(find(`modes.${mode}`)?.getAttribute('aria-selected')).toBe('true')
+      )
+      await vi.waitFor(() => expect(find('pageHead.lead')).not.toBeNull())
+      await harness.fixture.whenStable()
+      await vi.waitFor(() => expect(shown.some((id) => find(id) !== null)).toBe(true))
+      seen.push([url(), text('pageHead.lead'), shown.filter((id) => find(id) !== null)])
+    }
+
+    expect(host.querySelectorAll('h1')).toHaveLength(1)
+    expect(seen).toEqual([
+      [
+        '/t/glim/apellidos',
+        'Los apellidos que llevas y de quién viene cada uno.',
+        ['surnames.inOrder'],
+      ],
+      [
+        '/t/glim/apellidos/hasta-donde-llegan',
+        'Tu apellido y los de tus abuelos, de hijo a papá, hasta donde se puede seguir.',
+        ['surnames.thread'],
+      ],
+      [
+        '/t/glim/apellidos/mas-comunes',
+        'Todos los apellidos de tus antepasados, empezando por el que más se repite.',
+        ['surnames.ranked'],
+      ],
+      [
+        '/t/glim/apellidos/por-generacion',
+        'Cuántos apellidos distintos había en cada generación de tus antepasados.',
+        ['surnames.generations'],
+      ],
+    ])
+  })
+
+  describe('on a desktop', () => {
+    beforeEach(() => {
+      document.documentElement.style.setProperty('--breakpoint-desktop', '1024px')
+      vi.stubGlobal('matchMedia', () => ({
+        matches: true,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }))
+    })
+
+    afterEach(() => document.documentElement.style.removeProperty('--breakpoint-desktop'))
+
+    it('test_the_chosen_surname_stands_beside_the_list_with_whom_it_comes_from', async () => {
+      const { all, find, text, press, url } = await render(eightSurnames())
+      await vi.waitFor(() => expect(text('surnames.side')).toContain('Glimworth'))
+      const pressed = () => all('surnames.inOrder').map((row) => row.getAttribute('aria-pressed'))
+      expect(pressed().slice(0, 2)).toEqual(['true', 'false'])
+
+      const [morplin] = all('surnames.inOrder').filter((row) => spokenText(row).includes('Morplin'))
+      await press(morplin)
+      await vi.waitFor(() => expect(text('surnames.side')).toContain('Morplin'))
+      // Both of its places are chosen at once: it is one surname.
+      expect(pressed().filter((one) => one === 'true')).toHaveLength(2)
+      expect(text('surnames.side')).toContain('Tu apellido número 5 y 6')
+      expect(text('surnames.side')).toContain('Te llega 2 veces')
+      expect(text('surnames.side')).toMatch(/Personas que lo llevan 2/)
+      expect(text('surnames.side')).toMatch(/Lugar entre los más comunes 3\.º/)
+      await vi.waitFor(() => expect(all('surnames.carrier')).toHaveLength(2))
+      expect(url()).toBe('/t/glim/apellidos')
+
+      await press('surnames.everybody')
+      await vi.waitFor(() => expect(find('surnames.panel')).not.toBeNull())
+      expect(text('surnames.panel')).toContain('Quiénes llevan Morplin')
+      expect(url()).toBe('/t/glim/apellidos/mas-comunes')
+    })
+
+    it('test_the_list_of_the_most_common_ones_has_its_persons_beside_it', async () => {
+      const { all, find, text, press } = await render(eightSurnames(), '/mas-comunes')
+      await vi.waitFor(() => expect(find('surnames.panel')).not.toBeNull())
+      expect(all('surnames.ranked')[0].contains(find('surnames.panel'))).toBe(false)
+      expect(all('surnames.ranked')[0].getAttribute('aria-pressed')).toBe('true')
+      expect(find('surnames.close')).toBeNull()
+
+      await press(all('surnames.ranked')[1])
+      const name = all('surnames.ranked')[1].querySelector('.type-body-strong')!.textContent
+      await vi.waitFor(() => expect(text('surnames.panel')).toContain(name))
+      await press(all('surnames.ranked')[1])
+      expect(text('surnames.panel')).toContain(name)
+    })
   })
 })

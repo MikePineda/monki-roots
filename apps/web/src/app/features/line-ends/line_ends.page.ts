@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core'
+import { NgTemplateOutlet } from '@angular/common'
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core'
 import { Router } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
 import type { GrandparentBranch } from '@monkiroots/shared'
@@ -16,17 +17,21 @@ import { numberText } from '../../domain/number_text'
 import { pluralKey } from '../../domain/plural_key'
 import { generationsShareCard } from '../../domain/sharing/generations_share_card'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
+import { speaksToYou } from '../../domain/tree/viewer_choice'
 import { PageHead } from '../../layouts/page_head/page_head'
+import { ChartAsTable } from '../../layouts/reading/chart_as_table'
+import { HowToRead } from '../../layouts/reading/how_to_read'
+import { RtBranchBarComponent } from '../../shared/ui/branch-bar/branch-bar.component'
+import { isDesktopWide } from '../../shared/ui/breakpoint/desktop-width'
+import { RtCardComponent } from '../../shared/ui/card/card.component'
+import { RtListComponent } from '../../shared/ui/list/list.component'
+import { RtSectionLabelComponent } from '../../shared/ui/section-label/section-label.component'
+import { RtSplitComponent } from '../../shared/ui/split/split.component'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
-import { RtPersonChipComponent } from '../../shared/ui/person-chip/person-chip.component'
-import { RtSectionComponent } from '../../shared/ui/section/section.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
-import { RtStatGroupComponent } from '../../shared/ui/stat-tile/stat-group.component'
-import { RtStatTileComponent } from '../../shared/ui/stat-tile/stat-tile.component'
-import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { KnownGenerationsChart } from './known_generations_chart'
 import { LineEndsSection } from './line_ends_section'
 
@@ -38,19 +43,22 @@ import { LineEndsSection } from './line_ends_section'
 @Component({
   selector: 'app-line-ends',
   imports: [
+    ChartAsTable,
+    HowToRead,
+    NgTemplateOutlet,
     PageHead,
+    RtBranchBarComponent,
+    RtCardComponent,
+    RtListComponent,
+    RtSectionLabelComponent,
+    RtSplitComponent,
     KnownGenerationsChart,
     LineEndsSection,
     RtButtonComponent,
     RtEmptyStateComponent,
     RtLoadingStateComponent,
     RtNoteComponent,
-    RtPersonChipComponent,
-    RtSectionComponent,
     RtStackComponent,
-    RtStatGroupComponent,
-    RtStatTileComponent,
-    RtTextDirective,
     TranslocoPipe,
   ],
   providers: [PhraseTexts],
@@ -72,80 +80,108 @@ import { LineEndsSection } from './line_ends_section'
       <rt-stack gap="md">
         <app-page-head
           [heading]="'lineEnds.title' | transloco"
+          [lead]="hasParents() ? sentence() : undefined"
           [share]="hasParents() ? shareable() : null"
           shareId="lineEnds.share"
-        />
+          [options]="hasParents() && !desktop()"
+        >
+          <app-chart-as-table [(asTable)]="asTable" />
+        </app-page-head>
         @if (hasParents()) {
-          <p rtText="lead" data-testid="lineEnds.summary">{{ sentence() }}</p>
-          <dl rt-stat-group [even]="true">
-            @for (tile of tiles(); track tile.slot) {
-              <div
-                rt-stat-tile
-                data-testid="lineEnds.tile"
-                [value]="tile.value"
-                [label]="tile.label"
-                [detail]="tile.detail"
-                [branch]="tile.slot"
-              ></div>
-            }
-          </dl>
-          @if (start(); as start) {
-            <p rtText="body" data-testid="lineEnds.start">{{ start }}</p>
-          }
-          <rt-note icon="feather" [text]="'lineEnds.note' | transloco" />
-          <rt-section [heading]="'lineEnds.generations.title' | transloco">
-            <app-known-generations-chart [generations]="summary.generations" />
-          </rt-section>
-          <rt-section [heading]="'lineEnds.ends.title' | transloco">
-            @if (chips().length > 1) {
-              <rt-stack
-                direction="row"
-                gap="sm"
-                role="group"
-                [attr.aria-label]="'lineEnds.filter' | transloco"
-              >
-                <button
-                  rt-person-chip
-                  type="button"
-                  data-testid="lineEnds.all"
-                  [name]="'lineEnds.all' | transloco"
-                  [pressed]="branch() === null"
-                  (click)="filter(null)"
-                ></button>
-                @for (chip of chips(); track chip.slot) {
-                  <button
-                    rt-person-chip
-                    type="button"
-                    [attr.data-testid]="'lineEnds.filter.' + chip.slot"
-                    [name]="chip.name"
-                    [branch]="{ slot: chip.slot, name: '' }"
-                    [pressed]="branch() === chip.branch"
-                    (click)="filter(chip.branch)"
-                  ></button>
-                }
+          <!-- By whom comes first on a phone, and beside the persons on a desktop. -->
+          <ng-template #through>
+            <rt-stack gap="sm">
+              <rt-card padding="rows" [label]="'lineEnds.byWhom' | transloco">
+                <ul rt-list [attr.aria-label]="'lineEnds.filter' | transloco">
+                  @if (chips().length > 1) {
+                    <li>
+                      <button
+                        rt-branch-bar
+                        type="button"
+                        data-testid="lineEnds.all"
+                        [name]="'lineEnds.all' | transloco"
+                        [value]="allEnds()"
+                        [selected]="branch() === null"
+                        (click)="filter(null)"
+                      ></button>
+                    </li>
+                  }
+                  @for (tile of tiles(); track tile.slot) {
+                    <li data-testid="lineEnds.tile">
+                      @if (tile.known && chips().length > 1) {
+                        <button
+                          rt-branch-bar
+                          type="button"
+                          [attr.data-testid]="'lineEnds.filter.' + tile.slot"
+                          [name]="tile.label"
+                          [value]="tile.value"
+                          [detail]="tile.detail"
+                          [share]="tile.share"
+                          [branch]="tile.slot"
+                          [selected]="branch() === tile.branch"
+                          (click)="filter(tile.branch)"
+                        ></button>
+                      } @else {
+                        <div
+                          rt-branch-bar
+                          [name]="tile.label"
+                          [value]="tile.value"
+                          [detail]="tile.detail"
+                          [share]="tile.share"
+                          [branch]="tile.slot"
+                        ></div>
+                      }
+                    </li>
+                  }
+                </ul>
+              </rt-card>
+              @if (start(); as start) {
+                <rt-note icon="compass" data-testid="lineEnds.start" [text]="start" />
+              }
+            </rt-stack>
+          </ng-template>
+          <rt-split kind="panel">
+            <rt-stack gap="md">
+              <app-how-to-read at="page" page="lineEnds" />
+              @if (!desktop()) {
+                <ng-container [ngTemplateOutlet]="through" />
+              }
+              <rt-stack gap="sm">
+                <h2 rt-section-label>{{ 'lineEnds.ends.title' | transloco }}</h2>
+                <app-line-ends-section
+                  list="ends"
+                  [branch]="branch()"
+                  [total]="totals().ends"
+                  [pages]="choice().pages.ends"
+                  [names]="names()"
+                  (pagesChange)="open('ends', $event)"
+                />
               </rt-stack>
-            }
-            <app-line-ends-section
-              list="ends"
-              [branch]="branch()"
-              [total]="totals().ends"
-              [pages]="choice().pages.ends"
-              [names]="names()"
-              (pagesChange)="open('ends', $event)"
-            />
-          </rt-section>
-          @if (summary.halfOpen > 0) {
-            <rt-section [heading]="'lineEnds.halfOpen.title' | transloco">
-              <app-line-ends-section
-                list="halfOpen"
-                [branch]="branch()"
-                [total]="totals().halfOpen"
-                [pages]="choice().pages.halfOpen"
-                [names]="names()"
-                (pagesChange)="open('halfOpen', $event)"
+              @if (summary.halfOpen > 0) {
+                <rt-stack gap="sm">
+                  <h2 rt-section-label>{{ 'lineEnds.halfOpen.title' | transloco }}</h2>
+                  <app-line-ends-section
+                    list="halfOpen"
+                    [branch]="branch()"
+                    [total]="totals().halfOpen"
+                    [pages]="choice().pages.halfOpen"
+                    [names]="names()"
+                    (pagesChange)="open('halfOpen', $event)"
+                  />
+                </rt-stack>
+              }
+            </rt-stack>
+            <rt-stack rtSplitSide gap="md">
+              <app-how-to-read at="side" page="lineEnds" />
+              @if (desktop()) {
+                <ng-container [ngTemplateOutlet]="through" />
+              }
+              <app-known-generations-chart
+                [generations]="summary.generations"
+                [shows]="desktop() ? 'both' : asTable() ? 'table' : 'chart'"
               />
-            </rt-section>
-          }
+            </rt-stack>
+          </rt-split>
         } @else {
           <rt-empty-state
             data-testid="lineEnds.empty"
@@ -170,6 +206,8 @@ export default class LineEndsPage {
   protected readonly store = inject(TreeStore)
   private readonly router = inject(Router)
   private readonly texts = inject(PhraseTexts)
+  protected readonly desktop = isDesktopWide()
+  protected readonly asTable = signal(false)
 
   // From the query of the address: see `line_ends_address.ts`.
   readonly grandparent = input<unknown>()
@@ -205,18 +243,26 @@ export default class LineEndsPage {
 
   protected readonly sentence = computed(() => {
     const ends = this.summary()?.ends ?? 0
-    return this.counted('lineEnds.summary', ends)
+    return this.counted(
+      speaksToYou(this.store.whoLooks()) ? 'lineEnds.summary' : 'lineEnds.summaryOther',
+      ends
+    )
   })
+  protected readonly allEnds = computed(() => this.number(this.summary()?.ends ?? 0))
   private readonly tellable = this.store.cardGenerations()
   protected readonly shareable = computed(() =>
     this.tellable.hasValue()
       ? generationsShareCard(this.tellable.value(), this.texts.language())
       : null
   )
+  private readonly mostEnds = computed(() =>
+    Math.max(1, ...this.grandparents().map(({ ends }) => ends))
+  )
   protected readonly tiles = computed(() =>
     this.grandparents().map(({ branch, known, ends, nearestGeneration }) => {
       return {
-        slot: GRANDPARENT_SLOTS[branch],
+        ...{ branch, known, slot: GRANDPARENT_SLOTS[branch] },
+        share: known ? ends / this.mostEnds() : 0,
         value: known ? this.number(ends) : this.texts.key('lineEnds.tile.unknown'),
         label: this.names()[branch],
         detail: !known
@@ -264,7 +310,7 @@ export default class LineEndsPage {
   })
 
   protected filter(grandparent: GrandparentBranch | null): void {
-    this.choose({ grandparent, pages: { ends: 1, halfOpen: 1 } })
+    this.choose({ grandparent, pages: { ends: 0, halfOpen: 0 } })
   }
 
   protected open(list: LineEndList, pages: number): void {

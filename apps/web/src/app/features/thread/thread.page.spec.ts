@@ -12,7 +12,7 @@ import {
   servedSnapshot,
 } from '../../../testing/fictional-family'
 import { i18nTesting } from '../../../testing/i18n-testing'
-import { offered } from '../../../testing/more-options'
+import { offered, openMoreOptions } from '../../../testing/more-options'
 import { movableView } from '../../../testing/movable-view'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { correctedFamily, misplacedFamily } from '../../../testing/misplaced-family'
@@ -84,11 +84,19 @@ describe('ThreadPage', () => {
       await harness.fixture.whenStable()
     }
     const press = async (id: string) => {
+      // How a line is measured and the other lines are in "Más opciones".
+      openMoreOptions(host)
+      await harness.fixture.whenStable()
       find(id)!.click()
       await settle()
     }
     const persons = () => all('thread.person').map(text)
-    const lines = () => [...(find('thread.lines')?.querySelectorAll('button') ?? [])]
+    /** The other lines of the grandparent are in "Más opciones". */
+    const lines = async () => {
+      openMoreOptions(host)
+      await harness.fixture.whenStable()
+      return [...(find('thread.lines')?.querySelectorAll('button') ?? [])]
+    }
     const url = () => TestBed.inject(Router).url
     await settle()
     return { harness, store, host, all, find, text, settle, press, persons, lines, url }
@@ -116,8 +124,8 @@ describe('ThreadPage', () => {
     const names = ['Tú', 'Krellan', 'Íñigo', 'Quimbo', 'Feldrin', 'Zorvan']
     for (const [at, name] of names.entries()) expect(persons()[at]).toContain(name)
     expect(persons()[0]).toContain('Zelpha Glimworth')
-    expect(persons()[2]).toContain('1920–1990 · Port Glimmer')
-    expect(persons()[5]).toContain('Gen. 5 · tu chozno')
+    expect(persons()[2]).toMatch(/Generación 2 Íñigo.*1920–1990 · tu abuelo\s+Port Glimmer/)
+    expect(persons()[5]).toMatch(/Generación 5 Zorvan.*leyenda · tu chozno/)
     expect(text(find('thread.heading'))).toBe('De ti a Zorvan Tarnablix')
     expect(host.querySelector('h1')?.textContent).toBe('El hilo más largo')
     expect(find('thread.line')!.tagName).toBe('OL')
@@ -129,14 +137,14 @@ describe('ThreadPage', () => {
 
     expect(persons()[2]).toContain('Zandrobar, Quarzel, Brasil')
     expect(persons()[2]).not.toContain('dudoso')
-    expect(persons()[3]).toContain('500–550 · Zandrobar, Quarzel, Brasil · lugar dudoso')
+    expect(persons()[3]).toMatch(/500–550 · leyenda · .*Zandrobar, Quarzel, Brasil · lugar dudoso/)
   })
 
   it('test_a_corrected_place_says_who_located_it', async () => {
     const { persons } = await render(correctedFamily('GE'), '', true)
 
-    expect(persons()[3]).toContain(
-      '500–550 · Zandrobar, Quarzel, Brasil · ubicado en Georgia por quien cuida este árbol'
+    expect(persons()[3]).toMatch(
+      /500–550 .*Zandrobar, Quarzel, Brasil · ubicado en Georgia por quien cuida este árbol/
     )
   })
 
@@ -202,12 +210,15 @@ describe('ThreadPage', () => {
 
     expect(persons()).toHaveLength(4)
     expect(text(find('thread.heading'))).toBe('De ti a Ombria Quandrel')
-    expect(lines().map((line) => line.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
+    expect((await lines()).map((line) => line.getAttribute('aria-pressed'))).toEqual([
+      'false',
+      'true',
+    ])
     expect(find('thread.ranking.documented')?.getAttribute('aria-pressed')).toBe('true')
   })
 
   it('test_the_header_is_absent_at_the_top_of_the_page', async () => {
-    const { harness, host, find } = await render(longFamily(68))
+    const { harness, host, find } = await render(longFamily(68), '?whole=1')
     const view = movableView(host, { '[data-testid="thread.person"] > div': 500 })
 
     for (const top of [0, 300, 580]) {
@@ -219,7 +230,7 @@ describe('ThreadPage', () => {
   })
 
   it('test_the_thread_header_names_the_generation_at_the_top_of_the_view', async () => {
-    const { harness, host, find, text } = await render(longFamily(68))
+    const { harness, host, find, text } = await render(longFamily(68), '?whole=1')
     const view = movableView(host, { '[data-testid="thread.person"] > div': 500 })
     const reached = async (top: number) => {
       view.scrollTo(top)
@@ -236,7 +247,7 @@ describe('ThreadPage', () => {
   })
 
   it('test_go_to_you_returns_to_the_first_row', async () => {
-    const { harness, host, all, find, text } = await render(longFamily(68))
+    const { harness, host, all, find, text } = await render(longFamily(68), '?whole=1')
     document.body.append(host)
     const view = movableView(host, { '[data-testid="thread.person"] > div': 500 })
     // jsdom has none.
@@ -289,14 +300,14 @@ describe('ThreadPage', () => {
 
   it('test_choosing_a_grandparent_changes_the_lines', async () => {
     const { press, persons, lines, text } = await render()
-    expect(text(lines()[0])).toContain('Zorvan Tarnablix')
+    expect(text((await lines())[0])).toContain('Zorvan Tarnablix')
 
     await press('thread.grandparent.fathersMother')
 
-    expect(lines()).toHaveLength(1)
-    expect(text(lines()[0])).toContain('Brisella Skrindle')
-    expect(text(lines()[0])).toContain('2 gen.')
-    expect(text(lines()[0])).toContain('hasta 1922')
+    expect(await lines()).toHaveLength(1)
+    expect(text((await lines())[0])).toContain('Brisella Skrindle')
+    expect(text((await lines())[0])).toContain('2 gen.')
+    expect(text((await lines())[0])).toContain('hasta 1922')
     expect(persons()).toHaveLength(3)
   })
 
@@ -311,26 +322,30 @@ describe('ThreadPage', () => {
       ...{ lineage: 'biological', preferred: true },
     })
     const { harness, lines, persons, text, find, url } = await render(tree)
-    expect(lines().map((line) => line.getAttribute('aria-pressed'))).toEqual(['true', 'false'])
+    const before = await lines()
+    expect(before.map((line) => line.getAttribute('aria-pressed'))).toEqual(['true', 'false'])
 
-    lines()[1].click()
+    before[1].click()
     await vi.waitFor(() => expect(persons()).toHaveLength(4))
     await harness.fixture.whenStable()
 
-    expect(lines().map((line) => line.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
+    expect((await lines()).map((line) => line.getAttribute('aria-pressed'))).toEqual([
+      'false',
+      'true',
+    ])
     expect(text(find('thread.heading'))).toBe('De ti a Ombria Quandrel')
     expect(url()).toBe('/tiempo/la-linea?grandparent=1&line=2')
   })
 
   it('test_documented_ranking_stops_before_the_first_legendary_person', async () => {
     const { press, persons, lines, text, find } = await render()
-    expect(text(lines()[0])).toContain('Termina en leyenda')
+    expect(text((await lines())[0])).toContain('Termina en leyenda')
 
     await press('thread.ranking.documented')
     await vi.waitFor(() => expect(persons()).toHaveLength(5))
 
     expect(persons()[4]).toContain('Feldrin Vexlantis')
-    expect(text(lines()[0])).not.toContain('leyenda')
+    expect(text((await lines())[0])).not.toContain('leyenda')
     expect(find('thread.legend')).toBeNull()
   })
 
@@ -368,15 +383,15 @@ describe('ThreadPage', () => {
   })
 
   it('test_a_year_before_the_common_era_is_shown_in_the_thread', async () => {
-    const { harness, persons, lines, text } = await render(longFamily(75))
+    const { harness, persons, lines, text } = await render(longFamily(75), '?whole=1')
     expect(persons().at(-1)).toContain('n. 100\u00a0a.\u00a0C.')
-    expect(text(lines()[0])).toContain('hasta 100\u00a0a.\u00a0C.')
+    expect(text((await lines())[0])).toContain('hasta 100\u00a0a.\u00a0C.')
 
     TestBed.inject(LanguageService).choose('en')
     await harness.fixture.whenStable()
 
     expect(persons().at(-1)).toContain('b. 100\u00a0BCE')
-    expect(persons()[9]).toContain('Gen. 9 · your 7th great-grandfather')
+    expect(persons()[9]).toContain('your 7th great-grandfather')
   })
 
   it('test_estimated_years_are_marked_in_the_thread', async () => {
@@ -387,14 +402,56 @@ describe('ThreadPage', () => {
     expect(persons()[0]).toContain('sin fechas')
   })
 
-  it('test_the_ruler_names_each_century_of_the_line_once', async () => {
-    const { host } = await render(longFamily(75))
-    const marks = [...host.querySelectorAll('[data-century]')].map((mark) => mark.textContent)
+  it('test_a_long_line_folds_its_middle_and_keeps_the_oldest_in_sight', async () => {
+    const { all, press, persons, url, find, text } = await render(longFamily(76))
+    expect(persons()).toHaveLength(5)
+    expect(persons()[3]).toContain('Generación 3 Zorvan3')
+    expect(persons()[4]).toContain('Generación 76 Zorvan76')
+    expect(text(find('thread.fold'))).toBe('Ver las 72 generaciones que siguen')
+    // It stands where the others will come.
+    expect(all('thread.person')[3].nextElementSibling).toBe(find('thread.fold'))
 
-    expect(marks.slice(0, 3)).toEqual(['XX', 'XIX', 'XVIII'])
-    expect(marks.at(-1)).toBe('I a.\u00a0C.')
-    expect(marks).toHaveLength(21)
-    expect(new Set(marks).size).toBe(marks.length)
+    find('thread.fold')!.querySelector('button')!.click()
+    await vi.waitFor(() => expect(persons()).toHaveLength(77))
+    expect(url()).toBe('/tiempo/la-linea?grandparent=1&whole=1')
+    expect(find('thread.fold')!.querySelector('button')!.getAttribute('aria-expanded')).toBe('true')
+    // Another way to measure it, and it is still open.
+    await press('thread.ranking.documented')
+    expect(url()).toBe('/tiempo/la-linea?grandparent=1&whole=1&ranking=documented')
+  })
+
+  it('test_a_folded_line_that_ends_in_legend_still_says_so', async () => {
+    const { persons, find } = await render(longFamily(76))
+
+    expect(find('thread.legend')).toBeNull()
+    expect(persons().at(-1)).toContain('leyenda')
+    expect(persons()[3]).not.toContain('leyenda')
+  })
+
+  it('test_the_page_says_what_it_shows_and_speaks_of_you_only_to_you', async () => {
+    const { store, host, harness } = await render()
+    expect(host.textContent).toContain('La familia hacia atrás')
+
+    store.chooseViewer('root')
+    await harness.fixture.whenStable()
+
+    expect(host.textContent).toContain('Tu familia hacia atrás')
+  })
+
+  it('test_the_facts_of_the_line_say_how_far_it_goes', async () => {
+    const { find, text } = await render()
+
+    expect(text(find('thread.facts'))).toMatch(
+      /Generaciones conocidas\s*5\s*El año más antiguo.*Empieza la leyenda\s*generación 5/
+    )
+  })
+
+  it('test_the_first_visit_finds_how_to_read_the_page_open_and_the_next_one_folded', async () => {
+    const isOpen = ({ find }: { find(id: string): HTMLElement | null }) =>
+      find('howToRead')!.querySelector('button')!.getAttribute('aria-expanded')
+
+    expect(isOpen(await render())).toBe('true')
+    expect(isOpen(await render())).toBe('false')
   })
 
   it('test_an_event_of_the_time_is_told_between_two_persons', async () => {
@@ -459,7 +516,7 @@ describe('ThreadPage', () => {
     }
     const { persons, find, text } = await render(tree)
 
-    expect(persons()[0]).toMatch(/^Tú\s*sin fechas/)
+    expect(persons()[0]).toMatch(/^Tú\s*Tú\s*sin fechas/)
     expect(persons()[1]).toContain('Familiar vivo')
     expect(text(find('thread.grandparent.fathersFather'))).toContain('Abuelo paterno')
   })
@@ -492,7 +549,10 @@ describe('ThreadPage', () => {
   })
 
   it('test_a_thread_of_150_generations_renders_within_budget', async () => {
-    const { press, persons, find, all } = await render(longFamily(150), '?ranking=documented')
+    const { press, persons, find, all } = await render(
+      longFamily(150),
+      '?ranking=documented&whole=1'
+    )
     expect(persons().length).toBeLessThan(30)
 
     // Time of the processor in jsdom, which lays nothing out: a guard against slow code only.

@@ -9,7 +9,9 @@ describe('the five destinations', () => {
     for (const id of DESTINATIONS) {
       const { path, modes } = destination(id)
       for (const mode of modes) {
-        expect(mode.path.startsWith(`${path}/`), `${id}.${mode.id}`).toBe(true)
+        // Your own surnames are at the address of the destination, as before it had tabs.
+        const isHome = `${id}.${mode.id}` === 'surnames.yours' && mode.path === path
+        expect(isHome || mode.path.startsWith(`${path}/`), `${id}.${mode.id}`).toBe(true)
       }
     }
   })
@@ -30,7 +32,8 @@ describe('the five destinations', () => {
     expect(modes('people')).toEqual(['fan', 'familyTree', 'sky', 'list'])
     expect(modes('places')).toEqual(['map', 'journey', 'countries'])
     expect(modes('time')).toEqual(['thread', 'lineEnds', 'timeline'])
-    expect([modes('home'), modes('surnames')]).toEqual([[], []])
+    expect(modes('surnames')).toEqual(['yours', 'reach', 'common', 'generations'])
+    expect(modes('home')).toEqual([])
   })
 
   it('test_a_mode_has_an_address_only_under_its_own_destination', () => {

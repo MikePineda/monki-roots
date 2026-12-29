@@ -8,9 +8,9 @@ import { fromScale, toScale } from '../../domain/timeline/year_scale'
 import { yearText } from '../../domain/year_text'
 import { RtYearSliderComponent } from '../../shared/ui/year-slider/year-slider.component'
 
-const STEPS = [-25, -1, 1, 25]
+const STEPS = [-10, 10]
 
-/** Slides over the years of the timeline, or moves by exact steps. */
+/** Slides over the years of the timeline, or moves ten at a time; the arrow keys go year by year. */
 @Component({
   selector: 'app-year-chooser',
   imports: [RtYearSliderComponent, TranslocoPipe],
@@ -24,7 +24,7 @@ const STEPS = [-25, -1, 1, 25]
       [position]="position()"
       [text]="text(year())"
       [minText]="minText()"
-      [maxText]="text(until())"
+      [maxText]="'timeline.today' | transloco"
       [stepsLabel]="'timeline.steps' | transloco"
       [steps]="steps()"
       (positionChange)="go($event)"

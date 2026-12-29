@@ -5,7 +5,7 @@ import { GRANDPARENT_SLOTS, GRANDPARENTS } from '../tree/grandparent_slot'
 export interface TimelineChoice {
   /** Signed; `null` until somebody chooses one. */
   year: number | null
-  /** How many pages of the persons alive that year are open, from 1. */
+  /** How many pages of the persons alive that year are open; 0 is the preview. */
   pages: number
   /** Whose line is drawn; `null` takes the one who reaches farthest. */
   grandparent: GrandparentBranch | null
@@ -28,7 +28,7 @@ export function readTimelineAddress(query: {
   const { year, pages, grandparent, whole } = query
   return {
     year: typeof year === 'string' && /^-?[1-9]\d{0,3}$/.test(year) ? Number(year) : null,
-    pages: typeof pages === 'string' && /^[1-9]\d{0,2}$/.test(pages) ? Number(pages) : 1,
+    pages: typeof pages === 'string' && /^[1-9]\d{0,2}$/.test(pages) ? Number(pages) : 0,
     grandparent:
       GRANDPARENTS.find((branch) => String(GRANDPARENT_SLOTS[branch]) === grandparent) ?? null,
     wholeLine: whole === '1',
@@ -40,7 +40,7 @@ export function timelineQuery(choice: TimelineChoice): TimelineQuery {
   const { year, pages, grandparent, wholeLine } = choice
   return {
     year: year === null ? null : String(year),
-    pages: pages === 1 ? null : String(pages),
+    pages: pages === 0 ? null : String(pages),
     grandparent: grandparent && String(GRANDPARENT_SLOTS[grandparent]),
     whole: wholeLine ? '1' : null,
   }

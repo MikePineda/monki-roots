@@ -83,6 +83,20 @@ describe('RtLifeBarsComponent', () => {
 
     expect(plain).not.toContain('repeating')
     expect(legendary).toContain('repeating')
-    expect(host.querySelectorAll('.italic')).toHaveLength(1)
+    expect(host.querySelectorAll('.type-name-legendary')).toHaveLength(1)
+  })
+
+  it('test_a_life_of_its_own_branch_has_its_colour_and_one_of_several_the_ink', async () => {
+    const { host } = await render([
+      bar('a', years(false, false)),
+      { ...bar('b', years(false, false)), branch: 3 },
+      { ...bar('c', years(false, false)), branch: null },
+    ])
+    const colours = [...host.querySelectorAll('a')].map((row) =>
+      row.style.getPropertyValue('--life')
+    )
+
+    expect(host.style.getPropertyValue('--life')).toBe('var(--branch-2)')
+    expect(colours).toEqual(['', 'var(--branch-3)', 'var(--ink-2)'])
   })
 })

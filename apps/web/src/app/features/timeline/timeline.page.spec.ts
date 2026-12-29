@@ -8,6 +8,7 @@ import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
 import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
+import { openMoreOptions } from '../../../testing/more-options'
 import { spokenText } from '../../../testing/spoken-text'
 import { notAFirstVisit } from '../../../testing/who-is-asked'
 import { appRoutes } from '../../app.routes'
@@ -74,6 +75,11 @@ describe('TimelinePage', () => {
       element!.click()
       await settle()
     }
+    /** The year to write, the moments and the tables are in "Más opciones". */
+    const openOptions = async () => {
+      openMoreOptions(host)
+      await settle()
+    }
     const slider = () => host.querySelector<HTMLInputElement>('input[type="range"]')!
     const slide = (to: number) => {
       slider().value = String(to)
@@ -91,6 +97,7 @@ describe('TimelinePage', () => {
     await settle()
     return {
       ...{ harness, store, host, all, find, text, ids, settle, press, slider, slide, says, url },
+      openOptions,
     }
   }
 
@@ -121,9 +128,9 @@ describe('TimelinePage', () => {
     expect(slider().getAttribute('aria-valuetext')).toBe('1100')
     slide(2026)
     await says('2026')
-    const steps = [...host.querySelectorAll('rt-year-slider button')]
+    const steps = [...host.querySelectorAll('rt-year-slider button [aria-label]')]
     expect(steps.map((step) => step.getAttribute('aria-label'))).toEqual([
-      ...['25 años antes', '1 año antes', '1 año después', '25 años después'],
+      ...['10 años antes', '10 años después'],
     ])
   })
 
@@ -133,15 +140,15 @@ describe('TimelinePage', () => {
       dad: { father: 'elder', born: 1950 },
       elder: { born: -30, died: 40 },
     })
-    const { host, slider, press, says, find, text, slide, url } = await render(tree, '?year=1')
-    const [, back] = host.querySelectorAll<HTMLElement>('rt-year-slider button')
+    const { slider, says, find, text, slide, url, openOptions } = await render(tree, '?year=1')
     await says('1')
-    await press(back)
+    slide(Number(slider().value) - 1)
 
     await vi.waitFor(() => expect(text('timeline.count')).toContain('En 1 a. C. vivía'))
     expect(slider().getAttribute('aria-valuetext')).toBe('1\u00a0a.\u00a0C.')
     await vi.waitFor(() => expect(url()).toContain('year=-1'))
 
+    await openOptions()
     const field = find('timeline.field')!.querySelector('input')!
     const write = async (year: string) => {
       field.value = year
@@ -156,7 +163,9 @@ describe('TimelinePage', () => {
     )
     await write('20 a. C.')
     await says('20 a. C.')
-    expect(text('timeline.field')).not.toContain('Escribe un año entre')
+    // The year is there: what asked for it closes, and the reader goes on from the finding.
+    expect(find('timeline.field')).toBeNull()
+    expect(document.activeElement).toBe(find('timeline.count'))
     slide(-29)
     await says('30 a. C.')
 
@@ -169,7 +178,7 @@ describe('TimelinePage', () => {
 
     expect(ids('timeline.alive')).toEqual(['grandpa', 'grandma', 'mumsDad', 'founder'])
     expect(spokenText(all('timeline.alive')[0])).toBe(
-      'Íñigo Glimworth 6 años · 1920–1990 · Gen. 2 · tu abuelo'
+      'ÍG Íñigo Glimworth Tenía 6 años · tu abuelo 1920–1990 · generación 2'
     )
   })
 
@@ -179,29 +188,37 @@ describe('TimelinePage', () => {
     const { all } = await render(tree)
     const rows = all('timeline.alive').map((row) => spokenText(row).replaceAll('\u00a0', ' '))
 
-    expect(rows[0]).toContain('alrededor de 6 años · c. 1920–1990')
+    expect(rows[0]).toBe(
+      'ÍG Íñigo Glimworth Tenía alrededor de 6 años · tu abuelo c. 1920–1990 · generación 2'
+    )
     // Nobody recorded when she died.
-    expect(rows[1]).toContain('alrededor de 4 años · 1922–c. 1982')
+    expect(rows[1]).toContain('Tenía alrededor de 4 años · tu abuela 1922–c. 1982')
   })
 
   it('test_a_long_list_comes_a_page_at_a_time_and_starts_over_with_the_year', async () => {
     const { ids, find, press, text, url, slide, says } = await render(longFamily(62, 1))
+    const focused = () => document.activeElement?.getAttribute('href')?.split('/').at(-1)
     slide(1980)
     await says('1980')
     await vi.waitFor(() => expect(url()).toContain('year=1980'))
-    expect(ids('timeline.alive')).toHaveLength(50)
+    // First only the nearest ones, and how many there are.
+    expect(ids('timeline.alive')).toHaveLength(6)
+    expect(text('timeline.more')).toMatch(/^Ver a los 1\d\d$/)
+    await press(find('timeline.more'))
+    await vi.waitFor(() => expect(ids('timeline.alive')).toHaveLength(50))
+    await vi.waitFor(() => expect(focused()).toBe(ids('timeline.alive')[6]))
+    expect(url()).toBe('/t/glim/tiempo/quien-vivia?year=1980&pages=1')
     expect(text('timeline.shown')).toMatch(/^Ves 50 de 1\d\d\.$/)
     await press(find('timeline.more'))
 
     await vi.waitFor(() => expect(ids('timeline.alive')).toHaveLength(100))
     expect(url()).toBe('/t/glim/tiempo/quien-vivia?year=1980&pages=2')
-    const focused = () => document.activeElement?.getAttribute('href')?.split('/').at(-1)
     await vi.waitFor(() => expect(focused()).toBe(ids('timeline.alive')[50]))
     expect(new Set(ids('timeline.alive')).size).toBe(100)
 
     slide(1970)
     await says('1970')
-    expect(ids('timeline.alive')).toHaveLength(50)
+    expect(ids('timeline.alive')).toHaveLength(6)
     await vi.waitFor(() => expect(url()).toBe('/t/glim/tiempo/quien-vivia?year=1970'))
   })
 
@@ -233,7 +250,8 @@ describe('TimelinePage', () => {
   })
 
   it('test_a_known_moment_is_one_tap_away', async () => {
-    const { find, press, text } = await render()
+    const { find, press, text, openOptions } = await render()
+    await openOptions()
     const [first] = find('timeline.moments')!.querySelectorAll('button')
     expect(first.textContent.trim()).toBe('1212 · Batalla de Las Navas de Tolosa')
     await press(first)
@@ -302,13 +320,14 @@ describe('TimelinePage', () => {
   })
 
   it('test_the_histogram_has_an_equivalent_table', async () => {
-    const { find, all, press, host } = await render()
+    const { find, all, press, host, openOptions } = await render()
     const chart = find('timeline.periods')!
     const bars = all('period.bar').map((bar) => spokenText(bar))
     expect(spokenText(chart.querySelector('[role="heading"]'))).toContain(
       '1901–1950 es la época con más antepasados conocidos: 6'
     )
-    await press([...chart.querySelectorAll('button')].find((one) => spokenText(one) === 'Tabla')!)
+    await openOptions()
+    await press(find('charts.asTable'))
 
     const rows = [...host.querySelectorAll('[data-testid="timeline.periods"] tbody tr')]
     const cells = rows.map((row) => [...row.children].map((cell) => spokenText(cell)))
@@ -321,7 +340,10 @@ describe('TimelinePage', () => {
   })
 
   it('test_a_line_is_drawn_life_by_life_with_estimates_dashed', async () => {
-    const { all, ids, find, press } = await render(fictionalFamily(), '?year=1926&whole=1')
+    const { all, ids, find, press, openOptions } = await render(
+      fictionalFamily(),
+      '?year=1926&whole=1'
+    )
     const drawn = () =>
       all('life.bar').map((row) =>
         [...row.querySelectorAll('[data-piece]')].map((piece) => piece.getAttribute('data-piece'))
@@ -342,8 +364,8 @@ describe('TimelinePage', () => {
     expect(rows[5]).toContain('leyenda')
     expect(spokenText(find('timeline.line'))).toContain('Fecha calculada o dudosa')
 
-    const table = [...find('timeline.line')!.querySelectorAll('button')].at(-1)!
-    await press(table)
+    await openOptions()
+    await press(find('charts.asTable'))
     const links = [...find('timeline.line')!.querySelectorAll('tbody a')]
     expect(links.map((link) => link.getAttribute('href')!.split('/').at(-1))).toEqual([
       ...['root', 'dad', 'grandpa', 'founder', 'undated', 'myth'],
@@ -374,8 +396,9 @@ describe('TimelinePage', () => {
   })
 
   it('test_the_table_lists_everybody_of_a_long_line', async () => {
-    const { find, press } = await render(longFamily(30, 25))
-    await press([...find('timeline.line')!.querySelectorAll('button')].at(-1)!)
+    const { find, press, openOptions } = await render(longFamily(30, 25))
+    await openOptions()
+    await press(find('charts.asTable'))
 
     expect(find('timeline.line')!.querySelectorAll('tbody tr')).toHaveLength(30)
   })

@@ -254,7 +254,7 @@ describe('search and who am I', () => {
 
     expect(text(find('search.surnameRow'))).toMatch(/^Glimworth Un apellido · \d+ antepasados?$/)
     // What was typed goes beside the address, never in it.
-    expect(find('search.surnameRow')!.getAttribute('href')).toBe('/t/glim/apellidos')
+    expect(find('search.surnameRow')!.getAttribute('href')).toBe('/t/glim/apellidos/mas-comunes')
   })
 
   it('test_a_text_that_is_no_surname_offers_none', async () => {

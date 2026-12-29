@@ -4,16 +4,18 @@ import {
   computed,
   inject,
   input,
+  output,
   signal,
   viewChildren,
 } from '@angular/core'
-import { TranslocoPipe, TranslocoService } from '@jsverse/transloco'
-import { LanguageService } from '../../core/i18n/language.service'
+import { TranslocoPipe } from '@jsverse/transloco'
+import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { PortraitStore } from '../../core/portrait/portrait.store'
 import { TreeStore } from '../../core/tree/tree.store'
 import type { AncestorLineView } from '../../core/tree/tree_view_models'
 import type { HistoryEvent } from '../../domain/history/history_event'
 import { threadRows, type ThreadRow } from '../../domain/thread/thread_rows'
+import { foldPath, type PathFold } from '../../domain/tree/folded_path'
 import type { GrandparentSlot } from '../../domain/tree/grandparent_slot'
 import { writtenPlacePhrase } from '../../domain/tree/written_place'
 import { personPath } from '../../domain/address/person_path'
@@ -24,11 +26,16 @@ import { RtLegendMarkerComponent } from '../../shared/ui/legend-marker/legend-ma
 import { RtRunningHeadComponent } from '../../shared/ui/running-head/running-head.component'
 import { RtEventNoteComponent } from '../../shared/ui/thread/event-note.component'
 import { RtThreadComponent } from '../../shared/ui/thread/thread.component'
+import { RtThreadGapComponent } from '../../shared/ui/thread/thread-gap.component'
 import { RtThreadRowComponent } from '../../shared/ui/thread/thread-row.component'
+
+/** The viewer, their first three generations and the oldest one stay in sight. */
+const FOLD: PathFold = { first: 4, last: 1, fewestFolded: 3 }
 
 /**
  * One line, person by person, from the viewer at the top to the oldest
- * ancestor. Each row leads to the page of its person. While they scroll, a line
+ * ancestor. Each row leads to the page of its person. The middle of a long one is folded
+ * into one row, which says how many it holds. While they scroll, a line
  * at the top says which generation the reader has reached.
  */
 @Component({
@@ -39,6 +46,7 @@ import { RtThreadRowComponent } from '../../shared/ui/thread/thread-row.componen
     RtLegendMarkerComponent,
     RtRunningHeadComponent,
     RtThreadComponent,
+    RtThreadGapComponent,
     RtThreadRowComponent,
     TranslocoPipe,
   ],
@@ -70,38 +78,33 @@ import { RtThreadRowComponent } from '../../shared/ui/thread/thread-row.componen
           : ('thread.listHidden' | transloco)
       "
     >
-      @for (row of rows(); track row.personId) {
+      @for (row of shownRows(); track row.personId) {
         <li
           rt-thread-row
           data-testid="thread.person"
-          [name]="$first ? ('thread.you' | transloco) : row.name || (row.placeholder | transloco)"
-          [detail]="
-            ($first && row.name ? row.name + ' · ' : '') +
-            (row.years ? (row.years.key | transloco: row.years.params) : '') +
-            placeOf(row)
+          [number]="row.generation === 0 ? ('thread.you' | transloco) : numbered(row.generation)"
+          [numberLabel]="
+            row.generation === 0
+              ? row.name
+                ? ('thread.you' | transloco)
+                : undefined
+              : ('thread.generation' | transloco: { generation: numbered(row.generation) })
           "
-          [note]="
-            $first
-              ? ('thread.start' | transloco)
-              : ('thread.step' | transloco: { generation: row.generation, kinship: row.kinship })
-          "
+          [name]="row.name || ((row.generation === 0 ? 'thread.you' : row.placeholder) | transloco)"
+          [detail]="detailOf(row)"
+          [note]="placeOf(row)"
           [branch]="slot()"
-          [century]="row.century"
-          [mark]="row.mark"
-          [stretch]="row.stretch"
-          [origin]="$first"
+          [origin]="row.generation === 0"
           [legendary]="row.legendary"
           [link]="linkTo(row.personId)"
           [portrait]="portraits.of(row.personId)"
         >
-          @if (row.event; as event) {
+          <!-- What happened between two persons is not told over the fold that hides one. -->
+          @if (row.event && !row.afterFold) {
             <rt-event-note
               data-testid="thread.event"
-              [year]="event.year"
-              [text]="event.title"
-              [branch]="slot()"
-              [century]="event.century"
-              [legendary]="event.legendary"
+              [year]="row.event.year"
+              [text]="row.event.title"
             />
           }
           @if (row.opensLegend) {
@@ -112,6 +115,19 @@ import { RtThreadRowComponent } from '../../shared/ui/thread/thread-row.componen
             />
           }
         </li>
+        @if (folded().length > 0 && $index === lastBeforeFold) {
+          <li
+            rt-thread-gap
+            data-testid="thread.fold"
+            [label]="
+              whole()
+                ? ('thread.showLess' | transloco)
+                : ('thread.showAll' | transloco: { count: numbered(folded().length) })
+            "
+            [expanded]="whole()"
+            (press)="wholeChange.emit(!whole())"
+          ></li>
+        }
       }
     </ol>
   `,
@@ -119,32 +135,60 @@ import { RtThreadRowComponent } from '../../shared/ui/thread/thread-row.componen
 export class LineThread {
   private readonly store = inject(TreeStore)
   protected readonly portraits = inject(PortraitStore)
-  private readonly transloco = inject(TranslocoService)
-  private readonly language = inject(LanguageService).language
+  private readonly texts = inject(PhraseTexts)
 
   readonly line = input.required<AncestorLineView>()
   /** The grandparent the line climbs through. */
   readonly slot = input.required<GrandparentSlot>()
   readonly history = input.required<readonly HistoryEvent[]>()
   readonly legendCutoffYear = input.required<number>()
+  /** Everybody, instead of the ends of a long line. */
+  readonly whole = input.required<boolean>()
+  readonly wholeChange = output<boolean>()
 
-  protected readonly rows = computed(() => threadRows(this.line(), this.history(), this.language()))
+  protected readonly lastBeforeFold = FOLD.first - 1
+  protected readonly rows = computed(() =>
+    threadRows(this.line(), this.history(), this.texts.language())
+  )
+  private readonly parts = computed(() => foldPath(this.rows(), FOLD))
+  protected readonly folded = computed(() => this.parts().folded)
+  protected readonly shownRows = computed(() => {
+    const { first, last } = this.parts()
+    const isFolded = this.folded().length > 0 && !this.whole()
+    return (isFolded ? [...first, ...last] : this.rows()).map((row) => ({
+      ...row,
+      afterFold: isFolded && row === last[0],
+    }))
+  })
   protected readonly people = viewChildren(RtThreadRowComponent)
-  /** The row at the top of the view, which is also its generation. */
+  /** The row at the top of the view. */
   protected readonly position = signal(0)
   protected readonly reached = computed(() => ({
-    generation: numberText(this.position(), this.language()),
-    count: numberText(this.line().generations, this.language()),
+    generation: this.numbered(this.shownRows()[this.position()]?.generation ?? 0),
+    count: this.numbered(this.line().generations),
   }))
   protected readonly cutoff = computed(() =>
-    yearText({ year: this.legendCutoffYear(), isEstimate: false }, this.language())
+    yearText({ year: this.legendCutoffYear(), isEstimate: false }, this.texts.language())
   )
 
-  /** " · Port Glimmer", in the language of the pipes around it. */
-  protected placeOf({ birthPlace }: ThreadRow): string {
-    const place = writtenPlacePhrase(birthPlace, this.language())
-    if (place === null) return ''
-    return ` · ${typeof place === 'string' ? place : this.transloco.translate(place.key, place.params)}`
+  protected numbered(value: number): string {
+    return numberText(value, this.texts.language())
+  }
+
+  /** "500–550 · leyenda · tu chozno": the years, how far to trust them, what they are to you. */
+  protected detailOf(row: ThreadRow): string {
+    return [
+      ...(row.years ? [this.texts.say(row.years)] : []),
+      ...(row.legendary ? [this.texts.key('thread.legendary')] : []),
+      row.generation === 0
+        ? this.texts.key('thread.start')
+        : this.texts.key('thread.kinship', { kinship: row.kinship }),
+    ].join(' · ')
+  }
+
+  protected placeOf({ birthPlace }: ThreadRow): string | undefined {
+    const place = writtenPlacePhrase(birthPlace, this.texts.language())
+    return place === null ? undefined : this.texts.say(place)
   }
 
   /** Nothing for whoever exists on this device only: their row is plain. */

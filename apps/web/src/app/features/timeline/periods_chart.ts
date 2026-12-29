@@ -6,7 +6,10 @@ import type { TimelinePeriod } from '../../core/tree/tree_view_models'
 import { numberText } from '../../domain/number_text'
 import { periodText } from '../../domain/timeline/period_text'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
-import { RtChartFrameComponent } from '../../shared/ui/chart-frame/chart-frame.component'
+import {
+  RtChartFrameComponent,
+  type ChartShows,
+} from '../../shared/ui/chart-frame/chart-frame.component'
 import { RtChartTableDirective } from '../../shared/ui/chart-frame/chart-table.directive'
 import { RtChartViewDirective } from '../../shared/ui/chart-frame/chart-view.directive'
 import {
@@ -33,9 +36,7 @@ import { RtTableComponent } from '../../shared/ui/table/table.component'
       [level]="3"
       [heading]="finding()"
       [measure]="'timeline.periods.measure' | transloco"
-      [viewLabel]="'fan.view' | transloco"
-      [chartLabel]="'fan.chart' | transloco"
-      [tableLabel]="'fan.table' | transloco"
+      [shows]="shows()"
     >
       <rt-period-bars
         rtChartView
@@ -45,7 +46,7 @@ import { RtTableComponent } from '../../shared/ui/table/table.component'
         [selected]="selected()"
         (choose)="pick($event)"
       />
-      <table rt-table rtChartTable [attr.aria-label]="'timeline.periods.title' | transloco">
+      <table rt-table roomy rtChartTable [attr.aria-label]="'timeline.periods.title' | transloco">
         <thead>
           <tr>
             <th scope="col">{{ 'timeline.periods.period' | transloco }}</th>
@@ -73,6 +74,7 @@ export class PeriodsChart {
   readonly periods = input.required<readonly TimelinePeriod[]>()
   readonly periodYears = input.required<number>()
   readonly year = input.required<number>()
+  readonly shows = input.required<ChartShows>()
   readonly grandparents = input.required<readonly GrandparentBranch[]>()
   readonly names = input.required<Record<GrandparentBranch, string>>()
   readonly choose = output<TimelinePeriod>()

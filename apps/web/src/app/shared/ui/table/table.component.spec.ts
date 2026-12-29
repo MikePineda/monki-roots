@@ -35,6 +35,7 @@ import { RtTableComponent } from './table.component'
         </tr>
       </tbody>
     </table>
+    <table rt-table roomy></table>
   `,
 })
 class Probe {}
@@ -46,6 +47,7 @@ describe('RtTableComponent', () => {
     const host = fixture.nativeElement as HTMLElement
     return {
       table: host.querySelector('table')!,
+      roomy: host.querySelectorAll('table')[1],
       group: host.querySelector('tr[rt-table-group]')!,
       people: [...host.querySelectorAll('a')],
     }
@@ -75,6 +77,14 @@ describe('RtTableComponent', () => {
 
     expect(table.classList).toContain('[&_:is(td,th)]:wrap-anywhere')
     expect(table.classList).toContain('w-full')
+  })
+
+  it('test_a_table_with_room_keeps_its_words_whole_on_a_desktop_and_no_other_does', async () => {
+    const { table, roomy } = await render()
+
+    expect(roomy.classList).toContain('desktop:[&_:is(td,th)]:wrap-break-word')
+    expect(roomy.classList).toContain('w-full')
+    expect(table.classList).not.toContain('desktop:[&_:is(td,th)]:wrap-break-word')
   })
 
   it('test_a_person_in_the_first_column_has_their_face_before_the_name', async () => {

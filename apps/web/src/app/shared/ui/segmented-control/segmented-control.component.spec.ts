@@ -52,15 +52,17 @@ describe('RtSegmentedControlComponent', () => {
     expect(other).toContain('text-ink-1')
   })
 
-  it('test_segments_are_pills_of_48_px_in_equal_columns_6_px_apart', async () => {
+  it('test_segments_are_pills_of_48_px_that_share_the_row_6_px_apart_and_wrap_whole', async () => {
     const { host, options } = await render()
 
-    for (const name of ['grid', 'auto-cols-fr', 'grid-flow-col', 'gap-1.5']) {
+    for (const name of ['flex', 'flex-wrap', 'gap-1.5']) {
       expect(host.classList, name).toContain(name)
     }
     for (const option of options) {
       expect(option.classList).toContain('min-h-(--target)')
       expect(option.classList).toContain('rounded-lg')
+      expect(option.classList).toContain('flex-1')
+      expect(option.classList).toContain('min-w-min')
     }
   })
 

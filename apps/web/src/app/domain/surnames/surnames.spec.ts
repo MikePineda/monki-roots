@@ -70,7 +70,10 @@ describe('the surnames of a viewer', () => {
       ['Tarn', null],
       ['Fizz', null],
     ])
-    const carriers = surnameCarriersPage(tree, 'me', 'glim', 0)!.rows
+    const page = surnameCarriersPage(tree, 'me', 'glim', 0)!
+    // The most common of the three, and three of them in a row.
+    expect([page.rank, page.longestThread]).toEqual([1, 3])
+    const carriers = page.rows
     expect(carriers.map(({ id, year }) => [id, year?.year ?? null])).toEqual([
       ['dad', null],
       ['grandpa', null],

@@ -171,6 +171,12 @@
 
 /* A native slider: a line, and a thumb of cut paper as tall as a finger needs. */
 @utility range-slider {
+  /* How much of the rail lies behind the thumb; a component says it. */
+  --gone: 0%;
+  --thumb: calc(var(--space-6) + var(--space-1));
+  --rail: linear-gradient(var(--ink-2), var(--ink-2)) 0 / var(--gone) 100% no-repeat
+    var(--surface-2);
+
   width: 100%;
   height: var(--target);
   appearance: none;
@@ -179,28 +185,31 @@
   touch-action: pan-y;
 
   &::-webkit-slider-runnable-track {
-    height: var(--space-1);
-    background: var(--hairline-strong);
+    height: 6px;
+    border-radius: var(--corner-round);
+    background: var(--rail);
   }
   &::-moz-range-track {
-    height: var(--space-1);
-    background: var(--hairline-strong);
+    height: 6px;
+    border-radius: var(--corner-round);
+    background: var(--rail);
   }
   &::-webkit-slider-thumb {
-    width: var(--space-6);
-    height: var(--space-8);
-    margin-top: calc((var(--space-1) - var(--space-8)) / 2);
+    width: var(--thumb);
+    height: var(--thumb);
+    margin-top: calc((6px - var(--thumb)) / 2);
     appearance: none;
-    border: 2px solid var(--surface-0);
-    border-radius: var(--corner-1);
-    background: var(--accent-fill);
+    border: 3px solid var(--accent);
+    border-radius: var(--corner-round);
+    background: var(--surface-0);
   }
   &::-moz-range-thumb {
-    width: var(--space-6);
-    height: var(--space-8);
-    border: 2px solid var(--surface-0);
-    border-radius: var(--corner-1);
-    background: var(--accent-fill);
+    box-sizing: border-box;
+    width: var(--thumb);
+    height: var(--thumb);
+    border: 3px solid var(--accent);
+    border-radius: var(--corner-round);
+    background: var(--surface-0);
   }
 }
 
