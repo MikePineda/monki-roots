@@ -316,3 +316,4 @@ One dated line per thing that did not work as written.
 - 2026-12-30 `routerLinkActiveOptions: { exact: true }` compares the query too: with `?tour=1` no destination was the current one. `destinationMatch` ignores the query.
 - 2026-12-30 `focus()` scrolls what holds the element. A dialog whose content had no height yet opened with its title cut: `rtModalCover` focuses with `preventScroll`.
 - 2026-12-30 Hidden words count for `toHaveText`: a button with one text for a phone and one for a desktop needs `useInnerText`.
+- 2026-12-30 Two effects of one screen that navigate in the same turn undo each other: taking the invitation out of the address cancelled the way to the questions of a guest, and the screen waited for ever. The one that stays on the page has to ask whether the other is leaving it.
