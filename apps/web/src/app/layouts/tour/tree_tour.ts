@@ -39,17 +39,15 @@ interface Run {
   slug: string
   /** `TreeGate.timesClosed` when it started: a tree that is closed ends it. */
   closed: number
-  /** Whether the page it was started from is right behind it. */
-  hasPageBehind: boolean
-  /** It was started from the first page itself. */
+  /** The page right behind it is the first one. */
   isFromHome: boolean
 }
 
 export interface TourStart {
   /**
    * For a screen that comes before the pages and is over when the tour starts, such as the
-   * answer to a link: the tour takes its place in the history, and ends on the first page
-   * however it is left.
+   * answer to a link: the first page takes its place in the history, and the tour ends there
+   * however it is left, also with "back".
    */
   instead?: boolean
 }
@@ -77,7 +75,7 @@ export class TreeTour {
   private readonly run = signal<Run | null>(null)
   private readonly loaded = signal<Type<unknown> | null>(null)
   private readonly couldNot = signal(false)
-  private isStarting = false
+  private readonly isStarting = signal(false)
   /** Pages that the tour itself is on its way to. */
   private going = 0
   /** Ended, and whoever took it has no place in the page yet. */
@@ -90,10 +88,16 @@ export class TreeTour {
   /** It was asked for and did not load: no connection, mostly. */
   readonly failed = this.couldNot.asReadonly()
 
+  /** Nobody took it or turned it down on this device, in this tree. */
+  readonly isNew = computed(() => {
+    const slug = this.store.slug()
+    return slug !== null && !this.memory.isOver(slug)
+  })
+
   readonly isOffered = computed(() => {
     const [slug, who] = [this.store.slug(), this.store.whoLooks()]
-    if (slug === null || this.isOn()) return false
-    return (who === 'you' || who === 'outside') && !this.memory.isOver(slug)
+    if (slug === null || this.isOn() || this.isStarting()) return false
+    return (who === 'you' || who === 'outside') && this.isNew()
   })
 
   constructor() {
@@ -118,8 +122,8 @@ export class TreeTour {
   /** From the first step, wherever it is called from. Says whether the tour is on. */
   async start({ instead = false }: TourStart = {}): Promise<boolean> {
     const slug = this.store.slug()
-    if (slug === null || this.isOn() || this.isStarting) return this.isOn()
-    this.isStarting = true
+    if (slug === null || this.isOn() || this.isStarting()) return this.isOn()
+    this.isStarting.set(true)
     this.couldNot.set(false)
     const closed = this.gate.timesClosed(slug)
     const from = this.router.url
@@ -130,7 +134,7 @@ export class TreeTour {
       if (instead) await this.go(treePath(slug), true)
       return false
     } finally {
-      this.isStarting = false
+      this.isStarting.set(false)
     }
     // Meanwhile the tree was closed, or they went somewhere else.
     const isElsewhere = this.store.slug() !== slug || this.router.url !== from
@@ -138,10 +142,11 @@ export class TreeTour {
     this.memory.remember(slug)
     this.sharing.close()
     this.step.set(null)
-    await this.go(this.home(slug), instead)
+    if (instead) await this.go(treePath(slug), true)
+    await this.go(this.home(slug), false)
     this.run.set({
-      ...{ slug, closed, hasPageBehind: !instead },
-      isFromHome: from.split('?')[0] === treePath(slug),
+      ...{ slug, closed },
+      isFromHome: instead || from.split('?')[0] === treePath(slug),
     })
     return true
   }
@@ -164,11 +169,9 @@ export class TreeTour {
 
   /** "Saltar" and Escape: back to where they were. */
   skip(): void {
-    const run = this.run()
-    if (run === null) return
+    if (this.run() === null) return
     this.end()
-    if (run.hasPageBehind) this.location.back()
-    else void this.go(treePath(run.slug), true)
+    this.location.back()
   }
 
   /** The button of the last step: they begin on the first page. */
@@ -176,7 +179,7 @@ export class TreeTour {
     const run = this.run()
     if (run === null) return
     this.end()
-    if (run.hasPageBehind && run.isFromHome) this.location.back()
+    if (run.isFromHome) this.location.back()
     else void this.go(treePath(run.slug), true)
   }
 

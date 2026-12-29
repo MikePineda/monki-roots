@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } fr
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { TreeGate } from '../../core/tree/tree_gate'
 import { TreeStore } from '../../core/tree/tree.store'
-import { ancestorPlaces, fanPlaces } from '../../domain/fan/fan_places'
+import { albumFill } from '../../domain/album/album_fill'
+import { familyAlbum } from '../../domain/album/family_album'
 import { tourSteps, type TourStep } from '../../domain/tour/tour_steps'
 import { isDesktopWide } from '../../shared/ui/breakpoint/desktop-width'
 import { RtTourComponent, type TourStepWords } from '../../shared/ui/tour/tour.component'
@@ -51,12 +52,11 @@ export class Tour {
     source: () => {
       const viewer = this.viewer()
       if (viewer === null || (!this.fan.hasValue() && !this.fan.error())) return null
-      const hasAncestors =
-        !this.fan.hasValue() || ancestorPlaces(fanPlaces(this.fan.value())).length > 0
+      const album = this.fan.hasValue() ? albumFill(familyAlbum(this.fan.value())) : 'whole'
       const { kind: who, name, givenName } = viewer
-      const isKeeper = this.gate.isKeeper()
+      const [isKeeper, isGuest] = [this.gate.isKeeper(), this.gate.isGuest()]
       return {
-        steps: tourSteps({ who, isDesktop: this.isDesktop(), isKeeper, hasAncestors }),
+        steps: tourSteps({ who, isDesktop: this.isDesktop(), isKeeper, isGuest, album }),
         name: givenName || name,
       }
     },

@@ -1,3 +1,4 @@
+import type { AlbumFill } from '../album/album_fill'
 import type { WhoLooks } from '../tree/viewer_choice'
 
 export type TourStepId = 'album' | 'places' | 'person' | 'search' | 'you'
@@ -22,23 +23,33 @@ export interface TourVisit {
   isDesktop: boolean
   /** Whoever keeps the tree. Nobody else is told that notes arrive somewhere. */
   isKeeper: boolean
-  /** Whether the drawing of the ancestors has anybody to touch. */
-  hasAncestors: boolean
+  /** Whoever came in by a link, who said who they are and can correct it. */
+  isGuest: boolean
+  /** Who is there to be shown: with nobody, the drawing has nobody to touch either. */
+  album: AlbumFill
 }
 
-const ALBUM: Record<WhoLooks, { heading: string; sentences: string[] }> = {
-  you: { heading: 'yours', sentences: ['you'] },
-  outside: { heading: 'yours', sentences: ['outside', 'dashed'] },
-  looking: { heading: 'looking', sentences: ['looking'] },
-  watching: { heading: 'watching', sentences: ['watching'] },
+const TITLES: Record<WhoLooks, string> = {
+  ...{ you: 'yours', outside: 'yours' },
+  ...{ looking: 'looking', watching: 'watching' },
+}
+const YOURS: Record<AlbumFill, string> = { whole: 'you', some: 'some', nobody: 'nobody' }
+const THEIRS: Record<AlbumFill, string> = {
+  ...{ whole: 'watching', some: 'watchingSome', nobody: 'watchingNobody' },
+}
+
+/** Who is in the album, what stands for somebody who is not, and that a face can be pressed. */
+function albumSentences(who: WhoLooks, album: AlbumFill, press: string): string[] {
+  const people = who === 'looking' ? 'looking' : (who === 'watching' ? THEIRS : YOURS)[album]
+  return [people, ...(album === 'whole' ? [] : ['dashed']), ...(album === 'nobody' ? [] : [press])]
 }
 
 /** The steps of the tour: five, or four in a tree that has nobody to touch in its drawing. */
-export function tourSteps({ who, isDesktop, isKeeper, hasAncestors }: TourVisit): TourStep[] {
-  const album = ALBUM[who]
+export function tourSteps({ who, isDesktop, isKeeper, isGuest, album }: TourVisit): TourStep[] {
   const size = isDesktop ? 'desktop' : 'phone'
   const touch = isDesktop ? 'click' : 'touch'
-  const you = who === 'looking' || who === 'watching' ? who : 'change'
+  const hasToSay = who === 'watching' && !isGuest
+  const you = who === 'looking' || hasToSay ? who : 'change'
   const step = (
     id: TourStepId,
     heading: string,
@@ -50,9 +61,9 @@ export function tourSteps({ who, isDesktop, isKeeper, hasAncestors }: TourVisit)
     sentences: sentences.map((sentence) => `tour.${id}.${sentence}`),
   })
   return [
-    step('album', `title.${album.heading}`, [...album.sentences, touch]),
+    step('album', `title.${TITLES[who]}`, albumSentences(who, album, touch)),
     step('places', 'title', [size, 'each', isDesktop ? 'lostClick' : 'lost']),
-    ...(hasAncestors
+    ...(album !== 'nobody'
       ? [
           step('person', `title.${size}`, ['piece', size], {
             page: 'people',

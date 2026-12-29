@@ -252,7 +252,7 @@
       "seenNamed": "Done, {{name}}. This is how the tree sees you",
       "seen": "Done. This is how the tree sees you",
       "ready": "Done. You can come in now",
-      "notOpened": "We could not open the tree. Check your connection and tap “Come in” again.",
+      "notOpened": "We could not open the tree. Check your connection and try again.",
       "person": "The tree is drawn from you.",
       "descendant": "You are not in the tree. It is drawn from your family.",
       "other": "The tree is drawn from {{name}}.",
@@ -264,7 +264,8 @@
       "waiting": "Your answer is saved here and is sent again by itself.",
       "refused": "Your answer did not reach whoever looks after the tree. You can come in all the same, or tap “Correct” and say it again.",
       "enter": "Come in",
-      "correct": "Correct"
+      "correct": "Correct",
+      "withoutTour": "Come in without the tour"
     }
   },
   "nav": {
@@ -381,7 +382,7 @@
     "dismissKey": "Close (Esc)",
     "close": "Close this tree",
     "closeDetail": "It is erased from this device. To come back you need the passphrase.",
-    "closeDetailGuest": "It is erased from this device. To come back, open the family’s link again, or ask whoever sent it to you for a new one.",
+    "closeDetailGuest": "The family’s data is erased from this device. To come back, open the family’s link again, or ask whoever sent it to you for a new one.",
     "closing": "Closing the tree…",
     "closeOffline": "You are offline, so the tree is still open. Connect and try again.",
     "closeFailed": "We could not close the tree. It is still open; try again."
@@ -2982,10 +2983,13 @@
         "watching": "The family album"
       },
       "you": "You are at the bottom. Above you, your parents and your grandparents.",
-      "outside": "You are at the bottom, with your family above you.",
+      "some": "You are at the bottom, with your family above you.",
+      "nobody": "You are at the bottom. There is nobody above you yet.",
       "dashed": "A dashed circle is somebody who is not in the tree.",
       "looking": "You are seeing the tree as {{name}} would.",
       "watching": "At the bottom is {{name}}. Above, their parents and grandparents.",
+      "watchingSome": "At the bottom is {{name}}, with their family above.",
+      "watchingNobody": "At the bottom is {{name}}. There is nobody above yet.",
       "touch": "Touch a face to know who it is.",
       "click": "Click a face to know who it is."
     },

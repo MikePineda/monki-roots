@@ -1,7 +1,7 @@
 import { tourSteps, type TourVisit } from './tour_steps'
 
 const visit = (over: Partial<TourVisit> = {}): TourVisit => ({
-  ...{ who: 'you', isDesktop: false, isKeeper: false, hasAncestors: true, ...over },
+  ...{ who: 'you', isDesktop: false, isKeeper: false, isGuest: false, album: 'whole', ...over },
 })
 const ids = (over?: Partial<TourVisit>) => tourSteps(visit(over)).map(({ id }) => id)
 const step = (id: string, over?: Partial<TourVisit>) =>
@@ -17,7 +17,7 @@ describe('tourSteps', () => {
   })
 
   it('test_a_tree_without_ancestors_has_no_drawing_to_touch_and_one_step_less', () => {
-    expect(ids({ hasAncestors: false })).toEqual(['album', 'places', 'search', 'you'])
+    expect(ids({ album: 'nobody' })).toEqual(['album', 'places', 'search', 'you'])
   })
 
   it('test_only_touching_a_person_leaves_the_first_page', () => {
@@ -34,9 +34,24 @@ describe('tourSteps', () => {
     expect(step('person', { isDesktop: true }).piece).toBe('panel')
   })
 
-  it('test_the_dashed_circles_are_explained_to_whoever_the_tree_does_not_have', () => {
-    expect(step('album', { who: 'outside' }).sentences).toContain('tour.album.dashed')
-    expect(step('album').sentences).not.toContain('tour.album.dashed')
+  it('test_the_dashed_circles_are_explained_where_there_are_any_and_only_there', () => {
+    for (const who of ['you', 'outside', 'looking', 'watching'] as const) {
+      expect(step('album', { who }).sentences).not.toContain('tour.album.dashed')
+      expect(step('album', { who, album: 'some' }).sentences).toContain('tour.album.dashed')
+    }
+  })
+
+  it('test_the_album_speaks_of_parents_and_grandparents_only_when_all_are_there', () => {
+    const said = (over: Partial<TourVisit>) => step('album', over).sentences
+    expect(said({ who: 'outside' })[0]).toBe('tour.album.you')
+    expect(said({ album: 'some' })[0]).toBe('tour.album.some')
+    expect(said({ who: 'watching', album: 'some' })[0]).toBe('tour.album.watchingSome')
+    expect(said({ album: 'nobody' })).toEqual(['tour.album.nobody', 'tour.album.dashed'])
+    expect(said({ who: 'watching', album: 'nobody' })[0]).toBe('tour.album.watchingNobody')
+  })
+
+  it('test_a_guest_who_is_not_in_the_tree_said_who_they_are_already_and_can_change_it', () => {
+    expect(step('you', { who: 'watching', isGuest: true }).sentences[0]).toBe('tour.you.change')
   })
 
   it('test_whoever_only_looks_is_told_where_to_say_who_they_are', () => {
@@ -53,9 +68,11 @@ describe('tourSteps', () => {
 
   it('test_no_step_says_more_than_three_sentences', () => {
     for (const who of ['you', 'outside', 'looking', 'watching'] as const) {
-      for (const { sentences } of tourSteps(visit({ who, isKeeper: true }))) {
-        expect(sentences.length).toBeGreaterThan(1)
-        expect(sentences.length).toBeLessThanOrEqual(3)
+      for (const album of ['whole', 'some', 'nobody'] as const) {
+        for (const { sentences } of tourSteps(visit({ who, album, isKeeper: true }))) {
+          expect(sentences.length).toBeGreaterThan(1)
+          expect(sentences.length).toBeLessThanOrEqual(3)
+        }
       }
     }
   })

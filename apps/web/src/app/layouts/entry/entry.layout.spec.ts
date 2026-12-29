@@ -2,9 +2,13 @@ import { TestBed } from '@angular/core/testing'
 import { Router } from '@angular/router'
 import { ENTRY, openLink, visitedServer } from '../../../testing/entry-visit'
 import { leaveInside } from '../../../testing/inviting-visit'
+import { fictionalSnapshot } from '../../../testing/fictional-family'
 import { answeredQuestions } from '../../../testing/settled-tree'
 import { spokenText } from '../../../testing/spoken-text'
 import { notAFirstVisit, rememberViewer } from '../../../testing/who-is-asked'
+import es from '../../../../public/i18n/es.json'
+import { smallTree } from '@monkiroots/shared/testing'
+import { tourStorageKey } from '../../core/tour/tour_memory'
 import { TreeStore } from '../../core/tree/tree.store'
 
 describe('coming in by a link', () => {
@@ -479,6 +483,168 @@ describe('coming in by a link', () => {
         await press('entry.result.enter')
 
         await appears('topLine')
+      }
+    )
+
+    const isTourOver = () => localStorage.getItem(tourStorageKey('glim'))
+    /** The titles of the steps, from the first to the last, whose button ends the tour. */
+    const walkTour = async ({ press, dialog }: Awaited<ReturnType<typeof finish>>) => {
+      const steps: string[] = []
+      for (let last = ''; dialog() !== null && steps.length < 9;) {
+        await vi.waitFor(() => expect(spokenText(dialog()!)).not.toBe(last))
+        steps.push((last = spokenText(dialog()!)))
+        await press('tour.next')
+        if (last.includes(es.tour.done)) break
+      }
+      return steps
+    }
+
+    it('test_the_result_offers_the_tour_which_begins_over_the_first_page', async () => {
+      const visit = await finish()
+      const { press, says, appears, find, dialog, url } = visit
+      await press('entry.confirm.yes')
+      await says('entry.result.tour', 'Ver el recorrido (1 minuto)')
+      await says('entry.result.enter', 'Entrar sin recorrido')
+      expect(isTourOver()).toBeNull()
+      await press('entry.result.tour')
+      await vi.waitFor(() => expect(dialog()).not.toBeNull())
+
+      const steps = await walkTour(visit)
+      expect(steps).toHaveLength(5)
+      expect(steps[0]).toContain(es.tour.album.title.yours)
+      await vi.waitFor(() => expect(url()).toBe('/t/glim'))
+      await appears('cover.fact')
+      expect(find('tour.offer')).toBeNull()
+    })
+
+    it('test_going_in_without_the_tour_answers_it_too', async () => {
+      const { press, appears, find, dialog } = await finish()
+      await press('entry.confirm.yes')
+      await press('entry.result.enter')
+      await appears('cover.fact')
+
+      await vi.waitFor(() => expect(isTourOver()).toBe('over'))
+      expect(find('tour.offer')).toBeNull()
+      expect(dialog()).toBeNull()
+    })
+
+    it('test_back_in_the_tour_leaves_them_in_the_tree_and_not_in_the_questions', async () => {
+      const { press, back, dialog, url, appears, find } = await finish()
+      await press('entry.confirm.yes')
+      await press('entry.result.tour')
+      await vi.waitFor(() => expect(dialog()).not.toBeNull())
+      await press('tour.next')
+      await back()
+
+      await vi.waitFor(() => expect(dialog()).toBeNull())
+      expect(url()).toBe('/t/glim')
+      await appears('cover.fact')
+      expect(find('entry.result')).toBeNull()
+      expect(find('tour.offer')).toBeNull()
+    })
+
+    it('test_a_tree_that_did_not_open_starts_no_tour_and_remembers_none', async () => {
+      const { press, appears, dialog } = await finish()
+      await press('entry.confirm.yes')
+      await appears('entry.result.tour')
+      const router = TestBed.inject(Router)
+      const real = router.navigateByUrl.bind(router)
+      const spy = vi
+        .spyOn(router, 'navigateByUrl')
+        .mockImplementation((to, extras) =>
+          to === '/t/glim' ? Promise.resolve(false) : real(to, extras)
+        )
+      for (const way of ['entry.result.tour', 'entry.result.enter']) {
+        await press(way)
+        await appears('entry.result.notOpened')
+        expect(dialog()).toBeNull()
+        expect(isTourOver()).toBeNull()
+      }
+      spy.mockRestore()
+      await press('entry.result.tour')
+
+      await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    })
+
+    it('test_correcting_with_the_tour_offered_answers_nothing_about_it', async () => {
+      const { press, appears, dialog } = await finish()
+      await press('entry.confirm.yes')
+      await appears('entry.result.tour')
+      await press('entry.result.correct')
+      await press('entry.name.candidate')
+      expect(isTourOver()).toBeNull()
+      await press('entry.confirm.yes')
+      await press('entry.result.tour')
+
+      await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    })
+
+    it('test_whoever_answered_about_the_tour_before_just_goes_in', async () => {
+      localStorage.setItem(tourStorageKey('glim'), 'over')
+      rememberViewer('aunt')
+      const server = visitedServer()
+      server.unlocked = true
+      const address = `${ENTRY}?step=side`
+      const { press, says, find, type } = await openLink({ server, address })
+      await press('entry.side.unknown')
+      await type('entry.name.field', 'Ombria Lucía Ñandrél Vexlantis')
+      await press('entry.name.candidate')
+      await press('entry.confirm.yes')
+
+      await says('entry.result.enter', 'Entrar')
+      expect(find('entry.result.tour')).toBeNull()
+    })
+
+    it('test_a_guest_with_one_side_is_told_of_their_family_and_of_the_dashed_circles', async () => {
+      const visit = await openLink()
+      const { press, type, comeIn, dialog } = visit
+      await comeIn()
+      await type('entry.name.field', 'Xandor Quibble')
+      await press('entry.name.notHere')
+      await type('entry.people.field', 'Fenna')
+      await visit.says('entry.people.one', /Fenna/)
+      await press('entry.people.one')
+      await press('entry.kinship.grandmother')
+      await press('entry.through.fm')
+      await press('entry.partner.one')
+      await press('entry.result.tour')
+      await vi.waitFor(() => expect(dialog()).not.toBeNull())
+
+      const [album] = await walkTour(visit)
+      expect(album).toContain(es.tour.album.some)
+      expect(album).toContain(es.tour.album.dashed)
+      expect(album).not.toContain(es.tour.album.you)
+    })
+
+    it.each([
+      ['nobody over the root', false, 4],
+      ['a family over the root', true, 5],
+    ])(
+      'test_a_guest_who_is_not_in_the_tree_hears_of_whom_it_is_drawn_from: %s',
+      async (_, hasFamily, count) => {
+        const server = visitedServer()
+        if (!hasFamily) {
+          const alone = smallTree({ root: { givenName: 'Zelpha', surname: 'Glimworth' } })
+          server.snapshot = fictionalSnapshot(alone)
+        }
+        const visit = await openLink({ server })
+        const { press, type, comeIn, dialog } = visit
+        // A tree without sides asks the name first.
+        if (hasFamily) await comeIn()
+        else await press('entry.enter')
+        await type('entry.name.field', 'Xandor Quibble')
+        await press('entry.name.notHere')
+        await press('entry.people.nobody')
+        await press('entry.words.next')
+        await press('entry.result.tour')
+        await vi.waitFor(() => expect(dialog()).not.toBeNull())
+
+        const steps = await walkTour(visit)
+        expect(steps).toHaveLength(count)
+        expect(steps[0]).toContain('Abajo está Zelpha')
+        expect(steps[0].includes('Arriba todavía no hay nadie')).toBe(!hasFamily)
+        expect(steps[0]).not.toContain('Abajo estás tú')
+        expect(steps.at(-1)).toContain(es.tour.you.change)
       }
     )
 

@@ -15,6 +15,7 @@ import { FamilyAlbumOfViewer } from '../album/family_album'
 import { oneSideNote } from '../people/one_side_note'
 import { personFaces } from '../people/person_faces'
 import { viewerWords } from '../people/viewer_words'
+import { TreeTour } from '../tour/tree_tour'
 import { EntryVisit, type Outcome } from './entry_visit'
 import { QuestionHead } from './question_head'
 
@@ -78,15 +79,26 @@ const OUTCOMES: Record<Outcome, { key: string; icon: IconName }> = {
             <app-family-album [linked]="false" />
           </rt-card>
         }
-        <!-- The tour of the tree is offered here, before the way in. -->
+        <!-- Offered once on a device: whoever comes back to correct their answer just goes in. -->
+        @if (tour.isNew()) {
+          <button
+            rt-button
+            type="button"
+            variant="primary"
+            data-testid="entry.result.tour"
+            (click)="enter(true)"
+          >
+            {{ 'tour.offer.see' | transloco }}
+          </button>
+        }
         <button
           rt-button
           type="button"
-          variant="primary"
+          [variant]="tour.isNew() ? 'quiet' : 'primary'"
           data-testid="entry.result.enter"
-          (click)="enter()"
+          (click)="enter(false)"
         >
-          {{ 'entry.result.enter' | transloco }}
+          {{ (tour.isNew() ? 'entry.result.withoutTour' : 'entry.result.enter') | transloco }}
         </button>
         @if (visit.notOpened()) {
           <div role="alert" data-testid="entry.result.notOpened">
@@ -107,6 +119,7 @@ const OUTCOMES: Record<Outcome, { key: string; icon: IconName }> = {
 })
 export class ResultScreen {
   protected readonly visit = inject(EntryVisit)
+  protected readonly tour = inject(TreeTour)
   private readonly store = inject(TreeStore)
   private readonly texts = inject(PhraseTexts)
   private readonly faces = personFaces()
@@ -147,7 +160,10 @@ export class ResultScreen {
   })
   protected readonly outcome = computed(() => OUTCOMES[this.visit.outcome()])
 
-  protected enter(): void {
-    void this.visit.enterTree(this.store.slug() ?? '')
+  /** Only a tree that opened counts as an answer to the tour. */
+  protected async enter(withTour: boolean): Promise<void> {
+    if (!(await this.visit.enterTree(this.store.slug() ?? ''))) return
+    if (withTour) await this.tour.start({ instead: true })
+    else this.tour.decline()
   }
 }
