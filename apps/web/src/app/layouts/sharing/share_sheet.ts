@@ -19,23 +19,26 @@ import { cardAlt, cardText, type SaidCard } from '../../domain/sharing/share_car
 import { SHARE_FORMATS } from '../../domain/sharing/share_format'
 import { coverAddress, shareMessage } from '../../domain/sharing/share_message'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
+import { RtDialogComponent } from '../../shared/ui/dialog/dialog.component'
 import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/segmented-control.component'
 import { RtShareCardComponent } from '../../shared/ui/share-card/share-card.component'
-import { RtSheetComponent } from '../../shared/ui/sheet/sheet.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtSwitchComponent } from '../../shared/ui/switch/switch.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 
 type Notice = 'copied' | 'copyFailed' | 'shareFailed'
 
-/** The card as it will arrive, and the ways to send it. Everything happens on the device. */
+/**
+ * The card as it will arrive, and the ways to send it: a sheet on a phone, a dialog on a
+ * desktop. Everything happens on the device.
+ */
 @Component({
   selector: 'app-share-sheet',
   imports: [
     RtButtonComponent,
+    RtDialogComponent,
     RtSegmentedControlComponent,
     RtShareCardComponent,
-    RtSheetComponent,
     RtStackComponent,
     RtSwitchComponent,
     RtTextDirective,
@@ -44,10 +47,11 @@ type Notice = 'copied' | 'copyFailed' | 'shareFailed'
   providers: [PhraseTexts],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <rt-sheet
+    <rt-dialog
       data-testid="share"
       [heading]="'share.title' | transloco"
       [closeLabel]="'more.dismiss' | transloco"
+      [closeKeyLabel]="'more.dismissKey' | transloco"
       [open]="sharing.card() !== null"
       (openChange)="$event || sharing.close()"
     >
@@ -182,7 +186,7 @@ type Notice = 'copied' | 'copyFailed' | 'shareFailed'
           </p>
         </rt-stack>
       }
-    </rt-sheet>
+    </rt-dialog>
   `,
 })
 export class ShareSheet {
