@@ -1,4 +1,4 @@
-import { NOBODY_CHOSEN, viewerFrom } from './viewer_choice'
+import { NOBODY_CHOSEN, standingAnswer, viewerFrom } from './viewer_choice'
 
 const tree = { rootPersonId: 'root', personIds: ['root', 'dad'] }
 
@@ -17,5 +17,20 @@ describe('who looks at a tree', () => {
     expect(viewerFrom(NOBODY_CHOSEN, { rootPersonId: 'root', personIds: ['root', ''] })).toBe(
       'root'
     )
+  })
+
+  it.each([
+    ['dad', 'dad'],
+    ['root', 'root'],
+    [NOBODY_CHOSEN, NOBODY_CHOSEN],
+    [null, null],
+    ['somebody the tree no longer has', null],
+  ])('test_the_answer_%j_of_a_device_stands_as_%j', (chosen, answer) => {
+    expect(standingAnswer(chosen, tree.personIds)).toBe(answer)
+  })
+
+  it('test_not_now_stands_in_a_tree_with_a_person_without_an_id_and_in_an_empty_one', () => {
+    expect(standingAnswer(NOBODY_CHOSEN, ['root', ''])).toBe(NOBODY_CHOSEN)
+    expect(standingAnswer(NOBODY_CHOSEN, [])).toBe(NOBODY_CHOSEN)
   })
 })

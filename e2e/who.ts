@@ -29,3 +29,18 @@ export async function inviteAParent(browser: Browser): Promise<{ link: string; n
     await inside.close()
   }
 }
+
+/** The id of an ancestor who died long ago, as the address of their page has it. */
+export async function anAncestorWhoDied(browser: Browser): Promise<string> {
+  const inside = await browser.newContext({ storageState: UNLOCKED_STATE })
+  try {
+    const page = await inside.newPage()
+    await page.goto(`${FAMILY.path}/hilo`)
+    await page.getByTestId('thread.person').last().getByRole('link').click()
+    await expect(page.getByTestId('person.family')).toBeVisible()
+    await expect(page.getByTestId('person.invite')).toHaveCount(0)
+    return decodeURIComponent(new URL(page.url()).pathname.split('/').at(-1)!)
+  } finally {
+    await inside.close()
+  }
+}

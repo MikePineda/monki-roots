@@ -375,6 +375,7 @@
     "text": "Elige tu nombre y el árbol se dibuja desde ti.",
     "label": "Busca tu nombre",
     "nearest": "Tu familia más cercana",
+    "nearestOf": "La familia más cercana de {{name}}",
     "choose": "Soy yo",
     "chosen": "Ves el árbol como esta persona",
     "first": {
@@ -382,6 +383,7 @@
     },
     "outside": "¿No estás en el árbol? Elige por ahora a tu madre, a tu padre o a uno de tus abuelos y verás su lado de la familia.",
     "notNow": "Ahora no",
+    "notNowMeans": "Si eliges «Ahora no», verás el árbol como {{name}}.",
     "invited": {
       "title": "¿Eres {{name}}?",
       "text": "Si eres tú, el árbol se dibuja desde ti.",

@@ -9,7 +9,11 @@ import { PersonDetailsPipe } from '../people/person_details.pipe'
 import { RtListComponent } from '../../shared/ui/list/list.component'
 import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
 
-/** Persons, each one a button that says "this is me". */
+/**
+ * Persons, each one a button that says "this is me". What they are to the viewer is told
+ * once somebody answered: until then the tree is seen as its root, and "tu padre" would
+ * speak as the root to whoever is reading.
+ */
 @Component({
   selector: 'app-person-chooser',
   imports: [PersonDetailsPipe, RtListComponent, RtListRowComponent, TranslocoPipe],
@@ -48,11 +52,11 @@ export class PersonChooser {
   readonly label = input.required<string>()
   readonly choose = output<string>()
 
-  protected readonly lines = computed(() =>
-    this.persons().map((person) => ({
-      ...personLine(person, this.language(), person.kinship),
-      // On a first visit the tree is seen as its root, whom nobody chose.
-      chosen: this.store.hasChosenViewer() && person.id === this.store.viewer(),
+  protected readonly lines = computed(() => {
+    const isAnswered = this.store.hasChosenViewer()
+    return this.persons().map((person) => ({
+      ...personLine(person, this.language(), isAnswered ? person.kinship : undefined),
+      chosen: isAnswered && person.id === this.store.viewer(),
     }))
-  )
+  })
 }

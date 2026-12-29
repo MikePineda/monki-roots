@@ -12,6 +12,7 @@ const NEAREST_OFFERED = 12
 /**
  * "Who am I?": the closest family, a search, and what to do for somebody the tree does
  * not have. It only tells who was chosen: the page and the first visit go on from there.
+ * The family is the viewer's, who comes first in it; on a first visit that is the root.
  */
 @Component({
   selector: 'app-who-question',
@@ -36,12 +37,16 @@ const NEAREST_OFFERED = 12
         [chooses]="true"
         (choose)="choose.emit($event)"
       >
-        @if (nearest.hasValue()) {
+        @if (nearest.hasValue() && familyOf() !== null) {
+          @let whose =
+            familyOf() === undefined
+              ? ('who.nearest' | transloco)
+              : ('who.nearestOf' | transloco: { name: familyOf() });
           <rt-stack gap="sm">
-            <h2 rtText="label">{{ 'who.nearest' | transloco }}</h2>
+            <h2 rtText="label" data-testid="who.nearest">{{ whose }}</h2>
             <app-person-chooser
               [persons]="nearest.value()"
-              [label]="'who.nearest' | transloco"
+              [label]="whose"
               (choose)="choose.emit($event)"
             />
           </rt-stack>
@@ -56,6 +61,11 @@ export class WhoQuestion {
   private readonly store = inject(TreeStore)
 
   readonly heading = input.required<string>()
+  /**
+   * Whose closest family is offered while nobody answered: the tree is still its root's,
+   * and the list says so instead of "your family". `null` until the name is known.
+   */
+  readonly familyOf = input<string | null>()
   /** The id of the person somebody said they are. */
   readonly choose = output<string>()
 
