@@ -40,7 +40,7 @@ let created = 0
         <input
           #field
           type="search"
-          class="type-caption min-h-(--target) min-w-0 flex-1 text-ellipsis bg-transparent text-ink-1 outline-none placeholder:text-ink-2 placeholder:opacity-100 [&::-webkit-search-cancel-button]:hidden"
+          class="type-caption min-h-11 min-w-0 flex-1 text-ellipsis bg-transparent text-ink-1 outline-none placeholder:text-ink-2 placeholder:opacity-100 [&::-webkit-search-cancel-button]:hidden"
           autocomplete="off"
           autocorrect="off"
           spellcheck="false"

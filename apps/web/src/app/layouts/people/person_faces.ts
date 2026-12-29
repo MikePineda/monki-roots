@@ -4,7 +4,7 @@ import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { PortraitStore } from '../../core/portrait/portrait.store'
 import { TreeStore } from '../../core/tree/tree.store'
 import type { KinshipView } from '../../core/tree/tree_view_models'
-import { monogram, shortNames } from '../../domain/fan/short_name'
+import { monogram } from '../../domain/fan/short_name'
 import { uniqueGrandparent } from '../../domain/fan/unique_grandparent'
 import { deviceOnlyKind } from '../../domain/tree/device_only_person'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
@@ -34,9 +34,8 @@ export function personFaces() {
         }
   return {
     nameOf,
-    /** The first given name. */
-    shortNameOf: (person: Named) =>
-      shortNames({ name: person.name, givenName: '' }).at(1) ?? nameOf(person),
+    /** The first given name, which is the whole name of whoever has one word. */
+    shortNameOf: (person: Named) => person.name.trim().split(/\s+/)[0] || nameOf(person),
     faceOf: (person: Pick<PersonBrief, 'id' | 'name'>, branch?: BranchSlot): Face => ({
       portrait: portraits.of(person.id),
       initials: monogram(person.name),
