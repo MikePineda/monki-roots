@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core'
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core'
 import { RouterLink } from '@angular/router'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { type Bar, RtBarChartComponent } from '../../shared/ui/bar-chart/bar-chart.component'
 import type { BranchRef } from '../../shared/ui/branch/branch'
+import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { RtBottomNavComponent } from '../../shared/ui/bottom-nav/bottom-nav.component'
+import { RtBranchPickerComponent } from '../../shared/ui/branch-picker/branch-picker.component'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtCardComponent } from '../../shared/ui/card/card.component'
 import { RtChartFrameComponent } from '../../shared/ui/chart-frame/chart-frame.component'
@@ -97,6 +99,12 @@ import { RtPersonHeaderComponent } from '../../shared/ui/person-header/person-he
 import { RtSectionComponent } from '../../shared/ui/section/section.component'
 import { RtRunningHeadComponent } from '../../shared/ui/running-head/running-head.component'
 import { RtStickyComponent } from '../../shared/ui/sticky/sticky.component'
+import { RtMoreOptionsComponent } from '../../shared/ui/more-options/more-options.component'
+import { RtPageHeadComponent } from '../../shared/ui/page-head/page-head.component'
+import type { Destination } from '../../shared/ui/destination/destination'
+import { RtRailComponent } from '../../shared/ui/rail/rail.component'
+import { RtTopLineComponent } from '../../shared/ui/top-line/top-line.component'
+import { RtWhoComponent } from '../../shared/ui/who/who.component'
 import { RtViewerRowComponent } from '../../shared/ui/viewer-row/viewer-row.component'
 import { RtThreadGapComponent } from '../../shared/ui/thread/thread-gap.component'
 import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.component'
@@ -108,6 +116,12 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RouterLink,
     RtBarChartComponent,
     RtBottomNavComponent,
+    RtBranchPickerComponent,
+    RtMoreOptionsComponent,
+    RtPageHeadComponent,
+    RtRailComponent,
+    RtTopLineComponent,
+    RtWhoComponent,
     RtButtonComponent,
     RtCardComponent,
     RtChartFrameComponent,
@@ -186,6 +200,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtThreadGapComponent,
     TranslocoPipe,
   ],
+  providers: [PhraseTexts],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <rt-stack>
@@ -764,24 +779,129 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
 
             <rt-stack gap="sm">
               <h4 rtText="caption">{{ 'kit.navigation' | transloco }}</h4>
-              <rt-bottom-nav
-                [label]="'kit.nav.label' | transloco"
-                [items]="[
-                  { path: '/__kit', label: ('kit.nav.home' | transloco), icon: 'house' },
-                  {
-                    path: '/thread',
-                    label: ('kit.nav.thread' | transloco),
-                    icon: 'git-commit-vertical',
+              <rt-bottom-nav [label]="'nav.label' | transloco" [items]="destinations()" />
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.rail' | transloco }}</h4>
+              <rt-rail
+                [label]="'nav.label' | transloco"
+                [treeLabel]="'nav.tree' | transloco"
+                treeName="Familia Montefrío"
+                [items]="destinations()"
+                [note]="'nav.private' | transloco"
+              />
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.topLine' | transloco }}</h4>
+              <rt-top-line
+                youLink="/__kit"
+                searchLink="/__kit"
+                [who]="{
+                  face: { initials: 'FV', branch: 3 },
+                  short: ('topLine.as' | transloco: { name: 'Fermín' }),
+                  label: ('topLine.seeingAs' | transloco),
+                  name: 'Fermín Valdeluna',
+                  action: ('topLine.back' | transloco),
+                  strip: {
+                    text: ('topLine.strip' | transloco: { name: 'Fermín' }),
+                    action: ('topLine.back' | transloco),
                   },
-                  { path: '/map', label: ('kit.nav.map' | transloco), icon: 'map' },
+                }"
+                [youLabel]="'topLine.settings' | transloco"
+                [searchLabel]="'nav.search' | transloco"
+                [searchShort]="'nav.searchShort' | transloco"
+                [keyLabel]="'nav.key' | transloco"
+              />
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.pageHead' | transloco }}</h4>
+              <!-- The kit has its own first heading: this one says a lower level. -->
+              <rt-page-head
+                [level]="5"
+                [heading]="'nav.people' | transloco"
+                [lead]="'nav.question.people' | transloco"
+              >
+                <rt-more-options rtPageHeadOptions [label]="'nav.moreOptions' | transloco">
+                  <rt-card padding="rows">
+                    <ul rt-list>
+                      <li>
+                        <button
+                          rt-list-row
+                          type="button"
+                          kind="setting"
+                          icon="share-2"
+                          [heading]="'share.action' | transloco"
+                        ></button>
+                      </li>
+                    </ul>
+                  </rt-card>
+                </rt-more-options>
+                <rt-mode-tabs
+                  rtPageHeadModes
+                  [label]="'nav.modes' | transloco: { destination: ('nav.people' | transloco) }"
+                  [tabs]="[
+                    { value: 'fan', label: ('nav.mode.fan' | transloco) },
+                    { value: 'familyTree', label: ('nav.mode.familyTree' | transloco) },
+                    { value: 'sky', label: ('nav.mode.sky' | transloco) },
+                    { value: 'list', label: ('nav.mode.list' | transloco) },
+                  ]"
+                  [columns]="2"
+                  [(value)]="mode"
+                />
+              </rt-page-head>
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.branchPicker' | transloco }}</h4>
+              <rt-branch-picker
+                [testId]="'kit.' + theme + '.branch'"
+                [label]="'thread.question' | transloco"
+                [summary]="'kitLayout.navigation.branch' | transloco: { name: grandparent() }"
+                [options]="[
                   {
-                    action: 'more',
-                    label: ('kit.openSheet' | transloco),
-                    icon: 'ellipsis',
-                    expanded: false,
+                    value: 'Aurelio',
+                    label: 'Aurelio',
+                    branch: 1,
+                    detail: ('kit.generationsShort' | transloco: { count: 76 }),
+                  },
+                  {
+                    value: 'Obdulia',
+                    label: 'Obdulia',
+                    branch: 2,
+                    detail: ('kit.generationsShort' | transloco: { count: 31 }),
+                  },
+                  {
+                    value: 'Fermín',
+                    label: 'Fermín',
+                    branch: 3,
+                    detail: ('kit.generationsShort' | transloco: { count: 22 }),
+                  },
+                  {
+                    value: 'Clotilde',
+                    label: 'Clotilde',
+                    branch: 4,
+                    disabled: true,
+                    detail: ('thread.unknown' | transloco),
                   },
                 ]"
+                [(value)]="grandparent"
               />
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.who' | transloco }}</h4>
+              <rt-card [label]="'you.who.heading' | transloco" [level]="5">
+                <rt-who
+                  [face]="{ initials: 'AM', branch: 1, you: true }"
+                  [label]="'topLine.youAre' | transloco"
+                  [name]="person"
+                  [detail]="'you.who.fromYou' | transloco"
+                  [action]="'you.who.change' | transloco"
+                />
+              </rt-card>
             </rt-stack>
 
             <rt-stack gap="sm">
@@ -1724,10 +1844,16 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
           }
         </ul>
       </rt-stack>
+      <rt-stack direction="row" data-testid="kit.navigationPage">
+        <a rt-button variant="text" routerLink="/__kit/navigation">
+          {{ 'kit.navigationPage' | transloco }}
+        </a>
+      </rt-stack>
     </rt-stack>
   `,
 })
 export default class KitPage {
+  private readonly texts = inject(PhraseTexts)
   protected readonly themes = ['light', 'dark'] as const
   protected readonly icons = ICON_NAMES
   protected readonly styles = TEXT_STYLES
@@ -1741,6 +1867,22 @@ export default class KitPage {
     { path: '/__kit/first-visit-frame', title: 'kitLayout.firstVisit.title' },
   ]
   protected readonly person = 'Aldara Montefrío'
+  /** The five destinations as the rail and the bottom navigation take them: all lead to the kit. */
+  protected readonly destinations = computed<Destination[]>(() =>
+    (
+      [
+        ['home', 'house'],
+        ['people', 'users'],
+        ['places', 'map'],
+        ['time', 'hourglass'],
+        ['surnames', 'signature'],
+      ] as const
+    ).map(([id, icon]) => ({
+      ...{ id, icon, path: id === 'home' ? '/__kit' : `/__kit/${id}`, exact: true },
+      label: this.texts.key(`nav.${id}`),
+      question: this.texts.key(`nav.question.${id}`),
+    }))
+  )
   protected readonly longName = 'Benigno Valdeluna de la Peñaluz y Monteniebla'
   protected readonly surname = 'Glimworth'
   protected readonly portraitSizes = ['small', 'medium', 'large', 'full'] as const

@@ -87,22 +87,113 @@
   },
   "nav": {
     "label": "Principal",
+    "skip": "Saltar al contenido",
     "home": "Inicio",
-    "thread": "El hilo",
-    "fan": "Abanico",
-    "search": "Buscar",
-    "more": "Más"
+    "people": "Mi gente",
+    "places": "Lugares",
+    "time": "Tiempo",
+    "surnames": "Apellidos",
+    "question": {
+      "home": "Tu familia de un vistazo",
+      "people": "Quiénes son",
+      "places": "De dónde venimos",
+      "time": "Hasta dónde llegamos",
+      "surnames": "Cuáles llevamos"
+    },
+    "tree": "El árbol de la familia",
+    "private": "Privado: solo la familia",
+    "modes": "Maneras de ver {{destination}}",
+    "mode": {
+      "fan": "Abanico",
+      "familyTree": "Árbol",
+      "sky": "Cielo",
+      "list": "Lista",
+      "map": "Mapa",
+      "journey": "El viaje",
+      "countries": "Países",
+      "thread": "La línea",
+      "lineEnds": "Dónde se corta",
+      "timeline": "Quién vivía"
+    },
+    "moreOptions": "Más opciones",
+    "search": "Buscar a alguien por nombre o apellido",
+    "searchShort": "Buscar",
+    "key": "tecla"
+  },
+  "topLine": {
+    "you": "Tú",
+    "youAre": "Tú eres",
+    "settings": "Tú y ajustes",
+    "as": "Como {{name}}",
+    "seeingAs": "Estás viendo el árbol como lo vería",
+    "strip": "Ves lo que vería {{name}}",
+    "back": "Volver a ti",
+    "watching": "Solo miras",
+    "watchingFrom": "Solo miras. El árbol se dibuja desde",
+    "say": "Decir quién soy",
+    "outside": {
+      "1": "Hijo o hija de {{names}}",
+      "2": "Nieto o nieta de {{names}}",
+      "3": "Bisnieto o bisnieta de {{names}}"
+    }
+  },
+  "you": {
+    "title": "Tú y este árbol",
+    "who": {
+      "heading": "¿Quién está viendo?",
+      "change": "Cambiar",
+      "fromYou": "El árbol se dibuja desde ti.",
+      "outside": {
+        "1": "No estás en el árbol. Se dibuja desde tus papás.",
+        "2": "No estás en el árbol. Se dibuja desde tus abuelos.",
+        "3": "No estás en el árbol. Se dibuja desde tus bisabuelos."
+      },
+      "looking": "Por ahora ves lo que vería esta persona.",
+      "watching": "No has dicho quién eres.",
+      "sheet": {
+        "title": "¿Quién eres?",
+        "presentDetail": "Es lo que dijiste al entrar.",
+        "again": "Elegir otra vez",
+        "againDetail": "Busca tu nombre, o di quién de tu familia está en el árbol.",
+        "watch": "Solo quiero mirar",
+        "watchDetail": "El árbol se dibuja desde {{name}}.",
+        "watchDetailHidden": "El árbol se dibuja desde quien lo hizo.",
+        "note": "Solo cambia en este dispositivo. Nadie más lo ve.",
+        "close": "Cerrar",
+        "closeKey": "Cerrar (Esc)",
+        "options": "Tu respuesta"
+      }
+    },
+    "look": {
+      "heading": "¿Cómo lo quieres ver?"
+    },
+    "help": {
+      "heading": "¿Necesitas ayuda?",
+      "pages": "Qué hay en cada página",
+      "invite": "Invitar a un familiar",
+      "inviteDetail": "Busca a la persona: la invitación está en su página."
+    },
+    "advanced": {
+      "heading": "Cosas avanzadas"
+    },
+    "pages": {
+      "heading": "¿Qué hay en cada página?",
+      "go": "Ir a {{name}}",
+      "home": "Los números de tu árbol y un dato de tu familia cada día.",
+      "people": "Tus antepasados en abanico, en árbol, como un cielo de estrellas o en lista.",
+      "places": "Dónde nacieron: el mapa, el viaje de generación en generación y los países.",
+      "time": "Tu línea más larga, dónde se corta cada rama y quién vivía en cada año.",
+      "surnames": "Los apellidos que llevas y los que se quedaron en el camino."
+    }
   },
   "more": {
-    "title": "Más",
     "dismiss": "Cerrar",
     "dismissKey": "Cerrar (Esc)",
     "close": "Cerrar este árbol",
     "closeDetail": "Se borra de este dispositivo. Para volver necesitas la frase.",
     "closing": "Cerrando el árbol…",
     "closeOffline": "No hay conexión, así que el árbol sigue abierto. Conéctate y vuelve a intentar.",
-    "closeFailed": "No pudimos cerrar el árbol. Sigue abierto; vuelve a intentar.",
-    "views": "Más vistas"
+    "closeFailed": "No pudimos cerrar el árbol. Sigue abierto; vuelve a intentar."
   },
   "cover": {
     "title": "Tu árbol en números",
@@ -222,9 +313,6 @@
     "hidden": "un familiar vivo",
     "unnamed": "un familiar sin nombre",
     "change": "Cambiar",
-    "back": "Volver a {{name}}",
-    "backHidden": "Volver a verlo como antes",
-    "seenAsDescendant": "Ves el árbol como descendiente de",
     "oneSide": "Este árbol solo tiene a la familia de {{names}}. El resto de tu familia no está aquí.",
     "you": "Tú",
     "between": "Un familiar que no está en el árbol",
@@ -632,7 +720,6 @@
   },
   "facts": {
     "title": "Datos curiosos",
-    "detail": "Lo más llamativo de tu familia",
     "intro": "Todo sale de lo que está anotado en el árbol, visto desde ti.",
     "loading": "Buscando datos de tu familia…",
     "emptyTitle": "El árbol todavía no tiene datos que contar",
@@ -757,7 +844,6 @@
   },
   "lineEnds": {
     "title": "Dónde se corta",
-    "detail": "Hasta dónde llega cada línea",
     "loading": "Siguiendo cada línea hasta su final…",
     "summary": {
       "one": "Tu árbol se corta en {{count}} persona: nadie ha anotado todavía quiénes fueron sus papás.",
@@ -836,7 +922,6 @@
   },
   "timeline": {
     "title": "Línea del tiempo",
-    "detail": "Quién vivía en cada año",
     "loading": "Poniendo a tu familia en el tiempo…",
     "who": "¿Quién vivía en…?",
     "year": "Año",
@@ -920,7 +1005,6 @@
   },
   "map": {
     "title": "Mapa de orígenes",
-    "detail": "Dónde nacieron tus antepasados",
     "loading": "Buscando dónde nació cada quien…",
     "loadingWorld": "Abriendo el mapa…",
     "worldFailed": "No pudimos traer el mapa. La lista de países y la tabla sí están completas.",
@@ -1056,7 +1140,6 @@
   },
   "surnames": {
     "title": "Apellidos",
-    "detail": "De quién viene cada uno y hasta dónde llega",
     "loading": "Reuniendo los apellidos de tu familia…",
     "emptyTitle": "Todavía no conocemos a tus papás",
     "emptyText": "Los apellidos vienen de ellos. Si sabes quiénes son, cuéntaselo a quien cuida el árbol para que los agregue.",
@@ -1209,7 +1292,6 @@
   },
   "sky": {
     "title": "Carta celeste",
-    "detail": "Todos tus antepasados en un solo cielo",
     "loading": "Trazando tu cielo…",
     "emptyTitle": "Todavía no conocemos a tus papás",
     "emptyText": "Tu cielo empieza con ellos. Si sabes quiénes son, cuéntaselo a quien cuida el árbol para que los agregue.",
@@ -1553,12 +1635,6 @@
     "segments": "Selectores",
     "grandparents": "Abuelos",
     "generationsShort": "{{count}} gen.",
-    "nav": {
-      "label": "Principal",
-      "home": "Inicio",
-      "thread": "El hilo",
-      "map": "Mapa"
-    },
     "navigation": "Navegación",
     "empty": "Estado vacío",
     "emptyTitle": "Aquí se acaba lo que sabemos",
@@ -1586,7 +1662,6 @@
     "errorLead": "Esa no es la frase.",
     "disabledError": "Demasiados intentos.",
     "sheet": "Hoja",
-    "openSheet": "Más",
     "showSheet": "Abrir una hoja",
     "sheetTitle": "Más opciones",
     "sheetLead": "Solo cambia en este teléfono. Nadie más lo ve.",
@@ -1697,11 +1772,16 @@
       "group": "Tus abuelos",
       "grandfather": "tu abuelo",
       "grandmother": "tu abuela"
-    }
+    },
+    "rail": "Riel",
+    "topLine": "Línea superior",
+    "pageHead": "Cabecera de una página",
+    "branchPicker": "Las cuatro ramas",
+    "who": "Quién mira",
+    "navigationPage": "La navegación en su marco"
   },
   "journey": {
     "title": "El viaje",
-    "detail": "Hacia atrás, paso a paso: de dónde viene tu familia",
     "loading": "Preparando el viaje…",
     "emptyTitle": "Todavía no conocemos a tus papás",
     "emptyText": "El viaje empieza con ellos. Si sabes quiénes son, cuéntaselo a quien cuida el árbol para que los agregue.",
@@ -1812,7 +1892,6 @@
   },
   "familyTree": {
     "title": "El árbol",
-    "detail": "Tu familia en tarjetas unidas por líneas",
     "loading": "Dibujando el árbol…",
     "startsFrom": "El árbol empieza en",
     "chart": "Árbol",
@@ -1936,6 +2015,18 @@
       "tree": "El árbol de la familia",
       "living": "Viven",
       "grandparents": "Los abuelos"
+    },
+    "navigation": {
+      "title": "La navegación",
+      "lead": "El riel o la barra de abajo, la línea superior, la cabecera de una página y las ramas, con todo lo demás inventado.",
+      "who": "Quién mira",
+      "branch": "Rama de {{name}}",
+      "case": {
+        "you": "Alguien del árbol",
+        "outside": "Alguien que no está",
+        "looking": "Como otra persona",
+        "watching": "Solo mira"
+      }
     }
   },
   "connect": {

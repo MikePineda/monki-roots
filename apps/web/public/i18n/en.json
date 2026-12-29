@@ -87,22 +87,113 @@
   },
   "nav": {
     "label": "Main",
+    "skip": "Skip to the content",
     "home": "Home",
-    "thread": "The thread",
-    "fan": "Fan",
-    "search": "Search",
-    "more": "More"
+    "people": "My people",
+    "places": "Places",
+    "time": "Time",
+    "surnames": "Surnames",
+    "question": {
+      "home": "Your family at a glance",
+      "people": "Who they are",
+      "places": "Where we come from",
+      "time": "How far back we go",
+      "surnames": "Which ones we carry"
+    },
+    "tree": "The tree of the family",
+    "private": "Private: family only",
+    "modes": "Ways to see {{destination}}",
+    "mode": {
+      "fan": "Fan",
+      "familyTree": "Tree",
+      "sky": "Sky",
+      "list": "List",
+      "map": "Map",
+      "journey": "The journey",
+      "countries": "Countries",
+      "thread": "The line",
+      "lineEnds": "Where it ends",
+      "timeline": "Who was alive"
+    },
+    "moreOptions": "More options",
+    "search": "Search for somebody by name or surname",
+    "searchShort": "Search",
+    "key": "key"
+  },
+  "topLine": {
+    "you": "You",
+    "youAre": "You are",
+    "settings": "You and settings",
+    "as": "As {{name}}",
+    "seeingAs": "You are seeing the tree as it looks to",
+    "strip": "You see what {{name}} would see",
+    "back": "Back to you",
+    "watching": "Just looking",
+    "watchingFrom": "Just looking. The tree is drawn from",
+    "say": "Say who I am",
+    "outside": {
+      "1": "A child of {{names}}",
+      "2": "A grandchild of {{names}}",
+      "3": "A great-grandchild of {{names}}"
+    }
+  },
+  "you": {
+    "title": "You and this tree",
+    "who": {
+      "heading": "Who is looking?",
+      "change": "Change",
+      "fromYou": "The tree is drawn from you.",
+      "outside": {
+        "1": "You are not in the tree. It is drawn from your parents.",
+        "2": "You are not in the tree. It is drawn from your grandparents.",
+        "3": "You are not in the tree. It is drawn from your great-grandparents."
+      },
+      "looking": "For now you see what this person would see.",
+      "watching": "You have not said who you are.",
+      "sheet": {
+        "title": "Who are you?",
+        "presentDetail": "It is what you said when you came in.",
+        "again": "Choose again",
+        "againDetail": "Look for your name, or say who of your family is in the tree.",
+        "watch": "I just want to look",
+        "watchDetail": "The tree is drawn from {{name}}.",
+        "watchDetailHidden": "The tree is drawn from whoever made it.",
+        "note": "It only changes on this device. Nobody else sees it.",
+        "close": "Close",
+        "closeKey": "Close (Esc)",
+        "options": "Your answer"
+      }
+    },
+    "look": {
+      "heading": "How do you want to see it?"
+    },
+    "help": {
+      "heading": "Do you need help?",
+      "pages": "What is on each page",
+      "invite": "Invite a relative",
+      "inviteDetail": "Look for the person: the invitation is on their page."
+    },
+    "advanced": {
+      "heading": "Advanced things"
+    },
+    "pages": {
+      "heading": "What is on each page?",
+      "go": "Go to {{name}}",
+      "home": "The numbers of your tree and a fact about your family every day.",
+      "people": "Your ancestors as a fan, as a tree, as a sky of stars or as a list.",
+      "places": "Where they were born: the map, the journey from generation to generation and the countries.",
+      "time": "Your longest line, where each branch ends and who was alive in each year.",
+      "surnames": "The surnames you carry and the ones that were left on the way."
+    }
   },
   "more": {
-    "title": "More",
     "dismiss": "Close",
     "dismissKey": "Close (Esc)",
     "close": "Close this tree",
     "closeDetail": "It is erased from this device. To come back you need the passphrase.",
     "closing": "Closing the tree…",
     "closeOffline": "You are offline, so the tree is still open. Connect and try again.",
-    "closeFailed": "We could not close the tree. It is still open; try again.",
-    "views": "More views"
+    "closeFailed": "We could not close the tree. It is still open; try again."
   },
   "cover": {
     "title": "Your tree in numbers",
@@ -222,9 +313,6 @@
     "hidden": "a living relative",
     "unnamed": "a relative without a name",
     "change": "Change",
-    "back": "Back to {{name}}",
-    "backHidden": "Back to how it was",
-    "seenAsDescendant": "You see the tree as a descendant of",
     "oneSide": "This tree only has the family of {{names}}. The rest of your family is not here.",
     "you": "You",
     "between": "A relative who is not in the tree",
@@ -632,7 +720,6 @@
   },
   "facts": {
     "title": "Curious facts",
-    "detail": "The most striking things about your family",
     "intro": "All of it comes from what is written in the tree, seen from you.",
     "loading": "Looking for facts about your family…",
     "emptyTitle": "The tree has no facts to tell yet",
@@ -757,7 +844,6 @@
   },
   "lineEnds": {
     "title": "Where it ends",
-    "detail": "How far each line goes",
     "loading": "Following each line to its end…",
     "summary": {
       "one": "Your tree ends at {{count}} person: nobody has written down yet who their parents were.",
@@ -836,7 +922,6 @@
   },
   "timeline": {
     "title": "Timeline",
-    "detail": "Who was alive in each year",
     "loading": "Placing your family in time…",
     "who": "Who was alive in…?",
     "year": "Year",
@@ -920,7 +1005,6 @@
   },
   "map": {
     "title": "Origins map",
-    "detail": "Where your ancestors were born",
     "loading": "Finding where everyone was born…",
     "loadingWorld": "Opening the map…",
     "worldFailed": "We could not get the map. The list of countries and the table are complete.",
@@ -1056,7 +1140,6 @@
   },
   "surnames": {
     "title": "Surnames",
-    "detail": "Who each one comes from and how far it goes",
     "loading": "Gathering your family’s surnames…",
     "emptyTitle": "We do not know your parents yet",
     "emptyText": "Surnames come from them. If you know who they are, tell whoever looks after the tree so they can add them.",
@@ -1209,7 +1292,6 @@
   },
   "sky": {
     "title": "Star chart",
-    "detail": "All your ancestors in one sky",
     "loading": "Drawing your sky…",
     "emptyTitle": "We do not know your parents yet",
     "emptyText": "Your sky starts with them. If you know who they are, tell whoever looks after the tree so they can add them.",
@@ -1553,12 +1635,6 @@
     "segments": "Switches",
     "grandparents": "Grandparents",
     "generationsShort": "{{count}} gen.",
-    "nav": {
-      "label": "Main",
-      "home": "Home",
-      "thread": "The thread",
-      "map": "Map"
-    },
     "navigation": "Navigation",
     "empty": "Empty state",
     "emptyTitle": "This is where our knowledge ends",
@@ -1586,7 +1662,6 @@
     "errorLead": "That is not the passphrase.",
     "disabledError": "Too many attempts.",
     "sheet": "Sheet",
-    "openSheet": "More",
     "showSheet": "Open a sheet",
     "sheetTitle": "More options",
     "sheetLead": "It only changes on this phone. Nobody else sees it.",
@@ -1697,11 +1772,16 @@
       "group": "Your grandparents",
       "grandfather": "your grandfather",
       "grandmother": "your grandmother"
-    }
+    },
+    "rail": "Rail",
+    "topLine": "Top line",
+    "pageHead": "Head of a page",
+    "branchPicker": "The four branches",
+    "who": "Who looks",
+    "navigationPage": "The navigation in its frame"
   },
   "journey": {
     "title": "The journey",
-    "detail": "Back in time, step by step: where your family comes from",
     "loading": "Getting the journey ready…",
     "emptyTitle": "We do not know your parents yet",
     "emptyText": "The journey starts with them. If you know who they are, tell whoever looks after the tree so they can add them.",
@@ -1812,7 +1892,6 @@
   },
   "familyTree": {
     "title": "The tree",
-    "detail": "Your family in cards joined by lines",
     "loading": "Drawing the tree…",
     "startsFrom": "The tree starts from",
     "chart": "Tree",
@@ -1936,6 +2015,18 @@
       "tree": "The tree of the family",
       "living": "Living",
       "grandparents": "The grandparents"
+    },
+    "navigation": {
+      "title": "The navigation",
+      "lead": "The rail or the bottom bar, the top line, the head of a page and the branches, with everything else made up.",
+      "who": "Who looks",
+      "branch": "Branch of {{name}}",
+      "case": {
+        "you": "Somebody of the tree",
+        "outside": "Somebody who is not in it",
+        "looking": "As another person",
+        "watching": "Only looks"
+      }
     }
   },
   "connect": {
