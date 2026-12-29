@@ -4,6 +4,7 @@ import { RtPopoverComponent } from './popover.component'
 import { RtPopoverTriggerDirective } from './popover-trigger.directive'
 
 @Component({
+  selector: 'app-menu',
   imports: [RtPopoverComponent, RtPopoverTriggerDirective],
   template: `
     <button type="button" id="before">Antes</button>
@@ -32,6 +33,13 @@ class Menu {
 class Search {
   readonly open = signal(false)
 }
+
+/** The page as a frame has it: its `main` can take the focus, and a press gives it that. */
+@Component({
+  imports: [Menu],
+  template: `<main id="page" tabindex="-1"><app-menu /></main>`,
+})
+class Page {}
 
 describe('RtPopoverComponent', () => {
   async function render<T>(component: new () => T) {
@@ -145,6 +153,62 @@ describe('RtPopoverComponent', () => {
     expect(panel()).not.toBeNull()
 
     leave(find('after'))
+    await settle()
+    expect(panel()).toBeNull()
+  })
+
+  /**
+   * What Safari does with a press on something it gives no focus, a button first of all,
+   * and every browser with one on a text: the focus goes to the nearest thing around it
+   * that takes it, between `pointerdown` and `click`.
+   */
+  function pressAsSafari(on: HTMLElement): void {
+    on.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    on.parentElement!.closest<HTMLElement>('[tabindex]')!.focus()
+  }
+
+  it('test_a_press_inside_that_gives_the_focus_to_what_is_around_it_does_not_close_it', async () => {
+    const { find, panel, press, settle } = await render(Page)
+    await press('trigger')
+    const pressed = vi.fn()
+    find('inside')!.addEventListener('click', pressed)
+
+    pressAsSafari(find('inside')!)
+    await settle()
+    // Closed by now, the button would be gone before its click.
+    expect(panel()).not.toBeNull()
+    find('inside')!.click()
+    await settle()
+
+    expect(pressed).toHaveBeenCalledTimes(1)
+    expect(panel()).not.toBeNull()
+  })
+
+  it('test_a_press_on_its_trigger_that_takes_no_focus_closes_it_and_does_not_open_it_again', async () => {
+    const { find, panel, press, settle } = await render(Page)
+    await press('trigger')
+
+    pressAsSafari(find('trigger')!)
+    expect(document.activeElement).toBe(find('page'))
+    await settle()
+    await press('trigger')
+
+    expect(panel()).toBeNull()
+    expect(document.activeElement).toBe(find('trigger'))
+  })
+
+  it('test_after_a_press_inside_escape_and_the_way_out_work_as_from_the_keyboard', async () => {
+    const { find, panel, press, settle, key } = await render(Page)
+    await press('trigger')
+    pressAsSafari(find('inside')!)
+
+    await key('Escape')
+    expect(panel()).toBeNull()
+    expect(document.activeElement).toBe(find('trigger'))
+
+    await press('trigger')
+    pressAsSafari(find('inside')!)
+    find('after')!.focus()
     await settle()
     expect(panel()).toBeNull()
   })
