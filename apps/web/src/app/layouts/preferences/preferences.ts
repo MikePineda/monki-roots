@@ -6,13 +6,16 @@ import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/s
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 
-/** Theme and language: side by side in a page header, or listed with their names. */
+/**
+ * Theme and language: listed with their names, or without them, side by side where a
+ * desktop has the room and one under the other on a phone, each as wide as the page.
+ */
 @Component({
   selector: 'app-preferences',
   imports: [RtSegmentedControlComponent, RtStackComponent, RtTextDirective, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <rt-stack [direction]="listed() ? 'column' : 'row'" [gap]="listed() ? 'md' : 'sm'">
+    <rt-stack [direction]="listed() ? 'column' : 'row-from-desktop'" [gap]="listed() ? 'md' : 'sm'">
       <rt-stack gap="sm">
         @if (listed()) {
           <span rtText="label" aria-hidden="true">{{ 'theme.label' | transloco }}</span>

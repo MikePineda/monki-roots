@@ -160,13 +160,10 @@ describe('search and who am I', () => {
     expect(find('search.loading')).toBeNull()
   })
 
-  it('test_an_empty_field_offers_who_looks_the_last_seen_and_the_surnames', async () => {
+  // Who looks, and the way to change it, is said by the top line on every page: `tree.layout.spec.ts`.
+  it('test_an_empty_field_offers_the_last_seen_and_the_surnames', async () => {
     const { harness, store, find, all, text, people, field } = await visit('buscar')
     await vi.waitFor(() => expect(all('search.surname').map(text)[0]).toBe('Glimworth 5'))
-    expect(text(find('viewer.choice'))).toBe('Ves el árbol como Zelpha Glimworth Cambiar')
-    expect(find('viewer.choice')!.querySelector('a')?.getAttribute('href')).toBe(
-      '/t/glim/quien-soy'
-    )
     expect(find('search.recent')).toBeNull()
 
     store.personSeen('dad')

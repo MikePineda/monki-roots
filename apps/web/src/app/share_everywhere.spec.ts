@@ -9,6 +9,7 @@ import { FakeTreeServer } from '../testing/fake-tree-server'
 import { FakeTreeWorker } from '../testing/fake-tree-worker'
 import { fictionalFamily, fictionalSnapshot } from '../testing/fictional-family'
 import { i18nTesting } from '../testing/i18n-testing'
+import { allOffered, offered } from '../testing/more-options'
 import { MemorySnapshotCache } from '../testing/memory-snapshot-cache'
 import { answeredQuestions, settledTree } from '../testing/settled-tree'
 import { notAFirstVisit } from '../testing/who-is-asked'
@@ -30,14 +31,14 @@ const WORLD: WorldMap = {
 const ACTIONS: [address: string, action: string, said: RegExp][] = [
   ['', 'cover.shareNumbers', /^\d+ antepasados conocidos/],
   ['', 'cover.shareFact', /./],
-  ['/hilo', 'thread.share', /generaciones/],
+  ['/tiempo/la-linea', 'thread.share', /generaciones/],
   ['/datos', 'share.open', /./],
-  ['/abanico', 'fan.share', /^Conozco a \d+ de mis \d+ antepasados en 5 generaciones/],
-  ['/mapa', 'map.share', /mis antepasados/],
-  ['/linea-del-tiempo?year=1930', 'timeline.share', /^En 1930 vivían \d+ de mis antepasados\.$/],
-  ['/donde-se-corta', 'lineEnds.share', /^Conozco a \d+ de mis \d+ /],
+  ['/mi-gente/abanico', 'fan.share', /^Conozco a \d+ de mis \d+ antepasados en 5 generaciones/],
+  ['/lugares/mapa', 'map.share', /mis antepasados/],
+  ['/tiempo/quien-vivia?year=1930', 'timeline.share', /^En 1930 vivían \d+ de mis antepasados\.$/],
+  ['/tiempo/donde-se-corta', 'lineEnds.share', /^Conozco a \d+ de mis \d+ /],
   ['/apellidos', 'surnames.share', /en el orden de siempre/],
-  ['/carta-celeste', 'sky.share', /estrella/],
+  ['/mi-gente/cielo', 'sky.share', /estrella/],
   ['/persona/grandpa', 'person.share', /^Íñigo Glimworth$/],
 ]
 
@@ -86,7 +87,8 @@ describe('sharing from every section', () => {
     const host = harness.fixture.nativeElement as HTMLElement
     document.body.append(host)
     await harness.navigateByUrl(`/t/glim${address}`)
-    const find = (id: string) => host.querySelector<HTMLElement>(`[data-testid="${id}"]`)
+    // The card of a page is the "Compartir" of its "Más opciones", which is opened to look.
+    const find = (id: string) => offered(host, id)
     const appears = (id: string) => vi.waitFor(() => expect(find(id), id).not.toBeNull())
     const settled = () => settledTree(harness.fixture)
     const press = async (id: string) => {
@@ -130,21 +132,22 @@ describe('sharing from every section', () => {
     for (const person of living.persons) person.living = true
     for (const [address, ready] of [
       ['', 'cover.ancestors'],
-      ['/hilo', 'thread.person'],
-      ['/abanico', 'fan.known'],
-      ['/donde-se-corta', 'lineEnds.summary'],
-      ['/mapa', 'map.count'],
-      ['/linea-del-tiempo', 'timeline.count'],
+      ['/tiempo/la-linea', 'thread.person'],
+      ['/mi-gente/abanico', 'fan.known'],
+      ['/tiempo/donde-se-corta', 'lineEnds.summary'],
+      ['/lugares/mapa', 'map.count'],
+      ['/tiempo/quien-vivia', 'timeline.count'],
       ['/apellidos', 'surnames.orderSummary'],
-      ['/carta-celeste', 'sky.stars'],
+      ['/mi-gente/cielo', 'sky.stars'],
       ['/persona/grandpa', 'person.header'],
     ]) {
-      const { host, appears, settled } = await visit(address, living)
+      const { host, find, appears, settled } = await visit(address, living)
       await appears(ready)
       await settled()
-      const actions = [...host.querySelectorAll('[data-testid="share.open"]')]
-      expect(actions, address).toEqual([])
-      expect(host.querySelector('[data-testid="cover.shareSet"]')).toBeNull()
+      expect(allOffered(host, 'share.open'), address).toEqual([])
+      // Nothing to send, so nothing to open.
+      expect(find('moreOptions.open'), address).toBeNull()
+      expect(find('cover.shareSet')).toBeNull()
       TestBed.resetTestingModule()
       document.body.replaceChildren()
     }
@@ -155,9 +158,9 @@ describe('sharing from every section', () => {
     // Of all the ancestors only the founder died.
     for (const person of living.persons) person.living = person.id !== 'founder'
     for (const [address, action] of [
-      ['/abanico', 'fan.share'],
-      ['/donde-se-corta', 'lineEnds.share'],
-      ['/carta-celeste', 'sky.share'],
+      ['/mi-gente/abanico', 'fan.share'],
+      ['/tiempo/donde-se-corta', 'lineEnds.share'],
+      ['/mi-gente/cielo', 'sky.share'],
     ]) {
       const cards: unknown[] = []
       for (const tree of [fictionalFamily(), living]) {
@@ -233,13 +236,13 @@ describe('sharing from every section', () => {
 
     it('test_the_card_of_a_year_waits_for_the_count_on_the_page', async () => {
       const { find, appears, settled, harness } = await visit(
-        '/linea-del-tiempo?year=1990',
+        '/tiempo/quien-vivia?year=1990',
         parents(false)
       )
       await appears('timeline.share')
       const release = hold('aliveInYear')
       const count = find('timeline.count')!.textContent
-      void harness.navigateByUrl('/t/glim/linea-del-tiempo?year=1980')
+      void harness.navigateByUrl('/t/glim/tiempo/quien-vivia?year=1980')
       await vi.waitFor(() =>
         expect(document.querySelector<HTMLInputElement>('input[type="range"]')!.value).toBe('1980')
       )
@@ -277,7 +280,7 @@ describe('sharing from every section', () => {
 
     it('test_another_year_never_sends_the_card_of_the_one_before', async () => {
       const { find, appears, settled, harness, host } = await visit(
-        '/linea-del-tiempo?year=1990',
+        '/tiempo/quien-vivia?year=1990',
         parents(false)
       )
       await appears('timeline.share')
@@ -289,7 +292,7 @@ describe('sharing from every section', () => {
       expect(find('share.open')).toBeNull()
       await appears('timeline.share')
 
-      await harness.navigateByUrl('/t/glim/linea-del-tiempo?year=2015')
+      await harness.navigateByUrl('/t/glim/tiempo/quien-vivia?year=2015')
       await settled()
       expect(find('timeline.count')!.textContent).toContain('2015')
       expect(find('share.open')).toBeNull()
@@ -299,13 +302,13 @@ describe('sharing from every section', () => {
   it.each([
     ['a relative who is no ancestor', '/persona/brother', 'person.header'],
     ['the viewer', '/persona/root', 'person.header'],
-    ['the fan of somebody else', '/abanico/dad', 'fan.known'],
+    ['the fan of somebody else', '/mi-gente/abanico/dad', 'fan.known'],
   ])('test_what_is_not_mine_to_tell_has_no_action: %s', async (_, address, ready) => {
-    const { host, appears, settled } = await visit(address)
+    const { find, appears, settled } = await visit(address)
     await appears(ready)
     await settled()
 
-    expect(host.querySelector('[data-testid="share.open"]')).toBeNull()
+    expect(find('share.open')).toBeNull()
   })
 
   it('test_a_surname_known_only_from_the_living_has_no_action', async () => {
@@ -361,7 +364,7 @@ describe('sharing from every section', () => {
 
   it('test_without_the_shapes_the_map_is_told_in_words', async () => {
     world = () => Promise.reject(new Error('offline'))
-    const { pressForCard, sharing } = await visit('/mapa')
+    const { pressForCard, sharing } = await visit('/lugares/mapa')
     await pressForCard('map.share')
 
     expect(sharing.card()!.drawing).toBeUndefined()

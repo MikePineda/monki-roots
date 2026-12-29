@@ -9,10 +9,10 @@ describe('what a text has of a device', () => {
 
   it.each([
     ['as it is', `a${DEVICE_VIEWER_ID}`],
-    ['in an address', `/t/glim/abanico/${once(relativeBetweenId(1))}`],
+    ['in an address', `/t/glim/mi-gente/abanico/${once(relativeBetweenId(1))}`],
     [
       'as a router writes it',
-      '/t/glim/abanico/%20device:between:2'.replace(
+      '/t/glim/mi-gente/abanico/%20device:between:2'.replace(
         'device:between:2',
         relativeBetweenId(2).trim()
       ),
