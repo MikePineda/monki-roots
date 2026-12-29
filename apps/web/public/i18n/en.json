@@ -2919,6 +2919,31 @@
       "1": "Each bar is a generation; those at the top are the closest to you.",
       "2": "The longer it is, the more surnames that only one person carries.",
       "3": "Going back, surnames multiply, because each person had two parents."
+    },
+    "fan": {
+      "1": "Each ring is a generation: the farther from the middle, the farther back in time.",
+      "2": "The father's family is above and the mother's is below.",
+      "3": "A dashed outline is the place of somebody we do not know."
+    },
+    "familyTree": {
+      "1": "Parents are above and children below. A double line joins a couple.",
+      "2": "A dashed line leads to somebody we do not know.",
+      "3": "A small face with an arrow is somebody who is already elsewhere in the drawing."
+    },
+    "sky": {
+      "1": "Each star is an ancestor: the largest are the closest.",
+      "2": "Each group of stars is a branch of the family and has its surname.",
+      "3": "A hollow star is somebody so old that they may be legend."
+    },
+    "map": {
+      "1": "The more a country stands out, the more ancestors were born there.",
+      "2": "A country with stripes is approximate: we are not sure.",
+      "3": "Move the century to see where the people of each age were born."
+    },
+    "journey": {
+      "1": "Each step goes one generation farther back.",
+      "2": "Each circle is a place where they were born: the larger, the more people.",
+      "3": "The lines go from where a parent was born to where their child was born."
     }
   }
 }

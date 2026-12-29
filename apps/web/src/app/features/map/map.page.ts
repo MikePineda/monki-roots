@@ -34,6 +34,7 @@ import { periodOf } from '../../domain/origins/origins_period'
 import { countryCountPhrase, originsHeadline } from '../../domain/origins/origins_headline'
 import { originsShareCard } from '../../domain/sharing/origins_share_card'
 import { PageHead } from '../../layouts/page_head/page_head'
+import { HowToRead } from '../../layouts/reading/how_to_read'
 import { steadyChoice } from '../../layouts/people/steady_choice'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
@@ -76,6 +77,7 @@ const NAMED = 3
 @Component({
   selector: 'app-map',
   imports: [
+    HowToRead,
     PageHead,
     BirthsSection,
     CenturyChooser,
@@ -243,6 +245,11 @@ const NAMED = 3
                 </rt-place-peek>
               }
             </rt-stage-frame>
+            <!-- Under the map on a phone, where the drawing comes first. -->
+            @if (choice().look === 'chart') {
+              <app-how-to-read rtSplitSide at="page" page="map" />
+            }
+            <app-how-to-read rtSplitSide at="side" page="map" />
             <rt-place-panel
               rtSplitSide
               data-testid="map.side"

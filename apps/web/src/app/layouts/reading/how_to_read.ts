@@ -16,17 +16,20 @@ import { isDesktopWide } from '../../shared/ui/breakpoint/desktop-width'
 import { RtHowToReadComponent } from '../../shared/ui/how-to-read/how-to-read.component'
 
 /**
- * "Cómo leer esta página". A page puts it in both of its places, under its head and at the
- * top of its side column, and it is drawn where it is seen: `at="page"` on a phone, where
- * the first visit finds it open and going back finds it as it was left, and `at="side"` on a desktop.
+ * "Cómo leer esta página". A page puts it in both of its places and it is drawn where it is
+ * seen: `at="page"` on a phone, under the head of a page or under its drawing, where the first
+ * visit finds it open and going back finds it as it was left; `at="side"` on a desktop, at the
+ * top of the side column.
  */
 @Component({
   selector: 'app-how-to-read',
   imports: [RtHowToReadComponent, TranslocoPipe],
   providers: [PhraseTexts],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Where it is not drawn it takes no gap of the page either.
+  host: { '[attr.hidden]': "isHere() ? null : ''" },
   template: `
-    @if (desktop() === (at() === 'side')) {
+    @if (isHere()) {
       <rt-how-to-read
         data-testid="howToRead"
         [heading]="'reading.title' | transloco"
@@ -47,6 +50,7 @@ export class HowToRead implements OnInit, OnDestroy {
   readonly at = input.required<'page' | 'side'>()
   readonly params = input<Record<string, string>>({})
 
+  protected readonly isHere = computed(() => this.desktop() === (this.at() === 'side'))
   protected readonly open = signal(false)
   protected readonly sentences = computed(() =>
     [1, 2, 3].map((at) => this.texts.key(`reading.${this.page()}.${at}`, this.params()))

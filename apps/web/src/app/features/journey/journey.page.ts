@@ -31,6 +31,7 @@ import {
 } from '../../domain/journey/journey_address'
 import { filterKey } from '../../domain/journey/journey_filter'
 import { PageHead } from '../../layouts/page_head/page_head'
+import { HowToRead } from '../../layouts/reading/how_to_read'
 import { grandparentChoice } from '../../layouts/people/grandparent_choice'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtCardComponent } from '../../shared/ui/card/card.component'
@@ -70,6 +71,7 @@ const ADDRESS_DELAY_MS = 300
   selector: 'app-journey',
   imports: [
     PageHead,
+    HowToRead,
     JourneyControls,
     JourneyCountries,
     JourneyOptions,
@@ -183,6 +185,9 @@ const ADDRESS_DELAY_MS = 300
                   (playingChange)="isPlaying.set($event)"
                 />
               </rt-stack>
+              <!-- Under the map on a phone, where the drawing comes first. -->
+              <app-how-to-read rtSplitSide at="page" page="journey" />
+              <app-how-to-read rtSplitSide at="side" page="journey" />
               <rt-place-panel
                 rtSplitSide
                 data-testid="journey.side"
