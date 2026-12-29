@@ -888,7 +888,7 @@ logic: no component, route, template or catalog key. A later package draws the s
 and binds to it. Where a screen needs a label, a type has a `kind` to choose it by.
 
 ```
-address #secret ─ LinkEntry ─ TreeGate.entered ─ TreeStore
+address #secret ─ KeptLink (read at the app's start) ─ LinkEntry ─ TreeGate.entered ─ TreeStore
 typed name ─ TreeStore.sides / whoMayBe / parentsMayBe ─ worker ─ VisitorFamily (built once)
 ending ─ visitorAnswer ─ VisitorAnswers ─ PUT /visitor      drawnFrom ─ TreeStore.choose…
 ```
@@ -911,7 +911,11 @@ eight (`NAMES_OFFERED`) and adds the year from `CLOCK`.
 - **Pages, for "show more".** An answer is one page, the likeliest first, with `page`
   (from 0) and `total` over all pages: there is more while
   `(page + 1) * NAMES_OFFERED < total`. A screen keeps the pages it has and asks for
-  the next one with `page: page + 1`; a new name or side starts again at 0.
+  the next one with `page: page + 1`; a new name or side starts again at 0. A page
+  costs the same whatever its number (`page_in_order.ts` selects it without sorting
+  the rest), and the worker reads pages 0 to `LAST_PAGE_ASKED` (999,999): `total` is
+  never above the persons of a tree, so with one person a page that is still more
+  than any tree this app can load; a page past the end is empty, with its `total`.
 - **The two sides** (`tree_sides.ts`). Each `TreeSide` has the `parent` of the root, the
   `grandfather` and the `grandmother` (any may be `null`) and a `title`:
   `{ kind: 'surname', surname }` for "Los {surname}", `{ kind: 'names', names }` when
@@ -925,12 +929,16 @@ eight (`NAMES_OFFERED`) and adds the year from `CLOCK`.
   the record's, whatever the case, accents, order, particles and spaces; the second
   surname may be missing on either hand, and a typed one that the record lacks must be
   the first surname of that parent. One given name of two, or a nickname, fits nobody.
-  A name that ends in "de <surname>" is also read without that ending, which may be a
-  married name (`married_name.ts`). Each `NameCandidate` has `person`, `onSide`,
-  `father`, `mother`, `partners` and `toldApartBy`: `'parents'`, `'partner'` or `null`
-  for what tells it from the others shown so far, never a year. The order: the chosen
-  side first, then the nearest name, then the order of the tree; the side hides
-  nobody. Under a policy that hides the names of the living the answer is empty with
+  An ending "de <surname>" is a word of the name like any other ("de la Morplington"
+  as a surname, "de Jesús" as a given name) unless the tree supports a married name
+  (`married_name.ts`, `married_reading.ts`): a living woman whom the name without the
+  ending fits, recorded beside a man of that first surname. Only she is also found by
+  the reading without it. Each `NameCandidate` has `person`, `onSide`, `father`,
+  `mother`, `partners`, `namesakes` and `toldApartBy`: `'parents'`, `'partner'` or
+  `null` for what tells it from its namesakes, never a year. Both are said of the
+  whole answer and not of the pages so far, so no later page takes back what an
+  earlier one said. The order: the chosen side first, then the nearest name, then the
+  order of the tree; the side hides nobody. Under a policy that hides the names of the living the answer is empty with
   `livingAreNamed: false`.
 - **"Are you a child of these two?"** (`parent_suggestions.ts`, `name_readings.ts`), for
   somebody the tree does not have. Every split of the typed words into given names, a
@@ -943,26 +951,35 @@ eight (`NAMES_OFFERED`) and adds the year from `CLOCK`.
     `grandparents` through the father, for every man of the first surname who could
     be a grandfather with each woman beside him who could be a grandmother, beside
     the parents and not instead of them (a man with nobody beside him only when no
-    man of the surname could be the father).
+    man of the surname could be the father). The words of the name are read the same
+    way wherever they stand: "de la Morplington" finds its father after two given
+    names as after one, and "María de Lourdes Wexby Tolland" the couple.
   - _Never offered._ `except` (pass the id of whoever was just chosen in "Is this
     you?"), also not as the other parent of a suggestion; a living person who carries
     the whole typed name with both surnames (nobody is their own parent); somebody
     who cannot have an adult child today (`adult_descendant_span.ts`: born less than
     12 + 18 years ago, twice 12 for a grandparent, or dead before 12; without a year
-    they stay possible); a man found only by the ending that may be a married name.
+    they stay possible); the husband of a woman whose married name the typed one may
+    be (`married_reading.ts`), as her father. Nobody is left out for the ending alone,
+    and a name is read as married only for a woman's record.
   - _Order._ The kind (couple, one parent, grandparents); the living first; how near
     their generation is to that of the root's parents, or grandparents for
     `grandparents`; the chosen side; born most recently. The side sits below what the
     tree knows and above the year: it is what the visitor said, often a guess, so it
     never puts a couple of another century above a living one.
-  - _One press or a question._ Exactly one of two fields is set: `viewer`, a
+  - _One press or a question._ Exactly one of three fields is set: `viewer`, a
     `DescendantViewer` ready for `TreeStore.chooseDescendantOf`, when one press
     finishes; or `asks`, a `DescendantInvitation` without a line, for the question
     that already exists (`{ kind: 'invitedDescendant', of: asks }`), when the surname
     cannot tell the rest: whether the visitor descends from the partner too, which
     child of the grandparents is the parent, and whether somebody of unknown gender
-    is the father or the mother (`parent`, or a couple with such a member). `said` is
-    the hint for that screen, `beside` and `children` tell namesakes apart.
+    is the father or the mother (`parent`, or a couple with such a member); or
+    `parentOrGrandparent`, for a `father` or a `mother` with nobody beside them who is
+    of the generation of the root's grandparents or older and could have a grown
+    grandchild: "your father or your grandfather?". Its `parent` is the viewer for the
+    first answer, its `grandparent` the invitation for the second, to ask as `asks`
+    is. `said` is the hint for that screen, `beside` and `children` tell namesakes
+    apart.
 - **Who could have a living child** (`living_descendant_span.ts`, with "today" passed
   in): the living; the dead born late enough that a child of theirs could still be
   alive (a child by 50 for a woman and 70 for a man, a life of 120 years: born from
@@ -998,25 +1015,42 @@ nothing) and `failed` (later it may work). No request waits longer than
 | ----------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | `DeviceKey`       | `read()`, `isKept()`                                                                         |                                                    |
 | `InvitationLinks` | `make(slug)`, `list(slug)`, `withdraw(slug, id)`                                             | `made`, `listed`, `withdrawn`                      |
-| `LinkEntry`       | `hasLink()`, `enter(slug)`                                                                   | `entered`, `noLink`                                |
+| `LinkEntry`       | `hasLink(slug)`, `enter(slug)`                                                               | `entered`, `noLink`                                |
 | `VisitorAnswers`  | `say(slug, answer)`, `sendWaiting(slug)`, `own(slug)`, `waiting(slug)`, `forget(slug)`       | `sent`, `waiting`, `refused`, `nothing`, `own`     |
 | `FeedbackNotes`   | `send(slug, note)`, `unsent(slug)`, `discard(slug)`                                          | `sent`                                             |
 | `KeeperInbox`     | `visitors`, `notes`, `countNew`, `newNotes`, `mark`, `eraseNote`, `eraseVisitor`, `isKeeper` | `visitors`, `notes`, `counted`, `marked`, `erased` |
 
 - **The secret of a link is in a fragment and in one request body.** `made.address`
   is `/t/<slug>/invitacion#<secret>` (`entry_link.ts`, which also has the path for the
-  route). `LinkEntry.hasLink()` reads the address and sends nothing. `enter(slug)`,
-  for the button, first takes the secret into the memory of the page and has the
-  Router go to the same address without its fragment, in place (`replaceUrl`); only
-  then is it sent, and `TreeGate.entered` loads the tree as an unlock does. The Router
-  itself forgets it that way: rewriting `history` behind its back would leave the
-  fragment in `router.url`, and the Router writes its own address back whenever a
-  navigation is refused or a lazy chunk fails. After `enter` neither the address,
-  `router.url` nor `history.state` holds the secret, whatever the answer
-  (`link_entry.spec.ts`, on the real Router and `history`). `closedLink` forgets it;
-  `tooMany`, `offline` and `failed` keep it in the page for another press, so
-  `hasLink()` stays true until a reload. A second tab with the same link just comes
-  in: the server knows the browser. Nothing stores, logs or returns the secret.
+  route and reads a link from an address: its tree and its secret together).
+  - _Read at the start._ `KeptLink` takes the link of the address into the memory of
+    the page when the app starts (`provideLinkAtStart` in `app.config.ts`), before the
+    first navigation: a redirect or a change of the query, such as the layout taking
+    an invitation out of it, drops the fragment. Nothing is sent, and the address is
+    left as it is.
+  - _Of one tree._ `hasLink(slug)` and `enter(slug)` use the link only for the tree
+    it came for: it is never sent to the route of another. A link in the address is
+    used before one the page kept.
+  - _Out of the address before it is sent._ `enter(slug)`, for the button, has the
+    Router go to the same address without its fragment, in place (`replaceUrl`); only
+    then is the secret sent, and `TreeGate.entered` loads the tree as an unlock does.
+    The Router itself forgets it that way: rewriting `history` behind its back would
+    leave the fragment in `router.url`, and the Router writes its own address back
+    whenever a navigation is refused or a lazy chunk fails. A navigation on its way is
+    waited for, never cancelled; the Router is asked `FORGET_TRIES` (3) times while
+    the address or `router.url` still has the link, and if they still do, nothing is
+    sent and the answer is `failed`, with the link kept for another press. After an
+    `enter` that sent something neither the address, `router.url` nor `history.state`
+    holds the secret, whatever the answer (`link_entry.spec.ts`, on the real Router
+    and `history`).
+  - _Kept or forgotten._ `tooMany`, `offline`, `full` and `failed` keep it in the page
+    for another press. It is forgotten when it let somebody in, at `closedLink` and
+    at any refusal that a second try cannot change (then `failed` with
+    `hasLink(slug)` false), and when `TreeGate` locks its tree here, hears the lock of
+    another tab or finds no such tree. A tree that is found locked keeps it: that is
+    how every newcomer finds it. A reload forgets it, and the link itself still
+    opens. A second tab with the same link just comes in: the server knows the
+    browser. Nothing stores, logs or returns the secret.
 - **The key of a device** is 32 random bytes as base64url, made at the first link and
   kept for the origin: a lock of a tree does not delete it. `listed.areRemembered` is
   false when the storage refused it: the list is of this visit only.
