@@ -25,6 +25,8 @@ import { RtFactCardComponent } from '../../shared/ui/fact-card/fact-card.compone
 import { RtFanComponent, type FanSector } from '../../shared/ui/fan/fan.component'
 import { RtFanLegendComponent } from '../../shared/ui/fan/fan-legend.component'
 import { RtGenerationListComponent } from '../../shared/ui/generation-list/generation-list.component'
+import { tourLabels } from '../../layouts/tour/tour_labels'
+import { RtTourComponent, type TourStepWords } from '../../shared/ui/tour/tour.component'
 import { RtHowToReadComponent } from '../../shared/ui/how-to-read/how-to-read.component'
 import { RtIconComponent } from '../../shared/ui/icon/icon.component'
 import { RtLegendMarkerComponent } from '../../shared/ui/legend-marker/legend-marker.component'
@@ -161,6 +163,7 @@ import { RtWelcomeComponent } from '../../shared/ui/welcome/welcome.component'
     RtFanLegendComponent,
     RtGenerationListComponent,
     RtHowToReadComponent,
+    RtTourComponent,
     RtIconComponent,
     RtLegendMarkerComponent,
     RtListComponent,
@@ -1161,6 +1164,32 @@ import { RtWelcomeComponent } from '../../shared/ui/welcome/welcome.component'
                   </rt-stack>
                 </rt-stack>
               </rt-dialog>
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.tour' | transloco }}</h4>
+              <rt-stack direction="row" gap="sm">
+                <button
+                  rt-button
+                  type="button"
+                  [attr.data-testid]="'kit.' + theme + '.openTour'"
+                  [attr.data-tour]="'kit-' + theme + '-button'"
+                  (click)="tourStep.set(0); tour.set(theme)"
+                >
+                  {{ 'kit.showTour' | transloco }}
+                </button>
+              </rt-stack>
+              <rt-card [attr.data-tour]="'kit-' + theme + '-card'">
+                <p rtText="body">{{ 'kit.tourPiece' | transloco }}</p>
+              </rt-card>
+              <rt-tour
+                [shown]="tour() === theme"
+                [steps]="tourSteps(theme)"
+                [labels]="tourLabels()"
+                [(at)]="tourStep"
+                (skip)="tour.set(null)"
+                (done)="tour.set(null)"
+              />
             </rt-stack>
 
             <rt-stack gap="sm">
@@ -2554,6 +2583,24 @@ export default class KitPage {
   protected readonly sheet = signal<'light' | 'dark' | null>(null)
   protected readonly longSheet = signal<'light' | 'dark' | null>(null)
   protected readonly dialog = signal<'light' | 'dark' | null>(null)
+  protected readonly tour = signal<'light' | 'dark' | null>(null)
+  protected readonly tourStep = signal(0)
+  private readonly tourWords = computed(() => {
+    const say = (key: string) => this.texts.key(`tour.${key}`)
+    return {
+      card: {
+        heading: say('places.title'),
+        sentences: ['places.phone', 'places.each', 'places.lost'].map(say),
+      },
+      button: {
+        heading: say('search.title'),
+        sentences: ['search.type', 'search.accents'].map(say),
+      },
+    }
+  })
+  protected readonly tourLabels = computed(() =>
+    tourLabels((key, params) => this.texts.key(key, params), this.tourStep() + 1, 3)
+  )
   protected readonly menu = signal<'light' | 'dark' | null>(null)
   protected readonly passphrase = signal('río manso y pan caliente')
   protected readonly grandparent = signal('Aurelio')
@@ -2576,5 +2623,15 @@ export default class KitPage {
 
   private gapCard(id: string, kind: 'unknown' | 'more', text: string): TreeMark {
     return { ...{ id, key: id, kind, name: text, label: text, lines: [] }, shortNames: [text] }
+  }
+
+  /** The last one points at nothing, as in a page that has not loaded. */
+  protected tourSteps(theme: 'light' | 'dark'): TourStepWords[] {
+    const { card, button } = this.tourWords()
+    return [
+      { ...card, piece: `kit-${theme}-card` },
+      { ...button, piece: `kit-${theme}-button`, corners: 'pill' },
+      { ...card, piece: 'nowhere' },
+    ]
   }
 }

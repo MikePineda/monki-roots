@@ -2558,7 +2558,10 @@
     "albumMother": "Your mum",
     "doors": "Doors",
     "message": "Something that somebody sent",
-    "messageText": "She was born in Villa Serena, not in Puerto Almendro.\nHer record says so."
+    "messageText": "She was born in Villa Serena, not in Puerto Almendro.\nHer record says so.",
+    "tour": "Tour",
+    "showTour": "Take the tour",
+    "tourPiece": "A piece of the page"
   },
   "journey": {
     "title": "The journey",
@@ -2944,6 +2947,64 @@
       "1": "Each step goes one generation farther back.",
       "2": "Each circle is a place where they were born: the larger, the more people.",
       "3": "The lines go from where a parent was born to where their child was born."
+    }
+  },
+  "tour": {
+    "count": "Step {{step}} of {{total}}",
+    "skip": "Skip",
+    "skipKey": "Skip (Esc)",
+    "back": "Back",
+    "backKey": "← Back",
+    "next": "Next",
+    "nextKey": "Next →",
+    "done": "Start",
+    "action": "Take the tour",
+    "actionDetail": "One minute, and you can leave it any time.",
+    "failed": "We could not open the tour. Check your connection and try again.",
+    "offer": {
+      "title": "Shall we show you around?",
+      "text": "It takes a minute and you can leave it any time.",
+      "see": "Take the tour (1 minute)",
+      "no": "Not now"
+    },
+    "album": {
+      "title": {
+        "yours": "Your family album",
+        "looking": "The album of {{name}}",
+        "watching": "The family album"
+      },
+      "you": "You are at the bottom. Above you, your parents and your grandparents.",
+      "outside": "You are at the bottom, with your family above you.",
+      "dashed": "A dashed circle is somebody who is not in the tree.",
+      "looking": "You are seeing the tree as {{name}} would.",
+      "watching": "At the bottom is {{name}}. Above, their parents and grandparents.",
+      "touch": "Touch a face to know who it is."
+    },
+    "places": {
+      "title": "Five places to look at",
+      "phone": "This bar is always at the bottom.",
+      "desktop": "This list is always on the left.",
+      "each": "Each place tells something different about the family.",
+      "lost": "Lost? Touch Home."
+    },
+    "person": {
+      "title": "Touch a person",
+      "piece": "Each piece of the drawing is a person.",
+      "phone": "Touch one, and we tell you who it is below.",
+      "desktop": "Touch one, and we tell you who it is here."
+    },
+    "search": {
+      "title": "Look for somebody",
+      "type": "Write a name or a surname.",
+      "accents": "Accents and capital letters do not matter."
+    },
+    "you": {
+      "title": "You and this tree",
+      "change": "Here you change who you are, the colours and the language.",
+      "looking": "Here you go back to being you, and change the colours and the language.",
+      "watching": "Here you say who you are, whenever you like, and change the colours and the language.",
+      "invite": "You can also invite your family and take this tour again.",
+      "keeper": "The notes that your family sends you arrive here."
     }
   }
 }
