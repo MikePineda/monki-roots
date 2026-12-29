@@ -149,3 +149,13 @@ test('test_private_files_are_gitignored', () => {
     assert.ok(!ignored(path), path)
   }
 })
+
+test('test_the_web_and_the_server_read_the_line_of_a_descendant_with_the_same_code', () => {
+  // The store of the web may take nothing but a constant from the shared package
+  // (`lazy_loading.spec.ts`), so the web keeps its file. Until it can import the shared
+  // one, the two are one text: a change goes into both or into neither.
+  assert.equal(
+    read('apps/web/src/app/domain/tree/descendant_line.ts'),
+    read('packages/shared/src/domain/visitor/descendant_line.ts')
+  )
+})
