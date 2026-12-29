@@ -151,3 +151,11 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-29 First visit: surnames are read in the Hispanic order (father's first, then mother's first). A tree of another custom (one surname, the mother's first) finds parents by the first typed surname only; decide whether the tree should say its order.
 - 2026-12-29 First visit: a nickname or one given name of two matches nobody on purpose. If relatives miss themselves, offer "the people with this surname on your side" as a second step instead of loosening the match.
 - 2026-12-29 Device key: two tabs that make their first link at the same instant can each write a key, and the links of one leave the list. Take a turn among the tabs (`TAB_TURNS`) around making it.
+- 2026-12-29 Links: three lines of links at their full daily share stop a fourth line until the owner withdraws one (the tree's ceiling of 30 a day). Decide whether a new line may take a share from the others.
+- 2026-12-29 Notes: those written by a previous version during a rollback carry no link, so `--forget-link` does not reach them. Tie them to a link afterwards, or say so in the runbook.
+- 2026-12-29 Visitors: a name made only of kept format signs (such as U+070F alone) is stored as visible. `plainText` could ask for one visible character.
+- 2026-12-29 `plainText`: no test pins that a Bengali joiner after a letter other than ra is removed (the code removes it).
+- 2026-12-29 First visit: "nobody is their own parent" leaves out only a living person with the whole typed name and both surnames. A junior who types one surname is still offered the namesake as a father, which is right, and may see themself there when they are the one alive with that name. `except` covers it once they answered "Is this you?".
+- 2026-12-29 First visit: a link that got no answer is kept in the memory of the page, so a reload on a bad connection loses it and the relative opens the message again. Decide whether the screen should say so.
+- 2026-12-29 First visit: `REQUEST_LIMIT_MS` is the first time limit of production code and lives beside the requests. If more appear (the tree's download, the worker), give them one file.
+- 2026-12-29 First visit: grandparents are offered through the father only. A visitor whose mother is the missing child of a couple finds them as a `mother`'s parents by no rule yet.
