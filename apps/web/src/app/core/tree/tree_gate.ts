@@ -4,6 +4,7 @@ import { UnfinishedWork } from '../app_update/unfinished_work'
 import { ON_PAGE_RESTORED } from '../navigation/page_restored'
 import { OpenedTrees } from '../opened_trees/opened_trees'
 import { KeptLink } from '../visitor/kept_link'
+import { LivingLinkStore } from '../visitor/living_link_store'
 import { VisitorAnswers } from '../visitor/visitor_answers'
 import { TreeAccessClient, type LockResult, type UnlockResult } from './tree_access.client'
 import { TREE_LOCK_CHANNEL } from './tree_lock_channel'
@@ -35,6 +36,7 @@ export class TreeGate {
   private readonly work = inject(UnfinishedWork)
   private readonly answers = inject(VisitorAnswers)
   private readonly keptLink = inject(KeptLink)
+  private readonly livingLink = inject(LivingLinkStore)
 
   private readonly currentSlug = signal<string | null>(null)
   private readonly tree = signal<TreeSummary | null>(null)
@@ -135,6 +137,8 @@ export class TreeGate {
   async entered(tree: TreeSummary): Promise<void> {
     if (tree.slug !== this.currentSlug()) this.currentSlug.set(tree.slug)
     this.asked++
+    // The link this device gave was of whoever was inside before.
+    this.livingLink.forget(tree.slug)
     this.found(tree)
     await this.store.treeUnlocked(tree.slug)
   }
@@ -195,6 +199,8 @@ export class TreeGate {
       return
     }
     this.openedTrees.remember(tree)
+    // Reading it drops one whose day came, also when nobody invites in this visit.
+    this.livingLink.read(tree.slug)
     // What a visitor said while there was no connection goes now, without asking again.
     void this.answers.sendWaiting(tree.slug)
     if (tree.legendCutoffYear !== null) {
@@ -211,9 +217,13 @@ export class TreeGate {
     void this.store.treeLocked(slug)
   }
 
-  /** The visit to a tree ended: what the services of a visit remember of it ends too. */
+  /**
+   * The visit to a tree ended: what the services of a visit remember of it ends too, and so
+   * does the link that this device gave, whose secret is stored.
+   */
   private over(slug: string): void {
     this.closedTimes.update((times) => times + 1)
     this.answers.forget(slug)
+    this.livingLink.forget(slug)
   }
 }

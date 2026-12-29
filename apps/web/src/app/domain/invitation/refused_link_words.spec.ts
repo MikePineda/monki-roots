@@ -11,7 +11,7 @@ describe('the words for a link that was not made', () => {
   it('test_each_reason_says_what_to_do_next', () => {
     expect(text({ kind: 'offline' })).toBe('No hay conexión. Conéctate y vuelve a intentar.')
     expect(text({ kind: 'full' })).toBe(
-      'Ya hay demasiados enlaces abiertos. Retira uno que ya no uses y vuelve a intentar.'
+      'Ya hay demasiados enlaces abiertos. Retira uno que ya no uses, desde el aparato donde lo hiciste, y vuelve a intentar.'
     )
     expect(text({ kind: 'full' }, false)).toBe(
       'La familia ya tiene muchos enlaces abiertos. Si hiciste uno que ya no usas, retíralo. Si no, pide a quien te invitó que mande el suyo.'

@@ -72,22 +72,26 @@ describe('the words of a link', () => {
     expect(lasts(link())).toBe('Vale hasta el 23 de enero.')
   })
 
-  it('test_withdrawing_says_who_loses_the_tree_and_that_their_links_stop_too', () => {
+  it('test_withdrawing_counts_entries_and_says_who_loses_the_tree_and_that_their_links_stop_too', () => {
     const text = (usedCount: number) =>
       catalogText(withdrawingPhrase(link({ usedCount }), 'es'), 'es')
 
     expect(text(0)).toBe('Nadie ha entrado con él. Quien lo tenga ya no podrá usarlo.')
     expect(text(1)).toBe(
-      'La persona que entró con él deja de ver el árbol. También dejan de servir los enlaces que hizo, y quien entró con ellos deja de verlo.'
+      'Con él se ha entrado 1 vez. Quien entró con él deja de ver el árbol. También dejan de servir los enlaces que hizo, y quien entró con ellos deja de verlo.'
     )
     expect(text(6)).toBe(
-      'Las 6 personas que entraron con él dejan de ver el árbol. También dejan de servir los enlaces que hicieron, y quien entró con ellos deja de verlo.'
+      'Con él se ha entrado 6 veces. Quien entró con él deja de ver el árbol. También dejan de servir los enlaces que hizo, y quien entró con ellos deja de verlo.'
     )
   })
 
-  it('test_a_link_is_withdrawn_until_its_day_comes_also_when_it_is_full', () => {
+  it('test_a_link_is_withdrawn_while_it_lets_somebody_in_or_keeps_somebody_inside', () => {
     const states = ['open', 'used_up', 'expired', 'withdrawn'] as const
+    const offered = (usedCount: number) =>
+      states.filter((state) => canBeWithdrawn(link({ state, usedCount })))
 
-    expect(states.filter((state) => canBeWithdrawn(link({ state })))).toEqual(['open', 'used_up'])
+    expect(offered(0)).toEqual(['open', 'used_up'])
+    // Whoever came in by one that expired is still inside.
+    expect(offered(1)).toEqual(['open', 'used_up', 'expired'])
   })
 })

@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   inject,
   input,
@@ -28,8 +29,9 @@ export interface NamedLink {
 type Working = 'idle' | 'working' | 'offline' | 'failed'
 
 /**
- * "¿Retirar este enlace?": asked once, with who loses the tree. A link that could not be
- * withdrawn is still open, and the sheet says so and stays.
+ * "¿Retirar este enlace?": asked once, with who loses the tree. It stays until the answer
+ * comes, since a withdrawal that was sent cannot be taken back, and also when there was none
+ * to try again.
  */
 @Component({
   selector: 'app-withdraw-sheet',
@@ -51,6 +53,7 @@ type Working = 'idle' | 'working' | 'offline' | 'failed'
       [closeLabel]="'more.dismiss' | transloco"
       [closeKeyLabel]="'more.dismissKey' | transloco"
       [open]="link() !== null"
+      [busy]="working() === 'working'"
       (openChange)="kept.emit()"
     >
       <rt-stack gap="md">
@@ -76,7 +79,13 @@ type Working = 'idle' | 'working' | 'offline' | 'failed'
           >
             {{ 'inviting.withdraw.confirm' | transloco }}
           </button>
-          <button rt-button type="button" data-testid="withdraw.keep" (click)="kept.emit()">
+          <button
+            rt-button
+            type="button"
+            data-testid="withdraw.keep"
+            [loading]="working() === 'working'"
+            (click)="kept.emit()"
+          >
             {{ 'inviting.withdraw.keep' | transloco }}
           </button>
         </rt-stack>
@@ -89,6 +98,7 @@ export class WithdrawSheet {
   private readonly gate = inject(TreeGate)
   private readonly work = inject(UnfinishedWork)
   private readonly texts = inject(PhraseTexts)
+  private readonly destroyed = inject(DestroyRef)
 
   readonly slug = input.required<string>()
   /** Whom it asks about; `null` while it is closed. */
@@ -96,6 +106,11 @@ export class WithdrawSheet {
   /** Closed without withdrawing. */
   readonly kept = output<void>()
   readonly withdrawn = output<void>()
+  /**
+   * The server has no such link for this device, and the link may still be open: whoever
+   * hears it reads the list again and says what is true.
+   */
+  readonly refused = output<NamedLink>()
 
   protected readonly working = linkedSignal<NamedLink | null, Working>({
     source: this.link,
@@ -113,9 +128,11 @@ export class WithdrawSheet {
     this.working.set('working')
     const done = this.work.begin()
     const { kind } = await this.links.withdraw(this.slug(), link.invitation.id).finally(done)
-    // `gone`: there is no such link of this device any more, which is what was asked for.
-    if (kind === 'withdrawn' || kind === 'gone') this.withdrawn.emit()
-    else if (this.link() === link) this.working.set(kind === 'offline' ? 'offline' : 'failed')
+    // The page was left meanwhile: nobody is there to be told.
+    if (this.destroyed.destroyed) return
+    if (kind === 'withdrawn') this.withdrawn.emit()
+    else if (kind === 'gone') this.refused.emit(link)
+    else this.working.set(kind === 'offline' ? 'offline' : 'failed')
     if (kind === 'locked') void this.gate.open(this.slug())
   }
 }

@@ -1,8 +1,14 @@
 import { DOCUMENT, Injectable, inject } from '@angular/core'
 import { UnfinishedWork } from '../app_update/unfinished_work'
 
-/** `dismissed`: the reader closed the share sheet of the device, which is no failure. */
+/**
+ * `dismissed`: the reader closed the share sheet of the device, or pressed again while it was
+ * open. Neither is a failure.
+ */
 export type ShareOutcome = 'shared' | 'dismissed' | 'failed'
+
+/** What a browser calls those two. */
+const DISMISSED = ['AbortError', 'InvalidStateError']
 
 /** How long the address of a saved image stays valid, for browsers that read it after the click. */
 const SAVED_ADDRESS_MS = 60_000
@@ -34,7 +40,8 @@ export class DeviceSharing {
       await this.navigator!.share(shareData(files, text))
       return 'shared'
     } catch (error) {
-      return (error as Partial<Error> | null)?.name === 'AbortError' ? 'dismissed' : 'failed'
+      const name = (error as Partial<Error> | null)?.name ?? ''
+      return DISMISSED.includes(name) ? 'dismissed' : 'failed'
     }
   }
 

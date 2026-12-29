@@ -31,6 +31,7 @@ let created = 0
     <dialog
       rtModalCover
       [shown]="open()"
+      [held]="busy()"
       [class]="look.dialog"
       [attr.aria-labelledby]="headingId"
       (dismissed)="open.set(false)"
@@ -50,7 +51,13 @@ let created = 0
                 {{ backLabel }}
               </button>
             } @else {
-              <button rt-button type="button" variant="text" (click)="open.set(false)">
+              <button
+                rt-button
+                type="button"
+                variant="text"
+                [loading]="busy()"
+                (click)="open.set(false)"
+              >
                 <rt-icon name="x" />
                 @if (closeKeyLabel(); as withKey) {
                   <span class="desktop:hidden">{{ closeLabel() }}</span>
@@ -80,6 +87,8 @@ export class RtDialogComponent {
    */
   readonly backLabel = input<string>()
   readonly back = output<void>()
+  /** Something that cannot be taken back is on its way: nothing closes it until that is over. */
+  readonly busy = input(false)
   readonly open = model(false)
 
   protected readonly headingId = `rt-dialog-${++created}`

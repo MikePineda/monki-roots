@@ -7,7 +7,13 @@ import { RtModalCoverDirective } from './modal-cover.directive'
   imports: [RtModalCoverDirective],
   template: `
     <button type="button" id="opener" (click)="open.set(true)">Más opciones</button>
-    <dialog rtModalCover aria-labelledby="title" [shown]="open()" (dismissed)="dismissed()">
+    <dialog
+      rtModalCover
+      aria-labelledby="title"
+      [shown]="open()"
+      [held]="held()"
+      (dismissed)="dismissed()"
+    >
       <div id="inside">
         <h2 id="title" tabindex="-1">Más opciones</h2>
         <button type="button" id="first">Cerrar</button>
@@ -20,6 +26,7 @@ import { RtModalCoverDirective } from './modal-cover.directive'
 })
 class Host {
   readonly open = signal(false)
+  readonly held = signal(false)
   readonly asked = signal(0)
 
   dismissed(): void {
@@ -259,6 +266,28 @@ describe('RtModalCoverDirective', () => {
     await settle()
 
     expect(fixture.componentInstance.open()).toBe(false)
+  })
+
+  it('test_while_it_is_held_nothing_closes_it_and_a_browser_that_does_finds_it_open_again', async () => {
+    const { fixture, dialog, opener, openIt, press, settle } = await render()
+    await openIt()
+    fixture.componentInstance.held.set(true)
+    await settle()
+
+    // Taken before the browser makes a closing of it.
+    expect((await press('Escape')).defaultPrevented).toBe(true)
+    dialog.click()
+    // The back gesture twice in a row: some browsers close it without asking.
+    dialog.open = false
+    dialog.dispatchEvent(new Event('close'))
+    await settle()
+    expect([dialog.open, fixture.componentInstance.asked()]).toEqual([true, 0])
+
+    fixture.componentInstance.held.set(false)
+    await settle()
+    await press('Escape')
+    expect(dialog.open).toBe(false)
+    expect(document.activeElement).toBe(opener)
   })
 
   it('test_a_late_close_does_not_shut_what_was_opened_again', async () => {
