@@ -15,6 +15,9 @@ export default class HttpExceptionHandler extends ExceptionHandler {
   protected override ignoreCodes = [
     'E_TREE_NOT_FOUND',
     'E_REQUEST_NOT_FOUND',
+    'E_INVITATION_NOT_FOUND',
+    'E_VISITOR_NOT_FOUND',
+    'E_FEEDBACK_NOT_FOUND',
     'E_ROUTE_NOT_FOUND',
     'E_OAUTH',
   ]

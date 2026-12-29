@@ -15,6 +15,6 @@ export default class TreesController {
     ctx.response.header('Cache-Control', 'no-store')
     const tree = await Tree.findBy('slug', ctx.params.slug)
     if (tree === null) throw new TreeApiError('E_TREE_NOT_FOUND')
-    return summarizeTree(tree, this.cookie.has(ctx, tree))
+    return summarizeTree(tree, await this.cookie.session(ctx, tree))
   }
 }

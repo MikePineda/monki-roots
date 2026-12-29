@@ -24,6 +24,7 @@ import {
   parkedIn,
   registerClient,
 } from '#tests/support/assistants'
+import { inviteTo, linkCookieFor } from '#tests/support/invitations'
 import { rawGet } from '#tests/support/raw_http'
 
 const MINUTE = 60_000
@@ -242,6 +243,32 @@ test.group('Assistants: asking for access', (group) => {
     await answers(approve(other), 404)
     await answers(approve(tree), 200)
 
+    await table.assertHas('oauth_grants', { tree_id: tree.id })
+  })
+
+  test('test_a_browser_that_came_in_with_a_link_has_to_type_the_passphrase', async ({
+    db: table,
+    assert,
+    client,
+  }) => {
+    // A connection lasts longer than a link, so a link alone never makes one.
+    const tree = await openTree()
+    const { invitation } = await inviteTo(tree)
+    const requestId = await park(client, { client_id: await registerClient(client) })
+    const cookie = `${browserCookie(requestId)}; ${linkCookieFor(tree, invitation.id)}`
+    const approve = (body: Record<string, unknown>) =>
+      client.post(`/api/v1/oauth/requests/${requestId}/approve`).header('cookie', cookie).json(body)
+
+    const page = await rawGet(`/api/v1/oauth/requests/${requestId}`, { cookie })
+    const summary = await client.get(`/api/v1/trees/${tree.slug}`).header('cookie', cookie)
+    const withTheLink = await approve({ tree: tree.slug })
+
+    assert.deepEqual(JSON.parse(page.body.toString()).trees, [])
+    assert.isTrue(summary.body().unlocked)
+    assert.notProperty(summary.body(), 'connectorUrl')
+    withTheLink.assertStatus(404)
+    await table.assertCount('oauth_grants', 0)
+    await answers(approve({ tree: tree.slug, passphrase: FACTORY_PASSPHRASE }), 200)
     await table.assertHas('oauth_grants', { tree_id: tree.id })
   })
 

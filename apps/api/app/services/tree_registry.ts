@@ -8,6 +8,7 @@ import { requireTreeDetails } from '#domain/tree_details'
 import type { TreeDetails } from '#domain/tree_details'
 import { TreeOperationError } from '#domain/tree_operation_error'
 import { Clock } from '#services/clock'
+import { InvitationRegistry } from '#services/invitation_registry'
 import { GrantRegistry } from '#services/oauth/grant_registry'
 import { newPassphraseGeneration } from '#services/passphrase_generation'
 
@@ -26,6 +27,8 @@ export interface TreeListEntry extends LivingDecisions {
   assistantsAllowed: boolean
   /** Assistants connected right now. */
   assistantCount: number
+  /** Links that are neither withdrawn nor expired. */
+  invitationCount: number
 }
 
 /** A tree whose passphrase nobody can type: to spend on an unknown tree the time a known one takes. */
@@ -36,7 +39,8 @@ let decoyHash: Promise<string> | null = null
 export class TreeRegistry {
   constructor(
     private readonly grants: GrantRegistry,
-    private readonly clock: Clock
+    private readonly clock: Clock,
+    private readonly invitations: InvitationRegistry
   ) {}
 
   /** Fails early, before the owner types a passphrase. */
@@ -67,16 +71,20 @@ export class TreeRegistry {
   }
 
   /**
-   * The new generation locks every device that used the old passphrase, and ends
-   * the connections of assistants approved with it.
+   * The new generation locks every device that used the old passphrase or a link
+   * made under it, ends the connections of assistants approved with it, and
+   * withdraws every link, in one step.
    */
   async changePassphrase(slug: string, passphrase: string): Promise<Tree> {
     const tree = await this.require(slug)
     tree.passphraseHash = await hash.make(requireStrongPassphrase(passphrase))
     tree.passphraseVersion += 1
     tree.passphraseGeneration = newPassphraseGeneration()
-    await tree.save()
-    await this.grants.revokeAllOf(tree.id)
+    await db.transaction(async (trx) => {
+      await tree.useTransaction(trx).save()
+      await this.grants.revokeAllOf(tree.id, trx)
+      await this.invitations.withdrawAllOf(tree.id, trx)
+    })
     return tree
   }
 
@@ -109,6 +117,15 @@ export class TreeRegistry {
           .where('oauth_grants.expires_at', '>', this.clock.now().getTime())
           .count('*')
           .as('assistantCount')
+      )
+      .select(
+        db
+          .from('tree_invitations')
+          .whereColumn('tree_invitations.tree_id', 'trees.id')
+          .whereNull('tree_invitations.withdrawn_at')
+          .where('tree_invitations.expires_at', '>', this.clock.now().getTime())
+          .count('*')
+          .as('invitationCount')
       )
       .select(
         db
