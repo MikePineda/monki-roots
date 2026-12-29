@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { TreeInvitationFactory } from '#database/factories/tree_invitation_factory'
 import { hashSecret, newSecret } from '#domain/oauth/secrets'
 import type Tree from '#models/tree'
-import type TreeInvitation from '#models/tree_invitation'
+import TreeInvitation from '#models/tree_invitation'
 import { encryptUnlocked } from '#tests/support/raw_http'
 
 type State = 'expired' | 'usedUp' | 'withdrawn'
@@ -24,10 +24,18 @@ export async function inviteTo(
     treeId: tree.id,
     passphraseGeneration: tree.passphraseGeneration,
     secretHash: hashSecret(secret),
+    ...(await rootFor(attributes.parentInvitationId ?? null)),
     ...attributes,
   })
   for (const state of states) factory.apply(state)
   return { invitation: await factory.create(), secret }
+}
+
+/** The root of a link made by whoever came in through `parentId`, as `make` writes it. */
+async function rootFor(parentId: number | null): Promise<Partial<TreeInvitation>> {
+  if (parentId === null) return {}
+  const parent = await TreeInvitation.findOrFail(parentId)
+  return { rootInvitationId: parent.rootInvitationId ?? parent.id }
 }
 
 /** The `Cookie` header of a browser that came into `tree` with that link: a session of its own. */

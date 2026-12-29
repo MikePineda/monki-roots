@@ -27,6 +27,13 @@ export default class TreeInvitation extends BaseModel {
   @column()
   declare parentInvitationId: number | null
 
+  /**
+   * The link made with the passphrase that this one descends from, through any number
+   * of links; `null` when this one was made with the passphrase.
+   */
+  @column()
+  declare rootInvitationId: number | null
+
   @column()
   declare maxUses: number
 

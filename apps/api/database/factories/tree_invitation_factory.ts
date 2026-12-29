@@ -21,6 +21,7 @@ export const TreeInvitationFactory = Factory.define(TreeInvitation, () => {
     passphraseGeneration: randomBytes(16).toString('hex'),
     makerKeyHash: hashSecret(FACTORY_DEVICE_KEY),
     parentInvitationId: null,
+    rootInvitationId: null,
     maxUses: INVITATION_TERMS.maxUses,
     usedCount: 0,
     lastUsedAt: null,

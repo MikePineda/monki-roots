@@ -10,6 +10,8 @@ import { FACTORY_PASSPHRASE, TreeFactory } from '#database/factories/tree_factor
 import { FACTORY_DEVICE_KEY } from '#database/factories/tree_invitation_factory'
 import {
   MAX_GUEST_INVITATIONS_PER_DAY,
+  MAX_GUEST_INVITATIONS_PER_ROOT_PER_DAY,
+  MAX_OPEN_GUEST_INVITATIONS_PER_ROOT,
   MAX_OPEN_GUEST_INVITATIONS_PER_TREE,
   MAX_OPEN_KEEPER_INVITATIONS_PER_TREE,
 } from '#domain/invitation_limits'
@@ -554,7 +556,7 @@ test.group('Tree invitations', (group) => {
       columns.map(({ name }: { name: string }) => name),
       [
         ...['id', 'tree_id', 'secret_hash', 'passphrase_generation', 'maker_key_hash'],
-        ...['parent_invitation_id', 'max_uses', 'used_count', 'last_used_at'],
+        ...['parent_invitation_id', 'root_invitation_id', 'max_uses', 'used_count', 'last_used_at'],
         ...['withdrawn_at', 'expires_at', 'created_at'],
       ]
     )
@@ -914,7 +916,7 @@ test.group('Tree invitations', (group) => {
     await inviteTo(tree, ['expired'])
     await inviteTo(other)
     // Whatever the guests made is counted apart: they never fill the pool of the keeper.
-    await fill(tree, 100, { parent_invitation_id: invitation.id })
+    await fill(tree, 100, guestsOf(invitation))
     // Links of a passphrase of before open nothing, also when no version marked them.
     await fill(tree, 100, { passphrase_generation: 'an-older-one' })
 
@@ -939,24 +941,187 @@ test.group('Tree invitations', (group) => {
     afterTheyExpired.assertStatus(201)
   })
 
-  test('test_the_guests_of_a_tree_hold_a_hundred_open_links_of_their_own', async ({
+  /** What a row says of a link made by somebody who came in through `root` itself. */
+  const guestsOf = ({ id }: { id: number }) => ({
+    parent_invitation_id: id,
+    root_invitation_id: id,
+  })
+
+  /** Links made with the passphrase, each the root of a line of guests. */
+  async function roots(tree: Tree, count: number): Promise<TreeInvitation[]> {
+    const made: TreeInvitation[] = []
+    for (let index = 0; index < count; index++) {
+      const { invitation } = await inviteTo(tree)
+      made.push(invitation)
+    }
+    return made
+  }
+
+  test('test_a_link_remembers_the_link_made_with_the_passphrase_that_it_descends_from', async ({
+    client,
+    assert,
+  }) => {
+    const tree = await servedTree()
+    const ofTheKeeper = await makeOne(client, tree)
+    const guest = linkCookieFor(tree, ofTheKeeper.invitation.id)
+
+    const first = await make(client, tree, { cookie: guest })
+    const below = linkCookieFor(tree, first.body().invitation.id)
+    const second = await make(client, tree, { cookie: below })
+    const third = await make(client, tree, {
+      cookie: linkCookieFor(tree, second.body().invitation.id),
+    })
+
+    assert.isNull(await rowField(ofTheKeeper.invitation, 'rootInvitationId'))
+    for (const made of [first, second, third]) {
+      made.assertStatus(201)
+      assert.equal(
+        await rowField(made.body().invitation, 'rootInvitationId'),
+        ofTheKeeper.invitation.id
+      )
+    }
+    // No answer says it: a link tells nothing about who invited whom.
+    assert.notProperty(third.body().invitation, 'rootInvitationId')
+    assert.notInclude(third.text(), 'root')
+  })
+
+  test('test_the_guests_of_one_link_make_ten_links_in_a_day_whatever_their_sessions', async ({
+    client,
+    assert,
+  }) => {
+    const tree = await servedTree()
+    assert.equal(MAX_GUEST_INVITATIONS_PER_ROOT_PER_DAY, 10)
+    const [mine, theirs] = await roots(tree, 2)
+    // A link gives fifty sessions, each with an allowance of its own for the hour.
+    const session = () => linkCookieFor(tree, mine.id)
+    const made: number[] = []
+    for (let count = 0; count < 10; count++) {
+      const response = await make(client, tree, { cookie: session() })
+      response.assertStatus(201)
+      made.push(response.body().invitation.id)
+      time.now += 60_000
+    }
+    // Withdrawing gives nothing back to a guest: it is what was made that counts.
+    await db.from('tree_invitations').whereIn('id', made.slice(0, 9)).update({
+      withdrawn_at: time.now,
+    })
+
+    const oneMore = await make(client, tree, { cookie: session() })
+    // Whoever came in through one of those links is of the same line.
+    const fromBelow = await make(client, tree, { cookie: linkCookieFor(tree, made[9]) })
+    const ofAnotherLine = await make(client, tree, { cookie: linkCookieFor(tree, theirs.id) })
+    const ofTheKeeper = await make(client, tree)
+
+    for (const refused of [oneMore, fromBelow]) {
+      refused.assertStatus(429)
+      refused.assertBody({
+        code: 'E_TOO_MANY_GUEST_INVITATIONS',
+        message: 'The guests of this tree made too many links today',
+      })
+      // The first one was made 10 minutes ago.
+      refused.assertHeader('retry-after', String(24 * 3600 - 600))
+      refused.assertHeader('cache-control', 'no-store')
+    }
+    // One guest spends the share of their line, and of nobody else.
+    ofAnotherLine.assertStatus(201)
+    ofTheKeeper.assertStatus(201)
+    time.now += 24 * HOUR - 10 * 60_000 - 1
+    const stillTooEarly = await make(client, tree, { cookie: session() })
+    stillTooEarly.assertStatus(429)
+    stillTooEarly.assertHeader('retry-after', '1')
+    time.now += 1
+    const later = await make(client, tree, { cookie: session() })
+    later.assertStatus(201)
+  })
+
+  test('test_the_guests_of_a_tree_make_thirty_links_in_a_day_between_their_lines', async ({
+    client,
+    assert,
+  }) => {
+    const [tree, other] = [await servedTree(), await servedTree(syntheticTree({ seed: 2 }))]
+    assert.equal(MAX_GUEST_INVITATIONS_PER_DAY, 30)
+    const [first, second, third, fourth] = await roots(tree, 4)
+    const [elsewhere] = await roots(other, 1)
+    const today = (minutesAgo: number) => ({ created_at: time.now - minutesAgo * 60_000 })
+    await fill(tree, 10, { ...guestsOf(first), ...today(30) })
+    await fill(tree, 10, { ...guestsOf(second), ...today(20) })
+    await fill(tree, 9, { ...guestsOf(third), ...today(10) })
+    await fill(other, 10, { ...guestsOf(elsewhere), ...today(40) })
+    // What a line made on another day is not of today, for the line or for the tree.
+    await fill(tree, 15, guestsOf(fourth))
+    const guest = () => linkCookieFor(tree, fourth.id)
+
+    const last = await make(client, tree, { cookie: linkCookieFor(tree, third.id) })
+    const oneMore = await make(client, tree, { cookie: guest() })
+    const ofTheKeeper = await make(client, tree)
+
+    last.assertStatus(201)
+    // The line of this guest made nothing today: it is the tree that made thirty.
+    oneMore.assertStatus(429)
+    oneMore.assertBodyContains({ code: 'E_TOO_MANY_GUEST_INVITATIONS' })
+    oneMore.assertHeader('retry-after', String(23.5 * 3600))
+    ofTheKeeper.assertStatus(201)
+    // Withdrawing the root of a line takes what its guests made out of the day of the others.
+    assert.equal(await ownerWithdraws(tree, first.id), 11)
+    const afterTheLineWasWithdrawn = await make(client, tree, { cookie: guest() })
+    afterTheLineWasWithdrawn.assertStatus(201)
+    const row = await rowOf(afterTheLineWasWithdrawn.body().invitation)
+    assert.equal(row.rootInvitationId, fourth.id)
+  })
+
+  test('test_the_guests_of_one_link_hold_twenty_open_links', async ({ client, assert }) => {
+    const tree = await servedTree()
+    assert.equal(MAX_OPEN_GUEST_INVITATIONS_PER_ROOT, 20)
+    const [mine, theirs] = await roots(tree, 2)
+    const cookie = linkCookieFor(tree, mine.id)
+    await fill(tree, 19, guestsOf(mine))
+    await fill(tree, 5, { ...guestsOf(mine), withdrawn_at: time.now })
+    await fill(tree, 5, { ...guestsOf(mine), expires_at: time.now })
+    await fill(tree, 20, { ...guestsOf(mine), passphrase_generation: 'an-older-one' })
+    await fill(tree, 19, guestsOf(theirs))
+
+    const last = await make(client, tree, { cookie })
+    const oneMore = await make(client, tree, { cookie })
+    const fromBelow = await make(client, tree, {
+      cookie: linkCookieFor(tree, last.body().invitation.id),
+    })
+    const ofAnotherLine = await make(client, tree, { cookie: linkCookieFor(tree, theirs.id) })
+    const ofTheKeeper = await make(client, tree)
+
+    last.assertStatus(201)
+    for (const refused of [oneMore, fromBelow]) {
+      refused.assertStatus(409)
+      refused.assertBody({
+        code: 'E_GUEST_INVITATIONS_FULL',
+        message: 'The guests of this tree have too many links open',
+      })
+      assert.isUndefined(refused.header('retry-after'))
+    }
+    ofAnotherLine.assertStatus(201)
+    ofTheKeeper.assertStatus(201)
+    await ownerWithdraws(tree, last.body().invitation.id)
+    const again = await make(client, tree, { cookie })
+    again.assertStatus(201)
+  })
+
+  test('test_the_guests_of_a_tree_hold_a_hundred_open_links_between_their_lines', async ({
     client,
     assert,
   }) => {
     const [tree, other] = [await servedTree(), await servedTree(syntheticTree({ seed: 2 }))]
     assert.equal(MAX_OPEN_GUEST_INVITATIONS_PER_TREE, 100)
-    const { invitation } = await inviteTo(tree)
-    const elsewhere = await inviteTo(other)
-    const cookie = linkCookieFor(tree, invitation.id)
+    const [mine, ...others] = await roots(tree, 6)
+    const [elsewhere] = await roots(other, 1)
+    const cookie = linkCookieFor(tree, mine.id)
     await fill(tree, 50)
-    await fill(tree, 99, { parent_invitation_id: invitation.id })
-    await fill(tree, 5, { parent_invitation_id: invitation.id, withdrawn_at: time.now })
-    await fill(tree, 5, { parent_invitation_id: invitation.id, expires_at: time.now })
-    await fill(other, 100, { parent_invitation_id: elsewhere.invitation.id })
-    await fill(tree, 100, {
-      parent_invitation_id: invitation.id,
-      passphrase_generation: 'an-older-one',
-    })
+    // Five lines, none over its own twenty: 99 open links of guests.
+    for (const [index, root] of others.entries()) {
+      await fill(tree, index === 0 ? 19 : 20, guestsOf(root))
+    }
+    await fill(tree, 5, { ...guestsOf(others[0]), withdrawn_at: time.now })
+    await fill(tree, 5, { ...guestsOf(others[0]), expires_at: time.now })
+    await fill(tree, 20, { ...guestsOf(others[0]), passphrase_generation: 'an-older-one' })
+    await fill(other, 20, guestsOf(elsewhere))
 
     const last = await make(client, tree, { cookie })
     const oneMore = await make(client, tree, { cookie })
@@ -977,49 +1142,47 @@ test.group('Tree invitations', (group) => {
     again.assertStatus(201)
   })
 
-  test('test_the_guests_of_a_tree_make_thirty_links_in_a_day_whatever_their_sessions', async ({
+  test('test_the_keeper_is_refused_by_nothing_that_guests_made', async ({ client }) => {
+    const tree = await servedTree()
+    const lines = await roots(tree, 5)
+    // Every line at its twenty open links and its ten of today, the tree at its hundred and thirty.
+    for (const root of lines) {
+      await fill(tree, 10, guestsOf(root))
+      await fill(tree, 10, { ...guestsOf(root), created_at: time.now - 60_000 })
+    }
+
+    const ofAGuest = await make(client, tree, { cookie: linkCookieFor(tree, lines[0].id) })
+    const ofTheKeeper = await make(client, tree)
+    const another = await make(client, tree, { cookie: passphraseCookieFor(tree) })
+
+    ofAGuest.assertStatus(429)
+    ofTheKeeper.assertStatus(201)
+    another.assertStatus(201)
+  })
+
+  test('test_a_link_that_an_older_version_made_gets_its_root_and_counts_for_its_line', async ({
     client,
     assert,
   }) => {
-    const [tree, other] = [await servedTree(), await servedTree(syntheticTree({ seed: 2 }))]
-    assert.equal(MAX_GUEST_INVITATIONS_PER_DAY, 30)
-    const { invitation } = await inviteTo(tree)
-    const elsewhere = await inviteTo(other)
-    await fill(other, 30, { parent_invitation_id: elsewhere.invitation.id, created_at: time.now })
-    // A link gives fifty sessions, each with an allowance of its own for the hour.
-    const session = () => linkCookieFor(tree, invitation.id)
-    for (let made = 0; made < 30; made++) {
-      const response = await make(client, tree, { cookie: session() })
-      response.assertStatus(201)
-      time.now += 60_000
-    }
-    // Withdrawing gives nothing back: it is what was made that counts.
-    await db
-      .from('tree_invitations')
-      .whereNotNull('parent_invitation_id')
-      .update({ withdrawn_at: time.now })
+    // A rollback runs the version from before roots on this table: its rows have none.
+    const tree = await servedTree()
+    const [mine, theirs] = await roots(tree, 2)
+    await fill(tree, 9, { parent_invitation_id: mine.id, created_at: time.now - 60_000 })
+    const below = await TreeInvitation.query().where('parent_invitation_id', mine.id).firstOrFail()
+    await fill(tree, 1, { parent_invitation_id: below.id, created_at: time.now - 60_000 })
+    await fill(tree, 3, { parent_invitation_id: theirs.id })
 
-    const oneMore = await make(client, tree, { cookie: session() })
-    const ofTheKeeper = await make(client, tree)
+    const oneMore = await make(client, tree, { cookie: linkCookieFor(tree, below.id) })
 
     oneMore.assertStatus(429)
-    oneMore.assertBody({
-      code: 'E_TOO_MANY_GUEST_INVITATIONS',
-      message: 'The guests of this tree made too many links today',
-    })
-    // The first one was made 30 minutes ago, and leaves the day in 23 hours and a half.
-    oneMore.assertHeader('retry-after', String(23.5 * 3600))
-    oneMore.assertHeader('cache-control', 'no-store')
-    ofTheKeeper.assertStatus(201)
-    const rows = await TreeInvitation.query().where('tree_id', tree.id)
-    assert.lengthOf(rows, 32)
-    time.now += 23.5 * HOUR - 1
-    const stillTooEarly = await make(client, tree, { cookie: session() })
-    stillTooEarly.assertStatus(429)
-    stillTooEarly.assertHeader('retry-after', '1')
-    time.now += 1
-    const later = await make(client, tree, { cookie: session() })
-    later.assertStatus(201)
+    const rootsOf = async (parent: number) => {
+      const rows = await TreeInvitation.query().where('parent_invitation_id', parent)
+      return [...new Set(rows.map(({ rootInvitationId }) => rootInvitationId))]
+    }
+    assert.deepEqual(await rootsOf(mine.id), [mine.id])
+    assert.deepEqual(await rootsOf(below.id), [mine.id])
+    assert.deepEqual(await rootsOf(theirs.id), [theirs.id])
+    assert.isNull(await rowField(mine, 'rootInvitationId'))
   })
 
   test('test_a_use_is_counted_only_while_the_link_lets_somebody_in: {$self}')
