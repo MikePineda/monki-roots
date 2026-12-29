@@ -453,6 +453,21 @@ test.describe('J19 the family tree', () => {
     )
   })
 
+  test('test_the_button_that_opened_the_other_parents_has_the_focus_when_they_close', async ({
+    page,
+  }) => {
+    await page.goto(`${TREE}?look=table`)
+    const opener = page.getByTestId('familyTree.otherParents').first()
+    // Safari gives the focus to the page around a button that is pressed.
+    await opener.click()
+    await expect(page.getByRole('dialog').getByRole('heading').first()).toBeFocused()
+
+    await page.keyboard.press('Escape')
+
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(opener).toBeFocused()
+  })
+
   test('test_the_tree_takes_the_whole_screen_and_gives_it_back', async ({ page }) => {
     await page.goto(FAMILY.path)
     await goTo(page, 'people', 'familyTree')

@@ -190,6 +190,21 @@ describe('RtModalCoverDirective', () => {
     expect(document.activeElement).toBe(opener)
   })
 
+  it('test_the_focus_returns_to_the_pressed_button_also_when_the_page_around_it_took_it', async () => {
+    const { host, dialog, opener, settle, press } = await render()
+    // Safari in the frame of the app: `main` takes the focus that the button does not.
+    host.tabIndex = -1
+    opener.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    host.focus()
+    opener.click()
+    await settle()
+
+    await press('Escape')
+
+    expect(dialog.open).toBe(false)
+    expect(document.activeElement).toBe(opener)
+  })
+
   it('test_whoever_had_the_focus_gets_it_back_whatever_was_pressed_before', async () => {
     const { host, opener, openIt, press } = await render()
     const other = document.createElement('button')
