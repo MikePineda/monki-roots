@@ -27,8 +27,10 @@ type, colours and corners; the last section of `DESIGN.md` lists what changes.
   the page. It runs in `npm run verify:quick`.
 - `architecture.spec.ts` rejects raw colours, font names and pixel font sizes
   outside the token file, and any styling in a feature.
-- `e2e/tests/kit.spec.ts` opens the kit at 360 and 390 px: overflow, axe, touch
-  targets, fonts and reduced motion.
+- `e2e/tests/kit.spec.ts` opens the kit at 360, 390 and 1280 px: overflow, axe,
+  touch targets, fonts and reduced motion; and it measures what a class name
+  cannot say: the size of a face and of its initials, the height and the corners
+  of buttons and fields, the edge of a field in use, the small pieces at 200 %.
 - `palette-validation.txt` is the output of the palette validator for the data
   colours, from the design round.
 - `shots/` shows the kit of rounds 1 and 2 at 390 px in each theme, as it was
