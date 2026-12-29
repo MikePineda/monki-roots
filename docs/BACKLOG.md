@@ -30,6 +30,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-24 Corrections of places: `tree:places` loads the owner's list for a tree, and the app says who located each one.
 - 2026-12-29 Text at 200 % on a phone: whole words in the bottom navigation (two rows) and in the top line (the search as its magnifier). Closes the two notes of that day about words that ran into each other or were cut.
 - 2026-12-29 The page of a person and the search of the album: faces, the family as a figure or as lists, the answers under the field of a desktop with surnames among them. Closes the note of that day about the width of that popover.
+- 2026-12-30 "¿Algo no cuadra?" and "Buzón": a note from the page of a person or about the tree, and the inbox of whoever keeps it.
 
 ## Next
 
@@ -212,3 +213,6 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-30 "Cerrar este árbol" says "Para volver necesitas la frase" to a guest too, who came in by a link and does not know of one.
 - 2026-12-30 "Han entrado 6 de 50" in the list and in the sheet counts entries and reads like persons, as the design has it. The question before withdrawing already says "veces".
 - 2026-12-30 J17 (a new build) can end a green E2E run in red: `second-build.ts` still answers a request of the service worker when its test ends ("Test ended" while running a route callback, seen once in a full run). It should let go of its routes before the end (`unrouteAll`).
+- 2026-12-30 The inbox cannot say which entries are new: `tree_visitors` has no "seen". A `seen_at` that the list sets would give the entries their "Nuevo" and their part of the count, as the design has it.
+- 2026-12-30 `plainText` takes `<` and `>` out of a note, so "nació < 1900" arrives as "nació 1900". The web shows text only, so the server could keep them.
+- 2026-12-30 An inbox opened without a connection by a first load leads to the start page, as for a guest: whether somebody keeps the tree is not remembered on the device.
