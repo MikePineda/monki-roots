@@ -7,7 +7,7 @@ import { RtBottomNavComponent } from './bottom-nav.component'
 class Blank {}
 
 describe('RtBottomNavComponent', () => {
-  async function render(url: string, more?: { expanded: boolean }) {
+  async function render(url: string) {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -19,20 +19,16 @@ describe('RtBottomNavComponent', () => {
     const fixture = TestBed.createComponent(RtBottomNavComponent)
     fixture.componentRef.setInput('label', 'Principal')
     fixture.componentRef.setInput('items', [
-      { path: '/', label: 'Inicio', icon: 'house' },
-      { path: '/mapa', label: 'Mapa', icon: 'map' },
-      ...(more ? [{ action: 'more', label: 'Más', icon: 'ellipsis', ...more }] : []),
+      { id: 'home', path: '/', label: 'Inicio', icon: 'house', exact: true },
+      { id: 'places', path: '/mapa', label: 'Lugares', icon: 'map' },
     ])
-    const acted: string[] = []
-    fixture.componentInstance.act.subscribe((action) => acted.push(action))
     await TestBed.inject(Router).navigateByUrl(url)
     await fixture.whenStable()
     const nav = (fixture.nativeElement as HTMLElement).querySelector('nav')!
     return {
+      host: fixture.nativeElement as HTMLElement,
       nav,
       links: [...nav.querySelectorAll('a')],
-      button: nav.querySelector('button')!,
-      acted,
     }
   }
   const current = (links: Element[]) => links.map((link) => link.getAttribute('aria-current'))
@@ -41,7 +37,7 @@ describe('RtBottomNavComponent', () => {
     const { nav, links } = await render('/')
 
     expect(nav.getAttribute('aria-label')).toBe('Principal')
-    expect(links.map((link) => link.textContent?.trim())).toEqual(['Inicio', 'Mapa'])
+    expect(links.map((link) => link.textContent?.trim())).toEqual(['Inicio', 'Lugares'])
   })
 
   it('test_bottom_nav_marks_only_the_current_destination', async () => {
@@ -52,22 +48,27 @@ describe('RtBottomNavComponent', () => {
     expect(current((await render('/mapa/pueblo')).links)).toEqual([null, 'page'])
   })
 
-  it('test_an_action_is_a_button_that_says_whether_it_is_open', async () => {
-    const { button, acted } = await render('/', { expanded: false })
-    expect(button.textContent?.trim()).toBe('Más')
-    expect(button.getAttribute('aria-expanded')).toBe('false')
+  it('test_the_current_destination_has_three_cues_and_the_others_none', async () => {
+    const [home, places] = (await render('/')).links.map((link) => link.classList)
 
-    button.click()
-
-    expect(acted).toEqual(['more'])
+    for (const cue of ['bg-accent-soft', 'text-accent', 'font-bold']) {
+      expect([home.contains(cue), places.contains(cue)]).toEqual([true, false])
+    }
+    expect(places.contains('text-ink-2')).toBe(true)
   })
 
-  it('test_an_open_action_takes_the_mark_from_the_current_page', async () => {
-    const { button, links } = await render('/', { expanded: true })
+  it('test_each_destination_is_a_pill_as_tall_as_a_finger_needs_that_can_be_found_by_its_id', async () => {
+    const { host, links } = await render('/')
 
-    expect(button.getAttribute('aria-expanded')).toBe('true')
-    expect(button.classList).toContain('border-accent')
-    expect(links[0].classList).not.toContain('border-accent')
-    expect(current(links)).toEqual(['page', null])
+    expect(links.every((link) => link.classList.contains('min-h-15.5'))).toBe(true)
+    expect(host.querySelector('[data-testid="nav.places"]')).toBe(links[1])
+  })
+
+  it('test_the_bar_is_paper_with_round_top_corners_over_the_safe_area', async () => {
+    const { host } = await render('/')
+
+    expect(host.classList).toContain('bg-surface-1')
+    expect(host.classList).toContain('rounded-t-lg')
+    expect(host.className).toContain('pb-[env(safe-area-inset-bottom)]')
   })
 })

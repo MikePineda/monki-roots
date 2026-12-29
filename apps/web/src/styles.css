@@ -263,16 +263,26 @@
    * under it: what gets the focus stops clear of both. A desktop has nothing at its foot.
    */
   html:has(rt-app-frame) {
-    scroll-padding-top: calc(var(--top-line) + env(safe-area-inset-top) + var(--space-2));
-    scroll-padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom) + var(--space-2));
+    /* The top line pads itself over the safe area: what stands under it has none to clear. */
+    --frame-safe-top: 0px;
+    /* The frame measures both (`--frame-top`, `--frame-foot`); until it has, their tokens. */
+    scroll-padding-top: calc(
+      var(--frame-top, calc(var(--top-line) + env(safe-area-inset-top))) + var(--space-2)
+    );
+    scroll-padding-bottom: calc(
+      var(--frame-foot, calc(var(--nav) + env(safe-area-inset-bottom))) + var(--space-2)
+    );
 
     @variant desktop {
-      scroll-padding-top: calc(var(--top-line-desktop) + var(--space-2));
+      scroll-padding-top: calc(var(--frame-top, var(--top-line-desktop)) + var(--space-2));
       scroll-padding-bottom: auto;
     }
   }
 
-  /* A running head is over the top of the page: what gets the focus stops below it. */
+  /*
+   * A running head is over the top of the page: what gets the focus stops below it. In the
+   * frame of the app it stands under the top line, and `--running-head` is where it ends.
+   */
   html:has(rt-running-head[data-shown]) {
     scroll-padding-top: calc(var(--running-head, 0px) + var(--space-2));
   }

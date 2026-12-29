@@ -72,6 +72,21 @@ describe('RtRunningHeadComponent', () => {
     expect(host.querySelector('p, button')).toBeNull()
   })
 
+  it('test_under_the_top_line_of_the_app_the_running_head_comes_when_the_heading_is_under_it', async () => {
+    // The frame of the app says how tall its top line is now.
+    document.documentElement.style.setProperty('--frame-top', '68px')
+    try {
+      const { scrollTo } = await render()
+
+      // The heading ends at 100 px: 32 px down, its foot is at the foot of the top line.
+      expect(await scrollTo(32)).toBeUndefined()
+      // One more and it is under it, though the first row is still whole in the window.
+      expect(await scrollTo(33)).toBe('Fila 0')
+    } finally {
+      document.documentElement.style.removeProperty('--frame-top')
+    }
+  })
+
   it('test_the_running_head_names_the_first_row_it_does_not_cover', async () => {
     const { host, scrollTo } = await render()
     await scrollTo(300)

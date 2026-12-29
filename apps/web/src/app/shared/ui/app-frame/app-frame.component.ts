@@ -1,26 +1,50 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core'
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DOCUMENT,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core'
+
+/**
+ * How tall the top line and the bottom navigation are now, for the `scroll-padding` of
+ * `styles.css` and for whatever a page keeps at the top or the foot of the window: a larger
+ * text, or a second row under the top line, makes them taller than their tokens.
+ */
+const TOP = '--frame-top'
+const FOOT = '--frame-foot'
+/** How wide the rail is now (nothing on a phone), for what a page fixes to the window. */
+const LEFT = '--frame-left'
 
 /** The gutter of a phone, never under a notch, and the padding of a desktop beside each rail. */
 const GUTTER =
   'pr-[max(--spacing(4),env(safe-area-inset-right))] pl-[max(--spacing(4),env(safe-area-inset-left))] ' +
   'desktop:pr-6 desktop:pl-6 wide:pr-(--page-pad-desktop) wide:pl-(--page-pad-desktop)'
-/** The one column of a phone, and the content of a desktop: both centred past their limit. */
-const COLUMN = 'mx-auto w-full max-w-(--column-max) desktop:max-w-(--content-max)'
+/** The one column of a phone, centred past its limit. */
+const COLUMN = 'mx-auto w-full max-w-(--column-max)'
+/** The content of a desktop: as wide as the rail leaves it, up to its own limit. */
+const WIDE = `${COLUMN} desktop:max-w-(--content-max)`
 
 /**
  * The frame of every page after the first visit. It only gives the regions their place:
  *
  * - `rtFrameRail`: the rail, from a desktop on. At the left, as tall as the window, narrow
- *   until there is room for its words.
+ *   until there is room for its words. Narrow, it is 88px with the text of the browser and
+ *   grows with a larger one (5.5rem), or a word under an icon would break by syllables.
  * - `rtFrameTopLine`: who looks and the search. It does not scroll away.
  * - the page itself, in the one `<main>`.
  * - `rtFrameNav`: the bottom navigation, below a desktop. It pads itself over the safe
  *   area, since its paper reaches the edge of the screen.
  *
  * Below a desktop the page is one column, and from there on as wide as the window leaves it,
- * up to a limit. The document is the one thing that scrolls, so the browser keeps its own
+ * up to a limit. A page that has nothing to put beside itself keeps the one column on a
+ * desktop as well (`column`), centred in what the rail leaves; the top line keeps its width. The document is the one thing that scrolls, so the browser keeps its own
  * bars, its find and its way back to a place; `styles.css` keeps what gets the focus clear
- * of the top line and of the navigation. The rail and the navigation are both in the page
+ * of the top line and of the navigation, as tall as they are now. The rail and the navigation are both in the page
  * and one of them is not displayed: nobody reads or reaches that one.
  *
  * The page is a column whose children keep their height. One that should reach the foot of
@@ -46,16 +70,20 @@ const COLUMN = 'mx-auto w-full max-w-(--column-max) desktop:max-w-(--content-max
       </button>
     }
     <div
-      class="sticky top-0 h-dvh w-(--rail-narrow) shrink-0 overflow-y-auto max-desktop:hidden wide:w-(--rail)"
+      #rail
+      class="sticky top-0 h-dvh w-[max(var(--rail-narrow),5.5rem)] shrink-0 overflow-y-auto max-desktop:hidden wide:w-(--rail)"
       data-region="rail"
     >
       <ng-content select="[rtFrameRail]" />
     </div>
     <div class="flex min-w-0 flex-1 flex-col">
-      <header [class]="'sticky top-0 z-10 bg-surface-0 pt-[env(safe-area-inset-top)] ' + gutter">
+      <header
+        #top
+        [class]="'sticky top-0 z-10 bg-surface-0 pt-[env(safe-area-inset-top)] ' + gutter"
+      >
         <div
           [class]="
-            column + ' grid min-h-(--top-line) items-center desktop:min-h-(--top-line-desktop)'
+            wide + ' grid min-h-(--top-line) items-center desktop:min-h-(--top-line-desktop)'
           "
           data-region="top-line"
         >
@@ -67,11 +95,15 @@ const COLUMN = 'mx-auto w-full max-w-(--column-max) desktop:max-w-(--content-max
         tabindex="-1"
         [class]="'flex flex-1 flex-col pt-1 pb-6 outline-none desktop:pt-5 ' + gutter"
       >
-        <div [class]="column + ' flex flex-1 flex-col'" data-region="content">
+        <div
+          [class]="(column() ? narrow : wide) + ' flex flex-1 flex-col'"
+          [attr.data-column]="column() ? '' : null"
+          data-region="content"
+        >
           <ng-content />
         </div>
       </main>
-      <div class="sticky bottom-0 z-10 desktop:hidden" data-region="nav">
+      <div #foot class="sticky bottom-0 z-10 desktop:hidden" data-region="nav">
         <ng-content select="[rtFrameNav]" />
       </div>
     </div>
@@ -80,7 +112,35 @@ const COLUMN = 'mx-auto w-full max-w-(--column-max) desktop:max-w-(--content-max
 export class RtAppFrameComponent {
   /** What the button that skips to the page says. Without it there is no such button. */
   readonly skipLabel = input<string>()
+  /** The page keeps the one column of a phone on a desktop as well. */
+  readonly column = input(false)
 
   protected readonly gutter = GUTTER
-  protected readonly column = COLUMN
+  protected readonly narrow = COLUMN
+  protected readonly wide = WIDE
+  private readonly rail = viewChild.required<ElementRef<HTMLElement>>('rail')
+  private readonly top = viewChild.required<ElementRef<HTMLElement>>('top')
+  private readonly foot = viewChild.required<ElementRef<HTMLElement>>('foot')
+
+  constructor() {
+    const root = inject(DOCUMENT).documentElement
+    const destroyRef = inject(DestroyRef)
+    afterNextRender(() => {
+      if (typeof ResizeObserver === 'undefined') return
+      const [top, foot] = [this.top().nativeElement, this.foot().nativeElement]
+      const rail = this.rail().nativeElement
+      const observer = new ResizeObserver(() => {
+        root.style.setProperty(TOP, `${top.getBoundingClientRect().height}px`)
+        // Nothing on a desktop, where the navigation is not displayed.
+        root.style.setProperty(FOOT, `${foot.getBoundingClientRect().height}px`)
+        // Nothing on a phone, where the rail is not displayed.
+        root.style.setProperty(LEFT, `${rail.getBoundingClientRect().width}px`)
+      })
+      for (const part of [top, foot, rail]) observer.observe(part)
+      destroyRef.onDestroy(() => {
+        observer.disconnect()
+        for (const name of [TOP, FOOT, LEFT]) root.style.removeProperty(name)
+      })
+    })
+  }
 }
