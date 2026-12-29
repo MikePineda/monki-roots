@@ -2,6 +2,7 @@ import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import Tree from '#models/tree'
 import {
+  cookieEntries,
   parseUnlockedTrees,
   UNLOCK_LIFETIME_MS,
   unlockedEntry,
@@ -86,15 +87,18 @@ export class UnlockCookie {
       ...(invitationId !== null && { invitationId }),
       sid: randomBytes(16).toString('base64url'),
     }
-    const unlocked = withUnlocked(this.#read(ctx.request), entry)
-    ctx.response.encryptedCookie(UNLOCK_COOKIE, unlocked, OPTIONS)
+    this.#write(ctx.response, withUnlocked(this.#read(ctx.request), entry))
     return { invitationId, key: sessionKey(entry) }
   }
 
   remove({ request, response }: HttpContext, tree: Tree): void {
     const remaining = withoutUnlocked(this.#read(request), tree.id)
     if (remaining.length === 0) response.clearCookie(UNLOCK_COOKIE, OPTIONS)
-    else response.encryptedCookie(UNLOCK_COOKIE, remaining, OPTIONS)
+    else this.#write(response, remaining)
+  }
+
+  #write(response: HttpContext['response'], unlocked: UnlockedTree[]): void {
+    response.encryptedCookie(UNLOCK_COOKIE, cookieEntries(unlocked), OPTIONS)
   }
 
   /** A cookie that does not decrypt reads as `null`, so as no tree at all. */
