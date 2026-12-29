@@ -34,6 +34,13 @@ the owner does that with `node ace tree:*` (`docs/RUNBOOK.md`).
 imported yet gives the same 404, body and headers. That a tree exists is not a
 secret: `GET /` tells its name to anybody who knows the slug.
 
+**A tree may change its address** (`tree:rename`), with the server running. Cookies, links,
+assistants and portraits belong to its id, never to its slug, so they go with it: a session
+is inside at the new address, a secret of a link opens it, and the tools give it in `path`.
+The old address is that of an unknown tree on every route, without a redirect or a hint. A
+tree that takes it later is another one, which nothing of the first opens. A new name
+changes the bytes of every stored snapshot of the tree and so its `ETag`, not its version.
+
 **The POST routes** want `Content-Type: application/json` (else 415
 `E_UNSUPPORTED_MEDIA_TYPE`; `lock` takes `{}`) and refuse other sites with 403
 `E_CROSS_SITE_REQUEST`. `Sec-Fetch-Site` decides when the browser sends it, a

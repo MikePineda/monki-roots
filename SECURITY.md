@@ -169,6 +169,7 @@ owner only, but not encrypted: protect the server, the volume and the backups.
     brought back by the browser.
 
   And somebody with that device can still find the image in the cache:
+  - after a **new address** (`tree:rename`), under the old one;
   - after a **stricter policy**, `--living-portraits=hidden`, a rollback, a new image or `tree:portraits --clear`;
   - after a **new passphrase**: nothing reaches that browser to empty its cache. While the
     old cookie is there, the browser can still open the image from its cache. A new unlock
@@ -179,7 +180,7 @@ owner only, but not encrypted: protect the server, the volume and the backups.
     Chromium follows it since version 61 and Safari since 17; Firefox stopped in 94 and
     is bringing it back. It also needs HTTPS or `localhost`.
 
-  Clearing the data of the site ends all three, and so does closing the tree in a
+  Clearing the data of the site ends all of them, and so does closing the tree in a
   browser that follows the header.
 
 - The files of the portraits are not encrypted either, and hold the images of the living

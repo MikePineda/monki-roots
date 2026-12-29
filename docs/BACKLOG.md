@@ -34,6 +34,7 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-30 Coming in by a link: the welcome, who somebody is in a few questions, and "Tú y este árbol" for a guest. Closes the note about "Cerrar este árbol" and the phrase.
 - 2026-12-30 A device remembers that it came in by a link: a guest is one without a connection too, and with their link withdrawn while the app was closed. Old links with `?you=` or `?ancestor=` ask a guest the questions of their first visit. Closes the three notes about it.
 - 2026-12-30 The tour: five steps offered once, on the result of a link or on Inicio, and always in "Tú" and at the foot of the rail.
+- 2026-12-30 `tree:rename`: another address, another name or both for a tree that exists, with the server running.
 
 ## Next
 

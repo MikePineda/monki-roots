@@ -44,7 +44,7 @@ opens every page under it.
 - `app/domain`: pure rules. `app/services`: I/O. `app/controllers`: HTTP only.
 - `/api/*` answers JSON, errors included (`{ code, message }`). Any other GET
   that matches no file gets `index.html`.
-- `commands`: `tree:create`, `tree:passphrase`, `tree:policy`, `tree:pack`,
+- `commands`: `tree:create`, `tree:rename`, `tree:passphrase`, `tree:policy`, `tree:pack`,
   `tree:import`, `tree:rollback`, `tree:list`, `tree:portraits`,
   `tree:places`, `tree:connections`, `tree:invitations`, `tree:visitors`,
   `tree:feedback`, `db:snapshot`,
@@ -85,6 +85,17 @@ compressed, 768 MB of JSON, 1,000,000 persons, 1,000 generations in one line
 (`refuseTooManyGenerations`, after the cycles are cut), 20,000 cuts of cycles
 (`cycle_limit.ts`). `cutCyclesOnce` makes the cuts of the core's `cutCycles` without
 reading each cycle whole, so the time grows with the tree and not with its cycles.
+
+### Another address or name
+
+`trees.slug` is the only place that holds the address of a tree. Rows, folders of images,
+cookies, grants and the caches in memory all go by its id or by that of a snapshot, and each
+request looks the slug up. Keep it so: `tree_rename.spec.ts` gives the old slug to another
+tree and tries what the first one left. The name is also in the body of every snapshot and of
+every stored import (`treeName`), so `TreeRenamer` rewrites them all: before the transaction,
+which then fails when a version came meanwhile. It is the one exception to "a snapshot never
+changes": its people do not, so `ExploredTrees` may keep them. `lockTree` compares the name,
+or an import begun under the old one would serve it.
 
 ### Corrections of places
 
