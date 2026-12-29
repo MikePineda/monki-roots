@@ -229,8 +229,10 @@ it: `BUTTON_COMPONENTS` in `src/testing/feature-style-rules.ts` and the allow li
 
 Four components of the kit arrange a whole page. Each has a page of its own under `/__kit`
 (`/__kit/app-frame`, `/split`, `/columns`, `/first-visit-frame`), outside the shell, because a
-frame needs the whole screen. The app does not stand in them yet: the shell and the frame of a
-tree still use `rt-page`, until the navigation of the redesign moves them.
+frame needs the whole screen; `/__kit/navigation` shows the navigation in a frame the same
+way. The app stands in them: the pages of a tree in `rt-app-frame` (`TreeLayout`), and the
+passphrase, the question of who looks and the pages outside a tree in `rt-first-visit-frame`
+(`TreeLayout`, `ShellLayout`).
 
 | Primitive              | Regions, in the order they are read                                                                             | From a desktop on                                                                                              |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -261,13 +263,24 @@ tree still use `rt-page`, until the navigation of the redesign moves them.
   an `rt-split` of kind `panel` inside lets the last thing of each part grow.
 - The bottom navigation and the rail bring their own `nav` and their own paper, and pad
   themselves over the safe area at the foot. The frame pads the top line and the gutters.
+- **The frame says how much of the window it takes**, measured and not from the tokens: on the
+  root, `--frame-top` (the top line, which grows with the text and with the strip of whoever
+  looks as somebody else), `--frame-foot` (the bottom navigation) and `--frame-left` (the
+  rail). `scroll-padding` reads the first two; so does whatever stands still under the top
+  line (`rt-sticky`, `rt-running-head`, the dock of the fan) or sizes itself to what is left
+  of the window (the stage of the family tree). Under the frame `--frame-safe-top` is 0: the
+  top line already cleared the safe area.
+- **A page that was not drawn for a desktop keeps one column there** (`column`, 560px in the
+  middle of what the rail leaves). A route says that its page takes the width with
+  `data.wide`; `TreeLayout` hands it to the frame. Today only "Tú y este árbol" does: each
+  screen says so when it is redone.
 
 ### Entering a tree (`/t/:slug`)
 
 ```
 TreeLayout ── TreeGate ─┬─ TreeAccessClient   summary, unlock, lock
  unlock · who · pages   ├─ TreeStore          the tree on the device
-        · more          └─ OpenedTrees        what `/` lists
+                        └─ OpenedTrees        what `/` lists
 ```
 
 - One address for the passphrase, the question of who looks and the pages.
@@ -276,7 +289,7 @@ TreeLayout ── TreeGate ─┬─ TreeAccessClient   summary, unlock, lock
   of the pages while `TreeStore.viewerQuestion` has something to ask. The
   passphrase and the question are the first screens of a relative, so both end
   with the theme and the language (`PreferencesComponent`), which the pages
-  have in "Más".
+  have in "Tú y este árbol".
 - The passphrase lives in the field and in one request body.
 - **Closing asks the server first.** The cookie is out of the page's reach, so
   without an answer the tree stays open and the sheet says so. Then the saved
@@ -291,12 +304,78 @@ TreeLayout ── TreeGate ─┬─ TreeAccessClient   summary, unlock, lock
   `fact_of_the_day.ts` picks one from the date and the version of the tree,
   and `fact_phrase.ts` finds its sentence in the catalogs.
 
+### Going around a tree (five destinations)
+
+```
+TreeLayout ── rt-app-frame ─┬─ rt-rail / rt-bottom-nav ── destinationsOf (domain/address/destination.ts)
+                            ├─ TopLine ── rt-top-line ── viewerWords ── TreeStore.whoLooks
+                            └─ the page ── PageHead ── rt-page-head ─┬─ rt-mode-tabs      the modes of its destination
+                                                                     └─ rt-more-options   "Compartir", what the page offers
+YouPage ("Tú y este árbol") ── rt-who · PreferencesComponent · CloseTree · the five destinations
+```
+
+| Destination | Address              | Modes, each a page under it                                    |
+| ----------- | -------------------- | -------------------------------------------------------------- |
+| Inicio      | `/t/:slug`           | none; the curious facts are a page reached from it (`/datos`)  |
+| Mi gente    | `/t/:slug/mi-gente`  | `abanico` (and `abanico/:personId`), `arbol`, `cielo`, `lista` |
+| Lugares     | `/t/:slug/lugares`   | `mapa`, `viaje`, `paises`                                      |
+| Tiempo      | `/t/:slug/tiempo`    | `la-linea`, `donde-se-corta`, `quien-vivia`                    |
+| Apellidos   | `/t/:slug/apellidos` | none                                                           |
+
+- **One list says what there is** (`destination.ts`): the five, their order, their modes and
+  the first mode, where the address of a destination leads. The rail, the bottom navigation,
+  the tabs and the routes are made of it, and a route says where it belongs
+  (`data.destination`, `data.mode`), so a page reached from another (a person, the search)
+  marks no destination and the page of a person keeps the one it was reached from out of it.
+- **A mode is a page with an address.** A tab is a link: it is a new entry of the history,
+  and going back from a mode leads to the mode before. Two modes are a look of another page:
+  `lista` is the table of the fan and `paises` the table of the map, each without the switch
+  between chart and table (`look` and `lookIsSet` in the route's data).
+- **Every address a page ever had still leads to it** (`OLD_ADDRESSES` in `old_address.ts`,
+  and the English words): a redirect of the whole path, relative, so the query goes with it.
+  `app.routes.spec.ts` follows each one. Installed apps, shared links, invitations and cards
+  say the old ones.
+
+  | Before (`/t/:slug/…`)                                            | Now                           |
+  | ---------------------------------------------------------------- | ----------------------------- |
+  | `hilo`, `thread`                                                 | `tiempo/la-linea`             |
+  | `donde-se-corta`, `line-ends`                                    | `tiempo/donde-se-corta`       |
+  | `linea-del-tiempo`, `timeline`                                   | `tiempo/quien-vivia`          |
+  | `abanico`, `fan` (and `/:personId`)                              | `mi-gente/abanico` (the same) |
+  | `arbol`, `tree`                                                  | `mi-gente/arbol`              |
+  | `carta-celeste`, `star-chart`                                    | `mi-gente/cielo`              |
+  | `mapa`, `map`                                                    | `lugares/mapa`                |
+  | `viaje`, `journey`                                               | `lugares/viaje`               |
+  | `datos`, `apellidos`, `buscar`, `persona/:personId`, `quien-soy` | where they were               |
+
+- **One navigation, drawn twice.** The rail and the bottom navigation are both in the page
+  and the frame displays one. A test that looks for a destination asks which one is
+  displayed (`e2e/navigation.ts`, `checkVisibility()`), never for the first match.
+- **The top line says who looks, in four cases** (`viewer_words.ts` from
+  `TreeStore.whoLooks`): somebody of the tree, somebody the tree does not have, the tree as
+  somebody else would see it (with the way back, a strip on a phone and a pill on a desktop),
+  and a device that only looks (with the way to say who it is). Looking as somebody else is
+  for a while and in memory: `TreeStore.lookAs`, `lookAsYourself`. The search of the top line
+  is a link to the page that searches, and `/` follows it from anywhere but a field.
+- **"Compartir" is once on a page**, in "Más opciones" (`PageHead`), which a page with nothing
+  to offer does not show. `share_everywhere.spec.ts` asks every page for it. The popover is
+  not in the page while it is closed: a test opens it first (`testing/more-options.ts`,
+  `shareAction` in `e2e/navigation.ts`).
+- **The branch of a grandparent is chosen once** (`rt-branch-picker`): the pages that ask for
+  one read it from their own query, and without it from `BranchMemory`
+  (`core/navigation`), which keeps the last one chosen while the app is open and writes
+  nothing down.
+- **"Tú y este árbol"** (`/t/:slug/tu`, `features/you`) is where the top line leads: who
+  looks and how to change it, theme and language, what each destination holds, the
+  invitation, the assistants and closing the tree. It replaces the sheet "Más" and the
+  strip about the viewer.
+
 ### Addresses
 
 - A page has one address, with its name in Spanish, the default language:
-  `/t/:slug/hilo`. The English word redirects there and keeps the query
-  (`/t/:slug/thread`). A new page follows the same rule, with its words in
-  `domain`, next to its rules.
+  `/t/:slug/tiempo/la-linea`. The English word redirects there and keeps the query
+  (`/t/:slug/time/the-line`), and so does every address the page had before. A new page
+  follows the same rule, with its words in `domain`, next to its rules.
 - What is chosen on a page lives in the query, so it can be shared. Keys and
   values are English in both languages, a default is left out, and a choice is
   a position: `?grandparent=2&ranking=documented&line=3`, `?path=2`. A value
@@ -306,7 +385,8 @@ TreeLayout ── TreeGate ─┬─ TreeAccessClient   summary, unlock, lock
   logs of every server on the way. The id in `/persona/:personId` is accepted.
 - The tab says the view and the tree ("Persona · …"), never a person:
   `data.view` of the route, written by `TreeLayout`.
-- A choice replaces the entry of the history: going back leaves the page.
+- A choice replaces the entry of the history: going back leaves the page. A mode of a
+  destination is a page, so a tab is a new entry.
 - A locked tree shows the unlock screen on the same address, then the page.
 - One key belongs to every address of a tree and to no page: `?you=<person id>`,
   an invitation (`domain/invitation/invitation_address.ts`). The layout reads
@@ -339,7 +419,7 @@ TreeLayout ── TreeGate ─┬─ TreeAccessClient   summary, unlock, lock
   `null`, `familyTreeQuery` leaves the focus out, the fan has no such centre,
   and `readInvitation` reads none back.
 
-### The longest thread (`/t/:slug/hilo`)
+### The longest thread (`/t/:slug/tiempo/la-linea`)
 
 ```
 ThreadPage ─┬─ TreeStore.grandparentReach, longestLines   from the worker
@@ -364,7 +444,7 @@ ThreadPage ─┬─ TreeStore.grandparentReach, longestLines   from the worker
   person page has the same one with the name. While it is there, `scroll-padding-top`
   (`styles.css`) keeps what gets the focus out from under it.
 
-### The fan (`/t/:slug/abanico`)
+### The fan (`/t/:slug/mi-gente/abanico`)
 
 ```
 FanPage ─┬─ TreeStore.ancestorFan   seven generations around one centre, from the worker
@@ -470,7 +550,7 @@ page ── TreeStore.cardFacts, cardLine, cardNumbers, cardOrigins, cardFan, ca
   before the first stroke. After 3 seconds without them the sheet says that there is no
   image, and the text can still be copied.
 
-### Where it ends (`/t/:slug/donde-se-corta`)
+### Where it ends (`/t/:slug/tiempo/donde-se-corta`)
 
 ```
 LineEndsPage ─┬─ TreeStore.lineEnds       counts for each grandparent and generation
@@ -518,7 +598,7 @@ SurnamesPage ─┬─ SurnameOrderSection ─────── TreeStore.surna
   has (`surname_blur.ts`). Without one, the page names the closest. The chart and
   its table stop a little after it, at 12 to 30 generations, until all are asked for.
 
-### The star chart (`/t/:slug/carta-celeste`)
+### The star chart (`/t/:slug/mi-gente/cielo`)
 
 ```
 SkyPage ─┬─ rt-star-chart ───── TreeStore.sky       positions, lines and marks of every star
@@ -545,7 +625,7 @@ SkyPage ─┬─ rt-star-chart ───── TreeStore.sky       positions, l
 - What the table shows is in the query, as numbers: `?look=table&open=3&from=12&pages=2`.
   The selected star stays in the page.
 
-### The journey (`/t/:slug/viaje`)
+### The journey (`/t/:slug/lugares/viaje`)
 
 ```
 JourneyPage ─┬─ TreeStore.journey       every generation at once: how many, when, where, the news
@@ -573,7 +653,7 @@ JourneyPage ─┬─ TreeStore.journey       every generation at once: how many
 - The query has numbers, modes and codes: `?step=14&river=size&grandparent=2&follow=ES&from=9`.
   How many pages of persons are open stays in the page.
 
-### The family tree (`/t/:slug/arbol`)
+### The family tree (`/t/:slug/mi-gente/arbol`)
 
 ```
 FamilyTreePage ─┬─ rt-family-tree ───── TreeStore.familyTree   who stands in each place
@@ -635,7 +715,7 @@ FamilyTreePage ─┬─ rt-family-tree ───── TreeStore.familyTree   w
   the one there is. `FamilyTreeWindows` keeps in memory how the last fifty drawings were
   left, so going back finds the same place.
 
-### The timeline (`/t/:slug/linea-del-tiempo`)
+### The timeline (`/t/:slug/tiempo/quien-vivia`)
 
 ```
 TimelinePage ─┬─ TreeStore.timeline      range, periods, how many have no date
@@ -668,7 +748,7 @@ TimelinePage ─┬─ TreeStore.timeline      range, periods, how many have no 
 - `grandparentChoice` (`layouts/people`) is shared with the thread: the four
   options, and the farthest one until somebody chooses.
 
-### The origins map (`/t/:slug/mapa`)
+### The origins map (`/t/:slug/lugares/mapa`)
 
 ```
 MapPage ─┬─ TreeStore.origins        every century at once: countries, moves, what has no country
@@ -749,7 +829,7 @@ SearchPage ── PersonFinder ── TreeStore.search ── PersonList
 WhoPage, WhoScreen ── WhoOrOutside ─┬─ WhoQuestion ───── PersonFinder ── PersonChooser
                                     └─ OutsideQuestion ─ PersonFinder ── PersonChooser
 TreeLayout ─┬─ WhoScreen ── TreeStore.viewerQuestion ── domain/invitation   before any page
-            └─ ViewerNotice      "Más", SearchPage ── ViewerChoice
+            └─ TopLine           who looks; YouPage changes it
 CoverPage, FanPage ── OneSideNote                                           a viewer the tree does not have
 ```
 
@@ -782,8 +862,10 @@ CoverPage, FanPage ── OneSideNote                                           
   ones behind are emptied when somebody goes back to them.
   Results stay until the next ones arrive.
 - The persons looked at lately are in the memory of `TreeStore` only.
-- `chooseViewer` changes every question at once. While the viewer is not the
-  root, `ViewerNotice` says so above every page and offers the way back.
+- `chooseViewer` changes every question at once, and stays. `lookAs` does the
+  same for a while, from the page of a person: the top line says whose eyes the
+  tree is seen with and offers the way back (`lookAsYourself`), and the answer
+  of the device is not touched.
 - **The first visit asks.** A device that has no answer for a tree gets
   "Who am I?" before any page, whatever the address, and then the page that
   the address asks for: the question is a screen of the layout, so there is
@@ -798,8 +880,8 @@ CoverPage, FanPage ── OneSideNote                                           
   it, whoever that comes to be, and the device is not asked again. The question
   says so beside the button, with the name of the root or the words for a name
   that the tree hides. Closing the tree forgets the answer with the rest, so the
-  next opening asks. `ViewerChoice` and `/quien-soy` stay the way back to the
-  question.
+  next opening asks. "Cambiar" on the page about whoever looks (`YouPage`) and
+  `/quien-soy` stay the way back to the question.
 - **An answer stands while the tree has its person** (`standingAnswer`).
   Somebody who left the tree is not seen as its root in silence: the device is
   asked again, and the id is deleted once the server has confirmed a tree
@@ -822,7 +904,7 @@ CoverPage, FanPage ── OneSideNote                                           
   was. It asks about the living whom the served tree has: an id from elsewhere,
   or of somebody who died, gets the plain question and says nothing about
   itself. A living person whose name the tree hides is asked about as "a living
-  relative", the words of `ViewerNotice`. The key survives the passphrase
+  relative", the words of the top line. The key survives the passphrase
   because unlocking is no navigation. While a saved copy waits for the server
   the key stays: its person may only be in the newer tree.
 - **Only the living are invited**, from their page, under every policy of the
@@ -930,8 +1012,8 @@ family and search. No name is asked and nothing is typed but the search.
   family and the search list persons of the tree only. The words for a side
   ("your mother's father", paternal and maternal lines, the order of the
   surnames) are the recorded ones, because the viewer said every step.
-- **What the tree does not have.** `ViewerNotice` says "You see the tree as a
-  descendant of …", and `OneSideNote` says once on the cover and under the fan
+- **What the tree does not have.** The top line and the page about whoever
+  looks say "A grandchild of …" (`viewer_words.ts`), and `OneSideNote` says once on the cover and under the fan
   what the tree holds: "This tree only has the family of X" or "of X and Y",
   "the rest of your family is not here". A child of two persons of the tree
   has both sides and gets no note.
@@ -1363,5 +1445,11 @@ or starts as a device that answered (`notAFirstVisit`).
 `tree_unlock.spec.ts` and `tree_door.spec.ts` share one list of the routes of a tree
 (`tests/support/tree_routes.ts`): the first proves that a cookie opens its own tree and
 no other, the second who each route answers.
+
+The journeys run on a phone (`mobile-chromium`). The ones named `desktop-*.spec.ts` run in a
+window of 1440 by 900 with a mouse and the browser's own scroll bar (`desktop-chromium`): the
+rail, the top line, the tabs, "Más opciones" and every destination under axe. A journey goes
+somewhere through `e2e/navigation.ts` (`goTo`, `openSearch`, `openYou`, `shareAction`), which
+presses whichever navigation is displayed, so the way is written once.
 
 Every test process blocks the internet (`scripts/test/no-network.mjs`).
