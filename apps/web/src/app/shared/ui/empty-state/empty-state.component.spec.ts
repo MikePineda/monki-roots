@@ -26,6 +26,16 @@ describe('RtEmptyStateComponent', () => {
     expect(host.querySelector('button')?.textContent).toBe('Volver')
   })
 
+  it('test_with_very_large_text_the_heading_takes_a_smaller_step_so_that_a_name_stays_whole', async () => {
+    const fixture = TestBed.createComponent(Probe)
+    await fixture.whenStable()
+    const heading = (fixture.nativeElement as HTMLElement).querySelector('[role="heading"]')!
+
+    expect(heading.classList).toContain('type-title')
+    expect(heading.classList).toContain('@max-words:[--type-title:var(--type-name)]')
+    expect(heading.parentElement!.classList).toContain('@container')
+  })
+
   it('test_empty_state_is_a_calm_card_with_its_icon_in_a_warm_circle', async () => {
     const fixture = TestBed.createComponent(Probe)
     await fixture.whenStable()

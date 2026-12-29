@@ -127,6 +127,17 @@ describe('RtTopLineComponent', () => {
     expect(text('who')).toBe(desktop)
   })
 
+  it('test_short_of_room_the_eye_has_the_words_of_the_chip_and_a_reader_all_of_them', async () => {
+    const { find, text } = await render(WATCHING)
+    const short = find('who')!.querySelector('[data-part="short"]')!
+
+    expect(short.textContent!.trim()).toBe('Solo miras')
+    expect(short.getAttribute('aria-hidden')).toBe('true')
+    expect(short.classList).toContain('@top-line:hidden')
+    expect(short.nextElementSibling!.classList).toContain('@max-top-line:sr-only')
+    expect(text('who')).toContain('Solo miras. El árbol se dibuja desde Zelpha Glimworth')
+  })
+
   it('test_a_person_has_their_face_and_anybody_else_an_icon_in_a_circle_at_both_sizes', async () => {
     const faces = async (who: TopLineWho) => {
       const { find } = await render(who)

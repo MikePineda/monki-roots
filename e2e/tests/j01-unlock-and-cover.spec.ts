@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import {
+  cutWords,
   expectLargeTargets,
   expectNoOverflow,
   expectNoSeriousViolations,
@@ -134,6 +135,10 @@ test.describe('J01 unlock and cover', () => {
       await openCover(page)
       await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
       await expectNoOverflow(page, 'cover')
+      for (const width of [390, 360]) {
+        await page.setViewportSize({ width, height: 844 })
+        expect(await cutWords(page.getByTestId('cover.album')), `album at ${width}`).toEqual([])
+      }
 
       await openYou(page)
       await page.getByTestId('you.close').scrollIntoViewIfNeeded()

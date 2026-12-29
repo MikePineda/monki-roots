@@ -13,6 +13,12 @@ const VIEWER_FACE = 'w-14 max-w-full desktop:w-27'
  * line, which are in two rows of the grid, round to the same pixel.
  */
 const UPRIGHT = 'absolute -ml-[0.75px] border-l-[1.5px] border-hairline-strong'
+/** Large text: the pyramid is a list of rows, and nothing joins them. */
+const GONE = '@max-words:hidden'
+/** Under its face; with large text beside it, where a whole word has its room. */
+const SEAT =
+  'flex w-full flex-col items-center rounded-sm px-1 pt-1 text-center ' +
+  '@max-words:flex-row @max-words:gap-3 @max-words:py-1 @max-words:text-left'
 const BAR = 'absolute inset-x-1/4 top-0 -mx-[0.75px] h-1/2 border-b-[1.5px] border-hairline-strong'
 
 /** A place of the grid, in the order of the eye. */
@@ -38,6 +44,9 @@ const isPair = (side: AlbumSide): side is readonly [AlbumFace, AlbumFace] => Arr
  * with a name under it, joined by lines with right angles. Each face is a link to that
  * person. Somebody who is not in the tree keeps their place as a dashed ring with words.
  *
+ * Large text on a phone (a card under `--container-words`) leaves no whole word in a quarter
+ * of the width: the same list is then rows, each face beside its name and what it is to you.
+ *
  * It is a list, read from the top left to the foot as it is seen. The lines say who is the
  * child of whom to the eye only: `relation` says it to a reader. It goes in an `rt-card`.
  */
@@ -45,17 +54,20 @@ const isPair = (side: AlbumSide): side is readonly [AlbumFace, AlbumFace] => Arr
   selector: 'rt-album',
   imports: [NgTemplateOutlet, RouterLink, RtFaceComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block' },
+  host: { class: '@container block' },
   template: `
     @if (hint(); as hint) {
       <p class="type-label pb-4 text-ink-2 max-desktop:hidden">{{ hint }}</p>
     }
     <!-- Out to the edge of the card: four names side by side need the room on a phone. -->
-    <ul class="-mx-2 grid grid-cols-4" role="list" [attr.aria-label]="label()">
+    <ul class="-mx-2 grid grid-cols-4 @max-words:block" role="list" [attr.aria-label]="label()">
       @for (cell of cells(); track cell.id) {
         <li [class]="'flex min-w-0 flex-col items-center ' + cell.place">
           @if (cell.above) {
-            <span class="relative block h-5 w-full shrink-0 desktop:h-6" aria-hidden="true">
+            <span
+              [class]="'relative block h-5 w-full shrink-0 desktop:h-6 ' + gone"
+              aria-hidden="true"
+            >
               @if (cell.above === 'parents') {
                 <span data-line [class]="upright + ' top-0 left-1/4 h-1/2'"></span>
                 <span data-line [class]="upright + ' top-0 left-3/4 h-1/2'"></span>
@@ -65,17 +77,14 @@ const isPair = (side: AlbumSide): side is readonly [AlbumFace, AlbumFace] => Arr
             </span>
           }
           @if (cell.one.link; as link) {
-            <a
-              class="flex w-full flex-col items-center rounded-sm px-1 pt-1 transition-colors hover:text-accent"
-              [routerLink]="link"
-            >
+            <a [class]="seat + ' transition-colors hover:text-accent'" [routerLink]="link">
               <ng-container
                 [ngTemplateOutlet]="who"
                 [ngTemplateOutletContext]="{ $implicit: cell }"
               />
             </a>
           } @else {
-            <div class="flex w-full flex-col items-center px-1 pt-1">
+            <div [class]="seat">
               <ng-container
                 [ngTemplateOutlet]="who"
                 [ngTemplateOutletContext]="{ $implicit: cell }"
@@ -84,7 +93,7 @@ const isPair = (side: AlbumSide): side is readonly [AlbumFace, AlbumFace] => Arr
           }
           @if (cell.hasBelow) {
             <!-- Down to the next row, however short the name over it is. -->
-            <span class="relative mt-1 min-h-1.5 w-full flex-1" aria-hidden="true">
+            <span [class]="'relative mt-1 min-h-1.5 w-full flex-1 ' + gone" aria-hidden="true">
               @for (
                 at of cell.faces.length === 1 ? ['left-1/2'] : ['left-1/4', 'left-3/4'];
                 track at
@@ -98,7 +107,9 @@ const isPair = (side: AlbumSide): side is readonly [AlbumFace, AlbumFace] => Arr
     </ul>
 
     <ng-template #who let-cell>
-      <span class="flex w-full justify-around">
+      <span
+        class="flex w-full justify-around @max-words:w-auto @max-words:shrink-0 @max-words:gap-1"
+      >
         @for (face of cell.faces; track $index) {
           <span [class]="cell.size">
             <rt-face
@@ -109,23 +120,31 @@ const isPair = (side: AlbumSide): side is readonly [AlbumFace, AlbumFace] => Arr
           </span>
         }
       </span>
-      @if (cell.one.name) {
-        <span
-          class="type-caption mt-1.5 max-w-full text-center font-semibold wrap-anywhere hyphens-auto"
-          data-part="name"
-          [attr.aria-hidden]="cell.one.relation ? true : null"
-          >{{ cell.one.name }}</span
-        >
-        @if (cell.one.relation) {
-          <!-- One text, with its comma where a voice takes a breath. -->
-          <span class="sr-only">{{ cell.one.name }}, {{ cell.one.relation }}</span>
+      <span
+        class="contents @max-words:flex @max-words:min-w-0 @max-words:flex-1 @max-words:flex-col"
+      >
+        @if (cell.one.name) {
+          <span
+            class="type-caption mt-1.5 max-w-full font-semibold wrap-anywhere hyphens-auto @max-words:mt-0 @max-words:hyphens-manual"
+            data-part="name"
+            [attr.aria-hidden]="cell.one.relation ? true : null"
+            >{{ cell.one.name }}</span
+          >
+          @if (cell.one.relation) {
+            <!-- Without its lines the picture does not say who is whose child: the words do. -->
+            <span class="type-caption hidden text-ink-2 @max-words:block" aria-hidden="true">{{
+              cell.one.relation
+            }}</span>
+            <!-- One text, with its comma where a voice takes a breath. -->
+            <span class="sr-only">{{ cell.one.name }}, {{ cell.one.relation }}</span>
+          }
         }
-      }
-      @if (cell.one.note) {
-        <span class="type-caption max-w-full text-center wrap-anywhere text-ink-2">
-          {{ cell.one.note }}
-        </span>
-      }
+        @if (cell.one.note) {
+          <span class="type-caption max-w-full wrap-anywhere text-ink-2">
+            {{ cell.one.note }}
+          </span>
+        }
+      </span>
     </ng-template>
   `,
 })
@@ -138,6 +157,8 @@ export class RtAlbumComponent {
 
   protected readonly upright = UPRIGHT
   protected readonly bar = BAR
+  protected readonly gone = GONE
+  protected readonly seat = SEAT
 
   protected readonly cells = computed<Cell[]>(() => {
     const { sides, parents, viewer, beyond } = this.family()

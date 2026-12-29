@@ -24,6 +24,7 @@ import { settledText } from './settled_text'
     <rt-search-box
       data-testid="topSearch"
       [label]="'nav.search' | transloco"
+      [shortLabel]="'nav.searchShort' | transloco"
       [resultsLabel]="'search.results' | transloco"
       [keyLabel]="'nav.key' | transloco"
       [closeLabel]="'search.close' | transloco"

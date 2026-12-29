@@ -8,6 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core'
+import { hasWideRail } from '../breakpoint/desktop-width'
 import { RtIconComponent } from '../icon/icon.component'
 import { RtPopoverComponent } from '../popover/popover.component'
 
@@ -46,7 +47,7 @@ let created = 0
           spellcheck="false"
           enterkeyhint="search"
           [attr.aria-labelledby]="id"
-          [placeholder]="label()"
+          [placeholder]="wide() ? label() : shortLabel()"
           [value]="text()"
           (input)="typed(field.value)"
           (focus)="open.set(hasText())"
@@ -54,9 +55,9 @@ let created = 0
         @if (open()) {
           <span class="type-caption shrink-0 max-wide:hidden">{{ closeLabel() }}</span>
         } @else if (!hasText()) {
-          <span class="type-caption flex shrink-0 items-center gap-2 max-wide:hidden">
+          <span class="type-caption flex shrink-0 items-center gap-1 max-wide:hidden">
             {{ keyLabel() }}
-            <kbd class="type-caption rounded-sm border border-hairline-strong px-2 text-ink-1"
+            <kbd class="type-caption rounded-sm border border-hairline-strong px-1.5 text-ink-1"
               >/</kbd
             >
           </span>
@@ -68,8 +69,10 @@ let created = 0
   `,
 })
 export class RtSearchBoxComponent {
-  /** What the field is for, which is also what it says while it is empty. */
+  /** What the field is for, which is also what it says while it is empty and has the room. */
   readonly label = input.required<string>()
+  /** What it says instead beside the narrow rail, where the whole would be cut: "Buscar". */
+  readonly shortLabel = input.required<string>()
   /** What the popover holds, for whoever cannot see it. */
   readonly resultsLabel = input.required<string>()
   /** The word before the key that goes to the search: "tecla". */
@@ -83,6 +86,7 @@ export class RtSearchBoxComponent {
   /** Enter in the field, with what it holds. */
   readonly submitted = output<string>()
 
+  protected readonly wide = hasWideRail()
   protected readonly id = `rt-search-box-${++created}`
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field')
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement

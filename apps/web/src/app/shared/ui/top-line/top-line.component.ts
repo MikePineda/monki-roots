@@ -24,7 +24,7 @@ export interface TopLineWho {
   /** The face of a person. Without one, `icon` stands in a circle of the warm wash. */
   face?: Face | null
   icon?: IconName
-  /** The chip of a phone: "Tú", "Como Krellia", "Solo miras". */
+  /** The chip of a phone, and of a desktop whose line is short of room: "Tú", "Como Krellia", "Solo miras". */
   short: string
   /** Under it on the chip: the first name of whoever said "it's me". */
   shortDetail?: string
@@ -57,8 +57,9 @@ const PILL =
  *   somebody else, a strip under the line says so and has the way back.
  * - A desktop: the search at the left (`rtTopLineSearch`, an `rt-search-box`), 460px wide
  *   where the rail is wide; at the right the face, a caption over the name, the way back when there is
- *   one, and the pill that leads to the page about whoever looks. Beside the narrow rail the
- *   search keeps 240px at least, its words take two lines and the key is not shown. Who
+ *   one, and the pill that leads to the page about whoever looks. A line under
+ *   1088px (`--container-top-line`) says what a phone says ("Buscar", "Solo miras"),
+ *   so that it all stays in one row; the key is not shown. Who
  *   looks takes the room it needs first (the search gives up to 140px of its own), then its
  *   words wrap, then its pills go under them; nothing is cut.
  *
@@ -138,7 +139,14 @@ const PILL =
           } @else {
             <rt-icon-circle [name]="who().icon ?? 'user'" />
           }
-          <p class="flex min-w-0 flex-col">
+          <!-- Where the line is short of room, the words of the chip: the whole is still read aloud. -->
+          <p class="flex min-w-0 flex-col @top-line:hidden" aria-hidden="true" data-part="short">
+            <span class="type-label font-bold wrap-break-word text-ink-1">{{ who().short }}</span>
+            @if (who().shortDetail; as detail) {
+              <span class="type-caption wrap-break-word text-ink-2">{{ detail }}</span>
+            }
+          </p>
+          <p class="flex min-w-0 flex-col @max-top-line:sr-only">
             <span class="type-caption wrap-anywhere text-ink-2">{{ who().label }}</span>&ngsp;
             <span class="type-name-row line-clamp-2 wrap-anywhere text-ink-1">{{
               who().name
