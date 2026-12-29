@@ -1,6 +1,6 @@
 import { below } from '../../../testing/descendants-of'
 import { descendantSteps, type DescendantViewer } from '../tree/descendant_viewer'
-import { rememberedDescendant } from '../tree/remembered_viewer'
+import { rememberedDescendant, rememberedLook } from '../tree/remembered_viewer'
 import { NOBODY_CHOSEN } from '../tree/viewer_choice'
 import type { Invitation } from './invitation_address'
 import { viewerQuestion } from './viewer_question'
@@ -50,6 +50,24 @@ describe('what a device is asked before the pages of a tree', () => {
     })
   })
 
+  it('test_a_look_as_somebody_else_asks_nothing_and_does_not_answer_for_that_person', () => {
+    const looking = rememberedLook('grandpa', 'dad')
+
+    expect(viewerQuestion({ remembered: looking, invitation: null, ...tree })).toEqual({
+      kind: 'none',
+    })
+    // The device said it is `dad`: a link for `dad` is answered, look or no look.
+    expect(viewerQuestion({ remembered: looking, invitation: self('dad'), ...tree })).toEqual({
+      kind: 'none',
+    })
+    // Looking as `mum` is not having said "it's me" to a link for her.
+    const asMum = rememberedLook('mum', 'dad')
+    expect(viewerQuestion({ remembered: asMum, invitation: self('mum'), ...tree })).toEqual({
+      kind: 'invited',
+      personId: 'mum',
+    })
+  })
+
   it('test_an_invitation_for_somebody_the_tree_does_not_serve_counts_as_none', () => {
     const invitation = self('stranger')
 
@@ -93,6 +111,14 @@ describe('what a device is asked before the pages of a tree', () => {
       expect(viewerQuestion({ remembered: asGrandchild, invitation: null, ...tree })).toEqual({
         kind: 'none',
       })
+    })
+
+    it('test_a_descendant_who_looks_as_somebody_else_is_still_who_the_link_says', () => {
+      const looking = rememberedLook('grandpa', asGrandchild)
+
+      expect(
+        viewerQuestion({ remembered: looking, invitation: whole(grandchild), ...tree })
+      ).toEqual({ kind: 'none' })
     })
 
     it('test_a_new_version_without_the_chosen_person_asks_again', () => {

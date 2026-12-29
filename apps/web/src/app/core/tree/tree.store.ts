@@ -21,13 +21,15 @@ import { cardSurnameLevel } from '../../domain/sharing/card_surname_level'
 import type { Invitation } from '../../domain/invitation/invitation_address'
 import { viewerQuestion, type ViewerQuestion } from '../../domain/invitation/viewer_question'
 import { isSameDescendant, type DescendantViewer } from '../../domain/tree/descendant_viewer'
-import { rememberedDescendant } from '../../domain/tree/remembered_viewer'
+import { rememberedDescendant, rememberedLook, selfOf } from '../../domain/tree/remembered_viewer'
 import {
   descendantFrom,
+  lookedAs,
   NOBODY_CHOSEN,
   standingAnswer,
   takesOutsiders,
   viewerFrom,
+  whoLooks,
 } from '../../domain/tree/viewer_choice'
 import { SavedTrees } from './saved_trees'
 import type { SavedPortraits } from './snapshot_cache'
@@ -229,6 +231,15 @@ export class TreeStore {
   /** This device answered who looks at the tree, "not now" included. Until then it is its root, unasked. */
   readonly hasChosenViewer = computed(() => this.answer() !== null)
 
+  /**
+   * Who looks, as the top line says it: somebody of the tree who said so, somebody the tree
+   * does not have, anybody who sees it as another person for a while, or whoever only looks.
+   */
+  readonly whoLooks = computed(() => {
+    const tree = this.tree()
+    return tree && whoLooks(this.chosenViewer(), tree)
+  })
+
   /** Somebody else than the root of the tree looks at it. */
   readonly isSeenAsSomeoneElse = computed(() => {
     const tree = this.tree()
@@ -316,6 +327,33 @@ export class TreeStore {
     this.chosenViewer.set(kept)
     this.viewers.write(slug, kept)
     return true
+  }
+
+  /**
+   * "See the tree as this person": for a while, and over what this device answered about
+   * itself, which stays kept under the look. False, and no change, when the tree has
+   * nobody with that id. Whoever asks to look as themself just stops looking as another.
+   */
+  lookAs(personId: string): boolean {
+    const [slug, tree] = [this.slug(), this.tree()]
+    if (slug === null || tree === null) return false
+    const self = selfOf(this.chosenViewer())
+    if (personId === self) {
+      this.lookAsYourself()
+      return true
+    }
+    const kept = rememberedLook(personId, self)
+    if (lookedAs(kept, tree) === null) return false
+    this.chosenViewer.set(kept)
+    this.viewers.write(slug, kept)
+    return true
+  }
+
+  /** "Volver a ti": the look is over, and the tree is drawn as this device said before it. */
+  lookAsYourself(): void {
+    const slug = this.slug()
+    if (slug === null || this.tree() === null) return
+    this.keep(slug, selfOf(this.chosenViewer()))
   }
 
   /** Back to the person the tree belongs to. */
@@ -815,10 +853,16 @@ export class TreeStore {
   private forgetGoneViewer(slug: string): void {
     const tree = this.tree()
     if (slug !== this.slug() || tree === null || tree.fromCache) return
-    if (this.chosenViewer() !== null && this.answer() === null) {
-      this.chosenViewer.set(null)
-      this.viewers.delete(slug)
+    // A look as somebody who left is over, and what the device said about itself stays.
+    if (this.chosenViewer() !== null && this.answer() !== this.chosenViewer()) {
+      this.keep(slug, this.answer())
     }
+  }
+
+  private keep(slug: string, answer: string | null): void {
+    this.chosenViewer.set(answer)
+    if (answer === null) this.viewers.delete(slug)
+    else this.viewers.write(slug, answer)
   }
 
   /** A tree on screen stays there: only a lock takes it away. */

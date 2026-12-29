@@ -1,7 +1,14 @@
 import { below } from '../../../testing/descendants-of'
 import { DEVICE_VIEWER_ID, relativeBetweenId } from './device_only_person'
-import { rememberedDescendant } from './remembered_viewer'
-import { descendantFrom, NOBODY_CHOSEN, standingAnswer, viewerFrom } from './viewer_choice'
+import { rememberedDescendant, rememberedLook } from './remembered_viewer'
+import {
+  descendantFrom,
+  lookedAs,
+  NOBODY_CHOSEN,
+  standingAnswer,
+  viewerFrom,
+  whoLooks,
+} from './viewer_choice'
 
 const tree = { rootPersonId: 'root', personIds: ['root', 'dad'] }
 
@@ -96,4 +103,70 @@ describe('who looks at a tree', () => {
       expect(descendantFrom(kept, odd)).toBeNull()
     }
   )
+
+  describe('looking as somebody else for a while', () => {
+    const family = { rootPersonId: 'root', personIds: ['root', 'dad', 'grandpa'] }
+    const outside = rememberedDescendant(below('dad', 1))
+
+    it.each([NOBODY_CHOSEN, 'dad', 'root', outside])(
+      'test_a_look_shows_the_tree_as_that_person_whoever_the_device_is: %j',
+      (self) => {
+        const kept = rememberedLook('grandpa', self)
+
+        expect(viewerFrom(kept, family)).toBe('grandpa')
+        expect(lookedAs(kept, family)).toBe('grandpa')
+        // The person looked as is somebody of the tree: nothing of the device is in it meanwhile.
+        expect(descendantFrom(kept, family)).toBeNull()
+        expect(standingAnswer(kept, family.personIds)).toBe(kept)
+      }
+    )
+
+    it.each([null, NOBODY_CHOSEN, 'dad', outside])(
+      'test_whoever_did_not_ask_to_look_as_somebody_looks_as_nobody: %j',
+      (kept) => {
+        expect(lookedAs(kept, family)).toBeNull()
+      }
+    )
+
+    it('test_a_look_as_somebody_the_tree_no_longer_has_is_over_and_the_device_is_who_it_said', () => {
+      const without = { rootPersonId: 'root', personIds: ['root', 'dad'] }
+
+      expect(lookedAs(rememberedLook('grandpa', 'dad'), without)).toBeNull()
+      expect(viewerFrom(rememberedLook('grandpa', 'dad'), without)).toBe('dad')
+      expect(standingAnswer(rememberedLook('grandpa', 'dad'), without.personIds)).toBe('dad')
+      expect(viewerFrom(rememberedLook('grandpa', outside), without)).toBe(DEVICE_VIEWER_ID)
+      expect(descendantFrom(rememberedLook('grandpa', outside), without)).toEqual(below('dad', 1))
+    })
+
+    it('test_a_look_does_not_answer_who_the_device_is', () => {
+      // Never asked, or somebody who left the tree: the question comes, look or no look.
+      expect(standingAnswer(rememberedLook('grandpa', null), family.personIds)).toBeNull()
+      expect(standingAnswer(rememberedLook('grandpa', 'gone'), family.personIds)).toBeNull()
+    })
+
+    it.each([DEVICE_VIEWER_ID, relativeBetweenId(1)])(
+      'test_nobody_looks_as_a_person_of_the_device: %j',
+      (id) => {
+        const odd = { rootPersonId: 'root', personIds: ['root', id] }
+
+        expect(lookedAs(rememberedLook(id, 'root'), odd)).toBeNull()
+      }
+    )
+
+    it.each([
+      [null, 'watching'],
+      [NOBODY_CHOSEN, 'watching'],
+      ['somebody the tree no longer has', 'watching'],
+      ['dad', 'you'],
+      ['root', 'you'],
+      [outside, 'outside'],
+      [rememberedLook('grandpa', 'dad'), 'looking'],
+      [rememberedLook('grandpa', NOBODY_CHOSEN), 'looking'],
+      [rememberedLook('grandpa', outside), 'looking'],
+      [rememberedLook('gone', 'dad'), 'you'],
+      [rememberedLook('gone', NOBODY_CHOSEN), 'watching'],
+    ])('test_what_the_top_line_says_depends_on_who_looks: %j is %s', (kept, kind) => {
+      expect(whoLooks(kept, family)).toBe(kind)
+    })
+  })
 })

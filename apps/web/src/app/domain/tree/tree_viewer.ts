@@ -5,6 +5,8 @@ import { personRef, type PersonRef } from './person_ref'
 export interface TreeViewer {
   viewer: PersonRef
   root: PersonRef
+  /** Empty when the server hides it, and for a viewer the tree does not have. */
+  viewerGivenName: string
   /** Empty when the server hides it. */
   rootGivenName: string
   /**
@@ -22,10 +24,11 @@ export function treeViewer(
   namedId?: string
 ): TreeViewer {
   const ref = (id: string) => personRef(graph.persons[personIndex(graph, id)])
-  const { givenName } = graph.persons[personIndex(graph, rootId)]
+  const given = (id: string) => graph.persons[personIndex(graph, id)].givenName
   const ancestors = recordedAncestors(graph, personIndex(graph, viewerId))
   return {
-    ...{ viewer: ref(viewerId), root: ref(rootId), rootGivenName: givenName },
+    ...{ viewer: ref(viewerId), root: ref(rootId) },
+    ...{ viewerGivenName: given(viewerId), rootGivenName: given(rootId) },
     ancestors: ancestors.sort((a, b) => Number(b.id === namedId) - Number(a.id === namedId)),
   }
 }
