@@ -7,6 +7,10 @@ import { RtStackComponent } from './stack.component'
   template: `
     <rt-stack id="plain"><p>Mi gente</p></rt-stack>
     <rt-stack id="filling" fill><p>Mi gente</p></rt-stack>
+    <rt-stack id="roomy" direction="row-from-desktop"
+      ><p>Tema</p>
+      <p>Idioma</p></rt-stack
+    >
   `,
 })
 class Host {}
@@ -20,5 +24,14 @@ describe('RtStackComponent', () => {
     // Inside `rt-app-frame`, whose page is a column: what fills it reaches the foot of the window.
     expect([...stack('plain').classList]).not.toContain('flex-1')
     expect([...stack('filling').classList]).toContain('flex-1')
+  })
+
+  it('test_a_row_from_a_desktop_on_is_a_column_on_a_phone_where_a_row_would_squeeze', async () => {
+    const fixture = TestBed.createComponent(Host)
+    await fixture.whenStable()
+    const { classList } = (fixture.nativeElement as HTMLElement).querySelector('#roomy')!
+
+    expect([...classList]).toEqual(expect.arrayContaining(['flex-col', 'desktop:flex-row']))
+    expect([...classList]).not.toContain('flex-row')
   })
 })

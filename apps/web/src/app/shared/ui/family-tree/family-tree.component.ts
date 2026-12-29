@@ -86,9 +86,24 @@ const STEPS: Record<string, TreeStep | undefined> = {
   ArrowRight: 'right',
 }
 
+/**
+ * Below a desktop it reaches the edges of the window, past the column of the page. Beside
+ * the rail of a desktop it is as wide as its page: the whole screen is one press away.
+ */
 const IN_THE_PAGE =
   'relative left-1/2 block w-[min(100vw,80rem)] -translate-x-1/2 border-y border-hairline-strong ' +
-  'md:w-[min(100vw-4rem,80rem)] md:border-x'
+  'md:w-[min(100vw-4rem,80rem)] md:border-x desktop:left-0 desktop:w-full desktop:translate-x-0'
+
+/**
+ * What the window leaves once the frame of the app has its top line and its navigation
+ * (`--frame-top`, `--frame-foot`, which hold the safe areas) and the page its head, its tabs
+ * and what it says of the tree: on a phone the drawing and what is said of it are one screen.
+ * Outside the frame it leaves the room it always left.
+ */
+const IN_THE_PAGE_HEIGHT =
+  // One word: a class cut in two is none to whoever collects the classes.
+  'h-[calc(100dvh-var(--frame-top,calc(1rem+env(safe-area-inset-top)))-var(--frame-foot,env(safe-area-inset-bottom))-26rem)] ' +
+  'min-h-72'
 
 const CONTROL =
   'ring-inside flex h-(--target) w-14 sm:w-16 cursor-pointer items-center justify-center text-accent ' +
@@ -149,9 +164,7 @@ interface Pressed {
       role="application"
       [class]="
         'relative w-full cursor-grab touch-none overflow-hidden bg-surface-0 select-none ' +
-        (isWholeScreen()
-          ? 'h-full'
-          : 'h-[calc(100dvh-27rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-96')
+        (isWholeScreen() ? 'h-full' : inThePage)
       "
       [attr.aria-label]="label()"
       [attr.aria-describedby]="keysId"
@@ -386,6 +399,7 @@ export class RtFamilyTreeComponent {
   /** The drawing has the whole screen. */
   protected readonly isWholeScreen = computed(() => this.stageFrame?.isWhole() ?? false)
   protected readonly shell = computed(() => (this.isWholeScreen() ? WHOLE_STAGE : IN_THE_PAGE))
+  protected readonly inThePage = IN_THE_PAGE_HEIGHT
   protected readonly controls = computed(() =>
     this.isWholeScreen()
       ? WHOLE_STAGE_CONTROLS

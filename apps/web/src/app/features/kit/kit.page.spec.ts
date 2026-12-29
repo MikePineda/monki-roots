@@ -14,8 +14,6 @@ const LAYOUT = /^shared\/ui\/(?:app-frame|split|columns|first-visit-frame)\//
 const selectors = appSources()
   .filter(({ path }) => path.startsWith('shared/ui/') && !LAYOUT.test(path))
   .flatMap(({ text }) => [...text.matchAll(/selector:\s*'([^']+)'/g)].map((match) => match[1]))
-  // The frame of the page itself: the shell shows it around the kit.
-  .filter((selector) => selector !== 'rt-page')
 
 describe('KitPage', () => {
   beforeEach(() => {
