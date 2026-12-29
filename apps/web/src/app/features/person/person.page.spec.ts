@@ -718,6 +718,151 @@ describe('PersonPage', () => {
     })
   })
 
+  describe('an invitation for a descendant', () => {
+    interface Shared {
+      text?: string
+      files?: File[]
+    }
+
+    function device() {
+      const share = vi.fn<(data: Shared) => Promise<void>>().mockResolvedValue()
+      const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue()
+      const canShare = (data: Shared) => data.files === undefined
+      vi.stubGlobal('navigator', { share, canShare, clipboard: { writeText } })
+      return { share, writeText }
+    }
+    const WORDS = 'Te invito al árbol de nuestra familia. Abre el enlace y lo verás desde tu lugar.'
+
+    beforeEach(() => installFakeDialog())
+
+    it('test_the_page_of_anybody_offers_to_invite_a_descendant', async () => {
+      const { find, text, go } = await visit('root')
+
+      // The living and the dead, a far ancestor and somebody without children in the tree.
+      for (const anybody of ['root', 'dad', 'brother', 'grandpa', 'myth']) {
+        await go(anybody)
+        expect(text(find('person.inviteDescendant')), anybody).toBe('Invitar a un descendiente')
+        expect(find('person.inviteDescendant')!.getAttribute('aria-haspopup')).toBe('dialog')
+      }
+    })
+
+    it('test_an_invitation_for_a_child_is_what_the_sheet_offers_first', async () => {
+      const { share } = device()
+      const { host, find, text, press } = await visit('grandpa')
+      await press(find('person.inviteDescendant'))
+
+      expect(host.querySelector('dialog')!.open).toBe(true)
+      expect(text(host.querySelector('dialog h2'))).toBe('Invitar a un descendiente')
+      const choice = find('inviteDescendant.who')!
+      expect(choice.getAttribute('aria-label')).toBe('¿A quién invitas?')
+      expect([...choice.querySelectorAll('button')].map((button) => text(button))).toEqual([
+        ...['Hijo o hija', 'Nieto o nieta', 'Bisnieto o bisnieta'],
+      ])
+      expect(find('inviteDescendant.who.1')!.getAttribute('aria-pressed')).toBe('true')
+      const address = `${location.origin}/t/glim?ancestor=grandpa`
+      expect(text(find('invite.message'))).toBe(WORDS)
+      expect(text(find('invite.address'))).toBe(address)
+      expect(text(find('invite.passphrase'))).toBe(
+        'La frase de la familia va aparte: mándala por otro lado.'
+      )
+
+      await press(find('invite.send'))
+      expect(share).toHaveBeenCalledExactlyOnceWith({ text: `${WORDS}\n${address}` })
+    })
+
+    it.each([
+      [2, 'grandpa', '?ancestor=grandpa&generations=2'],
+      [3, 'root', '?ancestor=root&generations=3'],
+    ] as const)(
+      'test_the_link_follows_who_is_invited: %s generations below %s',
+      async (steps, personId, query) => {
+        const { writeText } = device()
+        const { find, text, press } = await visit(personId)
+        await press(find('person.inviteDescendant'))
+        await press(find('invite.copy'))
+        expect(text(find('invite.notice'))).toBe('Invitación copiada.')
+
+        await press(find(`inviteDescendant.who.${steps}`))
+
+        const address = `${location.origin}/t/glim${query}`
+        expect(text(find('invite.address'))).toBe(address)
+        // What was said of the other link is not said of this one.
+        expect(text(find('invite.notice'))).toBe('')
+        await press(find('invite.copy'))
+        expect(writeText).toHaveBeenLastCalledWith(`${WORDS}\n${address}`)
+      }
+    )
+
+    it('test_an_invitation_for_a_descendant_carries_no_passphrase_and_no_name', async () => {
+      const { share } = device()
+      const tree = fictionalFamily()
+      const { host, find, text, press } = await visit('grandpa', tree)
+      await press(find('person.inviteDescendant'))
+      await press(find('inviteDescendant.who.2'))
+      await press(find('invite.send'))
+
+      const message = share.mock.calls.at(-1)![0].text!
+      const names = tree.persons.flatMap(({ givenName, surname }) => [givenName, surname])
+      const sheet = text(host.querySelector('dialog'))
+      for (const secret of [...names, PASSPHRASE, 'Familia Glimworth'].filter(Boolean)) {
+        expect(message, secret).not.toContain(secret)
+        expect(sheet, secret).not.toContain(secret)
+      }
+      expect(message.split('\n')).toHaveLength(2)
+      expect(server.requests.join(' ')).not.toMatch(/ancestor=|generations=/)
+    })
+
+    it.each(['name_only', 'hidden'] as const)(
+      'test_a_descendant_of_a_living_person_is_invited_whatever_the_tree_shows_of_them: %s',
+      async (policy) => {
+        const { find, text, press } = await visit('root', redactLiving(fictionalFamily(), policy))
+        await press(find('person.inviteDescendant'))
+
+        expect(text(find('invite.address'))).toBe(`${location.origin}/t/glim?ancestor=root`)
+      }
+    )
+
+    it('test_the_two_invitations_of_a_living_person_are_two_sheets_and_one_is_open', async () => {
+      const { host, find, text, press } = await visit('root')
+      document.body.append(host)
+      await press(find('person.invite'))
+      expect(text(find('invite.address'))).toBe(`${location.origin}/t/glim?you=root`)
+      expect(find('inviteDescendant.who')).toBeNull()
+
+      await press(host.querySelector<HTMLElement>('dialog[open] button'))
+      await press(find('person.inviteDescendant'))
+      expect(host.querySelectorAll('dialog[open]')).toHaveLength(1)
+      expect(text(find('invite.address'))).toBe(`${location.origin}/t/glim?ancestor=root`)
+
+      // Closed, it gives the focus back to what opened it, and the page is not dimmed any more.
+      expect(host.querySelector('.opacity-40')).not.toBeNull()
+      host
+        .querySelector('dialog[open]')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      await vi.waitFor(() => expect(host.querySelectorAll('dialog[open]')).toHaveLength(0))
+      expect(document.activeElement).toBe(find('person.inviteDescendant'))
+      expect(host.querySelector('.opacity-40')).toBeNull()
+      host.remove()
+    })
+
+    it('test_an_invitation_for_a_descendant_is_said_in_english_too', async () => {
+      const { share } = device()
+      const { find, text, press } = await visit('grandpa')
+      TestBed.inject(LanguageService).choose('en')
+      await vi.waitFor(() =>
+        expect(text(find('person.inviteDescendant'))).toBe('Invite a descendant')
+      )
+      await press(find('person.inviteDescendant'))
+      expect(find('inviteDescendant.who')!.getAttribute('aria-label')).toBe('Whom do you invite?')
+      await press(find('inviteDescendant.who.3'))
+      await press(find('invite.send'))
+
+      expect(share).toHaveBeenCalledExactlyOnceWith({
+        text: `I invite you to our family tree. Open the link and you will see it from your place.\n${location.origin}/t/glim?ancestor=grandpa&generations=3`,
+      })
+    })
+  })
+
   describe('with portraits', () => {
     const face = (host: HTMLElement) =>
       host.querySelector<HTMLImageElement>('[data-testid="person.portrait"] img')

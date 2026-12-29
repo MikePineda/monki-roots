@@ -20,7 +20,15 @@ import { EntryText } from '../navigation/entry_text'
 import { cardSurnameLevel } from '../../domain/sharing/card_surname_level'
 import type { Invitation } from '../../domain/invitation/invitation_address'
 import { viewerQuestion, type ViewerQuestion } from '../../domain/invitation/viewer_question'
-import { NOBODY_CHOSEN, standingAnswer, viewerFrom } from '../../domain/tree/viewer_choice'
+import { viewerSides } from '../../domain/tree/branch_words'
+import { isSameDescendant, type DescendantViewer } from '../../domain/tree/descendant_viewer'
+import { rememberedDescendant } from '../../domain/tree/remembered_viewer'
+import {
+  descendantFrom,
+  NOBODY_CHOSEN,
+  standingAnswer,
+  viewerFrom,
+} from '../../domain/tree/viewer_choice'
 import { SavedTrees } from './saved_trees'
 import type { SavedPortraits } from './snapshot_cache'
 import { SnapshotClient } from './snapshot.client'
@@ -190,11 +198,30 @@ export class TreeStore {
     return tree && viewerFrom(this.chosenViewer(), tree)
   })
 
-  /** What this device answered and the tree on screen can still take: a person of it, or "not now". */
+  /**
+   * What this device answered and the tree on screen can still take: a person of it, a
+   * descendant of one, or "not now".
+   */
   private readonly answer = computed(() => {
     const tree = this.tree()
     return tree && standingAnswer(this.chosenViewer(), tree.personIds)
   })
+
+  /**
+   * Set while the viewer is somebody the tree does not have: the ancestor in it that they
+   * named, and how far below. They exist in this tab and in the worker only, as `viewer()`
+   * with an id that no person has; what is kept is this answer, next to the viewer.
+   */
+  readonly descendantViewer = computed(
+    () => {
+      const tree = this.tree()
+      return tree && descendantFrom(this.chosenViewer(), tree)
+    },
+    { equal: isSameDescendant }
+  )
+
+  /** Whether the tree knows which side of the viewer it is the family of. */
+  readonly viewerSides = computed(() => viewerSides(this.descendantViewer()))
 
   /** This device answered who looks at the tree, "not now" included. Until then it is its root, unasked. */
   readonly hasChosenViewer = computed(() => this.answer() !== null)
@@ -272,6 +299,19 @@ export class TreeStore {
     if (slug === null || !this.tree()?.personIds.includes(personId)) return false
     this.chosenViewer.set(personId)
     this.viewers.write(slug, personId)
+    return true
+  }
+
+  /**
+   * "I am not in the tree": the viewer is a child, a grandchild or a great-grandchild of
+   * one of its persons. False, and no change, when the tree does not have that person.
+   */
+  chooseDescendantOf(viewer: DescendantViewer): boolean {
+    const [slug, tree] = [this.slug(), this.tree()]
+    const kept = rememberedDescendant(viewer)
+    if (slug === null || tree === null || descendantFrom(kept, tree) === null) return false
+    this.chosenViewer.set(kept)
+    this.viewers.write(slug, kept)
     return true
   }
 
@@ -593,7 +633,12 @@ export class TreeStore {
         const asked = input()
         if (engine === null || viewerId === null || asked === undefined) return undefined
         const legendCutoffYear = this.legendCutoffYear()
-        const query = { ...asked, kind, viewerId, legendCutoffYear } as unknown as TreeQuery<K>
+        // Whoever the tree does not have travels with every question, and with nothing else.
+        const viewerDescends = this.descendantViewer() ?? undefined
+        const query = {
+          ...{ ...asked, kind, viewerId, legendCutoffYear },
+          ...(viewerDescends && { viewerDescends }),
+        } as unknown as TreeQuery<K>
         return { engine, query }
       },
       loader: ({ params }) => params.engine.ask(params.query),

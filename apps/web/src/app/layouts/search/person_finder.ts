@@ -105,6 +105,7 @@ const SIMILAR_SURNAMES = 4
         <app-person-chooser
           [persons]="found.persons"
           [label]="'search.results' | transloco"
+          [action]="chooseAction()"
           (choose)="choose.emit($event)"
         />
       } @else {
@@ -128,6 +129,8 @@ export class PersonFinder {
   readonly label = input.required<string>()
   /** The results are choices instead of links. */
   readonly chooses = input(false)
+  /** What choosing a result says, when it is not "this is me". */
+  readonly chooseAction = input<string>()
   readonly choose = output<string>()
 
   /** What was here when this entry of the history was left. */

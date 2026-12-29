@@ -114,7 +114,13 @@
       "fathersFather": "Father’s father",
       "fathersMother": "Father’s mother",
       "mothersFather": "Mother’s father",
-      "mothersMother": "Mother’s mother"
+      "mothersMother": "Mother’s mother",
+      "grandfather": "Grandfather",
+      "grandmother": "Grandmother",
+      "grandparent": "Grandparent",
+      "otherGrandparent": "Other grandparent",
+      "otherGrandfather": "Other grandfather",
+      "otherGrandmother": "Other grandmother"
     },
     "ancestors": {
       "one": "known ancestor",
@@ -167,13 +173,25 @@
         "fathersFather": "Your tree goes farthest through {{name}}, your father’s father: {{count}} generations.",
         "fathersMother": "Your tree goes farthest through {{name}}, your father’s mother: {{count}} generations.",
         "mothersFather": "Your tree goes farthest through {{name}}, your mother’s father: {{count}} generations.",
-        "mothersMother": "Your tree goes farthest through {{name}}, your mother’s mother: {{count}} generations."
+        "mothersMother": "Your tree goes farthest through {{name}}, your mother’s mother: {{count}} generations.",
+        "grandfather": "Your tree goes farthest through {{name}}, your grandfather: {{count}} generations.",
+        "grandmother": "Your tree goes farthest through {{name}}, your grandmother: {{count}} generations.",
+        "grandparent": "Your tree goes farthest through {{name}}, your grandparent: {{count}} generations.",
+        "otherGrandparent": "Your tree goes farthest through {{name}}, your other grandparent: {{count}} generations.",
+        "otherGrandfather": "Your tree goes farthest through {{name}}, your other grandfather: {{count}} generations.",
+        "otherGrandmother": "Your tree goes farthest through {{name}}, your other grandmother: {{count}} generations."
       },
       "unnamed": {
         "fathersFather": "Your tree goes farthest through your father’s father: {{count}} generations.",
         "fathersMother": "Your tree goes farthest through your father’s mother: {{count}} generations.",
         "mothersFather": "Your tree goes farthest through your mother’s father: {{count}} generations.",
-        "mothersMother": "Your tree goes farthest through your mother’s mother: {{count}} generations."
+        "mothersMother": "Your tree goes farthest through your mother’s mother: {{count}} generations.",
+        "grandfather": "Your tree goes farthest through your grandfather: {{count}} generations.",
+        "grandmother": "Your tree goes farthest through your grandmother: {{count}} generations.",
+        "grandparent": "Your tree goes farthest through your grandparent: {{count}} generations.",
+        "otherGrandparent": "Your tree goes farthest through your other grandparent: {{count}} generations.",
+        "otherGrandfather": "Your tree goes farthest through your other grandfather: {{count}} generations.",
+        "otherGrandmother": "Your tree goes farthest through your other grandmother: {{count}} generations."
       }
     }
   },
@@ -221,7 +239,11 @@
     "hidden": "a living relative",
     "change": "Change",
     "back": "Back to {{name}}",
-    "backHidden": "Back to how it was"
+    "backHidden": "Back to how it was",
+    "seenAsDescendant": "You see the tree as a descendant of",
+    "oneSide": "This tree only knows the family of {{name}}. The other side of your family is not here.",
+    "you": "You",
+    "between": "A relative who is not in the tree"
   },
   "relation": {
     "self": "This is you. The tree is drawn from here.",
@@ -231,19 +253,37 @@
       "fathersFather": "This is your father’s father.",
       "fathersMother": "This is your father’s mother.",
       "mothersFather": "This is your mother’s father.",
-      "mothersMother": "This is your mother’s mother."
+      "mothersMother": "This is your mother’s mother.",
+      "grandfather": "This is your grandfather.",
+      "grandmother": "This is your grandmother.",
+      "grandparent": "This is your grandparent.",
+      "otherGrandparent": "This is your other grandparent.",
+      "otherGrandfather": "This is your other grandfather.",
+      "otherGrandmother": "This is your other grandmother."
     },
     "isThrough": {
       "fathersFather": "This is your {{kinship}} through your father’s father.",
       "fathersMother": "This is your {{kinship}} through your father’s mother.",
       "mothersFather": "This is your {{kinship}} through your mother’s father.",
-      "mothersMother": "This is your {{kinship}} through your mother’s mother."
+      "mothersMother": "This is your {{kinship}} through your mother’s mother.",
+      "grandfather": "This is your {{kinship}} through your grandfather.",
+      "grandmother": "This is your {{kinship}} through your grandmother.",
+      "grandparent": "This is your {{kinship}} through your grandparent.",
+      "otherGrandparent": "This is your {{kinship}} through your other grandparent.",
+      "otherGrandfather": "This is your {{kinship}} through your other grandfather.",
+      "otherGrandmother": "This is your {{kinship}} through your other grandmother."
     },
     "wouldBeThrough": {
       "fathersFather": "This would be your {{kinship}} through your father’s father.",
       "fathersMother": "This would be your {{kinship}} through your father’s mother.",
       "mothersFather": "This would be your {{kinship}} through your mother’s father.",
-      "mothersMother": "This would be your {{kinship}} through your mother’s mother."
+      "mothersMother": "This would be your {{kinship}} through your mother’s mother.",
+      "grandfather": "This would be your {{kinship}} through your grandfather.",
+      "grandmother": "This would be your {{kinship}} through your grandmother.",
+      "grandparent": "This would be your {{kinship}} through your grandparent.",
+      "otherGrandparent": "This would be your {{kinship}} through your other grandparent.",
+      "otherGrandfather": "This would be your {{kinship}} through your other grandfather.",
+      "otherGrandmother": "This would be your {{kinship}} through your other grandmother."
     },
     "hadChildrenWith": "Had children with your {{kinship}}.",
     "hadChildrenWithYou": "Had children with you.",
@@ -305,13 +345,25 @@
       "fathersFather": "Through {{name}}, your father’s father",
       "fathersMother": "Through {{name}}, your father’s mother",
       "mothersFather": "Through {{name}}, your mother’s father",
-      "mothersMother": "Through {{name}}, your mother’s mother"
+      "mothersMother": "Through {{name}}, your mother’s mother",
+      "grandfather": "Through {{name}}, your grandfather",
+      "grandmother": "Through {{name}}, your grandmother",
+      "grandparent": "Through {{name}}, your grandparent",
+      "otherGrandparent": "Through {{name}}, your other grandparent",
+      "otherGrandfather": "Through {{name}}, your other grandfather",
+      "otherGrandmother": "Through {{name}}, your other grandmother"
     },
     "throughHidden": {
       "fathersFather": "Through your father’s father",
       "fathersMother": "Through your father’s mother",
       "mothersFather": "Through your mother’s father",
-      "mothersMother": "Through your mother’s mother"
+      "mothersMother": "Through your mother’s mother",
+      "grandfather": "Through your grandfather",
+      "grandmother": "Through your grandmother",
+      "grandparent": "Through your grandparent",
+      "otherGrandparent": "Through your other grandparent",
+      "otherGrandfather": "Through your other grandfather",
+      "otherGrandmother": "Through your other grandmother"
     },
     "throughAgain": "Through {{name}}, another line",
     "throughAgainHidden": "By another line on the same side",
@@ -351,6 +403,14 @@
       "copied": "Invitation copied.",
       "copyFailed": "We could not copy the invitation.",
       "shareFailed": "It could not be shared. Copy the invitation and send it yourself."
+    },
+    "inviteDescendant": {
+      "action": "Invite a descendant",
+      "title": "Invite a descendant",
+      "who": "Whom do you invite?",
+      "child": "Child",
+      "grandchild": "Grandchild",
+      "greatGrandchild": "Great-grandchild"
     }
   },
   "search": {
@@ -381,7 +441,7 @@
     "first": {
       "title": "Who are you?"
     },
-    "outside": "Not in the tree? Choose your mother, your father or a grandparent for now and you will see their side of the family.",
+    "outside": "I am not in the tree",
     "notNow": "Not now",
     "notNowMeans": "If you choose “Not now”, you will see the tree as {{name}}.",
     "invited": {
@@ -390,6 +450,42 @@
       "hidden": "This tree does not show the names of living people. Whoever sent you the link chose you in it.",
       "yes": "It's me",
       "no": "I'm somebody else"
+    },
+    "outsider": {
+      "title": "Who of your family is in the tree?",
+      "text": "Choose your mother or your father, a grandparent or a great-grandparent. Then tell us what they are to you and the tree is drawn from you. Your name is not needed.",
+      "label": "Look for that person",
+      "choose": "This person",
+      "relation": "What is {{name}} to you?",
+      "relationHidden": "What is that person to you?",
+      "is": {
+        "parent": {
+          "female": "She is my mother",
+          "male": "He is my father",
+          "unknown": "My mother or my father"
+        },
+        "grandparent": {
+          "female": "She is my grandmother",
+          "male": "He is my grandfather",
+          "unknown": "My grandmother or my grandfather"
+        },
+        "greatGrandparent": {
+          "female": "She is my great-grandmother",
+          "male": "He is my great-grandfather",
+          "unknown": "My great-grandmother or my great-grandfather"
+        }
+      },
+      "other": "Choose somebody else",
+      "back": "I am in the tree"
+    },
+    "invitedDescendant": {
+      "title": {
+        "child": "Are you a child of {{name}}?",
+        "grandchild": "Are you a grandchild of {{name}}?",
+        "greatGrandchild": "Are you a great-grandchild of {{name}}?"
+      },
+      "text": "If so, the tree is drawn from you, though you are not in it.",
+      "hidden": "This tree does not show the names of living people. Whoever sent you the link chose that person in it."
     }
   },
   "fan": {
@@ -484,7 +580,9 @@
     "emptyTitle": "We do not know your parents yet",
     "emptyTitleOther": "We do not know their parents",
     "emptyText": "This is as far as we know. If you have a clue, tell whoever looks after the tree.",
-    "unknownText": "The link may be incomplete, or somebody removed them."
+    "unknownText": "The link may be incomplete, or somebody removed them.",
+    "knownSide": "The side the tree knows",
+    "otherSide": "The other side"
   },
   "number": {
     "moreThan": {
@@ -976,7 +1074,8 @@
       "missing": {
         "person": "We do not know who this was",
         "surname": "No surname written down",
-        "living": "Living relative, surname not shown"
+        "living": "Living relative, surname not shown",
+        "outside": "Not in the tree"
       },
       "repeated": "Repeated",
       "recorded": "recorded as {{text}}"
@@ -993,12 +1092,19 @@
         "fathersFather": "Your father’s father’s",
         "fathersMother": "Your father’s mother’s",
         "mothersFather": "Your mother’s father’s",
-        "mothersMother": "Your mother’s mother’s"
+        "mothersMother": "Your mother’s mother’s",
+        "grandfather": "Your grandfather’s",
+        "grandmother": "Your grandmother’s",
+        "grandparent": "Your grandparent’s",
+        "otherGrandparent": "Your other grandparent’s",
+        "otherGrandfather": "Your other grandfather’s",
+        "otherGrandmother": "Your other grandmother’s"
       },
       "missing": {
         "person": "We do not know who this was, so there is no surname to follow.",
         "surname": "Nobody has written down their surname.",
-        "living": "This is a living relative and their surname is not in the tree."
+        "living": "This is a living relative and their surname is not in the tree.",
+        "outside": "Not in the tree, so there is no surname to follow."
       },
       "dated": {
         "one": "Goes back to {{year}}: we only know {{count}} generation.",
@@ -1131,7 +1237,13 @@
       "fathersFather": "through your father’s father",
       "fathersMother": "through your father’s mother",
       "mothersFather": "through your mother’s father",
-      "mothersMother": "through your mother’s mother"
+      "mothersMother": "through your mother’s mother",
+      "grandfather": "through your grandfather",
+      "grandmother": "through your grandmother",
+      "grandparent": "through your grandparent",
+      "otherGrandparent": "through your other grandparent",
+      "otherGrandfather": "through your other grandfather",
+      "otherGrandmother": "through your other grandmother"
     },
     "unnamed": "No surname: {{head}}",
     "shared": "{{surname}}: {{head}}",
@@ -1219,7 +1331,13 @@
           "fathersFather": "My tree goes farthest through my father’s father: {{count}} generations.",
           "fathersMother": "My tree goes farthest through my father’s mother: {{count}} generations.",
           "mothersFather": "My tree goes farthest through my mother’s father: {{count}} generations.",
-          "mothersMother": "My tree goes farthest through my mother’s mother: {{count}} generations."
+          "mothersMother": "My tree goes farthest through my mother’s mother: {{count}} generations.",
+          "grandfather": "My tree goes farthest through my grandfather: {{count}} generations.",
+          "grandmother": "My tree goes farthest through my grandmother: {{count}} generations.",
+          "grandparent": "My tree goes farthest through my grandparent: {{count}} generations.",
+          "otherGrandparent": "My tree goes farthest through my other grandparent: {{count}} generations.",
+          "otherGrandfather": "My tree goes farthest through my other grandfather: {{count}} generations.",
+          "otherGrandmother": "My tree goes farthest through my other grandmother: {{count}} generations."
         }
       }
     },
@@ -1304,7 +1422,13 @@
       "fathersFather": "my father’s father",
       "fathersMother": "my father’s mother",
       "mothersFather": "my mother’s father",
-      "mothersMother": "my mother’s mother"
+      "mothersMother": "my mother’s mother",
+      "grandfather": "my grandfather",
+      "grandmother": "my grandmother",
+      "grandparent": "my grandparent",
+      "otherGrandparent": "my other grandparent",
+      "otherGrandfather": "my other grandfather",
+      "otherGrandmother": "my other grandmother"
     },
     "line": {
       "total": {

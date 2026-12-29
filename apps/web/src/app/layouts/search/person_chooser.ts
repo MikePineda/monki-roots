@@ -27,12 +27,10 @@ import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
             kind="person"
             type="button"
             data-testid="who.person"
-            [heading]="
-              line.name || ((line.living ? 'thread.living' : 'thread.unnamed') | transloco)
-            "
+            [heading]="line.name || (line.placeholder | transloco)"
             [detail]="line | personDetails"
             [note]="line.chosen ? ('who.chosen' | transloco) : undefined"
-            [action]="'who.choose' | transloco"
+            [action]="action() ?? ('who.choose' | transloco)"
             [legendary]="line.legendary"
             [selected]="line.chosen"
             [portrait]="portraits.of(line.id)"
@@ -50,13 +48,17 @@ export class PersonChooser {
 
   readonly persons = input.required<readonly RelatedPerson[]>()
   readonly label = input.required<string>()
+  /** What choosing a row says, when it is not "this is me". */
+  readonly action = input<string>()
   readonly choose = output<string>()
 
   protected readonly lines = computed(() => {
     const isAnswered = this.store.hasChosenViewer()
+    // A row that says something else than "this is me" does not say who looks at the tree.
+    const marks = isAnswered && this.action() === undefined
     return this.persons().map((person) => ({
       ...personLine(person, this.language(), isAnswered ? person.kinship : undefined),
-      chosen: isAnswered && person.id === this.store.viewer(),
+      chosen: marks && person.id === this.store.viewer(),
     }))
   })
 }

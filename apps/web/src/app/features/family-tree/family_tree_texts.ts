@@ -12,11 +12,23 @@ import { shortKinship } from '../../domain/tree/kinship_phrase'
 import { personYears } from '../../domain/tree/person_line'
 import type { TreeDrawing, TreeMark } from '../../shared/ui/family-tree/family-tree-marks'
 import { EdgeMark, PersonMark, ReferenceMark } from './family_tree_marks'
+import { namePlaceholderKey } from '../../domain/tree/name_placeholder'
+import { isSaidToLive } from '../../domain/tree/said_to_live'
+import { shareablePersonId } from '../../domain/tree/device_only_person'
 
 /** After the number of a place, for what stands above it. */
 const ABOVE = '+'
 
 /** Of a place, in the drawing and in the table. */
+/**
+ * What tells a partner (`p`) or a child (`c`) of the centre from the others on the page.
+ * Whoever exists on this device only goes by their place in the answer: their id is no
+ * person's, and no id starts with a space.
+ */
+export function besideId(kind: 'p' | 'c', persons: readonly { id: string }[], at: number): string {
+  return `${kind} ${shareablePersonId(persons[at].id) ?? ` ${at}`}`
+}
+
 export function markId({ kind, number }: FamilyTreePlace): string {
   return kind === 'end' || kind === 'more' ? number + ABOVE : number
 }
@@ -38,8 +50,8 @@ export class FamilyTreeTexts {
   }
 
   /** Never empty: the server can hide who is living, and somebody may have no name. */
-  name({ name, living }: { name: string; living: boolean }): string {
-    return name.trim() || this.key(living ? 'thread.living' : 'thread.unnamed')
+  name(person: { id: string; name: string; living: boolean }): string {
+    return person.name.trim() || this.key(namePlaceholderKey(person))
   }
 
   years(person: FamilyTreePerson): string | null {
@@ -56,7 +68,7 @@ export class FamilyTreeTexts {
     const years = this.years(person)
     return [
       ...(years === null ? [] : [years]),
-      ...(person.living ? [this.key('fan.livingShort')] : []),
+      ...(isSaidToLive(person) ? [this.key('fan.livingShort')] : []),
       ...(person.reliability === 'legendary' ? [this.key('person.legendary')] : []),
     ]
   }
@@ -121,9 +133,9 @@ export class FamilyTreeTexts {
               : new EdgeMark(this, tree, place)
         return Object.assign(one, { generation: place.generation, child: place.child })
       }),
-      partners: partners.map(({ person }) => mark(`p ${persons[person].id}`, person)),
+      partners: partners.map(({ person }) => mark(besideId('p', persons, person), person)),
       children: children.map(({ person, partner }) =>
-        Object.assign(mark(`c ${persons[person].id}`, person), { partner })
+        Object.assign(mark(besideId('c', persons, person), person), { partner })
       ),
     }
   }

@@ -30,6 +30,7 @@ import { RtStatTileComponent } from '../../shared/ui/stat-tile/stat-tile.compone
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { KnownGenerationsChart } from './known_generations_chart'
 import { LineEndsSection } from './line_ends_section'
+import { branchWord } from '../../domain/tree/branch_words'
 
 /**
  * "Where it ends": the persons whose parents nobody has recorded, and how much
@@ -198,7 +199,8 @@ export default class LineEndsPage {
       Object.fromEntries(
         this.grandparents().map(({ branch, givenName }) => [
           branch,
-          givenName || this.texts.key(`cover.grandparent.${branch}`),
+          givenName ||
+            this.texts.key(`cover.grandparent.${branchWord(branch, this.store.viewerSides())}`),
         ])
       ) as Record<GrandparentBranch, string>
   )

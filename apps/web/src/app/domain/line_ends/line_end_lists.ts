@@ -18,6 +18,7 @@ import { personRef, type PersonRef } from '../tree/person_ref'
 import { recordedYearOf } from '../tree/person_year'
 import { LINE_ENDS_PAGE } from './line_ends_address'
 import { knownGenerations, type KnownGeneration } from './known_generations'
+import { recordedLineEnds } from './recorded_line_ends'
 
 /** `ends`: neither parent is recorded. `halfOpen`: only one is. */
 export const LINE_END_LISTS = ['ends', 'halfOpen'] as const
@@ -79,7 +80,7 @@ export class LineEndLists {
     readonly tree: AnnotatedTree,
     readonly viewerId: string
   ) {
-    this.#lines = lineEnds(tree.graph, viewerId, tree.legendCutoffYear)
+    this.#lines = recordedLineEnds(lineEnds(tree.graph, viewerId, tree.legendCutoffYear))
   }
 
   summary(): LineEndsSummary {

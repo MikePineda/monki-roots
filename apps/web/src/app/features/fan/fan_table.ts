@@ -4,7 +4,7 @@ import { TranslocoPipe } from '@jsverse/transloco'
 import type { FanColour } from '../../domain/fan/fan_address'
 import type { FanColouring } from '../../domain/fan/fan_colouring'
 import type { FanPlace } from '../../domain/fan/fan_places'
-import { personPath } from '../../domain/address/tree_path'
+import { personPath } from '../../domain/address/person_path'
 import { shortKinship } from '../../domain/tree/kinship_phrase'
 import { personYears } from '../../domain/tree/person_line'
 import { RtBranchMarkerComponent } from '../../shared/ui/branch/branch-marker.component'
@@ -13,6 +13,7 @@ import { RtTableGroupComponent } from '../../shared/ui/table/table-group.compone
 import { RtTablePersonComponent } from '../../shared/ui/table/table-person.component'
 import { RtTableYearsComponent } from '../../shared/ui/table/table-years.component'
 import { FanTexts } from './fan_texts'
+import { isSaidToLive } from '../../domain/tree/said_to_live'
 
 /** The same places as the chart, one row each, generation by generation. */
 @Component({
@@ -103,7 +104,7 @@ export class FanTable {
       name: texts.name(person),
       relation: repeated ? `${relation} · ${texts.key('fan.repeatedShort')}` : relation,
       legendary: person.reliability === 'legendary',
-      years: years ? texts.say(years) : texts.key('fan.livingYears'),
+      years: years ? texts.say(years) : isSaidToLive(person) ? texts.key('fan.livingYears') : '',
       value: texts.say(this.colouring().markAt(position).value),
       slot: this.colour() === 'grandparent' ? slot : null,
       link: personPath(this.slug(), person.id),

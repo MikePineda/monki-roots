@@ -14,8 +14,8 @@ import { RtViewerRowComponent } from '../../shared/ui/viewer-row/viewer-row.comp
     @if (names(); as names) {
       <rt-viewer-row
         data-testid="viewer.choice"
-        [label]="'viewer.seenAs' | transloco"
-        [name]="names.viewer.name.trim() || ('viewer.hidden' | transloco)"
+        [label]="(names.ancestor ? 'viewer.seenAsDescendant' : 'viewer.seenAs') | transloco"
+        [name]="(names.ancestor ?? names.viewer).name.trim() || ('viewer.hidden' | transloco)"
         [action]="'viewer.change' | transloco"
         [link]="link()"
         (act)="leave.emit()"

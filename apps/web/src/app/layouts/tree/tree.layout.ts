@@ -215,8 +215,14 @@ export default class TreeLayout {
   /** From the query: whom a link takes its reader for. */
   readonly you = input<unknown>()
 
+  /** From the query: whose descendant a link takes its reader for, and how far below. */
+  readonly ancestor = input<unknown>()
+  readonly generations = input<unknown>()
+
   /** Every key of an invitation that the address has. */
-  private readonly said = computed<InvitationQuery>(() => ({ you: this.you() }))
+  private readonly said = computed<InvitationQuery>(() => ({
+    ...{ you: this.you(), ancestor: this.ancestor(), generations: this.generations() },
+  }))
   private readonly invitation = computed(() => readInvitation(this.said()))
   /** What is asked before the pages; only its answer changes who looks at the tree. */
   protected readonly question = this.store.viewerQuestion(this.invitation)
@@ -266,6 +272,7 @@ export default class TreeLayout {
     effect(() => {
       this.store.version()
       this.store.viewer()
+      this.store.descendantViewer()
       this.gate.screen()
       untracked(() => this.sharing.close())
     })
@@ -273,7 +280,9 @@ export default class TreeLayout {
     // A saved copy may not have its person yet: the key waits for what the server says.
     effect(() => {
       const isSettled = this.gate.screen() === 'tree' && !this.store.fromCache()
-      if (isSettled && carriesInvitation(this.said()) && this.question().kind !== 'invited') {
+      const { kind } = this.question()
+      const isAsked = kind === 'invited' || kind === 'invitedDescendant'
+      if (isSettled && carriesInvitation(this.said()) && !isAsked) {
         untracked(() => this.dropInvitation())
       }
     })

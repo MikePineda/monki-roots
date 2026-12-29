@@ -11,12 +11,16 @@ import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
 import type { PersonRef } from '../../domain/tree/person_ref'
 import { yearText } from '../../domain/year_text'
 import type { BranchRef } from '../../shared/ui/branch/branch'
+import { namePlaceholderKey } from '../../domain/tree/name_placeholder'
+import { isSaidToLive } from '../../domain/tree/said_to_live'
+import { branchWord } from '../../domain/tree/branch_words'
 
 /** What this page says of persons, grandparents and numbers, in the language of the app. */
 @Injectable()
 export class SurnameTexts {
   readonly phrases = inject(PhraseTexts)
-  private readonly reach = lastValue(inject(TreeStore).grandparentReach())
+  private readonly store = inject(TreeStore)
+  private readonly reach = lastValue(this.store.grandparentReach())
   private readonly givenNames = computed(
     () => new Map(this.reach()?.map(({ branch, givenName }) => [branch, givenName]))
   )
@@ -38,13 +42,18 @@ export class SurnameTexts {
   }
 
   /** Never empty: the server can hide who is living, and somebody may have no name. */
-  person({ name, living }: Pick<PersonRef, 'name' | 'living'>): string {
-    return name.trim() || this.key(living ? 'thread.living' : 'thread.unnamed')
+  person(person: Pick<PersonRef, 'id' | 'name' | 'living'>): string {
+    return person.name.trim() || this.key(namePlaceholderKey(person))
   }
 
   /** By their relation when nobody recorded who they are, or the server hides it. */
   grandparent(branch: GrandparentBranch): string {
-    return this.givenNames().get(branch) || this.key(`cover.grandparent.${branch}`)
+    return this.givenNames().get(branch) || this.key(`cover.grandparent.${this.word(branch)}`)
+  }
+
+  /** The grandparent as the key of a text calls them: no side that nobody named. */
+  word(branch: GrandparentBranch): string {
+    return branchWord(branch, this.store.viewerSides())
   }
 
   branch(branch: GrandparentBranch | null): BranchRef | undefined {
@@ -54,7 +63,7 @@ export class SurnameTexts {
   }
 
   /** "Gen. 3 · tu bisabuelo · 1812"; of somebody living, that they are and no year. */
-  details({ generation, kinship, year, living, legendary }: SurnamePerson): string[] {
+  details({ id, generation, kinship, year, living, legendary }: SurnamePerson): string[] {
     const language = this.phrases.language()
     return [
       generation === 0
@@ -63,7 +72,7 @@ export class SurnameTexts {
             generation: this.number(generation),
             kinship: kinship[language],
           }),
-      living
+      isSaidToLive({ id, living })
         ? this.key('lineEnds.alive')
         : year === null
           ? this.key('thread.undated')

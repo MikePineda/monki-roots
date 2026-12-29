@@ -5,13 +5,15 @@ import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
 import { FakeBrowserTabs } from '../../../testing/fake-tree-lock-channel'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
+import { DEVICE_VIEWER_ID } from '../../domain/tree/device_only_person'
+import { rememberedDescendant } from '../../domain/tree/remembered_viewer'
 import { AppUpdater } from '../app_update/app_updater'
 import { SNAPSHOT_CACHE } from './snapshot_cache'
 import type { TreeEngine } from './tree_engine'
 import { TreeEngineLoader } from './tree_engine.loader'
 import { TREE_LOCK_CHANNEL, type TreeLockChannel } from './tree_lock_channel'
 import { TreeStore } from './tree.store'
-import { viewerStorageKey } from './viewer.storage'
+import { ViewerStorage, viewerStorageKey } from './viewer.storage'
 
 /** The same family after somebody added an ancestor; `without` leaves a person out. */
 function newerFamily(without?: string): TreeData {
@@ -366,6 +368,172 @@ describe('TreeStore', () => {
     expect(about('root')).toEqual({ kind: 'invited', personId: 'root' })
     expect(about('dad')).toEqual({ kind: 'who' })
     expect(about('nobody')).toEqual({ kind: 'who' })
+  })
+
+  describe('a viewer the tree does not have', () => {
+    const grandchild = { personId: 'grandpa', steps: 2 } as const
+    const questions = () =>
+      FakeTreeWorker.started.flatMap(({ requests }) =>
+        requests.flatMap((request) => (request.type === 'query' ? [request.query] : []))
+      )
+
+    it('test_a_descendant_of_somebody_in_the_tree_sees_it_from_a_person_of_this_device', async () => {
+      const store = await visitAndOpen()
+      const sheet = asked(() => store.person(() => 'root'))
+      expect((await value(sheet)).kinship.label.es).toBe('tú')
+
+      expect(store.chooseDescendantOf(grandchild)).toBe(true)
+
+      expect([store.viewer(), store.descendantViewer()]).toEqual([DEVICE_VIEWER_ID, grandchild])
+      expect([store.isSeenAsSomeoneElse(), store.hasChosenViewer()]).toEqual([true, true])
+      expect((await value(sheet)).kinship.label.es).toBe('prima hermana')
+      expect(questions().at(-1)).toMatchObject({
+        ...{ kind: 'person', viewerId: DEVICE_VIEWER_ID, viewerDescends: grandchild },
+      })
+    })
+
+    it('test_nobody_descends_from_a_person_the_tree_does_not_have', async () => {
+      const store = await visitAndOpen()
+
+      expect(store.chooseDescendantOf({ personId: 'nobody', steps: 1 })).toBe(false)
+      expect(store.chooseDescendantOf({ personId: DEVICE_VIEWER_ID, steps: 1 })).toBe(false)
+      expect(store.chooseViewer(DEVICE_VIEWER_ID)).toBe(false)
+      expect([store.viewer(), store.descendantViewer()]).toEqual(['root', null])
+      expect(localStorage).toHaveLength(0)
+    })
+
+    it('test_a_device_only_viewer_is_kept_next_to_the_viewer_and_nowhere_else', async () => {
+      const store = await visitAndOpen()
+      const saved = structuredClone(cache.entries.get('family'))
+      const sent = requests.length
+      store.chooseDescendantOf(grandchild)
+      await value(TestBed.runInInjectionContext(() => store.summary()))
+
+      expect(Object.keys(localStorage)).toEqual([viewerStorageKey('family')])
+      expect(cache.entries.get('family')).toEqual(saved)
+      expect(JSON.stringify(saved)).not.toContain('device:')
+      // Nothing was asked of the server, and what was loaded into the worker is the tree as served.
+      expect(requests).toHaveLength(sent)
+      expect(FakeTreeWorker.started).toHaveLength(1)
+      expect(JSON.stringify(FakeTreeWorker.started[0].requests[0])).not.toContain('device:')
+    })
+
+    it('test_a_device_only_viewer_is_kept_across_reloads_and_new_versions', async () => {
+      const first = await visitAndOpen()
+      first.chooseDescendantOf(grandchild)
+
+      const again = await visitAndOpen()
+      expect([again.viewer(), again.descendantViewer()]).toEqual([DEVICE_VIEWER_ID, grandchild])
+
+      serve(fictionalSnapshot(newerFamily('brother')), '"two"')
+      await again.refresh()
+      expect([again.version(), again.viewer()]).toEqual(['"two"', DEVICE_VIEWER_ID])
+      expect((await value(asked(() => again.summary()))).viewer.id).toBe(DEVICE_VIEWER_ID)
+    })
+
+    it('test_a_new_version_without_the_chosen_person_asks_again', async () => {
+      const store = await visitAndOpen()
+      store.chooseDescendantOf(grandchild)
+      const question = store.viewerQuestion(() => null)
+      expect(question()).toEqual({ kind: 'none' })
+
+      serve(fictionalSnapshot(newerFamily('grandpa')), '"two"')
+      await store.refresh()
+
+      expect(question()).toEqual({ kind: 'who' })
+      // Until somebody answers, the tree is seen as its root, and the old answer is not kept.
+      expect([store.viewer(), store.descendantViewer()]).toEqual(['root', null])
+      expect(localStorage.getItem(viewerStorageKey('family'))).toBeNull()
+      expect((await value(asked(() => store.summary()))).viewer.id).toBe('root')
+    })
+
+    it('test_a_device_only_viewer_is_forgotten_when_the_tree_is_locked', async () => {
+      const store = await visitAndOpen()
+      store.chooseDescendantOf(grandchild)
+      expect(localStorage.getItem(viewerStorageKey('family'))).not.toBeNull()
+
+      locked()
+      await store.refresh()
+
+      expect([store.state(), store.viewer(), store.descendantViewer()]).toEqual([
+        ...['locked', null, null],
+      ])
+      expect(localStorage).toHaveLength(0)
+      serve(fictionalSnapshot(), '"one"')
+      const next = await visitAndOpen()
+      expect([next.viewer(), next.hasChosenViewer()]).toEqual(['root', false])
+      expect(next.viewerQuestion(() => null)()).toEqual({ kind: 'who' })
+    })
+
+    it('test_a_tree_closed_by_hand_forgets_a_device_only_viewer_too', async () => {
+      const store = await visitAndOpen()
+      store.chooseDescendantOf(grandchild)
+
+      await store.treeLocked('family')
+
+      expect(localStorage).toHaveLength(0)
+      expect(store.descendantViewer()).toBeNull()
+    })
+
+    it('test_the_tree_being_confirmed_asks_nothing_again_of_a_device_only_viewer', async () => {
+      const store = await visitAndOpen()
+      store.chooseDescendantOf(grandchild)
+      await value(asked(() => store.summary()))
+      const before = questions().length
+
+      await store.refresh()
+      TestBed.tick()
+
+      expect(store.check()).toBe(2)
+      expect(questions()).toHaveLength(before)
+    })
+
+    it('test_a_tab_that_still_asks_takes_a_device_only_viewer_answered_in_another', async () => {
+      const store = await visitAndOpen()
+      const question = store.viewerQuestion(() => null)
+      const answeredElsewhere = (newValue: string) =>
+        window.dispatchEvent(
+          new StorageEvent('storage', {
+            ...{ storageArea: localStorage, key: viewerStorageKey('family'), newValue },
+          })
+        )
+      expect(question()).toEqual({ kind: 'who' })
+
+      answeredElsewhere(rememberedDescendant(grandchild))
+      expect([question(), store.viewer(), store.descendantViewer()]).toEqual([
+        { kind: 'none' },
+        DEVICE_VIEWER_ID,
+        grandchild,
+      ])
+
+      // A tab that has its own answer keeps it.
+      answeredElsewhere('dad')
+      expect(store.descendantViewer()).toEqual(grandchild)
+    })
+
+    it('test_blocked_local_storage_keeps_a_device_only_viewer_for_this_visit', async () => {
+      for (const method of ['getItem', 'setItem', 'removeItem'] as const) {
+        vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+          throw new DOMException('blocked', 'SecurityError')
+        })
+      }
+      const store = await visitAndOpen()
+
+      expect(store.chooseDescendantOf(grandchild)).toBe(true)
+      expect([store.viewer(), store.hasChosenViewer()]).toEqual([DEVICE_VIEWER_ID, true])
+      // Another screen of the same visit reads the same answer.
+      expect(TestBed.inject(ViewerStorage).read('family')).toBe(rememberedDescendant(grandchild))
+    })
+
+    it('test_an_invitation_for_a_descendant_is_asked_about_and_changes_nothing', async () => {
+      const store = await visitAndOpen()
+      const question = store.viewerQuestion(() => ({ kind: 'descendant', ...grandchild }))
+
+      expect(question()).toEqual({ kind: 'invitedDescendant', of: grandchild })
+      expect([store.viewer(), store.hasChosenViewer()]).toEqual(['root', false])
+      store.chooseDescendantOf(grandchild)
+      expect(question()).toEqual({ kind: 'none' })
+    })
   })
 
   it('test_changing_the_viewer_recomputes_kinship_and_longest_lines', async () => {

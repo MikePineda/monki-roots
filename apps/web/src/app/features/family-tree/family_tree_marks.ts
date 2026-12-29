@@ -5,6 +5,7 @@ import { numberText } from '../../domain/number_text'
 import type { PortraitSource } from '../../shared/ui/portrait/portrait.component'
 import type { TreeMark } from '../../shared/ui/family-tree/family-tree-marks'
 import { markId, type FamilyTreeTexts } from './family_tree_texts'
+import { isSaidToLive } from '../../domain/tree/said_to_live'
 
 /** In the frame of somebody whose name nobody wrote, or who is living and hidden. */
 const NO_NAME = '?'
@@ -37,7 +38,9 @@ export class PersonMark implements TreeMark {
 
   get shortNames(): readonly string[] {
     const short = shortNames(this.person)
-    return short.length === 0 && this.person.living ? [this.texts.key('fan.livingShort')] : short
+    return short.length === 0 && isSaidToLive(this.person)
+      ? [this.texts.key('fan.livingShort')]
+      : short
   }
 
   get cardNames(): readonly string[] {

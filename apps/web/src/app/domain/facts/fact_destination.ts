@@ -1,9 +1,9 @@
 import type { FactPerson, GrandparentBranch } from '@monkiroots/shared'
+import { personPath } from '../address/person_path'
 import {
   fanPath,
   LINE_ENDS_PATH,
   MAP_PATH,
-  personPath,
   SEARCH_PATH,
   SURNAMES_PATH,
   treePath,
@@ -32,7 +32,8 @@ const to = (
 }
 
 export function toPerson(slug: string, { id, name }: FactPerson): FactDestination {
-  return to('person', personPath(slug, id), { params: { name } })
+  // A fact is about somebody the tree has; whoever exists on a device only has no page to go to.
+  return to('person', personPath(slug, id) ?? treePath(slug), { params: { name } })
 }
 
 /** Without a grandparent, the thread that goes back the farthest. */

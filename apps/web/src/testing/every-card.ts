@@ -3,6 +3,7 @@ import type { TreeQueryEngine } from '../app/core/tree/tree_query_engine'
 import type { Language } from '../app/domain/language'
 import { bornInAll } from '../app/domain/origins/origin_counts'
 import type { WorldMap } from '../app/domain/origins/world_map'
+import type { ViewerSides } from '../app/domain/tree/branch_words'
 import { ancestorShareCard } from '../app/domain/sharing/ancestor_share_card'
 import { CARD_SURNAME_LEVELS } from '../app/domain/sharing/card_surname_level'
 import { factShareCards } from '../app/domain/sharing/fact_share_card'
@@ -31,21 +32,25 @@ const UNTIL_YEAR = 2026
 /** Around all of them the living of the synthetic trees were alive too. */
 export const CARD_YEARS = [1800, 1900, 1950, 1980, 2010, UNTIL_YEAR]
 
-/** Every card this viewer could send, by what it tells. */
+/**
+ * Every card this viewer could send, by what it tells. `sides` is what the pages hand to
+ * the cards that name a branch: whether the tree knows which side of the viewer it is.
+ */
 export function cardsOf(
-  engine: TreeQueryEngine,
+  engine: Pick<TreeQueryEngine, 'answer'>,
   viewerId: string,
   language: Language,
-  personIds: readonly string[]
+  personIds: readonly string[],
+  sides: ViewerSides = 'recorded'
 ) {
   const cards = new Map<string, ShareCard>(
-    factShareCards(engine.answer({ kind: 'cardFacts', viewerId }), language)
+    factShareCards(engine.answer({ kind: 'cardFacts', viewerId }), language, sides)
   )
   for (const ranking of ['total', 'documented'] as const) {
     for (const branch of BRANCHES) {
       const line = engine.answer({ kind: 'cardLine', viewerId, branch, ranking })
       if (line) {
-        const card = lineShareCard(line, { branch, ranking }, language)
+        const card = lineShareCard(line, { branch, ranking }, language, sides)
         cards.set(`${ranking} line, ${branch}`, card)
       }
     }

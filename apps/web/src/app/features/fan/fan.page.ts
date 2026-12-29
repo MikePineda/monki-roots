@@ -13,13 +13,16 @@ import { lastValue } from '../../core/last_value'
 import { TreeStore } from '../../core/tree/tree.store'
 import { treeEngineErrorCode } from '../../core/tree/tree_engine_error'
 import { fanShareCard } from '../../domain/sharing/fan_share_card'
-import { FAN_PATH, fanPath, personPath } from '../../domain/address/tree_path'
+import { personPath } from '../../domain/address/person_path'
+import { shareablePersonId } from '../../domain/tree/device_only_person'
+import { FAN_PATH, fanPath } from '../../domain/address/tree_path'
 import { fanQuery, readFanAddress, type FanChoice } from '../../domain/fan/fan_address'
 import { fanColouring } from '../../domain/fan/fan_colouring'
 import { ancestorPlaces, fanPlaces } from '../../domain/fan/fan_places'
 import { CENTRE, stepFrom, type FanStep } from '../../domain/fan/fan_position'
 import { initials, shortNames } from '../../domain/fan/short_name'
 import { ShareButton } from '../../layouts/sharing/share_button'
+import { OneSideNote } from '../../layouts/people/one_side_note'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { FAN_GENERATIONS } from '../../shared/ui/fan/fan-geometry'
@@ -38,6 +41,7 @@ import { FanColourSheet } from './fan_colour_sheet'
 import { FanSelection } from './fan_selection'
 import { FanTable } from './fan_table'
 import { FanTexts } from './fan_texts'
+import { isSaidToLive } from '../../domain/tree/said_to_live'
 
 /** The first two rings print names; the next two, the value of the colour. */
 const RINGS_WITH_NAMES = 2
@@ -54,6 +58,7 @@ const RINGS_WITH_TEXT = 4
     FanColourSheet,
     FanSelection,
     FanTable,
+    OneSideNote,
     RouterLink,
     RtButtonComponent,
     RtEmptyStateComponent,
@@ -168,6 +173,7 @@ const RINGS_WITH_TEXT = 4
                     [viewerId]="store.viewer()"
                     [value]="value()"
                     [link]="personLink(place.person.id)"
+                    [sides]="store.viewerSides()"
                     (walk)="walk($event)"
                     (recentre)="recentre(place.person.id)"
                     (dismiss)="dismiss()"
@@ -188,6 +194,9 @@ const RINGS_WITH_TEXT = 4
                 | transloco: { known: texts.count(known()), total: texts.count(total) }
             }}
           </p>
+          @if (isTheirs()) {
+            <app-one-side-note />
+          }
           @if (shareable(); as card) {
             <rt-stack direction="row">
               <app-share-button data-testid="fan.share" [card]="card" />
@@ -280,7 +289,10 @@ export default class FanPage {
   protected readonly selected = computed(() => this.byPosition().get(this.choice().place ?? 0))
 
   protected readonly colouring = computed(() =>
-    fanColouring(this.places(), FAN_GENERATIONS, this.choice(), this.texts.language())
+    fanColouring(
+      ...[this.places(), FAN_GENERATIONS, this.choice(), this.texts.language()],
+      this.isTheirs() ? this.store.viewerSides() : 'recorded'
+    )
   )
 
   /** The grandparent is in the relationship and in the marker. */
@@ -303,7 +315,7 @@ export default class FanPage {
             ? short
             : names.length > 0
               ? names
-              : [this.texts.key(person.living ? 'fan.livingShort' : 'thread.unnamed')]
+              : [this.texts.key(isSaidToLive(person) ? 'fan.livingShort' : 'thread.unnamed')]
       return { position, key: person.id, tone, texts }
     })
   )
@@ -324,7 +336,8 @@ export default class FanPage {
     return this.isTheirs() || !centre ? this.texts.key('fan.you') : this.texts.name(centre.person)
   })
 
-  protected personLink(personId: string): string {
+  /** `null` for whoever exists on this device only: they have no page. */
+  protected personLink(personId: string): string | null {
     return personPath(this.slug(), personId)
   }
 
@@ -339,7 +352,8 @@ export default class FanPage {
 
   protected openPerson(): void {
     const id = this.selected()?.person.id
-    if (id !== undefined) void this.router.navigateByUrl(this.personLink(id))
+    const page = id === undefined ? null : this.personLink(id)
+    if (page !== null) void this.router.navigateByUrl(page)
   }
 
   /** Before the panel goes, and the focus with it. */
@@ -355,8 +369,10 @@ export default class FanPage {
   /** Another fan is another page: going back returns to this one. */
   protected recentre(personId: string | null): void {
     this.chart()?.focus()
+    // Whoever exists on this device only is never the centre of an address.
     const isHome = personId === null || personId === this.store.viewer()
-    void this.router.navigate(['/t', this.slug(), FAN_PATH, ...(isHome ? [] : [personId])], {
+    const centre = isHome ? null : shareablePersonId(personId)
+    void this.router.navigate(['/t', this.slug(), FAN_PATH, ...(centre === null ? [] : [centre])], {
       queryParams: fanQuery({ ...this.choice(), place: null, country: 0 }),
       // Over the whole screen one step back leaves the mode, whoever is in the middle.
       replaceUrl: this.frame()?.isWhole() ?? false,

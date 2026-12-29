@@ -11,6 +11,8 @@ import {
   type AncestorLine,
   type TreeSnapshot,
   type TreeData,
+  type TreeGraph,
+  UnknownPersonError,
 } from '@monkiroots/shared'
 import { ViewerJourney } from '../../domain/journey/viewer_journey'
 import { AncestorHomes } from '../../domain/family_tree/ancestor_homes'
@@ -33,6 +35,9 @@ import {
   withLegendCutoff,
   type AnnotatedTree,
 } from '../../domain/tree/annotated_tree'
+import { treeSeenByDescendant } from '../../domain/tree/descendant_tree'
+import { isSameDescendant, type DescendantViewer } from '../../domain/tree/descendant_viewer'
+import { deviceOnlyKind } from '../../domain/tree/device_only_person'
 import { FamilyRecords } from '../../domain/tree/family_records'
 import { grandparentReach } from '../../domain/tree/grandparent_reach'
 import { buildNameIndex, searchNames, type NameIndex } from '../../domain/tree/name_search'
@@ -58,21 +63,30 @@ import type { LongestLinesView, TreeAnswer, TreeQuery, TreeQueryKind } from './t
 export class TreeQueryEngine {
   readonly #facts: SnapshotFacts
   readonly #data: TreeData
+  /** The tree as it was served, judged by the cutoff of the last question. */
+  #served: AnnotatedTree
+  /**
+   * The tree that the question in hand is about: the served one, or the same with a viewer
+   * it does not have and their way to it. Those persons live here and nowhere else.
+   */
   #tree: AnnotatedTree
+  #seen: SeenByDescendant | null = null
   /** The same tree without anything about the living, made for the first card. */
   #treeForCards: AnnotatedTree | null = null
+  #cardsSeen: SeenByDescendant | null = null
+  /** Of the served tree: nobody of the device has a name to look for. */
   readonly #names: NameIndex
-  #family: FamilyRecords | null = null
+  #family: { graph: TreeGraph; records: FamilyRecords } | null = null
   #surnames: SurnameIndex | null = null
-  #viewer: ViewerPerspective | null = null
+  #viewer: { graph: TreeGraph; perspective: ViewerPerspective } | null = null
   #lineEnds: LineEndLists | null = null
   #timeline: TimelineLives | null = null
   #origins: ViewerOrigins | null = null
   #sky: ViewerSky | null = null
-  /** Of everybody, whoever looks: the graph is always the same. */
-  #generationsAbove: Int32Array | null = null
+  /** Of everybody in the last tree that was asked about. */
+  #generationsAbove: { graph: TreeGraph; above: Int32Array } | null = null
   /** Of the last focus: it answers for one drawing at a time, step after step. */
-  #homes: AncestorHomes | null = null
+  #homes: { graph: TreeGraph; homes: AncestorHomes } | null = null
   #cards: ViewerCards | null = null
   #journey: ViewerJourney | null = null
 
@@ -80,7 +94,7 @@ export class TreeQueryEngine {
   constructor(snapshot: TreeSnapshot) {
     const { v, treeName, rootPersonId, generatedAt } = snapshot
     this.#data = readSnapshot(snapshot)
-    this.#tree = annotateTree(this.#data)
+    this.#served = this.#tree = annotateTree(this.#data)
     this.#facts = { v, treeName, rootPersonId, generatedAt }
     personIndex(this.#tree.graph, rootPersonId)
     this.#names = buildNameIndex(this.#tree.graph.persons)
@@ -93,9 +107,10 @@ export class TreeQueryEngine {
 
   /** A `switch`, never a lookup by name: `kind` comes from a message. */
   #answer(query: TreeQuery): TreeAnswer<TreeQueryKind> {
-    const { viewerId, legendCutoffYear = DEFAULT_LEGEND_CUTOFF_YEAR } = query
+    const { viewerId, viewerDescends, legendCutoffYear = DEFAULT_LEGEND_CUTOFF_YEAR } = query
     // Kept until a question comes with another one: it is the same for a whole tree.
-    this.#tree = withLegendCutoff(this.#tree, legendCutoffYear)
+    this.#served = withLegendCutoff(this.#served, legendCutoffYear)
+    this.#tree = this.#seenBy(viewerDescends)
     const { graph } = this.#tree
     switch (query.kind) {
       case 'summary':
@@ -109,19 +124,24 @@ export class TreeQueryEngine {
       case 'longestLines':
         return this.#longestLines(viewerId, query.ranking, query.limit)
       case 'person':
-        this.#family ??= new FamilyRecords(graph)
-        return personSheet(this.#tree, this.#family, this.#from(viewerId), query.personId)
+        // Nobody of the device has a page: an address with such an id names nobody.
+        return personSheet(
+          ...[this.#tree, this.#familyOf(graph), this.#from(viewerId)],
+          inTheTree(query.personId)
+        )
       case 'search':
         return this.#search(viewerId, query.text, query.limit)
       case 'nearest':
-        return this.#related(viewerId, nearestPersons(this.#from(viewerId).distances, query.limit))
+        return this.#related(viewerId, this.#nearest(viewerId, query.limit))
       case 'persons':
         return this.#related(
           viewerId,
-          query.personIds.flatMap((id) => graph.indexById.get(id) ?? [])
+          query.personIds.flatMap((id) =>
+            deviceOnlyKind(id) === null ? (graph.indexById.get(id) ?? []) : []
+          )
         )
       case 'surnames':
-        this.#surnames ??= buildSurnameIndex(graph.persons)
+        this.#surnames ??= buildSurnameIndex(this.#served.graph.persons)
         return query.like === null
           ? commonSurnames(this.#surnames, query.limit)
           : similarSurnames(this.#surnames, query.like, query.limit)
@@ -135,7 +155,7 @@ export class TreeQueryEngine {
         return ancestorFan(
           this.#tree,
           this.#from(viewerId),
-          query.centreId ?? viewerId,
+          notInBetween(query.centreId ?? viewerId),
           query.generations
         )
       case 'lineEnds':
@@ -193,7 +213,7 @@ export class TreeQueryEngine {
       case 'cardSurname':
         return this.#cardsOf(viewerId).surname(query.key)
       case 'cardAncestor':
-        return this.#cardsOf(viewerId).ancestor(query.personId)
+        return this.#cardsOf(viewerId).ancestor(inTheTree(query.personId))
       case 'journey':
         return this.#journeyOf(viewerId).journey(query)
       case 'journeyStep':
@@ -210,6 +230,15 @@ export class TreeQueryEngine {
   #search(viewerId: string, text: string, limit: number): RelatedPerson[] {
     const { distances } = this.#from(viewerId)
     return this.#related(viewerId, searchNames(this.#names, distances, text, limit))
+  }
+
+  /** The closest persons of the tree: nobody of the device, whom nobody can choose or open. */
+  #nearest(viewerId: string, limit: number): number[] {
+    const served = this.#served.graph.persons.length
+    const added = this.#tree.graph.persons.length - served
+    return nearestPersons(this.#from(viewerId).distances, limit + added)
+      .filter((row) => row < served)
+      .slice(0, limit)
   }
 
   #related(viewerId: string, rows: readonly number[]): RelatedPerson[] {
@@ -276,11 +305,13 @@ export class TreeQueryEngine {
 
   /** Kept like the viewer, with the cutoff of the tree on screen. */
   #cardsOf(viewerId: string): ViewerCards {
-    const tree = withLegendCutoff(
+    this.#treeForCards = withLegendCutoff(
       this.#treeForCards ?? treeForCards(this.#data),
       this.#tree.legendCutoffYear
     )
-    this.#treeForCards = tree
+    const placed = this.#seen?.tree === this.#tree ? this.#seen.viewer : undefined
+    this.#cardsSeen = seenByDescendant(this.#treeForCards, placed, this.#cardsSeen)
+    const tree = this.#cardsSeen?.tree ?? this.#treeForCards
     if (this.#cards?.viewerId !== viewerId || this.#cards.tree !== tree) {
       this.#cards = new ViewerCards(tree, viewerId)
     }
@@ -297,20 +328,72 @@ export class TreeQueryEngine {
 
   /** The last viewer is kept: screens ask many things from the same one. */
   #from(viewerId: string): ViewerPerspective {
-    if (this.#viewer?.viewerId !== viewerId) {
-      this.#viewer = new ViewerPerspective(this.#tree.graph, viewerId)
+    const { graph } = this.#tree
+    if (this.#viewer?.perspective.viewerId !== viewerId || this.#viewer.graph !== graph) {
+      this.#viewer = { graph, perspective: new ViewerPerspective(graph, viewerId) }
     }
-    return this.#viewer
+    return this.#viewer.perspective
+  }
+
+  /**
+   * The served tree, or the one a viewer it does not have sees. The last one is kept, so
+   * changing such a viewer copies a few arrays and reads nothing of the tree again.
+   */
+  #seenBy(viewer: DescendantViewer | undefined): AnnotatedTree {
+    this.#seen = seenByDescendant(this.#served, viewer, this.#seen)
+    return this.#seen?.tree ?? this.#served
+  }
+
+  #familyOf(graph: TreeGraph): FamilyRecords {
+    if (this.#family?.graph !== graph) this.#family = { graph, records: new FamilyRecords(graph) }
+    return this.#family.records
   }
 
   /** What every question about the family tree around somebody needs. */
   #familyTreeOf(viewerId: string, focusId: string) {
     const { graph } = this.#tree
-    const [viewer, focus] = [this.#from(viewerId), personIndex(graph, focusId)]
-    const above = (this.#generationsAbove ??= generationsAbove(graph))
-    if (this.#homes?.focus !== focus) this.#homes = new AncestorHomes(graph, focus)
-    return [this.#tree, viewer, above, this.#homes] as const
+    const [viewer, focus] = [this.#from(viewerId), personIndex(graph, notInBetween(focusId))]
+    if (this.#generationsAbove?.graph !== graph) {
+      this.#generationsAbove = { graph, above: generationsAbove(graph) }
+    }
+    if (this.#homes?.homes.focus !== focus || this.#homes.graph !== graph) {
+      this.#homes = { graph, homes: new AncestorHomes(graph, focus) }
+    }
+    return [this.#tree, viewer, this.#generationsAbove.above, this.#homes.homes] as const
   }
+}
+
+/** A tree with a viewer it does not have, and what it was made from. */
+interface SeenByDescendant {
+  from: AnnotatedTree
+  viewer: DescendantViewer
+  tree: AnnotatedTree
+}
+
+/** `kept` when it is the answer already; `null` for a viewer who is in the tree. */
+function seenByDescendant(
+  from: AnnotatedTree,
+  viewer: DescendantViewer | undefined,
+  kept: SeenByDescendant | null
+): SeenByDescendant | null {
+  if (viewer === undefined) return null
+  if (kept?.from === from && isSameDescendant(kept.viewer, viewer)) return kept
+  return { from, viewer, tree: treeSeenByDescendant(from, viewer) }
+}
+
+/** The id of somebody with a page of their own. Throws `UnknownPersonError` for anybody of the device. */
+function inTheTree(personId: string): string {
+  if (deviceOnlyKind(personId) !== null) throw new UnknownPersonError()
+  return personId
+}
+
+/**
+ * Whoever a drawing may be made around: anybody of the tree and the viewer, never a
+ * relative nobody recorded. Throws `UnknownPersonError`.
+ */
+function notInBetween(personId: string): string {
+  if (deviceOnlyKind(personId) === 'between') throw new UnknownPersonError()
+  return personId
 }
 
 /**

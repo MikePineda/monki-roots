@@ -2,6 +2,7 @@ import { kinshipLabel } from '@monkiroots/shared'
 import type { Language } from '../language'
 import type { Phrase } from '../phrase'
 import type { SiblingView } from './person_sheet'
+import { isSaidToLive } from './said_to_live'
 
 /**
  * A sibling as a row of the page. Next to siblings with dates, any detail
@@ -17,7 +18,7 @@ export function siblingRow(
     ...sibling,
     ...(living && { year: null, birth: null, death: null, birthPlace: null }),
     remarks: [
-      ...(living ? [{ key: 'person.alive', params: {} }] : []),
+      ...(isSaidToLive(sibling) ? [{ key: 'person.alive', params: {} }] : []),
       ...(half
         ? [
             {

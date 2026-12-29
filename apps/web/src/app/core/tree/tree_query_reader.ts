@@ -11,6 +11,8 @@ import { CARD_SURNAME_LEVELS } from '../../domain/sharing/card_surname_level'
 import { MOST_CONSTELLATIONS } from '../../domain/sky/constellation'
 import { SURNAME_LEVELS } from '../../domain/surnames/surname_order'
 import { MAX_FAN_GENERATIONS } from '../../domain/tree/ancestor_fan'
+import { isDescendantSteps } from '../../domain/tree/descendant_viewer'
+import { DEVICE_VIEWER_ID, isDeviceOnly } from '../../domain/tree/device_only_person'
 import { GRANDPARENTS } from '../../domain/tree/grandparent_slot'
 import { TreeEngineError } from './tree_engine_error'
 import {
@@ -45,6 +47,12 @@ const isFollow: Check = (value) => {
   if (typeof value !== 'object' || value === null) return false
   const { countryCode, from } = value as Record<string, unknown>
   return isCountryCode(countryCode) && isCount(from)
+}
+/** An ancestor who is in the tree, never somebody of the device, and how far below them the viewer is. */
+const isDescendantViewer: Check = (value) => {
+  if (typeof value !== 'object' || value === null) return false
+  const { personId, steps } = value as Record<string, unknown>
+  return isId(personId) && !isDeviceOnly(personId as string) && isDescendantSteps(steps)
 }
 const JOURNEY_FILTER = { branch: orNull(isGrandparent), follow: orNull(isFollow) }
 
@@ -121,10 +129,14 @@ export function readTreeQuery(query: Readonly<Record<string, unknown>>): TreeQue
   if (!isTreeQueryKind(kind)) throw new TreeEngineError('E_UNKNOWN_QUERY')
   const checks: [string, Check][] = [
     ['viewerId', isId],
+    ['viewerDescends', orMissing(isDescendantViewer)],
     ['legendCutoffYear', orMissing(isYear)],
     ...Object.entries<Check>(FIELDS[kind]),
   ]
-  if (!checks.every(([field, isGood]) => isGood(query[field]))) {
+  // A device-only viewer comes with the ancestor who places them, and nobody else does.
+  const isOfTheDevice = query['viewerId'] === DEVICE_VIEWER_ID
+  const isPlaced = query['viewerDescends'] !== undefined
+  if (isOfTheDevice !== isPlaced || !checks.every(([field, isGood]) => isGood(query[field]))) {
     throw new TreeEngineError('E_INVALID_REQUEST')
   }
   return query as unknown as TreeQuery

@@ -6,11 +6,16 @@ import { pluralKey } from '../../domain/plural_key'
 import type { Constellation } from '../../domain/sky/constellation'
 import type { SkyPerson } from '../../domain/sky/viewer_sky'
 import { yearText } from '../../domain/year_text'
+import { namePlaceholderKey } from '../../domain/tree/name_placeholder'
+import { isSaidToLive } from '../../domain/tree/said_to_live'
+import { branchWord } from '../../domain/tree/branch_words'
+import { TreeStore } from '../../core/tree/tree.store'
 
 /** What this page says of stars and constellations, in the language of the app. */
 @Injectable()
 export class SkyTexts {
   readonly phrases = inject(PhraseTexts)
+  private readonly store = inject(TreeStore)
 
   key(key: string, params: NestedPhrase['params'] = {}): string {
     return this.phrases.key(key, params)
@@ -26,13 +31,14 @@ export class SkyTexts {
   }
 
   /** Never empty: the server can hide who is living, and somebody may have no name. */
-  person({ name, living }: { name: string; living: boolean }): string {
-    return name.trim() || this.key(living ? 'thread.living' : 'thread.unnamed')
+  person(person: { id: string; name: string; living: boolean }): string {
+    return person.name.trim() || this.key(namePlaceholderKey(person))
   }
 
   /** "bisabuelo" and "por tu abuelo paterno": together no two constellations are alike. */
   private head({ kinship, branch }: Constellation): [kinship: string, through: string] {
-    return [kinship[this.phrases.language()], this.key(`sky.through.${branch}`)]
+    const word = branchWord(branch, this.store.viewerSides())
+    return [kinship[this.phrases.language()], this.key(`sky.through.${word}`)]
   }
 
   /** The name in one line: the surname, and who its head is when it takes that to tell it apart. */
@@ -75,7 +81,7 @@ export class SkyTexts {
 
   /** "Gen. 3 · tu bisabuelo · 1812"; of somebody living, that they are and no year. */
   personDetail(person: SkyPerson): string {
-    const { generation, kinship, year, living, legendary, severalPaths } = person
+    const { id, generation, kinship, year, living, legendary, severalPaths } = person
     const language = this.phrases.language()
     return [
       generation === 0
@@ -84,7 +90,7 @@ export class SkyTexts {
             generation: this.number(generation),
             kinship: kinship[language],
           }),
-      living
+      isSaidToLive({ id, living })
         ? this.key('lineEnds.alive')
         : year === null
           ? this.key('thread.undated')

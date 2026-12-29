@@ -13,17 +13,18 @@ import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
 import { factShareCards } from '../../domain/sharing/fact_share_card'
 import { numbersShareCard } from '../../domain/sharing/numbers_share_card'
 import type { ShareCard } from '../../domain/sharing/share_card'
+import { personPath } from '../../domain/address/person_path'
 import {
   FACTS_PATH,
   JOURNEY_PATH,
   MAP_PATH,
-  personPath,
   STAR_CHART_PATH,
   SURNAMES_PATH,
   treePath,
 } from '../../domain/address/tree_path'
 import { yearText } from '../../domain/year_text'
 import { ShareButton } from '../../layouts/sharing/share_button'
+import { OneSideNote } from '../../layouts/people/one_side_note'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { RtIconComponent } from '../../shared/ui/icon/icon.component'
@@ -38,6 +39,7 @@ import { RtStatLinkComponent } from '../../shared/ui/stat-tile/stat-link.compone
 import { RtStatTileComponent } from '../../shared/ui/stat-tile/stat-tile.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { CardSetButton } from './card_set_button'
+import { branchWord } from '../../domain/tree/branch_words'
 
 interface Tile {
   id: string
@@ -51,6 +53,7 @@ interface Tile {
   selector: 'app-cover',
   imports: [
     CardSetButton,
+    OneSideNote,
     RouterLink,
     RtButtonComponent,
     RtEmptyStateComponent,
@@ -94,6 +97,7 @@ interface Tile {
             [branches]="branches()"
           />
         }
+        <app-one-side-note />
         @if (tiles().length > 0) {
           <dl rt-stat-group>
             @for (tile of tiles(); track tile.id) {
@@ -248,7 +252,7 @@ export default class CoverPage {
   private readonly tellableFacts = this.store.cardFacts()
   private readonly factCards = computed(() =>
     this.tellableFacts.hasValue()
-      ? factShareCards(this.tellableFacts.value(), this.language())
+      ? factShareCards(this.tellableFacts.value(), this.language(), this.store.viewerSides())
       : new Map<string, ShareCard>()
   )
 
@@ -261,7 +265,7 @@ export default class CoverPage {
   protected readonly branches = computed(() =>
     this.grandparents().map(({ branch, givenName, generations }) => ({
       slot: GRANDPARENT_SLOTS[branch],
-      name: givenName || String(this.relations()[branch]),
+      name: givenName || String(this.relations()[branchWord(branch, this.store.viewerSides())]),
       reach: generations / this.longestReach(),
     }))
   )
@@ -293,7 +297,7 @@ export default class CoverPage {
     const person = factPerson(fact)
     const link = person && personPath(this.store.slug() ?? '', person.id)
     return {
-      ...factPhrase(fact, this.language()),
+      ...factPhrase(fact, this.language(), this.store.viewerSides()),
       person: person && link && { name: person.name, link },
       card: this.factCards().get(fact.kind) ?? null,
     }

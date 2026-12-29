@@ -14,6 +14,8 @@ import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtFanPanelComponent } from '../../shared/ui/fan/fan-panel.component'
 import { RtIconComponent } from '../../shared/ui/icon/icon.component'
 import { FanTexts } from './fan_texts'
+import { isDeviceOnly } from '../../domain/tree/device_only_person'
+import type { ViewerSides } from '../../domain/tree/branch_words'
 
 /** The selected ancestor, the steps to their relatives and the ways on. */
 @Component({
@@ -46,10 +48,13 @@ import { FanTexts } from './fan_texts'
           {{ step.label | transloco }}
         </button>
       }
-      <a rt-button variant="primary" data-testid="fan.person" [routerLink]="link()">{{
-        'fan.seePerson' | transloco
-      }}</a>
-      @if (place().position !== centre) {
+      <!-- Whoever exists on this device only has no page, and no fan starts from them. -->
+      @if (link(); as link) {
+        <a rt-button variant="primary" data-testid="fan.person" [routerLink]="link">{{
+          'fan.seePerson' | transloco
+        }}</a>
+      }
+      @if (place().position !== centre && link() !== null) {
         <button
           rt-button
           type="button"
@@ -73,7 +78,10 @@ export class FanSelection {
   readonly viewerId = input.required<string | null>()
   /** What the colour says about them, with its name; nothing when the marker already does. */
   readonly value = input.required<{ name: FanText; text: FanText } | null>()
-  readonly link = input.required<string>()
+  /** Of the viewer, whom the sentence of the relationship speaks to. */
+  readonly sides = input<ViewerSides>('recorded')
+  /** `null` for whoever has no page. */
+  readonly link = input.required<string | null>()
 
   readonly walk = output<FanStep>()
   readonly recentre = output<void>()
@@ -99,14 +107,14 @@ export class FanSelection {
       .join(' · ')
     const relation = kinshipSentence(
       person.kinship,
-      { branch: this.branch(), legendary: this.legendary() },
+      { branch: this.branch(), legendary: this.legendary(), sides: this.sides() },
       language
     )
     const value = this.value()
     return [
       known,
       texts.say(relation),
-      person.living
+      person.living && !isDeviceOnly(person.id)
         ? texts.key('person.livingHidden')
         : value &&
           texts.key('fan.valueOf', { name: texts.say(value.name), value: texts.say(value.text) }),

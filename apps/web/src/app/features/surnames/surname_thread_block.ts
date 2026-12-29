@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { RouterLink } from '@angular/router'
 import { TreeStore } from '../../core/tree/tree.store'
 import type { SurnameThreadView } from '../../core/tree/tree_view_models'
-import { personPath } from '../../domain/address/tree_path'
+import { personPath } from '../../domain/address/person_path'
 import { yearText } from '../../domain/year_text'
 import { RtDisclosureComponent } from '../../shared/ui/disclosure/disclosure.component'
 import { RtListComponent } from '../../shared/ui/list/list.component'
@@ -89,11 +89,12 @@ export class SurnameThreadBlock {
   })
   protected readonly owner = computed(() => {
     const { owner } = this.thread()
-    const said = this.texts.key(`surnames.threads.owner.${owner}`)
-    if (owner === 'viewer') return said
+    if (owner === 'viewer') return this.texts.key('surnames.threads.owner.viewer')
+    const word = this.texts.word(owner)
+    const said = this.texts.key(`surnames.threads.owner.${word}`)
     const name = this.texts.grandparent(owner)
     // Without a given name it would say the relation twice.
-    return name === this.texts.key(`cover.grandparent.${owner}`) ? said : `${said}, ${name}`
+    return name === this.texts.key(`cover.grandparent.${word}`) ? said : `${said}, ${name}`
   })
   protected readonly reach = computed(() => {
     const { missing, steps, earliestYear, isLastDated } = this.thread()

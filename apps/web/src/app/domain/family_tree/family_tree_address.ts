@@ -1,3 +1,4 @@
+import { shareablePersonId } from '../tree/device_only_person'
 import { LEAST_TREE_GENERATIONS, MOST_TREE_GENERATIONS } from './family_tree'
 import { isPlaceNumber, MOST_OPENINGS, type PlaceNumber } from './tree_opening'
 
@@ -42,10 +43,13 @@ function isDepth(gen: string): boolean {
   return /^\d{1,2}$/.test(gen) && +gen >= LEAST_TREE_GENERATIONS && +gen <= MOST_TREE_GENERATIONS
 }
 
-/** Ids, numbers and modes, never a name: `?focus=p7&gen=5&open=1c.2f&look=table`. */
+/**
+ * Ids, numbers and modes, never a name: `?focus=p7&gen=5&open=1c.2f&look=table`. Whoever
+ * exists on a device only is never written: without a focus the tree is around the viewer.
+ */
 export function familyTreeQuery({ focus, gen, look, open }: FamilyTreeChoice): FamilyTreeQuery {
   return {
-    focus,
+    focus: focus === null ? null : shareablePersonId(focus),
     gen: gen === DEFAULT_TREE_GENERATIONS ? null : String(gen),
     look: look === 'chart' ? null : look,
     open: open.length === 0 ? null : open.join('.'),

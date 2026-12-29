@@ -2,6 +2,7 @@ import type { Language } from '../language'
 import type { Phrase } from '../phrase'
 import { lifespanPhrase } from '../thread/lifespan_phrase'
 import { shortKinship } from './kinship_phrase'
+import { namePlaceholderKey } from './name_placeholder'
 import type { KinshipView } from './kinship_view'
 import type { PersonBrief } from './person_brief'
 import type { WrittenPlace } from './written_place'
@@ -11,6 +12,8 @@ export interface PersonLine {
   id: string
   /** Empty when the server hides it, or nobody wrote one. */
   name: string
+  /** The key of what stands in the place of an empty name. */
+  placeholder: string
   living: boolean
   /** Years and what they are to the viewer; a living person without dates has no years. */
   details: Phrase[]
@@ -27,6 +30,7 @@ export function personLine(
   return {
     id: person.id,
     name: person.name.trim(),
+    placeholder: namePlaceholderKey(person),
     living: person.living,
     details: [
       ...personYears(person, language),
