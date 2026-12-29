@@ -649,6 +649,115 @@ describe('TreeStore', () => {
     })
   })
 
+  describe('looking as somebody else for a while', () => {
+    it('test_a_look_draws_the_tree_from_that_person_and_the_way_back_is_who_the_device_said', async () => {
+      const store = await visitAndOpen()
+      store.chooseViewer('dad')
+      expect([store.whoLooks(), store.viewer()]).toEqual(['you', 'dad'])
+
+      expect(store.lookAs('grandpa')).toBe(true)
+
+      expect([store.whoLooks(), store.viewer(), store.hasChosenViewer()]).toEqual([
+        'looking',
+        'grandpa',
+        true,
+      ])
+      expect((await value(asked(() => store.summary()))).viewer.id).toBe('grandpa')
+      // A reload, another tab later: the look is still there, and so is the way back.
+      const later = await visitAndOpen()
+      expect([later.whoLooks(), later.viewer()]).toEqual(['looking', 'grandpa'])
+
+      later.lookAsYourself()
+
+      expect([later.whoLooks(), later.viewer()]).toEqual(['you', 'dad'])
+      expect(localStorage.getItem(viewerStorageKey('family'))).toBe('dad')
+    })
+
+    it('test_whoever_only_looks_comes_back_to_only_looking', async () => {
+      const store = await visitAndOpen()
+      store.chooseNobody()
+      expect(store.whoLooks()).toBe('watching')
+
+      store.lookAs('dad')
+      expect([store.whoLooks(), store.viewer()]).toEqual(['looking', 'dad'])
+      store.lookAsYourself()
+
+      expect([store.whoLooks(), store.viewer()]).toEqual(['watching', 'root'])
+      expect(localStorage.getItem(viewerStorageKey('family'))).toBe('')
+    })
+
+    it('test_somebody_the_tree_does_not_have_comes_back_to_their_own_place', async () => {
+      const store = await visitAndOpen()
+      store.chooseDescendantOf(below('dad', 2))
+      expect(store.whoLooks()).toBe('outside')
+
+      store.lookAs('grandpa')
+      expect([store.whoLooks(), store.descendantViewer()]).toEqual(['looking', null])
+      store.lookAsYourself()
+
+      expect([store.whoLooks(), store.viewer()]).toEqual(['outside', DEVICE_VIEWER_ID])
+      expect(store.descendantViewer()).toEqual(below('dad', 2))
+    })
+
+    it('test_looking_as_yourself_is_no_look', async () => {
+      const store = await visitAndOpen()
+      store.chooseViewer('dad')
+
+      expect(store.lookAs('dad')).toBe(true)
+
+      expect([store.whoLooks(), store.viewer()]).toEqual(['you', 'dad'])
+      expect(localStorage.getItem(viewerStorageKey('family'))).toBe('dad')
+    })
+
+    it('test_nobody_looks_as_somebody_the_tree_does_not_have', async () => {
+      const store = await visitAndOpen()
+      store.chooseViewer('dad')
+
+      expect(store.lookAs('nobody')).toBe(false)
+      expect(store.lookAs(DEVICE_VIEWER_ID)).toBe(false)
+
+      expect([store.whoLooks(), store.viewer()]).toEqual(['you', 'dad'])
+    })
+
+    it('test_saying_who_you_are_ends_a_look', async () => {
+      const store = await visitAndOpen()
+      store.chooseNobody()
+      store.lookAs('grandpa')
+
+      store.chooseViewer('dad')
+
+      expect([store.whoLooks(), store.viewer()]).toEqual(['you', 'dad'])
+    })
+
+    it('test_a_device_that_was_never_asked_is_still_asked_while_it_looks_as_somebody', async () => {
+      const store = await visitAndOpen()
+      const question = store.viewerQuestion(() => null)
+
+      store.lookAs('grandpa')
+
+      expect([store.viewer(), store.hasChosenViewer(), question()]).toEqual([
+        'grandpa',
+        false,
+        { kind: 'who' },
+      ])
+    })
+
+    it('test_a_look_as_somebody_the_new_version_lacks_is_over_and_the_answer_stays', async () => {
+      const store = await visitAndOpen()
+      store.chooseViewer('dad')
+      store.lookAs('brother')
+      serve(fictionalSnapshot(newerFamily('brother')), '"two"')
+      await store.refresh()
+
+      expect([store.whoLooks(), store.viewer(), store.hasChosenViewer()]).toEqual([
+        'you',
+        'dad',
+        true,
+      ])
+      expect(localStorage.getItem(viewerStorageKey('family'))).toBe('dad')
+    })
+  })
+
   it('test_changing_the_viewer_recomputes_kinship_and_longest_lines', async () => {
     const store = await visitAndOpen()
     const sheet = asked(() => store.person(() => 'grandpa'))

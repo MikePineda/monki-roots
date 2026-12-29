@@ -105,6 +105,8 @@ describe('a viewer who is not in the tree', () => {
 
     expect(ancestors.map(({ id }) => id)).toEqual(['mum', 'dad'])
     expect(askAs(below('dad', 1), 'viewer', {}).ancestors.map(({ id }) => id)).toEqual(['dad'])
+    // Nobody typed the name of somebody the tree does not have.
+    expect(askAs(below('dad', 1), 'viewer', {}).viewerGivenName).toBe('')
     expect(engine.answer({ kind: 'viewer', viewerId: 'dad' }).ancestors).toEqual([])
   })
 
