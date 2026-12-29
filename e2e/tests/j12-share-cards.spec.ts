@@ -7,7 +7,7 @@ import {
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
-import { shareAction } from '../navigation.ts'
+import { openMoreOptions, shareAction } from '../navigation.ts'
 import { readPng } from '../png.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 import { violationsOf } from '../violations.ts'
@@ -221,6 +221,7 @@ test.describe('J12 cards to share', () => {
     await page.setViewportSize({ width: 360, height: 740 })
     await deviceSharing(page, true)
     await openAndSettle(page, FAMILY.path)
+    await openMoreOptions(page)
     await expect(page.getByTestId('cover.shareSet')).toHaveText('Mi árbol en 5 tarjetas')
     const requests = tellingRequests(page)
     await page.getByTestId('cover.shareSet').click()
@@ -290,8 +291,6 @@ test.describe('J12 cards to share', () => {
   })
 
   test('test_every_other_source_of_cards_opens_its_card', async ({ page }) => {
-    // The card of a page is in its "Más opciones"; the fact of the day has a button of its own.
-    const OF_AN_ITEM = ['cover.shareFact']
     for (const [path, id] of [
       ['', 'cover.shareNumbers'],
       ['', 'cover.shareFact'],
@@ -304,10 +303,7 @@ test.describe('J12 cards to share', () => {
       ['/mi-gente/cielo', 'sky.share'],
     ]) {
       await page.goto(`${FAMILY.path}${path}`)
-      const action = OF_AN_ITEM.includes(id)
-        ? page.getByTestId(id).getByRole('button')
-        : await shareAction(page, id)
-      await action.click()
+      await (await shareAction(page, id)).click()
       await expect(preview(page), id).toBeVisible()
     }
   })

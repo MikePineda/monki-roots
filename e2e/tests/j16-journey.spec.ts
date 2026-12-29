@@ -6,6 +6,7 @@ import {
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
+import { modeTab } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 
 const JOURNEY = `${FAMILY.path}/lugares/viaje`
@@ -69,7 +70,8 @@ test.describe('J16 the journey', () => {
 
   test('test_a_relative_walks_back_and_meets_the_first_of_a_country', async ({ page }) => {
     await page.goto(FAMILY.path)
-    await page.getByTestId('cover.seeJourney').click()
+    await page.getByTestId('cover.countries').click()
+    await modeTab(page, 'journey').click()
     await expect(page).toHaveURL(new RegExp(`${JOURNEY}$`))
     await expect(page).toHaveTitle(`El viaje · ${FAMILY.name}`)
     await expect(slider(page)).toHaveAttribute('aria-valuetext', step(1))

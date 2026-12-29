@@ -4,6 +4,7 @@ import {
   expectNoOverflow,
   expectNoSeriousViolations,
 } from '../accessibility.ts'
+import { ancestors, EVERYBODY } from '../cover.ts'
 import { FAMILY, FIRST_VISIT_STATE, UNLOCKED_STATE, VIEWER_KEY } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { tabKey } from '../keyboard.ts'
@@ -11,7 +12,6 @@ import { expectWhoLooks, openYou, wayBackToYourself, whoLooks } from '../navigat
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 import { anAncestorWhoDied, inviteAParent } from '../who.ts'
 
-const ancestors = (page: Page) => page.getByTestId('cover.ancestors').locator('dd')
 const remembered = (page: Page) => page.evaluate((key) => localStorage.getItem(key), VIEWER_KEY)
 const field = (page: Page) => page.getByTestId('search.field').locator('input')
 /** What the entry of the history keeps of what was typed. */
@@ -64,7 +64,7 @@ test.describe('J20 who am I, before any page', () => {
     await page.keyboard.press('Enter')
 
     await expectWhoLooks(page, 'Tú eres', name)
-    await expect(ancestors(page)).not.toHaveText('384')
+    await expect(ancestors(page)).not.toHaveText(EVERYBODY)
     await expect(page).toHaveURL(FAMILY.path)
     const ownAncestors = await ancestors(page).innerText()
 
@@ -114,7 +114,7 @@ test.describe('J20 who am I, before any page', () => {
       await page.getByTestId('who.notNow').focus()
       await page.keyboard.press('Enter')
 
-      await expect(ancestors(page)).toHaveText('384')
+      await expect(ancestors(page)).toHaveText(EVERYBODY)
       // Nobody is said to look: the top line says that whoever is there only looks.
       await expect(whoLooks(page)).toContainText('Solo miras')
       await expect(wayBackToYourself(page)).toHaveCount(0)
@@ -123,7 +123,7 @@ test.describe('J20 who am I, before any page', () => {
 
       await page.reload()
       await expectNoQuestion(page)
-      await expect(ancestors(page)).toHaveText('384')
+      await expect(ancestors(page)).toHaveText(EVERYBODY)
 
       // The way back to the question is on the page about whoever looks, and the tree is
       // whose it said.
@@ -175,7 +175,7 @@ test.describe('J20 who am I, before any page', () => {
       await expect(page.getByTestId('who.title')).toHaveText('¿Quién eres?')
       await page.getByTestId('who.person').nth(1).click()
 
-      await expect(ancestors(page)).not.toHaveText('384')
+      await expect(ancestors(page)).not.toHaveText(EVERYBODY)
       await expect(whoLooks(page)).toContainText('Tú')
       await expect(whoLooks(page)).not.toContainText('Solo miras')
       await expect(page).toHaveURL(FAMILY.path)
@@ -221,7 +221,7 @@ test.describe('J20 who am I, before any page', () => {
       // Nobody was chosen by the way, and the choice is kept for the pages.
       expect(await remembered(page)).toBeNull()
       await page.getByTestId('who.notNow').click()
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your tree in numbers')
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(FAMILY.name)
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     })
 
@@ -332,7 +332,7 @@ test.describe('J20 who am I, before any page', () => {
 
       await page.getByTestId('invited.no').click()
       await expectNoQuestion(page)
-      await expect(ancestors(page)).toHaveText('384')
+      await expect(ancestors(page)).toHaveText(EVERYBODY)
       await expect(whoLooks(page)).toContainText('Solo miras')
       await expect(wayBackToYourself(page)).toHaveCount(0)
       await expect(page).toHaveURL(FAMILY.path)

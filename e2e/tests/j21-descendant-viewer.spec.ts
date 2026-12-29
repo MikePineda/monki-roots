@@ -4,6 +4,7 @@ import {
   expectNoOverflow,
   expectNoSeriousViolations,
 } from '../accessibility.ts'
+import { ancestors, EVERYBODY } from '../cover.ts'
 import { FAMILY, FIRST_VISIT_STATE, UNLOCKED_STATE, VIEWER_KEY } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { tabKey } from '../keyboard.ts'
@@ -11,7 +12,6 @@ import { closeTheTree, expectWhoLooks, openSearch, whoLooks } from '../navigatio
 import { prefer } from '../preferences.ts'
 import { aGrandparentOfTheRoot, inviteADescendant } from '../who.ts'
 
-const ancestors = (page: Page) => page.getByTestId('cover.ancestors').locator('dd')
 const remembered = (page: Page) => page.evaluate((key) => localStorage.getItem(key), VIEWER_KEY)
 const field = (page: Page) => page.getByTestId('search.field').locator('input')
 /** Whatever is left of an id that only a device has, written or as an address encodes it. */
@@ -110,9 +110,9 @@ test.describe('J21 somebody who is not in the tree', () => {
       // The cover, from somebody the tree does not have.
       await expectSeenAsDescendant(page, 'Nieto o nieta de', grandparent)
       await expect(page.getByTestId('viewer.oneSide')).toHaveText(
-        `Este árbol solo tiene a la familia de ${grandparent}. El resto de tu familia no está aquí.`
+        `Este árbol conoce la familia de ${grandparent}. Tu otro lado, el de tu papá, no está aquí.`
       )
-      await expect(ancestors(page)).not.toHaveText('384')
+      await expect(ancestors(page)).not.toHaveText(EVERYBODY)
       await expect(page).toHaveURL(FAMILY.path)
       await expect(page.getByTestId('cover.failed')).toHaveCount(0)
       await expectNothingOfTheDevice(page)
@@ -270,7 +270,7 @@ test.describe('J21 somebody who is not in the tree', () => {
       await page.getByTestId('invited.no').click()
 
       await expect(page.getByTestId('cover.fact')).toBeVisible()
-      await expect(ancestors(page)).toHaveText('384')
+      await expect(ancestors(page)).toHaveText(EVERYBODY)
       await expect(whoLooks(page)).toContainText('Solo miras')
       await expect(page).toHaveURL(FAMILY.path)
       expect(await remembered(page)).toBe('')
@@ -309,7 +309,7 @@ test.describe('J21 somebody who is not in the tree', () => {
 
       await expectSeenAsDescendant(page, 'Nieto o nieta de', name)
       await expect(page).toHaveURL(FAMILY.path)
-      await expect(ancestors(page)).not.toHaveText('384')
+      await expect(ancestors(page)).not.toHaveText(EVERYBODY)
       await expectNothingOfTheDevice(page)
     })
 
