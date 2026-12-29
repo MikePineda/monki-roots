@@ -459,6 +459,34 @@ describe('RtFamilyTree', () => {
     expect(card('3+')!.tagName).toBe('BUTTON')
   })
 
+  // The way back lies over the top of the drawing, as wide as it: in a short stage that is
+  // where a finger lands.
+  it('test_a_drag_that_starts_on_the_way_back_moves_the_drawing_and_presses_nothing', async () => {
+    const page = await render(deepFamily(60), { zoom: 170, x: 200, y: 400 })
+    page.card('1')!.focus()
+    for (let times = 0; times < 34; times++) await page.press('ArrowUp')
+    const trail = page.host.querySelector<HTMLElement>('[data-testid="familyTree.trail"]')!
+    const step = trail.querySelector<HTMLElement>('[data-step]')!
+    const [x, y] = page.place()
+    const at = (type: string, clientX: number, clientY: number) =>
+      step.dispatchEvent(
+        new PointerEvent(type, {
+          ...{ clientX, clientY, pointerId: 1, bubbles: true, buttons: 1, button: 0 },
+        })
+      )
+
+    at('pointerdown', 200, 20)
+    at('pointermove', 200, 120)
+    at('pointerup', 200, 120)
+    // The click that a mouse adds when it lets go over the name it began on.
+    step.click()
+    await page.settle()
+
+    expect(page.place().slice(0, 2)).toEqual([x, y + 100])
+    // Still where it was: nobody was visited.
+    expect(page.trail()).toContain('Generation 3')
+  })
+
   it('test_the_way_back_is_said_once_the_focus_is_out_of_sight', async () => {
     const page = await render(deepFamily(60), { zoom: 170, x: 200, y: 400 })
     expect(page.trail()).toBeUndefined()
