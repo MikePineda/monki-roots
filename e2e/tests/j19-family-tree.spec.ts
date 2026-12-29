@@ -600,10 +600,6 @@ test.describe('J19 the family tree', () => {
     test('test_going_up_opens_more_and_whoever_is_in_the_middle_does_not_move', async ({
       page,
     }) => {
-      // A phone tall enough for a move of 220px to start under what lies over the top of
-      // the drawing: beside the top line and the tabs of the page, the drawing of a phone of
-      // 839px is 288px tall.
-      await page.setViewportSize({ width: 412, height: 960 })
       await openTree(page, '?gen=4')
       await page.getByTestId('familyTree.zoomIn').click()
       await grown(page)

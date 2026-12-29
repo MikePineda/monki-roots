@@ -307,11 +307,17 @@ interface Pressed {
     </div>
     <div #footer [class]="foot()"><ng-content /></div>
     @if (trail(); as steps) {
+      <!-- It lies over the top of the drawing, from edge to edge: a finger that lands on it
+           and moves is moving the drawing, as anywhere else on it. -->
       <div
         role="group"
         data-testid="familyTree.trail"
-        [class]="'flex-wrap ' + over()"
+        [class]="'touch-none flex-wrap ' + over()"
         [attr.aria-label]="trailLabel()"
+        (pointerdown)="touch($event)"
+        (pointermove)="drag($event)"
+        (pointerup)="release($event)"
+        (pointercancel)="release($event)"
       >
         @for (step of steps; track $index; let isLast = $last) {
           @if (isLast) {
@@ -625,6 +631,8 @@ export class RtFamilyTreeComponent {
   }
 
   protected visit({ mark }: TreeTrailStep): void {
+    // The click that a drag with a mouse ends in, when it ends on the name it began on.
+    if (this.wasDragged) return
     if (mark.id !== this.focusId()) return this.goTo(mark.id)
     this.showFocus()
     // The name that was pressed is no longer there.
