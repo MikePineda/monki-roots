@@ -1,5 +1,6 @@
 import { fictionalSnapshot } from '../../../testing/fictional-family'
 import { DEVICE_VIEWER_ID, relativeBetweenId } from '../../domain/tree/device_only_person'
+import { LAST_PAGE_ASKED } from '../../domain/visitor/typed_name'
 import type { TreeQuery, TreeQueryKind } from './tree_queries'
 import { TreeRequestHandler } from './tree_request_handler'
 import { TREE_WORKER_PROTOCOL } from './tree_worker_protocol'
@@ -75,7 +76,8 @@ const BAD_TYPED_NAME = {
   name: [undefined, null, 7, TOO_LONG, ['Tavrik']],
   side: [undefined, null, 'constructor', 'fathers', 1, ['paternal']],
   limit: BAD_COUNT,
-  page: BAD_PAGE,
+  // No answer has a millionth page: nobody is made to look for one.
+  page: [...BAD_PAGE, LAST_PAGE_ASKED + 1, 2 ** 40],
 }
 const BAD_FILTER = {
   branch: BAD_BRANCH,
@@ -200,6 +202,15 @@ describe('questions at the boundary of the worker', () => {
 
     it.each(kinds)('test_a_good_question_of_a_device_only_viewer_is_answered: %s', (kind) => {
       expect(ask({ kind, ...GOOD[kind], ...placed })).toMatchObject({ ok: true })
+    })
+
+    it('test_a_typed_name_is_answered_up_to_its_last_page_which_is_empty', () => {
+      for (const kind of ['whoMayBe', 'parentsMayBe'] as const) {
+        const answer = ask({ kind, ...GOOD[kind], page: LAST_PAGE_ASKED })
+
+        expect(answer, kind).toMatchObject({ ok: true, answer: { page: LAST_PAGE_ASKED } })
+      }
+      expect(LAST_PAGE_ASKED).toBe(999_999)
     })
 
     it('test_a_viewer_below_two_persons_of_the_tree_is_answered', () => {

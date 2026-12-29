@@ -223,17 +223,85 @@ describe('"is this you?": whom of the tree a typed name may be', () => {
     ])
   })
 
-  it('test_a_name_that_ends_in_a_married_name_is_also_read_without_it', () => {
+  it('test_a_namesake_of_a_later_page_counts_from_the_first_page_on', () => {
+    // One a page: the first page already says that there is another Tavrik.
+    const first = who(family, 'Tavrik Glimworth Skrindle', 'paternal', 1, 0)
+
+    expect(first.candidates).toMatchObject([
+      { person: { id: 'uncle' }, namesakes: 1, toldApartBy: 'parents' },
+    ])
+  })
+
+  it('test_what_tells_namesakes_apart_is_said_of_the_whole_answer_and_no_page_takes_it_back', () => {
+    const living = true
+    const dorvan = { living, givenName: 'Dorvan', surname: 'Ombravel' }
+    const brothers = familyOf(
+      smallTree(
+        {
+          root: { living, givenName: 'Zelpha', surname: 'Glimworth' },
+          // The first two have different parents; the third has those of the first.
+          one: { ...dorvan, father: 'pa', mother: 'ma' },
+          two: { ...dorvan, father: 'otherPa', mother: 'otherMa' },
+          three: { ...dorvan, father: 'pa', mother: 'ma' },
+          pa: { givenName: 'Feldrin', surname: 'Ombravel' },
+          ma: { givenName: 'Marva', surname: 'Krell' },
+          otherPa: { givenName: 'Anselm', surname: 'Ombravel' },
+          otherMa: { givenName: 'Petra', surname: 'Krell' },
+          fenna: { living, givenName: 'Fenna', surname: 'Vexlantis' },
+        },
+        { couples: [{ person1Id: 'one', person2Id: 'fenna', marriage: null }] }
+      )
+    )
+    const told = (limit: number, page: number) =>
+      who(brothers, 'Dorvan Ombravel', 'unknown', limit, page).candidates.map(
+        ({ person, namesakes, toldApartBy }) => `${person.id} ${namesakes} ${toldApartBy}`
+      )
+    const whole = ['one 2 partner', 'two 2 parents', 'three 2 null']
+
+    expect(told(10, 0)).toEqual(whole)
+    // Two a page: the first page does not say "by the parents" of one whom the next page
+    // shows with a brother of the same parents.
+    expect([...told(2, 0), ...told(2, 1)]).toEqual(whole)
+    expect([0, 1, 2].flatMap((page) => told(1, page))).toEqual(whole)
+  })
+
+  it('test_namesakes_are_those_of_the_same_names_whatever_the_particles_and_the_case', () => {
+    const living = true
+    const same = familyOf(
+      smallTree({
+        root: { living, givenName: 'Zelpha', surname: 'Glimworth' },
+        one: { living, givenName: 'Ana Lucía', surname: 'de la Morplington' },
+        two: { living, givenName: 'ANA LUCIA', surname: 'Morplington' },
+        // Found too, with "Lucía" for a surname that nothing denies: no namesake of theirs.
+        other: { living, givenName: 'Ana', surname: 'Morplington' },
+      })
+    )
+
+    expect(
+      who(same, 'Ana Lucía Morplington', 'unknown', 10).candidates.map(
+        ({ person, namesakes }) => `${person.id} ${namesakes}`
+      )
+    ).toEqual(['one 1', 'two 1', 'other 0'])
+  })
+
+  it('test_a_page_far_past_the_end_is_empty_and_still_says_the_total', () => {
+    expect(who(family, 'Tavrik Glimworth Skrindle', 'paternal', 1000, 1_000_000)).toEqual({
+      ...{ candidates: [], total: 2, page: 1_000_000 },
+      livingAreNamed: true,
+    })
+  })
+
+  it('test_a_married_name_finds_the_woman_whom_the_tree_has_beside_a_man_of_that_surname', () => {
     const living = true
     const married = familyOf(
       smallTree(
         {
           root: { living, givenName: 'Zelpha', surname: 'Glimworth' },
-          wife: { living, gender: 'female', givenName: 'Quorina', surname: 'Wexby' },
+          wife: { living, gender: 'female', givenName: 'Carla', surname: 'Wexby' },
           husband: { living, gender: 'male', givenName: 'Brundel', surname: 'Thorn' },
           // Somebody whose own surnames these are comes before her.
-          own: { living, gender: 'female', givenName: 'Quorina', surname: 'Wexby de Thorn' },
-          other: { living, gender: 'female', givenName: 'Quorina', surname: 'Krell' },
+          own: { living, gender: 'female', givenName: 'Carla', surname: 'Wexby de Thorn' },
+          other: { living, gender: 'female', givenName: 'Carla', surname: 'Krell' },
         },
         { couples: [{ person1Id: 'husband', person2Id: 'wife', marriage: null }] }
       )
@@ -241,12 +309,58 @@ describe('"is this you?": whom of the tree a typed name may be', () => {
     const found = (typed: string) =>
       who(married, typed, 'unknown', 10).candidates.map(({ person }) => person.id)
 
-    expect(found('Quorina Wexby de Thorn')).toEqual(['own', 'wife'])
-    expect(found('Quorina Wexby de la Thorn')).toEqual(['own', 'wife'])
+    expect(found('Carla Wexby de Thorn')).toEqual(['own', 'wife'])
+    expect(found('Carla Wexby de la Thorn')).toEqual(['own', 'wife'])
+    expect(found('Carla Wexby del Thorn')).toEqual(['own', 'wife'])
     // Without the ending nothing is read differently.
-    expect(found('Quorina Wexby')).toEqual(['wife', 'own'])
-    // Her own name less the ending, before a name that nothing confirms.
-    expect(found('Quorina Krell de Wexby')).toEqual(['other', 'wife'])
+    expect(found('Carla Wexby')).toEqual(['wife', 'own'])
+    // Nobody called Wexby is beside the other Carla: the ending is a surname that nothing
+    // confirms, for her as for the wife, and the tree has the wife first.
+    expect(found('Carla Krell de Wexby')).toEqual(['wife', 'other'])
+  })
+
+  it('test_an_ending_that_the_tree_does_not_support_is_a_word_of_the_name_like_any_other', () => {
+    const living = true
+    const woman = { living, gender: 'female', givenName: 'Carla', surname: 'Wexby' } as const
+    const man = { living, gender: 'male', givenName: 'Brundel', surname: 'Thorn' } as const
+    const beside = (one: string, other: string) => ({ person1Id: one, person2Id: other })
+    const tree = (persons: Parameters<typeof smallTree>[0], couples: [string, string][]) =>
+      familyOf(
+        smallTree(
+          { root: { living, givenName: 'Zelpha', surname: 'Glimworth' }, ...persons },
+          { couples: couples.map(([a, b]) => ({ ...beside(a, b), marriage: null })) }
+        )
+      )
+    const found = (of: VisitorFamily, typed = 'Carla Wexby de Thorn') =>
+      who(of, typed, 'unknown', 10).candidates.map(({ person }) => person.id)
+
+    // Her mother is known and is not called Thorn: with a husband of that name it is her
+    // married name, and without one it is the name of somebody else.
+    const hers = { ...woman, mother: 'ma' }
+    const ma = { gender: 'female', givenName: 'Marva', surname: 'Krell' } as const
+    expect(found(tree({ wife: hers, ma, husband: man }, [['wife', 'husband']]))).toEqual(['wife'])
+    // Nobody beside her.
+    expect(found(tree({ wife: hers, ma, husband: man }, []))).toEqual([])
+    // Somebody of another surname beside her.
+    const krell = { ...man, surname: 'Krell' }
+    expect(found(tree({ wife: hers, ma, husband: krell }, [['wife', 'husband']]))).toEqual([])
+    // Beside a woman called Thorn: no husband.
+    const her = { ...man, gender: 'female' } as const
+    expect(found(tree({ wife: hers, ma, husband: her }, [['wife', 'husband']]))).toEqual([])
+    // A man's name is never read as a married one.
+    const him = { ...hers, gender: 'male' } as const
+    expect(found(tree({ wife: him, ma, husband: man }, [['wife', 'husband']]))).toEqual([])
+    // Nor is the name of a woman who has died that of whoever comes in.
+    const late = { ...hers, living: false, born: 1900 }
+    expect(found(tree({ wife: late, ma, husband: man }, [['wife', 'husband']]))).toEqual([])
+    // A given name that ends so is no married name: "de Jesús" finds whose it is.
+    const luz = { ...hers, givenName: 'Luz María de Lourdes' }
+    expect(
+      found(
+        tree({ wife: luz, ma, husband: man }, [['wife', 'husband']]),
+        'Luz María de Lourdes Wexby'
+      )
+    ).toEqual(['wife'])
   })
 
   it('test_a_tree_that_hides_the_names_of_the_living_answers_nobody_and_says_so', () => {
