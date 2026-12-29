@@ -658,6 +658,30 @@ MapPage ─┬─ TreeStore.origins        every century at once: countries, mov
 - In the mode another focus of the tree, or another centre of the fan, replaces the entry: one
   step back always leaves the mode.
 
+### What covers the page (`rt-sheet`, `rt-dialog`, `rt-popover`)
+
+- **A sheet and a dialog are one native modal `<dialog>`** with one directive on it,
+  `rtModalCover` (`shared/ui/cover`). `showModal()` makes the page behind inert and takes
+  it out of the tree that a screen reader reads; the veil is its `::backdrop`. Nothing in
+  the app sets `inert` or `aria-hidden`, and no page has to step back by itself.
+- The directive is the only code that moves the focus for them. It goes to the title that
+  names the dialog, Tab and Option+Tab stay inside, and when it closes the focus returns
+  to what had it. Safari gives a pressed button no focus, so `LastPress` remembers the
+  control that was pressed last and stands in for it.
+- Escape, the back gesture and a press that begins and ends on the veil ask to close.
+  Whoever owns `open` answers, so the signal and the dialog never disagree.
+- `rt-sheet` is a sheet at every width. `rt-dialog` is the same sheet below 1024px and a
+  dialog in the middle from there on, where it names its key ("Cerrar (Esc)"). Both take
+  `backLabel` inside a flow. The look of both is `cover-look.ts`.
+- The page does not scroll behind them (`html:has(dialog[open])` in `styles.css`), and
+  what is taller than the screen scrolls inside the sheet, which leaves a strip of the
+  veiled page above it.
+- `rt-popover` is not modal and has no veil: the page beside it stays in reach. Its
+  trigger (`rtPopoverTrigger`) opens and closes it; Escape, a press outside and the focus
+  going elsewhere close it. Below 1024px it stands in the page under its trigger instead
+  of hanging over it.
+- The 1024px of both is the `desktop:` variant of the token file.
+
 ### A person, the search and "Who am I?"
 
 ```
