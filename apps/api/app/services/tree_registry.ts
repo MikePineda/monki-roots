@@ -1,6 +1,7 @@
 import { inject } from '@adonisjs/core'
 import hash from '@adonisjs/core/services/hash'
 import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import Tree from '#models/tree'
 import type { LivingDecisions } from '#domain/living_portraits'
 import { normalizePassphrase, requireStrongPassphrase } from '#domain/passphrase'
@@ -46,10 +47,14 @@ export class TreeRegistry {
   /** Fails early, before the owner types a passphrase. */
   async assertAvailable(details: TreeDetails): Promise<TreeDetails> {
     const checked = requireTreeDetails(details)
-    if (await Tree.findBy('slug', checked.slug)) {
+    await this.requireFreeSlug(checked.slug)
+    return checked
+  }
+
+  async requireFreeSlug(slug: string, client?: TransactionClientContract): Promise<void> {
+    if (await Tree.findBy('slug', slug, { client })) {
       throw new TreeOperationError('E_TREE_EXISTS', 'There is a tree with that slug already')
     }
-    return checked
   }
 
   async create(details: TreeDetails, passphrase: string): Promise<Tree> {
