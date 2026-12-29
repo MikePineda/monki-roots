@@ -38,7 +38,7 @@ describe('RtSegmentedControlComponent', () => {
   it('test_selected_segment_has_three_cues', async () => {
     const [selected, other] = (await render()).options
 
-    for (const cue of ['bg-accent-soft', 'line-selected', 'font-semibold']) {
+    for (const cue of ['bg-accent-soft', 'line-selected', 'font-bold']) {
       expect(selected.classList.contains(cue), cue).toBe(true)
       expect(other.classList.contains(cue), cue).toBe(false)
     }

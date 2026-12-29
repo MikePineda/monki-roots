@@ -38,7 +38,7 @@ export type ListRowKind = 'person' | 'destination'
         <span class="type-year block wrap-anywhere text-ink-2">{{ detail() }}</span>
       }
       @if (note()) {
-        <span class="type-label block font-semibold wrap-anywhere text-ink-1">{{ note() }}</span>
+        <span class="type-label block font-bold wrap-anywhere text-ink-1">{{ note() }}</span>
       }
     </span>
     @if (portrait(); as portrait) {
@@ -100,7 +100,7 @@ export class RtListRowComponent {
         ? 'type-body-strong'
         : this.legendary()
           ? 'type-name-legendary text-ink-2'
-          : 'type-name'
+          : 'type-name-row'
     return `block wrap-anywhere ${style}`
   })
 }

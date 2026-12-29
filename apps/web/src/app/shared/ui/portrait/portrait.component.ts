@@ -57,7 +57,7 @@ const WIDTHS: Record<PortraitSize, string> = {
       }
     } @else if (initials()) {
       <span
-        class="portrait-initials flex aspect-4/5 w-full items-center justify-center overflow-hidden rounded-sm border border-hairline bg-surface-2 text-ink-2"
+        class="type-face flex aspect-4/5 w-full items-center justify-center overflow-hidden rounded-sm border border-hairline bg-surface-2 text-ink-2"
         [attr.role]="alt() ? 'img' : null"
         [attr.aria-label]="alt() || null"
         [attr.aria-hidden]="alt() ? null : true"

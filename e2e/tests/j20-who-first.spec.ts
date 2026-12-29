@@ -136,7 +136,7 @@ test.describe('J20 who am I, before any page', () => {
       await expect(page.getByTestId('thread.line')).toHaveCount(0)
 
       // Found by their name, which the entry of the history keeps while the question is there.
-      const name = await page.getByTestId('who.person').nth(1).locator('.type-name').innerText()
+      const name = await page.getByTestId('who.person').nth(1).locator('.type-name-row').innerText()
       await field(page).fill(name)
       await expect(page.getByTestId('search.count')).not.toBeEmpty()
       await expect.poll(() => typed(page)).toContain(name)

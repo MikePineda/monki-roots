@@ -20,7 +20,7 @@ import { RtCenturyRulerComponent } from './century-ruler.component'
     >
       <path d="M8 1 15 8 8 15 1 8Z" />
     </svg>
-    <span class="font-semibold tabular-nums">{{ year() }}</span> · {{ text() }}
+    <span class="font-bold tabular-nums">{{ year() }}</span> · {{ text() }}
   `,
 })
 export class RtEventNoteComponent {

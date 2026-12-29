@@ -225,6 +225,8 @@ describe('architecture', () => {
     ['raw colour', '<path fill="white" />'],
     ['font family', "p { font-family: 'Georgia' }"],
     ['font family', '<p class="font-[Georgia]"></p>'],
+    ['font family', "pen.font = '560 20px Fraunces'"],
+    ['font family', "const face = 'Nunito Sans'"],
     ['pixel font size', 'p { font-size: 17px }'],
     ['pixel font size', 'p { font: 400 17px/26px var(--family-sans) }'],
     ['pixel font size', '<p class="text-[17px]"></p>'],
@@ -236,6 +238,14 @@ describe('architecture', () => {
     const text = 'p { color: var(--ink-1); font: var(--type-body); border: 1px solid currentColor }'
 
     expect(tokenViolations(text)).toEqual([])
+  })
+
+  it('test_token_rule_accepts_the_file_of_a_font_which_is_not_its_name', () => {
+    const preload =
+      '<link rel="preload" as="font" href="/fonts/fraunces-latin-full-normal.woff2" />'
+
+    expect(tokenViolations(preload)).toEqual([])
+    expect(tokenViolations('/fonts/nunito-sans-latin-opsz-normal.woff2')).toEqual([])
   })
 
   it('test_features_never_import_other_features', () => {

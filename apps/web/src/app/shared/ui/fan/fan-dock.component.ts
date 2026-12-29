@@ -17,7 +17,7 @@ export class RtFanDockComponent {
   private readonly stageFrame = inject(RtStageFrameComponent, { optional: true })
   protected readonly place = computed(() =>
     this.stageFrame?.isWhole()
-      ? 'visible fixed inset-x-0 bottom-0 z-20 mx-auto block max-w-(--container-max) bg-surface-1 pb-[env(safe-area-inset-bottom)]'
+      ? 'visible fixed inset-x-0 bottom-0 z-20 mx-auto block max-w-(--column-max) bg-surface-1 pb-[env(safe-area-inset-bottom)]'
       : 'sticky bottom-[calc(var(--nav)+env(safe-area-inset-bottom))] z-10 -mx-4 block'
   )
 }

@@ -39,7 +39,7 @@ export interface Bar {
               [style.width.%]="row.share"
             ></span>
           </span>
-          <span class="text-right font-semibold tabular-nums">
+          <span class="text-right font-bold tabular-nums">
             {{ row.bar.text ?? row.bar.value }}
           </span>
         </li>

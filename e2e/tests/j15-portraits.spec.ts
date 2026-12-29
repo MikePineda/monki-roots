@@ -85,7 +85,7 @@ test.describe('J15 the portraits', () => {
     // Names begin at the same edge, chevrons end at the same one, and the row is no taller.
     const [one, other] = await Promise.all(
       [withOne, without].map(async (row) => ({
-        name: (await row.locator('.type-name').boundingBox())!.x,
+        name: (await row.locator('.type-name-row').boundingBox())!.x,
         chevron: (await row.locator('rt-icon').boundingBox())!.x,
       }))
     )
@@ -93,7 +93,7 @@ test.describe('J15 the portraits', () => {
     const box = (await withOne.locator('img').boundingBox())!
     expect([Math.round(box.width), Math.round(box.height)]).toEqual([40, 50])
 
-    const name = await withOne.locator('.type-name').innerText()
+    const name = await withOne.locator('.type-name-row').innerText()
     await withOne.getByRole('link').click()
     await expectDrawn(face(page).getByRole('img', { name: `Retrato de ${name}` }))
     const address = page.url()
@@ -142,7 +142,8 @@ test.describe('J15 the portraits', () => {
     await expectDrawn(people.nth(portrayed.indexOf(true)).locator('img'))
     const edges = await people.evaluateAll((links) =>
       links.map(
-        (one) => one.querySelector('.type-name, .type-name-legendary')!.getBoundingClientRect().x
+        (one) =>
+          one.querySelector('.type-name-row, .type-name-legendary')!.getBoundingClientRect().x
       )
     )
     expect(new Set(edges).size).toBe(1)

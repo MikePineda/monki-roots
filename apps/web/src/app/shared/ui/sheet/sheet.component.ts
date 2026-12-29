@@ -28,7 +28,7 @@ const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabi
     <dialog
       #dialog
       tabindex="-1"
-      class="fixed inset-x-0 top-auto bottom-[calc(var(--nav)+env(safe-area-inset-bottom))] mx-auto my-0 max-h-[75dvh] w-full max-w-(--container-max) overflow-y-auto overscroll-contain border-t-3 border-ink-1 bg-surface-1 text-ink-1 backdrop:bg-transparent"
+      class="fixed inset-x-0 top-auto bottom-[calc(var(--nav)+env(safe-area-inset-bottom))] mx-auto my-0 max-h-[75dvh] w-full max-w-(--column-max) overflow-y-auto overscroll-contain border-t-3 border-ink-1 bg-surface-1 text-ink-1 backdrop:bg-transparent"
       [attr.aria-labelledby]="headingId"
       (cancel)="dismiss($event)"
       (close)="open.set(false)"

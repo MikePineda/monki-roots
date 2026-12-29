@@ -128,7 +128,11 @@ test.describe('J06 the timeline', () => {
 
     // `life_blocks.ts` counts on this width for a life of 40 years to have 24 px.
     expect(Math.min(...sizes.map(({ width }) => width))).toBeGreaterThanOrEqual(294)
-    expect(Math.max(...sizes.map(({ height }) => height))).toBeLessThanOrEqual(56)
+    // A name, a line of years and the bar are 58 px. A long name or long years take a second
+    // line, as everywhere, and never a third.
+    const heights = sizes.map(({ height }) => height).sort((one, other) => one - other)
+    expect(heights[Math.floor(heights.length / 2)]).toBeLessThanOrEqual(58)
+    expect(heights.at(-1)).toBeLessThanOrEqual(84)
   })
 
   // One test for each view: the page is long, and axe reads all of it.
