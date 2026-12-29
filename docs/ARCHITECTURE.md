@@ -959,24 +959,26 @@ eight (`NAMES_OFFERED`) and adds the year from `CLOCK`.
     way wherever they stand: "de la Morplington" finds its father after two given
     names as after one, and "María de Lourdes Wexby Tolland" the couple.
   - _Never offered._ `except` (pass the id of whoever was just chosen in "Is this
-    you?"), also not as the other parent of a suggestion; a living person who carries
-    the whole typed name with both surnames (nobody is their own parent); somebody
-    who cannot have an adult child today (`adult_descendant_span.ts`: born less than
-    12 + 18 years ago, twice 12 for a grandparent, or dead before 12; without a year
-    they stay possible); the husband of a woman whose married name the typed one may
-    be (`married_reading.ts`), and with him everybody whom a first surname inside that
-    ending would find: his father, his brothers, their sons. Her own parents are found
-    by the words before it. Nobody is left out for the ending alone.
-  - _The family somebody made_ (`own_family.ts`). However the name was read: the
-    partners, children and grandchildren of a living person whose name and surname the
-    typed ones are (`confirmed_name.ts`), or of such a wife, are not offered alone nor
-    as grandparents. A namesake loses no real parent by it, because a child carries the
-    father's first surname and then the mother's. So of these relatives stay whoever
-    has as first surname all that was typed as one (the father of Ana Thorn, daughter
-    of an Ana Thorn; the son of an Anselm Thorn, for a grandson called like him), and a
-    partner with whom a child would carry both typed surnames. "Ana Thorn Wexby",
-    daughter of Ana Wexby, is not her mother's name at all: the surnames count in their
-    order. Two parents found together by both surnames are always offered.
+    you?"), also not as the other parent of a suggestion; and somebody who cannot have
+    an adult child today (`adult_descendant_span.ts`: born less than 12 + 18 years ago,
+    twice 12 for a grandparent, or dead before 12; without a year they stay possible).
+  - _Always offered._ Two parents whom both surnames of the whole typed name find
+    together, whatever else the name may be: "Carla de la Vorn de la Vorn" is the
+    married name of a woman of the tree and the name of her daughter.
+  - _The family somebody made_ (`own_family.ts`). However the name was read, and only
+    by a part of it or alone: a living person whose name and surname the typed ones are
+    (`confirmed_name.ts`), or a woman whose married name they may be
+    (`married_reading.ts`), and the partners, children and grandchildren of each, are
+    not offered. With such a wife no first surname is read inside the ending, so the
+    father and the brothers of her husband are not found either; her own parents are
+    found by the words before it. Nobody is left out for the ending alone. A namesake
+    loses no real parent by it, because a child carries the father's first surname and
+    then the mother's. So of these relatives stay whoever has all that was typed for a
+    surname, or begins with it (the father of Ana Thorn, daughter of an Ana Thorn; the
+    son of an Anselm Thorn, for a grandson called like him), and a partner with whom a
+    child would carry both typed surnames, also where a record has two surnames as one.
+    "Ana Thorn Wexby", daughter of Ana Wexby, is not her mother's name at all: the
+    surnames count in their order.
   - _Order._ The kind (couple, one parent, grandparents); the living first; how near
     their generation is to that of the root's parents, or grandparents for
     `grandparents`; the chosen side; born most recently. The side sits below what the
@@ -991,7 +993,14 @@ eight (`NAMES_OFFERED`) and adds the year from `CLOCK`.
     is the father or the mother (`parent`, or a couple with such a member), and whether
     a parent alone is one at all when another reading of the name explains more of its
     words (`weighed_readings.ts`: a surname that nobody of the tree has, or a surname of
-    the tree taken for a given name, is not explained); or
+    the tree taken for a given name, is not explained). It is a question too, and never
+    one press, for whoever may be the visitor or of the family they made (here it is
+    enough that nothing in the tree speaks against the name, `name_closeness.ts`), and
+    for everybody else beside a couple of these; for a parent alone found only by a
+    surname that stands where that of a husband would, after "de" and at least two
+    words ("Carla Wexby de Thorn", "Ana Lucía de Thorn"), whether the tree knows of a
+    marriage or not; and, beside a couple of the whole name, for whoever else a
+    married name finds. Or
     `parentOrGrandparent`, for a `father` or a `mother` with nobody beside them who is
     of the generation of the root's grandparents or older and could have a grown
     grandchild: "your father or your grandfather?". Its `parent` is the viewer for the
@@ -999,6 +1008,11 @@ eight (`NAMES_OFFERED`) and adds the year from `CLOCK`.
     is. So `asks` may come with a `father` or a `mother` who has nobody in `beside`.
     `said` is the hint for that screen, `beside` and `children` tell namesakes
     apart.
+  - _The principle, checked_ (`generated_families.spec.ts`). Thousands of families made
+    from a seed: an absent child finds a parent, two parents of the whole name are
+    offered together, and nobody of the family a recorded visitor made is a whole
+    answer. The exceptions have a name and an exact count in the spec, so a change of
+    the rules that adds one fails.
 - **Who could have a living child** (`living_descendant_span.ts`, with "today" passed
   in): the living; the dead born late enough that a child of theirs could still be
   alive (a child by 50 for a woman and 70 for a man, a life of 120 years: born from
@@ -1068,7 +1082,8 @@ nothing) and `failed` (later it may work). No request waits longer than
     which no page can reach. A link that let somebody in or was refused for good is
     spent: `KeptLink` remembers it with its tree in the memory of the page, `hasLink`
     is false for it wherever it appears, and `LinkEntry` takes the fragment out as soon
-    as a navigation ends on an address that has it. Another link works as ever. A
+    as a navigation ends on an address that has it, and as soon as it is spent, for
+    whoever went back while the answer was on its way. Another link works as ever. A
     reload forgets what was spent, so going back after one finds the link again.
   - _Kept or forgotten._ `tooMany`, `offline`, `full` and `failed` keep it in the page
     for another press. It is forgotten when it let somebody in, at `closedLink` and
