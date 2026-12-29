@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core'
 import { RouterLink, RouterLinkActive } from '@angular/router'
-import type { Destination } from '../destination/destination'
+import { destinationMatch, type Destination } from '../destination/destination'
 import { RtIconComponent } from '../icon/icon.component'
 
 /**
@@ -39,7 +39,7 @@ const CURRENT = 'bg-accent-soft font-bold text-accent'
           [routerLink]="item.path"
           routerLinkActive
           ariaCurrentWhenActive="page"
-          [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+          [routerLinkActiveOptions]="match(item)"
           [attr.data-testid]="'nav.' + item.id"
         >
           <rt-icon [name]="item.icon" />
@@ -56,4 +56,5 @@ export class RtBottomNavComponent {
 
   protected readonly current = `${PILL} ${CURRENT}`
   protected readonly idle = `${PILL} ${IDLE}`
+  protected readonly match = destinationMatch
 }

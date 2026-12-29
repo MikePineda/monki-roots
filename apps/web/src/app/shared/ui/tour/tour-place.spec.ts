@@ -81,6 +81,16 @@ describe('placeTour', () => {
     expect(placed.lit!.width).toBeGreaterThan(250)
   })
 
+  it('test_a_low_bar_stays_whole_on_a_phone_turned_sideways_and_the_card_scrolls_a_little', () => {
+    const card = { width: 358, height: 304 }
+    const view = { width: 844, height: 390 }
+    const placed = placeTour({ view, piece: box(0, 320, 844, 70), clear: NONE, card })
+
+    expect(placed.lit!.width).toBe(844 - 2 * RING)
+    expect(placed.card.height).toBe(320 - GAP - EDGE)
+    expect(overlap(placed.lit!, cardBox(placed, card))).toBe(false)
+  })
+
   it('test_a_small_piece_is_never_cut_and_the_card_gives_way_and_scrolls', () => {
     const view = { width: 360, height: 740 }
     const piece = box(0, 630, 360, 110)

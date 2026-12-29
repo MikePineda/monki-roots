@@ -16,7 +16,10 @@ import {
 import { RtButtonComponent } from '../button/button.component'
 import { RtModalCoverDirective } from '../cover/modal-cover.directive'
 import { tourPiece } from './tour-piece'
-import { placeTour, type TourPlace } from './tour-place'
+import { EDGE, placeTour, type TourPlace } from './tour-place'
+
+/** How long the card waits where it is for a piece on another page, before it goes to the middle. */
+const PATIENCE_MS = 500
 
 /** One step: what it says, and the name of what it points at (`data-tour`). */
 export interface TourStepWords {
@@ -26,6 +29,8 @@ export interface TourStepWords {
   piece: string
   /** The corners of the piece: `pill` for one that is round. A card without it. */
   corners?: 'card' | 'pill'
+  /** Its content reaches its edge: the ring keeps clear of it. */
+  loose?: boolean
 }
 
 /** Each `…Key` names its key too, for a desktop. */
@@ -41,6 +46,11 @@ export interface TourLabels {
   /** What the last button says in place of `next`. */
   done: string
 }
+
+/** Between the ring and a `loose` piece. */
+const AIR = 6
+
+const NOWHERE: TourPlace = { lit: null, card: { left: 0, top: 0, height: 0 } }
 
 let created = 0
 
@@ -75,6 +85,7 @@ let created = 0
         <div
           #veil
           data-part="veil"
+          (mousedown)="$event.preventDefault()"
           class="absolute inset-0 overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] transition-colors duration-(--motion-base)"
           [class.bg-scrim]="place().lit === null"
         >
@@ -140,7 +151,7 @@ let created = 0
               @if ($index === at()) {
                 <h2
                   tabindex="-1"
-                  class="type-title wrap-break-word hyphens-auto outline-none"
+                  class="type-title wrap-break-word outline-none @max-words:type-name"
                   [id]="titleId"
                   [attr.aria-describedby]="countId + ' ' + textId"
                 >
@@ -203,7 +214,7 @@ export class RtTourComponent {
 
   protected readonly step = computed(() => this.steps().at(this.at()))
   protected readonly isLast = computed(() => this.at() >= this.steps().length - 1)
-  protected readonly place = signal<TourPlace>({ lit: null, card: { left: 0, top: 0, height: 0 } })
+  protected readonly place = signal<TourPlace>(NOWHERE)
   /** The window leaves the card less than it needs: its words scroll, its buttons do not. */
   protected readonly scrolls = signal(false)
 
@@ -216,14 +227,17 @@ export class RtTourComponent {
   private readonly veil = viewChild<ElementRef<HTMLElement>>('veil')
   private readonly card = viewChild<ElementRef<HTMLElement>>('card')
   private readonly words = viewChild<ElementRef<HTMLElement>>('words')
-  /** The step whose piece was brought in sight already. */
-  private brought: TourStepWords | undefined
+  /** The step that is looked for, and since when. */
+  private sought: { piece: string; since: number } | undefined
+  /** What was brought in sight already, and in how large a window. */
+  private brought: string | undefined
 
   constructor() {
     effect((onCleanup) => {
       const view = this.document.defaultView
       if (!this.shown() || !view) {
-        this.brought = undefined
+        this.brought = this.sought = undefined
+        this.place.set(NOWHERE)
         return
       }
       let frame = 0
@@ -289,10 +303,25 @@ export class RtTourComponent {
     const piece = tourPiece(this.document, step.piece)
     // Only the page itself goes under the bars of the frame; the bars are over it.
     const clear = piece?.closest('main') ? this.bars() : { top: 0, foot: 0 }
-    const placed = () => placeTour({ ...space, clear, piece: piece && boxOf(piece) })
+    const placed = () => placeTour({ ...space, clear, piece: piece && boxOf(piece, step.loose) })
     let place = placed()
-    if (piece && this.brought !== step) {
-      this.brought = step
+    if (this.sought?.piece !== step.piece) {
+      this.sought = { piece: step.piece, since: performance.now() }
+    }
+    const isPatient = performance.now() - this.sought.since < PATIENCE_MS
+    const before = this.place().card
+    if (piece === null && isPatient && before.height > 0) {
+      const { left, top } = before
+      const lowest = view.height - EDGE - space.card.height
+      place = {
+        lit: null,
+        card: { ...place.card, left, top: Math.max(EDGE, Math.min(top, lowest)) },
+      }
+    }
+    // Again when the window, or the text in the card, has another size.
+    const seen = `${step.piece} ${view.width} ${view.height} ${space.card.height}`
+    if (piece && this.brought !== seen) {
+      this.brought = seen
       if (piece.closest('main') && !isWhole(place, boxOf(piece))) {
         piece.scrollIntoView({ block: 'start', behavior: 'instant' })
         place = placed()
@@ -310,9 +339,10 @@ export class RtTourComponent {
   }
 }
 
-function boxOf(element: HTMLElement) {
+function boxOf(element: HTMLElement, isLoose = false) {
   const { left, top, width, height } = element.getBoundingClientRect()
-  return { left, top, width, height }
+  const air = isLoose ? AIR : 0
+  return { left: left - air, top: top - air, width: width + 2 * air, height: height + 2 * air }
 }
 
 function isWhole({ lit }: TourPlace, piece: { width: number; height: number }): boolean {

@@ -1,3 +1,4 @@
+import { NgComponentOutlet } from '@angular/common'
 import {
   ChangeDetectionStrategy,
   Component,
@@ -36,9 +37,11 @@ import { RtFirstVisitFrameComponent } from '../../shared/ui/first-visit-frame/fi
 import type { IconName } from '../../shared/ui/icon/icon-names'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
+import { RtRailActionComponent } from '../../shared/ui/rail/rail-action.component'
 import { RtRailComponent } from '../../shared/ui/rail/rail.component'
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 import { NewBuildNotice } from '../new_build/new_build_notice'
+import { TreeTour } from '../tour/tree_tour'
 import { ShareSheet } from '../sharing/share_sheet'
 import { OldAppNotice } from './old_app_notice'
 import { TopLine } from './top_line'
@@ -68,6 +71,7 @@ const ICONS: Record<(typeof DESTINATIONS)[number], IconName> = {
   selector: 'app-tree',
   imports: [
     NewBuildNotice,
+    NgComponentOutlet,
     OldAppNotice,
     RouterOutlet,
     RtAppFrameComponent,
@@ -75,6 +79,7 @@ const ICONS: Record<(typeof DESTINATIONS)[number], IconName> = {
     RtFirstVisitFrameComponent,
     RtLoadingStateComponent,
     RtNoteComponent,
+    RtRailActionComponent,
     RtRailComponent,
     RtStackComponent,
     ShareSheet,
@@ -97,9 +102,29 @@ const ICONS: Record<(typeof DESTINATIONS)[number], IconName> = {
           [treeName]="gate.treeName()"
           [items]="destinations()"
           [note]="'nav.private' | transloco"
-        />
+        >
+          <button
+            rt-rail-action
+            type="button"
+            icon="compass"
+            aria-haspopup="dialog"
+            data-testid="rail.tour"
+            (click)="tour.start()"
+          >
+            {{ 'tour.action' | transloco }}
+          </button>
+        </rt-rail>
         <app-top-line rtFrameTopLine data-testid="topLine" [searching]="searching()" />
         <div rtFrameNotice>
+          <div aria-live="polite">
+            @if (tour.failed()) {
+              <rt-note
+                icon="circle-alert"
+                data-testid="tour.failed"
+                [text]="'tour.failed' | transloco"
+              />
+            }
+          </div>
           <!-- A copy too old for the tree has a notice of its own, with the same way out. -->
           @if (!store.appIsTooOld()) {
             <app-new-build-notice />
@@ -117,12 +142,14 @@ const ICONS: Record<(typeof DESTINATIONS)[number], IconName> = {
         </rt-stack>
         <rt-bottom-nav
           rtFrameNav
+          data-tour="places"
           data-testid="nav"
           [label]="'nav.label' | transloco"
           [items]="destinations()"
         />
       </rt-app-frame>
       <app-share-sheet [slug]="slug()" />
+      <ng-container *ngComponentOutlet="tour.view()" />
     } @else {
       <rt-first-visit-frame>
         <rt-stack gap="md">
@@ -162,6 +189,7 @@ export default class TreeLayout {
   protected readonly gate = inject(TreeGate)
   protected readonly store = inject(TreeStore)
   protected readonly updater = inject(AppUpdater)
+  protected readonly tour = inject(TreeTour)
 
   private readonly sharing = inject(CardSharing)
   private readonly router = inject(Router)

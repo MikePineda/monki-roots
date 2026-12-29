@@ -24,14 +24,16 @@ export interface TourPlace {
   card: { left: number; top: number; height: number }
 }
 
-/** The ring and the paper outside it: a lit piece keeps this from the edge of the window. */
-export const RING = 5
+/** The ring: a lit piece keeps this from the edge of the window. The paper outside it may leave. */
+export const RING = 3
 /** From the lit piece to the card: the ring, and air. */
 export const GAP = 16
 /** From the card to the edge of the window. */
 export const EDGE = 12
 /** A piece is cut no shorter than this, and one that is smaller is not cut at all. */
-export const LEAST_LIT = 120
+export const LEAST_LIT = 160
+/** A card that gets this much of its height scrolls a little rather than hide half of a bar. */
+const ENOUGH = 0.75
 /** Less than this in sight says nothing about a piece. */
 const LEAST_SEEN = 24
 
@@ -41,7 +43,8 @@ type Side = 'below' | 'above' | 'right' | 'left'
  * Where the lit piece and the card of a step stand: the card beside the piece, never over it
  * and always whole in the window. Beside a tall piece it goes to its side first, else under
  * it. Where both do not fit, a large piece is lit as far as the card leaves it; where that is
- * too little, the card is made shorter and scrolls.
+ * too little, the card is made shorter and scrolls. A low bar is not cut across, because the
+ * step is about all that is in it: there the card gives way first.
  */
 export function placeTour({ view, piece, card, clear }: TourSpace): TourPlace {
   const seen = piece && inSight(piece, view, clear)
@@ -55,6 +58,11 @@ export function placeTour({ view, piece, card, clear }: TourSpace): TourPlace {
 
   const free = sides.find((side) => room(side) >= need(side) && fitsAcross(side, view, card))
   if (free) return { lit: seen, card: standing(free, seen, view, card) }
+
+  const over = room('above') >= room('below') ? 'above' : 'below'
+  if (seen.height < LEAST_LIT && seen.width > card.width && room(over) >= ENOUGH * card.height) {
+    return { lit: seen, card: standing(over, seen, view, { ...card, height: room(over) }) }
+  }
 
   // The piece gives what the card lacks, on the side that leaves the most of it.
   const cuts = sides

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core'
 import { RouterLink, RouterLinkActive } from '@angular/router'
-import type { Destination } from '../destination/destination'
+import { destinationMatch, type Destination } from '../destination/destination'
 import { RtIconComponent } from '../icon/icon.component'
 
 /**
@@ -37,7 +37,7 @@ const CURRENT = 'bg-accent-soft font-bold text-accent'
       <span class="type-caption text-ink-2">{{ treeLabel() }}</span>&ngsp;
       <span class="type-name wrap-anywhere text-ink-1">{{ treeName() }}</span>
     </p>
-    <nav class="flex flex-col gap-1" [attr.aria-label]="label()">
+    <nav class="flex flex-col gap-1" data-tour="places" [attr.aria-label]="label()">
       @for (item of items(); track item.id) {
         <a
           #link="routerLinkActive"
@@ -45,7 +45,7 @@ const CURRENT = 'bg-accent-soft font-bold text-accent'
           [routerLink]="item.path"
           routerLinkActive
           ariaCurrentWhenActive="page"
-          [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+          [routerLinkActiveOptions]="match(item)"
           [attr.data-testid]="'rail.' + item.id"
         >
           <span
@@ -94,4 +94,5 @@ export class RtRailComponent {
 
   protected readonly current = `${ROW} ${CURRENT}`
   protected readonly idle = `${ROW} ${IDLE}`
+  protected readonly match = destinationMatch
 }

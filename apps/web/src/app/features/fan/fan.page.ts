@@ -166,6 +166,7 @@ const RINGS_WITH_TEXT = 4
             >
               <rt-fan
                 data-testid="fan.chart"
+                data-tour="drawing"
                 [sectors]="sectors()"
                 [centre]="centreFace()"
                 [selected]="picked()?.position ?? null"
@@ -231,6 +232,7 @@ const RINGS_WITH_TEXT = 4
             <rt-person-panel
               rtSplitSide
               data-testid="fan.panel"
+              data-tour="panel"
               [label]="'person.panel' | transloco"
               [personLabel]="chosen()?.givenName ?? ('person.panelTab' | transloco)"
               [listLabel]="'person.everybody' | transloco"

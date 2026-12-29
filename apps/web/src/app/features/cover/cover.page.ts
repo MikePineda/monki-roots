@@ -14,6 +14,7 @@ import { sayCard, type ShareCard } from '../../domain/sharing/share_card'
 import { calendarDay, factOfTheDay } from '../../domain/tree/fact_of_the_day'
 import { factPhrase } from '../../domain/tree/fact_phrase'
 import { FamilyAlbumOfViewer } from '../../layouts/album/family_album'
+import { TourOffer } from '../../layouts/tour/tour_offer'
 import { PageHead } from '../../layouts/page_head/page_head'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtCardComponent } from '../../shared/ui/card/card.component'
@@ -58,6 +59,7 @@ import { CoverRecords } from './cover_records'
     RtSplitComponent,
     RtSplitLastDirective,
     RtStackComponent,
+    TourOffer,
     TranslocoPipe,
   ],
   providers: [PhraseTexts],
@@ -104,7 +106,9 @@ import { CoverRecords } from './cover_records'
             [text]="(reason === 'offline' ? 'tree.staleOffline' : 'tree.staleFailed') | transloco"
           />
         }
-        <app-family-album data-testid="cover.album" />
+        <app-family-album data-testid="cover.album" data-tour="album" />
+        <!-- After the album, which has the first screen of a phone to itself. -->
+        <app-tour-offer />
 
         <rt-stack rtSplitSide>
           @if (summary.value(); as summary) {
