@@ -12,11 +12,31 @@ const packOf = (packed: TreeData) => ({
   ...encodeSnapshot(packed, NOW),
   parserVersion: PARSER_VERSION as unknown,
 })
-const damaged = (change: (pack: any) => void): TreeSnapshot => {
-  const pack = structuredClone(packOf(tree))
+const damaged = (change: (pack: any) => void, from = tree): TreeSnapshot => {
+  const pack = structuredClone(packOf(from))
   change(pack)
   return pack
 }
+
+/** What reading an export document never yields as an id. */
+const NEVER_IDS = [' device:you', 'device:you ', '\tdevice:you', 'device:you\n', ' ', '']
+
+/** One person with a father and a partner who have no row. */
+const linked = smallTree(
+  { 'device you': {} },
+  {
+    links: [
+      {
+        childId: 'device you',
+        parentId: 'no row',
+        role: 'father',
+        lineage: 'unknown',
+        preferred: true,
+      },
+    ],
+    couples: [{ person1Id: 'device you', person2Id: 'nobody', marriage: null }],
+  }
+)
 
 test.group('Tree pack parser', () => {
   test('test_a_pack_reads_back_as_the_tree_that_was_packed', ({ assert }) => {
@@ -146,6 +166,57 @@ test.group('Tree pack parser', () => {
     for (const pack of [withYear(9999), withYear(-9999), withYear(null), withCount(1_000_000)]) {
       assert.equal(parseTreeSource(pack).format, 'tree_pack')
     }
+  })
+
+  test(
+    'test_a_pack_with_a_person_id_that_is_empty_or_has_white_space_around_it_is_refused: "{$self}"'
+  )
+    .with(NEVER_IDS)
+    .run(({ assert }, id) => {
+      const pack = damaged((it) => (it.persons.id[0] = id))
+
+      assert.throws(() => parseTreeSource(pack), 'The tree pack is damaged')
+    })
+
+  test(
+    'test_a_pack_with_a_root_id_that_is_empty_or_has_white_space_around_it_is_refused: "{$self}"'
+  )
+    .with(NEVER_IDS)
+    .run(({ assert }, id) => {
+      const pack = damaged((it) => (it.rootPersonId = id))
+
+      assert.throws(() => parseTreeSource(pack), 'The tree pack is damaged')
+    })
+
+  test(
+    'test_a_pack_with_a_link_to_an_id_that_is_empty_or_has_white_space_around_it_is_refused: "{$self}"'
+  )
+    .with(NEVER_IDS)
+    .run(({ assert }, id) => {
+      // Somebody without a row is named by a text, and that text is their id.
+      const absent = (it: TreeSnapshot) => -it.strings.push(id)
+
+      for (const pack of [
+        damaged((it) => (it.links.child[0] = absent(it)), linked),
+        damaged((it) => (it.links.parent[0] = absent(it)), linked),
+        damaged((it) => (it.couples.person1[0] = absent(it)), linked),
+        damaged((it) => (it.couples.person2[0] = absent(it)), linked),
+      ]) {
+        assert.throws(() => parseTreeSource(pack), 'The tree pack is damaged')
+      }
+    })
+
+  test('test_a_pack_may_name_somebody_it_has_no_row_for_and_keep_spaces_inside_an_id', ({
+    assert,
+  }) => {
+    const { tree: read } = parseTreeSource(packOf(linked))
+
+    assert.equal(read.rootPersonId, 'device you')
+    assert.deepEqual(read.parentLinks, linked.parentLinks)
+    assert.deepEqual(read.couples, linked.couples)
+    // A text that names nobody is no id, whatever it looks like.
+    const named = damaged((it) => (it.persons.givenName[0] = it.strings.push(' device:you') - 1))
+    assert.equal(parseTreeSource(named).tree.persons[0].givenName, ' device:you')
   })
 
   test('test_a_pack_with_too_many_persons_is_rejected', ({ assert }) => {

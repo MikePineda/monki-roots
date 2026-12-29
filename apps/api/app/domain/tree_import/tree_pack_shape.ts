@@ -1,4 +1,5 @@
 import { isCalendarYear, isSourceCount } from '@monkiroots/shared'
+import { isImportedPersonId } from '#domain/tree_import/imported_person_id'
 import { asRecord } from '#domain/tree_import/untrusted_value'
 
 type Check = (value: unknown) => boolean
@@ -15,12 +16,14 @@ function isWithin(value: unknown, from: number, before: number): boolean {
 /**
  * Whether a value has every column of a `TreeSnapshot`, of equal length and
  * with references that lead somewhere. `decodeSnapshot` trusts all of that.
+ * Whoever it names has an id that an export document could have given them.
  */
 export function isTreePackShape(value: unknown): boolean {
   const pack = asRecord(value)
   if (pack === null) return false
   const { strings } = pack
-  if (![pack.treeName, pack.rootPersonId, pack.generatedAt].every(isString)) return false
+  if (![pack.treeName, pack.generatedAt].every(isString)) return false
+  if (!isImportedPersonId(pack.rootPersonId)) return false
   if (!Array.isArray(strings) || !strings.every(isString)) return false
 
   const isText: Check = (ref) => isWithin(ref, 0, strings.length)
@@ -32,7 +35,10 @@ export function isTreePackShape(value: unknown): boolean {
 
   const persons = asRecord(pack.persons)
   const personCount = lengthOf(persons?.id)
-  const isPerson: Check = (ref) => isWithin(ref, -strings.length, personCount)
+  // Somebody without a row is named by a text, which is their id.
+  const isPerson: Check = (ref) =>
+    isWithin(ref, 0, personCount) ||
+    (isWithin(ref, -strings.length, 0) && isImportedPersonId(strings[-1 - (ref as number)]))
   const hasEvents = (events: unknown, owners: number) =>
     hasColumns(events, lengthOf(asRecord(events)?.row), {
       row: (row) => isWithin(row, 0, owners),
@@ -60,7 +66,7 @@ export function isTreePackShape(value: unknown): boolean {
   const coupleCount = lengthOf(couples?.person1)
   return (
     hasColumns(persons, personCount, {
-      id: isString,
+      id: isImportedPersonId,
       givenName: isText,
       surname: isText,
       displayName: (name) => name === null || isString(name),
