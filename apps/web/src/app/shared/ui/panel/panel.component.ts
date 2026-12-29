@@ -3,14 +3,14 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core'
 let created = 0
 
 /**
- * The one raised sheet of a screen: a small heading, an action beside it
- * (`<button rtPanelAction>`) and the content.
+ * A card with its heading inside and an action beside it (`<button rtPanelAction>`), then
+ * the content. Like every card it is filled, with 20px corners and no edge.
  */
 @Component({
   selector: 'rt-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    'class': 'block rounded-sm border border-hairline bg-surface-1 px-3.5 pt-1 pb-3',
+    'class': 'block rounded-md bg-surface-1 px-4 pt-1 pb-4',
     'role': 'group',
     '[attr.aria-labelledby]': 'headingId',
   },

@@ -14,22 +14,34 @@ export interface Segment<T extends string = string> {
   disabled?: boolean
 }
 
+/** 24px corners make a pill of a segment of one line, and keep one of two lines soft. */
 const SEGMENT =
-  'type-label ring-inside flex min-h-(--target) min-w-0 cursor-pointer flex-col items-center ' +
-  'justify-center px-1 py-1 text-ink-1 transition-colors disabled:cursor-default ' +
-  'disabled:bg-surface-2 disabled:text-ink-3'
+  'type-label flex min-h-(--target) min-w-0 cursor-pointer flex-col items-center justify-center ' +
+  'rounded-lg px-1 py-1 transition-colors disabled:cursor-default disabled:border-dashed ' +
+  'disabled:border-hairline-strong disabled:bg-surface-2 disabled:text-ink-3'
+const CHOSEN = 'border border-ink-1 bg-ink-1 font-bold text-surface-0'
+const IDLE = 'border border-hairline-strong text-ink-1 enabled:hover:bg-surface-2'
+/** The marker of a branch reads on its own tint and not on ink: there the edge says "chosen". */
+const TINTS: Record<BranchSlot, string> = {
+  1: 'bg-branch-1-soft',
+  2: 'bg-branch-2-soft',
+  3: 'bg-branch-3-soft',
+  4: 'bg-branch-4-soft',
+}
 
 /**
- * Switches between two to four views of the same thing. The selected segment
- * has three cues: wash, line and weight.
+ * A choice among two to four settings, or up to six numbers: pills in equal columns, 6px
+ * apart. The chosen one is filled with ink and heavier. A segment of a grandparent stands on
+ * the tint of the branch, and the chosen one has an edge of ink instead of the fill.
+ *
+ * For the modes of a page use `rt-mode-tabs`.
  */
 @Component({
   selector: 'rt-segmented-control',
   imports: [RtBranchMarkerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    'class':
-      'grid auto-cols-fr grid-flow-col divide-x divide-hairline overflow-hidden rounded-md border border-hairline-strong',
+    'class': 'grid auto-cols-fr grid-flow-col gap-1.5',
     'role': 'group',
     '[attr.aria-label]': 'label()',
     '[attr.data-testid]': 'testId()',
@@ -38,7 +50,7 @@ const SEGMENT =
     @for (option of options(); track option.value) {
       <button
         type="button"
-        [class]="option.value === value() ? selected : idle"
+        [class]="classes(option)"
         [disabled]="option.disabled ?? false"
         [attr.aria-pressed]="option.value === value()"
         [attr.lang]="option.lang ?? null"
@@ -52,10 +64,9 @@ const SEGMENT =
           <span class="min-w-0 wrap-anywhere hyphens-auto">{{ option.label }}</span>
         </span>
         @if (option.detail) {
-          <span
-            [class]="'type-caption tabular-nums ' + (option.disabled ? 'text-ink-3' : 'text-ink-2')"
-            >{{ option.detail }}</span
-          >
+          <span [class]="'type-caption tabular-nums ' + detailInk(option)">{{
+            option.detail
+          }}</span>
         }
       </button>
     }
@@ -69,6 +80,16 @@ export class RtSegmentedControlComponent<T extends string = string> {
   /** Test id of the group; each segment adds its value: `shell.theme.dark`. */
   readonly testId = input<string>()
 
-  protected readonly selected = `${SEGMENT} line-selected bg-accent-soft font-bold`
-  protected readonly idle = `${SEGMENT} enabled:hover:bg-surface-2`
+  protected classes(option: Segment<T>): string {
+    const isChosen = option.value === this.value()
+    if (option.branch === undefined) return `${SEGMENT} ${isChosen ? CHOSEN : IDLE}`
+    const edge = isChosen ? 'border-ink-1 font-bold' : 'border-transparent'
+    return `${SEGMENT} border-2 text-ink-1 ${TINTS[option.branch]} ${edge}`
+  }
+
+  protected detailInk(option: Segment<T>): string {
+    if (option.disabled) return 'text-ink-3'
+    // On the fill of ink the second line is paper too.
+    return option.value === this.value() && option.branch === undefined ? '' : 'text-ink-2'
+  }
 }

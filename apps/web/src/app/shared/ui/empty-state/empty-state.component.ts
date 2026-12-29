@@ -1,18 +1,20 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core'
 import type { IconName } from '../icon/icon-names'
-import { RtIconComponent } from '../icon/icon.component'
+import { RtIconCircleComponent } from '../icon/icon-circle.component'
 
-/** Says plainly what is missing; the content is the one way on. */
+/**
+ * Says plainly what is missing, in a card of its own; the content is the one way on. It is
+ * calm: no warning colour and no apology.
+ */
 @Component({
   selector: 'rt-empty-state',
-  imports: [RtIconComponent],
+  imports: [RtIconCircleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class:
-      'flex flex-col items-start gap-2 border-t border-b border-t-ink-1 border-b-hairline py-6',
+    class: 'flex flex-col items-start gap-2 rounded-md bg-surface-1 p-4 text-ink-1',
   },
   template: `
-    <rt-icon [name]="icon()" />
+    <rt-icon-circle [name]="icon()" />
     <div class="type-title text-balance wrap-anywhere" role="heading" [attr.aria-level]="level()">
       {{ heading() }}
     </div>

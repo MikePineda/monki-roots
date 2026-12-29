@@ -14,6 +14,7 @@ export const TEXT_STYLES = [
   'body-strong',
   'year',
   'label',
+  'relation',
   'caption',
   'sky',
   'fan',
@@ -39,6 +40,8 @@ const CLASSES: Record<TextStyle, string> = {
   'body-strong': 'type-body-strong',
   'year': 'type-year',
   'label': 'type-label',
+  // For `rt-relation-pill`.
+  'relation': 'type-relation',
   'caption': 'type-caption',
   // For `rt-star-chart`, whose text is on a canvas.
   'sky': 'type-sky',

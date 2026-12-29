@@ -1,27 +1,28 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core'
-import { RtButtonComponent } from '../button/button.component'
-import { RtIconComponent } from '../icon/icon.component'
+import { RtRoundButtonComponent } from '../round-button/round-button.component'
 
-/** A small whole number between a button for one less and one for one more. */
+/**
+ * A small whole number between a round button for one less and one for one more, with the
+ * number in words between them. At an end its button is off.
+ */
 @Component({
   selector: 'rt-stepper',
-  imports: [RtButtonComponent, RtIconComponent],
+  imports: [RtRoundButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    'class': 'flex items-center justify-between gap-3 border-b border-hairline py-1',
+    'class': 'flex items-center gap-3',
     'role': 'group',
     '[attr.aria-label]': 'label()',
   },
   template: `
     <button
-      rt-button
+      rt-round-button
       type="button"
-      variant="icon"
+      icon="minus"
+      [label]="lessLabel()"
       [disabled]="value() <= least()"
       (click)="valueChange.emit(value() - 1)"
-    >
-      <rt-icon name="minus" [label]="lessLabel()" />
-    </button>
+    ></button>
     <span
       class="type-body-strong min-w-0 text-center tabular-nums wrap-anywhere"
       aria-live="polite"
@@ -29,14 +30,13 @@ import { RtIconComponent } from '../icon/icon.component'
       {{ text() }}
     </span>
     <button
-      rt-button
+      rt-round-button
       type="button"
-      variant="icon"
+      icon="plus"
+      [label]="moreLabel()"
       [disabled]="value() >= most()"
       (click)="valueChange.emit(value() + 1)"
-    >
-      <rt-icon name="plus" [label]="moreLabel()" />
-    </button>
+    ></button>
   `,
 })
 export class RtStepperComponent {

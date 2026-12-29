@@ -26,4 +26,14 @@ describe('RtPanelComponent', () => {
     expect(heading.parentElement?.querySelector('button')?.textContent).toBe('Otro dato')
     expect(panel.querySelector('p')?.textContent).toBe('Zorvan tuvo 11 hijos.')
   })
+
+  it('test_a_panel_is_a_card_filled_and_soft_without_an_edge', async () => {
+    const fixture = TestBed.createComponent(Host)
+    await fixture.whenStable()
+    const panel = (fixture.nativeElement as HTMLElement).querySelector('rt-panel')!
+
+    expect(panel.classList).toContain('bg-surface-1')
+    expect(panel.classList).toContain('rounded-md')
+    expect(panel.className).not.toMatch(/\bborder/)
+  })
 })

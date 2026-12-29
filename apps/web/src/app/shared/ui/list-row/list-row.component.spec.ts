@@ -21,6 +21,7 @@ import { RtListRowComponent } from './list-row.component'
       </li>
       <li><button rt-list-row type="button" heading="Mapa" icon="map"></button></li>
       <li><div rt-list-row heading="Países" trailing="9"></div></li>
+      <li><a rt-list-row href="#b" kind="setting" heading="Ver el recorrido" icon="route"></a></li>
     </ul>
   `,
 })
@@ -67,10 +68,27 @@ describe('RtListRowComponent', () => {
     expect(destination.querySelector('.type-body-strong')?.textContent).toContain('Mapa')
   })
 
+  it('test_a_destination_has_its_icon_in_a_warm_circle_and_a_setting_a_bare_one', async () => {
+    const [, destination, , setting] = (await render()).rows
+
+    expect(destination.querySelector('rt-icon-circle use')!.getAttribute('href')).toMatch(/#map$/)
+    expect(setting.querySelector('rt-icon-circle')).toBeNull()
+    expect(setting.querySelector(':scope > rt-icon use')!.getAttribute('href')).toMatch(/#route$/)
+    expect(setting.querySelector('.type-body-strong')?.textContent).toContain('Ver el recorrido')
+  })
+
+  it('test_a_row_is_at_least_64_px_tall_and_a_setting_56', async () => {
+    const [person, destination, value, setting] = (await render()).rows.map((row) => row.classList)
+
+    for (const row of [person, destination, value]) expect(row).toContain('min-h-(--row)')
+    expect(setting).toContain('min-h-(--row-setting)')
+    expect(setting).not.toContain('min-h-(--row)')
+  })
+
   it('test_only_a_row_that_can_be_tapped_has_a_chevron', async () => {
     const chevrons = (await render()).rows.map((row) => chevron(row) !== null)
 
-    expect(chevrons).toEqual([true, true, false])
+    expect(chevrons).toEqual([true, true, false, true])
   })
 
   it('test_list_row_names_its_branch', async () => {
