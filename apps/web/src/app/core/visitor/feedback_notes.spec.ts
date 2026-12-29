@@ -1,6 +1,6 @@
 import type { HttpTestingController } from '@angular/common/http/testing'
 import { TestBed } from '@angular/core/testing'
-import type { FeedbackNote } from '@monkiroots/shared'
+import { FEEDBACK_TEXT_MAX, type FeedbackNote } from '@monkiroots/shared'
 import { refusal, route, visitWithServer } from '../../../testing/visitor-requests'
 import { FeedbackNotes } from './feedback_notes'
 
@@ -33,19 +33,30 @@ describe('FeedbackNotes', () => {
     expect(notes.unsent('glim')).toBeNull()
   })
 
-  it('test_the_text_goes_without_the_spaces_around_it_and_with_its_lines', async () => {
-    void notes.send('glim', { ...aboutDad, text: '  Una línea.\n  Otra.\n\n' })
+  it('test_the_text_goes_as_the_server_would_keep_it', async () => {
+    void notes.send('glim', { ...aboutDad, text: '  Una\u200b línea.\n  Otra.\n\n' })
     const request = server.expectOne(route('/feedback'))
     request.flush(receipt)
 
-    expect(request.request.body).toEqual({ ...aboutDad, text: 'Una línea.\n  Otra.' })
+    expect(request.request.body).toEqual({ ...aboutDad, text: 'Una línea.\nOtra.' })
   })
 
-  it('test_a_note_without_text_is_not_sent', async () => {
-    expect(await notes.send('glim', { ...aboutDad, text: ' \n ' })).toEqual({ kind: 'invalid' })
+  it.each([' \n ', '\u200b\u200d', '\u2800'])(
+    'test_a_note_with_nothing_to_see_in_it_is_not_sent: %j',
+    async (text) => {
+      expect(await notes.send('glim', { ...aboutDad, text })).toEqual({ kind: 'invalid' })
 
+      server.expectNone(() => true)
+      expect(notes.unsent('glim')).toBeNull()
+    }
+  )
+
+  it('test_a_note_longer_than_the_server_takes_is_not_sent_and_keeps_its_text', async () => {
+    const long = { ...aboutDad, text: 'x'.repeat(FEEDBACK_TEXT_MAX + 1) }
+
+    expect(await notes.send('glim', long)).toEqual({ kind: 'invalid' })
     server.expectNone(() => true)
-    expect(notes.unsent('glim')).toBeNull()
+    expect(notes.unsent('glim')).toEqual(long)
   })
 
   it.each([

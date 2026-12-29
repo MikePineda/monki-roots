@@ -945,7 +945,9 @@ eight, and the store adds the year from `CLOCK`.
 - **What is sent and what is drawn** (`visitor_ending.ts`, `visitor_said.ts`). A
   `VisitorEnding` is `person`, `descendant` (with its viewer), `other` (a person or
   none, and a note) or `nobody`. `visitorAnswer({ name, side, ending })` is the wire
-  `VisitorAnswer`: the name trimmed as typed, cut where the server stops. `drawnFrom`
+  `VisitorAnswer`: the name and the note as the server would keep them, by its own
+  rule (`plainText` of the shared package: nothing that nobody sees, single spaces),
+  cut where the server stops; a text with nothing to see in it is `null`. `drawnFrom`
   says whom to draw from: the person, the descendant, or `root` for the last two.
 - **Built once.** `VisitorFamily` reads the names of the living, the sides and the
   first surnames of the possible parents the first time one of the questions is asked,
@@ -980,9 +982,12 @@ each thing somebody can do about it: `offline`, `locked`, `closedLink`,
 - **An answer is never lost.** `say` writes it to the device, then sends it; without a
   connection it is `waiting`, and `TreeGate` sends it whenever it finds the tree open,
   as does the `online` event. One request at a time for each tree and each browser
-  (`TAB_TURNS`), always with the last answer. `invalid` and `locked` are not kept.
-- **A note is sent when somebody presses.** One that fails stays in `unsent(slug)`, in
-  the memory of the tab, for another try.
+  (`TAB_TURNS`), always with the last answer. `invalid` and `locked` are not kept; a
+  tree that holds as many visitors as it may (`full`) keeps the answer waiting.
+- **A note is sent when somebody presses**, with its text as the server would keep it
+  (`note_to_send.ts`, the same shared rule). One with nothing to see in it, or longer
+  than the server takes, is `invalid` without a request. One that fails stays in
+  `unsent(slug)`, in the memory of the tab, for another try.
 - **The inbox is for the keeper.** `TreeGate.keeperOf()` is the slug this browser
   keeps, from `keeper` in the summary; for anybody else the inbox asks nothing and
   answers `keeperOnly`. The server has no count of new notes: `countNew` reads up to

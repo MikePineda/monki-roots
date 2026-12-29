@@ -171,6 +171,8 @@ describe('VisitorAnswers', () => {
   it.each([
     ['too many changes', refusal(429, 'E_TOO_MANY_VISITOR_CHANGES', 900), 'tooMany'],
     ['a server that fails', refusal(500, 'E_ANYTHING'), 'failed'],
+    // Until whoever keeps the tree erases some: the answer is not lost meanwhile.
+    ['a tree that holds as many visitors as it may', refusal(409, 'E_TREE_VISITORS_FULL'), 'full'],
   ])('test_%s_keeps_the_answer_waiting', async (_, answer, kind) => {
     const said = answers.say('glim', uncle)
     ;(await sent()).flush(...answer)

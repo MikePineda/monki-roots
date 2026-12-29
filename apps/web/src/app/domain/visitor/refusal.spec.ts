@@ -5,6 +5,8 @@ describe('why the server did not do what was asked', () => {
     ['E_TREE_NOT_FOUND', 404, 'locked'],
     ['E_INVITATION_NOT_FOUND', 404, 'closedLink'],
     ['E_TREE_INVITATIONS_FULL', 409, 'full'],
+    ['E_GUEST_INVITATIONS_FULL', 409, 'full'],
+    ['E_TREE_VISITORS_FULL', 409, 'full'],
     ['E_TREE_FEEDBACK_FULL', 409, 'full'],
     ['E_KEEPER_ONLY', 403, 'keeperOnly'],
     ['E_INVALID_VISITOR', 422, 'invalid'],
@@ -23,6 +25,7 @@ describe('why the server did not do what was asked', () => {
   it.each([
     'E_TOO_MANY_REQUESTS',
     'E_TOO_MANY_INVITATIONS',
+    'E_TOO_MANY_GUEST_INVITATIONS',
     'E_TOO_MANY_VISITOR_CHANGES',
     'E_TOO_MANY_FEEDBACK',
   ])('test_%s_says_how_long_to_wait', (code) => {

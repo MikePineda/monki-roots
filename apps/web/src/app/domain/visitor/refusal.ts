@@ -8,7 +8,8 @@ import type { TreeApiErrorCode } from '@monkiroots/shared'
  * - `locked`: the tree is not open in this browser (any more).
  * - `closedLink`: the link opens nothing, whatever the reason. The server tells no more.
  * - `tooMany`: wait `retryAfterSeconds`.
- * - `full`: the tree holds as many links, or as many waiting notes, as it may.
+ * - `full`: the tree holds as many open links, waiting notes or visitors as it may, until
+ *   some are withdrawn, handled or erased.
  * - `keeperOnly`: only for whoever came in with the passphrase.
  * - `invalid`: what was sent cannot be kept as it is.
  * - `gone`: the row is not there any more.
@@ -36,7 +37,11 @@ const BY_CODE: Record<TreeApiErrorCode, RefusalKind> = {
   E_TOO_MANY_INVITATIONS: 'tooMany',
   E_TOO_MANY_VISITOR_CHANGES: 'tooMany',
   E_TOO_MANY_FEEDBACK: 'tooMany',
+  // Of everybody who came in with a link together: a day's allowance, with its wait.
+  E_TOO_MANY_GUEST_INVITATIONS: 'tooMany',
   E_TREE_INVITATIONS_FULL: 'full',
+  E_GUEST_INVITATIONS_FULL: 'full',
+  E_TREE_VISITORS_FULL: 'full',
   E_TREE_FEEDBACK_FULL: 'full',
   E_KEEPER_ONLY: 'keeperOnly',
   E_INVALID_VISITOR: 'invalid',

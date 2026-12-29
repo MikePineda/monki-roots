@@ -15,7 +15,8 @@ import { waitingAnswerKey, WaitingAnswers } from './waiting_answers'
  *
  * - `sent`: the server has it, as `visitor`.
  * - `waiting`: it is kept on this device and goes by itself at the next start with a
- *   connection. `why` says what stopped it: `offline`, `tooMany` or `failed`.
+ *   connection. `why` says what stopped it: `offline`, `tooMany`, `failed`, or `full`
+ *   when the tree holds as many visitors as it may until its keeper erases some.
  * - `invalid`: the server cannot keep it, for instance about a person the tree no longer
  *   has. It is not kept: ask again.
  * - `locked`: the tree is not open here any more. It is not kept.
