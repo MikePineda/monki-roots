@@ -133,26 +133,44 @@ test.describe('the app on a desktop', () => {
     }) => {
       await page.goto(addressOf('people', 'fan'))
       await expect(page.getByTestId('fan.chart')).toBeVisible()
-      await expect(page.getByTestId('topLine.search')).toContainText(
-        'Buscar a alguien por nombre o apellido'
-      )
+      const search = page.getByTestId('topLine.search')
+      const top = search.getByRole('searchbox', { name: 'Buscar a alguien por nombre o apellido' })
+      await expect(search).toContainText('tecla')
 
-      // The key goes there from anywhere but a field, and the top line stays.
+      // The key goes to the field from anywhere but a field, and the page stays.
       await page.keyboard.press('/')
-      await expect(page).toHaveURL(new RegExp(`${FAMILY.path}/buscar$`))
-      await expect(field(page)).toBeVisible()
-      await page.goBack()
+      await expect(top).toBeFocused()
       await expect(page.getByTestId('fan.chart')).toBeVisible()
-
-      await openSearch(page)
-      await field(page).pressSequentially('YORTÚ tarna')
+      await page.keyboard.type('YORTÚ tarna')
       // Typing "/" in the field writes it: the key is for the rest of the page.
-      await field(page).press('/')
-      await expect(field(page)).toHaveValue('YORTÚ tarna/')
-      await field(page).press('Backspace')
-      const found = page.getByTestId('people.person').first()
+      await page.keyboard.press('/')
+      await expect(top).toHaveValue('YORTÚ tarna/')
+      await page.keyboard.press('Backspace')
+
+      // The answers open under the field, 560px wide, and all of it goes by the keyboard.
+      const panel = search.getByRole('group')
+      const found = panel.getByTestId('people.person').first()
       await expect(found).toContainText('Yortu Tarnáblix')
-      await found.click()
+      await expect(found).toContainText('tu abuelo')
+      await expect(found.locator('mark')).toHaveText(['Yortu', 'Tarná'])
+      expect((await panel.boundingBox())!.width).toBe(560)
+      await expectNoSeriousViolations(page)
+      await page.keyboard.press('Escape')
+      await expect(panel).toBeHidden()
+      await expect(top).toBeFocused()
+      await page.keyboard.press('ArrowDown')
+      await expect(panel).toBeVisible()
+      await page.keyboard.press('ArrowDown')
+      await expect(found).toBeFocused()
+      await page.keyboard.press('ArrowUp')
+      await expect(top).toBeFocused()
+      // Nothing that was typed is in an address, and Enter goes to all of the answers.
+      await page.keyboard.press('Enter')
+      await expect(page).toHaveURL(new RegExp(`${FAMILY.path}/buscar$`))
+      await expect(field(page)).toHaveValue('YORTÚ tarna')
+      // The page that searches has the only field there is.
+      await expect(search).toHaveCount(0)
+      await page.getByTestId('people.person').first().click()
 
       await expect(page.getByTestId('person.header')).toContainText('Es tu abuelo paterno.')
       await expect(page).toHaveTitle(`Persona · ${FAMILY.name}`)
