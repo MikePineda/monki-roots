@@ -1,6 +1,7 @@
-import type { Locator, Page } from '@playwright/test'
+import type { Browser, Locator, Page } from '@playwright/test'
 import { openAsTheRoot } from './cover.ts'
-import { TOUR_KEY } from './family.ts'
+import { entryFamily, TOUR_KEY } from './family.ts'
+import { comeInAtItsAddress, expectNoLink, keeperOf, typeName } from './first_visit.ts'
 import { expect } from './fixtures.ts'
 
 /** The titles of the five steps, for somebody of the tree on a phone. */
@@ -71,4 +72,47 @@ export async function expectLitBeside(page: Page, piece: string): Promise<void> 
     }
   }).toPass({ timeout: 15_000 })
   await expect(lit(page)).toHaveCount(1)
+}
+
+/** From the address that somebody was sent to the result, as the child of a couple of the tree. */
+export async function answerFromALink(page: Page, address: string): Promise<void> {
+  await comeInAtItsAddress(page, address, 'both')
+  await typeName(page, 'Pim Tarnáblix Quándrel')
+  await page.getByTestId('entry.name.parents').first().click()
+  await page.getByTestId('entry.confirm.yes').click()
+  await expect(page.getByTestId('entry.result.tour')).toHaveText('Ver el recorrido (1 minuto)')
+  await expect(page.getByTestId('entry.result.enter')).toHaveText('Entrar sin recorrido')
+}
+
+/**
+ * The whole way of a relative: the shared address, the answers, the result, the tour and
+ * Inicio, where nothing is offered again and "back" does not lead to the questions.
+ */
+export async function goTheWholeWay(
+  page: Page,
+  browser: Browser,
+  project: string,
+  pieces: string[]
+): Promise<void> {
+  const home = new RegExp(`${entryFamily(project).path}$`)
+  const keeper = await keeperOf(browser, project)
+  const { address } = await keeper.link()
+  await answerFromALink(page, address)
+  await page.getByTestId('entry.result.tour').click()
+  for (const [at, piece] of pieces.entries()) {
+    await expectStep(page, at)
+    await expectLitBeside(page, piece)
+    await expect(card(page)).not.toContainText(/frase|contraseña|clave|buzón|avisos?/i)
+    await page.getByTestId('tour.next').click()
+  }
+
+  await expect(page.getByTestId('tour')).toBeHidden()
+  await expect(page).toHaveURL(home)
+  await expect(page.getByTestId('cover.fact')).toBeVisible()
+  await expect(page.getByTestId('tour.offer')).toHaveCount(0)
+  await expectNoLink(page, address)
+  await page.reload()
+  await expect(page.getByTestId('cover.fact')).toBeVisible()
+  await expect(page.getByTestId('tour.offer')).toHaveCount(0)
+  await keeper.close()
 }

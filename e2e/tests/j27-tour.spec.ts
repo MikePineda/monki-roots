@@ -4,18 +4,30 @@ import {
   expectNoOverflow,
   expectNoSeriousViolations,
 } from '../accessibility.ts'
-import { FAMILY, FIRST_VISIT_STATE, TOUR_KEY, UNLOCKED_STATE } from '../family.ts'
+import { entryFamily, FAMILY, FIRST_VISIT_STATE, TOUR_KEY, UNLOCKED_STATE } from '../family.ts'
+import { keeperOf } from '../first_visit.ts'
 import { expect, test } from '../fixtures.ts'
 import { tabKey } from '../keyboard.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
-import { card, expectLitBeside, expectStep, openBeforeTheTour, STEPS } from '../tour.ts'
+import {
+  answerFromALink,
+  card,
+  expectLitBeside,
+  expectStep,
+  goTheWholeWay,
+  openBeforeTheTour,
+  STEPS,
+} from '../tour.ts'
 import { linkForAParent } from '../who.ts'
 
 const PIECES = ['album', 'places', 'drawing', 'search', 'you']
 const HOME = new RegExp(`${FAMILY.path}$`)
 
+// A trace holds the address of a page, and the last journeys open the secret of a link.
+test.use({ trace: 'off' })
+
 /** The tour on a phone. */
-test.describe('J26 the tour', () => {
+test.describe('J27 the tour', () => {
   test.use({ storageState: UNLOCKED_STATE, viewport: { width: 390, height: 844 } })
 
   test('test_a_relative_takes_the_whole_tour_goes_back_and_begins_on_the_first_page', async ({
@@ -218,7 +230,7 @@ test.describe('J26 the tour', () => {
   })
 })
 
-test.describe('J26 the first visit', () => {
+test.describe('J27 the first visit', () => {
   test.use({ storageState: FIRST_VISIT_STATE, viewport: { width: 390, height: 844 } })
 
   test('test_whoever_says_who_they_are_is_offered_the_tour_and_nothing_covers_the_page', async ({
@@ -240,5 +252,52 @@ test.describe('J26 the first visit', () => {
 
     await expect(page.getByTestId('cover.fact')).toBeVisible()
     await expect(page.getByTestId('tour.offer')).toHaveCount(0)
+  })
+})
+
+test.describe('J27 from the link of the family to the tour', () => {
+  test.use({
+    storageState: { cookies: [], origins: [] },
+    viewport: { width: 390, height: 844 },
+  })
+
+  test('test_a_relative_goes_from_the_address_through_the_tour_to_the_first_page', async ({
+    page,
+    browser,
+  }, { project }) => {
+    await goTheWholeWay(page, browser, project.name, PIECES)
+  })
+
+  test('test_back_in_the_tour_after_a_link_is_the_tree_and_not_the_questions', async ({
+    page,
+    browser,
+  }, { project }) => {
+    const keeper = await keeperOf(browser, project.name)
+    await answerFromALink(page, (await keeper.link()).address)
+    await page.getByTestId('entry.result.tour').click()
+    await expectStep(page, 0)
+    await page.getByTestId('tour.next').click()
+    await expectStep(page, 1)
+    await page.goBack()
+
+    await expect(page.getByTestId('tour')).toBeHidden()
+    await expect(page).toHaveURL(new RegExp(`${entryFamily(project.name).path}$`))
+    await expect(page.getByTestId('cover.fact')).toBeVisible()
+    await expect(page.getByTestId('entry.result')).toHaveCount(0)
+    await expect(page.getByTestId('tour.offer')).toHaveCount(0)
+    await keeper.close()
+  })
+
+  test('test_whoever_comes_in_without_the_tour_is_not_offered_it_again', async ({ page, browser }, {
+    project,
+  }) => {
+    const keeper = await keeperOf(browser, project.name)
+    await answerFromALink(page, (await keeper.link()).address)
+    await page.getByTestId('entry.result.enter').click()
+
+    await expect(page.getByTestId('cover.fact')).toBeVisible()
+    await expect(page.getByTestId('tour')).toBeHidden()
+    await expect(page.getByTestId('tour.offer')).toHaveCount(0)
+    await keeper.close()
   })
 })

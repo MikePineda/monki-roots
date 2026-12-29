@@ -6,6 +6,7 @@ import {
 import { expectNoLink, keeperOf, typeName } from '../first_visit.ts'
 import { expect, test } from '../fixtures.ts'
 import { prefer, THEMES } from '../preferences.ts'
+import { goTheWholeWay } from '../tour.ts'
 
 // A trace holds the address of a page, and the first one has the secret of a link.
 test.use({ trace: 'off', storageState: { cookies: [], origins: [] } })
@@ -53,4 +54,12 @@ test.describe('coming in by a link on a desktop', () => {
       await keeper.close()
     })
   }
+
+  test('test_a_relative_goes_from_the_address_through_the_tour_to_the_first_page', async ({
+    page,
+    browser,
+  }, { project }) => {
+    const pieces = ['album', 'places', 'panel', 'search', 'you']
+    await goTheWholeWay(page, browser, project.name, pieces)
+  })
 })
