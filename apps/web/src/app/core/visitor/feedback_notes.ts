@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core'
+import { Injectable, inject, signal } from '@angular/core'
 import type { FeedbackNote, FeedbackReceipt } from '@monkiroots/shared'
 import { noteToSend } from '../../domain/visitor/note_to_send'
 import type { Refusal } from '../../domain/visitor/refusal'
@@ -22,6 +22,7 @@ export type SentNote = { kind: 'sent'; receipt: FeedbackReceipt } | Refusal
 export class FeedbackNotes {
   private readonly requests = inject(TreeRequests)
   private readonly notes = inject(UnsentNotes)
+  private readonly sending = signal<ReadonlySet<string>>(new Set())
 
   /**
    * The text goes as the server would keep it (`noteToSend`). One with nothing to see in
@@ -35,10 +36,12 @@ export class FeedbackNotes {
       this.notes.keep(slug, note)
       return { kind: 'invalid' }
     }
+    this.sending.update((slugs) => new Set(slugs).add(slug))
     const answered = await this.requests.write<FeedbackReceipt>(
       ...(['POST', slug, '/feedback'] as const),
       toSend.note
     )
+    this.sending.update((slugs) => new Set([...slugs].filter((one) => one !== slug)))
     if (answered.ok) {
       this.notes.forget(slug)
       return { kind: 'sent', receipt: answered.value }
@@ -47,6 +50,11 @@ export class FeedbackNotes {
     if (answered.refusal.kind === 'locked') this.notes.forget(slug)
     else this.notes.keep(slug, toSend.note)
     return answered.refusal
+  }
+
+  /** A note of this tree left and has no answer yet: it is not offered, or it would go twice. */
+  isSending(slug: string): boolean {
+    return this.sending().has(slug)
   }
 
   /** The note of a tree that was not sent, or `null`. It follows what happens to it. */

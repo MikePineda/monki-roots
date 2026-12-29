@@ -121,18 +121,27 @@ describe('InboxPage', () => {
 
       await vi.waitFor(() =>
         expect(cards()[0]).toMatch(
-          /^Brixa Solmarín Dice ser hijo o hija de Krellan Glimworth y de Quorina Ñandrél\. /
+          /^Dice llamarse Brixa Solmarín Dice ser hijo o hija de Krellan Glimworth y de Quorina Ñandrél\. /
         )
       )
       expect(cards()[0]).toContain('Si falta, se agrega donde armas el árbol, no en esta app.')
       expect(cards()[1]).toMatch(
-        /^No dijo su nombre Otro parentesco, cerca de Brisella Skrindle: «soy su ahijada»\. .*Viene del lado de la mamá de Zelpha Glimworth\. /
+        /^No dijo su nombre Otro parentesco, cerca de Brisella Skrindle\. Lo dijo así: soy su ahijada .*Viene del lado de la mamá de Zelpha Glimworth\. /
       )
       expect(cards()[0]).toMatch(/Hoy, \d\d:\d\d Borrar$/)
       expect(all('inbox.person').map((one) => one.getAttribute('href'))).toEqual([
         ...['/t/glim/persona/dad', '/t/glim/persona/mum', '/t/glim/persona/grandma'],
       ])
       expect(find('inbox.empty')).toBeNull()
+    })
+
+    it('test_an_entry_whose_person_left_the_tree_does_not_say_that_they_are_in_it', async () => {
+      const gone = fakeVisitor({ identity: { kind: 'person', personId: 'nobody' } })
+      const { cards, read } = await visit(ENTRIES, kept({ visitors: [gone] }))
+      await read(1)
+
+      await vi.waitFor(() => expect(cards()[0]).toContain('alguien que ya no está en el árbol.'))
+      expect(cards()[0]).not.toContain('ya está en el árbol')
     })
 
     it('test_with_nobody_yet_the_way_on_is_to_invite', async () => {
@@ -168,7 +177,7 @@ describe('InboxPage', () => {
       await vi.waitFor(() => expect(cards()[0]).toContain('Krellan Glimworth'))
 
       expect(cards()[0]).toMatch(
-        /Nuevo Nació dos años antes\. Lo mandó Brixa Solmarín Dice ser hijo o hija de Krellan .+ Hoy, \d\d:\d\d Visto Resuelto Borrar$/
+        /Nuevo Nació dos años antes\. Lo mandó: Brixa Solmarín Dice ser hijo o hija de Krellan .+ Hoy, \d\d:\d\d Visto Resuelto Borrar$/
       )
       expect(cards()[1]).toMatch(
         /^El árbol en general Visto Faltan fotos\. No sabemos quién lo mandó .+ Resuelto Borrar$/
@@ -219,7 +228,7 @@ describe('InboxPage', () => {
       server.notes = server.notes.slice(1)
       await press('inbox.mark.done')
 
-      await says('inbox.said', 'Eso ya no estaba en el buzón: se borró desde otro lugar.')
+      await says('inbox.said', 'Ya no está en el buzón.')
       await read(2)
       await says('inbox.list.notes', 'Avisos')
     })
@@ -239,6 +248,27 @@ describe('InboxPage', () => {
       await says('inbox.said', 'Listo. Se borró.')
     })
 
+    it('test_erasing_again_after_a_lost_answer_blames_nobody', async () => {
+      const { press, read, says, server } = await visit(NOTES)
+      await read(3)
+      await press('inbox.erase')
+      server.online = false
+      await press('erase.confirm')
+      await says('erase.failed', /^No llegó respuesta/)
+      Object.assign(server, { online: true, notes: server.notes.slice(1) })
+      await press('erase.confirm')
+
+      await says('inbox.said', 'Ya no está en el buzón.')
+    })
+
+    it('test_a_typed_name_is_never_taken_for_what_the_app_says_of_nobody', async () => {
+      const visitors = ['No dijo su nombre', null].map((name, id) => fakeVisitor({ id, name }))
+      const { read, cards } = await visit(ENTRIES, kept({ visitors }))
+      await read(2)
+      expect(cards()[0]).toMatch(/^Dice llamarse No dijo su nombre /)
+      expect(cards()[1]).toMatch(/^No dijo su nombre /)
+    })
+
     it('test_what_was_typed_is_text_whatever_it_looks_like', async () => {
       const typed = '{{name}} <img src=x> https://example.com 👵🏽 שלום ' + 'x'.repeat(300)
       const identity: VisitorIdentity = { kind: 'other', personId: null, note: '{{name}} «שלום»' }
@@ -248,8 +278,10 @@ describe('InboxPage', () => {
       await read(1)
 
       expect(cards()[0]).toContain(typed)
-      expect(cards()[0]).toContain('Lo mandó שלום {{count}}')
-      expect(cards()[0]).toContain('Otro parentesco: «{{name}} «שלום»».')
+      const quoted = [...host.querySelectorAll('[data-testid="inbox.card"] blockquote')]
+      expect(quoted.map((one) => one.textContent?.trim())).toEqual([
+        ...[typed, 'שלום {{count}}', '{{name}} «שלום»'],
+      ])
       expect(host.querySelectorAll('[data-testid="inbox.card"] :is(a, img)')).toHaveLength(0)
     })
   })
@@ -338,6 +370,7 @@ describe('InboxPage', () => {
     expect(cards()[0]).toMatch(/^Aviso sobre El árbol en general Visto Faltan fotos\./)
     expect(document.activeElement).toBe(all('inbox.card')[0])
 
+    expect(spokenText(all('inbox.row')[0])).toContain('Nació dos años antes.')
     const mark = all('inbox.mark.done')[0]
     expect(spokenText(mark)).toBe('Marcar como resuelto')
     expect(mark.getAttribute('aria-label')).toMatch(/^Marcar como resuelto: /)

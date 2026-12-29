@@ -1,4 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core'
+import {
+  ChangeDetectionStrategy,
+  Component,
+  booleanAttribute,
+  computed,
+  input,
+} from '@angular/core'
 import type { Face } from '../face/face'
 import { RtFaceComponent } from '../face/face.component'
 import type { IconName } from '../icon/icon-names'
@@ -26,13 +32,12 @@ import type { MessageState } from './message-state'
     <!-- With large text the pill goes under the words, as in a list row. -->
     <span class="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-1">
       <span class="flex min-w-0 flex-1 basis-28 flex-col gap-1">
+        @if (label(); as label) {
+          <span class="type-caption text-ink-2">{{ label }}</span>&ngsp;
+        }
         <span class="type-name-row min-w-0 wrap-break-word"
           ><bdi>{{ heading() }}</bdi></span
-        >&ngsp;
-        <span
-          class="type-label line-clamp-2 min-w-0 font-medium wrap-break-word text-ink-2"
-          dir="auto"
-          >{{ words() }}</span>&ngsp;
+        >&ngsp; <span [class]="wordsLook()" dir="auto">{{ words() }}</span>&ngsp;
         <span class="type-caption text-ink-2">{{ when() }}</span>
       </span>
       @if (state(); as state) {
@@ -45,11 +50,20 @@ export class RtMessageRowComponent {
   readonly face = input<Face | null>(null)
   readonly icon = input<IconName>()
   readonly heading = input.required<string>()
+  /** Over a heading that somebody typed. */
+  readonly label = input<string | null>(null)
   readonly words = input.required<string>()
+  /** The words are what somebody typed: with the bar of a quotation. */
+  readonly isTyped = input(false, { transform: booleanAttribute })
   readonly when = input.required<string>()
   readonly state = input<MessageState | null>(null)
   readonly selected = input(false)
 
+  protected readonly wordsLook = computed(
+    () =>
+      'type-label line-clamp-2 min-w-0 font-medium wrap-break-word text-ink-2' +
+      (this.isTyped() ? ' border-l-2 border-hairline-strong pl-3' : '')
+  )
   protected readonly classes = computed(
     () =>
       'ring-inside relative flex min-h-(--row) w-full cursor-pointer items-start gap-3 px-4 py-3 ' +

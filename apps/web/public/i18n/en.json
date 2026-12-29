@@ -644,7 +644,7 @@
     "action": "Is something not right?",
     "detail": "Tell whoever looks after the tree.",
     "detailForKeeper": "Write it down in your inbox.",
-    "waiting": "You have a note that was not sent. Tap here to go on.",
+    "waiting": "You have a note that is not finished. Tap here to go on. If you close the app, it is lost.",
     "about": "About {{name}}",
     "aboutTree": "About the tree in general",
     "label": "What is not right?",
@@ -660,7 +660,7 @@
     "sending": "Sending…",
     "again": "Try again",
     "legend": "What comes before {{year}} is legend: nobody can check it.",
-    "unfinished": "This note was not sent. Send it or erase it, and then write another.",
+    "unfinished": "This note is not finished, and it is lost if you close the app. Send it or erase it, and then write another.",
     "discard": "Erase what I wrote",
     "thanks": "Thank you",
     "thanksNamed": "Thank you, {{name}}",
@@ -679,8 +679,11 @@
       },
       "full": "There are many notes that nobody has read yet and no room for another. What you wrote is still here: try later.",
       "invalid": "This note cannot be sent as it is. What you wrote is still here: try to say it in other words.",
-      "failed": "Something failed and we do not know whether it arrived. What you wrote is still here. Try again in a moment."
-    }
+      "failed": "Something failed and we do not know whether it arrived. What you wrote is still here. Try again in a moment.",
+      "noAnswer": "No answer came, so we do not know whether your note arrived. What you wrote is still here. If you send it again, it may arrive twice."
+    },
+    "onItsWay": "Your note is on its way…",
+    "readerNameless": "Only whoever looks after the tree reads it. It arrives without your name, because you have not said it."
   },
   "inbox": {
     "title": "Inbox",
@@ -718,8 +721,7 @@
     "personGone": "Somebody who is no longer in the tree",
     "tree": "The tree in general",
     "noteAbout": "Note about",
-    "entryOf": "Came in",
-    "from": "Sent by {{name}}",
+    "from": "Sent by:",
     "fromNobody": "We do not know who sent it",
     "state": {
       "new": "New",
@@ -749,8 +751,8 @@
         }
       },
       "other": {
-        "words": "Another relation: “{{note}}”.",
-        "wordsNear": "Another relation, close to {{name}}: “{{note}}”.",
+        "words": "Another relation. In their words:",
+        "wordsNear": "Another relation, close to {{name}}. In their words:",
         "silent": "They did not say what they are to the family.",
         "silentNear": "They say they are something to {{name}}, without saying what."
       },
@@ -785,7 +787,7 @@
       "offline": "No answer came, so we do not know whether it was saved. Connect and try again.",
       "failed": "Something failed, so we do not know whether it was saved. Try again in a moment."
     },
-    "gone": "That was no longer in the inbox: it was erased somewhere else.",
+    "gone": "It is no longer in the inbox.",
     "erase": {
       "noteTitle": "Erase this note?",
       "noteText": "It is erased for good. If you have fixed it, you can also leave it as solved.",
@@ -797,7 +799,8 @@
       "done": "Done. It was erased.",
       "offline": "No answer came, so we do not know whether it was erased. Connect and try again.",
       "failed": "Something failed, so we do not know whether it was erased. Try again in a moment."
-    }
+    },
+    "typedName": "They say their name is"
   },
   "search": {
     "title": "Search",

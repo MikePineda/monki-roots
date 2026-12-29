@@ -644,7 +644,7 @@
     "action": "¿Algo no cuadra?",
     "detail": "Avísale a quien cuida el árbol.",
     "detailForKeeper": "Apúntalo en tu buzón.",
-    "waiting": "Tienes un aviso sin mandar. Toca aquí para seguir.",
+    "waiting": "Tienes un aviso sin terminar. Toca aquí para seguir. Si cierras la app, se pierde.",
     "about": "Sobre {{name}}",
     "aboutTree": "Sobre el árbol en general",
     "label": "¿Qué no cuadra?",
@@ -660,7 +660,7 @@
     "sending": "Enviando…",
     "again": "Intentar de nuevo",
     "legend": "Lo de antes de {{year}} es leyenda: nadie lo puede comprobar.",
-    "unfinished": "Este aviso se quedó sin mandar. Mándalo o bórralo, y luego escribes otro.",
+    "unfinished": "Este aviso se quedó sin terminar, y si cierras la app se pierde. Mándalo o bórralo, y luego escribes otro.",
     "discard": "Borrar lo que escribí",
     "thanks": "Gracias",
     "thanksNamed": "Gracias, {{name}}",
@@ -679,8 +679,11 @@
       },
       "full": "Hay muchos avisos sin leer y no cabe otro. Lo que escribiste sigue aquí: prueba más tarde.",
       "invalid": "Este aviso no se puede mandar así. Lo que escribiste sigue aquí: prueba a decirlo con otras palabras.",
-      "failed": "Algo falló y no sabemos si llegó. Lo que escribiste sigue aquí. Vuelve a intentar en un momento."
-    }
+      "failed": "Algo falló y no sabemos si llegó. Lo que escribiste sigue aquí. Vuelve a intentar en un momento.",
+      "noAnswer": "No llegó respuesta, así que no sabemos si tu aviso llegó. Lo que escribiste sigue aquí. Si lo mandas otra vez, puede llegar dos veces."
+    },
+    "onItsWay": "Tu aviso va en camino…",
+    "readerNameless": "Solo lo lee quien cuida el árbol. Le llega sin tu nombre, porque no lo has dicho."
   },
   "inbox": {
     "title": "Buzón",
@@ -718,8 +721,7 @@
     "personGone": "Alguien que ya no está en el árbol",
     "tree": "El árbol en general",
     "noteAbout": "Aviso sobre",
-    "entryOf": "Entró",
-    "from": "Lo mandó {{name}}",
+    "from": "Lo mandó:",
     "fromNobody": "No sabemos quién lo mandó",
     "state": {
       "new": "Nuevo",
@@ -749,8 +751,8 @@
         }
       },
       "other": {
-        "words": "Otro parentesco: «{{note}}».",
-        "wordsNear": "Otro parentesco, cerca de {{name}}: «{{note}}».",
+        "words": "Otro parentesco. Lo dijo así:",
+        "wordsNear": "Otro parentesco, cerca de {{name}}. Lo dijo así:",
         "silent": "No dijo qué es de la familia.",
         "silentNear": "Dice ser algo de {{name}}, sin decir qué."
       },
@@ -785,7 +787,7 @@
       "offline": "No llegó respuesta, así que no sabemos si se guardó. Conéctate y vuelve a intentar.",
       "failed": "Algo falló, así que no sabemos si se guardó. Vuelve a intentar en un momento."
     },
-    "gone": "Eso ya no estaba en el buzón: se borró desde otro lugar.",
+    "gone": "Ya no está en el buzón.",
     "erase": {
       "noteTitle": "¿Borrar este aviso?",
       "noteText": "Se borra para siempre. Si ya lo arreglaste, también puedes dejarlo como resuelto.",
@@ -797,7 +799,8 @@
       "done": "Listo. Se borró.",
       "offline": "No llegó respuesta, así que no sabemos si se borró. Conéctate y vuelve a intentar.",
       "failed": "Algo falló, así que no sabemos si se borró. Vuelve a intentar en un momento."
-    }
+    },
+    "typedName": "Dice llamarse"
   },
   "search": {
     "title": "Buscar",

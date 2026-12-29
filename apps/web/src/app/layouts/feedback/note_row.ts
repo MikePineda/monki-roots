@@ -34,6 +34,7 @@ import { NoteSheet } from './note_sheet'
       [kind]="wash() ? 'setting' : 'destination'"
       [heading]="'note.action' | transloco"
       [detail]="detail() | transloco"
+      [attr.aria-disabled]="isSending() || null"
       (click)="offer()"
     ></button>
     <!-- Nothing of it is on the page until somebody asks for it; then it stays, to close. -->
@@ -54,13 +55,20 @@ export class NoteRow {
 
   protected readonly open = signal(false)
   protected readonly wasOpened = signal(false)
+  /** Its page was left while it went: what became of it is said here when it is known. */
+  protected readonly isSending = computed(() => {
+    const slug = this.store.slug()
+    return slug !== null && this.notes.isSending(slug)
+  })
   protected readonly detail = computed(() => {
     const slug = this.store.slug()
+    if (this.isSending()) return 'note.onItsWay'
     if (slug !== null && this.notes.unsent(slug) !== null) return 'note.waiting'
     return this.gate.isKeeper() ? 'note.detailForKeeper' : 'note.detail'
   })
 
   protected offer(): void {
+    if (this.isSending()) return
     this.wasOpened.set(true)
     this.open.set(true)
   }
