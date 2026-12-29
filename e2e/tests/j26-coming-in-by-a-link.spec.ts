@@ -196,6 +196,57 @@ test.describe('J26 coming in by a link of the family', () => {
     await keeper.close()
   })
 
+  test('test_a_guest_is_a_guest_with_the_app_closed_without_a_connection_and_on_an_old_link', async ({
+    page,
+    browser,
+    browserName,
+    context,
+  }, { project }) => {
+    const family = entryFamily(project.name)
+    const keeper = await keeperOf(browser, project.name)
+    const { address, withdraw } = await keeper.link()
+    await page.goto(address)
+    await page.getByTestId('entry.enter').click()
+    await expect(page.getByTestId('entry.side')).toBeVisible()
+
+    // They never said who they are: an old link asks their questions and not its own.
+    await page.goto(`${family.path}?ancestor=S000004&through=f`)
+    await expect(page.getByTestId('entry.side')).toBeVisible()
+    await expect(page.getByTestId('invited.yes')).toHaveCount(0)
+
+    // The app opens without a connection only where a service worker has it.
+    if (browserName !== 'webkit') {
+      await expect
+        .poll(() =>
+          page.evaluate(async () => {
+            if (navigator.serviceWorker.controller === null) return false
+            const { assetGroups } = await (await fetch('/ngsw.json?ngsw-bypass')).json()
+            const { urls } = assetGroups.find(({ name }: { name: string }) => name === 'app')
+            const saved = await Promise.all(urls.map((url: string) => caches.match(url)))
+            return saved.every((response) => response !== undefined)
+          })
+        )
+        .toBe(true)
+      await context.setOffline(true)
+      await page.goto(`${family.path}/lugares`)
+      await expect(page.getByTestId('entry.side.paternal')).toBeVisible()
+      await expect(page.getByTestId('who.notNow')).toHaveCount(0)
+      await context.setOffline(false)
+    }
+
+    // Withdrawn while the app was closed: a new page finds the tree locked.
+    await page.close()
+    await withdraw()
+    const later = await context.newPage()
+    await later.goto(family.path)
+    await expect(later.getByTestId('entry.again')).toContainText('abre tu enlace')
+    await expect(later.getByTestId('unlock.form')).toHaveCount(0)
+    // Whoever keeps the tree is not shut out by a link that was opened here once.
+    await later.getByTestId('entry.keeper').click()
+    await expect(later.getByTestId('unlock.form')).toBeVisible()
+    await keeper.close()
+  })
+
   test('test_every_word_stays_whole_at_200_percent_and_every_screen_fits', async ({
     page,
     browser,
