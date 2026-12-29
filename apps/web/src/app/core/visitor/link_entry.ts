@@ -26,8 +26,9 @@ import { TreeRequests } from './tree_requests'
  * - `offline`: no answer; the page keeps the link for another try.
  * - `failed`: it did not work, and `hasLink` says whether another try may: the server
  *   failed, or the link could not be taken out of the address in time, and nothing was sent
- *   (both keep the link); or the server will never take the request, and the link is
- *   forgotten.
+ *   (both keep the link); or the server will never take the request, or the link was used
+ *   and nothing could take it out of the address after that, and the link is forgotten. No
+ *   tree opens on an address that has a link.
  */
 export type LinkEntryResult =
   | { kind: 'entered' }
@@ -114,7 +115,7 @@ export class LinkEntry {
       { secret } satisfies RedeemInvitationRequest
     )
     if (answered.ok) {
-      await this.spend({ slug, secret })
+      if (!(await this.spend({ slug, secret }))) return { kind: 'failed' }
       await this.gate.entered(answered.value)
       return { kind: 'entered' }
     }
@@ -175,12 +176,18 @@ export class LinkEntry {
   }
 
   /**
-   * This link is of no more use. Whoever went back to its address before the answer came
-   * is on it now, and no navigation will end there again to clean it.
+   * This link is of no more use, and whether it is out of the address. Whoever went back to
+   * its address before the answer came is on it now, and no navigation will end there again
+   * to clean it. Where the Router cannot, because a navigation to that address never ends,
+   * the bar is cleaned without it: the Router remembers the address of before, and if that
+   * navigation ends after all the address is cleaned as for any other.
    */
-  private async spend(link: EntryLink): Promise<void> {
+  private async spend(link: EntryLink): Promise<boolean> {
     this.kept.spend(link)
-    if (this.hasSpent()) await this.takeOut(() => this.hasSpent())
+    if (!this.hasSpent() || (await this.takeOut(() => this.hasSpent()))) return true
+    const [path] = this.location.path(true).split('#')
+    this.location.replaceState(path, '', this.location.getState())
+    return !this.hasSpent()
   }
 
   /** Whether one of the two has a link that is spent. */

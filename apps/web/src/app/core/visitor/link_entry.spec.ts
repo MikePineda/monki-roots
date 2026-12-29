@@ -36,6 +36,8 @@ class BlankPage {}
 
 /** How many of the next navigations to the page of the link are refused. */
 let refusals = 0
+/** Whether the page of the link waits as `/slow` does. */
+let waits = false
 /** Lets a navigation to `/slow` go on, once the test says so. */
 let goOn: (may: boolean) => void = () => undefined
 
@@ -46,7 +48,7 @@ const routes: Routes = [
     component: BlankPage,
     // Asked again when only the fragment changes: a test can refuse that navigation too.
     runGuardsAndResolvers: 'always',
-    canActivate: [() => refusals-- <= 0],
+    canActivate: [() => (waits ? new Promise<boolean>((may) => (goOn = may)) : refusals-- <= 0)],
   },
   { path: 't/:slug', component: BlankPage },
   { path: 'elsewhere', component: BlankPage },
@@ -73,6 +75,7 @@ describe('LinkEntry', () => {
 
   beforeEach(async () => {
     refusals = 0
+    waits = false
     entered = []
     whenEntered = ''
     const gate = {
@@ -103,6 +106,7 @@ describe('LinkEntry', () => {
     server.verify()
     vi.restoreAllMocks()
     refusals = 0
+    waits = false
     await open('/')
   })
 
@@ -309,6 +313,51 @@ describe('LinkEntry', () => {
         expect(entry.hasLink('glim')).toBe(false)
       }
     )
+
+    it.each([
+      ['used', [tree], 'entered'],
+      ['refused', refusal(404, 'E_INVITATION_NOT_FOUND'), 'closedLink'],
+    ] as const)(
+      'test_a_way_back_that_never_ends_leaves_no_link_that_was_%s_in_the_address',
+      async (_, [body, ...rest], kind) => {
+        TestBed.inject(KeptLink).read()
+        await open('/t/glim')
+        const coming = entry.enter('glim')
+        const sent = await asked()
+        // The guard of the page of the link does not answer.
+        waits = true
+        history.back()
+        await vi.waitFor(() => expect(location.hash).toBe(`#${FAKE_SECRET}`))
+        vi.useFakeTimers()
+        try {
+          sent.flush(body, ...rest)
+          await vi.advanceTimersByTimeAsync(ADDRESS_LIMIT_MS)
+        } finally {
+          vi.useRealTimers()
+        }
+
+        expect(await coming).toMatchObject({ kind })
+        expect(`${addresses()}${whenEntered}`).not.toContain('mr_in_')
+        expect(entry.hasLink('glim')).toBe(false)
+        // And if it ends after all, it brings nothing back.
+        waits = false
+        goOn(true)
+        await vi.waitFor(() => expect(router.currentNavigation()).toBeNull())
+        await vi.waitFor(() => expect(addresses()).not.toContain('mr_in_'))
+      }
+    )
+
+    it('test_a_link_that_cannot_be_cleaned_after_its_use_opens_no_tree_on_that_address', async () => {
+      const coming = entry.enter('glim')
+      const sent = await asked()
+      // What the Router remembers has it again, and nobody can make it forget.
+      vi.spyOn(router, 'url', 'get').mockReturnValue(`/t/glim/invitacion#${FAKE_SECRET}`)
+      sent.flush(tree)
+
+      expect(await coming).toEqual({ kind: 'failed' })
+      expect(entered).toEqual([])
+      expect(entry.hasLink('glim')).toBe(false)
+    })
 
     it('test_a_link_that_waits_for_another_try_is_still_one_there', async () => {
       const failed = refusal(500, 'E_ANYTHING')
