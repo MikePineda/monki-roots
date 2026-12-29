@@ -17,7 +17,8 @@ import { i18nTesting } from '../../../testing/i18n-testing'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { correctedFamily, misplacedFamily } from '../../../testing/misplaced-family'
 import { spokenText } from '../../../testing/spoken-text'
-import { notAFirstVisit } from '../../../testing/who-is-asked'
+import { openMoreOptions } from '../../../testing/more-options'
+import { notAFirstVisit, rememberViewer } from '../../../testing/who-is-asked'
 import { appRoutes } from '../../app.routes'
 import { LanguageService } from '../../core/i18n/language.service'
 import { SNAPSHOT_CACHE } from '../../core/tree/snapshot_cache'
@@ -74,7 +75,7 @@ describe('SkyPage', () => {
       host
         .querySelector('[data-star-stage]')!
         .dispatchEvent(new MouseEvent('click', { clientX: 195, clientY: 195, bubbles: true }))
-      await appears('sky.panel')
+      await appears('sky.peek')
     }
     const url = () => TestBed.inject(Router).url
     await vi.waitFor(() => {
@@ -117,14 +118,16 @@ describe('SkyPage', () => {
     )
     expect(find('sky.several')).toBeNull()
     expect(host.querySelector('canvas[role="img"]')!.getAttribute('aria-label')).toContain(
-      'La vista de tabla tiene los mismos datos.'
+      'La lista tiene a las mismas personas.'
     )
   })
 
   it('test_who_is_reached_by_several_paths_is_told_in_words', async () => {
-    const { text, all } = await render(collapsedFamily())
+    const { text, host, all, settle } = await render(collapsedFamily())
 
     expect(text('sky.several')).toMatch(/^A \d+ personas llegas por varios caminos\. Cada una/)
+    openMoreOptions(host)
+    await settle()
     expect(all('stars.legend').map(spokenText)).toContain('Por varios caminos')
   })
 
@@ -161,14 +164,18 @@ describe('SkyPage', () => {
     expect(text('sky.step.child')).toBe('Tú')
     await press(find('sky.step.father')!)
     await vi.waitFor(() => expect(text('sky.panel')).toContain('Es tu abuelo paterno.'))
-    expect(text('sky.panel')).toContain('1920–1990 · Port Glimmer')
+    expect(text('sky.panel')).toContain('1920–1990 Port Glimmer')
+    expect(text('sky.peek')).toContain('Íñigo Glimworth 1920–1990')
     expect(text('sky.step.child')).toBe('Hacia ti')
-    expect(find('sky.person')!.getAttribute('href')).toBe('/t/glim/persona/grandpa')
+    for (const id of ['sky.panel.page', 'sky.peek.page']) {
+      expect(find(id)!.getAttribute('href')).toBe('/t/glim/persona/grandpa')
+    }
     // The star stays in the page.
     expect(url()).toBe('/t/glim/mi-gente/cielo')
 
-    await press(find('fan.close')!)
-    expect(find('sky.panel')).toBeNull()
+    await press(find('peek.close')!)
+    expect(find('sky.peek')).toBeNull()
+    expect(text('sky.panel')).toContain('Nadie elegido todavía')
     expect(host.querySelector('[data-selected-at]')).toBeNull()
   })
 
@@ -190,7 +197,7 @@ describe('SkyPage', () => {
       await vi.waitFor(() => expect(text('sky.panel')).toContain(name))
     }
     expect(text('sky.panel')).toContain(
-      '500–550 · Zandrobar, Quarzel, Brasil · ubicado en Georgia por quien cuida este árbol'
+      '500–550 leyenda Zandrobar, Quarzel, Brasil · ubicado en Georgia por quien cuida este árbol'
     )
   })
 
@@ -201,11 +208,61 @@ describe('SkyPage', () => {
     await vi.waitFor(() => expect(text('sky.summary')).toContain('6 antepasados'))
     await settle()
 
-    expect(find('sky.panel')).toBeNull()
+    expect(find('sky.peek')).toBeNull()
+    expect(find('sky.panel.page')).toBeNull()
+  })
+
+  it('test_the_relatives_in_the_panel_lead_to_their_stars', async () => {
+    const { tapYourself, find, text, settle, url } = await render()
+    const go = async (group: string, name: string) => {
+      const rows = [...find(`panel.${group}`)!.querySelectorAll('button')]
+      rows.find((row) => row.textContent.includes(name))!.click()
+      await settle()
+      await vi.waitFor(() => expect(text('sky.peek')).toContain(name))
+    }
+    await tapYourself()
+    await go('parents', 'Krellan')
+    await go('parents', 'Brisella')
+    await go('coParents', 'Íñigo')
+    await go('children', 'Krellan')
+    // Still the sky: nobody opened a page.
+    expect(url()).toBe('/t/glim/mi-gente/cielo')
+  })
+
+  it('test_the_lead_and_the_middle_say_who_the_sky_is_about', async () => {
+    const lead = (host: HTMLElement) =>
+      spokenText(host.querySelector('[data-testid="pageHead.lead"]'))
+    const watching = await render()
+    await vi.waitFor(() =>
+      expect(lead(watching.host)).toContain('Zelpha Glimworth está en el centro')
+    )
+    await vi.waitFor(() => expect(words).toContain('Zelpha'))
+    expect(words).not.toContain('Tú')
+
+    rememberViewer('root')
+    const yours = await render()
+    expect(lead(yours.host)).toContain('Tú estás en el centro')
+    await vi.waitFor(() => expect(words).toContain('Tú'))
+  })
+
+  it('test_the_sky_says_that_it_has_no_names_and_leads_to_them', async () => {
+    const { host, find, press, url } = await render()
+    expect(host.textContent).toContain('Las estrellas no llevan nombre.')
+    expect(host.textContent).toContain('Leyenda, antes de 1500')
+    await press(find('sky.toNames')!)
+    expect(url()).toBe('/t/glim/mi-gente/cielo?look=table')
+    expect(find('sky.table')).not.toBeNull()
+  })
+
+  it('test_whoever_is_pressed_beside_the_list_is_what_one_looks_at_next', async () => {
+    const { tapYourself, text, url } = await render(undefined, '?look=table')
+    await tapYourself()
+    await vi.waitFor(() => expect(text('sky.panel')).toContain('Eres tú.'))
+    expect(url()).toBe('/t/glim/mi-gente/cielo')
   })
 
   it('test_the_table_opens_one_constellation_at_a_time', async () => {
-    const { all, text, press, url, appears } = await render(eightSurnames(), '?look=table')
+    const { all, find, text, press, url, appears } = await render(eightSurnames(), '?look=table')
     expect(all('sky.group').map(spokenText).slice(0, 2)).toEqual([
       'Tú, tus papás y tus abuelos 7 personas',
       'Glim 1 persona · hasta la generación 3 · sin fechas',
@@ -217,6 +274,7 @@ describe('SkyPage', () => {
     await press(all('sky.group')[1])
     await vi.waitFor(() => expect(all('sky.row')).toHaveLength(1))
     expect(text('sky.row')).toContain('Gen. 3 · tu bisabuelo')
+    expect(find('sky.row')!.querySelector('rt-face')).not.toBeNull()
     expect(url()).toBe('/t/glim/mi-gente/cielo?look=table&open=1')
 
     await press(all('sky.group')[1])
@@ -263,7 +321,7 @@ describe('SkyPage', () => {
 
     expect(text('sky.empty')).toContain('Todavía no conocemos a tus papás')
     expect(find('sky.stars')).toBeNull()
-    expect(find('sky.view')).toBeNull()
+    expect(find('moreOptions.open')).toBeNull()
   })
 
   it('test_a_failed_sky_can_be_tried_again', async () => {
@@ -297,10 +355,10 @@ describe('SkyPage', () => {
     await press(find('stage.enter')!)
     expect(find('sky.stars')!.dataset['scale']).toBe(scale)
     await tapYourself()
-    expect(find('sky.panel')!.closest('rt-stage-frame')!.hasAttribute('data-whole')).toBe(true)
+    expect(find('sky.peek')!.closest('rt-stage-frame')!.hasAttribute('data-whole')).toBe(true)
 
     await press(find('stage.leave')!)
     expect(find('sky.stars')!.dataset['scale']).toBe(scale)
-    expect(find('sky.panel')).not.toBeNull()
+    expect(find('sky.peek')).not.toBeNull()
   })
 })

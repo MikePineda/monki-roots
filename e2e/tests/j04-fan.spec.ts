@@ -6,7 +6,8 @@ import {
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
-import { goTo } from '../navigation.ts'
+import { closeMoreOptions } from '../family_tree.ts'
+import { goTo, openMoreOptions } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 import { enterWholeScreen, expectWholeScreen } from '../whole_screen.ts'
 
@@ -14,7 +15,19 @@ const FAN = `${FAMILY.path}/mi-gente/abanico`
 const COLOURS = ['grandparent', 'country', 'century', 'longevity', 'completeness']
 
 const sector = (page: Page, position: number) => page.locator(`[data-position="${position}"]`)
-const panel = (page: Page) => page.getByTestId('fan.panel')
+const chosen = (page: Page) => page.getByTestId('fan.peek')
+/** A phone reads the list one generation at a time: every row of all of them. */
+async function countEverybody(page: Page): Promise<number> {
+  const rows = page.getByTestId('people.row')
+  const shown = page.getByTestId('people.generation')
+  let count = 0
+  for (let generation = 0; generation <= 7; generation++) {
+    await page.goto(`${page.url().replace(/&gen=\d/, '')}&gen=${generation}`)
+    await expect(shown).toBeVisible()
+    count += await rows.count()
+  }
+  return count
+}
 const scale = (page: Page) =>
   page
     .getByTestId('fan.chart')
@@ -36,22 +49,31 @@ const VIEWS: { name: string; open: (page: Page) => Promise<void> }[] = [
     name: 'selected ancestor',
     open: async (page) => {
       await openFan(page, '?place=4')
-      await expect(panel(page)).toBeVisible()
+      await expect(chosen(page)).toBeVisible()
     },
   },
   {
     name: 'colours',
     open: async (page) => {
       await openFan(page)
+      await openMoreOptions(page)
       await page.getByTestId('fan.colourBy').click()
       await expect(page.getByRole('dialog')).toBeVisible()
+    },
+  },
+  {
+    name: 'options',
+    open: async (page) => {
+      await openFan(page, '?colour=country')
+      await openMoreOptions(page)
+      await expect(page.getByTestId('fan.legend')).toBeVisible()
     },
   },
   {
     name: 'table',
     open: async (page) => {
       await page.goto(`${FAN}?look=table`)
-      await expect(page.getByTestId('fan.row').first()).toBeVisible()
+      await expect(page.getByTestId('people.row').first()).toBeVisible()
     },
   },
   {
@@ -72,40 +94,44 @@ test.describe('J04 the fan', () => {
     await expect(page).toHaveTitle(`Abanico · ${FAMILY.name}`)
 
     await sector(page, 4).tap()
-    await expect(panel(page)).toContainText('Es tu abuelo paterno.')
-    await expect(page.getByTestId('fan.person')).toBeInViewport()
+    await expect(chosen(page)).toContainText('Es tu abuelo paterno.')
+    await expect(page.getByTestId('fan.peek.page')).toBeInViewport()
     await expect(page.locator('[data-selected]')).toHaveCount(1)
-    const grandfather = await panel(page).getByRole('heading').textContent()
-    await page.getByTestId('fan.step.father').click()
-    await expect(panel(page)).toContainText('Es tu bisabuelo')
+    const grandfather = await chosen(page).getByRole('heading').textContent()
+    await sector(page, 8).tap()
+    await expect(chosen(page)).toContainText('Es tu bisabuelo')
     await expect(page).toHaveURL(new RegExp(`${FAN}\\?place=8$`))
-    await page.getByTestId('fan.step.child').click()
-    await expect(panel(page).getByRole('heading')).toHaveText(grandfather!)
+    await sector(page, 4).tap()
+    await expect(chosen(page).getByRole('heading')).toHaveText(grandfather!)
 
-    await page.getByTestId('fan.recentre').click()
+    await page.getByTestId('fan.peek.centre').click()
     await expect(page.getByTestId('fan.centre')).toContainText(grandfather!.trim())
-    await expect(panel(page)).toHaveCount(0)
+    await expect(chosen(page)).toHaveCount(0)
 
+    await openMoreOptions(page)
     await page.getByTestId('fan.colourBy').click()
     await page.getByTestId('fan.colour.century').click()
     await expect(page.getByRole('dialog')).toBeHidden()
+    await openMoreOptions(page)
     await expect(page.getByTestId('fan.legend')).toContainText('Siglo')
 
     const drawn = await page.locator('path[data-position]').count()
     await page.getByTestId('fan.view.table').click()
     // The centre is a row too.
-    await expect(page.getByTestId('fan.row')).toHaveCount(drawn + 1)
+    await closeMoreOptions(page)
     await expect(page.getByTestId('fan.table')).toContainText('Siglo')
+    expect(await countEverybody(page)).toBe(drawn + 1)
 
     await page.getByTestId('fan.centre').getByRole('button').click()
     await expect(page.getByTestId('fan.centre')).toHaveCount(0)
-    await expect(page).toHaveURL(new RegExp(`${FAN}\\?colour=century&look=table$`))
+    await expect(page).toHaveURL(new RegExp(`${FAN}\\?colour=century&look=table&gen=7$`))
     await page.goBack()
     await expect(page.getByTestId('fan.centre')).toBeVisible()
   })
 
   test('test_one_country_is_highlighted_at_a_time', async ({ page }) => {
     await openFan(page, '?colour=country')
+    await openMoreOptions(page)
     const countries = page.getByTestId('fan.legend.choice')
     const marked = page.locator('path[data-tone^="marked"]')
     await expect(countries.first()).toContainText('México')
@@ -124,11 +150,29 @@ test.describe('J04 the fan', () => {
     for (const height of [640, 844]) {
       await page.setViewportSize({ width: 360, height })
       await openFan(page, '?place=4')
-      await expect(panel(page)).toBeVisible()
+      await expect(chosen(page)).toBeVisible()
       const bottom = (box: { y: number; height: number } | null) => box!.y + box!.height
       const top = (await page.getByRole('navigation').last().boundingBox())!.y
 
-      expect(bottom(await panel(page).boundingBox())).toBeLessThanOrEqual(top + 1)
+      expect(bottom(await chosen(page).boundingBox())).toBeLessThanOrEqual(top + 1)
+    }
+  })
+
+  test('test_whoever_is_drawn_low_is_brought_above_the_sheet_about_them', async ({ page }) => {
+    await openFan(page)
+    for (const position of [6, 7, 4]) {
+      await sector(page, position).tap()
+      await expect(chosen(page)).toBeVisible()
+      await expect
+        .poll(async () => {
+          const [mark, sheet, line] = await Promise.all([
+            page.locator('[data-selected]').boundingBox(),
+            chosen(page).boundingBox(),
+            page.getByRole('banner').boundingBox(),
+          ])
+          return mark!.y + mark!.height <= sheet!.y && mark!.y >= line!.y + line!.height
+        })
+        .toBe(true)
     }
   })
 
@@ -156,7 +200,7 @@ test.describe('J04 the fan', () => {
 
     await expect.poll(() => scale(page)).toBeCloseTo(2, 1)
     // The end of a pinch is no tap.
-    await expect(panel(page)).toHaveCount(0)
+    await expect(chosen(page)).toHaveCount(0)
     await page.getByTestId('fan.zoomIn').click()
     await expect.poll(() => scale(page)).toBeGreaterThan(3)
     await page.getByTestId('fan.reset').click()
@@ -167,7 +211,7 @@ test.describe('J04 the fan', () => {
     await openFan(page)
     await page.getByRole('application').focus()
     for (const key of ['ArrowUp', 'ArrowUp', 'ArrowRight']) await page.keyboard.press(key)
-    await expect(panel(page)).toContainText('Es tu madre.')
+    await expect(chosen(page)).toContainText('Es tu madre.')
     await page.keyboard.press('Enter')
 
     await expect(page.getByTestId('person.header')).toContainText('Es tu madre.')
@@ -183,10 +227,10 @@ test.describe('J04 the fan', () => {
       await page.setViewportSize({ width: 360, height: 740 })
       await prefer(page, 'es', theme)
       await openFan(page, '?place=4&colour=century')
-      await expect(panel(page)).toBeVisible()
+      await expect(chosen(page)).toBeVisible()
       await enterWholeScreen(page)
       await expectWholeScreen(page, { drawing: '[data-testid="fan.chart"]', browserName })
-      await expect(panel(page)).toBeVisible()
+      await expect(chosen(page)).toBeVisible()
       await page.getByTestId('stage.leave').click()
       await expect(page.getByTestId('stage.enter')).toBeFocused()
       await expect(page.getByRole('navigation').last()).toBeVisible()

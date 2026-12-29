@@ -35,10 +35,15 @@ describe('RtStarChartComponent', () => {
     theme.append(fixture.nativeElement)
     const inputs = {
       ...{ sky, names: NAMES, label: 'The sky', keysLabel: 'keys' },
-      ...{ zoomInLabel: 'in', zoomOutLabel: 'out', wholeLabel: 'whole' },
+      ...{
+        zoomInLabel: 'in',
+        zoomOutLabel: 'out',
+        wholeLabel: 'whole',
+        wholeScreenLabel: 'screen',
+      },
     }
     for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value)
-    fixture.nativeElement.querySelector('div').setPointerCapture = vi.fn()
+    fixture.nativeElement.querySelector('[data-star-stage]').setPointerCapture = vi.fn()
     const chosen: (number | null)[] = []
     fixture.componentInstance.choose.subscribe((star) => chosen.push(star))
     await fixture.whenStable()
@@ -94,6 +99,17 @@ describe('RtStarChartComponent', () => {
     const { painted } = await render()
     const words = (await painted()).flatMap(({ text }) => text ?? [])
     expect(words).toEqual(['1', '2', '3', 'Glim', 'bisabuelo'])
+  })
+
+  it('test_whoever_is_the_pole_is_written_under_it_and_no_name_covers_them', async () => {
+    const { fixture, painted } = await render()
+    fixture.componentRef.setInput('poleName', 'Tú')
+    const words = async () => (await painted()).flatMap(({ text }) => text ?? [])
+    expect(await words()).toContain('Tú')
+    fixture.componentRef.setInput('names', [{ lines: ['Glim'], x: 0, y: 0.06, stars: 9 }])
+    const found = await words()
+    expect(found).toContain('Tú')
+    expect(found).not.toContain('Glim')
   })
 
   it('test_a_legendary_star_is_an_outline_as_soon_as_there_is_room_for_a_hole', async () => {

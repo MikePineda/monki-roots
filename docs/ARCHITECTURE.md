@@ -275,7 +275,7 @@ passphrase, the question of who looks and the pages outside a tree in `rt-first-
   top line already cleared the safe area.
 - **A page that was not drawn for a desktop keeps one column there** (`column`, 560px in the
   middle of what the rail leaves). A route says that its page takes the width with
-  `data.wide`; `TreeLayout` hands it to the frame. Today "Tú y este árbol" and the tree do: each
+  `data.wide`; `TreeLayout` hands it to the frame. Today "Tú y este árbol" and the four modes of Mi gente do: each
   screen says so when it is redone.
 
 ### Entering a tree (`/t/:slug`)
@@ -452,14 +452,18 @@ ThreadPage ─┬─ TreeStore.grandparentReach, longestLines   from the worker
 ```
 FanPage ─┬─ TreeStore.ancestorFan   seven generations around one centre, from the worker
          ├─ domain/fan ── fan_places, fan_colouring (tones, values, legend), fan_address
-         ├─ rt-fan, rt-fan-legend ── FanSelection (rt-fan-panel)
-         └─ FanTable   the same places, one row each
+         ├─ rt-fan ── chosenPerson() ── rt-person-peek (phone), rt-person-panel (desktop)
+         ├─ FanOptions   the look, the colours and how to read it, behind "Más opciones"
+         └─ FanPeople ── rt-generation-list   the same places as rows, by generation
 ```
 
 - The centre is in the path (`/abanico/:personId`) and is a new entry of the
   history. One route serves both addresses, so the page stays while the centre
   changes. The rest is in the query, as positions:
-  `?colour=country&country=2&place=9&look=table`.
+  `?colour=country&country=2&place=9&look=table&gen=3`. `gen` is the generation the list shows on a phone.
+- "Lista" is this page with the list open (`lookIsSet`). Choosing somebody in the drawing beside it on
+  a desktop leads to the address of the fan. Its last row leads to the list of the sky, which
+  goes on after the seventh generation.
 - A place is an Ahnentafel number: 1 the centre, 2n the father of n, 2n + 1
   the mother. Somebody who fills several places is selected in all of them.
 - `kinship` is always to the viewer. The four colours are the grandparents of
@@ -469,8 +473,8 @@ FanPage ─┬─ TreeStore.ancestorFan   seven generations around one centre, f
   lines of trigonometry (`fan-geometry.ts`): the kit may import Angular only.
 - Completeness counts the known ones among the 14 places up to the
   great-grandparents of each ancestor, also those outside the fan.
-- The outer sectors are smaller than a finger: the steps of the panel, the
-  arrow keys and the table reach the same people.
+- The outer sectors are smaller than a finger: the relatives in the panel, the
+  arrow keys and the list reach the same people.
 
 ### Curious facts (`/t/:slug/datos`)
 
@@ -610,7 +614,7 @@ SurnamesPage ─┬─ SurnameOrderSection ─────── TreeStore.surna
 
 ```
 SkyPage ─┬─ rt-star-chart ───── TreeStore.sky       positions, lines and marks of every star
-         ├─ StarSelection ───── TreeStore.skyStar   who the selected star is, asked one at a time
+         ├─ chosenPerson() ──── TreeStore.skyStar   who the selected star is, asked one at a time
          └─ SkyTable ── ConstellationPanel ── ConstellationPart (one per page) ── skyPersons
 ```
 
@@ -630,7 +634,9 @@ SkyPage ─┬─ rt-star-chart ───── TreeStore.sky       positions, l
   the image no longer covers the stage. There is one path for each size of star.
 - A tap waits 220 ms before it chooses: the panel it opens can cover the place where the
   second tap of a double one lands.
-- What the table shows is in the query, as numbers: `?look=table&open=3&from=12&pages=2`.
+- A `StarView` has the stars of the family of whoever it is (`near`, by id), so the relatives in the
+  panel lead from star to star; one who is no star opens their page.
+- What the list shows is in the query, as numbers: `?look=table&open=3&from=12&pages=2`.
   The selected star stays in the page.
 
 ### The journey (`/t/:slug/lugares/viaje`)
@@ -823,6 +829,10 @@ MapPage ─┬─ TreeStore.origins        every century at once: countries, mov
 - What stands over the foot of a drawing (`rt-person-peek`) tells the frame (`standing`), and
   the drawing takes what is covered from its free part, so whoever was chosen stays in sight
   above it. Below 200px of what would be left it is ignored.
+- In the page of a phone the same sheet covers the foot of the window: `keepClearOfThePeek`
+  scrolls the page once for each choice, and only when whoever was chosen is under the sheet or the sheet is
+  not whole. Moving the drawing by hand never scrolls it.
+- `rt-fan` and `rt-star-chart` share their plate (`stage-plate.ts`) and `coveredFoot`.
 - **One entry of the history** (`StageEntry`): "back" leaves the mode. Every other way out
   takes the entry away, and the page is left with the address that the mode had. The router does not
   hear these steps. A page that is loaded again on that entry goes one step back by itself.

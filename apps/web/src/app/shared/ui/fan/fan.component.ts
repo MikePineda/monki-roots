@@ -13,9 +13,21 @@ import {
   untracked,
   viewChild,
 } from '@angular/core'
+import { isDesktopWide } from '../breakpoint/desktop-width'
+import type { Face } from '../face/face'
+import { RtFaceComponent } from '../face/face.component'
 import { RtIconComponent } from '../icon/icon.component'
-import { STAGE_CONTROL, WHOLE_STAGE, WHOLE_STAGE_CONTROLS } from '../stage-frame/stage-control'
+import { coveredFoot } from '../stage-frame/covered-foot'
+import { keepClearOfThePeek } from '../stage-frame/keep-clear'
+import { STAGE_CONTROL, WHOLE_STAGE } from '../stage-frame/stage-control'
+import { RtStageControlsComponent, type StageAction } from '../stage-frame/stage-controls.component'
 import { RtStageFrameComponent } from '../stage-frame/stage-frame.component'
+import {
+  PLATE_IN_THE_PAGE,
+  PLATE_OVER_ALL,
+  PLATE_WORDS,
+  STAGE_IN_THE_PAGE,
+} from '../stage-frame/stage-plate'
 import { RtStageToggleComponent } from '../stage-frame/stage-toggle.component'
 import {
   CENTRE_RADIUS,
@@ -64,155 +76,173 @@ const ZOOM_STEP = 1.6
 /** Pixels a finger may tremble during a tap. */
 const TREMOR = 8
 const CREST_WIDTH = 4
+/** The face in the middle, in the units of the drawing: inside the ring of the centre. */
+const FACE_WIDTH = 2 * (CENTRE_RADIUS - 6)
 
 let created = 0
 
 /**
  * Seven generations around a person: the father's side above, the mother's
  * below, each generation one ring. Known ancestors are sectors and the others
- * dashed outlines. Two fingers or the buttons enlarge it, and one finger moves
+ * dashed outlines, on a plate. Two fingers or the buttons enlarge it, and one finger moves
  * it once it is larger; until then that finger scrolls the page.
+ *
+ * The buttons are pills on it on a desktop, round ones over the whole screen and one row
+ * under it in the page of a phone. What has `rtFanLegend` stands at its bottom left on a
+ * desktop, beside the drawing and never over it; a phone has it behind "Más opciones".
  *
  * It keeps no selection: it says what was tapped (`choose`), where an arrow
  * leads (`move`) and that Enter was pressed (`enter`). The outer sectors are
- * far below 44 px, so a page with a fan needs a table and step buttons too.
+ * far below 44 px, so a page with a fan needs the same persons in a list.
  */
 @Component({
   selector: 'rt-fan',
-  imports: [RtIconComponent, RtStageToggleComponent],
+  imports: [RtFaceComponent, RtIconComponent, RtStageControlsComponent, RtStageToggleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // To the edges of the page: every pixel counts for the outer rings.
   host: { '[class]': 'shell()' },
   template: `
-    <div
-      #stage
-      role="application"
-      tabindex="0"
-      [class]="
-        'ring-inside block ' +
-        (isWholeScreen() ? 'h-full ' : '') +
-        (isWhole() && !isWholeScreen() ? 'touch-pan-y' : 'cursor-grab touch-none')
-      "
-      [attr.aria-label]="keysLabel()"
-      (keydown)="press($event)"
-      (click)="tap($event)"
-      (wheel)="wheel($event)"
-      (pointerdown)="touch($event)"
-      (pointermove)="drag($event)"
-      (pointerup)="release($event)"
-      (pointercancel)="release($event)"
-    >
-      <svg
-        role="img"
-        [class]="'block w-full select-none ' + (isWholeScreen() ? 'h-full' : '')"
-        [attr.viewBox]="viewBox"
-        [attr.aria-label]="label()"
+    <div [class]="plate()" [style.padding-bottom.px]="covered() || null">
+      <div
+        #stage
+        role="application"
+        tabindex="0"
+        [class]="
+          'ring-inside @container-size relative block min-w-0 overflow-hidden rounded-sm ' +
+          (isWholeScreen()
+            ? 'min-h-0 flex-1 '
+            : 'aspect-square desktop:aspect-auto desktop:min-h-0 desktop:flex-1 ') +
+          (isWhole() && !isWholeScreen() ? 'touch-pan-y' : 'cursor-grab touch-none')
+        "
+        [attr.aria-label]="keysLabel()"
+        (keydown)="press($event)"
+        (click)="tap($event)"
+        (wheel)="wheel($event)"
+        (pointerdown)="touch($event)"
+        (pointermove)="drag($event)"
+        (pointerup)="release($event)"
+        (pointercancel)="release($event)"
       >
-        <g
-          [class]="held() ? '' : 'transition-transform duration-(--motion-base)'"
-          [style.transform]="transform()"
+        <svg
+          role="img"
+          class="block size-full select-none"
+          [attr.viewBox]="viewBox"
+          [attr.aria-label]="label()"
         >
-          @for (gap of gaps(); track gap.position) {
-            <path data-unknown stroke-width="0.8" [class]="shapes.unknown" [attr.d]="gap.path" />
-          }
-          @for (sector of drawn(); track sector.position) {
-            <path
-              stroke-width="1.5"
-              [class]="'cursor-pointer ' + shapes[sector.tone]"
-              [attr.d]="sector.path"
-              [attr.data-position]="sector.position"
-              [attr.data-tone]="sector.tone"
-            />
-            @if (sector.crest) {
-              <path
-                class="pointer-events-none fill-none"
-                [class]="sector.crest.colour"
-                [attr.stroke-width]="crestWidth"
-                [attr.d]="sector.crest.path"
-              />
-            }
-            @if (sector.text; as text) {
-              <path class="fill-none" [id]="sector.baselineId" [attr.d]="sector.baseline" />
-              <text
-                class="type-fan pointer-events-none"
-                [class]="inks[sector.tone]"
-                text-anchor="middle"
-              >
-                <textPath startOffset="50%" [attr.href]="'#' + sector.baselineId">
-                  {{ text }}
-                </textPath>
-              </text>
-            }
-          }
-          <circle
-            class="cursor-pointer fill-surface-0 stroke-ink-1"
-            stroke-width="1.5"
-            data-position="1"
-            [attr.cx]="middle"
-            [attr.cy]="middle"
-            [attr.r]="centreRadius - 2"
-          />
-          <text
-            class="type-fan-centre pointer-events-none fill-ink-1"
-            text-anchor="middle"
-            dominant-baseline="central"
-            [attr.x]="middle"
-            [attr.y]="middle"
+          <g
+            [class]="held() ? '' : 'transition-transform duration-(--motion-base)'"
+            [style.transform]="transform()"
           >
-            {{ centre() }}
-          </text>
-          <g class="pointer-events-none fill-none" stroke-linejoin="round">
-            @for (path of line(); track $index) {
-              <path class="stroke-ink-1" stroke-width="1.5" [attr.d]="path" />
+            @for (gap of gaps(); track gap.position) {
+              <path data-unknown stroke-width="0.8" [class]="shapes.unknown" [attr.d]="gap.path" />
             }
-            @for (path of chosen(); track $index) {
-              <path class="stroke-surface-0" stroke-width="6" [attr.d]="path" />
-              <path data-selected class="stroke-accent" stroke-width="3" [attr.d]="path" />
+            @for (sector of drawn(); track sector.position) {
+              <path
+                stroke-width="1.5"
+                [class]="'cursor-pointer ' + shapes[sector.tone]"
+                [attr.d]="sector.path"
+                [attr.data-position]="sector.position"
+                [attr.data-tone]="sector.tone"
+              />
+              @if (sector.crest) {
+                <path
+                  class="pointer-events-none fill-none"
+                  [class]="sector.crest.colour"
+                  [attr.stroke-width]="crestWidth"
+                  [attr.d]="sector.crest.path"
+                />
+              }
+              @if (sector.text; as text) {
+                <path class="fill-none" [id]="sector.baselineId" [attr.d]="sector.baseline" />
+                <text
+                  class="type-fan pointer-events-none"
+                  [class]="inks[sector.tone]"
+                  text-anchor="middle"
+                >
+                  <textPath startOffset="50%" [attr.href]="'#' + sector.baselineId">
+                    {{ text }}
+                  </textPath>
+                </text>
+              }
             }
+            <circle
+              class="cursor-pointer fill-surface-1 stroke-hairline-strong"
+              stroke-width="1"
+              data-position="1"
+              [attr.cx]="middle"
+              [attr.cy]="middle"
+              [attr.r]="centreRadius - 2"
+            />
+            <g class="pointer-events-none fill-none" stroke-linejoin="round">
+              @for (path of line(); track $index) {
+                <path class="stroke-ink-1" stroke-width="1.5" [attr.d]="path" />
+              }
+              @for (path of chosen(); track $index) {
+                <path class="stroke-surface-1" stroke-width="6" [attr.d]="path" />
+                <path data-selected class="stroke-accent" stroke-width="3" [attr.d]="path" />
+              }
+            </g>
           </g>
-        </g>
-      </svg>
+        </svg>
+        <!-- Over the drawing, which has no room for an image that is a circle, and with it. -->
+        <span
+          aria-hidden="true"
+          data-testid="fan.face"
+          [class]="
+            'pointer-events-none absolute top-1/2 left-1/2 ' +
+            (held() ? '' : 'transition-transform duration-(--motion-base)')
+          "
+          [style.width]="faceWidth"
+          [style.transform]="faceTransform()"
+        >
+          <rt-face size="fill" [face]="centre()" />
+        </span>
+      </div>
+      @if (isDesktop()) {
+        <div [class]="plateWords">
+          <ng-content select="[rtFanLegend]" />
+        </div>
+      }
     </div>
-    <div [class]="controls()">
-      <button
-        type="button"
-        data-testid="fan.reset"
-        [class]="corner('top-0 left-1')"
-        (click)="window.set(whole)"
-      >
-        <rt-icon name="square-square" [label]="resetLabel()" />
-      </button>
-      <button
-        type="button"
-        data-testid="fan.zoomOut"
-        [class]="corner('bottom-0 left-1')"
-        (click)="zoom(1 / step)"
-      >
-        <rt-icon name="minus" [label]="zoomOutLabel()" />
-      </button>
-      <button
-        type="button"
-        data-testid="fan.zoomIn"
-        [class]="corner('right-1 bottom-0')"
-        (click)="zoom(step)"
-      >
-        <rt-icon name="plus" [label]="zoomInLabel()" />
-      </button>
-    </div>
-    <rt-stage-toggle />
+    <rt-stage-controls
+      [actions]="actions()"
+      [wholeLabel]="wholeScreenLabel()"
+      (act)="take($event)"
+    />
+    @if (!isDesktop()) {
+      <div class="flex items-center justify-between gap-2 pt-2">
+        @if (!isWholeScreen()) {
+          <div class="flex gap-2">
+            @for (action of actions(); track action.id) {
+              <button
+                type="button"
+                [class]="round"
+                [attr.data-testid]="action.testId"
+                (click)="take(action.id)"
+              >
+                <rt-icon [name]="action.icon" [label]="action.label" />
+              </button>
+            }
+          </div>
+        }
+        <rt-stage-toggle [inRow]="round" />
+      </div>
+    }
   `,
 })
 export class RtFanComponent {
   readonly sectors = input.required<readonly FanSector[]>()
-  /** Who is in the middle, in a few letters. */
-  readonly centre = input.required<string>()
-  /** What the drawing shows, and that the table has the same. */
+  /** Who is in the middle: their portrait, their initials or "Tú". */
+  readonly centre = input.required<Face>()
+  /** What the drawing shows, and that the list has the same. */
   readonly label = input.required<string>()
   /** How to walk it with the keyboard. */
   readonly keysLabel = input.required<string>()
   readonly zoomInLabel = input.required<string>()
   readonly zoomOutLabel = input.required<string>()
+  /** "Ver todo". */
   readonly resetLabel = input.required<string>()
+  /** "Pantalla completa". */
+  readonly wholeScreenLabel = input.required<string>()
   readonly generations = input(FAN_GENERATIONS)
   /** Position of the selected sector; 1 is the centre. */
   readonly selected = input<number | null>(null)
@@ -237,13 +267,21 @@ export class RtFanComponent {
   /** The drawing has the whole screen. */
   protected readonly isWholeScreen = computed(() => this.stageFrame?.isWhole() ?? false)
   protected readonly shell = computed(() =>
-    this.isWholeScreen() ? WHOLE_STAGE : 'relative -mx-4 block'
+    this.isWholeScreen() ? WHOLE_STAGE : STAGE_IN_THE_PAGE
   )
-  protected readonly controls = computed(() =>
-    this.isWholeScreen() ? WHOLE_STAGE_CONTROLS : 'contents'
+  protected readonly plate = computed(() =>
+    this.isWholeScreen() ? PLATE_OVER_ALL : PLATE_IN_THE_PAGE
   )
-  protected readonly step = ZOOM_STEP
-  protected readonly whole = WHOLE_FAN
+  protected readonly isDesktop = isDesktopWide()
+  protected readonly round = STAGE_CONTROL
+  protected readonly plateWords = PLATE_WORDS
+  protected readonly actions = computed<StageAction[]>(() => [
+    { id: 'zoomOut', testId: 'fan.zoomOut', icon: 'minus', label: this.zoomOutLabel() },
+    { id: 'zoomIn', testId: 'fan.zoomIn', icon: 'plus', label: this.zoomInLabel() },
+    { id: 'reset', testId: 'fan.reset', icon: 'square-square', label: this.resetLabel() },
+  ])
+  /** By whoever was chosen, who stands over the foot of the whole screen. */
+  protected readonly covered = coveredFoot(this.stageFrame)
   protected readonly middle = FAN_SIZE / 2
   protected readonly centreRadius = CENTRE_RADIUS
   protected readonly crestWidth = CREST_WIDTH
@@ -253,6 +291,14 @@ export class RtFanComponent {
   protected readonly transform = computed(() => {
     const { scale, x, y } = this.window()
     return `translate(${x}px, ${y}px) scale(${scale})`
+  })
+
+  protected readonly faceWidth = onStage(FACE_WIDTH)
+  /** The same as `transform` for something that stands in the middle and keeps its own size. */
+  protected readonly faceTransform = computed(() => {
+    const { scale, x, y } = this.window()
+    const from = (offset: number) => onStage(this.middle * (scale - 1) + offset)
+    return `translate(calc(-50% + ${from(x)}), calc(-50% + ${from(y)})) scale(${scale})`
   })
 
   protected readonly drawn = computed(() =>
@@ -308,6 +354,14 @@ export class RtFanComponent {
         untracked(() => this.window.update((window) => showing(window, middleOf(selected))))
       }
     })
+    keepClearOfThePeek(this.stageFrame, this.selected, () => {
+      const selected = this.selected()
+      if (selected === null) return null
+      const [{ scale, y }, stage] = [this.window(), this.stage().nativeElement]
+      const { top, height, width } = stage.getBoundingClientRect()
+      const unit = Math.min(height, width) / FAN_SIZE
+      return top + height / 2 + (middleOf(selected).y * scale + y - this.middle) * unit
+    })
     const destroyed = inject(DestroyRef)
     afterNextRender(() => {
       const stage = this.stage().nativeElement
@@ -320,9 +374,10 @@ export class RtFanComponent {
     })
   }
 
-  /** In the page each control has a corner; over the whole screen they are a row. */
-  protected corner(place: string): string {
-    return this.isWholeScreen() ? STAGE_CONTROL : `${STAGE_CONTROL} absolute ${place}`
+  protected take(action: string): void {
+    if (action === 'zoomIn') this.zoom(ZOOM_STEP)
+    else if (action === 'zoomOut') this.zoom(1 / ZOOM_STEP)
+    else this.window.set(WHOLE_FAN)
   }
 
   /** For a page that took away what had the focus. */
@@ -427,6 +482,11 @@ function outline(position: number): string {
   const [middle, radius] = [FAN_SIZE / 2, CENTRE_RADIUS - 2]
   const half = `a${radius} ${radius} 0 1 0 `
   return `M${middle - radius} ${middle}${half}${2 * radius} 0${half}${-2 * radius} 0Z`
+}
+
+/** A length of the drawing, which is the largest square of its stage. */
+function onStage(length: number): string {
+  return `${(length / FAN_SIZE) * 100}cqmin`
 }
 
 function middle(a: FanPoint, b: FanPoint): FanPoint {

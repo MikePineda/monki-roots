@@ -134,10 +134,16 @@ function treeRoutes(): Routes {
 
     // Mi gente.
     alias(PEOPLE_PATH, FAN_PATH),
-    pageOf('people', 'fan', 'fan.title', {
-      matcher: fanRoute,
-      loadComponent: () => import('./features/fan/fan.page'),
-    }),
+    pageOf(
+      'people',
+      'fan',
+      'fan.title',
+      {
+        matcher: fanRoute,
+        loadComponent: () => import('./features/fan/fan.page'),
+      },
+      { wide: true }
+    ),
     pageOf(
       'people',
       'familyTree',
@@ -148,17 +154,20 @@ function treeRoutes(): Routes {
       },
       { wide: true }
     ),
-    pageOf('people', 'sky', 'sky.title', {
-      path: STAR_CHART_PATH,
-      loadComponent: () => import('./features/sky/sky.page'),
-    }),
+    pageOf(
+      'people',
+      'sky',
+      'sky.title',
+      { path: STAR_CHART_PATH, loadComponent: () => import('./features/sky/sky.page') },
+      { wide: true }
+    ),
     // The ancestors as rows: the table of the fan, and nothing to switch it with.
     pageOf(
       'people',
       'list',
       'nav.mode.list',
       { path: PEOPLE_LIST_PATH, loadComponent: () => import('./features/fan/fan.page') },
-      { look: 'table', lookIsSet: true }
+      { wide: true, look: 'table', lookIsSet: true }
     ),
     alias(PEOPLE_PATH_IN_ENGLISH, FAN_PATH),
     alias(FAN_PATH_IN_ENGLISH, FAN_PATH),

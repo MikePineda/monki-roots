@@ -375,7 +375,6 @@
     "hidden": "un familiar vivo",
     "unnamed": "un familiar sin nombre",
     "change": "Cambiar",
-    "oneSide": "Este árbol solo tiene a la familia de {{names}}. El resto de tu familia no está aquí.",
     "you": "Tú",
     "between": "Un familiar que no está en el árbol",
     "both": "{{first}} y de {{second}}"
@@ -681,11 +680,10 @@
       "longevity": "Cuánto vivió",
       "completeness": "Cuántos de sus papás, abuelos y bisabuelos conocemos"
     },
-    "chartLabel": "Abanico de siete generaciones de antepasados. En el centro: {{name}}. La vista de tabla tiene los mismos datos.",
+    "chartLabel": "Abanico de siete generaciones de antepasados. En el centro: {{name}}. La lista tiene a las mismas personas.",
     "keys": "Abanico. Flecha arriba: a sus papás. Flecha abajo: a su hijo o hija. Izquierda y derecha: a otra persona de la misma generación. Enter abre su página.",
     "zoomIn": "Acercar",
     "zoomOut": "Alejar",
-    "zoomReset": "Ver el abanico completo",
     "legend": "Qué significa cada color",
     "unknown": "Sin datos",
     "parents": "Papás",
@@ -715,7 +713,6 @@
     "knowSome": "Menos de la mitad",
     "knowNone": "Ninguno",
     "summary": "Conocemos a {{known}} de los {{total}} antepasados que caben en estas siete generaciones.",
-    "summaryTap": "Conocemos a {{known}} de los {{total}} antepasados que caben en estas siete generaciones. Toca a alguien para ver quién es.",
     "livingShort": "Vive",
     "livingYears": "vive",
     "selected": "Persona elegida",
@@ -729,7 +726,6 @@
       "mother": "Mamá"
     },
     "seePerson": "Ver su página",
-    "fromHere": "Ver el abanico desde aquí",
     "valueOf": "{{name}}: {{value}}",
     "repeated": "Aparece varias veces en este abanico.",
     "repeatedShort": "varias veces",
@@ -751,7 +747,57 @@
     "emptyTitle": "Todavía no conocemos a tus papás",
     "emptyTitleOther": "No conocemos a sus papás",
     "emptyText": "Aquí se acaba lo que sabemos. Si tienes una pista, cuéntasela a quien cuida el árbol.",
-    "unknownText": "Puede que el enlace esté incompleto o que alguien la haya quitado."
+    "unknownText": "Puede que el enlace esté incompleto o que alguien la haya quitado.",
+    "lead": "Tú estás en el centro y cada anillo es una generación. Elige a quien quieras.",
+    "leadOther": "{{name}} está en el centro y cada anillo es una generación. Elige a quien quieras.",
+    "leadTable": "Todos los del abanico, una generación tras otra.",
+    "seeAll": "Ver todo",
+    "toCentre": "Poner en el centro",
+    "howToRead": "Cómo leer el abanico",
+    "help": "Arriba está la familia del papá de quien está en el centro y abajo la de su mamá. Los contornos punteados son personas que no conocemos. Acércalo con dos dedos o con los botones.",
+    "nobodyText": "Elige a una persona del abanico y su ficha se abre aquí, o búscala en la lista.",
+    "missingSide": {
+      "mother": "La mitad punteada es el lado de tu mamá. Nadie la ha escrito aquí.",
+      "father": "La mitad punteada es el lado de tu papá. Nadie la ha escrito aquí."
+    },
+    "colouredBy": "Color según: {{colour}}"
+  },
+  "people": {
+    "yours": {
+      "0": "Tú",
+      "1": "Tus papás",
+      "2": "Tus abuelos",
+      "3": "Tus bisabuelos",
+      "4": "Tus tatarabuelos",
+      "5": "Tus choznos",
+      "6": "Tus quintos abuelos",
+      "7": "Tus sextos abuelos"
+    },
+    "theirs": {
+      "0": "Quien está en el centro",
+      "1": "Sus papás",
+      "2": "Sus abuelos",
+      "3": "Sus bisabuelos",
+      "4": "Sus tatarabuelos",
+      "5": "Sus choznos",
+      "6": "Sus quintos abuelos",
+      "7": "Sus sextos abuelos"
+    },
+    "short": {
+      "0": "El centro",
+      "1": "Papás",
+      "2": "Abuelos",
+      "3": "Bisabuelos",
+      "4": "Tatarabuelos",
+      "5": "Choznos",
+      "6": "Quintos abuelos",
+      "7": "Sextos abuelos"
+    },
+    "group": "{{who}} · {{persons}}",
+    "known": "Conocemos a {{known}} de {{total}}.",
+    "which": "Qué generación se ve",
+    "farther": "Los que siguen, rama por rama",
+    "fartherDetail": "Todos los antepasados conocidos, hasta el más lejano"
   },
   "number": {
     "moreThan": {
@@ -1489,7 +1535,6 @@
     "loading": "Trazando tu cielo…",
     "emptyTitle": "Todavía no conocemos a tus papás",
     "emptyText": "Tu cielo empieza con ellos. Si sabes quiénes son, cuéntaselo a quien cuida el árbol para que los agregue.",
-    "chart": "Cielo",
     "summary": {
       "one": "{{count}} antepasado conocido: una sola estrella.",
       "other": "{{count}} antepasados conocidos, cada uno una sola estrella."
@@ -1502,9 +1547,8 @@
       "one": "A {{count}} persona llegas por varios caminos. Aparece una sola vez, por el más corto.",
       "other": "A {{count}} personas llegas por varios caminos. Cada una aparece una sola vez, por el más corto."
     },
-    "chartLabel": "Carta celeste de tus antepasados: tú en el centro y una estrella por persona. La vista de tabla tiene los mismos datos.",
-    "keys": "Carta celeste. Flechas: mover el cielo. Más y menos: acercar y alejar. Cero: ver el cielo completo. Para ir de persona en persona, usa la vista de tabla.",
-    "whole": "Ver el cielo completo",
+    "chartLabel": "Carta celeste de tus antepasados: tú en el centro y una estrella por persona. La lista tiene a las mismas personas.",
+    "keys": "Carta celeste. Flechas: mover el cielo. Más y menos: acercar y alejar. Cero: ver el cielo completo. Para ir de persona en persona, usa la lista.",
     "legend": "Qué significa cada estrella",
     "mark": {
       "pole": "Tú",
@@ -1547,7 +1591,16 @@
       "other": "{{count}} generaciones más lejos"
     },
     "towardsYou": "Hacia ti",
-    "repeated": "Llegas por varios caminos. Aquí está por el más corto."
+    "repeated": "Llegas por varios caminos. Aquí está por el más corto.",
+    "lead": "Tú estás en el centro y cada estrella es un antepasado. Elige una para saber quién es.",
+    "leadOther": "{{name}} está en el centro y cada estrella es un antepasado. Elige una para saber quién es.",
+    "leadTable": "Todos los del cielo, rama por rama.",
+    "nameless": "Las estrellas no llevan nombre.",
+    "toNames": "Ver los nombres en una lista",
+    "howToRead": "Cómo leer el cielo",
+    "person": "Una persona",
+    "legendBefore": "Leyenda, antes de {{year}}",
+    "nobodyText": "Elige una estrella y su ficha se abre aquí, o busca a alguien en la lista."
   },
   "share": {
     "action": "Compartir",

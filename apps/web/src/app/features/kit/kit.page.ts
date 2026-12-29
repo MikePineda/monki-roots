@@ -24,6 +24,7 @@ import { RtFanComponent, type FanSector } from '../../shared/ui/fan/fan.componen
 import { RtFanDockComponent } from '../../shared/ui/fan/fan-dock.component'
 import { RtFanLegendComponent } from '../../shared/ui/fan/fan-legend.component'
 import { RtFanPanelComponent } from '../../shared/ui/fan/fan-panel.component'
+import { RtGenerationListComponent } from '../../shared/ui/generation-list/generation-list.component'
 import { RtIconComponent } from '../../shared/ui/icon/icon.component'
 import { RtLegendMarkerComponent } from '../../shared/ui/legend-marker/legend-marker.component'
 import { RtListComponent } from '../../shared/ui/list/list.component'
@@ -144,6 +145,7 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
     RtFanDockComponent,
     RtFanLegendComponent,
     RtFanPanelComponent,
+    RtGenerationListComponent,
     RtIconComponent,
     RtLegendMarkerComponent,
     RtListComponent,
@@ -1597,7 +1599,9 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                 [keysLabel]="'sky.keys' | transloco"
                 [zoomInLabel]="'fan.zoomIn' | transloco"
                 [zoomOutLabel]="'fan.zoomOut' | transloco"
-                [wholeLabel]="'sky.whole' | transloco"
+                [wholeLabel]="'fan.seeAll' | transloco"
+                [wholeScreenLabel]="'stage.whole' | transloco"
+                [poleName]="'sky.mark.pole' | transloco"
                 (choose)="star.set($event)"
               />
               <rt-star-legend
@@ -1790,13 +1794,14 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
               <rt-fan
                 [attr.data-testid]="'kit.' + theme + '.fan'"
                 [sectors]="sectors"
-                [centre]="'fan.you' | transloco"
+                [centre]="{ initials: ('fan.you' | transloco), you: true }"
                 [selected]="place()"
                 [label]="'fan.chartLabel' | transloco: { name: person }"
                 [keysLabel]="'fan.keys' | transloco"
                 [zoomInLabel]="'fan.zoomIn' | transloco"
                 [zoomOutLabel]="'fan.zoomOut' | transloco"
-                [resetLabel]="'fan.zoomReset' | transloco"
+                [resetLabel]="'fan.seeAll' | transloco"
+                [wholeScreenLabel]="'stage.whole' | transloco"
                 (choose)="place.set($event)"
               />
               <rt-fan-legend
@@ -1836,6 +1841,35 @@ import { RtThemeFrameComponent } from '../../shared/ui/theme-frame/theme-frame.c
                   }}</a>
                 </rt-fan-panel>
               </rt-fan-dock>
+              <rt-generation-list
+                [generations]="[
+                  {
+                    id: 1,
+                    label: ('people.yours.1' | transloco),
+                    short: ('people.short.1' | transloco),
+                    people: [
+                      {
+                        id: '2',
+                        name: person,
+                        face: { initials: 'Z' },
+                        detail: '1712–1780',
+                        link: '/__kit',
+                      },
+                    ],
+                  },
+                  {
+                    id: 2,
+                    label: ('people.yours.2' | transloco),
+                    short: ('people.short.2' | transloco),
+                    people: [
+                      { id: '4', name: person, face: { initials: 'Z', branch: 1 }, link: null },
+                    ],
+                  },
+                ]"
+                [label]="'fan.tableLabel' | transloco"
+                [choiceLabel]="'people.which' | transloco"
+                [value]="1"
+              />
               <table rt-table [attr.aria-label]="'kit.fan' | transloco">
                 <tbody>
                   <tr

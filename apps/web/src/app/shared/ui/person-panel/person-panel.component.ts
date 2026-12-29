@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core'
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  input,
+  model,
+  output,
+  viewChild,
+} from '@angular/core'
 import { RtButtonComponent } from '../button/button.component'
 import { RtFaceComponent } from '../face/face.component'
 import { RtModeTabsComponent, type ModeTab } from '../mode-tabs/mode-tabs.component'
@@ -56,6 +66,7 @@ let created = 0
           </div>
         } @else if (person(); as person) {
           <div
+            #about
             class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5 max-desktop:hidden"
             data-testid="panel.person"
           >
@@ -171,4 +182,19 @@ export class RtPersonPanelComponent {
     { value: 'person', label: this.personLabel() },
     { value: 'list', label: this.listLabel() },
   ])
+  private readonly about = viewChild<ElementRef<HTMLElement>>('about')
+  /** Who it is, in what tells apart two of one name: the rest of them can arrive later. */
+  private readonly whoItIs = computed(() => {
+    const person = this.person()
+    return person && [person.name, ...person.lines, ...(person.way?.steps ?? [])].join('\n')
+  })
+
+  constructor() {
+    // Somebody else is read from their name, however far down their relative was read.
+    afterRenderEffect(() => {
+      if (this.whoItIs() === null) return
+      const about = this.about()?.nativeElement
+      if (about) about.scrollTop = 0
+    })
+  }
 }

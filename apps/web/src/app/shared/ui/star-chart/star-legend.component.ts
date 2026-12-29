@@ -39,13 +39,7 @@ export interface StarLegendEntry {
                 <circle class="fill-ink-1" cx="20" cy="13" r="1.2" />
               }
               @case ('hollow') {
-                <circle
-                  class="fill-surface-0 stroke-ink-2"
-                  cx="14"
-                  cy="10"
-                  r="4"
-                  stroke-width="1.5"
-                />
+                <circle class="fill-none stroke-ink-2" cx="14" cy="10" r="4" stroke-width="1.5" />
               }
               @case ('double') {
                 <path class="stroke-ink-1" d="M5 10h18" stroke-width="1.2" />

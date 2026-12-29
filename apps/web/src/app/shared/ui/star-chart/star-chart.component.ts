@@ -13,9 +13,19 @@ import {
   untracked,
   viewChild,
 } from '@angular/core'
+import { isDesktopWide } from '../breakpoint/desktop-width'
 import { RtIconComponent } from '../icon/icon.component'
-import { STAGE_CONTROL, WHOLE_STAGE, WHOLE_STAGE_CONTROLS } from '../stage-frame/stage-control'
+import { coveredFoot } from '../stage-frame/covered-foot'
+import { keepClearOfThePeek } from '../stage-frame/keep-clear'
+import { STAGE_CONTROL, WHOLE_STAGE } from '../stage-frame/stage-control'
+import { RtStageControlsComponent, type StageAction } from '../stage-frame/stage-controls.component'
 import { RtStageFrameComponent } from '../stage-frame/stage-frame.component'
+import {
+  PLATE_IN_THE_PAGE,
+  PLATE_OVER_ALL,
+  PLATE_WORDS,
+  STAGE_IN_THE_PAGE,
+} from '../stage-frame/stage-plate'
 import { RtStageToggleComponent } from '../stage-frame/stage-toggle.component'
 import { starAt, type StarName, type StarSky } from './star-marks'
 import { paintOver, paintSky, readInk, type StarInk } from './star-painter'
@@ -72,12 +82,16 @@ interface Drawn {
  * a finger moves the sky only that image moves, and it is drawn again, sharp, when the
  * finger lets go. Nothing moves by itself.
  *
+ * It stands on a plate. The buttons are pills on it on a desktop, round ones over the whole
+ * screen and one row under it in the page of a phone. What has `rtStarLegend` stands at its
+ * bottom left on a desktop; a phone has it behind "Más opciones".
+ *
  * It keeps no selection and says what was tapped (`choose`). The keyboard moves the sky but
  * reaches no star, so a page needs the same persons in a list.
  */
 @Component({
   selector: 'rt-star-chart',
-  imports: [RtIconComponent, RtStageToggleComponent],
+  imports: [RtIconComponent, RtStageControlsComponent, RtStageToggleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class]': 'shell()',
@@ -85,61 +99,66 @@ interface Drawn {
     '[attr.data-selected-at]': 'selectedAt()',
   },
   template: `
-    <div
-      #stage
-      data-star-stage
-      role="application"
-      tabindex="0"
-      [attr.aria-label]="keysLabel()"
-      [class]="
-        'ring-inside w-full overflow-hidden bg-surface-0 ' +
-        (isWholeScreen() ? 'h-full ' : 'aspect-square max-h-[calc(100dvh-10rem)] ') +
-        (isEnlarged() || isWholeScreen() ? 'cursor-grab touch-none' : 'touch-pan-y')
-      "
-      (keydown)="press($event)"
-      (click)="tap($event)"
-      (wheel)="wheel($event)"
-      (pointerdown)="touch($event)"
-      (pointermove)="drag($event)"
-      (pointerup)="release($event)"
-      (pointercancel)="release($event)"
-    >
-      <canvas
-        #canvas
-        role="img"
-        class="block size-full select-none"
-        [attr.aria-label]="label()"
-      ></canvas>
-      <span #probe hidden></span>
+    <div [class]="plate()" [style.padding-bottom.px]="covered() || null">
+      <div
+        #stage
+        data-star-stage
+        role="application"
+        tabindex="0"
+        [attr.aria-label]="keysLabel()"
+        [class]="
+          'ring-inside min-w-0 overflow-hidden rounded-sm ' +
+          (isWholeScreen()
+            ? 'min-h-0 flex-1 '
+            : 'aspect-square max-h-[calc(100dvh-10rem)] desktop:aspect-auto desktop:max-h-none desktop:min-h-0 desktop:flex-1 ') +
+          (isEnlarged() || isWholeScreen() ? 'cursor-grab touch-none' : 'touch-pan-y')
+        "
+        (keydown)="press($event)"
+        (click)="tap($event)"
+        (wheel)="wheel($event)"
+        (pointerdown)="touch($event)"
+        (pointermove)="drag($event)"
+        (pointerup)="release($event)"
+        (pointercancel)="release($event)"
+      >
+        <canvas
+          #canvas
+          role="img"
+          class="block size-full select-none"
+          [attr.aria-label]="label()"
+        ></canvas>
+        <span #probe hidden></span>
+      </div>
+      @if (isDesktop()) {
+        <div [class]="plateWords">
+          <ng-content select="[rtStarLegend]" />
+        </div>
+      }
     </div>
-    <div [class]="controls()">
-      <button
-        #whole
-        type="button"
-        data-testid="stars.whole"
-        [class]="corner('top-1 left-1')"
-        (click)="showWhole()"
-      >
-        <rt-icon name="square-square" [label]="wholeLabel()" />
-      </button>
-      <button
-        type="button"
-        data-testid="stars.zoomOut"
-        [class]="corner('bottom-1 left-1')"
-        (click)="zoom(1 / step)"
-      >
-        <rt-icon name="minus" [label]="zoomOutLabel()" />
-      </button>
-      <button
-        type="button"
-        data-testid="stars.zoomIn"
-        [class]="corner('right-1 bottom-1')"
-        (click)="zoom(step)"
-      >
-        <rt-icon name="plus" [label]="zoomInLabel()" />
-      </button>
-    </div>
-    <rt-stage-toggle />
+    <rt-stage-controls
+      [actions]="actions()"
+      [wholeLabel]="wholeScreenLabel()"
+      (act)="take($event)"
+    />
+    @if (!isDesktop()) {
+      <div class="flex items-center justify-between gap-2 pt-2">
+        @if (!isWholeScreen()) {
+          <div class="flex gap-2">
+            @for (action of actions(); track action.id) {
+              <button
+                type="button"
+                [class]="round"
+                [attr.data-testid]="action.testId"
+                (click)="take(action.id)"
+              >
+                <rt-icon [name]="action.icon" [label]="action.label" />
+              </button>
+            }
+          </div>
+        }
+        <rt-stage-toggle [inRow]="round" />
+      </div>
+    }
   `,
 })
 export class RtStarChartComponent {
@@ -153,7 +172,12 @@ export class RtStarChartComponent {
   readonly keysLabel = input.required<string>()
   readonly zoomInLabel = input.required<string>()
   readonly zoomOutLabel = input.required<string>()
+  /** "Ver todo". */
   readonly wholeLabel = input.required<string>()
+  /** "Pantalla completa". */
+  readonly wholeScreenLabel = input.required<string>()
+  /** Who the pole is, in a word: "Tú". */
+  readonly poleName = input('')
 
   /** The star, or `null` for a tap on the empty sky. */
   readonly choose = output<number | null>()
@@ -161,7 +185,6 @@ export class RtStarChartComponent {
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage')
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas')
   private readonly probe = viewChild.required<ElementRef<HTMLElement>>('probe')
-  private readonly whole = viewChild.required<ElementRef<HTMLElement>>('whole')
 
   private readonly size = signal<StarStage>({ width: 390, height: 390 })
   /** Set once somebody has moved it. */
@@ -182,12 +205,21 @@ export class RtStarChartComponent {
   /** The drawing has the whole screen. */
   protected readonly isWholeScreen = computed(() => this.stageFrame?.isWhole() ?? false)
   protected readonly shell = computed(() =>
-    this.isWholeScreen() ? WHOLE_STAGE : 'relative -mx-4 block border-y border-hairline-strong'
+    this.isWholeScreen() ? WHOLE_STAGE : STAGE_IN_THE_PAGE
   )
-  protected readonly controls = computed(() =>
-    this.isWholeScreen() ? WHOLE_STAGE_CONTROLS : 'contents'
+  protected readonly plate = computed(() =>
+    this.isWholeScreen() ? PLATE_OVER_ALL : PLATE_IN_THE_PAGE
   )
-  protected readonly step = ZOOM_STEP
+  /** By whoever was chosen, who stands over the foot of the whole screen. */
+  protected readonly covered = coveredFoot(this.stageFrame)
+  protected readonly isDesktop = isDesktopWide()
+  protected readonly round = STAGE_CONTROL
+  protected readonly plateWords = PLATE_WORDS
+  protected readonly actions = computed<StageAction[]>(() => [
+    { id: 'zoomOut', testId: 'stars.zoomOut', icon: 'minus', label: this.zoomOutLabel() },
+    { id: 'zoomIn', testId: 'stars.zoomIn', icon: 'plus', label: this.zoomInLabel() },
+    { id: 'whole', testId: 'stars.whole', icon: 'square-square', label: this.wholeLabel() },
+  ])
   protected readonly window = computed(() => this.own() ?? wholeSky(this.size()))
   protected readonly isEnlarged = computed(() => this.window().scale > 1.01)
   /** Where the selection is on the stage, in pixels. */
@@ -215,12 +247,19 @@ export class RtStarChartComponent {
       // Whatever changes the drawing.
       this.sky()
       this.names()
+      this.poleName()
       this.selected()
       this.size()
       this.window()
       this.ink()
       this.isHeld()
       untracked(() => this.paintSoon())
+    })
+    keepClearOfThePeek(this.stageFrame, this.selected, () => {
+      const point = this.pointOfStar(this.selected())
+      if (point === null) return null
+      const { top } = this.stage().nativeElement.getBoundingClientRect()
+      return top + onScreen(this.window(), point, this.size()).y
     })
     const destroyed = inject(DestroyRef)
     destroyed.onDestroy(() => {
@@ -231,14 +270,15 @@ export class RtStarChartComponent {
     afterNextRender(() => this.start(destroyed))
   }
 
-  /** In the page each control has a corner; over the whole screen they are a row. */
-  protected corner(place: string): string {
-    return this.isWholeScreen() ? STAGE_CONTROL : `${STAGE_CONTROL} absolute ${place}`
+  protected take(action: string): void {
+    if (action === 'zoomIn') this.zoom(ZOOM_STEP)
+    else if (action === 'zoomOut') this.zoom(1 / ZOOM_STEP)
+    else this.showWhole()
   }
 
   /** For a page that took away what had the focus. */
   focus(): void {
-    this.whole().nativeElement.focus({ preventScroll: true })
+    this.stage().nativeElement.focus({ preventScroll: true })
   }
 
   protected showWhole(): void {
@@ -407,7 +447,7 @@ export class RtStarChartComponent {
       (stage.width + 2 * spare.x) * ratio,
       (stage.height + 2 * spare.y) * ratio
     )
-    paintOver(pen, sky, this.names(), this.selected(), ink, window, stage)
+    paintOver(pen, sky, this.names(), this.poleName(), this.selected(), ink, window, stage)
   }
 
   /** The last drawing, when it is of this very sky and good enough while a hand moves it. */
