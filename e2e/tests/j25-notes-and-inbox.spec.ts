@@ -41,7 +41,7 @@ test.describe('J25 a note to whoever keeps the tree, and their inbox', () => {
     await sendNote(guest, 'Este llega más tarde.')
     await expect(guest.getByTestId('note.refused')).toContainText('No hay conexión.')
     await guest.keyboard.press('Escape')
-    await expect(guest.getByTestId('note.offer')).toContainText('Tienes un aviso sin mandar.')
+    await expect(guest.getByTestId('note.offer')).toContainText('Tienes un aviso sin terminar.')
     await guest.context().setOffline(false)
     await guest.getByTestId('note.offer').click()
     await expect(guest.getByTestId('note.text').locator('textarea')).toHaveValue(
@@ -82,7 +82,10 @@ test.describe('J25 a note to whoever keeps the tree, and their inbox', () => {
     await expect(cards.nth(0)).toContainText('Este llega más tarde.')
     await expect(cards.nth(2)).toContainText(about)
     await expect(cards.nth(2)).toContainText('Nació dos años antes.')
-    await expect(cards.nth(2)).toContainText(`Lo mandó \u2068${GUEST.name}\u2069`)
+    await expect(cards.nth(2)).toContainText('Lo mandó:')
+    await expect(cards.nth(2).locator('blockquote')).toHaveText([
+      ...[/Nació dos años antes\./, GUEST.name, GUEST.words],
+    ])
 
     // One is solved, one is erased, and the count follows.
     await cards.nth(2).getByTestId('inbox.mark.done').click()
@@ -109,8 +112,8 @@ test.describe('J25 a note to whoever keeps the tree, and their inbox', () => {
     await keeper.getByTestId('inbox.list.entries').click()
     await expect(cards).toHaveCount(1)
     await expect(cards).toContainText(GUEST.name)
-    await expect(cards).toContainText('Otro parentesco: «')
-    await expect(cards).toContainText(GUEST.words)
+    await expect(cards).toContainText('Otro parentesco. Lo dijo así:')
+    await expect(cards.locator('blockquote')).toHaveText(GUEST.words)
     await expect(cards).toContainText('se agrega donde armas el árbol')
     // The name and the words of living people are in no address and in no title.
     expect(decodeURIComponent(keeper.url()) + (await keeper.title())).not.toContain('Brixa')
@@ -254,7 +257,7 @@ test.describe('J25 a note to whoever keeps the tree, and their inbox', () => {
       await expect(page.getByTestId('note.send')).toBeFocused()
       await page.keyboard.press('Escape')
       await expect(page.getByTestId('note.offer')).toBeFocused()
-      await expect(page.getByTestId('note.offer')).toContainText('Tienes un aviso sin mandar.')
+      await expect(page.getByTestId('note.offer')).toContainText('Tienes un aviso sin terminar.')
     })
 
     test('test_the_list_says_when_there_is_no_connection_and_reads_again', async ({ page }) => {
