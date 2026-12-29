@@ -21,7 +21,14 @@ import { AliveRows } from './alive_rows'
         {{ 'tree.retry' | transloco }}
       </button>
     } @else if (rows(); as rows) {
-      <app-alive-rows [rows]="rows" [label]="label()" [names]="names()" [continues]="true" />
+      <app-alive-rows
+        [rows]="rows"
+        [label]="label()"
+        [names]="names()"
+        [year]="year()"
+        [until]="until()"
+        [continues]="true"
+      />
     } @else {
       <rt-loading-state [label]="'timeline.loading' | transloco" />
     }
@@ -31,6 +38,7 @@ export class AlivePart {
   protected readonly store = inject(TreeStore)
 
   readonly year = input.required<number>()
+  readonly until = input.required<number>()
   /** From 1: the first page comes with the count. */
   readonly page = input.required<number>()
   readonly label = input.required<string>()

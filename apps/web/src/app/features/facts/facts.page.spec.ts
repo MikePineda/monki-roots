@@ -205,7 +205,7 @@ describe('FactsPage', () => {
 
   it.each([
     ['most_repeated_given_name', /llaman (.+)$/, 'buscar', 'search.field'],
-    ['most_common_surname', /apellido (.+)$/, 'apellidos', 'surnames.field'],
+    ['most_common_surname', /apellido (.+)$/, 'apellidos/mas-comunes', 'surnames.field'],
   ] as const)(
     'test_a_name_is_searched_without_writing_it_in_the_address: %s',
     async (id, words, page, field) => {
@@ -220,7 +220,6 @@ describe('FactsPage', () => {
       await vi.waitFor(() => expect(find(field)!.querySelector('input')!.value).toBe(name))
       expect(TestBed.inject(Router).url).toBe(`/t/glim/${page}`)
       expect(TestBed.inject(Location).path()).toBe(`/t/glim/${page}`)
-      // The list of the surnames is far down its page.
       if (id === 'most_common_surname') {
         await vi.waitFor(() =>
           expect(document.activeElement?.getAttribute('data-testid')).toBe('surnames.found')

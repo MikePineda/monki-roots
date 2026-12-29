@@ -20,7 +20,9 @@ import { RtListComponent } from '../../shared/ui/list/list.component'
 import { RtNumberedRowComponent } from '../../shared/ui/numbered-row/numbered-row.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtPanelComponent } from '../../shared/ui/panel/panel.component'
-import { RtSectionComponent } from '../../shared/ui/section/section.component'
+import { RtStackComponent } from '../../shared/ui/stack/stack.component'
+import { RtCardComponent } from '../../shared/ui/card/card.component'
+import { isDesktopWide } from '../../shared/ui/breakpoint/desktop-width'
 import { RtSegmentedControlComponent } from '../../shared/ui/segmented-control/segmented-control.component'
 import { RtTextDirective } from '../../shared/ui/text/text.directive'
 import { SurnameTexts } from './surname_texts'
@@ -35,15 +37,15 @@ import { SurnameTexts } from './surname_texts'
     RtNoteComponent,
     RtNumberedRowComponent,
     RtPanelComponent,
-    RtSectionComponent,
+    RtCardComponent,
+    RtStackComponent,
     RtSegmentedControlComponent,
     RtTextDirective,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <rt-section [heading]="'surnames.order.title' | transloco">
-      <p rtText="lead" aria-live="polite" data-testid="surnames.orderSummary">{{ summary() }}</p>
+    <rt-stack gap="md">
       <rt-segmented-control
         testId="surnames.level"
         [label]="'surnames.order.choose' | transloco"
@@ -51,8 +53,65 @@ import { SurnameTexts } from './surname_texts'
         [value]="chosen()"
         (valueChange)="choose($event)"
       />
+      <p rtText="body" aria-live="polite" data-testid="surnames.orderSummary">{{ summary() }}</p>
+      @if (rows().length > 0) {
+        <rt-card padding="rows">
+          <ol
+            rt-list
+            [attr.aria-label]="'surnames.order.list' | transloco: { total: order().positions }"
+          >
+            @for (row of rows(); track row.position) {
+              <li>
+                @if (row.key !== null && desktop()) {
+                  <button
+                    rt-numbered-row
+                    type="button"
+                    data-testid="surnames.inOrder"
+                    [number]="row.number"
+                    [heading]="row.heading"
+                    [detail]="row.detail"
+                    [remark]="row.remark"
+                    [mark]="row.mark"
+                    [branch]="row.branch"
+                    [selected]="row.key === selected()"
+                    (click)="selectedChange.emit(row.key)"
+                  ></button>
+                } @else if (row.link) {
+                  <a
+                    rt-numbered-row
+                    data-testid="surnames.inOrder"
+                    [inset]="desktop()"
+                    [routerLink]="row.link"
+                    [number]="row.number"
+                    [heading]="row.heading"
+                    [missing]="row.missing"
+                    [detail]="row.detail"
+                    [remark]="row.remark"
+                    [mark]="row.mark"
+                    [branch]="row.branch"
+                  ></a>
+                } @else {
+                  <div
+                    rt-numbered-row
+                    data-testid="surnames.inOrder"
+                    [inset]="desktop()"
+                    [number]="row.number"
+                    [heading]="row.heading"
+                    [missing]="true"
+                    [detail]="row.detail"
+                    [branch]="row.branch"
+                  ></div>
+                }
+              </li>
+            }
+          </ol>
+        </rt-card>
+      }
+      @if (order().hasGapsToFill) {
+        <rt-note icon="feather" [text]="'surnames.order.gaps' | transloco" />
+      }
       @if (line(); as line) {
-        <rt-panel [level]="3" [heading]="'surnames.order.recite' | transloco">
+        <rt-panel [level]="2" [heading]="'surnames.order.recite' | transloco">
           <button
             rt-button
             rtPanelAction
@@ -73,45 +132,7 @@ import { SurnameTexts } from './surname_texts'
           </p>
         </rt-panel>
       }
-      @if (rows().length > 0) {
-        <ol
-          rt-list
-          [attr.aria-label]="'surnames.order.list' | transloco: { total: order().positions }"
-        >
-          @for (row of rows(); track row.position) {
-            <li>
-              @if (row.link) {
-                <a
-                  rt-numbered-row
-                  data-testid="surnames.inOrder"
-                  [routerLink]="row.link"
-                  [number]="row.number"
-                  [heading]="row.heading"
-                  [missing]="row.missing"
-                  [detail]="row.detail"
-                  [remark]="row.remark"
-                  [mark]="row.mark"
-                  [branch]="row.branch"
-                ></a>
-              } @else {
-                <div
-                  rt-numbered-row
-                  data-testid="surnames.inOrder"
-                  [number]="row.number"
-                  [heading]="row.heading"
-                  [missing]="true"
-                  [detail]="row.detail"
-                  [branch]="row.branch"
-                ></div>
-              }
-            </li>
-          }
-        </ol>
-      }
-      @if (order().hasGapsToFill) {
-        <rt-note icon="feather" [text]="'surnames.order.gaps' | transloco" />
-      }
-    </rt-section>
+    </rt-stack>
   `,
 })
 export class SurnameOrderSection {
@@ -123,6 +144,10 @@ export class SurnameOrderSection {
   /** The one asked for, before its answer is here. */
   readonly level = input.required<SurnameLevel>()
   readonly levelChange = output<SurnameLevel>()
+  /** The key of the surname the panel beside the list tells of, on a desktop. */
+  readonly selected = input<string | null>(null)
+  readonly selectedChange = output<string>()
+  protected readonly desktop = isDesktopWide()
 
   protected readonly levels = SURNAME_LEVELS.map((level) => ({
     value: String(2 ** level),
@@ -173,10 +198,11 @@ export class SurnameOrderSection {
 
   private row(entry: OrderedSurname, position: number) {
     const { texts } = this
-    const { surname, missing, person, kinship, branch, recorded, isRepeated } = entry
+    const { surname, key, missing, person, kinship, branch, recorded, isRepeated } = entry
     const relation = texts.key('relation.short.is', { kinship: kinship[texts.phrases.language()] })
     return {
       position,
+      key,
       number: texts.number(position + 1),
       heading: surname ?? texts.key(`surnames.order.missing.${missing}`),
       missing: surname === null,

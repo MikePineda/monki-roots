@@ -105,6 +105,11 @@ export function whoLooks(
   return isPerson ? 'you' : 'watching'
 }
 
+/** "Tu familia": only to somebody who said who they are and looks at their own tree. */
+export function speaksToYou(who: WhoLooks | null): boolean {
+  return who === 'you' || who === 'outside'
+}
+
 /**
  * Whether a tree can be drawn from somebody it does not have. One that serves a reserved
  * id itself cannot: the persons of the device would be taken for its own. No import gives

@@ -7,6 +7,7 @@ import {
   NOBODY_CHOSEN,
   standingAnswer,
   viewerFrom,
+  speaksToYou,
   whoLooks,
 } from './viewer_choice'
 
@@ -103,6 +104,13 @@ describe('who looks at a tree', () => {
       expect(descendantFrom(kept, odd)).toBeNull()
     }
   )
+
+  it('test_a_page_says_your_only_to_whoever_said_who_they_are_and_looks_at_their_own_tree', () => {
+    expect((['you', 'outside', 'looking', 'watching'] as const).filter(speaksToYou)).toEqual([
+      ...['you', 'outside'],
+    ])
+    expect(speaksToYou(null)).toBe(false)
+  })
 
   describe('looking as somebody else for a while', () => {
     const family = { rootPersonId: 'root', personIds: ['root', 'dad', 'grandpa'] }

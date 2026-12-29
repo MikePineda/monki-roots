@@ -79,18 +79,20 @@ describe('RtModeTabsComponent', () => {
   })
 
   it.each([
-    [2, 'grid-cols-2'],
-    [3, 'grid-cols-3'],
+    [2, '*:basis-[calc(50%-5px)]'],
+    [3, '*:basis-[calc(33.33%-6px)]'],
   ] as const)(
     'test_long_labels_stand_in_%s_equal_columns_on_a_phone_and_break_instead_of_shrinking',
-    async (columns, grid) => {
+    async (columns, share) => {
       const { host, tabs } = await render('fan', columns)
 
-      expect(host.classList).toContain('grid')
-      expect(host.classList).toContain(grid)
+      expect(host.classList).toContain(share)
+      // A word that does not fit its column takes the next line: it is never split.
+      expect(host.classList).toContain('flex-wrap')
+      expect(tabs[0].classList).not.toContain('min-w-0')
       // From the desktop on there is room for one row.
-      expect(host.classList).toContain('lg:flex')
-      expect(tabs[0].querySelector('span')!.classList).toContain('wrap-anywhere')
+      expect(host.classList).toContain('lg:*:basis-auto')
+      expect(tabs[0].querySelector('span')!.classList).toContain('wrap-break-word')
       expect(tabs[0].outerHTML).not.toMatch(/truncate|whitespace-nowrap|text-ellipsis/)
     }
   )

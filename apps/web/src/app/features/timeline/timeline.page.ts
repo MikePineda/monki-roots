@@ -7,6 +7,7 @@ import {
   input,
   linkedSignal,
   resource,
+  signal,
   viewChild,
 } from '@angular/core'
 import { Router } from '@angular/router'
@@ -32,6 +33,11 @@ import {
 import { yearText } from '../../domain/year_text'
 import { PageHead } from '../../layouts/page_head/page_head'
 import { grandparentChoice } from '../../layouts/people/grandparent_choice'
+import { ChartAsTable } from '../../layouts/reading/chart_as_table'
+import { HowToRead } from '../../layouts/reading/how_to_read'
+import { speaksToYou } from '../../domain/tree/viewer_choice'
+import { RtCardComponent } from '../../shared/ui/card/card.component'
+import { RtSplitComponent } from '../../shared/ui/split/split.component'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
 import { RtEmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component'
 import { RtLoadingStateComponent } from '../../shared/ui/loading-state/loading-state.component'
@@ -47,6 +53,7 @@ import { PeriodsChart } from './periods_chart'
 import { YearChooser } from './year_chooser'
 import { YearCount } from './year_count'
 import { YearJumps } from './year_jumps'
+import { YearSplit } from './year_split'
 
 /** Browsers refuse an address that changes at every step of a drag. */
 const ADDRESS_DELAY_MS = 300
@@ -62,6 +69,11 @@ const ADDRESS_DELAY_MS = 300
   imports: [
     PageHead,
     AliveSection,
+    ChartAsTable,
+    HowToRead,
+    RtCardComponent,
+    RtSplitComponent,
+    YearSplit,
     EventsNear,
     LifeLineChart,
     PeriodsChart,
@@ -96,103 +108,135 @@ const ADDRESS_DELAY_MS = 300
     } @else if (summary() && grandparents()) {
       <rt-stack gap="md">
         <app-page-head
+          #head
           [heading]="'timeline.title' | transloco"
+          [lead]="range() ? lead() : undefined"
           [share]="range() ? shareable() : null"
           shareId="timeline.share"
-        />
-        @if (range(); as range) {
-          <rt-section [heading]="'timeline.who' | transloco">
-            <app-year-chooser
-              [year]="shownYear()"
+          [options]="range() !== null"
+        >
+          @if (range(); as range) {
+            <app-year-jumps
               [since]="range.from"
               [until]="range.to"
-              (yearChange)="moveTo($event)"
+              [history]="events()"
+              (yearChange)="head.closeOptions(); jumpTo($event)"
             />
-            @if (alive(); as alive) {
-              <app-year-count [answer]="alive" [grandparents]="known()" [names]="names()" />
-              <app-year-jumps
-                [since]="range.from"
-                [until]="range.to"
-                [history]="events()"
-                (yearChange)="jumpTo($event)"
-              />
-              <app-events-near [year]="alive.year" [history]="events()" />
-              @if (alive.total > 0) {
-                <app-alive-section
-                  [answer]="alive"
-                  [pages]="openPages()"
-                  [names]="names()"
-                  (pagesChange)="choose({ pages: $event })"
-                />
-              }
-            } @else {
-              <rt-loading-state [label]="'timeline.loading' | transloco" />
-            }
-            <rt-note icon="feather" [text]="'timeline.estimates' | transloco" />
-            @if (undated(); as undated) {
-              <rt-note icon="file-question-mark" data-testid="timeline.undated" [text]="undated" />
-            }
-          </rt-section>
-          <rt-section [heading]="'timeline.periods.title' | transloco">
-            <p rtText="body" rtTextTone="secondary">{{ 'timeline.periods.help' | transloco }}</p>
-            <app-periods-chart
-              [periods]="summary()!.periods"
-              [periodYears]="summary()!.periodYears"
-              [year]="shownYear()"
-              [grandparents]="known()"
-              [names]="names()"
-              (choose)="visit($event)"
-            />
-            <rt-stack direction="row">
-              <button
-                rt-button
-                type="button"
-                data-testid="timeline.toYear"
-                (click)="count()?.focus()"
-              >
-                {{ 'timeline.periods.see' | transloco: { year: yearInWords() } }}
-              </button>
-            </rt-stack>
-          </rt-section>
-          @if (chosen(); as chosen) {
-            <rt-section [heading]="'timeline.line.title' | transloco">
-              <p rtText="body" rtTextTone="secondary">{{ 'timeline.line.help' | transloco }}</p>
-              <rt-branch-picker
-                testId="timeline.grandparent"
-                [label]="'thread.question' | transloco"
-                [summary]="chosen.summary"
-                [options]="grandparents()!"
-                [value]="chosen.branch"
-                (valueChange)="$event && choose({ grandparent: $event, wholeLine: false })"
-              />
-              @if (line(); as line) {
-                <app-life-line-chart
-                  [persons]="line.persons"
-                  [stretches]="shownStretches()"
-                  [slot]="lineSlot()"
-                  [year]="shownYear()"
-                  [untilYear]="range.to"
-                />
-                @if (stretches().length > 1) {
-                  <rt-stack direction="row">
-                    <button
-                      rt-button
-                      type="button"
-                      data-testid="timeline.wholeLine"
-                      (click)="choose({ wholeLine: !choice().wholeLine })"
-                    >
-                      {{ wholeLineLabel() }}
-                    </button>
-                  </rt-stack>
-                }
-                @if (line.total > line.persons.length) {
-                  <p rtText="label" data-testid="timeline.lineCut">{{ lineCut() }}</p>
+            <app-chart-as-table [always]="true" [(asTable)]="asTable" />
+          }
+        </app-page-head>
+        @if (range(); as range) {
+          <rt-split kind="panel">
+            <rt-stack gap="md">
+              <app-how-to-read at="page" page="timeline" />
+              <rt-card>
+                <rt-stack gap="sm">
+                  <app-year-chooser
+                    [year]="shownYear()"
+                    [since]="range.from"
+                    [until]="range.to"
+                    (yearChange)="moveTo($event)"
+                  />
+                  @if (alive(); as alive) {
+                    <app-year-count [answer]="alive" />
+                  }
+                </rt-stack>
+              </rt-card>
+              @if (alive(); as alive) {
+                @if (alive.total > 0) {
+                  <app-alive-section
+                    [answer]="alive"
+                    [pages]="openPages()"
+                    [names]="names()"
+                    [until]="range.to"
+                    (pagesChange)="choose({ pages: $event })"
+                  />
                 }
               } @else {
                 <rt-loading-state [label]="'timeline.loading' | transloco" />
               }
-            </rt-section>
-          }
+              @if (undated(); as undated) {
+                <rt-note
+                  icon="file-question-mark"
+                  data-testid="timeline.undated"
+                  [text]="undated"
+                />
+              }
+              @if (chosen(); as chosen) {
+                <rt-section [heading]="'timeline.line.title' | transloco">
+                  <p rtText="body" rtTextTone="secondary">{{ 'timeline.line.help' | transloco }}</p>
+                  <rt-branch-picker
+                    testId="timeline.grandparent"
+                    [label]="'thread.question' | transloco"
+                    [summary]="chosen.summary"
+                    [options]="grandparents()!"
+                    [value]="chosen.branch"
+                    (valueChange)="$event && choose({ grandparent: $event, wholeLine: false })"
+                  />
+                  @if (line(); as line) {
+                    <app-life-line-chart
+                      [persons]="line.persons"
+                      [stretches]="shownStretches()"
+                      [slot]="lineSlot()"
+                      [year]="shownYear()"
+                      [untilYear]="range.to"
+                      [shows]="asTable() ? 'table' : 'chart'"
+                    />
+                    @if (stretches().length > 1) {
+                      <rt-stack direction="row">
+                        <button
+                          rt-button
+                          type="button"
+                          data-testid="timeline.wholeLine"
+                          (click)="choose({ wholeLine: !choice().wholeLine })"
+                        >
+                          {{ wholeLineLabel() }}
+                        </button>
+                      </rt-stack>
+                    }
+                    @if (line.total > line.persons.length) {
+                      <p rtText="label" data-testid="timeline.lineCut">{{ lineCut() }}</p>
+                    }
+                  } @else {
+                    <rt-loading-state [label]="'timeline.loading' | transloco" />
+                  }
+                </rt-section>
+              }
+            </rt-stack>
+            <rt-stack rtSplitSide gap="md">
+              <app-how-to-read at="side" page="timeline" />
+              @if (alive(); as alive) {
+                @if (alive.total > 0 && known().length > 0) {
+                  <app-year-split [answer]="alive" [grandparents]="known()" [names]="names()" />
+                }
+                <app-events-near [year]="alive.year" [history]="events()" />
+              }
+              <rt-section [heading]="'timeline.periods.title' | transloco">
+                <p rtText="body" rtTextTone="secondary">
+                  {{ 'timeline.periods.help' | transloco }}
+                </p>
+                <app-periods-chart
+                  [periods]="summary()!.periods"
+                  [periodYears]="summary()!.periodYears"
+                  [year]="shownYear()"
+                  [shows]="asTable() ? 'table' : 'chart'"
+                  [grandparents]="known()"
+                  [names]="names()"
+                  (choose)="visit($event)"
+                />
+                <rt-stack direction="row">
+                  <button
+                    rt-button
+                    type="button"
+                    data-testid="timeline.toYear"
+                    (click)="count()?.focus()"
+                  >
+                    {{ 'timeline.periods.see' | transloco: { year: yearInWords() } }}
+                  </button>
+                </rt-stack>
+              </rt-section>
+            </rt-stack>
+          </rt-split>
         } @else {
           <rt-empty-state
             data-testid="timeline.empty"
@@ -226,6 +270,13 @@ export default class TimelinePage {
   readonly whole = input<unknown>()
 
   protected readonly count = viewChild(YearCount)
+  /** Both charts are long: neither stands beside its table, on a desktop either. */
+  protected readonly asTable = signal(false)
+  protected readonly lead = computed(() =>
+    this.texts.key(
+      speaksToYou(this.store.whoLooks()) ? 'timeline.lead.yours' : 'timeline.lead.other'
+    )
+  )
 
   protected readonly choice = computed(() =>
     readTimelineAddress({
@@ -257,7 +308,7 @@ export default class TimelinePage {
   })
   protected readonly shownYear = computed(() => this.chosenYear() ?? 1)
   protected readonly openPages = computed(() =>
-    this.chosenYear() === this.addressYear() ? this.choice().pages : 1
+    this.chosenYear() === this.addressYear() ? this.choice().pages : 0
   )
 
   private readonly askedYear = whenFree(this.chosenYear, () => this.aliveAnswer.isLoading())
@@ -362,7 +413,7 @@ export default class TimelinePage {
     this.chosenYear.set(year)
   }
 
-  /** From below the count: the reader is taken up to it. */
+  /** From "Más opciones": the reader is taken to the count. */
   protected jumpTo(year: number): void {
     this.chosenYear.set(year)
     this.choose({})

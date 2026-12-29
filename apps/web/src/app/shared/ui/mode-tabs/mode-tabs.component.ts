@@ -20,12 +20,12 @@ export type ModeTabColumns = 'row' | 2 | 3
 
 const LAYOUTS: Record<ModeTabColumns, string> = {
   row: 'flex flex-wrap',
-  2: 'grid grid-cols-2 lg:flex lg:flex-wrap',
-  3: 'grid grid-cols-3 lg:flex lg:flex-wrap',
+  2: 'flex flex-wrap *:grow *:basis-[calc(50%-5px)] lg:*:grow-0 lg:*:basis-auto',
+  3: 'flex flex-wrap *:grow *:basis-[calc(33.33%-6px)] lg:*:grow-0 lg:*:basis-auto',
 }
 
 const TAB =
-  'type-label inline-flex min-h-(--target) min-w-0 cursor-pointer items-center justify-center ' +
+  'type-label inline-flex min-h-(--target) max-w-full cursor-pointer items-center justify-center ' +
   'rounded-full border px-4 py-1 text-center transition-colors'
 
 const STEPS: Record<string, (at: number, count: number) => number> = {
@@ -43,7 +43,8 @@ const STEPS: Record<string, (at: number, count: number) => number> = {
  * accent. They are tabs: one stop for the Tab key, the arrows go from one to the next and
  * choose it. `panel` is the id of what they switch.
  *
- * In equal columns a label may break into two lines. It never shrinks.
+ * In equal columns a label may break into two lines. It never shrinks, and with large text a
+ * tab whose word does not fit its column takes the next line instead of splitting the word.
  */
 @Component({
   selector: 'rt-mode-tabs',
@@ -68,7 +69,7 @@ const STEPS: Record<string, (at: number, count: number) => number> = {
         [attr.data-testid]="testId() ? testId() + '.' + tab.value : null"
         (click)="value.set(tab.value)"
       >
-        <span class="min-w-0 wrap-anywhere">{{ tab.label }}</span>
+        <span class="max-w-full wrap-break-word">{{ tab.label }}</span>
       </button>
     }
   `,

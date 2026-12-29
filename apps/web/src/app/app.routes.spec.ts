@@ -117,6 +117,9 @@ describe('routes', () => {
       // These stay where they were.
       ['/apellidos', '/apellidos'],
       ['/surnames', '/apellidos'],
+      ['/surnames/how-far-back', '/apellidos/hasta-donde-llegan'],
+      ['/surnames/most-common', '/apellidos/mas-comunes'],
+      ['/surnames/by-generation', '/apellidos/por-generacion'],
       ['/persona/grandpa', '/persona/grandpa'],
       ['/person/grandpa', '/persona/grandpa'],
       ['/buscar', '/buscar'],

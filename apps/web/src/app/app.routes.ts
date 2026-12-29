@@ -29,6 +29,12 @@ import {
   SEARCH_PATH_IN_ENGLISH,
   STAR_CHART_PATH,
   STAR_CHART_PATH_IN_ENGLISH,
+  COMMON_SURNAMES_PATH,
+  COMMON_SURNAMES_PATH_IN_ENGLISH,
+  SURNAME_GENERATIONS_PATH,
+  SURNAME_GENERATIONS_PATH_IN_ENGLISH,
+  SURNAME_REACH_PATH,
+  SURNAME_REACH_PATH_IN_ENGLISH,
   SURNAMES_PATH,
   SURNAMES_PATH_IN_ENGLISH,
   TIMELINE_PATH,
@@ -201,29 +207,86 @@ function treeRoutes(): Routes {
 
     // Tiempo.
     alias(TIME_PATH, THREAD_PATH),
-    pageOf('time', 'thread', 'thread.title', {
-      path: THREAD_PATH,
-      loadComponent: () => import('./features/thread/thread.page'),
-    }),
-    pageOf('time', 'lineEnds', 'lineEnds.title', {
-      path: LINE_ENDS_PATH,
-      loadComponent: () => import('./features/line-ends/line_ends.page'),
-    }),
-    pageOf('time', 'timeline', 'timeline.title', {
-      path: TIMELINE_PATH,
-      loadComponent: () => import('./features/timeline/timeline.page'),
-    }),
+    pageOf(
+      'time',
+      'thread',
+      'thread.title',
+      {
+        path: THREAD_PATH,
+        loadComponent: () => import('./features/thread/thread.page'),
+      },
+      { wide: true }
+    ),
+    pageOf(
+      'time',
+      'lineEnds',
+      'lineEnds.title',
+      {
+        path: LINE_ENDS_PATH,
+        loadComponent: () => import('./features/line-ends/line_ends.page'),
+      },
+      { wide: true }
+    ),
+    pageOf(
+      'time',
+      'timeline',
+      'timeline.title',
+      {
+        path: TIMELINE_PATH,
+        loadComponent: () => import('./features/timeline/timeline.page'),
+      },
+      { wide: true }
+    ),
     alias(TIME_PATH_IN_ENGLISH, THREAD_PATH),
     alias(THREAD_PATH_IN_ENGLISH, THREAD_PATH),
     alias(LINE_ENDS_PATH_IN_ENGLISH, LINE_ENDS_PATH),
     alias(TIMELINE_PATH_IN_ENGLISH, TIMELINE_PATH),
 
     // Apellidos.
-    pageOf('surnames', null, 'surnames.title', {
-      path: SURNAMES_PATH,
-      loadComponent: () => import('./features/surnames/surnames.page'),
-    }),
+    pageOf(
+      'surnames',
+      'yours',
+      'surnames.title',
+      {
+        path: SURNAMES_PATH,
+        loadComponent: () => import('./features/surnames/surnames.page'),
+      },
+      { wide: true }
+    ),
+    pageOf(
+      'surnames',
+      'reach',
+      'surnames.threads.title',
+      {
+        path: SURNAME_REACH_PATH,
+        loadComponent: () => import('./features/surnames/surnames.page'),
+      },
+      { wide: true }
+    ),
+    pageOf(
+      'surnames',
+      'common',
+      'surnames.ranking.title',
+      {
+        path: COMMON_SURNAMES_PATH,
+        loadComponent: () => import('./features/surnames/surnames.page'),
+      },
+      { wide: true }
+    ),
+    pageOf(
+      'surnames',
+      'generations',
+      'surnames.generations.title',
+      {
+        path: SURNAME_GENERATIONS_PATH,
+        loadComponent: () => import('./features/surnames/surnames.page'),
+      },
+      { wide: true }
+    ),
     alias(SURNAMES_PATH_IN_ENGLISH, SURNAMES_PATH),
+    alias(SURNAME_REACH_PATH_IN_ENGLISH, SURNAME_REACH_PATH),
+    alias(COMMON_SURNAMES_PATH_IN_ENGLISH, COMMON_SURNAMES_PATH),
+    alias(SURNAME_GENERATIONS_PATH_IN_ENGLISH, SURNAME_GENERATIONS_PATH),
 
     // Reached from another page.
     {

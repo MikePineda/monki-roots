@@ -1,33 +1,32 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core'
-import type { BranchSlot } from '../branch/branch'
-import type { CenturyStep } from '../century/century-fill'
-import { RtCenturyRulerComponent } from './century-ruler.component'
 
-/** What happened in the world between two persons of an `rt-thread`: an open diamond on the ruler. */
+/**
+ * What happened in the world between two persons of an `rt-thread`, as a row of its own: an
+ * open diamond where a person has a circle, the year and a short name. It leads nowhere.
+ */
 @Component({
   selector: 'rt-event-note',
-  imports: [RtCenturyRulerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'type-label relative block py-2 pl-[6.75rem] wrap-anywhere text-ink-2' },
+  host: {
+    class: 'type-label flex items-center gap-3 border-b border-hairline py-2.5 text-ink-2',
+  },
   template: `
-    <rt-century-ruler [branch]="branch()" [century]="century()" [legendary]="legendary()" />
-    <svg
-      class="absolute top-[0.625rem] left-[2.8125rem] size-[1rem] fill-surface-0 stroke-ink-1"
-      viewBox="0 0 16 16"
-      stroke-width="1.6"
-      aria-hidden="true"
-      focusable="false"
+    <span class="inline-flex w-11 shrink-0 justify-center" aria-hidden="true">
+      <svg
+        class="size-4 fill-surface-1 stroke-ink-1"
+        viewBox="0 0 16 16"
+        stroke-width="1.6"
+        focusable="false"
+      >
+        <path d="M8 1 15 8 8 15 1 8Z" />
+      </svg>
+    </span>
+    <span class="min-w-0 flex-1 wrap-break-word"
+      ><span class="font-bold tabular-nums">{{ year() }}</span> · {{ text() }}</span
     >
-      <path d="M8 1 15 8 8 15 1 8Z" />
-    </svg>
-    <span class="font-bold tabular-nums">{{ year() }}</span> · {{ text() }}
   `,
 })
 export class RtEventNoteComponent {
   readonly year = input.required<string>()
   readonly text = input.required<string>()
-  /** The three below continue the row before. */
-  readonly branch = input.required<BranchSlot>()
-  readonly century = input<CenturyStep | null>(null)
-  readonly legendary = input(false)
 }

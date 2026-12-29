@@ -16,8 +16,8 @@ const ROW =
   host: { '[class]': 'classes()', '[attr.aria-pressed]': 'selected()' },
   template: `
     <span class="min-w-0 flex-1">
-      <span class="flex items-baseline justify-between gap-3">
-        <span class="type-body-strong min-w-0 wrap-anywhere">{{ name() }}</span>
+      <span class="flex flex-wrap items-baseline justify-between gap-x-3">
+        <span class="type-body-strong max-w-full wrap-break-word">{{ name() }}</span>
         <span class="type-year shrink-0">{{ value() }}</span>
       </span>
       <span
@@ -27,7 +27,7 @@ const ROW =
         [style.width.%]="width()"
       ></span>
       @if (note()) {
-        <span class="type-caption mt-1 block wrap-anywhere text-ink-2">{{ note() }}</span>
+        <span class="type-caption mt-1 block wrap-break-word text-ink-2">{{ note() }}</span>
       }
     </span>
     <rt-icon class="text-accent" [name]="selected() ? 'check' : 'chevron-right'" />

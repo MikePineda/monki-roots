@@ -3,7 +3,10 @@ import { TranslocoPipe } from '@jsverse/transloco'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import type { KnownGeneration } from '../../core/tree/tree_view_models'
 import { numberText } from '../../domain/number_text'
-import { RtChartFrameComponent } from '../../shared/ui/chart-frame/chart-frame.component'
+import {
+  RtChartFrameComponent,
+  type ChartShows,
+} from '../../shared/ui/chart-frame/chart-frame.component'
 import { RtChartTableDirective } from '../../shared/ui/chart-frame/chart-table.directive'
 import { RtChartViewDirective } from '../../shared/ui/chart-frame/chart-view.directive'
 import { RtShareBarsComponent } from '../../shared/ui/share-bars/share-bars.component'
@@ -27,12 +30,15 @@ import { RtTableComponent } from '../../shared/ui/table/table.component'
       [level]="3"
       [heading]="finding()"
       [measure]="'lineEnds.generations.measure' | transloco"
-      [viewLabel]="'fan.view' | transloco"
-      [chartLabel]="'fan.chart' | transloco"
-      [tableLabel]="'fan.table' | transloco"
+      [shows]="shows()"
     >
       <rt-share-bars rtChartView [bars]="rows()" />
-      <table rt-table rtChartTable [attr.aria-label]="'lineEnds.generations.title' | transloco">
+      <table
+        rt-table
+        roomy
+        rtChartTable
+        [attr.aria-label]="'lineEnds.generations.title' | transloco"
+      >
         <thead>
           <tr>
             <th scope="col">{{ 'lineEnds.generations.generation' | transloco }}</th>
@@ -57,6 +63,7 @@ export class KnownGenerationsChart {
   private readonly texts = inject(PhraseTexts)
 
   readonly generations = input.required<readonly KnownGeneration[]>()
+  readonly shows = input.required<ChartShows>()
 
   protected readonly rows = computed(() =>
     this.generations().map((generation) => {

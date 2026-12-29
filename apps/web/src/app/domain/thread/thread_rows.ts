@@ -1,4 +1,3 @@
-import { centuryStep, centuryText, type CenturyStep } from '../century'
 import type { HistoryEvent } from '../history/history_event'
 import { lineEvents } from '../history/line_events'
 import { regionOfPlace } from '../history/region_of_place'
@@ -9,15 +8,12 @@ import { isDeviceOnly } from '../tree/device_only_person'
 import { namePlaceholderKey } from '../tree/name_placeholder'
 import type { WrittenPlace } from '../tree/written_place'
 import { yearText } from '../year_text'
-import { centuryRuler } from './century_ruler'
 import { lifespanPhrase } from './lifespan_phrase'
 
-/** What happened between a person and the one before, drawn as part of the row of that one. */
+/** What happened between a person and the one before, told above the row of that one. */
 export interface ThreadEvent {
   year: string
   title: string
-  century: CenturyStep | null
-  legendary: boolean
 }
 
 /** One person of the thread, ready to be shown. */
@@ -35,10 +31,6 @@ export interface ThreadRow {
   /** 0 is the viewer. */
   generation: number
   kinship: string
-  century: CenturyStep | null
-  /** Name of the century, where the line enters it. */
-  mark: string | null
-  stretch: 'begins' | 'through' | 'ends'
   /** On the far side of the legendary line. */
   legendary: boolean
   /** The first one there: the separator goes right above. */
@@ -52,7 +44,6 @@ export function threadRows(
   history: readonly HistoryEvent[],
   language: Language
 ): ThreadRow[] {
-  const ruler = centuryRuler(persons.map(({ year }) => year?.year ?? null))
   const events = lineEvents(
     persons.map(({ year, birthCountry, birthPlace }) => ({
       year: year?.year ?? null,
@@ -60,14 +51,9 @@ export function threadRows(
     })),
     history
   )
-  const stepAt = (row: number) => {
-    const century = ruler[row].century
-    return century === null ? null : centuryStep(century)
-  }
   const isLegendary = (row: number) => legendStartsAt !== null && row >= legendStartsAt
 
   return persons.map((person, row) => {
-    const { century, starts } = ruler[row]
     const event = events[row]
     return {
       personId: person.id,
@@ -78,17 +64,11 @@ export function threadRows(
       birthPlace: person.birthPlace,
       generation: row,
       kinship: person.kinship[language],
-      // The ruler reaches everybody, and its shade would date the living.
-      century: person.living ? null : stepAt(row),
-      mark: starts && century !== null ? centuryText(century, language) : null,
-      stretch: row === 0 ? 'begins' : row === persons.length - 1 ? 'ends' : 'through',
       legendary: isLegendary(row),
       opensLegend: row === legendStartsAt,
       event: event && {
         year: yearText({ year: event.year, isEstimate: false }, language),
         title: event.title,
-        century: stepAt(row - 1),
-        legendary: isLegendary(row - 1),
       },
     }
   })

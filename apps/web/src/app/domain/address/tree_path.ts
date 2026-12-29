@@ -48,6 +48,15 @@ export const TIMELINE_PATH_IN_ENGLISH = `${TIME_PATH_IN_ENGLISH}/who-lived`
 /** The surnames of the viewer and of their ancestors. */
 export const SURNAMES_PATH = 'apellidos'
 export const SURNAMES_PATH_IN_ENGLISH = 'surnames'
+/** How far back each surname goes, from father to father. */
+export const SURNAME_REACH_PATH = `${SURNAMES_PATH}/hasta-donde-llegan`
+export const SURNAME_REACH_PATH_IN_ENGLISH = `${SURNAMES_PATH_IN_ENGLISH}/how-far-back`
+/** Every surname of the ancestors, the most common first. */
+export const COMMON_SURNAMES_PATH = `${SURNAMES_PATH}/mas-comunes`
+export const COMMON_SURNAMES_PATH_IN_ENGLISH = `${SURNAMES_PATH_IN_ENGLISH}/most-common`
+/** How many there are in each generation. */
+export const SURNAME_GENERATIONS_PATH = `${SURNAMES_PATH}/por-generacion`
+export const SURNAME_GENERATIONS_PATH_IN_ENGLISH = `${SURNAMES_PATH_IN_ENGLISH}/by-generation`
 export const FACTS_PATH = 'datos'
 export const FACTS_PATH_IN_ENGLISH = 'facts'
 export const WHO_PATH = 'quien-soy'

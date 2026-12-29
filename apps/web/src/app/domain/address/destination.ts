@@ -1,5 +1,6 @@
 import { THREAD_PATH } from '../thread/thread_path'
 import {
+  COMMON_SURNAMES_PATH,
   COUNTRIES_PATH,
   FAMILY_TREE_PATH,
   FAN_PATH,
@@ -10,6 +11,8 @@ import {
   PEOPLE_PATH,
   PLACES_PATH,
   STAR_CHART_PATH,
+  SURNAME_GENERATIONS_PATH,
+  SURNAME_REACH_PATH,
   SURNAMES_PATH,
   TIMELINE_PATH,
   TIME_PATH,
@@ -61,7 +64,16 @@ const PLACES: Record<DestinationId, Omit<DestinationPlace, 'id'>> = {
       { id: 'timeline', path: TIMELINE_PATH },
     ],
   },
-  surnames: { path: SURNAMES_PATH, modes: [] },
+  surnames: {
+    path: SURNAMES_PATH,
+    modes: [
+      // The address of the destination itself, which it had before it had tabs.
+      { id: 'yours', path: SURNAMES_PATH },
+      { id: 'reach', path: SURNAME_REACH_PATH },
+      { id: 'common', path: COMMON_SURNAMES_PATH },
+      { id: 'generations', path: SURNAME_GENERATIONS_PATH },
+    ],
+  },
 }
 
 export function destination(id: DestinationId): DestinationPlace {

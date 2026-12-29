@@ -9,18 +9,16 @@ import { toScale } from '../../domain/timeline/year_scale'
 import { yearText } from '../../domain/year_text'
 import { RtListComponent } from '../../shared/ui/list/list.component'
 import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
-import { RtStackComponent } from '../../shared/ui/stack/stack.component'
-import { RtTextDirective } from '../../shared/ui/text/text.directive'
+import { RtCardComponent } from '../../shared/ui/card/card.component'
 
 /** What was going on in the world around a year. */
 @Component({
   selector: 'app-events-near',
-  imports: [RtListComponent, RtListRowComponent, RtStackComponent, RtTextDirective, TranslocoPipe],
+  imports: [RtListComponent, RtListRowComponent, RtCardComponent, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (events().length > 0) {
-      <rt-stack gap="none">
-        <p rtText="label">{{ 'timeline.events' | transloco }}</p>
+      <rt-card padding="rows" [label]="'timeline.events' | transloco">
         <ul rt-list data-testid="timeline.events" [attr.aria-label]="'timeline.events' | transloco">
           @for (event of events(); track event.id) {
             <li>
@@ -33,7 +31,7 @@ import { RtTextDirective } from '../../shared/ui/text/text.directive'
             </li>
           }
         </ul>
-      </rt-stack>
+      </rt-card>
     }
   `,
 })

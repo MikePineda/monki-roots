@@ -470,8 +470,8 @@ describe('TreeLayout', () => {
 
   it('test_a_page_not_yet_drawn_for_a_desktop_keeps_one_column_there_and_the_one_about_you_takes_the_width', async () => {
     server.unlocked = true
-    const { appears, host, harness } = await visit('/t/glim/tiempo/la-linea')
-    await appears('thread.line')
+    const { appears, host, harness } = await visit('/t/glim/datos')
+    await appears('facts.card')
     const column = () => host.querySelector('[data-region="content"]')!.hasAttribute('data-column')
     expect(column()).toBe(true)
 
@@ -484,8 +484,8 @@ describe('TreeLayout', () => {
     await appears('cover.tree')
     expect(column()).toBe(false)
 
-    await harness.navigateByUrl('/t/glim/apellidos')
-    await appears('surnames.ranked')
+    await harness.navigateByUrl('/t/glim/datos')
+    await appears('facts.card')
     expect(column()).toBe(true)
   })
 
@@ -606,6 +606,8 @@ describe('TreeLayout', () => {
       look()
       await harness.navigateByUrl('/t/glim/tiempo/la-linea')
       await appears('thread.line')
+      openMoreOptions(host)
+      await harness.fixture.whenStable()
       id('thread.ranking.documented')!.click()
       await harness.fixture.whenStable()
       look()
@@ -622,8 +624,12 @@ describe('TreeLayout', () => {
         look()
       }
       await harness.navigateByUrl('/t/glim/apellidos')
-      await appears('surnames.ranked')
+      await appears('surnames.inOrder')
       id('surnames.level.16')!.click()
+      await vi.waitFor(() => expect(TestBed.inject(Router).url).toContain('count=16'))
+      look()
+      await harness.navigateByUrl('/t/glim/apellidos/mas-comunes')
+      await appears('surnames.ranked')
       const typed = id('surnames.field')!.querySelector('input')!
       typed.value = 'vexlan'
       typed.dispatchEvent(new Event('input'))
@@ -760,7 +766,7 @@ describe('TreeLayout', () => {
         ['/tiempo/donde-se-corta?grandparent=1', 'lineEnds.ends'],
         ['/tiempo/quien-vivia?year=1890', 'timeline.line'],
         ['/lugares/mapa?country=MX', 'map.births'],
-        ['/apellidos?count=16', 'surnames.ranked'],
+        ['/apellidos?count=16', 'surnames.orderSummary'],
         ['/mi-gente/cielo', 'sky.stars'],
         ['/lugares/viaje?step=2&country=MX', 'journey.sentence'],
         ['/mi-gente/arbol?focus=dad', 'familyTree.chart'],
@@ -882,9 +888,9 @@ describe('TreeLayout', () => {
       ['places', 'journey', 'journey.sentence', '/t/glim/lugares/viaje'],
       ['places', 'countries', 'map.table', '/t/glim/lugares/paises'],
       ['time', 'thread', 'thread.line', '/t/glim/tiempo/la-linea'],
-      ['time', 'lineEnds', 'lineEnds.summary', '/t/glim/tiempo/donde-se-corta'],
+      ['time', 'lineEnds', 'lineEnds.generations', '/t/glim/tiempo/donde-se-corta'],
       ['time', 'timeline', 'timeline.count', '/t/glim/tiempo/quien-vivia'],
-      ['surnames', null, 'surnames.totals', '/t/glim/apellidos'],
+      ['surnames', null, 'surnames.orderSummary', '/t/glim/apellidos'],
     ])(
       'test_the_navigation_and_the_tabs_lead_to_every_view: %s, %s',
       async (destination, mode, seen, address) => {

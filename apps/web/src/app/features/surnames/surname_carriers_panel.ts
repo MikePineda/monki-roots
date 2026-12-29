@@ -38,17 +38,19 @@ const SPELLINGS_SHOWN = 10
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (shown()) {
-      <rt-panel data-testid="surnames.panel" [level]="3" [heading]="title()">
-        <button
-          rt-button
-          rtPanelAction
-          type="button"
-          variant="text"
-          data-testid="surnames.close"
-          (click)="dismiss.emit()"
-        >
-          {{ 'surnames.carriers.close' | transloco }}
-        </button>
+      <rt-panel data-testid="surnames.panel" [level]="2" [heading]="title()">
+        @if (closes()) {
+          <button
+            rt-button
+            rtPanelAction
+            type="button"
+            variant="text"
+            data-testid="surnames.close"
+            (click)="dismiss.emit()"
+          >
+            {{ 'surnames.carriers.close' | transloco }}
+          </button>
+        }
         <rt-stack gap="sm">
           <p rtText="body" aria-live="polite" data-testid="surnames.carrierCount">{{ count() }}</p>
           @if (shareable(); as card) {
@@ -87,6 +89,8 @@ export class SurnameCarriersPanel {
   readonly pages = input.required<number>()
   readonly pagesChange = output<number>()
   readonly dismiss = output<void>()
+  /** Under its row; beside the list there is always one. */
+  readonly closes = input(true)
 
   private readonly store = inject(TreeStore)
   private readonly tellable = this.store.cardSurname(() => this.key())

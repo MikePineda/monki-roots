@@ -29,6 +29,13 @@ import {
   type SurnamesEntry,
 } from '../../domain/surnames/surnames_entry'
 import { surnamesShareCard } from '../../domain/sharing/surnames_share_card'
+import { speaksToYou } from '../../domain/tree/viewer_choice'
+import { ChartAsTable } from '../../layouts/reading/chart_as_table'
+import { HowToRead } from '../../layouts/reading/how_to_read'
+import { isDesktopWide } from '../../shared/ui/breakpoint/desktop-width'
+import { RtSplitComponent } from '../../shared/ui/split/split.component'
+import { SurnameCarriersPanel } from './surname_carriers_panel'
+import { SurnameSide } from './surname_side'
 import { PageHead } from '../../layouts/page_head/page_head'
 import { settledText } from '../../layouts/search/settled_text'
 import { RtButtonComponent } from '../../shared/ui/button/button.component'
@@ -45,16 +52,30 @@ import { SurnameThreadsSection } from './surname_threads_section'
 /** Marks the navigations of the page itself. */
 const CHOICE = 'surnames.choice'
 
+/** The tabs of "Apellidos": what each one is called, and what its reading card says. */
+const MODES = {
+  yours: { title: 'surnames.title', reading: 'surnames' },
+  reach: { title: 'surnames.threads.title', reading: 'surnameReach' },
+  common: { title: 'surnames.ranking.title', reading: 'commonSurnames' },
+  generations: { title: 'surnames.generations.title', reading: 'surnameGenerations' },
+} as const
+type SurnamesMode = keyof typeof MODES
+
 /**
- * "Surnames": the eight that families recite, how far back each one goes, every
- * surname of the ancestors and how many there are in each generation. Numbers are
- * chosen in the address; what is typed and which surname is open stay beside it,
- * in the entry of the history.
+ * "Surnames", one tab at a time: the eight that families recite, how far back each one goes,
+ * every surname of the ancestors and how many there are in each generation. Numbers are
+ * chosen in the address; what is typed and which surname is open stay beside it, in the entry
+ * of the history. On a desktop the chosen surname stands beside the list.
  */
 @Component({
   selector: 'app-surnames',
   imports: [
+    ChartAsTable,
+    HowToRead,
     PageHead,
+    RtSplitComponent,
+    SurnameCarriersPanel,
+    SurnameSide,
     RtButtonComponent,
     RtEmptyStateComponent,
     RtLoadingStateComponent,
@@ -85,31 +106,72 @@ const CHOICE = 'surnames.choice'
       <rt-stack gap="md">
         <app-page-head
           shareId="surnames.share"
-          [heading]="'surnames.title' | transloco"
+          [heading]="MODES[mode()].title | transloco"
+          [lead]="answers.generations.length > 0 ? lead() : undefined"
           [share]="answers.generations.length > 0 ? shareable() : null"
-        />
+          [options]="mode() === 'generations' && !desktop()"
+        >
+          @if (mode() === 'generations') {
+            <app-chart-as-table
+              [asTable]="choice().look === 'table'"
+              (asTableChange)="choose({ look: $event ? 'table' : 'chart' })"
+            />
+          }
+        </app-page-head>
         @if (answers.generations.length > 0) {
-          <app-surname-order-section
-            [order]="answers.order"
-            [level]="choice().level"
-            (levelChange)="choose({ level: $event })"
-          />
-          <app-surname-threads-section [threads]="answers.threads" />
-          <app-surname-ranking-section
-            [ranking]="answers.ranking"
-            [(typed)]="typed"
-            [pages]="choice().pages"
-            [selected]="selected()"
-            [people]="choice().people"
-            (pagesChange)="choose({ pages: $event })"
-            (peopleChange)="choose({ people: $event })"
-            (choose)="toggle($event)"
-          />
-          <app-surname-generations-section
-            [generations]="answers.generations"
-            [look]="choice().look"
-            (lookChange)="choose({ look: $event })"
-          />
+          <rt-split kind="panel">
+            <rt-stack gap="md">
+              <app-how-to-read at="page" [page]="MODES[mode()].reading" />
+              @switch (mode()) {
+                @case ('yours') {
+                  <app-surname-order-section
+                    [order]="answers.order"
+                    [level]="choice().level"
+                    [selected]="beside()"
+                    (selectedChange)="chosen.set($event)"
+                    (levelChange)="choose({ level: $event })"
+                  />
+                }
+                @case ('reach') {
+                  <app-surname-threads-section [threads]="answers.threads" />
+                }
+                @case ('common') {
+                  <app-surname-ranking-section
+                    [ranking]="answers.ranking"
+                    [(typed)]="typed"
+                    [pages]="choice().pages"
+                    [selected]="desktop() ? (beside() ?? '') : selected()"
+                    [people]="choice().people"
+                    [panelInside]="!desktop()"
+                    (pagesChange)="choose({ pages: $event })"
+                    (peopleChange)="choose({ people: $event })"
+                    (choose)="toggle($event)"
+                  />
+                }
+                @case ('generations') {
+                  <app-surname-generations-section
+                    [generations]="answers.generations"
+                    [look]="choice().look"
+                  />
+                }
+              }
+            </rt-stack>
+            <rt-stack rtSplitSide gap="md">
+              <app-how-to-read at="side" [page]="MODES[mode()].reading" />
+              @if (desktop() && beside(); as key) {
+                @if (mode() === 'yours') {
+                  <app-surname-side [key]="key" [order]="answers.order" />
+                } @else if (mode() === 'common') {
+                  <app-surname-carriers-panel
+                    [key]="key"
+                    [closes]="false"
+                    [pages]="choice().people"
+                    (pagesChange)="choose({ people: $event })"
+                  />
+                }
+              }
+            </rt-stack>
+          </rt-split>
         } @else {
           <rt-empty-state
             data-testid="surnames.empty"
@@ -136,6 +198,10 @@ export default class SurnamesPage {
   private readonly entry = inject(EntryText)
   private readonly texts = inject(PhraseTexts)
 
+  protected readonly MODES = MODES
+  protected readonly desktop = isDesktopWide()
+  /** The tab of this page, from its route. */
+  readonly mode = input<SurnamesMode>('yours')
   // From the query of the address: see `surnames_address.ts`.
   readonly count = input<unknown>()
   readonly pages = input<unknown>()
@@ -187,6 +253,24 @@ export default class SurnamesPage {
     return order && threads && ranking && generations && { order, threads, ranking, generations }
   })
 
+  protected readonly lead = computed(() =>
+    this.texts.key(
+      `surnames.lead.${this.mode()}.${speaksToYou(this.store.whoLooks()) ? 'yours' : 'other'}`
+    )
+  )
+  /** The one of the viewer's own that somebody chose, on a desktop. */
+  protected readonly chosen = signal<string | null>(null)
+  /** Whom the side tells of on a desktop: the chosen surname, or the first of the list. */
+  protected readonly beside = computed(() => {
+    const answers = this.answers()
+    if (!answers || !this.desktop()) return null
+    if (this.mode() === 'common')
+      return this.selected() || (answers.ranking.rows.at(0)?.key ?? null)
+    const keys = answers.order.surnames.flatMap(({ key }) => key ?? [])
+    const chosen = this.chosen()
+    return chosen !== null && keys.includes(chosen) ? chosen : (keys.at(0) ?? null)
+  })
+
   private readonly tellable = this.store.cardSurnames(
     () => this.lastOrder()?.level ?? this.choice().level
   )
@@ -215,7 +299,7 @@ export default class SurnamesPage {
       if (isSearch) untracked(() => this.choose({ pages: 1, people: 1 }))
     })
 
-    // A link that looks for a surname leads to the list, which is far down the page.
+    // A link that looks for a surname leads to what was found.
     let isLookingFor =
       this.restored().text !== '' && this.router.currentNavigation()?.trigger === 'imperative'
     afterRenderEffect(() => {
@@ -240,7 +324,7 @@ export default class SurnamesPage {
 
   /** Opens a surname, or closes the open one. */
   protected toggle(key: string): void {
-    this.selected.update((open) => (open === key ? '' : key))
+    this.selected.update((open) => (open === key && !this.desktop() ? '' : key))
     this.choose({ people: 1 })
   }
 

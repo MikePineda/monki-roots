@@ -14,13 +14,18 @@ import {
 import { RtChartTableDirective } from './chart-table.directive'
 
 export type ChartView = 'chart' | 'table'
+/** `switch` leaves the choice to a control in the frame; the others are the page's to say. */
+export type ChartShows = 'switch' | ChartView | 'both'
 
 let created = 0
 
 /**
- * The raised sheet around every chart: the finding as its title, the switch
- * between the drawing (`rtChartView`) and its table (`rtChartTable`), and the
- * name of the measure. A chart without a table is an error.
+ * The card around every chart: the finding as its title, the drawing (`rtChartView`) or its
+ * table (`rtChartTable`), and the name of the measure. A chart without a table is an error.
+ *
+ * What it `shows` is for the page to say: both on a desktop, and on a phone the drawing,
+ * with the table under "Más opciones" or as a mode. A frame that is told nothing has a
+ * switch of its own.
  */
 @Component({
   selector: 'rt-chart-frame',
@@ -29,11 +34,11 @@ let created = 0
   host: { class: 'block' },
   template: `
     <figure
-      class="flex flex-col gap-3 rounded-sm border border-hairline bg-surface-1 p-4"
+      class="flex flex-col gap-3 rounded-md bg-surface-1 p-4"
       [attr.aria-labelledby]="headingId"
     >
       <div
-        class="type-title text-balance wrap-anywhere"
+        class="type-title text-pretty wrap-break-word"
         role="heading"
         [attr.aria-level]="level()"
         [id]="headingId"
@@ -43,10 +48,13 @@ let created = 0
       @if (lead()) {
         <p class="type-label wrap-anywhere text-ink-2" data-lead>{{ lead() }}</p>
       }
-      <rt-segmented-control [label]="viewLabel()" [options]="views()" [(value)]="view" />
-      @if (view() === 'chart') {
+      @if (shows() === 'switch') {
+        <rt-segmented-control [label]="viewLabel()" [options]="views()" [(value)]="view" />
+      }
+      @if (shown() !== 'table') {
         <ng-content select="[rtChartView]" />
-      } @else {
+      }
+      @if (shown() !== 'chart') {
         <ng-content select="[rtChartTable]" />
       }
       <figcaption class="type-caption wrap-anywhere text-ink-3">{{ measure() }}</figcaption>
@@ -60,16 +68,21 @@ export class RtChartFrameComponent implements AfterContentInit {
   readonly lead = input<string>()
   /** What the numbers count. */
   readonly measure = input.required<string>()
+  readonly shows = input<ChartShows>('switch')
   /** Name of the switch, and of its two views. */
-  readonly viewLabel = input.required<string>()
-  readonly chartLabel = input.required<string>()
-  readonly tableLabel = input.required<string>()
+  readonly viewLabel = input('')
+  readonly chartLabel = input('')
+  readonly tableLabel = input('')
   readonly view = model<ChartView>('chart')
   /** Heading level, so it fits the outline of its page. */
   readonly level = input(2)
 
   private readonly table = contentChild(RtChartTableDirective)
 
+  protected readonly shown = computed(() => {
+    const shows = this.shows()
+    return shows === 'switch' ? this.view() : shows
+  })
   protected readonly headingId = `rt-chart-frame-${++created}`
   protected readonly views = computed<Segment<ChartView>[]>(() => [
     { value: 'chart', label: this.chartLabel() },

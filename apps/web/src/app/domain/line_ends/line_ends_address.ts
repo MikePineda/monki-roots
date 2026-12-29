@@ -5,11 +5,14 @@ import type { LineEndList } from './line_end_lists'
 /** Persons in each page of a list. */
 export const LINE_ENDS_PAGE = 50
 
+/** Persons in sight of a list that nobody has opened yet: the nearest ones. */
+export const LINE_ENDS_PREVIEW = 5
+
 /** What is chosen on the page of the line ends. */
 export interface LineEndsChoice {
   /** `null` shows every side of the family. */
   grandparent: GrandparentBranch | null
-  /** How many pages of each list are open, from 1: going back finds the same row. */
+  /** How many pages of each list are open: going back finds the same row. 0 is its preview. */
   pages: Record<LineEndList, number>
 }
 
@@ -35,11 +38,11 @@ export function readLineEndsAddress(query: {
 export function lineEndsQuery({ grandparent, pages }: LineEndsChoice): LineEndsQuery {
   return {
     grandparent: grandparent && String(GRANDPARENT_SLOTS[grandparent]),
-    ends: pages.ends === 1 ? null : String(pages.ends),
-    half: pages.halfOpen === 1 ? null : String(pages.halfOpen),
+    ends: pages.ends === 0 ? null : String(pages.ends),
+    half: pages.halfOpen === 0 ? null : String(pages.halfOpen),
   }
 }
 
 function pages(value: unknown): number {
-  return typeof value === 'string' && /^[1-9]\d{0,2}$/.test(value) ? Number(value) : 1
+  return typeof value === 'string' && /^[1-9]\d{0,2}$/.test(value) ? Number(value) : 0
 }

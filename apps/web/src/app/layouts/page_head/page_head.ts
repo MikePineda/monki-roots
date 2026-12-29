@@ -36,7 +36,11 @@ import { RtPageHeadComponent } from '../../shared/ui/page-head/page-head.compone
 import { RtStackComponent } from '../../shared/ui/stack/stack.component'
 
 /** On a phone, three long labels are three equal columns and four are two. */
-const COLUMNS: Partial<Record<DestinationId, ModeTabColumns>> = { people: 2, time: 3 }
+const COLUMNS: Partial<Record<DestinationId, ModeTabColumns>> = {
+  people: 2,
+  time: 3,
+  surnames: 2,
+}
 
 /**
  * The head of a page of a tree: its title, "Más opciones" with the one "Compartir" of the
@@ -179,7 +183,8 @@ export class PageHead {
     this.open.set(false)
   }
 
-  protected shareCard(card: ShareCard): void {
+  /** Also for a page that offers it once more, beside what it shows. */
+  shareCard(card: ShareCard): void {
     this.closeOptions()
     this.sharing.open(sayCard(card, (text) => this.texts.say(text)))
   }

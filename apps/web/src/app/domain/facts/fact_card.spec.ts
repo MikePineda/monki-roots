@@ -149,7 +149,7 @@ describe('factCards', () => {
       most_common_occupation: ['mi-gente/abanico', null],
       countries_of_origin: ['lugares/mapa', null],
       farthest_birthplace: ['persona/a', null],
-      most_common_surname: ['apellidos', 'Tarnablix'],
+      most_common_surname: ['apellidos/mas-comunes', 'Tarnablix'],
     })
   })
 

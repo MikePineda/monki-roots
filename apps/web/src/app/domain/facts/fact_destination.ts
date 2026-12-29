@@ -5,7 +5,7 @@ import {
   LINE_ENDS_PATH,
   MAP_PATH,
   SEARCH_PATH,
-  SURNAMES_PATH,
+  COMMON_SURNAMES_PATH,
   treePath,
 } from '../address/tree_path'
 import { fanQuery, readFanAddress, type FanColour, type FanQuery } from '../fan/fan_address'
@@ -39,7 +39,7 @@ export function toPerson(slug: string, { id, name }: FactPerson): FactDestinatio
 /** Without a grandparent, the thread that goes back the farthest. */
 export function toThread(slug: string, grandparent: GrandparentBranch | null): FactDestination {
   return to(grandparent ? 'thread' : 'longestThread', `${treePath(slug)}/${THREAD_PATH}`, {
-    query: threadQuery({ grandparent, ranking: 'total', line: 0 }),
+    query: threadQuery({ grandparent, ranking: 'total', line: 0, whole: false }),
   })
 }
 
@@ -57,9 +57,9 @@ export function toSearch(slug: string, text: string): FactDestination {
   return to('name', `${treePath(slug)}/${SEARCH_PATH}`, { params: { text }, searchText: text })
 }
 
-/** The page of the surnames, looking for one. */
+/** The list of every surname, looking for one. */
 export function toSurname(slug: string, surname: string): FactDestination {
-  return to('surname', `${treePath(slug)}/${SURNAMES_PATH}`, {
+  return to('surname', `${treePath(slug)}/${COMMON_SURNAMES_PATH}`, {
     ...{ params: { text: surname }, searchText: surname },
   })
 }
