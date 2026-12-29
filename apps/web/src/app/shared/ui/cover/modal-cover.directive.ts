@@ -47,6 +47,8 @@ const isAround = (active: Element | null, control: Element | null) =>
 export class RtModalCoverDirective {
   /** Whether it covers the page now. */
   readonly shown = input.required<boolean>()
+  /** It covers the page until something is over: nobody can close it meanwhile. */
+  readonly held = input(false)
   /** Somebody asked to close it. */
   readonly dismissed = output<void>()
 
@@ -68,13 +70,21 @@ export class RtModalCoverDirective {
   }
 
   private show(): void {
-    const { dialog, document } = this
-    const active = document.activeElement
+    const active = this.document.activeElement
     const pressed = this.lastPress.control()
     this.opener = isAround(active, pressed) ? pressed : active
+    this.cover()
+  }
+
+  private cover(): void {
+    const { dialog, document } = this
     dialog.showModal()
     const title = dialog.getAttribute('aria-labelledby')
     if (title !== null) document.getElementById(title)?.focus()
+  }
+
+  private ask(): void {
+    if (!this.held()) this.dismissed.emit()
   }
 
   private hide(): void {
@@ -90,12 +100,18 @@ export class RtModalCoverDirective {
   /** Escape, or the back gesture. `shown` closes the dialog, so both always agree. */
   protected dismiss(event: Event): void {
     event.preventDefault()
-    this.dismissed.emit()
+    this.ask()
   }
 
-  /** The event of a closing that `shown` asked for comes later, and may find it open again. */
+  /**
+   * The event of a closing that `shown` asked for comes later, and may find it open again. A
+   * browser may also close it without asking, as for the back gesture twice in a row: one that
+   * is held comes back.
+   */
   protected closedByItself(): void {
-    if (this.shown() && !this.dialog.open) this.dismissed.emit()
+    if (!this.shown() || this.dialog.open) return
+    if (this.held()) this.cover()
+    else this.dismissed.emit()
   }
 
   /**
@@ -106,7 +122,7 @@ export class RtModalCoverDirective {
     const began = this.pressedOn
     this.pressedOn = null
     if (event.target === this.dialog && (began === null || began === this.dialog)) {
-      this.dismissed.emit()
+      this.ask()
     }
   }
 
@@ -115,6 +131,8 @@ export class RtModalCoverDirective {
    * Safari would skip every button. Option and Tab, its key for buttons, is kept in as well.
    */
   protected moveFocus(event: KeyboardEvent): void {
+    // Without this a browser closes it at the second Escape in a row, whatever `cancel` says.
+    if (event.key === 'Escape' && this.held()) event.preventDefault()
     if (event.key !== 'Tab' || event.ctrlKey || event.metaKey) return
     event.preventDefault()
     const step = event.shiftKey ? -1 : 1

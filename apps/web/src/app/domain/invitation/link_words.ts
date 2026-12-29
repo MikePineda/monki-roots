@@ -75,7 +75,7 @@ export function lastsPhrase(link: InvitationView, now: Date, language: Language)
 
 /**
  * Who loses the tree when a link is withdrawn: whoever came in by it, and by any link they
- * made.
+ * made. The number is of entries: a relative with two devices is two of them.
  */
 export function withdrawingPhrase(link: InvitationView, language: Language): NestedPhrase {
   const { usedCount } = link
@@ -87,11 +87,12 @@ export function withdrawingPhrase(link: InvitationView, language: Language): Nes
 }
 
 /**
- * Whether the list offers to withdraw it: while its day has not come. One that is full
- * lets nobody else in, and still keeps the tree open for whoever came in by it.
+ * Whether the list offers to withdraw it. One that is full or whose day came lets nobody else
+ * in, and still keeps the tree open for whoever came in by it; one that expired with nobody
+ * inside has nothing left to take away.
  */
-export function canBeWithdrawn({ state }: InvitationView): boolean {
-  return state === 'open' || state === 'used_up'
+export function canBeWithdrawn({ state, usedCount }: InvitationView): boolean {
+  return state === 'open' || state === 'used_up' || (state === 'expired' && usedCount > 0)
 }
 
 function timeText(moment: Date, language: Language): string {

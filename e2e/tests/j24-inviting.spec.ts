@@ -7,7 +7,7 @@ import {
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { comeInBy, fakeDevice, handed, lastInvitation } from '../inviting.ts'
-import { openYou } from '../navigation.ts'
+import { closeTheTree, openYou } from '../navigation.ts'
 import { LANGUAGES, prefer, THEMES } from '../preferences.ts'
 
 const LIST = `${FAMILY.path}/tu/invitaciones`
@@ -47,7 +47,8 @@ test.describe('J24 inviting the family with one link', () => {
     await theirs.goto(FAMILY.path)
     await expect(theirs.getByTestId('cover.fact')).toBeVisible()
 
-    // Invited again, from the page of a person: the same link, which says who came in.
+    // Invited again after a reload, from the page of a person: the same link, which says who came in.
+    await page.reload()
     await page.getByTestId('topLine.search').click()
     await page.getByTestId('search.field').locator('input').fill('yortu')
     await page.getByTestId('people.person').first().click()
@@ -69,7 +70,7 @@ test.describe('J24 inviting the family with one link', () => {
 
     await page.getByTestId('invitations.withdraw').click()
     await expect(page.getByTestId('withdraw.text')).toContainText(
-      'La persona que entró con él deja de ver el árbol.'
+      'Con él se ha entrado 1 vez. Quien entró con él deja de ver el árbol.'
     )
     await page.getByTestId('withdraw.keep').click()
     await expect(page.getByTestId('invitations.withdraw')).toBeFocused()
@@ -152,6 +153,15 @@ test.describe('J24 inviting the family with one link', () => {
     const shown = (await page.getByTestId('invite.address').innerText()).trim()
     expect(new URL(shown).hash.length > 20, 'the whole link is there').toBe(true)
     await expectNoOverflow(page, 'a link to copy by hand')
+
+    // The device keeps its link until the tree is locked, also when nobody asked again.
+    const keepsLink = () =>
+      page.evaluate(() => JSON.stringify({ ...localStorage }).includes('mr_in_'))
+    expect(await keepsLink()).toBe(true)
+    await page.goto(FAMILY.path)
+    await closeTheTree(page)
+    await expect(page.getByTestId('unlock.name')).toBeVisible()
+    expect(await keepsLink()).toBe(false)
   })
 
   for (const language of LANGUAGES) {

@@ -11,6 +11,7 @@ import { FAKE_SECRET } from '../../../testing/visitor-requests'
 import { ON_PAGE_RESTORED } from '../navigation/page_restored'
 import { OpenedTrees } from '../opened_trees/opened_trees'
 import { KeptLink } from '../visitor/kept_link'
+import { livingLinkKey } from '../visitor/living_link_store'
 import { VisitorAnswers } from '../visitor/visitor_answers'
 import { waitingAnswerKey } from '../visitor/waiting_answers'
 import { SNAPSHOT_CACHE } from './snapshot_cache'
@@ -345,6 +346,83 @@ describe('TreeGate', () => {
 
       await vi.waitFor(() => expect(ended).toHaveBeenCalledWith('glim'))
       expect(gate.timesClosed()).toBeGreaterThan(closed)
+    })
+  })
+
+  describe('the link this device gives to the family, after a reload', () => {
+    const DAY = 24 * 60 * 60 * 1000
+    /** Stored by a page of before: nothing of this one has asked for it. */
+    const store = (slug: string, days = 20) =>
+      localStorage.setItem(
+        livingLinkKey(slug),
+        JSON.stringify({
+          ...{ id: 4, secret: FAKE_SECRET },
+          expiresAt: new Date(Date.now() + days * DAY).toISOString(),
+        })
+      )
+    const stored = (slug = 'glim') => localStorage.getItem(livingLinkKey(slug))
+    const visitInside = async () => {
+      store('glim')
+      store('moor')
+      server.unlocked = true
+      const gate = await visitAndOpen()
+      await settled(gate, 'tree')
+      expect(stored()).not.toBeNull()
+      return gate
+    }
+
+    it('test_locking_the_tree_here_drops_it_and_leaves_the_one_of_another_tree', async () => {
+      const gate = await visitInside()
+
+      expect(await gate.close()).toEqual({ kind: 'locked' })
+      expect(stored()).toBeNull()
+      expect(stored('moor')).not.toBeNull()
+    })
+
+    it('test_a_lock_in_another_tab_drops_it', async () => {
+      await visitInside()
+      otherTab.announce('glim')
+
+      expect(stored()).toBeNull()
+    })
+
+    it.each(['locked', 'gone'])('test_a_tree_that_is_found_%s_drops_it', async (how) => {
+      store('glim')
+      server.exists = how === 'locked'
+      await visitAndOpen()
+
+      expect(stored()).toBeNull()
+    })
+
+    it('test_a_tree_that_only_its_snapshot_says_is_locked_drops_it', async () => {
+      store('glim')
+      server.nextSummary = Promise.reject(new TypeError('fetch failed'))
+      await visitAndOpen()
+
+      expect(stored()).toBeNull()
+    })
+
+    it('test_coming_in_by_another_link_drops_it', async () => {
+      const gate = await visitInside()
+      await gate.entered(server.summary())
+
+      expect(stored()).toBeNull()
+    })
+
+    it('test_one_whose_day_came_does_not_stay_on_the_device', async () => {
+      store('glim', -1)
+      server.unlocked = true
+      await visitAndOpen()
+
+      expect(stored()).toBeNull()
+    })
+
+    it('test_without_a_connection_it_stays', async () => {
+      store('glim')
+      server.online = false
+      await visitAndOpen()
+
+      expect(stored()).not.toBeNull()
     })
   })
 

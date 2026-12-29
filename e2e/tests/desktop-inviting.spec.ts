@@ -74,3 +74,47 @@ test.describe('inviting the family on a desktop', () => {
     })
   }
 })
+
+test.describe('a withdrawal that takes its time', () => {
+  // The answers are invented here, and a service worker would ask for them itself.
+  test.use({ storageState: UNLOCKED_STATE, serviceWorkers: 'block' })
+
+  test('test_escape_does_not_leave_a_withdrawal_on_its_way_and_a_link_of_another_key_is_not_called_withdrawn', async ({
+    page,
+  }) => {
+    const link = {
+      ...{ id: 7, createdAt: '2026-01-05T10:00:00.000Z', expiresAt: '2026-02-04T10:00:00.000Z' },
+      ...{ usedCount: 2, maxUses: 50, lastUsedAt: null, withdrawnAt: null, state: 'expired' },
+    }
+    let invitations = [link]
+    let answer!: () => void
+    const held = new Promise<void>((resolve) => (answer = resolve))
+    await page.route('**/invitations', (route) => route.fulfill({ json: { invitations } }))
+    await page.route('**/invitations/7', async (route) => {
+      await held
+      invitations = []
+      await route.fulfill({ status: 404, json: { code: 'E_INVITATION_NOT_FOUND', message: '' } })
+    })
+    await page.goto(`${FAMILY.path}/tu/invitaciones`)
+    await page.getByTestId('invitations.withdraw').press('Enter')
+    await page.getByTestId('withdraw.confirm').press('Enter')
+    await expect(page.getByTestId('withdraw.confirm')).toHaveText('Retirando el enlace…')
+    // A browser closes a dialog by itself when Escape is pressed twice in a row. Not this one,
+    // not even for the moment it takes to open it again.
+    await page
+      .getByTestId('withdraw')
+      .getByRole('dialog')
+      .evaluate((dialog) => {
+        dialog.addEventListener('close', () => (dialog.dataset['closed'] = 'yes'))
+      })
+    for (let pressed = 0; pressed < 3; pressed++) await page.keyboard.press('Escape')
+    await expect(page.getByTestId('withdraw').getByRole('dialog')).toBeVisible()
+    await expect(page.locator('[data-closed]')).toHaveCount(0)
+
+    answer()
+    await expect(page.getByTestId('invitations.notDone')).toContainText('puede seguir abierto')
+    await expect(page.getByTestId('withdraw.confirm')).toHaveCount(0)
+    await expect(page.getByTestId('invitations.said')).toBeEmpty()
+    await expectNoSeriousViolations(page)
+  })
+})
