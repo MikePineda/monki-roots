@@ -20,6 +20,9 @@ import { waitingAnswerKey, WaitingAnswers } from './waiting_answers'
  * - `invalid`: the server cannot keep it, for instance about a person the tree no longer
  *   has. It is not kept: ask again.
  * - `locked`: the tree is not open here any more. It is not kept.
+ * - `refused`: the server will never take it as it is, and `why` says which refusal it
+ *   was (`keeperOnly`, `closedLink`, `gone`, `rejected`). It is not kept: sending it again
+ *   at every start would change nothing, and a typed name would stay on the device for it.
  * - `nothing`: nothing was waiting, or another tab had sent it already.
  */
 export type SaidResult =
@@ -27,7 +30,11 @@ export type SaidResult =
   | { kind: 'waiting'; why: Refusal }
   | { kind: 'invalid' }
   | { kind: 'locked' }
+  | { kind: 'refused'; why: Refusal }
   | { kind: 'nothing' }
+
+/** The refusals after which the same answer may still arrive: it waits for those only. */
+const WAITS_FOR: readonly Refusal['kind'][] = ['offline', 'tooMany', 'full', 'failed']
 
 /**
  * What this session said so far. `visitor` is what the server has, or `null`; `waiting`
@@ -97,6 +104,15 @@ export class VisitorAnswers {
     return settled
   }
 
+  /**
+   * The tree is not open in this browser any more (`TreeGate`): what this visit said and
+   * tried is over with it. What waited on the device is wiped with the tree (`TreeStore`).
+   */
+  forget(slug: string): void {
+    this.said.delete(slug)
+    this.tried.delete(slug)
+  }
+
   /** The answer that waits on this device for a tree, or `null`. */
   waiting(slug: string): VisitorAnswer | null {
     return read(this.kept.read(slug))
@@ -151,5 +167,5 @@ function resultOf(
   if (answered.ok) return { kind: 'sent', visitor: answered.value }
   const { refusal } = answered
   if (refusal.kind === 'invalid' || refusal.kind === 'locked') return { kind: refusal.kind }
-  return { kind: 'waiting', why: refusal }
+  return { kind: WAITS_FOR.includes(refusal.kind) ? 'waiting' : 'refused', why: refusal }
 }

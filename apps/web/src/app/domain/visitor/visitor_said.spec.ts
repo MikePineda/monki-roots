@@ -1,4 +1,5 @@
 import { readVisitorAnswer, VISITOR_NAME_MAX, VISITOR_NOTE_MAX } from '@monkiroots/shared'
+import { DEVICE_VIEWER_ID, relativeBetweenId } from '../tree/device_only_person'
 import { drawnFrom, type VisitorEnding } from './visitor_ending'
 import { visitorAnswer } from './visitor_said'
 
@@ -42,6 +43,70 @@ describe('what is sent of what a visitor ended with', () => {
       name: null,
       side: 'unknown',
       identity: { kind: 'other', personId: null, note: null },
+    })
+  })
+
+  describe('nobody who exists on a device only is ever sent', () => {
+    const identity = (ending: VisitorEnding, descends?: typeof grandchild | null) =>
+      visitorAnswer({ name: 'Tavrik Glimworth', side: 'paternal', ending, descends }).identity
+    const between = relativeBetweenId(1)
+
+    it('test_you_are_sent_as_the_way_up_that_you_stand_for', () => {
+      expect(identity({ kind: 'person', personId: DEVICE_VIEWER_ID }, grandchild)).toEqual({
+        ...{ kind: 'descendant', ancestor: 'grandpa', through: 'mf', partner: 'gran' },
+      })
+    })
+
+    it.each([undefined, null])(
+      'test_you_without_a_known_way_up_are_another_relation_about_nobody: %s',
+      (descends) => {
+        expect(identity({ kind: 'person', personId: DEVICE_VIEWER_ID }, descends)).toEqual({
+          ...{ kind: 'other', personId: null, note: null },
+        })
+      }
+    )
+
+    it('test_a_relative_in_between_is_nobody_the_server_knows', () => {
+      expect(identity({ kind: 'person', personId: between }, grandchild)).toEqual({
+        ...{ kind: 'other', personId: null, note: null },
+      })
+      expect(identity({ kind: 'other', personId: between, note: 'Mi madre.' })).toEqual({
+        ...{ kind: 'other', personId: null, note: 'Mi madre.' },
+      })
+    })
+
+    it('test_a_way_up_never_ends_or_passes_by_somebody_of_the_device', () => {
+      const fromYou = { ...grandchild, personId: DEVICE_VIEWER_ID }
+      const withYou = { ...grandchild, partnerId: between }
+
+      expect(identity({ kind: 'descendant', viewer: fromYou })).toEqual({
+        ...{ kind: 'other', personId: null, note: null },
+      })
+      expect(identity({ kind: 'descendant', viewer: withYou })).toEqual({
+        ...{ kind: 'descendant', ancestor: 'grandpa', through: 'mf', partner: null },
+      })
+      expect(identity({ kind: 'person', personId: DEVICE_VIEWER_ID }, fromYou)).toEqual({
+        ...{ kind: 'other', personId: null, note: null },
+      })
+    })
+
+    it('test_whatever_the_ending_the_answer_carries_no_id_of_the_device_and_the_server_reads_it', () => {
+      const deviceIds = [DEVICE_VIEWER_ID, between, relativeBetweenId(2)]
+      const endings: VisitorEnding[] = deviceIds.flatMap((id) => [
+        { kind: 'person', personId: id },
+        { kind: 'other', personId: id, note: null },
+        { kind: 'descendant', viewer: { ...grandchild, personId: id } },
+        { kind: 'descendant', viewer: { ...grandchild, partnerId: id } },
+      ])
+
+      for (const ending of endings) {
+        for (const descends of [null, grandchild, { ...grandchild, partnerId: between }]) {
+          const answer = visitorAnswer({ name: 'Tavrik', side: 'both', ending, descends })
+
+          expect(readVisitorAnswer(JSON.parse(JSON.stringify(answer)))).toEqual(answer)
+          for (const id of deviceIds) expect(JSON.stringify(answer)).not.toContain(id.trim())
+        }
+      }
     })
   })
 

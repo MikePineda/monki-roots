@@ -25,10 +25,16 @@ describe('KeeperInbox', () => {
   let server: HttpTestingController
   let inbox: KeeperInbox
   const keeperOf = signal<string | null>('glim')
+  const timesClosed = signal(0)
+  /** As the gate does: the tree is closed here, and then perhaps opened again by its keeper. */
+  const lock = () => {
+    keeperOf.set(null)
+    timesClosed.update((times) => times + 1)
+  }
 
   beforeEach(() => {
     keeperOf.set('glim')
-    const gate = { keeperOf, isKeeper: () => keeperOf() !== null }
+    const gate = { keeperOf, timesClosed, isKeeper: () => keeperOf() !== null }
     server = visitWithServer([{ provide: TreeGate, useValue: gate }])
     inbox = TestBed.inject(KeeperInbox)
   })
@@ -101,6 +107,23 @@ describe('KeeperInbox', () => {
     expect(await counted).toEqual({ kind: 'counted', count: 69, isWhole: true })
     expect(inbox.newNotes('glim')).toBe(69)
     expect(inbox.newNotes('other')).toBeNull()
+  })
+
+  it('test_the_count_does_not_outlive_a_lock', async () => {
+    const counted = inbox.countNew('glim')
+    server.expectOne(`${route('/feedback')}?page=1`).flush(notesPage([note(1), note(2)], 1, 2))
+    await counted
+    expect(inbox.newNotes('glim')).toBe(2)
+
+    lock()
+    expect(inbox.newNotes('glim')).toBeNull()
+    // Opened again with the passphrase: nothing of before is shown until it is counted again.
+    keeperOf.set('glim')
+    expect(inbox.newNotes('glim')).toBeNull()
+    const again = inbox.countNew('glim')
+    server.expectOne(`${route('/feedback')}?page=1`).flush(notesPage([note(3)], 1, 1))
+    await again
+    expect(inbox.newNotes('glim')).toBe(1)
   })
 
   it('test_a_tree_without_notes_has_none_that_are_new', async () => {

@@ -39,6 +39,14 @@ export class TreeGate {
   private readonly lookUpState = signal<LookUp>('pending')
   /** Grows when the tree is asked for, unlocked or closed: an older answer does not count. */
   private asked = 0
+  private readonly closedTimes = signal(0)
+
+  /**
+   * Grows each time a tree is found closed in this browser: locked here, in another tab
+   * or by the server. What somebody kept of an open tree, such as a count read as its
+   * keeper, is of the time it was read at and of no later one.
+   */
+  readonly timesClosed = this.closedTimes.asReadonly()
 
   /** Known before the tree is unlocked, unlike everything else in it. */
   readonly treeName = computed(() => this.tree()?.name ?? '')
@@ -158,6 +166,7 @@ export class TreeGate {
 
   private closed(slug: string): void {
     this.openedTrees.forget(slug)
+    this.over(slug)
     if (slug !== this.currentSlug()) return
     this.asked++
     this.tree.update((tree) => tree && { ...tree, unlocked: false, snapshotVersion: null })
@@ -176,7 +185,11 @@ export class TreeGate {
   private found(tree: TreeSummary): void {
     this.tree.set(tree)
     this.lookUpState.set('found')
-    if (!tree.unlocked) return
+    if (!tree.unlocked) {
+      // The server says it is locked: nothing is sent for it, and the visit that was is over.
+      this.over(tree.slug)
+      return
+    }
     this.openedTrees.remember(tree)
     // What a visitor said while there was no connection goes now, without asking again.
     void this.answers.sendWaiting(tree.slug)
@@ -189,6 +202,13 @@ export class TreeGate {
     this.tree.set(null)
     this.lookUpState.set('not_found')
     this.openedTrees.forget(slug)
+    this.over(slug)
     void this.store.treeLocked(slug)
+  }
+
+  /** The visit to a tree ended: what the services of a visit remember of it ends too. */
+  private over(slug: string): void {
+    this.closedTimes.update((times) => times + 1)
+    this.answers.forget(slug)
   }
 }

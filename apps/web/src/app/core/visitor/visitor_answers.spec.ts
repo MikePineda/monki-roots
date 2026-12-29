@@ -4,7 +4,7 @@ import type { VisitorAnswer, VisitorRecord } from '@monkiroots/shared'
 import { refusal, route, settled, visitWithServer } from '../../../testing/visitor-requests'
 import { TAB_TURNS, type TabTurns } from './tab_turns'
 import { VisitorAnswers } from './visitor_answers'
-import { waitingAnswerKey } from './waiting_answers'
+import { waitingAnswerKey, WaitingAnswers } from './waiting_answers'
 
 const uncle: VisitorAnswer = {
   ...{ name: 'Tavrik Glimworth', side: 'paternal' },
@@ -190,6 +190,41 @@ describe('VisitorAnswers', () => {
 
     expect(await said).toEqual({ kind })
     expect(waiting()).toBeNull()
+  })
+
+  it.each([
+    ['a body the server does not read', refusal(400, 'E_INVALID_JSON'), 'rejected'],
+    ['a body that is too long', refusal(413, 'E_ANYTHING'), 'rejected'],
+    ['a kind of body it does not take', refusal(415, 'E_UNSUPPORTED_MEDIA_TYPE'), 'rejected'],
+    ['a request from another site', refusal(403, 'E_CROSS_SITE_REQUEST'), 'rejected'],
+    ['a route for the keeper only', refusal(403, 'E_KEEPER_ONLY'), 'keeperOnly'],
+    ['a link that opens nothing', refusal(404, 'E_INVITATION_NOT_FOUND'), 'closedLink'],
+    ['a row that is gone', refusal(404, 'E_VISITOR_NOT_FOUND'), 'gone'],
+  ])('test_%s_is_refused_for_good_and_leaves_no_name_on_the_device', async (_, answer, kind) => {
+    const said = answers.say('glim', uncle)
+    ;(await sent()).flush(...answer)
+
+    expect(await said).toEqual({ kind: 'refused', why: { kind } })
+    expect(waiting()).toBeNull()
+    expect(answers.waiting('glim')).toBeNull()
+    // The next start has nothing to send again.
+    visit()
+    expect(await answers.sendWaiting('glim')).toEqual({ kind: 'nothing' })
+  })
+
+  it('test_a_lock_ends_what_this_visit_said_and_tried', async () => {
+    const first = answers.say('glim', uncle)
+    await noConnection()
+    expect(await first).toEqual({ kind: 'waiting', why: { kind: 'offline' } })
+    // The tree is locked: what waited is wiped with it, and the count of this visit ends.
+    TestBed.inject(WaitingAnswers).delete('glim')
+    answers.forget('glim')
+
+    // Somebody comes in again and says the same: it is a new answer, sent as the first one.
+    const again = answers.say('glim', uncle)
+    ;(await sent()).flush(recorded(uncle))
+    expect(await again).toMatchObject({ kind: 'sent' })
+    expect(await answers.sendWaiting('glim')).toEqual({ kind: 'nothing' })
   })
 
   it('test_the_answers_of_two_trees_do_not_wait_for_each_other', async () => {

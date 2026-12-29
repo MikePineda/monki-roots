@@ -8,6 +8,7 @@ import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { FakeBrowserTabs } from '../../../testing/fake-tree-lock-channel'
 import { ON_PAGE_RESTORED } from '../navigation/page_restored'
 import { OpenedTrees } from '../opened_trees/opened_trees'
+import { VisitorAnswers } from '../visitor/visitor_answers'
 import { waitingAnswerKey } from '../visitor/waiting_answers'
 import { SNAPSHOT_CACHE } from './snapshot_cache'
 import { TreeGate } from './tree_gate'
@@ -293,13 +294,54 @@ describe('TreeGate', () => {
       await vi.waitFor(() => expect(localStorage.getItem(waitingAnswerKey('glim'))).toBeNull())
     })
 
-    it('test_it_waits_while_the_tree_is_locked', async () => {
+    it('test_a_tree_the_server_reports_locked_sends_nothing_and_keeps_nothing', async () => {
       localStorage.setItem(waitingAnswerKey('glim'), JSON.stringify(answer))
-      const gate = await visitAndOpen()
+      const gate = visit()
+      const sending = vi.spyOn(TestBed.inject(VisitorAnswers), 'sendWaiting')
+      const ended = vi.spyOn(TestBed.inject(VisitorAnswers), 'forget')
+      await gate.open('glim')
       await settled(gate, 'unlock')
       await new Promise((resolve) => setTimeout(resolve))
 
+      // Locked by the server is the end of the visit, as a lock on this device is: nothing
+      // is sent for it, and the name that waited is wiped with everything else of the tree.
+      expect(sending).not.toHaveBeenCalled()
       expect(sent()).toEqual([])
+      expect(ended).toHaveBeenCalledWith('glim')
+      expect(localStorage.getItem(waitingAnswerKey('glim'))).toBeNull()
+    })
+
+    it('test_a_tree_found_open_sends_once_and_a_lock_ends_what_the_visit_tried', async () => {
+      server.unlocked = true
+      const gate = visit()
+      const sending = vi.spyOn(TestBed.inject(VisitorAnswers), 'sendWaiting')
+      const ended = vi.spyOn(TestBed.inject(VisitorAnswers), 'forget')
+      await gate.open('glim')
+      await settled(gate, 'tree')
+
+      expect(sending.mock.calls).toEqual([['glim']])
+      expect(ended).not.toHaveBeenCalled()
+      const closed = gate.timesClosed()
+
+      await gate.close()
+      expect(ended).toHaveBeenCalledWith('glim')
+      expect(gate.timesClosed()).toBeGreaterThan(closed)
+      expect(sending.mock.calls).toEqual([['glim']])
+    })
+
+    it('test_a_lock_in_another_tab_ends_the_visit_here_too', async () => {
+      server.unlocked = true
+      const gate = visit()
+      const ended = vi.spyOn(TestBed.inject(VisitorAnswers), 'forget')
+      await gate.open('glim')
+      await settled(gate, 'tree')
+      const closed = gate.timesClosed()
+
+      server.unlocked = false
+      otherTab.announce('glim')
+
+      await vi.waitFor(() => expect(ended).toHaveBeenCalledWith('glim'))
+      expect(gate.timesClosed()).toBeGreaterThan(closed)
     })
   })
 })

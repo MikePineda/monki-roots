@@ -1,7 +1,7 @@
 import type { HttpTestingController } from '@angular/common/http/testing'
 import { TestBed } from '@angular/core/testing'
 import { refusal, route, visitWithServer } from '../../../testing/visitor-requests'
-import { TreeRequests } from './tree_requests'
+import { REQUEST_LIMIT_MS, TreeRequests } from './tree_requests'
 
 describe('TreeRequests', () => {
   let server: HttpTestingController
@@ -95,13 +95,30 @@ describe('TreeRequests', () => {
   })
 
   it.each([
-    ['a page of a proxy', '<html>Bad gateway</html>', 502],
-    ['a code nobody knows', { code: 'E_SOMETHING_NEW' }, 400],
-    ['no body', null, 500],
-  ])('test_%s_has_failed', async (_, body, status) => {
+    ['a page of a proxy', '<html>Bad gateway</html>', 502, 'failed'],
+    ['a code nobody knows', { code: 'E_SOMETHING_NEW' }, 400, 'rejected'],
+    ['a body that is too long', null, 413, 'rejected'],
+    ['no body', null, 500, 'failed'],
+  ])('test_%s_is_named_by_its_status', async (_, body, status, kind) => {
     const answer = requests.read('glim', '/visitor')
     server.expectOne(route('/visitor')).flush(body, { status, statusText: 'Error' })
 
-    expect(await answer).toEqual({ ok: false, refusal: { kind: 'failed' } })
+    expect(await answer).toEqual({ ok: false, refusal: { kind } })
+  })
+
+  it('test_no_request_waits_for_ever', async () => {
+    const read = requests.read('glim', '/visitor')
+    const written = requests.write('PUT', 'glim', '/visitor', {})
+    const [first, second] = server.match(route('/visitor'))
+
+    // The browser ends a request at its limit, and no answer is `offline`.
+    expect(REQUEST_LIMIT_MS).toBe(30_000)
+    expect([first.request.timeout, second.request.timeout]).toEqual([30_000, 30_000])
+    first.error(new ProgressEvent('timeout'))
+    second.error(new ProgressEvent('timeout'))
+    expect(await Promise.all([read, written])).toEqual([
+      { ok: false, refusal: { kind: 'offline' } },
+      { ok: false, refusal: { kind: 'offline' } },
+    ])
   })
 })
