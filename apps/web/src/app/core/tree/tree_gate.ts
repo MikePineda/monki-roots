@@ -123,7 +123,8 @@ export class TreeGate {
   constructor() {
     inject(TREE_LOCK_CHANNEL).listen((slug) => {
       this.closed(slug)
-      if (slug === this.currentSlug() && this.tree() === null) void this.lookUp(slug)
+      // Closed, or not there any more: the other tab does not say which.
+      if (slug === this.currentSlug()) void this.lookUp(slug)
     })
     inject(DestroyRef).onDestroy(inject(ON_PAGE_RESTORED)(() => void this.recheck()))
   }
