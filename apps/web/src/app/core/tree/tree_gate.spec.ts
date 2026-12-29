@@ -1,6 +1,7 @@
 import { Location } from '@angular/common'
 import { provideHttpClient } from '@angular/common/http'
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing'
+import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import type { TreeSummary, VisitorAnswer } from '@monkiroots/shared'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
@@ -17,6 +18,7 @@ import { LivingLinkStore, livingLinkKey } from '../visitor/living_link_store'
 import { UnsentNotes } from '../visitor/unsent_notes'
 import { VisitorAnswers } from '../visitor/visitor_answers'
 import { waitingAnswerKey, WaitingAnswers } from '../visitor/waiting_answers'
+import { SavedTrees } from './saved_trees'
 import { SNAPSHOT_CACHE } from './snapshot_cache'
 import { TreeGate } from './tree_gate'
 import { TREE_LOCK_CHANNEL, type TreeLockChannel } from './tree_lock_channel'
@@ -26,12 +28,13 @@ import { viewerStorageKey } from './viewer.storage'
 describe('TreeGate', () => {
   let server: FakeTreeServer
   let cache: MemorySnapshotCache
+  let tabs: FakeBrowserTabs
   let otherTab: TreeLockChannel
   let restorePage: () => void
 
   const visit = () => {
     TestBed.resetTestingModule()
-    const tabs = new FakeBrowserTabs()
+    tabs = new FakeBrowserTabs()
     otherTab = tabs.newTab()
     TestBed.configureTestingModule({
       providers: [
@@ -56,6 +59,15 @@ describe('TreeGate', () => {
     await gate.open(slug)
     return gate
   }
+  /** A second tab of this browser: a gate and a store of its own, which hear the first ones. */
+  const secondTab = () =>
+    createEnvironmentInjector(
+      [
+        { provide: TREE_LOCK_CHANNEL, useValue: tabs.newTab() },
+        ...[TreeGate, TreeStore, SavedTrees, OpenedTrees],
+      ],
+      TestBed.inject(EnvironmentInjector)
+    ).get(TreeGate)
   const settled = (gate: TreeGate, screen: string) =>
     vi.waitFor(() => expect(gate.screen()).toBe(screen))
 
@@ -165,6 +177,46 @@ describe('TreeGate', () => {
 
     await settled(gate, 'not_found')
     expect(gate.treeName()).toBe('')
+  })
+
+  it('test_two_tabs_at_an_address_that_is_gone_stop_asking_and_find_the_tree_that_takes_it', async () => {
+    server.unlocked = true
+    const here = await visitAndOpen()
+    const there = secondTab()
+    await there.open('glim')
+    await settled(here, 'tree')
+    await settled(there, 'tree')
+    server.exists = false
+    const before = server.requests.length
+    // Tabs that never stop asking would fill the memory before any `expect`: the network ends.
+    vi.mocked(fetch).mockImplementation((...request) => {
+      if (server.requests.length - before > 50) server.online = false
+      return server.fetch(...request)
+    })
+
+    // Only this tab goes to the address again: the other one hears it.
+    await here.open('glim')
+    await settled(here, 'not_found')
+    await settled(there, 'not_found')
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    // The summary and the snapshot here, the summary there, and one more when they cross.
+    expect(server.requests.length - before).toBeLessThanOrEqual(4)
+
+    // Both know by now, and each may ask again when somebody tries.
+    const known = server.requests.length
+    await Promise.all([here.open('glim'), there.open('glim')])
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(server.requests.length - known).toBeLessThanOrEqual(8)
+    expect([here.screen(), there.screen()]).toEqual(['not_found', 'not_found'])
+
+    // Another tree takes the address.
+    server.exists = true
+    server.unlocked = false
+    await there.open('glim')
+    await settled(there, 'unlock')
+    const reloaded = await visitAndOpen()
+    await settled(reloaded, 'unlock')
+    expect(reloaded.treeName()).toBe('Familia Glimworth')
   })
 
   it('test_without_network_and_copy_the_screen_says_so_and_recovers', async () => {

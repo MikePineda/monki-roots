@@ -122,9 +122,11 @@ export class TreeGate {
 
   constructor() {
     inject(TREE_LOCK_CHANNEL).listen((slug) => {
+      const isGone = this.lookUpState() === 'not_found'
       this.closed(slug)
-      // Closed, or not there any more: the other tab does not say which.
-      if (slug === this.currentSlug()) void this.lookUp(slug)
+      // Closed, or not there any more: the other tab does not say which. A tab that knows
+      // that it is gone does not ask: its answer would make the other one ask, for ever.
+      if (slug === this.currentSlug() && !isGone) void this.lookUp(slug)
     })
     inject(DestroyRef).onDestroy(inject(ON_PAGE_RESTORED)(() => void this.recheck()))
   }
