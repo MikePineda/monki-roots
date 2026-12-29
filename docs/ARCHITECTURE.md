@@ -931,9 +931,13 @@ eight (`NAMES_OFFERED`) and adds the year from `CLOCK`.
   the first surname of that parent. One given name of two, or a nickname, fits nobody.
   An ending "de <surname>" is a word of the name like any other ("de la Morplington"
   as a surname, "de Jesús" as a given name) unless the tree supports a married name
-  (`married_name.ts`, `married_reading.ts`): a living woman whom the name without the
-  ending fits, recorded beside a man of that first surname. Only she is also found by
-  the reading without it. Each `NameCandidate` has `person`, `onSide`, `father`,
+  (`married_name.ts`, `married_reading.ts`): a living woman with a surname on her record,
+  whom the words before one of the "de" are by name and surname (`confirmed_name.ts`: a
+  word that is merely forgiven is no evidence), recorded beside a man whose surnames,
+  one or both, the words after it may be (`surnames_of.ts`). Every "de" is tried, so
+  "de Montes de Oca" is read whole. Only she is also found by the reading without the
+  ending. "Viuda de" and "vda. de" say themselves whose surname follows: they and what
+  comes after are never part of a name, whatever the tree has (`widow_name.ts`). Each `NameCandidate` has `person`, `onSide`, `father`,
   `mother`, `partners`, `namesakes` and `toldApartBy`: `'parents'`, `'partner'` or
   `null` for what tells it from its namesakes, never a year. Both are said of the
   whole answer and not of the pages so far, so no later page takes back what an
@@ -960,8 +964,19 @@ eight (`NAMES_OFFERED`) and adds the year from `CLOCK`.
     who cannot have an adult child today (`adult_descendant_span.ts`: born less than
     12 + 18 years ago, twice 12 for a grandparent, or dead before 12; without a year
     they stay possible); the husband of a woman whose married name the typed one may
-    be (`married_reading.ts`), as her father. Nobody is left out for the ending alone,
-    and a name is read as married only for a woman's record.
+    be (`married_reading.ts`), and with him everybody whom a first surname inside that
+    ending would find: his father, his brothers, their sons. Her own parents are found
+    by the words before it. Nobody is left out for the ending alone.
+  - _The family somebody made_ (`own_family.ts`). However the name was read: the
+    partners, children and grandchildren of a living person whose name and surname the
+    typed ones are (`confirmed_name.ts`), or of such a wife, are not offered alone nor
+    as grandparents. A namesake loses no real parent by it, because a child carries the
+    father's first surname and then the mother's. So of these relatives stay whoever
+    has as first surname all that was typed as one (the father of Ana Thorn, daughter
+    of an Ana Thorn; the son of an Anselm Thorn, for a grandson called like him), and a
+    partner with whom a child would carry both typed surnames. "Ana Thorn Wexby",
+    daughter of Ana Wexby, is not her mother's name at all: the surnames count in their
+    order. Two parents found together by both surnames are always offered.
   - _Order._ The kind (couple, one parent, grandparents); the living first; how near
     their generation is to that of the root's parents, or grandparents for
     `grandparents`; the chosen side; born most recently. The side sits below what the
@@ -973,12 +988,16 @@ eight (`NAMES_OFFERED`) and adds the year from `CLOCK`.
     that already exists (`{ kind: 'invitedDescendant', of: asks }`), when the surname
     cannot tell the rest: whether the visitor descends from the partner too, which
     child of the grandparents is the parent, and whether somebody of unknown gender
-    is the father or the mother (`parent`, or a couple with such a member); or
+    is the father or the mother (`parent`, or a couple with such a member), and whether
+    a parent alone is one at all when another reading of the name explains more of its
+    words (`weighed_readings.ts`: a surname that nobody of the tree has, or a surname of
+    the tree taken for a given name, is not explained); or
     `parentOrGrandparent`, for a `father` or a `mother` with nobody beside them who is
     of the generation of the root's grandparents or older and could have a grown
     grandchild: "your father or your grandfather?". Its `parent` is the viewer for the
     first answer, its `grandparent` the invitation for the second, to ask as `asks`
-    is. `said` is the hint for that screen, `beside` and `children` tell namesakes
+    is. So `asks` may come with a `father` or a `mother` who has nobody in `beside`.
+    `said` is the hint for that screen, `beside` and `children` tell namesakes
     apart.
 - **Who could have a living child** (`living_descendant_span.ts`, with "today" passed
   in): the living; the dead born late enough that a child of theirs could still be
@@ -1009,7 +1028,7 @@ each thing somebody can do about it: `offline`, `locked`, `closedLink`,
 `tooMany` (with `retryAfterSeconds`), `full`, `keeperOnly`, `invalid`, `gone`,
 `rejected` (the server will never take this request: sending it again changes
 nothing) and `failed` (later it may work). No request waits longer than
-`REQUEST_LIMIT_MS`; one that reaches it is `offline`.
+`REQUEST_LIMIT_MS` (`time_limits.ts`); one that reaches it is `offline`.
 
 | Service           | Methods                                                                                      | Its own kinds                                      |
 | ----------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------- |
@@ -1039,10 +1058,18 @@ nothing) and `failed` (later it may work). No request waits longer than
     whenever a navigation is refused or a lazy chunk fails. A navigation on its way is
     waited for, never cancelled; the Router is asked `FORGET_TRIES` (3) times while
     the address or `router.url` still has the link, and if they still do, nothing is
-    sent and the answer is `failed`, with the link kept for another press. After an
-    `enter` that sent something neither the address, `router.url` nor `history.state`
-    holds the secret, whatever the answer (`link_entry.spec.ts`, on the real Router
-    and `history`).
+    sent and the answer is `failed`, with the link kept for another press. The same
+    when all of it takes longer than `ADDRESS_LIMIT_MS`: a navigation may never end.
+    After an `enter` that sent something neither the address, `router.url` nor
+    `history.state` holds the secret, whatever the answer (`link_entry.spec.ts`, on the
+    real Router and `history`).
+  - _Out of the entries behind it when somebody goes back._ Whoever opened the link, went
+    to another page and came in there still has it in an earlier entry of the history,
+    which no page can reach. A link that let somebody in or was refused for good is
+    spent: `KeptLink` remembers it with its tree in the memory of the page, `hasLink`
+    is false for it wherever it appears, and `LinkEntry` takes the fragment out as soon
+    as a navigation ends on an address that has it. Another link works as ever. A
+    reload forgets what was spent, so going back after one finds the link again.
   - _Kept or forgotten._ `tooMany`, `offline`, `full` and `failed` keep it in the page
     for another press. It is forgotten when it let somebody in, at `closedLink` and
     at any refusal that a second try cannot change (then `failed` with
