@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { FAMILY, VIEWER_KEY } from './family.ts'
+import { FAMILY, TOUR_KEY, VIEWER_KEY } from './family.ts'
 import { expect } from './fixtures.ts'
 
 /** How many ancestors the root of the family of the suite has, as the first page says it. */
@@ -20,12 +20,21 @@ export function faces(page: Page): Locator {
   return page.getByTestId('cover.album').getByRole('link')
 }
 
-/** Opens the first page as the root of the tree, who said "Soy yo": the tree says who that is. */
+/**
+ * Opens the first page as the root of the tree, who said "Soy yo" on an earlier visit and
+ * answered the offer of the tour then: the tree says who that is.
+ */
 export async function openAsTheRoot(page: Page): Promise<void> {
   await page.goto(FAMILY.path)
   const href = await faces(page).last().getAttribute('href')
   const root = decodeURIComponent(href!.split('/').at(-1)!)
-  await page.evaluate(([key, id]) => localStorage.setItem(key, id), [VIEWER_KEY, root])
+  await page.evaluate(
+    ([viewer, id, tour]) => {
+      localStorage.setItem(viewer, id)
+      localStorage.setItem(tour, 'over')
+    },
+    [VIEWER_KEY, root, TOUR_KEY]
+  )
   await page.reload()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^(Hola|Hello), .+\.$/)
   await expect(faces(page)).toHaveCount(7)
