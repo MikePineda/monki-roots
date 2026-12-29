@@ -2,6 +2,7 @@ import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import type { VisitorAnswer } from '@monkiroots/shared'
 import { LIST_PAGE_SIZE } from '#domain/list_page'
+import { MAX_VISITORS_PER_TREE } from '#domain/visitor_limits'
 import type Tree from '#models/tree'
 import TreeVisitor from '#models/tree_visitor'
 import { Clock } from '#services/clock'
@@ -13,8 +14,11 @@ import type { TreeSession } from '#services/unlock_cookie'
 export class VisitorBook {
   constructor(private readonly clock: Clock) {}
 
-  /** Writes what a session says, over what it said before. */
-  async write(tree: Tree, session: TreeSession, answer: VisitorAnswer): Promise<TreeVisitor> {
+  /**
+   * Writes what a session says, over what it said before. `null` when it said nothing
+   * before and the tree has as many records as it may hold.
+   */
+  write(tree: Tree, session: TreeSession, answer: VisitorAnswer): Promise<TreeVisitor | null> {
     const now = this.clock.now().getTime()
     const { identity } = answer
     const said = {
@@ -27,19 +31,26 @@ export class VisitorBook {
       note: identity.kind === 'other' ? identity.note : null,
       updated_at: now,
     }
-    // One statement: two answers of one session at once still make one row.
-    await db
-      .table('tree_visitors')
-      .insert({
-        ...said,
-        tree_id: tree.id,
-        session_key: session.key,
-        invitation_id: session.invitationId,
-        created_at: now,
-      })
-      .onConflict(['tree_id', 'session_key'])
-      .merge(said)
-    return TreeVisitor.query().where({ tree_id: tree.id, session_key: session.key }).firstOrFail()
+    const own = { tree_id: tree.id, session_key: session.key }
+    return db.transaction(async (trx) => {
+      // The write comes first, so that SQLite gives its lock before the count. It changes nothing.
+      await trx.from('trees').where('id', tree.id).update({ id: tree.id })
+      const before = await trx.from('tree_visitors').where(own).select('id').first()
+      if (!before) {
+        const [{ kept }] = await trx
+          .from('tree_visitors')
+          .where('tree_id', tree.id)
+          .count('* as kept')
+        if (Number(kept) >= MAX_VISITORS_PER_TREE) return null
+      }
+      // One statement: two answers of one session at once still make one row.
+      await trx
+        .table('tree_visitors')
+        .insert({ ...said, ...own, invitation_id: session.invitationId, created_at: now })
+        .onConflict(['tree_id', 'session_key'])
+        .merge(said)
+      return TreeVisitor.query({ client: trx }).where(own).firstOrFail()
+    })
   }
 
   ofSession(tree: Tree, session: TreeSession): Promise<TreeVisitor | null> {

@@ -16,6 +16,14 @@ import { TreeDoor } from '#services/tree_door'
 import { summarizeTree } from '#services/tree_summary'
 import { UnlockCookie } from '#services/unlock_cookie'
 
+/** What each reason for not making a link answers. */
+const REFUSALS = {
+  locked: 'E_TREE_NOT_FOUND',
+  tree_full: 'E_TREE_INVITATIONS_FULL',
+  guests_full: 'E_GUEST_INVITATIONS_FULL',
+  guests_spent: 'E_TOO_MANY_GUEST_INVITATIONS',
+} as const
+
 /** How a link that was tried ended. Only `entered` and `already_inside` open the tree. */
 type RedeemOutcome = 'entered' | 'already_inside' | 'unknown' | 'expired' | 'used_up' | 'withdrawn'
 
@@ -89,8 +97,12 @@ export default class TreeInvitationsController {
       deviceKey,
       parentInvitationId: session.invitationId,
     })
-    if (made.refused === 'locked') throw new TreeApiError('E_TREE_NOT_FOUND')
-    if (made.refused === 'tree_full') throw new TreeApiError('E_TREE_INVITATIONS_FULL')
+    if (made.refused !== null) {
+      if (made.refused === 'guests_spent') {
+        ctx.response.header('Retry-After', made.retryAfterSeconds)
+      }
+      throw new TreeApiError(REFUSALS[made.refused])
+    }
 
     const { invitation, secret } = made
     this.logger.info(

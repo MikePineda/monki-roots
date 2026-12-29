@@ -73,6 +73,9 @@ export type TreeApiErrorCode =
   | 'E_TOO_MANY_INVITATIONS'
   /** The tree has as many links as it may hold: one has to be withdrawn or expire. */
   | 'E_TREE_INVITATIONS_FULL'
+  | 'E_GUEST_INVITATIONS_FULL'
+  | 'E_TOO_MANY_GUEST_INVITATIONS'
+  | 'E_TREE_VISITORS_FULL'
   /** What a visitor says cannot be kept, or names somebody the tree does not serve. */
   | 'E_INVALID_VISITOR'
   /** This session changed its answer too often in an hour. `Retry-After` as above. */

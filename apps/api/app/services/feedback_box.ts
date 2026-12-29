@@ -17,8 +17,8 @@ export class FeedbackBox {
   /** `null` when the tree has as many notes waiting as it may hold. */
   send(tree: Tree, session: TreeSession, note: FeedbackNote): Promise<TreeFeedback | null> {
     return db.transaction(async (trx) => {
-      // The write comes first, so that SQLite gives its lock before the count.
-      await trx.from('trees').where('id', tree.id).update({ slug: tree.slug })
+      // The write comes first, so that SQLite gives its lock before the count. It changes nothing.
+      await trx.from('trees').where('id', tree.id).update({ id: tree.id })
       const [{ waiting }] = await trx
         .from('tree_feedback')
         .where('tree_id', tree.id)

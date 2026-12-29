@@ -8,6 +8,7 @@ import { FACTORY_PASSPHRASE, TreeFactory } from '#database/factories/tree_factor
 import { TreeFeedbackFactory } from '#database/factories/tree_feedback_factory'
 import { TreeVisitorFactory } from '#database/factories/tree_visitor_factory'
 import { HOURLY_ALLOWANCES, SessionAllowance } from '#domain/session_allowance'
+import { MAX_VISITORS_PER_TREE } from '#domain/visitor_limits'
 import type Tree from '#models/tree'
 import TreeVisitor from '#models/tree_visitor'
 import { Clock } from '#services/clock'
@@ -315,6 +316,65 @@ test.group('Tree visitors', (group) => {
     time.limiter += 30 * 60_000
     const later = await say(client, tree, cookie, { name: 'Zelpha Glimworth', identity })
     later.assertStatus(200)
+  })
+
+  test('test_a_name_keeps_nothing_that_nobody_sees', async ({ client, assert }) => {
+    const { tree, cookie } = await visited()
+    const identity = { kind: 'other', note: '\u200B\u3164\u{E0041}' }
+
+    // A name of zero width is no name, and neither is a note.
+    const unseen = await say(client, tree, cookie, { name: '\u200B\u200D\uFEFF', identity })
+    unseen.assertStatus(200)
+    unseen.assertBodyContains({ name: null, identity: { kind: 'other', note: null } })
+    const piled = `Zel\u200Bpha\u202E\u2028Glim\u{E0041}worth${'\u0336'.repeat(60)}`
+    const seen = await say(client, tree, cookie, { name: piled, identity })
+
+    seen.assertStatus(200)
+    assert.equal(seen.body().name, `Zelpha Glimworth${'\u0336'.repeat(4)}`)
+    assert.equal(await nameOf(client, tree, cookie), `Zelpha Glimworth${'\u0336'.repeat(4)}`)
+  })
+
+  test('test_a_tree_keeps_five_thousand_visitors_and_one_more_is_refused', async ({
+    client,
+    assert,
+  }) => {
+    const { tree, invitation, cookie } = await visited()
+    const other = await servedTree(syntheticTree({ seed: 2 }))
+    assert.equal(MAX_VISITORS_PER_TREE, 5000)
+    const fill = (treeId: number, count: number) =>
+      db.rawQuery(
+        `with recursive n(i) as (select 1 union all select i + 1 from n where i < :count)
+         insert into tree_visitors (tree_id, session_key, identity_kind, created_at, updated_at)
+         select :treeId, 'filled-' || :treeId || '-' || i, 'other', :now, :now from n`,
+        { treeId, count, now: time.now }
+      )
+    await fill(tree.id, 4999)
+    await fill(other.id, 50)
+    const answer = { name: 'Brisella Fizzlemoor', identity: { kind: 'other' } }
+
+    const last = await say(client, tree, cookie, answer)
+    const oneMore = await say(client, tree, linkCookieFor(tree, invitation.id), answer)
+
+    last.assertStatus(200)
+    oneMore.assertStatus(409)
+    oneMore.assertBody({
+      code: 'E_TREE_VISITORS_FULL',
+      message: 'Too many visitors of this tree said who they are',
+    })
+    oneMore.assertHeader('cache-control', 'no-store')
+    const [{ kept }] = await db.from('tree_visitors').where('tree_id', tree.id).count('* as kept')
+    assert.equal(kept, 5000)
+    // Whoever has a record still changes it, and another tree has room of its own.
+    const changed = await say(client, tree, cookie, { ...answer, name: 'Zelpha Glimworth' })
+    changed.assertStatus(200)
+    changed.assertBodyContains({ id: last.body().id, name: 'Zelpha Glimworth' })
+    const elsewhere = await say(client, other, passphraseCookieFor(other), answer)
+    elsewhere.assertStatus(200)
+    // Erasing one makes room.
+    const erased = await erase(client, tree, last.body().id, passphraseCookieFor(tree))
+    erased.assertStatus(204)
+    const again = await say(client, tree, linkCookieFor(tree, invitation.id), answer)
+    again.assertStatus(200)
   })
 
   test('test_what_a_visitor_said_outlives_the_link_they_came_in_with', async ({
