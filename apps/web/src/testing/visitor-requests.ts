@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http'
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing'
 import { TestBed } from '@angular/core/testing'
-import type { Provider } from '@angular/core'
+import type { EnvironmentProviders, Provider } from '@angular/core'
 
 /** The shape of the secret of a link, with nothing secret in it. */
 export const FAKE_SECRET = `mr_in_${'aB3-_'.repeat(8)}xyz`
@@ -10,7 +10,9 @@ export const FAKE_SECRET = `mr_in_${'aB3-_'.repeat(8)}xyz`
 export const route = (path: string) => `/api/v1/trees/glim${path}`
 
 /** A page load whose requests are answered by the test. */
-export function visitWithServer(providers: Provider[] = []): HttpTestingController {
+export function visitWithServer(
+  providers: (Provider | EnvironmentProviders)[] = []
+): HttpTestingController {
   TestBed.resetTestingModule()
   TestBed.configureTestingModule({
     providers: [provideHttpClient(), provideHttpClientTesting(), ...providers],
