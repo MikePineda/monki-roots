@@ -23,14 +23,34 @@ const GATEWAY_TIMEOUT = 504
 /** The limit per minute, for an answer that does not say how long to wait. */
 const DEFAULT_WAIT_SECONDS = 60
 
+/** The first question of a visit waits for the summary: a request that hangs is no connection. */
+const LOOK_UP_LIMIT_MS = 30_000
+
 /**
  * The gate of a tree: its summary, `unlock` and `lock`. No method rejects,
  * retries or keeps the passphrase.
  */
 @Injectable({ providedIn: 'root' })
 export class TreeAccessClient {
+  /** Within `LOOK_UP_LIMIT_MS`, its body included. */
   async lookUp(slug: string): Promise<LookUpResult> {
-    const response = await send(slug, '', { method: 'GET' })
+    const request = new AbortController()
+    let limit: ReturnType<typeof setTimeout> | undefined
+    const late = new Promise<LookUpResult>((resolve) => {
+      limit = setTimeout(() => {
+        resolve({ kind: 'offline' })
+        request.abort()
+      }, LOOK_UP_LIMIT_MS)
+    })
+    try {
+      return await Promise.race([this.summary(slug, request.signal), late])
+    } finally {
+      clearTimeout(limit)
+    }
+  }
+
+  private async summary(slug: string, signal: AbortSignal): Promise<LookUpResult> {
+    const response = await send(slug, '', { method: 'GET', signal })
     switch (response?.status) {
       case 200:
         return withTree(response, 'found')
