@@ -36,7 +36,7 @@ import { RtIconCircleComponent } from '../icon/icon-circle.component'
       <button
         #button
         type="button"
-        aria-haspopup="dialog"
+        [attr.aria-haspopup]="opens() === 'dialog' ? 'dialog' : null"
         data-testid="who.change"
         class="type-label ring-inside min-h-(--target) shrink-0 cursor-pointer rounded-full px-3 text-accent hover:text-accent-hover active:text-accent-pressed"
         (click)="button.focus(); act.emit()"
@@ -57,5 +57,7 @@ export class RtWhoComponent {
   readonly detail = input<string>()
   /** "Cambiar". Without it there is no button. */
   readonly action = input<string>()
+  /** What the button leads to: a dialog over the page, or another page. */
+  readonly opens = input<'dialog' | 'page'>('dialog')
   readonly act = output<void>()
 }

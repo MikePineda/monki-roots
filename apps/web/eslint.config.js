@@ -50,6 +50,7 @@ export default tseslint.config(
             'rt-list-row',
             'rt-numbered-row',
             'rt-option',
+            'rt-people-option',
             'rt-person-chip',
             'rt-person-row',
             'rt-ranked-bar',

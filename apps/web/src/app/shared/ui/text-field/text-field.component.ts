@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  booleanAttribute,
   computed,
   input,
   model,
@@ -41,7 +42,7 @@ let created = 0
         [attr.autocomplete]="
           autocomplete() ?? (secret() ? 'current-password' : searching() ? 'off' : null)
         "
-        [attr.autocapitalize]="secret() ? 'none' : null"
+        [attr.autocapitalize]="secret() ? 'none' : ofNames() ? 'words' : null"
         [attr.inputmode]="numeric() ? 'numeric' : null"
         [attr.enterkeyhint]="searching() ? 'search' : submitLabel() ? 'go' : null"
         [attr.autocorrect]="secret() || searching() ? 'off' : null"
@@ -136,6 +137,8 @@ export class RtTextFieldComponent {
 
   /** Adds a button that sends the form around the field. */
   readonly submitLabel = input<string>()
+  /** A name of somebody is expected: a phone begins each word with a capital. */
+  readonly ofNames = input(false, { transform: booleanAttribute })
   /** Only digits are expected: a phone shows its number keys. */
   readonly numeric = input(false)
 
