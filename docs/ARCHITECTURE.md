@@ -164,6 +164,11 @@ Not to be confused with the `snapshots` table, which holds what is served.
 
 `/__kit` shows the ui-kit in both themes. It is routed in development only.
 
+A kit component that fills its own `<a>` or `<button>` from its inputs
+(`<a rt-person-row>`, `<button rt-option>`) is named in two lists, or a feature cannot use
+it: `BUTTON_COMPONENTS` in `src/testing/feature-style-rules.ts` and the allow list of
+`elements-content` in `eslint.config.js`.
+
 ### Entering a tree (`/t/:slug`)
 
 ```
@@ -921,6 +926,13 @@ PortraitStore ─┬─ TreeStore  the tree on screen, when the server confirmed
   in the same one until the next is there: the face of somebody else beside a name.
 - `rt-list-row`, `rt-thread-row`, `rt-fan-panel` and `rt-person-header` take a `portrait`.
   `PersonList` shows them only where a page asks for it (`withPortrait`).
+- `rt-face` is the round face of the album, and everybody has one: it takes a `Face`, which
+  is the portrait (what `PortraitStore.of` gives fits as it is), or the initials
+  (`monogram` in `domain/fan/short_name.ts`) on the tint of the branch, or a dashed ring for
+  somebody who is not in the tree. An image that fails gives way to the initials.
+  `rt-person-row`, `rt-option` and `rt-table-person` take a `face`. The screens still use
+  `rt-portrait` (4:5, after the name) and `rt-list-row kind="person"`, which J15 measures;
+  they move to the face with their screens, and the two old ones go with their last caller.
 
 ## Genealogy (`packages/shared/src/domain/genealogy`)
 
