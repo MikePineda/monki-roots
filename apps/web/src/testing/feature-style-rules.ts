@@ -6,6 +6,7 @@ import { readTypeScript } from './typescript-source'
 const BUTTON_COMPONENTS = [
   'rt-button',
   'rt-disclosure',
+  'rt-door',
   'rt-list-row',
   'rt-option',
   'rt-person-chip',

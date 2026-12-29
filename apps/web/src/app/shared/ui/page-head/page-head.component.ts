@@ -15,6 +15,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core'
  * (`rtPageHeadBack`, a text button with its chevron) and at most one text button at the
  * right (`rtPageHeadAction`).
  *
+ * A title keeps its words whole: where its longest one does not fit beside the button, the
+ * button goes under it.
+ *
  * The title is the one `<h1>` of the page. On a phone what "Más opciones" opens stands
  * under the whole row; on a desktop it hangs under its button.
  */
@@ -48,5 +51,6 @@ export class RtPageHeadComponent {
   /** Only where a head is shown inside a page that has its own title, as the kit does. */
   readonly level = input(1)
 
-  protected readonly title = 'type-display min-w-0 flex-1 wrap-anywhere text-ink-1'
+  protected readonly title =
+    'type-display min-w-0 flex-1 basis-[min-content] wrap-break-word text-ink-1'
 }

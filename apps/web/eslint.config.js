@@ -44,6 +44,7 @@ export default tseslint.config(
         {
           allowList: [
             'rt-disclosure',
+            'rt-door',
             'rt-list-row',
             'rt-numbered-row',
             'rt-option',

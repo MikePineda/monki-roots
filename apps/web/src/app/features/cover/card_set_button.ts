@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  computed,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core'
+import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core'
 import { TranslocoPipe } from '@jsverse/transloco'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { CardSharing } from '../../core/sharing/card_sharing'
@@ -21,31 +13,41 @@ import { numbersShareCard } from '../../domain/sharing/numbers_share_card'
 import { originsShareCard } from '../../domain/sharing/origins_share_card'
 import { sayCard, type ShareCard } from '../../domain/sharing/share_card'
 import { surnamesShareCard } from '../../domain/sharing/surnames_share_card'
-import { RtButtonComponent } from '../../shared/ui/button/button.component'
+import { RtCardComponent } from '../../shared/ui/card/card.component'
+import { RtListRowComponent } from '../../shared/ui/list-row/list-row.component'
+import { RtListComponent } from '../../shared/ui/list/list.component'
 
 /** The eight surnames of the great-grandparents. */
 const SURNAMES_LEVEL = 3
 
-/** "My tree in 5 cards": the numbers, the longest line, the fan, the map and the surnames. */
+/**
+ * "My tree in 5 cards": the numbers, the longest line, the fan, the map and the surnames. A
+ * row of "Más opciones", which goes away when it is pressed: the page takes the focus.
+ */
 @Component({
   selector: 'app-card-set-button',
-  imports: [RtButtonComponent, TranslocoPipe],
+  imports: [RtCardComponent, RtListComponent, RtListRowComponent, TranslocoPipe],
   providers: [PhraseTexts],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (cards().length > 1) {
-      <button
-        rt-button
-        #button
-        type="button"
-        variant="text"
-        aria-haspopup="dialog"
-        data-testid="cover.shareSet"
-        [disabled]="isOpening()"
-        (click)="share()"
-      >
-        {{ 'share.set.action' | transloco: { count: cards().length } }}
-      </button>
+      <rt-card padding="rows">
+        <ul rt-list>
+          <li>
+            <button
+              rt-list-row
+              type="button"
+              kind="setting"
+              icon="share-2"
+              aria-haspopup="dialog"
+              data-testid="cover.shareSet"
+              [heading]="'share.set.action' | transloco: { count: cards().length }"
+              [disabled]="isOpening()"
+              (click)="share()"
+            ></button>
+          </li>
+        </ul>
+      </rt-card>
     }
   `,
 })
@@ -54,7 +56,8 @@ export class CardSetButton {
   private readonly sharing = inject(CardSharing)
   private readonly client = inject(WorldMapClient)
   private readonly texts = inject(PhraseTexts)
-  private readonly button = viewChild('button', { read: ElementRef<HTMLElement> })
+
+  readonly pressed = output<void>()
 
   private readonly numbers = this.store.cardNumbers()
   private readonly reach = this.store.grandparentReach()
@@ -104,8 +107,7 @@ export class CardSetButton {
   }
 
   protected async share(): Promise<void> {
-    // Safari does not focus a button that is pressed, and the sheet gives the focus back.
-    this.button()?.nativeElement.focus()
+    this.pressed.emit()
     const slug = this.store.slug()
     this.isOpening.set(true)
     // Without the file the card of the map says the same in words.

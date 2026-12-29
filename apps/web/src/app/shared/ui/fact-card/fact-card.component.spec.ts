@@ -30,6 +30,23 @@ describe('RtFactCardComponent', () => {
     expect(await isTabular('50 a. C.')).toBe(false)
   })
 
+  it('test_a_fact_is_a_card_and_the_fact_of_the_day_is_on_the_warm_wash', async () => {
+    const [feed, day] = [await render(fact), await render({ ...fact, tone: 'warm' })]
+
+    expect(feed.classList).toContain('rounded-md')
+    expect(feed.classList).toContain('bg-surface-1')
+    expect(day.classList).toContain('bg-warm-soft')
+    expect(day.classList).not.toContain('bg-surface-1')
+  })
+
+  it('test_a_sentence_that_changes_in_its_place_is_read_aloud', async () => {
+    const live = async (inputs: object) =>
+      (await render({ ...fact, ...inputs })).querySelector('[data-sentence]')!.ariaLive
+
+    expect(await live({})).toBeNull()
+    expect(await live({ changes: true })).toBe('polite')
+  })
+
   it('test_a_fact_without_one_number_has_no_empty_figure', async () => {
     expect((await render({ ...fact, figure: null })).querySelector('[data-figure]')).toBeNull()
   })

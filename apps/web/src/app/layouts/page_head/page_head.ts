@@ -170,10 +170,17 @@ export class PageHead {
     void this.router.navigateByUrl(`${treePath(this.store.slug() ?? '')}/${path}`)
   }
 
-  protected shareCard(card: ShareCard): void {
-    // The row goes with what held it: the sheet gives the focus back to "Más opciones".
+  /**
+   * Closes "Más opciones" with the focus on its button, for a row that opens something else:
+   * the row goes with what held it, and a sheet gives the focus back to where it was.
+   */
+  closeOptions(): void {
     this.more()?.focus()
     this.open.set(false)
+  }
+
+  protected shareCard(card: ShareCard): void {
+    this.closeOptions()
     this.sharing.open(sayCard(card, (text) => this.texts.say(text)))
   }
 }
