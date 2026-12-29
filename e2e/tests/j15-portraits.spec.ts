@@ -111,9 +111,11 @@ test.describe('J15 the portraits', () => {
     expect(asked.filter((one) => ![...known.values()].includes(one))).toEqual([])
   })
 
-  test('test_a_person_without_a_portrait_causes_no_image_request', async ({ page }) => {
+  test('test_a_person_without_a_portrait_causes_no_image_request_of_their_own', async ({
+    page,
+  }) => {
     await openThread(page)
-    const { without } = await rowsWithAndWithout(page)
+    const { known, without } = await rowsWithAndWithout(page)
     const person = await without.getByRole('link').getAttribute('href')
     await page.goto('/')
     const asked = askedImages(page)
@@ -125,7 +127,8 @@ test.describe('J15 the portraits', () => {
 
     await expect(page.locator('rt-portrait')).toHaveCount(0)
     await expect(face(page)).toHaveCount(0)
-    expect(asked).toEqual([])
+    // Their family has faces: only portraits the server has are asked for.
+    expect(asked.filter((one) => ![...known.values()].includes(one))).toEqual([])
   })
 
   test('test_a_search_and_the_fan_show_the_faces_they_have', async ({ page }) => {
@@ -133,7 +136,8 @@ test.describe('J15 the portraits', () => {
     await page.goto(`${FAMILY.path}/buscar`)
     await page.getByTestId('search.field').locator('input').fill('zandrobar')
     const people = page.getByTestId('people.person')
-    await expect(people.first()).toBeVisible()
+    await page.getByTestId('search.all').click()
+    await expect(people.nth(9)).toBeVisible()
     const hrefs = await people.evaluateAll((links) => links.map((one) => one.getAttribute('href')!))
     const portrayed = hrefs.map((href) => known.has(href.split('/').at(-1)!))
     expect(new Set(portrayed).size).toBe(2)
@@ -193,9 +197,9 @@ test.describe('J15 the portraits', () => {
       const before = asked.length
       await page.waitForLoadState('networkidle')
       expect(asked.length).toBe(before)
-      // Once in the row and once on the page of the person.
+      // Once in the row; on the page of the person, once at its head and once in the figure.
       for (const address of new Set(asked)) {
-        expect(asked.filter((one) => one === address).length).toBeLessThanOrEqual(2)
+        expect(asked.filter((one) => one === address).length).toBeLessThanOrEqual(3)
       }
     } finally {
       await context.close()

@@ -112,9 +112,13 @@ export async function closeTheTree(page: Page): Promise<void> {
   await page.getByTestId('you.close').click()
 }
 
-/** The page that searches, by the search of the top line. */
+/**
+ * The page that searches, by the search of the top line: a link on a phone; on a desktop a
+ * field with its answers under it, and Enter for all of them.
+ */
 export async function openSearch(page: Page): Promise<void> {
   await page.getByTestId('topLine.search').click()
+  if ((page.viewportSize()?.width ?? 0) >= DESKTOP_FROM) await page.keyboard.press('Enter')
   await expect(page.getByTestId('search.field')).toBeVisible()
 }
 
