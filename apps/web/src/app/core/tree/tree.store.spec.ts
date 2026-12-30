@@ -1,9 +1,14 @@
 import { type Resource } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import type { TreeData, TreeSnapshot } from '@monkiroots/shared'
+import { smallTree } from '@monkiroots/shared/testing'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
 import { below } from '../../../testing/descendants-of'
-import { fictionalFamily, fictionalSnapshot } from '../../../testing/fictional-family'
+import {
+  fictionalFamily,
+  fictionalSnapshot,
+  servedSnapshot,
+} from '../../../testing/fictional-family'
 import { FakeBrowserTabs } from '../../../testing/fake-tree-lock-channel'
 import { MemorySnapshotCache } from '../../../testing/memory-snapshot-cache'
 import { DEVICE_VIEWER_ID } from '../../domain/tree/device_only_person'
@@ -25,6 +30,25 @@ function newerFamily(without?: string): TreeData {
   tree.persons.push({ ...tree.persons[tree.persons.length - 1], id: 'newcomer' })
   tree.persons = tree.persons.filter(({ id }) => id !== without)
   return tree
+}
+
+/** Nine generations, where some have both parents, some one and some none, in any part of the file. */
+function manyPersons(): TreeData {
+  const all = 511
+  const at = (row: number) => (row < all ? `p${row}` : undefined)
+  const persons = Array.from({ length: all }, (_, row) => {
+    const [father, mother] = [at(2 * row + 1), at(2 * row + 2)]
+    const born = 2000 - 28 * Math.floor(Math.log2(row + 1))
+    return [
+      row === 0 ? 'root' : `p${row}`,
+      {
+        ...{ givenName: `Zorbel ${row}`, surname: 'Quibble', born },
+        ...(father !== undefined && row % 5 !== 3 && { father }),
+        ...(mother !== undefined && row % 7 !== 4 && row % 5 !== 3 && { mother }),
+      },
+    ] as const
+  })
+  return smallTree(Object.fromEntries(persons))
 }
 
 describe('TreeStore', () => {
@@ -660,6 +684,24 @@ describe('TreeStore', () => {
       expect([store.you(), store.speaksOfTheTree()]).toEqual([null, true])
       expect((await value(asked(() => store.summary()))).viewer.id).toBe('dad')
       expect(said(await visitAndOpen())).toEqual(['dad', 'watching', true])
+    })
+
+    it.each([
+      ['as the server sends it', servedSnapshot],
+      ['of the first format', fictionalSnapshot],
+    ])('test_everybody_with_parents_is_drawn_from_in_a_snapshot_%s', async (_, encoded) => {
+      const tree = manyPersons()
+      const children = new Set(tree.parentLinks.map(({ childId }) => childId))
+      serve(encoded(tree), '"one"')
+      const store = await visitAndOpen()
+      const wrong = tree.persons.filter(({ id }) => {
+        store.chooseBeside(id)
+        return store.viewer() !== (children.has(id) ? id : 'root')
+      })
+
+      expect(children.size).toBeGreaterThan(150)
+      expect(children.size).toBeLessThan(tree.persons.length)
+      expect(wrong.map(({ id }) => id)).toEqual([])
     })
 
     it('test_a_person_without_parents_in_the_tree_leaves_it_drawn_from_the_root', async () => {
