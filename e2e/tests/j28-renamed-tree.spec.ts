@@ -1,10 +1,8 @@
 import { dirname, join } from 'node:path'
 import { ace } from '../owner_commands.ts'
+import { ROOT_PERSON } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
 import { kept } from '../kept.ts'
-
-/** The first person of every synthetic tree. */
-const ROOT = 'S000001'
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
@@ -14,7 +12,7 @@ test.describe('J28 a tree that gets another address and another name', () => {
   }, { project }) => {
     const [before, after] = [`before-${project.name}`, `after-${project.name}`]
     const document = join(dirname(process.env.DB_PATH!), 'family.json')
-    await ace('tree:create', before, '--name=Fizzlemoor Glimworth', `--root=${ROOT}`)
+    await ace('tree:create', before, '--name=Fizzlemoor Glimworth', `--root=${ROOT_PERSON}`)
     await ace('tree:import', before, document)
     await page.goto(`/t/${before}`)
     await expect(page.getByTestId('unlock.name')).toHaveText('Fizzlemoor Glimworth')
@@ -32,7 +30,7 @@ test.describe('J28 a tree that gets another address and another name', () => {
     expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).not.toContain(before)
 
     // Another tree takes the old address: this device has to open it like any other.
-    await ace('tree:create', before, '--name=The Quimbos', `--root=${ROOT}`)
+    await ace('tree:create', before, '--name=The Quimbos', `--root=${ROOT_PERSON}`)
     await page.goto(`/t/${before}`)
     await expect(page.getByTestId('unlock.name')).toHaveText('The Quimbos')
 
