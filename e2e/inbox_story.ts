@@ -16,14 +16,14 @@ export interface InboxStory {
 
 /**
  * The keeper makes a link, somebody comes in by it and says who they are in their own words.
- * In the tree of the project, which no other journey reads.
+ * In a tree made for this try, which no other journey reads.
  */
 export async function inboxStory(
   browser: Browser,
   baseURL: string,
   project: string
 ): Promise<InboxStory> {
-  const family = inboxFamily(project)
+  const family = await inboxFamily(project)
   const home = await comeInAsKeeper(browser, baseURL, family)
   const keeper = await home.newPage()
   await fakeDevice(keeper, 'copy')

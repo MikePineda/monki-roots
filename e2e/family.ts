@@ -1,4 +1,9 @@
+import { randomUUID } from 'node:crypto'
 import { dirname, join } from 'node:path'
+import { ace } from './owner_commands.ts'
+
+/** The first person of every synthetic tree. */
+export const ROOT_PERSON = 'S000001'
 
 function setting(name: string): string {
   const value = process.env[name]
@@ -30,13 +35,18 @@ export const BRACES = {
 }
 
 /**
- * The same family in a tree of its own for each project of the suite
- * (`testInfo.project.name`), where a journey fills the inbox of whoever keeps it.
+ * The same family in a tree of its own, made now, where a journey fills the inbox of whoever
+ * keeps it. Every try has another: a retry would find the notes of the one before, and what
+ * waits for a keeper shows on every page of theirs.
  */
-export const inboxFamily = (project: string): Family =>
-  familyOf(`${setting('E2E_INBOX_SLUG')}-${project}`)
+export async function inboxFamily(project: string): Promise<Family> {
+  const slug = `${setting('E2E_INBOX_SLUG')}-${project}-${randomUUID().slice(0, 8)}`
+  await ace('tree:create', slug, `--name=${FAMILY.name}`, `--root=${ROOT_PERSON}`)
+  await ace('tree:import', slug, join(dirname(setting('DB_PATH')), 'family.json'))
+  return familyOf(slug)
+}
 
-/** The same family once more for each project, which relatives come into by a link. */
+/** The same family once more for each project (`testInfo.project.name`), which relatives come into by a link. */
 export const entryFamily = (project: string): Family =>
   familyOf(`${setting('E2E_ENTRY_SLUG')}-${project}`)
 
