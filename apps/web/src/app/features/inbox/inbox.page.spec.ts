@@ -52,7 +52,12 @@ describe('InboxPage', () => {
     const read = (count: number) => vi.waitFor(() => expect(cards()).toHaveLength(count))
     /** What the app asked about notes and visitors. */
     const asked = () => server.requests.filter((one) => /feedback|visitors/.test(one))
-    return { ...inside, server, cards, read, asked }
+    /** What had the focus is gone with its card. */
+    const panelHasFocus = () =>
+      vi.waitFor(() =>
+        expect(document.activeElement).toBe(inside.host.querySelector('#inbox-panel'))
+      )
+    return { ...inside, server, cards, read, asked, panelHasFocus }
   }
 
   describe('for a guest', () => {
@@ -176,7 +181,7 @@ describe('InboxPage', () => {
     })
 
     it('test_erasing_asks_once_and_takes_the_entry_away', async () => {
-      const { press, read, says, server, dialog, find } = await visit(ENTRIES)
+      const { press, read, says, server, dialog, panelHasFocus } = await visit(ENTRIES)
       await read(2)
       await press('inbox.erase')
       expect(spokenText(dialog())).toContain('retira el enlace con el que entró')
@@ -188,9 +193,7 @@ describe('InboxPage', () => {
       await read(1)
       await says('inbox.said', 'Listo. Se borró.')
       expect(server.visitors.map(({ id }) => id)).toEqual([6])
-      await vi.waitFor(() =>
-        expect(document.activeElement).toBe(find('inbox.said')!.nextElementSibling)
-      )
+      await panelHasFocus()
     })
   })
 
@@ -258,7 +261,7 @@ describe('InboxPage', () => {
     })
 
     it('test_an_erasing_without_an_answer_says_that_nobody_knows_and_reads_again', async () => {
-      const { press, read, says, server } = await visit(NOTES)
+      const { press, read, says, server, panelHasFocus } = await visit(NOTES)
       await read(3)
       await press('inbox.erase')
       server.online = false
@@ -270,10 +273,11 @@ describe('InboxPage', () => {
       await press('erase.keep')
       await read(2)
       await says('inbox.said', 'Listo. Se borró.')
+      await panelHasFocus()
     })
 
     it('test_erasing_again_after_a_lost_answer_blames_nobody', async () => {
-      const { press, read, says, server } = await visit(NOTES)
+      const { press, read, says, server, panelHasFocus } = await visit(NOTES)
       await read(3)
       await press('inbox.erase')
       server.online = false
@@ -283,6 +287,27 @@ describe('InboxPage', () => {
       await press('erase.confirm')
 
       await says('inbox.said', 'Ya no está en el buzón.')
+      await panelHasFocus()
+    })
+
+    it('test_the_list_takes_the_focus_also_when_it_is_read_before_the_question_is_drawn_closed', async () => {
+      const { press, read, appears, server, dialog, panelHasFocus } = await visit(NOTES)
+      await read(3)
+      await press('inbox.erase')
+      const answered = vi.mocked(globalThis.fetch).getMockImplementation()!
+      const wasCovered: boolean[] = []
+      vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+        const answer = await answered(input, init)
+        if (init?.method !== 'DELETE') wasCovered.push(dialog() !== null)
+        return answer
+      })
+      ;(await appears('erase.confirm')).click()
+
+      await read(2)
+      expect(server.notes).toHaveLength(2)
+      // The order that lost it: the page was still inert when the list had been read.
+      expect(wasCovered).toEqual([true])
+      await panelHasFocus()
     })
 
     it('test_a_typed_name_is_never_taken_for_what_the_app_says_of_nobody', async () => {

@@ -17,6 +17,7 @@ import type { FeedbackEntry, FeedbackState, VisitorRecord } from '@monkiroots/sh
 import { UnfinishedWork } from '../../core/app_update/unfinished_work'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { onComeBack } from '../../core/navigation/come_back'
+import { focusOnceDrawn } from '../../core/navigation/focus_once_drawn'
 import { TreeGate } from '../../core/tree/tree_gate'
 import { TreeStore } from '../../core/tree/tree.store'
 import { KeeperInbox } from '../../core/visitor/keeper_inbox'
@@ -159,6 +160,7 @@ export default class InboxPage {
   private readonly destroyed = inject(DestroyRef)
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel')
   private readonly cardList = viewChild(InboxCards)
+  private readonly takeFocus = focusOnceDrawn(() => this.panel()?.nativeElement)
 
   /** From the query of the address. */
   readonly list = input<string>()
@@ -350,9 +352,5 @@ export default class InboxPage {
   private saidNothing(): void {
     this.told.set(null)
     if (this.work()?.kind !== 'saving') this.work.set(null)
-  }
-
-  private takeFocus(): void {
-    this.panel()?.nativeElement.focus()
   }
 }

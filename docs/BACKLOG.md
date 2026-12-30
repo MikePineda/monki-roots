@@ -226,3 +226,5 @@ One line per idea, dated. Work packages are cut from here.
 - 2026-12-30 `exact_births.ts` ignores `credibleYears`: a birth that contradicts the death still gives the age of a parent in the facts.
 - 2026-12-30 `latest_undated_year.ts` still reads a placeholder ("9999 BC") as a year, so it can call a place of the family out of its time.
 - 2026-12-30 "No me encuentro" no longer offers a mother with only a death when a child of hers is mistyped a century early: the death is taken for wrong, and not the birth of the child.
+- 2026-12-30 Choosing somebody in "Otros papás" of the family tree as a table draws another tree and closes the sheet. The button that opened it may be gone with its row, and no one gives the focus a place then. Not reproduced: read in the code (`FamilyTreePage.refocus`).
+- 2026-12-30 J28 cannot pass a retry when its first try stops before the rename: `before-<project>` exists by then.

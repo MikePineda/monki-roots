@@ -14,6 +14,7 @@ import { TranslocoPipe } from '@jsverse/transloco'
 import type { InvitationView } from '@monkiroots/shared'
 import { CLOCK } from '../../core/clock'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
+import { focusOnceDrawn } from '../../core/navigation/focus_once_drawn'
 import { TreeGate } from '../../core/tree/tree_gate'
 import { TreeStore } from '../../core/tree/tree.store'
 import { InvitationLinks } from '../../core/visitor/invitation_links'
@@ -238,6 +239,7 @@ export default class InvitationsPage {
   private readonly texts = inject(PhraseTexts)
   private readonly clock = inject(CLOCK)
   private readonly links = viewChild.required<ElementRef<HTMLElement>>('links')
+  private readonly takeFocus = focusOnceDrawn(() => this.links().nativeElement)
 
   protected readonly slug = computed(() => this.store.slug() ?? '')
   protected readonly you = computed(() => `${treePath(this.slug())}/${YOU_PATH}`)
@@ -366,9 +368,5 @@ export default class InvitationsPage {
   private saidNothing(): void {
     this.isDone.set(false)
     this.notDone.set(null)
-  }
-
-  private takeFocus(): void {
-    this.links().nativeElement.focus()
   }
 }
