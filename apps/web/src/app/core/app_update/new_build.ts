@@ -4,6 +4,7 @@ import {
   Injectable,
   Injector,
   afterNextRender,
+  computed,
   inject,
   signal,
 } from '@angular/core'
@@ -14,6 +15,7 @@ import { KeptPlace } from '../navigation/kept_place'
 import { AdoptedBuilds } from './adopted_builds'
 import { BuildLookout } from './build_lookout'
 import { PAGE_RELOAD } from './page_reload'
+import { PutAsideBuild } from './put_aside_build'
 import { UnfinishedWork } from './unfinished_work'
 import { UntouchedPage } from './untouched_page'
 
@@ -28,7 +30,8 @@ export type NewBuildStatus =
  * Brings an open app to the build of the last deploy, at a moment when that costs
  * the person nothing: at once on a page they have not touched, else at the next
  * move to another screen or when the tab is hidden, whichever comes first. Until
- * then the layouts say so (`status`) and offer to do it now (`take`).
+ * then the layouts offer to do it now (`offer`, `take`), unless the person put that
+ * build aside (`putAside`).
  *
  * `AppUpdater` is for the other case, a copy too old for what the server sends.
  */
@@ -43,14 +46,22 @@ export class NewBuild {
   private readonly page = inject(UntouchedPage)
   private readonly work = inject(UnfinishedWork)
   private readonly adopted = inject(AdoptedBuilds)
+  private readonly aside = inject(PutAsideBuild)
   private readonly place = inject(KeptPlace)
   private readonly reloadPage = inject(PAGE_RELOAD)
 
   private readonly current = signal<NewBuildStatus>('none')
   /** The hash of the build that waits for its moment. */
-  private waiting: string | null = null
+  private readonly waiting = signal<string | null>(null)
+  /** The hash of the last one that the person put aside. */
+  private readonly declined = signal(this.aside.read())
 
   readonly status = this.current.asReadonly()
+  /** What the person is told: the status, without a build they put aside. */
+  readonly offer = computed<NewBuildStatus>(() => {
+    const isDeclined = this.waiting() !== null && this.waiting() === this.declined()
+    return this.status() === 'ready' && isDeclined ? 'none' : this.status()
+  })
 
   /** Once, as the app starts. Without a service worker it does nothing. */
   watch(): void {
@@ -70,15 +81,27 @@ export class NewBuild {
 
   /** The person asked for it, so nothing holds it back. */
   take(): void {
-    if (this.waiting !== null) this.adopted.remember(this.waiting)
+    const hash = this.waiting()
+    if (hash !== null) this.adopted.remember(hash)
     this.place.keep()
     this.reloadPage()
+  }
+
+  /**
+   * "Not now": this build is not offered again in this tab, and arrives by itself as any
+   * other. A broken copy cannot be put aside.
+   */
+  putAside(): void {
+    const hash = this.waiting()
+    if (hash === null || this.status() !== 'ready') return
+    this.declined.set(hash)
+    this.aside.remember(hash)
   }
 
   private arrived(hash: string): void {
     // One that did not take is not offered either: it would be the same again.
     if (!this.adopted.isNew(hash)) return
-    this.waiting = hash
+    this.waiting.set(hash)
     if (this.current() === 'none') this.current.set('ready')
     if (this.page.isUntouched() || this.isHidden()) this.adoptInPlace()
   }
@@ -94,7 +117,7 @@ export class NewBuild {
       if (!(event instanceof NavigationEnd)) return
       const isMove = from !== null && from !== this.path()
       from = this.path()
-      if (!isMove || this.waiting === null) return
+      if (!isMove || this.waiting() === null) return
       if (this.router.lastSuccessfulNavigation()?.trigger !== 'imperative') return
       // Once the new screen is drawn: the sheet that led here is closed by then, and a
       // field that came with a text has it.
@@ -115,8 +138,9 @@ export class NewBuild {
   }
 
   private adopt(before: () => void = () => undefined): void {
-    if (this.waiting === null || this.work.isAny()) return
-    if (!this.adopted.remember(this.waiting)) return
+    const hash = this.waiting()
+    if (hash === null || this.work.isAny()) return
+    if (!this.adopted.remember(hash)) return
     before()
     this.reloadPage()
   }

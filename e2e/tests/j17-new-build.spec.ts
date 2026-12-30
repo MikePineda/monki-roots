@@ -1,33 +1,16 @@
 import type { Page } from '@playwright/test'
 import {
+  cutWords,
   expectLargeTargets,
   expectNoOverflow,
   expectNoSeriousViolations,
 } from '../accessibility.ts'
 import { FAMILY, UNLOCKED_STATE } from '../family.ts'
 import { expect, test } from '../fixtures.ts'
-import { goTo, wayBackToYourself, whoLooks } from '../navigation.ts'
+import { goTo, shareAction, wayBackToYourself, whoLooks } from '../navigation.ts'
+import { endOfThePage, isOnTop, openInstalled, openWithNews, scrollToTheEnd } from '../new-build.ts'
 import { LANGUAGES, THEMES } from '../preferences.ts'
 import { deploySecondBuild, isSecondBuild } from '../second-build.ts'
-
-/**
- * Opens the app as on a later visit: its service worker is in control and has all of the
- * first build. A deploy in the middle of the first download would break that one instead.
- */
-async function openInstalled(page: Page, path: string) {
-  await page.goto(path)
-  await expect
-    .poll(() =>
-      page.evaluate(async () => {
-        if (navigator.serviceWorker.controller === null) return false
-        const { assetGroups } = await (await fetch('/ngsw.json?ngsw-bypass')).json()
-        const { urls } = assetGroups.find(({ name }: { name: string }) => name === 'app')
-        const saved = await Promise.all(urls.map((url: string) => caches.match(url)))
-        return saved.every((response) => response !== undefined)
-      })
-    )
-    .toBe(true)
-}
 
 /** How many times the page was loaded from now on. */
 function loadsOf(page: Page): () => number {
@@ -146,5 +129,102 @@ test.describe('J17 a new build', () => {
 
     await expect(page.locator('meta[name="second-build"]')).toBeAttached()
     await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(1500)
+  })
+
+  test('test_on_a_phone_the_popup_stays_over_the_navigation_wherever_the_page_is_scrolled', async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const notice = await openWithNews(
+      page,
+      context,
+      `${FAMILY.path}/tiempo/la-linea?whole=1`,
+      page.getByTestId('thread.event').first()
+    )
+    const nav = page.locator('[data-region="nav"]')
+    for (const go of [() => page.evaluate(() => scrollTo(0, 0)), () => scrollToTheEnd(page)]) {
+      await go()
+      await expect(notice).toBeInViewport({ ratio: 1 })
+      await expect(nav).toBeInViewport({ ratio: 1 })
+      const [box, bar] = [(await notice.boundingBox())!, (await nav.boundingBox())!]
+      expect(box.y + box.height).toBeLessThanOrEqual(bar.y)
+      expect(await isOnTop(notice)).toBe(true)
+    }
+    // At its end the page is whole above the popup.
+    expect(await endOfThePage(page)).toBeLessThanOrEqual((await notice.boundingBox())!.y)
+  })
+
+  test('test_the_popup_fits_a_phone_of_320_px_with_text_at_200_percent', async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    const notice = await openWithNews(
+      page,
+      context,
+      `${FAMILY.path}/tiempo/la-linea?whole=1`,
+      page.getByTestId('thread.event').first()
+    )
+    await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
+    await page.evaluate(() => document.fonts.ready)
+
+    await expect(notice).toBeInViewport({ ratio: 1 })
+    const box = (await notice.boundingBox())!
+    const line = (await page.locator('[data-region="top-line"]').boundingBox())!
+    const nav = (await page.locator('[data-region="nav"]').boundingBox())!
+    expect(box.y).toBeGreaterThanOrEqual(line.y + line.height)
+    expect(box.y + box.height).toBeLessThanOrEqual(nav.y)
+    for (const button of await notice.getByRole('button').all()) {
+      const { width, height } = (await button.boundingBox())!
+      expect(Math.min(width, height)).toBeGreaterThanOrEqual(44)
+    }
+    expect(await cutWords(notice)).toEqual([])
+    const past = await notice.evaluate((element) => element.scrollWidth - element.clientWidth)
+    expect(past).toBeLessThanOrEqual(0)
+  })
+
+  test('test_put_aside_the_popup_stays_away_and_the_build_still_arrives', async ({
+    page,
+    context,
+  }) => {
+    const notice = await openWithNews(
+      page,
+      context,
+      `${FAMILY.path}/tiempo/la-linea`,
+      page.getByTestId('thread.person').first()
+    )
+    await page.getByTestId('newBuild.notNow').click()
+    await expect(notice).toHaveCount(0)
+    expect(await isSecondBuild(page)).toBe(false)
+
+    await goTo(page, 'home')
+    await expect(page.locator('meta[name="second-build"]')).toBeAttached()
+    await expect(notice).toHaveCount(0)
+  })
+
+  test('test_the_popup_gives_way_to_whoever_was_chosen_in_a_drawing', async ({ page, context }) => {
+    const sector = page.locator('path[data-position="4"]')
+    const notice = await openWithNews(page, context, `${FAMILY.path}/mi-gente/abanico`, sector)
+    await sector.tap()
+    await expect(page.getByTestId('fan.peek')).toBeVisible()
+    await expect(notice).toBeHidden()
+    await page.getByTestId('peek.close').click()
+    await expect(notice).toBeVisible()
+  })
+
+  test('test_the_popup_is_under_an_open_sheet', async ({ page, context }) => {
+    const notice = await openWithNews(
+      page,
+      context,
+      `${FAMILY.path}/tiempo/la-linea`,
+      page.getByTestId('thread.person').first()
+    )
+    await (await shareAction(page, 'thread.share')).click()
+    await expect(page.locator('dialog[open]')).toBeVisible()
+    expect(await isOnTop(notice)).toBe(false)
+    await page.keyboard.press('Escape')
+    await expect(page.locator('dialog[open]')).toHaveCount(0)
+    expect(await isOnTop(notice)).toBe(true)
   })
 })

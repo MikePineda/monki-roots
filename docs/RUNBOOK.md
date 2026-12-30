@@ -475,10 +475,13 @@ Repeat this drill on a spare volume now and then, and record it here.
 
 - **Opening or reloading the app:** the old one for a moment, then the new one by itself,
   as soon as it is downloaded.
-- **An app that was left open:** it looks when somebody comes back to it, and every half
-  hour. A line says "Hay una versión nueva" with a button. Without the button, the next
-  screen they go to is the new version, or the one they find when they return to the tab.
-- **Longest wait:** half an hour for an app that stays open, plus the time until the next
+- **An app that was left open:** it looks when somebody comes back to it after a minute or
+  more, and every 5 minutes while it is in sight. A small popup at the foot of the window
+  says "Hay una versión nueva de la app." with "Actualizar", which brings it at once and
+  returns to the same place. With "Ahora no", or without touching it, the next screen they go
+  to is the new version, or the one they find when they return to the tab. Put aside, the
+  popup comes back only for a later version.
+- **Longest wait:** 5 minutes for an app that stays open and in sight, plus the time until the next
   screen. A form or a sheet that stays open holds it back, and so does having no connection.
 - **The first deploy with this rule** still arrives in the old way: open or reload twice.
 

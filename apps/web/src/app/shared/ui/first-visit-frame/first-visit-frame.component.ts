@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common'
 import { ChangeDetectionStrategy, Component, computed, contentChild } from '@angular/core'
 import { isDesktopWide } from '../breakpoint/desktop-width'
+import { NEWS_PLACE } from '../news/news-place'
 import { RtFirstVisitLanguageDirective } from './first-visit-language.directive'
 
 /**
@@ -14,6 +15,8 @@ import { RtFirstVisitLanguageDirective } from './first-visit-language.directive'
  * - `<ng-template rtFirstVisitLanguage>`: the language, at the foot of a phone and at the
  *   top right of a desktop. It is drawn once, where it is seen, and not moved with CSS: a
  *   reader and the Tab key meet it after the page on a phone and before it on a desktop.
+ * - `rtFirstVisitNews`: an `rt-news` at the foot of the window, for a page in this frame that
+ *   is no question. It is in the flow, so the page ends above it.
  */
 @Component({
   selector: 'rt-first-visit-frame',
@@ -47,9 +50,15 @@ import { RtFirstVisitLanguageDirective } from './first-visit-language.directive'
         <ng-container [ngTemplateOutlet]="words" />
       </footer>
     }
+    <div
+      class="pointer-events-none sticky bottom-0 z-10 has-[rt-news]:pb-[env(safe-area-inset-bottom)]"
+    >
+      <div [class]="newsPlace"><ng-content select="[rtFirstVisitNews]" /></div>
+    </div>
   `,
 })
 export class RtFirstVisitFrameComponent {
+  protected readonly newsPlace = NEWS_PLACE
   protected readonly desktop = isDesktopWide()
   private readonly given = contentChild(RtFirstVisitLanguageDirective)
   protected readonly language = computed(() => this.given()?.words)

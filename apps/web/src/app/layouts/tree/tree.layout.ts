@@ -127,13 +127,14 @@ const ICONS: Record<(typeof DESTINATIONS)[number], IconName> = {
               />
             }
           </div>
-          <!-- A copy too old for the tree has a notice of its own, with the same way out. -->
-          @if (!store.appIsTooOld()) {
-            <app-new-build-notice />
-          } @else if (updater.status() === 'unavailable') {
+          @if (store.appIsTooOld() && updater.status() === 'unavailable') {
             <app-old-app-notice />
           }
         </div>
+        <!-- A copy too old for the tree has a notice of its own, with the same way out. -->
+        @if (!store.appIsTooOld()) {
+          <app-new-build-notice rtFrameNews [held]="tour.isOn()" />
+        }
         <!-- No gap: the outlet is an element of its own before the page, and an empty one. -->
         <rt-stack fill gap="none">
           <router-outlet
@@ -155,6 +156,7 @@ const ICONS: Record<(typeof DESTINATIONS)[number], IconName> = {
     } @else {
       <rt-first-visit-frame>
         <rt-stack gap="md">
+          <!-- Over the question and not floating: nothing covers a first visit. -->
           @if (!store.appIsTooOld()) {
             <app-new-build-notice />
           }

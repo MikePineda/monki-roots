@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
+import { RtNewsComponent } from '../news/news.component'
 import { RtAppFrameComponent } from './app-frame.component'
 
 /** The parts are given in another order than the eye meets them. */
@@ -60,6 +61,34 @@ describe('RtAppFrameComponent', () => {
     // Room under it only with a note in it: a stack would give an empty one a gap of its own.
     expect([...place.classList]).toEqual(['has-[rt-note]:pb-4'])
     expect(place.parentElement!.className).not.toMatch(/\bgap-/)
+  })
+
+  it('test_the_news_of_the_app_float_at_the_foot_between_the_page_and_the_navigation', async () => {
+    @Component({
+      imports: [RtAppFrameComponent, RtNewsComponent],
+      template: `<rt-app-frame
+        ><h1>Mi gente</h1>
+        <nav rtFrameNav></nav>
+        <rt-news rtFrameNews id="news" icon="refresh-cw" text="Hay algo nuevo" />
+      </rt-app-frame>`,
+    })
+    class WithNews {}
+    const fixture = TestBed.createComponent(WithNews)
+    await fixture.whenStable()
+    const host = fixture.nativeElement as HTMLElement
+    const news = host.querySelector('#news')!
+    const nav = host.querySelector('[data-region="nav"]')!
+
+    expect(news.closest('main')).toBeNull()
+    expect(news.compareDocumentPosition(nav)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    // One box keeps both at the foot, in the flow of the page: neither covers the other, and
+    // the page ends above them. What is around the news lets a press through.
+    const foot = nav.parentElement!
+    expect(foot.contains(news)).toBe(true)
+    expect([...foot.classList]).toEqual(
+      expect.arrayContaining(['sticky', 'bottom-0', 'pointer-events-none'])
+    )
+    expect([...news.classList]).toContain('pointer-events-auto')
   })
 
   it('test_the_tab_key_goes_from_the_way_to_skip_through_the_regions_in_that_same_order', async () => {
@@ -202,8 +231,20 @@ describe('RtAppFrameComponent', () => {
         host.querySelector('header'),
         region('nav'),
         region('rail'),
+        region('nav').previousElementSibling,
       ])
       expect(kept()).toEqual(['116px', '96px', '88px'])
+    })
+
+    it('test_the_foot_of_the_window_counts_the_news_over_the_navigation', async () => {
+      const { region } = await render()
+      const [observer] = FakeObserver.all
+      tall(region('nav'), 68)
+      tall(region('nav').previousElementSibling!, 130)
+
+      observer.report()
+
+      expect(kept()[1]).toBe('198px')
     })
 
     it('test_a_frame_that_is_gone_leaves_nothing_behind', async () => {

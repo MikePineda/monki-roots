@@ -18,6 +18,7 @@ import { FakeSwUpdate } from '../../../testing/fake-sw-update'
 import { openMoreOptions } from '../../../testing/more-options'
 import { notAFirstVisit, sayNotNow } from '../../../testing/who-is-asked'
 import { appRoutes } from '../../app.routes'
+import { TreeTour } from '../tour/tree_tour'
 import { NewBuild } from '../../core/app_update/new_build'
 import { PAGE_RELOAD } from '../../core/app_update/page_reload'
 import { CLOCK } from '../../core/clock'
@@ -164,15 +165,18 @@ describe('TreeLayout', () => {
     const page = harness.fixture.nativeElement as HTMLElement
     const outlet = page.querySelector('rt-app-frame router-outlet')!
 
-    // The live region of the notice waits outside the column of the page, which has no gap.
+    // The live region of the notice waits outside the page, at the foot of the window.
     const news = page.querySelector('app-new-build-notice')!
-    expect(news.closest('[rtFrameNotice]')).not.toBeNull()
+    expect(news.closest('[rtFrameNews]')).not.toBeNull()
+    expect(news.closest('main')).toBeNull()
     expect(outlet.parentElement!.contains(news)).toBe(false)
     expect([...outlet.parentElement!.classList]).toContain('gap-0')
   })
 
   describe('a newer build', () => {
     async function inUse(reload = vi.fn()) {
+      // What another test of this tab took or put aside.
+      sessionStorage.clear()
       worker = new FakeSwUpdate()
       server.unlocked = true
       server.keeper = true
@@ -183,20 +187,51 @@ describe('TreeLayout', () => {
       return { ...page, reload, worker }
     }
 
-    it('test_a_newer_build_is_told_in_one_line_with_a_button_to_take_it', async () => {
+    it('test_a_newer_build_is_told_in_a_popup_and_a_tap_takes_it', async () => {
       const { harness, id, reload, worker } = await inUse()
       // The place of the news is there before the news, or no screen reader tells them.
       const place = harness.fixture.nativeElement.querySelector('app-new-build-notice [aria-live]')
       expect([id('newBuild.notice'), place.textContent.trim()]).toEqual([null, ''])
+      const focused = document.activeElement
       worker.ready('b')
       await harness.fixture.whenStable()
 
-      expect(spokenText(id('newBuild.notice'))).toBe('Hay una versión nueva. Actualizar')
+      expect(spokenText(id('newBuild.notice'))).toBe(
+        'Hay una versión nueva de la app. Actualizar Ahora no'
+      )
       expect(place.contains(id('newBuild.notice'))).toBe(true)
       expect(id('cover.tree')).not.toBeNull()
+      expect(document.activeElement).toBe(focused)
       expect(reload).not.toHaveBeenCalled()
       id('newBuild.take')!.click()
       expect(reload).toHaveBeenCalledTimes(1)
+    })
+
+    it('test_put_aside_it_goes_and_only_a_later_build_brings_it_back', async () => {
+      const { harness, id, reload, worker } = await inUse()
+      worker.ready('b')
+      await harness.fixture.whenStable()
+      id('newBuild.notNow')!.click()
+      await harness.fixture.whenStable()
+      expect(id('newBuild.notice')).toBeNull()
+      expect(reload).not.toHaveBeenCalled()
+
+      worker.ready('c')
+      await harness.fixture.whenStable()
+      expect(id('newBuild.notice')).not.toBeNull()
+    })
+
+    it('test_it_waits_until_the_tour_is_over', async () => {
+      const { harness, id, worker } = await inUse()
+      const tour = TestBed.inject(TreeTour)
+      expect(await tour.start()).toBe(true)
+      worker.ready('b')
+      await harness.fixture.whenStable()
+      expect(id('newBuild.notice')).toBeNull()
+
+      tour.finish()
+      await harness.fixture.whenStable()
+      expect(id('newBuild.notice')).not.toBeNull()
     })
 
     it('test_a_broken_copy_offers_to_load_it_again', async () => {
@@ -207,6 +242,7 @@ describe('TreeLayout', () => {
       expect(spokenText(id('newBuild.notice'))).toBe(
         'A esta copia de la app le faltan partes. Vuelve a cargarla para seguir. Volver a cargar'
       )
+      expect(id('newBuild.notNow')).toBeNull()
       id('newBuild.take')!.click()
       expect(reload).toHaveBeenCalledTimes(1)
     })
