@@ -252,8 +252,10 @@ export class TreeGate {
       this.over(tree.slug)
       return
     }
-    if (tree.keeper === true) this.cameByLink.forget(tree.slug)
-    else this.cameByLink.remember(tree.slug)
+    if (tree.keeper === true) {
+      this.cameByLink.forget(tree.slug)
+      this.store.forgetBeside(tree.slug)
+    } else this.cameByLink.remember(tree.slug)
     this.openedTrees.remember(tree)
     // Reading it drops one whose day came, also when nobody invites in this visit.
     this.livingLink.read(tree.slug)

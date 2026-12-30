@@ -26,6 +26,7 @@ import type { Invitation } from '../../domain/invitation/invitation_address'
 import { viewerQuestion, type ViewerQuestion } from '../../domain/invitation/viewer_question'
 import { isSameDescendant, type DescendantViewer } from '../../domain/tree/descendant_viewer'
 import {
+  readRememberedViewer,
   rememberedBeside,
   rememberedDescendant,
   rememberedLook,
@@ -444,6 +445,17 @@ export class TreeStore {
     const slug = this.slug()
     if (slug === null || this.tree() === null) return
     this.keep(slug, rememberedBeside(personId))
+  }
+
+  /**
+   * Whoever keeps this tree answered here as a guest once, before they opened it with its
+   * passphrase. Only guests are something else to the family: that answer goes, with a look
+   * over it, and the device is asked like any other. Who they said they are stays.
+   */
+  forgetBeside(slug: string): void {
+    if (readRememberedViewer(selfOf(this.viewers.read(slug))).kind !== 'beside') return
+    if (slug === this.slug()) this.keep(slug, null)
+    else this.viewers.delete(slug)
   }
 
   /**
