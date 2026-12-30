@@ -4,6 +4,7 @@ import {
   expectNoOverflow,
   expectNoSeriousViolations,
 } from '../accessibility.ts'
+import type { Page } from '@playwright/test'
 import { entryFamily } from '../family.ts'
 import { comeInAtItsAddress, expectNoLink, keeperOf, typeName } from '../first_visit.ts'
 import { expect, test } from '../fixtures.ts'
@@ -19,6 +20,21 @@ const FATHER = 'Quimbo Tarnáblix van der Krell'
 const CHILD = 'Pim Tarnáblix Quándrel'
 /** Another child of theirs: the journeys of this file share the inbox of one tree. */
 const SIBLING = 'Bram Tarnáblix Quándrel'
+
+/** The service worker has all of the app, which then opens without a connection. */
+async function appIsSaved(page: Page): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        if (navigator.serviceWorker.controller === null) return false
+        const { assetGroups } = await (await fetch('/ngsw.json?ngsw-bypass')).json()
+        const { urls } = assetGroups.find(({ name }: { name: string }) => name === 'app')
+        const saved = await Promise.all(urls.map((url: string) => caches.match(url)))
+        return saved.every((response) => response !== undefined)
+      })
+    )
+    .toBe(true)
+}
 
 test.describe('J26 coming in by a link of the family', () => {
   test('test_a_relative_of_the_tree_finds_themselves_and_whoever_keeps_it_reads_the_answer', async ({
@@ -172,6 +188,71 @@ test.describe('J26 coming in by a link of the family', () => {
     await keeper.close()
   })
 
+  test('test_a_godchild_sees_the_tree_from_whom_they_chose_and_is_never_taken_for_them', async ({
+    page,
+    browser,
+    browserName,
+    context,
+  }, { project }) => {
+    const family = entryFamily(project.name)
+    const keeper = await keeperOf(browser, project.name)
+    const { address } = await keeper.link()
+    await comeInAtItsAddress(page, address, 'unknown')
+    await typeName(page, 'Zandor Quibble')
+    await page.getByTestId('entry.name.notHere').click()
+    await page.getByTestId('entry.people.field').locator('input').fill(FATHER)
+    await page.getByTestId('entry.people.one').filter({ hasText: FATHER }).first().click()
+    await page.getByTestId('entry.kinship.other').click()
+    await page.getByTestId('entry.words.field').locator('textarea').fill('Soy su ahijado')
+    await page.getByTestId('entry.words.next').click()
+
+    await expect(page.getByTestId('entry.title')).toHaveText('Listo. Ya puedes entrar')
+    await expect(page.getByTestId('entry.result.drawn')).toHaveText(
+      `El árbol se dibuja desde ${FATHER}, a quien escogiste.`
+    )
+    await expect(page.getByTestId('entry.result.words')).toContainText('Soy su ahijado')
+    await expect(page.getByTestId('entry.result.outcome')).toContainText('Ya le avisamos')
+    await page.getByTestId('entry.result.enter').click()
+
+    const isDrawnFromHim = async () => {
+      await expect(page.locator('rt-album')).toContainText('Yortu')
+      await expect(page.getByTestId('cover.fact')).toBeVisible()
+      await expect(page.locator('main')).not.toContainText(/Hola|Tú eres|tus? (papá|abuel|antepas)/)
+    }
+    await isDrawnFromHim()
+    await page.reload()
+    await isDrawnFromHim()
+    if (browserName !== 'webkit') {
+      await appIsSaved(page)
+      await context.setOffline(true)
+      await page.goto(family.path)
+      await isDrawnFromHim()
+      await context.setOffline(false)
+    }
+    await page.goto(`${family.path}/persona/S000002`)
+    await expect(page.locator('main')).toContainText('El árbol se dibuja desde aquí.')
+    await expect(page.locator('main')).not.toContainText('Eres tú')
+
+    const inbox = await keeper.context.newPage()
+    await inbox.goto(`${family.path}/tu/buzon`)
+    await inbox.getByTestId('inbox.list.entries').click()
+    const card = inbox.getByTestId('inbox.card').filter({ hasText: 'Zandor Quibble' })
+    await expect(card).toContainText('Soy su ahijado')
+    await expect(card).toContainText(FATHER)
+
+    // Corrected to somebody of the tree, it speaks to them again.
+    await page.goto(`${family.path}/tu`)
+    await expect(page.getByTestId('you.who')).toContainText('No sales en el árbol.')
+    await page.getByTestId('you.who').getByRole('button').click()
+    await page.getByTestId('entry.side.unknown').click()
+    await typeName(page, FATHER)
+    await page.getByTestId('entry.name.candidate').first().click()
+    await page.getByTestId('entry.confirm.yes').click()
+    await page.getByTestId('entry.result.enter').click()
+    await expect(page.locator('main')).toContainText('Hola, Quimbo')
+    await keeper.close()
+  })
+
   test('test_a_withdrawn_link_opens_nothing_and_a_guest_is_never_shown_the_door_of_the_keeper', async ({
     page,
     browser,
@@ -216,17 +297,7 @@ test.describe('J26 coming in by a link of the family', () => {
 
     // The app opens without a connection only where a service worker has it.
     if (browserName !== 'webkit') {
-      await expect
-        .poll(() =>
-          page.evaluate(async () => {
-            if (navigator.serviceWorker.controller === null) return false
-            const { assetGroups } = await (await fetch('/ngsw.json?ngsw-bypass')).json()
-            const { urls } = assetGroups.find(({ name }: { name: string }) => name === 'app')
-            const saved = await Promise.all(urls.map((url: string) => caches.match(url)))
-            return saved.every((response) => response !== undefined)
-          })
-        )
-        .toBe(true)
+      await appIsSaved(page)
       await context.setOffline(true)
       await page.goto(`${family.path}/lugares`)
       await expect(page.getByTestId('entry.side.paternal')).toBeVisible()
