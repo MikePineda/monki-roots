@@ -17,7 +17,7 @@ export interface ViewerWords {
   face: Face | null
   /**
    * The name of whoever looks or is looked as; the sentence that stands for somebody the
-   * tree does not have ("Hijo o hija de …"); for whoever only looks, the name of the root.
+   * tree does not have ("Hijo o hija de …"); for whoever only looks, the name of whom it is drawn from.
    */
   name: string
   /** The first name, where the tree shows it: empty otherwise. */
@@ -43,7 +43,7 @@ export function viewerWords(): Signal<ViewerWords | null> {
     const [kind, told, outside] = [store.whoLooks(), names(), store.descendantViewer()]
     if (kind === null || told === undefined || told.viewer.id !== store.viewer()) return null
     if (kind === 'watching') {
-      return { kind, face: null, name: nameOf(told.root), givenName: '', steps: null }
+      return { kind, face: null, name: nameOf(told.viewer), givenName: '', steps: null }
     }
     if (kind === 'outside') {
       if (outside === null) return null

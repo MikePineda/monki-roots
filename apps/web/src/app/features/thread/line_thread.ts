@@ -82,7 +82,11 @@ const FOLD: PathFold = { first: 4, last: 1, fewestFolded: 3 }
         <li
           rt-thread-row
           data-testid="thread.person"
-          [number]="row.generation === 0 ? ('thread.you' | transloco) : numbered(row.generation)"
+          [number]="
+            row.generation === 0 && !store.speaksOfTheTree()
+              ? ('thread.you' | transloco)
+              : numbered(row.generation)
+          "
           [numberLabel]="
             row.generation === 0
               ? row.name

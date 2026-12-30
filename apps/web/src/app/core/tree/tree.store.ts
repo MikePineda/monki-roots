@@ -25,7 +25,12 @@ import { cardSurnameLevel } from '../../domain/sharing/card_surname_level'
 import type { Invitation } from '../../domain/invitation/invitation_address'
 import { viewerQuestion, type ViewerQuestion } from '../../domain/invitation/viewer_question'
 import { isSameDescendant, type DescendantViewer } from '../../domain/tree/descendant_viewer'
-import { rememberedDescendant, rememberedLook, selfOf } from '../../domain/tree/remembered_viewer'
+import {
+  rememberedBeside,
+  rememberedDescendant,
+  rememberedLook,
+  selfOf,
+} from '../../domain/tree/remembered_viewer'
 import { typedNameRead } from '../../domain/visitor/typed_name'
 import {
   descendantFrom,
@@ -34,6 +39,7 @@ import {
   standingAnswer,
   takesOutsiders,
   viewerFrom,
+  speaksOfTheTree,
   whoLooks,
 } from '../../domain/tree/viewer_choice'
 import { SavedTrees } from './saved_trees'
@@ -150,6 +156,8 @@ interface ShownTree {
   personIds: readonly string[]
   /** Who of them is alive, as the tree says it. */
   livingIds: ReadonlySet<string>
+  /** The tree knows a parent of that person. */
+  hasParents: (personId: string) => boolean
   /** The tree tells more of them than their names (`tellsOfTheLiving`). */
   livingTold: boolean
   fromCache: boolean
@@ -279,6 +287,20 @@ export class TreeStore {
     const tree = this.tree()
     return tree && whoLooks(this.chosenViewer(), tree)
   })
+
+  /** Its texts speak of the tree: whoever looks is something else to the family. */
+  readonly speaksOfTheTree = computed(() => {
+    const tree = this.tree()
+    return tree !== null && speaksOfTheTree(this.chosenViewer(), tree)
+  })
+
+  /** Whom "you" is in the drawings: the viewer, and nobody for whoever is not that person. */
+  readonly you = computed(() => (this.speaksOfTheTree() ? null : this.viewer()))
+
+  /** "Not now", which is also what a guest with another relation left before `chooseBeside`. */
+  readonly saidNotNow = computed(
+    () => this.tree() !== null && this.chosenViewer() === NOBODY_CHOSEN
+  )
 
   /** Somebody else than the root of the tree looks at it. */
   readonly isSeenAsSomeoneElse = computed(() => {
@@ -411,6 +433,17 @@ export class TreeStore {
     if (slug === null || this.tree() === null) return
     this.chosenViewer.set(NOBODY_CHOSEN)
     this.viewers.write(slug, NOBODY_CHOSEN)
+  }
+
+  /**
+   * They are something else to the family: the tree is drawn from the place of the person
+   * they named, who they are not, or from its root when they named nobody, when the tree
+   * knows no parent of that person or when it does not have them any more.
+   */
+  chooseBeside(personId: string | null): void {
+    const slug = this.slug()
+    if (slug === null || this.tree() === null) return
+    this.keep(slug, rememberedBeside(personId))
   }
 
   /**
@@ -923,8 +956,11 @@ export class TreeStore {
     const { generatedAt, rootPersonId, persons } = snapshot
     const check = fromCache ? 0 : ++this.checks
     const livingIds = new Set(living.ids)
+    const children = new Set(snapshot.links.child)
+    const hasParents = (personId: string) => children.has(persons.id.indexOf(personId))
     this.tree.set({
       ...{ engine, etag, generatedAt, rootPersonId, personIds: persons.id, livingIds },
+      hasParents,
       livingTold: living.told,
       ...{ fromCache, check, portraits },
     })

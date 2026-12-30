@@ -1,6 +1,7 @@
 import { DOCUMENT, Injectable, inject, signal } from '@angular/core'
 import { TranslocoService } from '@jsverse/transloco'
 import { DEFAULT_LANGUAGE, isLanguage, type Language } from '../../domain/language'
+import { Voice } from './voice'
 
 /** localStorage key of the chosen UI language. */
 export const LANGUAGE_STORAGE_KEY = 'monkiroots:language'
@@ -14,6 +15,7 @@ export const LANGUAGE_STORAGE_KEY = 'monkiroots:language'
 export class LanguageService {
   private readonly transloco = inject(TranslocoService)
   private readonly document = inject(DOCUMENT)
+  private readonly voice = inject(Voice)
   private readonly current = signal<Language>(DEFAULT_LANGUAGE)
 
   readonly language = this.current.asReadonly()
@@ -29,6 +31,14 @@ export class LanguageService {
     } catch {
       // Storage blocked: nothing to remember.
     }
+  }
+
+  /** Speaks of the tree in place of to the reader, or to the reader again (`Voice`). */
+  speakOfTheTree(isOfTheTree: boolean): void {
+    if (this.voice.ofTheTree() === isOfTheTree) return
+    this.voice.ofTheTree.set(isOfTheTree)
+    // The texts on the screen are said again: they listen to the language, as for another one.
+    this.transloco.setActiveLang(this.transloco.getActiveLang())
   }
 
   private apply(language: Language): void {

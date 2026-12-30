@@ -256,6 +256,10 @@
       "person": "El árbol se dibuja desde ti.",
       "descendant": "No estás en el árbol. Se dibuja desde tu familia.",
       "other": "El árbol se dibuja desde {{name}}.",
+      "fromChosen": "El árbol se dibuja desde {{name}}, a quien escogiste.",
+      "fromChosenHidden": "El árbol se dibuja desde la persona que escogiste.",
+      "withoutParents": "No conocemos a los papás de {{name}}. Por eso el árbol se dibuja desde {{root}}.",
+      "withoutParentsHidden": "No conocemos a los papás de la persona que escogiste. Por eso el árbol se dibuja desde {{root}}.",
       "said": "Lo que escribiste",
       "saidOf": "Lo que eres de {{name}}",
       "sending": "Le estamos avisando a quien cuida el árbol…",
@@ -1532,6 +1536,439 @@
       },
       "surname": {
         "text": "{{count}} de los antepasados de este árbol llevan el apellido {{surname}}. Ningún otro se repite más."
+      }
+    },
+    "you": {
+      "pages": {
+        "home": "La persona al pie del árbol, sus papás y sus abuelos, y un dato de la familia cada día.",
+        "people": "Los antepasados en abanico, en árbol, como un cielo de estrellas o en lista.",
+        "time": "La línea más larga, dónde se corta cada rama y quién vivía en cada año.",
+        "surnames": "Los apellidos de la familia y los que se quedaron en el camino."
+      }
+    },
+    "thread": {
+      "loading": "Siguiendo los hilos de la familia…",
+      "question": "¿Por cuál de sus abuelos subimos?",
+      "heading": "Del pie del árbol a {{name}}",
+      "headingHidden": "Del pie del árbol a un familiar sin nombre",
+      "list": "Hilo del pie del árbol a {{name}}",
+      "listHidden": "Hilo del pie del árbol a un familiar sin nombre",
+      "you": "Al pie",
+      "step": "Gen. {{generation}} · su {{kinship}}",
+      "toYou": "Ir al pie del árbol",
+      "emptyTitle": "Todavía no conocemos a sus abuelos",
+      "kinship": "su {{kinship}}"
+    },
+    "relation": {
+      "self": "El árbol se dibuja desde aquí.",
+      "is": "Es {{kinship}} de la persona al pie del árbol.",
+      "wouldBe": "Sería {{kinship}} de la persona al pie del árbol.",
+      "grandparent": {
+        "fathersFather": "Es abuelo paterno de la persona al pie del árbol.",
+        "fathersMother": "Es abuela paterna de la persona al pie del árbol.",
+        "mothersFather": "Es abuelo materno de la persona al pie del árbol.",
+        "mothersMother": "Es abuela materna de la persona al pie del árbol."
+      },
+      "isThrough": {
+        "fathersFather": "Es {{kinship}} de la persona al pie del árbol, por su abuelo paterno.",
+        "fathersMother": "Es {{kinship}} de la persona al pie del árbol, por su abuela paterna.",
+        "mothersFather": "Es {{kinship}} de la persona al pie del árbol, por su abuelo materno.",
+        "mothersMother": "Es {{kinship}} de la persona al pie del árbol, por su abuela materna."
+      },
+      "wouldBeThrough": {
+        "fathersFather": "Sería {{kinship}} de la persona al pie del árbol, por su abuelo paterno.",
+        "fathersMother": "Sería {{kinship}} de la persona al pie del árbol, por su abuela paterna.",
+        "mothersFather": "Sería {{kinship}} de la persona al pie del árbol, por su abuelo materno.",
+        "mothersMother": "Sería {{kinship}} de la persona al pie del árbol, por su abuela materna."
+      },
+      "hadChildrenWith": "Tuvo hijos con quien es {{kinship}} de la persona al pie del árbol.",
+      "hadChildrenWithYou": "Tuvo hijos con la persona al pie del árbol.",
+      "partnerOf": "Aparece como pareja de quien es {{kinship}} de la persona al pie del árbol.",
+      "partnerOfYou": "Aparece como pareja de la persona al pie del árbol.",
+      "none": "No encontramos un parentesco directo con la persona al pie del árbol.",
+      "short": {
+        "self": "al pie del árbol",
+        "is": "su {{kinship}}",
+        "hadChildrenWith": "tuvo hijos con su {{kinship}}",
+        "hadChildrenWithYou": "tuvo hijos con la persona al pie del árbol",
+        "partnerOf": "pareja de su {{kinship}}",
+        "partnerOfYou": "su pareja"
+      }
+    },
+    "person": {
+      "path": "Del pie del árbol a {{name}}",
+      "pathHidden": "Del pie del árbol a esta persona",
+      "you": "Al pie",
+      "step": "su {{kinship}}",
+      "paths": "Se llega a {{name}} por {{count}} caminos",
+      "pathsHidden": "Se llega a esta persona por {{count}} caminos",
+      "countlessPaths": "Se llega a {{name}} por {{count}} de caminos",
+      "countlessPathsHidden": "Se llega a esta persona por {{count}} de caminos",
+      "through": {
+        "fathersFather": "Por {{name}}, su abuelo paterno",
+        "fathersMother": "Por {{name}}, su abuela paterna",
+        "mothersFather": "Por {{name}}, su abuelo materno",
+        "mothersMother": "Por {{name}}, su abuela materna"
+      },
+      "throughHidden": {
+        "fathersFather": "Por su abuelo paterno",
+        "fathersMother": "Por su abuela paterna",
+        "mothersFather": "Por su abuelo materno",
+        "mothersMother": "Por su abuela materna"
+      },
+      "leadsHere": "Por aquí se llega a esta persona",
+      "way": "Se llega así:"
+    },
+    "search": {
+      "foundMore": "Las {{count}} personas más cercanas al pie del árbol. Escribe más letras para encontrar a las demás."
+    },
+    "fan": {
+      "you": "Al pie",
+      "backToYou": "Volver al pie del árbol",
+      "emptyTitle": "Todavía no conocemos a sus papás"
+    },
+    "people": {
+      "yours": {
+        "0": "Quien está en el centro",
+        "1": "Sus papás",
+        "2": "Sus abuelos",
+        "3": "Sus bisabuelos",
+        "4": "Sus tatarabuelos",
+        "5": "Sus choznos",
+        "6": "Sus quintos abuelos",
+        "7": "Sus sextos abuelos"
+      }
+    },
+    "lineEnds": {
+      "summary": {
+        "one": "Este árbol se corta en {{count}} persona: nadie ha anotado todavía quiénes fueron sus papás.",
+        "other": "Este árbol se corta en {{count}} personas: nadie ha anotado todavía quiénes fueron sus papás."
+      },
+      "generations": {
+        "incomplete": "Conocemos a {{known}} de sus {{expected}} papás"
+      },
+      "ends": {
+        "title": "Las más cercanas al pie del árbol"
+      },
+      "emptyTitle": "Este árbol se corta al pie",
+      "emptyText": "Nadie ha anotado todavía quiénes son los papás de la persona al pie del árbol. Si lo sabes, cuéntaselo a quien cuida el árbol para que los agregue.",
+      "kinship": "su {{kinship}} · generación {{generation}}",
+      "table": {
+        "kinship": "Parentesco"
+      }
+    },
+    "timeline": {
+      "loading": "Poniendo a la familia en el tiempo…",
+      "nobody": "No conocemos a ningún antepasado de este árbol que viviera en {{year}}.",
+      "alive": {
+        "one": "En {{year}} vivía {{count}} de los antepasados de este árbol.",
+        "other": "En {{year}} vivían {{count}} de los antepasados de este árbol."
+      },
+      "noneShared": "A nadie se llega por más de un abuelo ese año.",
+      "shared": {
+        "one": "A {{count}} más se llega por más de un abuelo.",
+        "other": "A otros {{count}} se llega por más de un abuelo."
+      },
+      "parents": {
+        "one": "Y {{count}} es de los papás de la persona al pie del árbol.",
+        "other": "Y {{count}} son los papás de la persona al pie del árbol."
+      },
+      "periods": {
+        "title": "Los antepasados a través de los siglos",
+        "others": "Por varios abuelos, o sus papás"
+      },
+      "line": {
+        "fromYou": "Del pie del árbol a la generación {{to}}"
+      },
+      "emptyText": "Nadie ha anotado cuándo vivieron los antepasados de este árbol. Si sabes algún año, cuéntaselo a quien cuida el árbol para que lo agregue.",
+      "kinship": "su {{kinship}}"
+    },
+    "map": {
+      "born": {
+        "one": "Sabemos en qué país nació {{count}} de los antepasados de este árbol: {{countries}}.",
+        "other": "Sabemos en qué país nacieron {{count}} de los antepasados de este árbol: {{countries}}."
+      },
+      "bornThen": {
+        "one": "En el siglo {{century}} nació {{count}} de los antepasados de este árbol, en {{countries}}.",
+        "other": "En el siglo {{century}} nacieron {{count}} de los antepasados de este árbol, en {{countries}}."
+      },
+      "drawing": "Mapa del mundo con los países donde nacieron los antepasados de este árbol. La lista y la tabla de esta página dicen lo mismo.",
+      "keys": "Mapa. Flechas: moverlo. Más y menos: acercar y alejar. Cero: ajustarlo a los antepasados de este árbol. Para elegir un país, usa la lista de abajo.",
+      "fit": "Todos los países",
+      "emptyText": "Nadie ha anotado dónde nacieron los antepasados de este árbol. Si lo sabes, cuéntaselo a quien cuida el árbol para que lo agregue.",
+      "outsideOwnAnd": {
+        "one": "Fuera de esta vista: {{country}}, donde nació la persona al pie del árbol, y {{count}} país más, con {{births}}.",
+        "other": "Fuera de esta vista: {{country}}, donde nació la persona al pie del árbol, y {{count}} países más, con {{births}}."
+      },
+      "outsideOwn": "Fuera de esta vista: {{country}}, donde nació la persona al pie del árbol, con {{births}}.",
+      "outsideOwnOnly": "Fuera de esta vista: {{country}}, donde nació la persona al pie del árbol."
+    },
+    "surnames": {
+      "loading": "Reuniendo los apellidos de la familia…",
+      "emptyTitle": "Todavía no conocemos a sus papás",
+      "order": {
+        "none": "Todavía no conocemos ninguno de los {{total}} apellidos de esa generación.",
+        "known": {
+          "all": "Conocemos los {{total}} apellidos",
+          "some": "Conocemos {{known}} de los {{total}} apellidos"
+        },
+        "gaps": "Los huecos son una invitación: pregunta en la familia quiénes fueron.",
+        "recite": "Los apellidos en orden",
+        "list": "Los {{total}} apellidos en el orden tradicional"
+      },
+      "threads": {
+        "owner": {
+          "viewer": "El de la persona al pie del árbol",
+          "fathersFather": "El de su abuelo paterno",
+          "fathersMother": "El de su abuela paterna",
+          "mothersFather": "El de su abuelo materno",
+          "mothersMother": "El de su abuela materna"
+        }
+      },
+      "ranking": {
+        "distinct": {
+          "one": "Entre los antepasados de este árbol hay {{count}} apellido distinto.",
+          "other": "Entre los antepasados de este árbol hay {{count}} apellidos distintos."
+        },
+        "notFound": "Ninguno de los antepasados de este árbol lleva un apellido con «{{text}}»."
+      },
+      "side": {
+        "times": {
+          "one": "Llega una vez",
+          "other": "Llega {{count}} veces"
+        },
+        "through": "Llega por {{people}}.",
+        "givers": "Quiénes lo dieron",
+        "positions": "Apellido número {{list}}"
+      }
+    },
+    "sky": {
+      "loading": "Trazando el cielo…",
+      "emptyTitle": "Todavía no conocemos a sus papás",
+      "emptyText": "Este cielo empieza con ellos. Si sabes quiénes son, cuéntaselo a quien cuida el árbol para que los agregue.",
+      "farthest": {
+        "one": "El más lejano está a {{count}} generación.",
+        "other": "El más lejano está a {{count}} generaciones, por el camino más corto."
+      },
+      "several": {
+        "one": "A {{count}} persona se llega por varios caminos. Aparece una sola vez, por el más corto.",
+        "other": "A {{count}} personas se llega por varios caminos. Cada una aparece una sola vez, por el más corto."
+      },
+      "chartLabel": "Carta celeste de los antepasados: la persona al pie del árbol en el centro y una estrella por persona. La lista tiene a las mismas personas.",
+      "mark": {
+        "pole": "Al pie",
+        "near": "De cerca"
+      },
+      "help": "Cada círculo es una generación. Las constelaciones son las ramas de los bisabuelos y llevan su apellido. Acerca el cielo y toca una estrella para ver quién es.",
+      "through": {
+        "fathersFather": "por su abuelo paterno",
+        "fathersMother": "por su abuela paterna",
+        "mothersFather": "por su abuelo materno",
+        "mothersMother": "por su abuela materna"
+      },
+      "startsAt": "Empieza en su {{head}}.",
+      "nearest": "La persona al pie del árbol, sus papás y sus abuelos",
+      "tableLabel": "Las constelaciones de este cielo",
+      "towardsYou": "Hacia el centro",
+      "repeated": "Se llega por varios caminos. Aquí está por el más corto."
+    },
+    "share": {
+      "voice": "La tarjeta habla del árbol.",
+      "set": {
+        "action": "Este árbol en {{count}} tarjetas"
+      }
+    },
+    "card": {
+      "origin": "De un árbol familiar",
+      "title": "Este árbol en números",
+      "fact": {
+        "repeatedName": {
+          "one": "{{count}} de los antepasados de este árbol se llamó {{name}}. Ningún nombre se repite más.",
+          "other": "{{count}} de los antepasados de este árbol se llamaron {{name}}. Ningún nombre se repite más."
+        },
+        "severalPaths": {
+          "one": "En este árbol se llega a {{count}} antepasado por más de un camino: {{name}}, por {{paths}} caminos distintos.",
+          "other": "En este árbol se llega a {{count}} antepasados por más de un camino. A {{name}} se llega por {{paths}} caminos distintos."
+        },
+        "countlessPaths": {
+          "one": "En este árbol se llega a {{count}} antepasado por más de un camino: {{name}}, por más de un millón de caminos distintos.",
+          "other": "En este árbol se llega a {{count}} antepasados por más de un camino. A {{name}} se llega por más de un millón de caminos distintos."
+        },
+        "deepestLine": {
+          "unnamed": {
+            "fathersFather": "Por el abuelo paterno de la persona al pie del árbol, este árbol llega más lejos: {{count}} generaciones.",
+            "fathersMother": "Por la abuela paterna de la persona al pie del árbol, este árbol llega más lejos: {{count}} generaciones.",
+            "mothersFather": "Por el abuelo materno de la persona al pie del árbol, este árbol llega más lejos: {{count}} generaciones.",
+            "mothersMother": "Por la abuela materna de la persona al pie del árbol, este árbol llega más lejos: {{count}} generaciones."
+          }
+        }
+      },
+      "facts": {
+        "oldestAncestor": {
+          "text": "Según las fechas anotadas, el año más antiguo entre los antepasados de este árbol es {{year}}, el de {{name}}."
+        },
+        "longestLived": {
+          "one": "Según las fechas anotadas, ninguno de los antepasados de este árbol vivió más que {{name}}: alrededor de {{count}} año.",
+          "other": "Según las fechas anotadas, ninguno de los antepasados de este árbol vivió más que {{name}}: alrededor de {{count}} años."
+        },
+        "longestLivedUnsourced": {
+          "one": "Según un registro sin fuentes, ninguno de los antepasados de este árbol vivió más que {{name}}: alrededor de {{count}} año.",
+          "other": "Según un registro sin fuentes, ninguno de los antepasados de este árbol vivió más que {{name}}: alrededor de {{count}} años."
+        },
+        "severalPaths": {
+          "one": "En este árbol se llega a {{count}} antepasado por más de un camino: {{name}}, por {{paths}} de caminos distintos.",
+          "other": "En este árbol se llega a {{count}} antepasados por más de un camino. A {{name}} se llega por {{paths}} de caminos distintos."
+        },
+        "youngestParent": {
+          "text": "Según las fechas anotadas, ninguno de los antepasados de este árbol tuvo un hijo a menor edad que {{name}}: tenía alrededor de {{age}} años cuando nació {{child}}, en {{year}}."
+        },
+        "youngestParentUnsourced": {
+          "text": "Según un registro sin fuentes, ninguno de los antepasados de este árbol tuvo un hijo a menor edad que {{name}}: tenía alrededor de {{age}} años cuando nació {{child}}, en {{year}}."
+        },
+        "oldestParent": {
+          "text": "Según las fechas anotadas, ninguno de los antepasados de este árbol tuvo un hijo a mayor edad que {{name}}: tenía alrededor de {{age}} años cuando nació {{child}}, en {{year}}."
+        },
+        "oldestParentUnsourced": {
+          "text": "Según un registro sin fuentes, ninguno de los antepasados de este árbol tuvo un hijo a mayor edad que {{name}}: tenía alrededor de {{age}} años cuando nació {{child}}, en {{year}}."
+        },
+        "largestFamily": {
+          "both": "El árbol tiene anotados {{children}} hijos de {{father}} y {{mother}}, sin contar a los que viven. Ninguna otra familia de los antepasados de este árbol tiene más.",
+          "one": "El árbol tiene anotados {{children}} hijos de {{name}}, sin contar a los que viven. Ninguna otra familia de los antepasados de este árbol tiene más."
+        },
+        "sameDay": {
+          "title": "El mismo día que la persona al pie del árbol",
+          "one": "{{name}} nació un {{day}}, como la persona al pie del árbol, en {{year}}.",
+          "other": "{{count}} de los antepasados de este árbol nacieron un {{day}}, como la persona al pie. El nacimiento más antiguo es el de {{name}}, en {{year}}."
+        },
+        "changedCountry": {
+          "one": "Sabemos de {{count}} antepasado que nació en un país y murió en otro, según las fronteras de hoy: de {{from}} a {{to}}.",
+          "other": "Sabemos de {{count}} antepasados que nacieron en un país y murieron en otro, según las fronteras de hoy. Ningún cambio se repite más que de {{from}} a {{to}}: {{times}}."
+        },
+        "busiestCentury": {
+          "text": "{{count}} de los {{dated}} antepasados de este árbol con año de nacimiento nacieron en el siglo {{century}}. Ningún otro siglo tiene más."
+        },
+        "parentAge": {
+          "single": "En el siglo {{century}}, los antepasados de este árbol tenían en promedio alrededor de {{age}} años cuando nacían sus hijos.",
+          "several": "En el siglo {{first}}, los antepasados de este árbol tenían en promedio alrededor de {{firstAge}} años cuando nacían sus hijos. En el {{last}}, alrededor de {{lastAge}}."
+        },
+        "knownGenerations": {
+          "title": "Hasta dónde se conoce a todos",
+          "both": "Conocemos a todos los antepasados de este árbol hasta la generación {{complete}}, contando a los papás de la persona al pie del árbol como la 1. En la {{sparse}} solo conocemos a {{known}} de los {{expected}} que caben.",
+          "complete": "Conocemos a todos los antepasados de este árbol hasta la generación {{complete}}, contando a los papás de la persona al pie del árbol como la 1.",
+          "sparse": "En la generación {{sparse}}, contando a los papás de la persona al pie del árbol como la 1, solo conocemos a {{known}} de los {{expected}} que caben."
+        },
+        "titled": {
+          "one": "{{count}} de los antepasados de este árbol tiene anotado un título de nobleza.",
+          "other": "{{count}} de los antepasados de este árbol tienen anotado un título de nobleza.",
+          "shared": "{{count}} de los antepasados de este árbol tienen anotado un título de nobleza. Ninguno se repite más que “{{title}}”: lo tienen {{times}}."
+        },
+        "occupation": {
+          "text": "{{count}} de los antepasados de este árbol tienen anotado el mismo oficio: “{{occupation}}”. Ningún otro se repite más."
+        },
+        "countries": {
+          "title": "Los países de este árbol",
+          "one": "Todos los antepasados de los que sabemos con seguridad dónde nacieron son de {{count}} país de hoy: {{country}}.",
+          "other": "Sabemos que los antepasados de este árbol nacieron en {{count}} países de hoy. Ninguno se repite más que {{country}}."
+        },
+        "farthest": {
+          "text": "Entre el lugar donde nació la persona al pie del árbol y el de {{name}} hay alrededor de {{distance}} kilómetros en línea recta. De nadie más sabemos que naciera más lejos."
+        },
+        "surname": {
+          "text": "{{count}} de los antepasados de este árbol llevan el apellido {{surname}}. Ningún otro se repite más."
+        }
+      },
+      "side": {
+        "fathersFather": "el abuelo paterno",
+        "fathersMother": "la abuela paterna",
+        "mothersFather": "el abuelo materno",
+        "mothersMother": "la abuela materna"
+      },
+      "line": {
+        "total": {
+          "reaches": "Por {{side}}, la línea más larga llega hasta {{year}}: {{count}} generaciones.",
+          "undated": "Por {{side}}, la línea más larga tiene {{count}} generaciones."
+        },
+        "documented": {
+          "reaches": "Por {{side}}, la línea más larga sin contar la leyenda llega hasta {{year}}: {{count}} generaciones.",
+          "undated": "Por {{side}}, la línea más larga sin contar la leyenda tiene {{count}} generaciones."
+        }
+      },
+      "map": {
+        "born": {
+          "one": "Se sabe en qué país nació {{count}} de los antepasados de este árbol: {{countries}}.",
+          "other": "Se sabe en qué país nacieron {{count}} de los antepasados de este árbol: {{countries}}."
+        },
+        "bornThen": {
+          "one": "En el siglo {{century}} nació {{count}} de los antepasados de este árbol, en {{countries}}.",
+          "other": "En el siglo {{century}} nacieron {{count}} de los antepasados de este árbol, en {{countries}}."
+        }
+      },
+      "fan": {
+        "heading": "Un árbol en abanico",
+        "finding": "Se conoce a {{known}} de {{total}} antepasados en {{generations}} generaciones."
+      },
+      "sky": {
+        "heading": "Un cielo de antepasados",
+        "finding": {
+          "one": "Este cielo tiene {{count}} estrella: un antepasado conocido, en {{generations}}.",
+          "other": "Este cielo tiene {{count}} estrellas: un antepasado conocido en cada una, en {{generations}}."
+        }
+      },
+      "generations": {
+        "heading": "Hasta dónde se conoce a la familia",
+        "finding": "Se conoce a {{known}} de {{expected}} {{name}}."
+      },
+      "years": {
+        "heading": "Los antepasados en el tiempo",
+        "estimates": "Cuando falta una fecha, se calcula.",
+        "alive": {
+          "one": "En {{year}} vivía {{count}} de los antepasados de este árbol.",
+          "other": "En {{year}} vivían {{count}} de los antepasados de este árbol."
+        }
+      },
+      "ledger": {
+        "heading": "Los {{count}} apellidos",
+        "from": "Vienen de {{count}} {{name}}, en el orden de siempre."
+      },
+      "surname": {
+        "dated": "El apellido {{surname}} llega desde {{year}}, por una línea de {{count}} generaciones.",
+        "partlyDated": "El apellido {{surname}} llega por una línea de {{count}} generaciones. El año más antiguo que se conoce es {{year}}.",
+        "undated": "El apellido {{surname}} llega por una línea de {{count}} generaciones.",
+        "datedByDeath": "El apellido {{surname}} llega al menos desde {{year}}, por una línea de {{count}} generaciones.",
+        "single": "El apellido {{surname}} ya estaba en la familia en {{year}}.",
+        "singleByDeath": "El apellido {{surname}} está en la familia al menos desde {{year}}."
+      },
+      "ancestor": {
+        "heading": "En la familia: {{kinship}}",
+        "paths": "Se llega a esta persona por {{count}} caminos distintos.",
+        "countlessPaths": "Se llega a esta persona por {{count}} de caminos distintos."
+      }
+    },
+    "journey": {
+      "emptyTitle": "Todavía no conocemos a sus papás",
+      "nearer": "Hacia el pie del árbol",
+      "nearerName": "Hacia el pie del árbol: una generación",
+      "river": {
+        "title": "El río de la familia",
+        "label": "Río de la familia: una columna por generación, repartida entre los países donde nacieron. La vista de tabla tiene los mismos datos."
+      },
+      "shortest": "A quien se llega por varios caminos se le cuenta una sola vez, en la generación más cercana."
+    },
+    "reading": {
+      "surnames": {
+        "1": "Van en el orden de siempre: primero el del papá, luego el de la mamá, y así hacia atrás.",
+        "2": "El color y la forma dicen por cuál de los abuelos llega."
+      },
+      "commonSurnames": {
+        "2": "«Desde la generación 3» quiere decir que aparece por primera vez con los bisabuelos."
+      },
+      "surnameGenerations": {
+        "1": "Cada barra es una generación; las de arriba son las más cercanas al pie del árbol."
+      }
+    },
+    "nav": {
+      "question": {
+        "home": "La familia de un vistazo"
       }
     }
   },

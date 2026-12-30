@@ -11,18 +11,28 @@ export const NOBODY_CHOSEN = ''
 interface ServedPersons {
   readonly rootPersonId: string
   readonly personIds: readonly string[]
+  /** Whether the tree knows a parent of that person: without one nothing is drawn from them. */
+  readonly hasParents: (personId: string) => boolean
 }
 
 /**
  * The chosen person when the tree has them, else its root person. Whoever said whose
  * descendant they are looks at it as a person of this device, while the tree has that
  * ancestor. A look as somebody else comes before both, while the tree has that person.
+ * Whoever is something else to a person sees it from their place, while there is something
+ * to draw from there.
  */
 export function viewerFrom(chosenId: string | null, tree: ServedPersons): string {
   const looked = lookedAs(chosenId, tree)
   if (looked !== null) return looked
   const self = selfOf(chosenId)
   if (descendantFrom(self, tree) !== null) return DEVICE_VIEWER_ID
+  const remembered = readRememberedViewer(self)
+  if (remembered.kind === 'beside') {
+    const { personId } = remembered
+    const isDrawn = personId !== null && !isDeviceOnly(personId) && tree.hasParents(personId)
+    return isDrawn && tree.personIds.includes(personId) ? personId : tree.rootPersonId
+  }
   const isChosen = self !== null && self !== NOBODY_CHOSEN
   return isChosen && tree.personIds.includes(self) ? self : tree.rootPersonId
 }
@@ -46,7 +56,8 @@ export function lookedAs(
  * What a device answered, while the answer still stands: "not now", a person the tree
  * has, or a descendant of one. Somebody who left the tree was never chosen in this one,
  * and nobody descends here from an ancestor who left it: then the device has no answer.
- * A look answers nothing: what stands is who the device said it is, and the look over it
+ * Whoever is something else to the family answered for good: without the person they named
+ * the tree is drawn from its root. A look answers nothing: what stands is who the device said it is, and the look over it
  * while the tree has its person.
  */
 export function standingAnswer(
@@ -61,6 +72,7 @@ export function standingAnswer(
   }
   const stands =
     chosenId === NOBODY_CHOSEN ||
+    readRememberedViewer(chosenId).kind === 'beside' ||
     personIds.includes(chosenId) ||
     descendantFrom(chosenId, { personIds }) !== null
   return stands ? chosenId : null
@@ -90,7 +102,8 @@ export function descendantFrom(
  * - `you`: somebody of the tree who said "it's me";
  * - `outside`: somebody the tree does not have, who said whose descendant they are;
  * - `looking`: anybody, while they see the tree as another person;
- * - `watching`: whoever said nothing about themself. The tree is drawn from its root.
+ * - `watching`: whoever said nothing about themself, and sees the tree from its root; or
+ *   said that they are something else to the family, and sees it from whom they named.
  */
 export type WhoLooks = 'you' | 'outside' | 'looking' | 'watching'
 
@@ -108,6 +121,18 @@ export function whoLooks(
 /** "Tu familia": only to somebody who said who they are and looks at their own tree. */
 export function speaksToYou(who: WhoLooks | null): boolean {
   return who === 'you' || who === 'outside'
+}
+
+/**
+ * Whether the texts speak of the tree and not to whoever reads them: to somebody who said
+ * that they are something else to the family. "Your grandfather" would be a lie to them.
+ */
+export function speaksOfTheTree(
+  chosenId: string | null,
+  tree: Pick<ServedPersons, 'personIds'>
+): boolean {
+  if (lookedAs(chosenId, tree) !== null) return false
+  return readRememberedViewer(selfOf(chosenId)).kind === 'beside'
 }
 
 /**

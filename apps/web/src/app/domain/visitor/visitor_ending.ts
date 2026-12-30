@@ -12,18 +12,25 @@ export type VisitorEnding =
   | { kind: 'nobody' }
 
 /**
- * From whom the app draws the tree after that ending: the person, the descendant, or the
- * root of the tree. "Another relation" and "I know nobody here" place nobody: the tree is
- * drawn from its root, as after "not now", and the person somebody feels close to is said
- * to whoever keeps the tree, not taken for the viewer.
+ * From whom the app draws the tree after that ending: the person, the descendant, or beside
+ * somebody. "Another relation" places nobody: they see the tree from the place of the person
+ * they chose and are not taken for them. "I know nobody here" chose nobody, and sees it from
+ * its root.
  */
 export type DrawnFrom =
   | { kind: 'person'; personId: string }
   | { kind: 'descendant'; viewer: DescendantViewer }
-  | { kind: 'root' }
+  | { kind: 'beside'; personId: string | null }
 
 export function drawnFrom(ending: VisitorEnding): DrawnFrom {
-  if (ending.kind === 'person') return { kind: 'person', personId: ending.personId }
-  if (ending.kind === 'descendant') return { kind: 'descendant', viewer: ending.viewer }
-  return { kind: 'root' }
+  switch (ending.kind) {
+    case 'person':
+      return { kind: 'person', personId: ending.personId }
+    case 'descendant':
+      return { kind: 'descendant', viewer: ending.viewer }
+    case 'other':
+      return { kind: 'beside', personId: ending.personId }
+    case 'nobody':
+      return { kind: 'beside', personId: null }
+  }
 }

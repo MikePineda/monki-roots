@@ -40,7 +40,7 @@ export class PersonMark implements TreeMark {
     this.key = person.id
     this.name = texts.name(person)
     this.legendary = person.reliability === 'legendary'
-    this.you = person.kinship.value.kind === 'self'
+    this.you = person.kinship.value.kind === 'self' && !texts.speaksOfTheTree()
     this.missing = deviceOnlyKind(person.id) === 'between'
   }
 
