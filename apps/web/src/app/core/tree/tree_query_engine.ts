@@ -5,6 +5,7 @@ import {
   decodeSnapshot,
   feedFacts,
   longestLines,
+  NO_PERSON,
   pedigreeCollapse,
   personIndex,
   treeFacts,
@@ -152,12 +153,17 @@ export class TreeQueryEngine {
         return query.like === null
           ? commonSurnames(this.#surnames, query.limit)
           : similarSurnames(this.#surnames, query.like, query.limit)
-      case 'living':
+      case 'living': {
         // Of the tree as it is served: nobody of the device is a person of it.
+        const { persons, fatherOf, motherOf } = this.#served.graph
         return {
-          ids: this.#served.graph.persons.flatMap(({ id, living }) => (living ? [id] : [])),
+          ids: persons.flatMap(({ id, living }) => (living ? [id] : [])),
           told: tellsOfTheLiving(this.#data),
+          withParents: persons.flatMap(({ id }, row) =>
+            fatherOf[row] !== NO_PERSON || motherOf[row] !== NO_PERSON ? [id] : []
+          ),
         }
+      }
       case 'sides':
         // Of the root, and of the tree as it is served: a viewer changes neither.
         return treeSides(this.#served.graph, this.#facts.rootPersonId)

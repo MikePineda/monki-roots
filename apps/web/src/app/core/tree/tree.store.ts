@@ -940,7 +940,7 @@ export class TreeStore {
     let living: TreeAnswer<'living'>
     try {
       engine = await this.loader.load(snapshot)
-      // Who is alive is what the core read: one rule for a damaged value, in the place that decodes.
+      // Who is alive, and who has parents, is what the core read: one rule for a damaged value, in the place that decodes.
       living = await engine.ask({ kind: 'living', viewerId: snapshot.rootPersonId })
     } catch (error) {
       engine?.close()
@@ -956,11 +956,10 @@ export class TreeStore {
     const { generatedAt, rootPersonId, persons } = snapshot
     const check = fromCache ? 0 : ++this.checks
     const livingIds = new Set(living.ids)
-    const children = new Set(snapshot.links.child)
-    const hasParents = (personId: string) => children.has(persons.id.indexOf(personId))
+    const withParents = new Set(living.withParents)
     this.tree.set({
       ...{ engine, etag, generatedAt, rootPersonId, personIds: persons.id, livingIds },
-      hasParents,
+      hasParents: (personId) => withParents.has(personId),
       livingTold: living.told,
       ...{ fromCache, check, portraits },
     })

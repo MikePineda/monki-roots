@@ -16,6 +16,8 @@ test.use({ trace: 'off', storageState: { cookies: [], origins: [] } })
 
 /** The living father of the root, as the export has him, and his parents. */
 const FATHER = 'Quimbo Tarnáblix van der Krell'
+/** Far down the file, where a column of the served snapshot read as rows says nothing true. */
+const GODFATHER = { id: 'S000253', name: 'Quimbo del Skrindle Tarnáblix', father: 'Tavrik' }
 /** Nobody of the tree, with the surnames of a couple of it. */
 const CHILD = 'Pim Tarnáblix Quándrel'
 /** Another child of theirs: the journeys of this file share the inbox of one tree. */
@@ -200,22 +202,22 @@ test.describe('J26 coming in by a link of the family', () => {
     await comeInAtItsAddress(page, address, 'unknown')
     await typeName(page, 'Zandor Quibble')
     await page.getByTestId('entry.name.notHere').click()
-    await page.getByTestId('entry.people.field').locator('input').fill(FATHER)
-    await page.getByTestId('entry.people.one').filter({ hasText: FATHER }).first().click()
+    await page.getByTestId('entry.people.field').locator('input').fill(GODFATHER.name)
+    await page.getByTestId('entry.people.one').filter({ hasText: GODFATHER.name }).first().click()
     await page.getByTestId('entry.kinship.other').click()
     await page.getByTestId('entry.words.field').locator('textarea').fill('Soy su ahijado')
     await page.getByTestId('entry.words.next').click()
 
     await expect(page.getByTestId('entry.title')).toHaveText('Listo. Ya puedes entrar')
     await expect(page.getByTestId('entry.result.drawn')).toHaveText(
-      `El árbol se dibuja desde ${FATHER}, a quien escogiste.`
+      `El árbol se dibuja desde ${GODFATHER.name}, a quien escogiste.`
     )
     await expect(page.getByTestId('entry.result.words')).toContainText('Soy su ahijado')
     await expect(page.getByTestId('entry.result.outcome')).toContainText('Ya le avisamos')
     await page.getByTestId('entry.result.enter').click()
 
     const isDrawnFromHim = async () => {
-      await expect(page.locator('rt-album')).toContainText('Yortu')
+      await expect(page.locator('rt-album')).toContainText(GODFATHER.father)
       await expect(page.getByTestId('cover.fact')).toBeVisible()
       await expect(page.locator('main')).not.toContainText(/Hola|Tú eres|tus? (papá|abuel|antepas)/)
     }
@@ -229,7 +231,7 @@ test.describe('J26 coming in by a link of the family', () => {
       await isDrawnFromHim()
       await context.setOffline(false)
     }
-    await page.goto(`${family.path}/persona/S000002`)
+    await page.goto(`${family.path}/persona/${GODFATHER.id}`)
     await expect(page.locator('main')).toContainText('El árbol se dibuja desde aquí.')
     await expect(page.locator('main')).not.toContainText('Eres tú')
 
@@ -238,7 +240,7 @@ test.describe('J26 coming in by a link of the family', () => {
     await inbox.getByTestId('inbox.list.entries').click()
     const card = inbox.getByTestId('inbox.card').filter({ hasText: 'Zandor Quibble' })
     await expect(card).toContainText('Soy su ahijado')
-    await expect(card).toContainText(FATHER)
+    await expect(card).toContainText(GODFATHER.name)
 
     // Corrected to somebody of the tree, it speaks to them again.
     await page.goto(`${family.path}/tu`)
