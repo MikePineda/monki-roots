@@ -1,17 +1,19 @@
 import { below } from '../../../testing/descendants-of'
 import { DEVICE_VIEWER_ID, relativeBetweenId } from './device_only_person'
-import { rememberedDescendant, rememberedLook } from './remembered_viewer'
+import { rememberedBeside, rememberedDescendant, rememberedLook } from './remembered_viewer'
 import {
   descendantFrom,
   lookedAs,
   NOBODY_CHOSEN,
   standingAnswer,
   viewerFrom,
+  speaksOfTheTree,
   speaksToYou,
   whoLooks,
 } from './viewer_choice'
 
-const tree = { rootPersonId: 'root', personIds: ['root', 'dad'] }
+const hasParents = () => true
+const tree = { rootPersonId: 'root', personIds: ['root', 'dad'], hasParents }
 
 describe('who looks at a tree', () => {
   it.each([
@@ -25,9 +27,9 @@ describe('who looks at a tree', () => {
 
   it('test_not_now_is_the_root_even_in_a_tree_with_a_person_without_an_id', () => {
     expect(viewerFrom(NOBODY_CHOSEN, tree)).toBe('root')
-    expect(viewerFrom(NOBODY_CHOSEN, { rootPersonId: 'root', personIds: ['root', ''] })).toBe(
-      'root'
-    )
+    expect(
+      viewerFrom(NOBODY_CHOSEN, { rootPersonId: 'root', personIds: ['root', ''], hasParents })
+    ).toBe('root')
   })
 
   it.each([
@@ -43,6 +45,57 @@ describe('who looks at a tree', () => {
   it('test_not_now_stands_in_a_tree_with_a_person_without_an_id_and_in_an_empty_one', () => {
     expect(standingAnswer(NOBODY_CHOSEN, ['root', ''])).toBe(NOBODY_CHOSEN)
     expect(standingAnswer(NOBODY_CHOSEN, [])).toBe(NOBODY_CHOSEN)
+  })
+
+  describe('somebody with another relation, who named a person', () => {
+    const beside = rememberedBeside('dad')
+
+    it('test_the_tree_is_drawn_from_the_person_they_named_and_they_are_not_that_person', () => {
+      expect(viewerFrom(beside, tree)).toBe('dad')
+      expect(whoLooks(beside, tree)).toBe('watching')
+      expect(speaksToYou(whoLooks(beside, tree))).toBe(false)
+      expect(descendantFrom(beside, tree)).toBeNull()
+    })
+
+    it('test_the_tree_is_drawn_from_its_root_when_it_knows_no_parent_of_that_person', () => {
+      const alone = { ...tree, hasParents: (id: string) => id !== 'dad' }
+
+      expect(viewerFrom(beside, alone)).toBe('root')
+      expect(whoLooks(beside, alone)).toBe('watching')
+    })
+
+    it('test_the_tree_is_drawn_from_its_root_when_that_person_left_it_and_nothing_is_asked', () => {
+      const without = { ...tree, personIds: ['root'] }
+
+      expect(viewerFrom(beside, without)).toBe('root')
+      expect(standingAnswer(beside, without.personIds)).toBe(beside)
+    })
+
+    it('test_whoever_knows_nobody_sees_the_tree_from_its_root', () => {
+      const nobody = rememberedBeside(null)
+
+      expect(viewerFrom(nobody, tree)).toBe('root')
+      expect(standingAnswer(nobody, tree.personIds)).toBe(nobody)
+    })
+
+    it('test_nobody_is_beside_a_person_of_the_device', () => {
+      const odd = { ...tree, personIds: ['root', DEVICE_VIEWER_ID] }
+
+      expect(viewerFrom(rememberedBeside(DEVICE_VIEWER_ID), odd)).toBe('root')
+    })
+
+    it.each([
+      [beside, true],
+      [rememberedBeside(null), true],
+      [rememberedBeside('gone'), true],
+      [rememberedLook('gone', beside), true],
+      [rememberedLook('root', beside), false],
+      [NOBODY_CHOSEN, false],
+      ['dad', false],
+      [null, false],
+    ])('test_the_app_speaks_of_the_tree_to_them_and_to_nobody_else: %j %s', (kept, isSaid) => {
+      expect(speaksOfTheTree(kept, tree)).toBe(isSaid)
+    })
   })
 
   it('test_the_answer_of_a_descendant_stands_while_the_tree_has_the_ancestor', () => {
@@ -74,13 +127,13 @@ describe('who looks at a tree', () => {
     expect(descendantFrom(kept, tree)).toEqual(below('dad', 2, 'root'))
     // Nothing is made up for the half that is gone: no viewer, and the question again.
     expect(standingAnswer(kept, ['dad'])).toBeNull()
-    expect(viewerFrom(kept, { rootPersonId: 'dad', personIds: ['dad'] })).toBe('dad')
+    expect(viewerFrom(kept, { rootPersonId: 'dad', personIds: ['dad'], hasParents })).toBe('dad')
   })
 
   it.each([DEVICE_VIEWER_ID, relativeBetweenId(1)])(
     'test_nobody_descends_from_a_device_only_person_or_beside_one: %j',
     (id) => {
-      const odd = { rootPersonId: 'root', personIds: ['root', 'dad'] }
+      const odd = { rootPersonId: 'root', personIds: ['root', 'dad'], hasParents }
 
       expect(descendantFrom(rememberedDescendant(below(id, 1)), odd)).toBeNull()
       expect(descendantFrom(rememberedDescendant(below('dad', 1, id)), odd)).toBeNull()
@@ -97,7 +150,7 @@ describe('who looks at a tree', () => {
   it.each([DEVICE_VIEWER_ID, relativeBetweenId(1)])(
     'test_a_tree_that_has_a_reserved_id_after_all_takes_no_device_only_viewer: %j',
     (taken) => {
-      const odd = { rootPersonId: 'root', personIds: ['root', 'dad', taken] }
+      const odd = { rootPersonId: 'root', personIds: ['root', 'dad', taken], hasParents }
       const kept = rememberedDescendant(below('dad', 3))
 
       expect(viewerFrom(kept, odd)).toBe('root')
@@ -113,7 +166,7 @@ describe('who looks at a tree', () => {
   })
 
   describe('looking as somebody else for a while', () => {
-    const family = { rootPersonId: 'root', personIds: ['root', 'dad', 'grandpa'] }
+    const family = { rootPersonId: 'root', personIds: ['root', 'dad', 'grandpa'], hasParents }
     const outside = rememberedDescendant(below('dad', 1))
 
     it.each([NOBODY_CHOSEN, 'dad', 'root', outside])(
@@ -137,7 +190,7 @@ describe('who looks at a tree', () => {
     )
 
     it('test_a_look_as_somebody_the_tree_no_longer_has_is_over_and_the_device_is_who_it_said', () => {
-      const without = { rootPersonId: 'root', personIds: ['root', 'dad'] }
+      const without = { rootPersonId: 'root', personIds: ['root', 'dad'], hasParents }
 
       expect(lookedAs(rememberedLook('grandpa', 'dad'), without)).toBeNull()
       expect(viewerFrom(rememberedLook('grandpa', 'dad'), without)).toBe('dad')
@@ -155,7 +208,7 @@ describe('who looks at a tree', () => {
     it.each([DEVICE_VIEWER_ID, relativeBetweenId(1)])(
       'test_nobody_looks_as_a_person_of_the_device: %j',
       (id) => {
-        const odd = { rootPersonId: 'root', personIds: ['root', id] }
+        const odd = { rootPersonId: 'root', personIds: ['root', id], hasParents }
 
         expect(lookedAs(rememberedLook(id, 'root'), odd)).toBeNull()
       }

@@ -256,6 +256,10 @@
       "person": "The tree is drawn from you.",
       "descendant": "You are not in the tree. It is drawn from your family.",
       "other": "The tree is drawn from {{name}}.",
+      "fromChosen": "The tree is drawn from {{name}}, whom you chose.",
+      "fromChosenHidden": "The tree is drawn from the person you chose.",
+      "withoutParents": "We do not know the parents of {{name}}. That is why the tree is drawn from {{root}}.",
+      "withoutParentsHidden": "We do not know the parents of the person you chose. That is why the tree is drawn from {{root}}.",
       "said": "What you wrote",
       "saidOf": "How you are related to {{name}}",
       "sending": "We are telling whoever looks after the tree…",
@@ -1533,6 +1537,439 @@
       "surname": {
         "text": "{{count}} of the ancestors in this tree carry the surname {{surname}}. No other comes up more often."
       }
+    },
+    "you": {
+      "pages": {
+        "home": "The person at the foot of the tree, their parents and their grandparents, and a fact about the family every day.",
+        "people": "The ancestors as a fan, as a tree, as a sky of stars or as a list.",
+        "time": "The longest line, where each branch ends and who was alive in each year.",
+        "surnames": "The surnames of the family and the ones that were left on the way."
+      }
+    },
+    "thread": {
+      "loading": "Following the family’s threads…",
+      "question": "Which of their grandparents shall we climb through?",
+      "heading": "From the foot of the tree to {{name}}",
+      "headingHidden": "From the foot of the tree to a relative without a name",
+      "list": "Thread from the foot of the tree to {{name}}",
+      "listHidden": "Thread from the foot of the tree to a relative without a name",
+      "you": "The foot",
+      "step": "Gen. {{generation}} · their {{kinship}}",
+      "toYou": "Go to the foot of the tree",
+      "emptyTitle": "We do not know their grandparents yet",
+      "kinship": "their {{kinship}}"
+    },
+    "relation": {
+      "self": "The tree is drawn from here.",
+      "is": "This is the {{kinship}} of the person at the foot of the tree.",
+      "wouldBe": "This would be the {{kinship}} of the person at the foot of the tree.",
+      "grandparent": {
+        "fathersFather": "This is the father’s father of the person at the foot of the tree.",
+        "fathersMother": "This is the father’s mother of the person at the foot of the tree.",
+        "mothersFather": "This is the mother’s father of the person at the foot of the tree.",
+        "mothersMother": "This is the mother’s mother of the person at the foot of the tree."
+      },
+      "isThrough": {
+        "fathersFather": "This is the {{kinship}} of the person at the foot of the tree, through their father’s father.",
+        "fathersMother": "This is the {{kinship}} of the person at the foot of the tree, through their father’s mother.",
+        "mothersFather": "This is the {{kinship}} of the person at the foot of the tree, through their mother’s father.",
+        "mothersMother": "This is the {{kinship}} of the person at the foot of the tree, through their mother’s mother."
+      },
+      "wouldBeThrough": {
+        "fathersFather": "This would be the {{kinship}} of the person at the foot of the tree, through their father’s father.",
+        "fathersMother": "This would be the {{kinship}} of the person at the foot of the tree, through their father’s mother.",
+        "mothersFather": "This would be the {{kinship}} of the person at the foot of the tree, through their mother’s father.",
+        "mothersMother": "This would be the {{kinship}} of the person at the foot of the tree, through their mother’s mother."
+      },
+      "hadChildrenWith": "Had children with the {{kinship}} of the person at the foot of the tree.",
+      "hadChildrenWithYou": "Had children with the person at the foot of the tree.",
+      "partnerOf": "Appears as the partner of the {{kinship}} of the person at the foot of the tree.",
+      "partnerOfYou": "Appears as the partner of the person at the foot of the tree.",
+      "none": "We found no direct relationship with the person at the foot of the tree.",
+      "short": {
+        "self": "at the foot of the tree",
+        "is": "their {{kinship}}",
+        "hadChildrenWith": "had children with their {{kinship}}",
+        "hadChildrenWithYou": "had children with the person at the foot of the tree",
+        "partnerOf": "partner of their {{kinship}}",
+        "partnerOfYou": "their partner"
+      }
+    },
+    "person": {
+      "path": "From the foot of the tree to {{name}}",
+      "pathHidden": "From the foot of the tree to this person",
+      "you": "The foot",
+      "step": "their {{kinship}}",
+      "paths": "{{name}} is reached by {{count}} paths",
+      "pathsHidden": "This person is reached by {{count}} paths",
+      "countlessPaths": "{{name}} is reached by {{count}} paths",
+      "countlessPathsHidden": "This person is reached by {{count}} paths",
+      "through": {
+        "fathersFather": "Through {{name}}, their father’s father",
+        "fathersMother": "Through {{name}}, their father’s mother",
+        "mothersFather": "Through {{name}}, their mother’s father",
+        "mothersMother": "Through {{name}}, their mother’s mother"
+      },
+      "throughHidden": {
+        "fathersFather": "Through their father’s father",
+        "fathersMother": "Through their father’s mother",
+        "mothersFather": "Through their mother’s father",
+        "mothersMother": "Through their mother’s mother"
+      },
+      "leadsHere": "This is the way to this person",
+      "way": "The way there:"
+    },
+    "search": {
+      "foundMore": "The {{count}} people closest to the foot of the tree. Type more letters to find the rest."
+    },
+    "fan": {
+      "you": "The foot",
+      "backToYou": "Back to the foot of the tree",
+      "emptyTitle": "We do not know their parents yet"
+    },
+    "people": {
+      "yours": {
+        "0": "Whoever is in the middle",
+        "1": "Their parents",
+        "2": "Their grandparents",
+        "3": "Their great-grandparents",
+        "4": "Their 2nd great-grandparents",
+        "5": "Their 3rd great-grandparents",
+        "6": "Their 4th great-grandparents",
+        "7": "Their 5th great-grandparents"
+      }
+    },
+    "lineEnds": {
+      "summary": {
+        "one": "This tree ends at {{count}} person: nobody has written down yet who their parents were.",
+        "other": "This tree ends at {{count}} people: nobody has written down yet who their parents were."
+      },
+      "generations": {
+        "incomplete": "We know {{known}} of their {{expected}} parents"
+      },
+      "ends": {
+        "title": "The nearest ones to the foot of the tree"
+      },
+      "emptyTitle": "This tree ends at its foot",
+      "emptyText": "Nobody has written down yet who the parents of the person at the foot of the tree are. Anybody who knows can tell whoever looks after the tree, who can then add them.",
+      "kinship": "their {{kinship}} · generation {{generation}}",
+      "table": {
+        "kinship": "Relationship"
+      }
+    },
+    "timeline": {
+      "loading": "Placing the family in time…",
+      "nobody": "We know of no ancestor in this tree who was alive in {{year}}.",
+      "alive": {
+        "one": "In {{year}}, {{count}} of the ancestors in this tree was alive.",
+        "other": "In {{year}}, {{count}} of the ancestors in this tree were alive."
+      },
+      "noneShared": "Nobody is reached through more than one grandparent that year.",
+      "shared": {
+        "one": "{{count}} more is reached through more than one grandparent.",
+        "other": "{{count}} others are reached through more than one grandparent."
+      },
+      "parents": {
+        "one": "And {{count}} is one of the parents of the person at the foot of the tree.",
+        "other": "And {{count}} are the parents of the person at the foot of the tree."
+      },
+      "periods": {
+        "title": "The ancestors through the centuries",
+        "others": "Through several, or their parents"
+      },
+      "line": {
+        "fromYou": "From the foot of the tree to generation {{to}}"
+      },
+      "emptyText": "Nobody has written down when the ancestors in this tree lived. Anybody who knows can tell whoever looks after the tree, who can then add it.",
+      "kinship": "their {{kinship}}"
+    },
+    "map": {
+      "born": {
+        "one": "We know the country where {{count}} of the ancestors in this tree was born: {{countries}}.",
+        "other": "We know the country where {{count}} of the ancestors in this tree were born: {{countries}}."
+      },
+      "bornThen": {
+        "one": "In the {{century}} century, {{count}} of the ancestors in this tree was born, in {{countries}}.",
+        "other": "In the {{century}} century, {{count}} of the ancestors in this tree were born, in {{countries}}."
+      },
+      "drawing": "Map of the world with the countries where the ancestors in this tree were born. The list and the table on this page say the same.",
+      "keys": "Map. Arrows: move it. Plus and minus: zoom in and out. Zero: fit it to the ancestors in this tree. To choose a country, use the list below.",
+      "fit": "All the countries",
+      "emptyText": "Nobody has recorded where the ancestors in this tree were born. Anybody who knows can tell whoever looks after the tree, who can then add it.",
+      "outsideOwnAnd": {
+        "one": "Outside this view: {{country}}, where the person at the foot of the tree was born, and {{count}} more country, with {{births}}.",
+        "other": "Outside this view: {{country}}, where the person at the foot of the tree was born, and {{count}} more countries, with {{births}}."
+      },
+      "outsideOwn": "Outside this view: {{country}}, where the person at the foot of the tree was born, with {{births}}.",
+      "outsideOwnOnly": "Outside this view: {{country}}, where the person at the foot of the tree was born."
+    },
+    "surnames": {
+      "loading": "Gathering the family’s surnames…",
+      "emptyTitle": "We do not know their parents yet",
+      "order": {
+        "none": "We do not know any of the {{total}} surnames in that generation yet.",
+        "known": {
+          "all": "We know the {{total}} surnames",
+          "some": "We know {{known}} of the {{total}} surnames"
+        },
+        "gaps": "The gaps are an invitation: ask the family who they were.",
+        "recite": "The surnames in order",
+        "list": "The {{total}} surnames in the traditional order"
+      },
+      "threads": {
+        "owner": {
+          "viewer": "That of the person at the foot of the tree",
+          "fathersFather": "Their father’s father’s",
+          "fathersMother": "Their father’s mother’s",
+          "mothersFather": "Their mother’s father’s",
+          "mothersMother": "Their mother’s mother’s"
+        }
+      },
+      "ranking": {
+        "distinct": {
+          "one": "Among the ancestors in this tree there is {{count}} different surname.",
+          "other": "Among the ancestors in this tree there are {{count}} different surnames."
+        },
+        "notFound": "None of the ancestors in this tree has a surname with “{{text}}”."
+      },
+      "side": {
+        "times": {
+          "one": "It arrives once",
+          "other": "It arrives {{count}} times"
+        },
+        "through": "It comes through {{people}}.",
+        "givers": "Who gave it",
+        "positions": "Surname number {{list}}"
+      }
+    },
+    "sky": {
+      "loading": "Drawing the sky…",
+      "emptyTitle": "We do not know their parents yet",
+      "emptyText": "This sky starts with them. Anybody who knows can tell whoever looks after the tree, who can then add them.",
+      "farthest": {
+        "one": "The farthest is {{count}} generation away.",
+        "other": "The farthest is {{count}} generations away, by the shortest path."
+      },
+      "several": {
+        "one": "{{count}} person is reached by several paths. They appear only once, by the shortest.",
+        "other": "{{count}} people are reached by several paths. Each appears only once, by the shortest."
+      },
+      "chartLabel": "Star chart of the ancestors: the person at the foot of the tree in the middle and a star for each person. The list has the same people.",
+      "mark": {
+        "pole": "The foot",
+        "near": "Close"
+      },
+      "help": "Each circle is a generation. The constellations are the branches of the great-grandparents and carry their surname. Zoom in and tap a star to see who it is.",
+      "through": {
+        "fathersFather": "through their father’s father",
+        "fathersMother": "through their father’s mother",
+        "mothersFather": "through their mother’s father",
+        "mothersMother": "through their mother’s mother"
+      },
+      "startsAt": "Starts at their {{head}}.",
+      "nearest": "The person at the foot of the tree, their parents and their grandparents",
+      "tableLabel": "The constellations of this sky",
+      "towardsYou": "Towards the middle",
+      "repeated": "They are reached by several paths. Here they are by the shortest."
+    },
+    "share": {
+      "voice": "The card speaks of the tree.",
+      "set": {
+        "action": "This tree in {{count}} cards"
+      }
+    },
+    "card": {
+      "origin": "From a family tree",
+      "title": "This tree in numbers",
+      "fact": {
+        "repeatedName": {
+          "one": "{{count}} of the ancestors in this tree was called {{name}}. No name comes up more often.",
+          "other": "{{count}} of the ancestors in this tree were called {{name}}. No name comes up more often."
+        },
+        "severalPaths": {
+          "one": "This tree reaches {{count}} ancestor by more than one path: {{name}}, by {{paths}} different paths.",
+          "other": "This tree reaches {{count}} ancestors by more than one path. It reaches {{name}} by {{paths}} different paths."
+        },
+        "countlessPaths": {
+          "one": "This tree reaches {{count}} ancestor by more than one path: {{name}}, by more than a million different paths.",
+          "other": "This tree reaches {{count}} ancestors by more than one path. It reaches {{name}} by more than a million different paths."
+        },
+        "deepestLine": {
+          "unnamed": {
+            "fathersFather": "This tree goes farthest through the father’s father of the person at its foot: {{count}} generations.",
+            "fathersMother": "This tree goes farthest through the father’s mother of the person at its foot: {{count}} generations.",
+            "mothersFather": "This tree goes farthest through the mother’s father of the person at its foot: {{count}} generations.",
+            "mothersMother": "This tree goes farthest through the mother’s mother of the person at its foot: {{count}} generations."
+          }
+        }
+      },
+      "facts": {
+        "oldestAncestor": {
+          "text": "By the dates written down, the oldest year among the ancestors in this tree is {{year}}, and it belongs to {{name}}."
+        },
+        "longestLived": {
+          "one": "By the dates written down, none of the ancestors in this tree lived longer than {{name}}: about {{count}} year.",
+          "other": "By the dates written down, none of the ancestors in this tree lived longer than {{name}}: about {{count}} years."
+        },
+        "longestLivedUnsourced": {
+          "one": "According to an entry without sources, none of the ancestors in this tree lived longer than {{name}}: about {{count}} year.",
+          "other": "According to an entry without sources, none of the ancestors in this tree lived longer than {{name}}: about {{count}} years."
+        },
+        "severalPaths": {
+          "one": "This tree reaches {{count}} ancestor by more than one path: {{name}}, by {{paths}} different paths.",
+          "other": "This tree reaches {{count}} ancestors by more than one path. It reaches {{name}} by {{paths}} different paths."
+        },
+        "youngestParent": {
+          "text": "By the dates written down, none of the ancestors in this tree had a child at a younger age than {{name}}: about {{age}} years old when {{child}} was born, in {{year}}."
+        },
+        "youngestParentUnsourced": {
+          "text": "According to an entry without sources, none of the ancestors in this tree had a child at a younger age than {{name}}: about {{age}} years old when {{child}} was born, in {{year}}."
+        },
+        "oldestParent": {
+          "text": "By the dates written down, none of the ancestors in this tree had a child at an older age than {{name}}: about {{age}} years old when {{child}} was born, in {{year}}."
+        },
+        "oldestParentUnsourced": {
+          "text": "According to an entry without sources, none of the ancestors in this tree had a child at an older age than {{name}}: about {{age}} years old when {{child}} was born, in {{year}}."
+        },
+        "largestFamily": {
+          "both": "The tree has {{children}} children written down for {{father}} and {{mother}}, not counting the living. No other family of the ancestors in this tree has more.",
+          "one": "The tree has {{children}} children written down for {{name}}, not counting the living. No other family of the ancestors in this tree has more."
+        },
+        "sameDay": {
+          "title": "The same day as the person at the foot of the tree",
+          "one": "{{name}} was born on {{day}}, like the person at the foot of the tree, in {{year}}.",
+          "other": "{{count}} of the ancestors in this tree were born on {{day}}, like the person at its foot. The earliest was {{name}}, in {{year}}."
+        },
+        "changedCountry": {
+          "one": "We know of {{count}} ancestor who was born in one country and died in another, by today’s borders: from {{from}} to {{to}}.",
+          "other": "We know of {{count}} ancestors who were born in one country and died in another, by today’s borders. No change comes up more often than from {{from}} to {{to}}: {{times}}."
+        },
+        "busiestCentury": {
+          "text": "{{count}} of the {{dated}} ancestors in this tree with a year of birth were born in the {{century}} century. No other century has more."
+        },
+        "parentAge": {
+          "single": "In the {{century}} century, the ancestors in this tree were on average about {{age}} years old when their children were born.",
+          "several": "In the {{first}} century, the ancestors in this tree were on average about {{firstAge}} years old when their children were born. In the {{last}}, about {{lastAge}}."
+        },
+        "knownGenerations": {
+          "title": "How far they are all known",
+          "both": "We know all the ancestors in this tree up to generation {{complete}}, counting the parents of the person at its foot as 1. In generation {{sparse}} we only know {{known}} of the {{expected}} there is room for.",
+          "complete": "We know all the ancestors in this tree up to generation {{complete}}, counting the parents of the person at its foot as 1.",
+          "sparse": "In generation {{sparse}}, counting the parents of the person at its foot as 1, we only know {{known}} of the {{expected}} there is room for."
+        },
+        "titled": {
+          "one": "{{count}} of the ancestors in this tree has a title of nobility written down.",
+          "other": "{{count}} of the ancestors in this tree have a title of nobility written down.",
+          "shared": "{{count}} of the ancestors in this tree have a title of nobility written down. None comes up more often than “{{title}}”: {{times}} have it."
+        },
+        "occupation": {
+          "text": "{{count}} of the ancestors in this tree have the same occupation written down: “{{occupation}}”. No other comes up more often."
+        },
+        "countries": {
+          "title": "The countries of this tree",
+          "one": "All the ancestors whose birthplace we are sure of come from {{count}} country of today: {{country}}.",
+          "other": "We know that the ancestors in this tree were born in {{count}} countries of today. None comes up more often than {{country}}."
+        },
+        "farthest": {
+          "text": "Between the birthplace of the person at the foot of the tree and that of {{name}} there are about {{distance}} kilometres in a straight line. We know of nobody born farther away."
+        },
+        "surname": {
+          "text": "{{count}} of the ancestors in this tree carry the surname {{surname}}. No other comes up more often."
+        }
+      },
+      "side": {
+        "fathersFather": "the father’s father",
+        "fathersMother": "the father’s mother",
+        "mothersFather": "the mother’s father",
+        "mothersMother": "the mother’s mother"
+      },
+      "line": {
+        "total": {
+          "reaches": "Through {{side}}, the longest line goes back to {{year}}: {{count}} generations.",
+          "undated": "Through {{side}}, the longest line has {{count}} generations."
+        },
+        "documented": {
+          "reaches": "Through {{side}}, the longest line, legend left out, goes back to {{year}}: {{count}} generations.",
+          "undated": "Through {{side}}, the longest line, legend left out, has {{count}} generations."
+        }
+      },
+      "map": {
+        "born": {
+          "one": "The country where {{count}} of the ancestors in this tree was born is known: {{countries}}.",
+          "other": "The country where {{count}} of the ancestors in this tree were born is known: {{countries}}."
+        },
+        "bornThen": {
+          "one": "In the {{century}} century, {{count}} of the ancestors in this tree was born, in {{countries}}.",
+          "other": "In the {{century}} century, {{count}} of the ancestors in this tree were born, in {{countries}}."
+        }
+      },
+      "fan": {
+        "heading": "A tree as a fan",
+        "finding": "{{known}} of {{total}} ancestors in {{generations}} generations are known."
+      },
+      "sky": {
+        "heading": "A sky of ancestors",
+        "finding": {
+          "one": "This sky has {{count}} star: one known ancestor, in {{generations}}.",
+          "other": "This sky has {{count}} stars: one known ancestor in each, in {{generations}}."
+        }
+      },
+      "generations": {
+        "heading": "How far back the family is known",
+        "finding": "{{known}} of {{expected}} {{name}} are known."
+      },
+      "years": {
+        "heading": "The ancestors through time",
+        "estimates": "When a date is missing, it is worked out.",
+        "alive": {
+          "one": "In {{year}}, {{count}} of the ancestors in this tree was alive.",
+          "other": "In {{year}}, {{count}} of the ancestors in this tree were alive."
+        }
+      },
+      "ledger": {
+        "heading": "The {{count}} surnames",
+        "from": "They come from {{count}} {{name}}, in the traditional order."
+      },
+      "surname": {
+        "dated": "The surname {{surname}} comes from {{year}}, through a line of {{count}} generations.",
+        "partlyDated": "The surname {{surname}} comes through a line of {{count}} generations. The earliest known year is {{year}}.",
+        "undated": "The surname {{surname}} comes through a line of {{count}} generations.",
+        "datedByDeath": "The surname {{surname}} comes from {{year}} at least, through a line of {{count}} generations.",
+        "single": "The surname {{surname}} was already in the family in {{year}}.",
+        "singleByDeath": "The surname {{surname}} has been in the family since {{year}} at least."
+      },
+      "ancestor": {
+        "heading": "In the family: {{kinship}}",
+        "paths": "This person is reached by {{count}} different paths.",
+        "countlessPaths": "This person is reached by {{count}} different paths."
+      }
+    },
+    "journey": {
+      "emptyTitle": "We do not know their parents yet",
+      "nearer": "Towards the foot of the tree",
+      "nearerName": "Towards the foot of the tree: one generation",
+      "river": {
+        "title": "The river of the family",
+        "label": "River of the family: one column per generation, split between the countries they were born in. The table view has the same data."
+      },
+      "shortest": "Whoever is reached by several paths counts once, in the nearest generation."
+    },
+    "reading": {
+      "surnames": {
+        "1": "They go in the traditional order: first the father’s, then the mother’s, and so on back.",
+        "2": "The colour and the shape say which grandparent it comes through."
+      },
+      "commonSurnames": {
+        "2": "“From generation 3” means that it first appears with the great-grandparents."
+      },
+      "surnameGenerations": {
+        "1": "Each bar is a generation; those at the top are the closest to the foot of the tree."
+      }
+    },
+    "nav": {
+      "question": {
+        "home": "The family at a glance"
+      }
     }
   },
   "lineEnds": {
@@ -1611,7 +2048,7 @@
       "legendary": "legend"
     },
     "emptyTitle": "Your tree ends with you",
-    "emptyText": "Nobody has written down yet who your parents are. If you know, tell whoever looks after the tree so they can add them.",
+    "emptyText": "Nobody has written down yet who your parents are. Anybody who knows can tell whoever looks after the tree, who can then add them.",
     "summaryOther": {
       "one": "The tree ends at {{count}} person: nobody has written down yet who their parents were.",
       "other": "The tree ends at {{count}} people: nobody has written down yet who their parents were."
@@ -1704,7 +2141,7 @@
       "generation": "Generation {{from}}"
     },
     "emptyTitle": "There are no dates yet",
-    "emptyText": "Nobody has written down when your ancestors lived. If you know a year, tell whoever looks after the tree so they can add it.",
+    "emptyText": "Nobody has written down when your ancestors lived. Anybody who knows can tell whoever looks after the tree, who can then add it.",
     "lead": {
       "yours": "Choose a year and see which of your ancestors were alive then.",
       "other": "Choose a year and see who of the family was alive then."
@@ -1820,7 +2257,7 @@
     },
     "today": "We use the countries of today, although they had other names or borders then.",
     "emptyTitle": "There are no places yet",
-    "emptyText": "Nobody has recorded where your ancestors were born. If you know, tell whoever looks after the tree so they can add it.",
+    "emptyText": "Nobody has recorded where your ancestors were born. Anybody who knows can tell whoever looks after the tree, who can then add it.",
     "unplacedTitle": "No place makes it onto the map",
     "unplacedText": "Some birthplaces are written down, but we cannot tell which country any of them was in. What was written is on the page of each person.",
     "andGuesses": {
@@ -1862,7 +2299,7 @@
     "title": "Surnames",
     "loading": "Gathering your family’s surnames…",
     "emptyTitle": "We do not know your parents yet",
-    "emptyText": "Surnames come from them. If you know who they are, tell whoever looks after the tree so they can add them.",
+    "emptyText": "Surnames come from them. Anybody who knows can tell whoever looks after the tree, who can then add them.",
     "partFailed": "We could not get this part.",
     "order": {
       "choose": "How many surnames",
@@ -2053,7 +2490,7 @@
     "title": "Star chart",
     "loading": "Drawing your sky…",
     "emptyTitle": "We do not know your parents yet",
-    "emptyText": "Your sky starts with them. If you know who they are, tell whoever looks after the tree so they can add them.",
+    "emptyText": "Your sky starts with them. Anybody who knows can tell whoever looks after the tree, who can then add them.",
     "summary": {
       "one": "{{count}} known ancestor: a single star.",
       "other": "{{count}} known ancestors, each one a single star."
@@ -2576,7 +3013,7 @@
     "title": "The journey",
     "loading": "Getting the journey ready…",
     "emptyTitle": "We do not know your parents yet",
-    "emptyText": "The journey starts with them. If you know who they are, tell whoever looks after the tree so they can add them.",
+    "emptyText": "The journey starts with them. Anybody who knows can tell whoever looks after the tree, who can then add them.",
     "chart": "Journey",
     "generation": "Generation {{generation}}",
     "around": "around {{year}}",

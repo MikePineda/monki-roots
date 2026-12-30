@@ -14,9 +14,11 @@ import { Title } from '@angular/platform-browser'
 import { Router, RouterOutlet } from '@angular/router'
 import { TranslocoPipe, translateSignal } from '@jsverse/transloco'
 import { AppUpdater } from '../../core/app_update/app_updater'
+import { LanguageService } from '../../core/i18n/language.service'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { ScrollReturn } from '../../core/navigation/scroll_return'
 import { WayBack } from '../../core/navigation/way_back'
+import { EarlierAnswer } from '../../core/visitor/earlier_answer'
 import { PortraitStore } from '../../core/portrait/portrait.store'
 import { CardSharing } from '../../core/sharing/card_sharing'
 import { TreeGate } from '../../core/tree/tree_gate'
@@ -278,6 +280,13 @@ export default class TreeLayout {
     inject(PortraitStore)
     // Counts the pages behind from the first one.
     inject(WayBack)
+    inject(EarlierAnswer)
+    const language = inject(LanguageService)
+    effect(() => {
+      const isOfTheTree = this.store.speaksOfTheTree()
+      untracked(() => language.speakOfTheTree(isOfTheTree))
+    })
+    inject(DestroyRef).onDestroy(() => language.speakOfTheTree(false))
     const title = inject(Title)
     const outside = title.getTitle()
     // The tab, its history and whoever looks over a shoulder: no person is named there.

@@ -238,7 +238,7 @@ export class EntryVisit {
       from.kind === 'person'
         ? this.store.chooseViewer(from.personId)
         : from.kind === 'descendant' && this.store.chooseDescendantOf(from.viewer)
-    if (!isDrawn) this.store.chooseNobody()
+    if (!isDrawn) this.store.chooseBeside(from.kind === 'beside' ? from.personId : null)
   }
 
   private backBy(depth: number): Promise<void> {

@@ -11,6 +11,11 @@ export type RememberedViewer =
   /** Somebody the tree does not have, who said whose descendant they are. */
   | { kind: 'descendant'; of: DescendantViewer }
   /**
+   * Something else to the family, or nobody of it: they see the tree from the place of the
+   * person they named, `null` for nobody, and are not that person.
+   */
+  | { kind: 'beside'; personId: string | null }
+  /**
    * The tree as somebody else sees it, for a while ("Ver el árbol como esta persona"), and
    * what the device had answered about itself, as it was kept: the way back.
    */
@@ -26,6 +31,13 @@ const DESCENDANT = ' descendant:'
 /** The line, the ancestor and the other ancestor beside them: ids can hold any character. */
 export function rememberedDescendant({ personId, line, partnerId }: DescendantViewer): string {
   return `${DESCENDANT}${JSON.stringify([lineCode(line), personId, partnerId])}`
+}
+
+/** Kept like a descendant, with the person they named. */
+const BESIDE = ' beside:'
+
+export function rememberedBeside(personId: string | null): string {
+  return `${BESIDE}${JSON.stringify([personId])}`
 }
 
 /**
@@ -57,19 +69,33 @@ export function readRememberedViewer(kept: string | null): RememberedViewer {
   if (kept.startsWith(LOOK)) {
     return keptLook(kept.slice(LOOK.length)) ?? { kind: 'person', personId: kept }
   }
+  if (kept.startsWith(BESIDE)) {
+    return keptBeside(kept.slice(BESIDE.length)) ?? { kind: 'person', personId: kept }
+  }
   if (!kept.startsWith(DESCENDANT)) return { kind: 'person', personId: kept }
   const of = keptDescendant(kept.slice(DESCENDANT.length))
   return of === null ? { kind: 'person', personId: kept } : { kind: 'descendant', of }
 }
 
-/** A look over a look was never written: it says nothing, like any text that is not whole. */
-function keptLook(text: string): RememberedViewer | null {
-  let kept: unknown
+function keptBeside(text: string): RememberedViewer | null {
+  const kept = parsed(text)
+  if (!Array.isArray(kept) || kept.length !== 1) return null
+  const [personId] = kept as unknown[]
+  const isWhole = personId === null || (typeof personId === 'string' && personId !== '')
+  return isWhole ? { kind: 'beside', personId } : null
+}
+
+function parsed(text: string): unknown {
   try {
-    kept = JSON.parse(text)
+    return JSON.parse(text)
   } catch {
     return null
   }
+}
+
+/** A look over a look was never written: it says nothing, like any text that is not whole. */
+function keptLook(text: string): RememberedViewer | null {
+  const kept = parsed(text)
   if (!Array.isArray(kept) || kept.length !== 2) return null
   const [personId, self] = kept as unknown[]
   if (typeof personId !== 'string' || personId === '') return null
@@ -78,12 +104,7 @@ function keptLook(text: string): RememberedViewer | null {
 }
 
 function keptDescendant(text: string): DescendantViewer | null {
-  let kept: unknown
-  try {
-    kept = JSON.parse(text)
-  } catch {
-    return null
-  }
+  const kept = parsed(text)
   if (!Array.isArray(kept) || kept.length !== 3) return null
   const [code, personId, partnerId] = kept as unknown[]
   const line = readLineCode(code)

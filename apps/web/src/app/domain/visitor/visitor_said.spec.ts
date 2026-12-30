@@ -178,9 +178,12 @@ describe('whom the tree is drawn from after an ending', () => {
     expect(drawnFrom(ENDINGS.descendant)).toEqual({ kind: 'descendant', viewer: grandchild })
   })
 
-  it('test_another_relation_and_knowing_nobody_draw_the_tree_from_its_root', () => {
-    // Also with a person: being close to somebody is not being them.
-    expect(drawnFrom(ENDINGS.other)).toEqual({ kind: 'root' })
-    expect(drawnFrom(ENDINGS.nobody)).toEqual({ kind: 'root' })
+  it('test_another_relation_draws_the_tree_beside_the_person_they_chose', () => {
+    // Being close to somebody is not being them.
+    expect(drawnFrom(ENDINGS.other)).toEqual({ kind: 'beside', personId: 'dad' })
+  })
+
+  it('test_knowing_nobody_draws_the_tree_beside_nobody_which_is_its_root', () => {
+    expect(drawnFrom(ENDINGS.nobody)).toEqual({ kind: 'beside', personId: null })
   })
 })

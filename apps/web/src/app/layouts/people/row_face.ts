@@ -21,7 +21,7 @@ export function rowFace(): (person: { id: string; name: string }, branch?: Branc
       portrait: portraits.of(id),
       initials: kind === 'viewer' ? texts.key('person.you') : monogram(name),
       missing: kind === 'between',
-      you: id === store.viewer(),
+      you: id === store.you(),
       ...(branch && { branch }),
     }
   }

@@ -1,4 +1,5 @@
 import { viewerStorageKey } from '../app/core/tree/viewer.storage'
+import { rememberedBeside } from '../app/domain/tree/remembered_viewer'
 import { NOBODY_CHOSEN } from '../app/domain/tree/viewer_choice'
 
 /**
@@ -26,4 +27,9 @@ export async function sayNotNow(host: HTMLElement): Promise<void> {
     return button!
   })
   notNow.click()
+}
+
+/** A guest who is something else to the family and named a person of the tree, or nobody. */
+export function rememberBeside(personId: string | null, slug = 'glim'): void {
+  localStorage.setItem(viewerStorageKey(slug), rememberedBeside(personId))
 }

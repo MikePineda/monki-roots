@@ -1,6 +1,7 @@
 import { linesTo } from './descendant_line'
 import {
   readRememberedViewer,
+  rememberedBeside,
   rememberedDescendant,
   rememberedLook,
   selfOf,
@@ -55,6 +56,27 @@ describe('what a device remembers of who looks at a tree', () => {
     'test_what_was_kept_before_the_way_up_was_asked_is_nobody_of_the_tree_so_the_device_is_asked_again: %j',
     (kept) => {
       // It says how far below and not through whom: nothing is made up for what it lacks.
+      expect(readRememberedViewer(kept)).toEqual({ kind: 'person', personId: kept })
+    }
+  )
+
+  it.each(['dad', 'x"y, [z]', null])(
+    'test_whoever_is_something_else_to_the_family_is_read_back_with_the_person_they_named: %j',
+    (personId) => {
+      const kept = rememberedBeside(personId)
+
+      expect(readRememberedViewer(kept)).toEqual({ kind: 'beside', personId })
+      expect(readRememberedViewer(rememberedLook('grandpa', kept))).toEqual({
+        ...{ kind: 'look', personId: 'grandpa', self: kept },
+      })
+      // No id of a person begins with a space.
+      expect(kept.trimStart()).not.toBe(kept)
+    }
+  )
+
+  it.each([' beside:', ' beside:[]', ' beside:[7]', ' beside:[""]', ' beside:["dad",1]'])(
+    'test_a_text_that_does_not_say_whom_is_nobody_of_the_tree: %j',
+    (kept) => {
       expect(readRememberedViewer(kept)).toEqual({ kind: 'person', personId: kept })
     }
   )

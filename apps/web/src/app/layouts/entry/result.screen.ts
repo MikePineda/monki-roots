@@ -124,7 +124,7 @@ export class ResultScreen {
   private readonly texts = inject(PhraseTexts)
   private readonly faces = personFaces()
   private readonly words = viewerWords()
-  private readonly rootNames = lastValue(this.store.viewerNames())
+  private readonly names = lastValue(this.store.viewerNames())
   protected readonly oneSide = oneSideNote()
 
   /** Read once: correcting it leads to another question, and back to a screen drawn anew. */
@@ -139,6 +139,11 @@ export class ResultScreen {
       : undefined
   )
 
+  private readonly hasChosen = this.ending?.kind === 'other' && this.ending.personId !== null
+  private readonly chosen = computed(() =>
+    this.about.hasValue() ? this.about.value().at(0) : undefined
+  )
+
   protected readonly title = computed(() => {
     // By name only as the tree has it: the order of what they typed is theirs, not known.
     const known = this.ending?.kind === 'person' ? this.words()?.givenName : ''
@@ -149,11 +154,19 @@ export class ResultScreen {
   protected readonly drawn = computed(() => {
     if (this.ending?.kind === 'person') return this.texts.key('entry.result.person')
     if (this.ending?.kind === 'descendant') return this.texts.key('entry.result.descendant')
-    const root = this.rootNames()?.root
-    return root ? this.texts.key('entry.result.other', { name: this.faces.nameOf(root) }) : ''
+    const names = this.names()
+    const chosen = this.chosen()
+    // Until both are known: which sentence is true depends on who they are.
+    if (names === undefined || (this.hasChosen && chosen === undefined)) return ''
+    const root = this.faces.nameOf(names.root)
+    if (chosen === undefined) return this.texts.key('entry.result.other', { name: root })
+    const name = chosen.name.trim()
+    const say = (key: string) =>
+      this.texts.key(`entry.result.${key}${name === '' ? 'Hidden' : ''}`, { name, root })
+    return say(this.store.viewer() === chosen.id ? 'fromChosen' : 'withoutParents')
   })
   protected readonly saidHeading = computed(() => {
-    const person = this.about.hasValue() ? this.about.value().at(0) : undefined
+    const person = this.chosen()
     return person === undefined
       ? this.texts.key('entry.result.said')
       : this.texts.key('entry.result.saidOf', { name: this.faces.nameOf(person) })

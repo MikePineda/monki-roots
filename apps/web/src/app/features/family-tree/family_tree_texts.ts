@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { PortraitStore } from '../../core/portrait/portrait.store'
+import { TreeStore } from '../../core/tree/tree.store'
 import type { FamilyTree, FamilyTreePerson } from '../../core/tree/tree_view_models'
 import { centuryText } from '../../domain/century'
 import { birthCenturies } from '../../domain/family_tree/birth_centuries'
@@ -38,6 +39,8 @@ export function markId({ kind, number }: FamilyTreePlace): string {
 export class FamilyTreeTexts {
   readonly phrases = inject(PhraseTexts)
   private readonly portraits = inject(PortraitStore)
+  /** Whoever looks is not the person the tree is drawn from. */
+  readonly speaksOfTheTree = inject(TreeStore).speaksOfTheTree
 
   key(key: string, params: NestedPhrase['params'] = {}): string {
     return this.phrases.key(key, params)

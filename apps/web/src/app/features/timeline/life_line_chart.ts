@@ -195,9 +195,10 @@ export class LifeLineChart {
     return {
       ...{ id, life, legendary, link: personPath(this.store.slug() ?? '', id) },
       face: this.face({ id, name: person.name }, this.slot()),
-      name: isViewer
-        ? texts.key('thread.you')
-        : person.name.trim() || texts.key(namePlaceholderKey({ id, living })),
+      name:
+        isViewer && !this.store.speaksOfTheTree()
+          ? texts.key('thread.you')
+          : person.name.trim() || texts.key(namePlaceholderKey({ id, living })),
       years: [
         ...(lived ? [texts.say(lifespanPhrase(lived, language))] : []),
         ...(isSaidToLive({ id, living }) ? [texts.key('lineEnds.alive')] : []),

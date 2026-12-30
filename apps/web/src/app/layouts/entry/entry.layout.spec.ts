@@ -392,6 +392,39 @@ describe('coming in by a link', () => {
       expect(find('entry.result.album')).toBeNull()
     })
 
+    it('test_another_relation_draws_the_tree_from_the_person_they_chose_and_says_why', async () => {
+      const { press, says, server, type, find } = await lookFor('Ombria')
+      await press('entry.people.one')
+      await press('entry.kinship.other')
+      await type('entry.words.field', 'Soy su ahijado')
+      await press('entry.words.next')
+      await says('entry.title', /Ya puedes entrar/)
+
+      await says(
+        'entry.result.drawn',
+        'El árbol se dibuja desde Ombria Lucía Ñandrél Vexlantis, a quien escogiste.'
+      )
+      expect(server.saidAnswers.at(-1)?.identity).toEqual({
+        ...{ kind: 'other', personId: 'aunt', note: 'Soy su ahijado' },
+      })
+      const store = TestBed.inject(TreeStore)
+      expect([store.viewer(), store.whoLooks()]).toEqual(['aunt', 'watching'])
+      expect(find('entry.title')!.textContent).not.toContain('Ombria')
+    })
+
+    it('test_a_person_without_known_parents_leaves_the_root_and_it_is_said_why', async () => {
+      const { press, says, type } = await lookFor('Fenna')
+      await press('entry.people.one')
+      await press('entry.kinship.other')
+      await type('entry.words.field', 'Soy su ahijado')
+      await press('entry.words.next')
+
+      await says(
+        'entry.result.drawn',
+        'No conocemos a los papás de Fenna Vexlantis. Por eso el árbol se dibuja desde Zelpha Glimworth Ñandrél.'
+      )
+    })
+
     it('test_whoever_knows_nobody_ends_with_an_answer_too_with_words_or_without', async () => {
       const { press, says, server } = await lookFor('Fenna')
       await press('entry.people.nobody')

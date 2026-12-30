@@ -649,6 +649,59 @@ describe('TreeStore', () => {
     })
   })
 
+  describe('beside a person, without being them', () => {
+    it('test_the_tree_is_drawn_from_that_person_also_after_a_reload', async () => {
+      const store = await visitAndOpen()
+
+      store.chooseBeside('dad')
+
+      const said = (one: typeof store) => [one.viewer(), one.whoLooks(), one.hasChosenViewer()]
+      expect(said(store)).toEqual(['dad', 'watching', true])
+      expect([store.you(), store.speaksOfTheTree()]).toEqual([null, true])
+      expect((await value(asked(() => store.summary()))).viewer.id).toBe('dad')
+      expect(said(await visitAndOpen())).toEqual(['dad', 'watching', true])
+    })
+
+    it('test_a_person_without_parents_in_the_tree_leaves_it_drawn_from_the_root', async () => {
+      const store = await visitAndOpen()
+
+      store.chooseBeside('grandma')
+
+      expect([store.viewer(), store.whoLooks()]).toEqual(['root', 'watching'])
+    })
+
+    it('test_a_later_import_without_that_person_draws_from_the_root_and_asks_nothing', async () => {
+      const store = await visitAndOpen()
+      const question = store.viewerQuestion(() => null)
+      store.chooseBeside('brother')
+      expect(store.viewer()).toBe('brother')
+      serve(fictionalSnapshot(newerFamily('brother')), '"two"')
+      await store.refresh()
+
+      expect([store.viewer(), question()]).toEqual(['root', { kind: 'none' }])
+    })
+
+    it('test_a_look_from_there_comes_back_there', async () => {
+      const store = await visitAndOpen()
+      store.chooseBeside('dad')
+      store.lookAs('grandpa')
+      expect([store.whoLooks(), store.speaksOfTheTree()]).toEqual(['looking', false])
+
+      store.lookAsYourself()
+
+      expect([store.viewer(), store.whoLooks()]).toEqual(['dad', 'watching'])
+    })
+
+    it('test_another_answer_takes_its_place', async () => {
+      const store = await visitAndOpen()
+      store.chooseBeside('dad')
+      store.chooseViewer('grandpa')
+
+      expect([store.you(), store.whoLooks()]).toEqual(['grandpa', 'you'])
+      expect(store.speaksOfTheTree()).toBe(false)
+    })
+  })
+
   describe('looking as somebody else for a while', () => {
     it('test_a_look_draws_the_tree_from_that_person_and_the_way_back_is_who_the_device_said', async () => {
       const store = await visitAndOpen()

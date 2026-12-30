@@ -40,7 +40,7 @@ export function personFaces() {
       portrait: portraits.of(person.id),
       initials: monogram(person.name),
       missing: deviceOnlyKind(person.id) === 'between',
-      you: person.id === store.viewer(),
+      you: person.id === store.you(),
       ...(branch && { branch }),
     }),
     branchRef,

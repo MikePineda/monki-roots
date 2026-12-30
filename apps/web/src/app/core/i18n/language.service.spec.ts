@@ -32,4 +32,22 @@ describe('LanguageService', () => {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, 'tlh')
     expect(TestBed.inject(LanguageService).language()).toBe('es')
   })
+
+  it('test_the_app_can_speak_of_the_tree_in_place_of_to_the_reader', () => {
+    const language = TestBed.inject(LanguageService)
+    const transloco = TestBed.inject(TranslocoService)
+    const said: string[] = []
+    transloco.selectTranslate<string>('relation.self').subscribe((text) => said.push(text))
+
+    language.speakOfTheTree(true)
+    language.speakOfTheTree(true)
+    language.speakOfTheTree(false)
+
+    // Texts that are on the screen already are said again, once for each change.
+    expect(said).toEqual([
+      'Eres tú. El árbol se dibuja desde aquí.',
+      'El árbol se dibuja desde aquí.',
+      'Eres tú. El árbol se dibuja desde aquí.',
+    ])
+  })
 })
