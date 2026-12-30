@@ -1220,7 +1220,7 @@ typed name ─ TreeStore.sides / whoMayBe / parentsMayBe ─ worker ─ VisitorF
 ending ─ visitorAnswer ─ VisitorAnswers ─ PUT /visitor      drawnFrom ─ TreeStore.choose…
 ```
 
-**Three questions to the worker** (`TREE_WORKER_PROTOCOL` 19). All three are about the
+**Three questions to the worker** (`TREE_WORKER_PROTOCOL` 20). All three are about the
 tree as it is served and its root, whoever the viewer is: nobody of a device is ever in
 an answer (`first_visit_queries.spec.ts`).
 
@@ -1369,6 +1369,10 @@ eight (`NAMES_OFFERED`) and adds the year from `CLOCK`.
     `[null]` for "No conozco a nadie". `viewerFrom` gives that person while the tree has them
     and knows a parent of theirs, else the root, on every load: a later import can take the
     person away or bring them back, and nobody is asked again.
+  - Who has parents is what the worker says, with who is alive (`living`): the page never
+    reads the columns of a snapshot, whose meaning depends on its format.
+  - Only a guest is beside somebody. When the server says that this browser keeps the tree,
+    `TreeGate` drops that answer (`forgetBeside`) and the device is asked like any other.
   - `whoLooks` is `watching`, as for anybody who only looks: no greeting, no "Tú eres".
     `TreeStore.you` is nobody, and `speaksOfTheTree` is true.
   - Then `TreeLayout` turns the `Voice` of the app: `SinglePassTranspiler` says a text with
