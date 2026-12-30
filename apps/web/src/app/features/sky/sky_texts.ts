@@ -6,6 +6,7 @@ import { pluralKey } from '../../domain/plural_key'
 import type { Constellation } from '../../domain/sky/constellation'
 import type { SkyPerson } from '../../domain/sky/viewer_sky'
 import { yearText } from '../../domain/year_text'
+import { grandparentWord } from '../../domain/tree/grandparent_word'
 import { namePlaceholderKey } from '../../domain/tree/name_placeholder'
 import { isSaidToLive } from '../../domain/tree/said_to_live'
 import { TreeStore } from '../../core/tree/tree.store'
@@ -35,8 +36,13 @@ export class SkyTexts {
   }
 
   /** "bisabuelo" and "por tu abuelo paterno": together no two constellations are alike. */
-  private head({ kinship, branch }: Constellation): [kinship: string, through: string] {
-    return [kinship[this.phrases.language()], this.key(`sky.through.${branch}`)]
+  private head({
+    kinship,
+    branch,
+    grandparentGender,
+  }: Constellation): [kinship: string, through: string] {
+    const word = grandparentWord(branch, grandparentGender)
+    return [kinship[this.phrases.language()], this.key(`sky.through.${word}`)]
   }
 
   /** The name in one line: the surname, and who its head is when it takes that to tell it apart. */

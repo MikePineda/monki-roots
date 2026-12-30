@@ -10,24 +10,35 @@ const view = (value: Kinship, es = 'x', tie: PartnerTie | null = null) => ({
 const ancestor = (generations: number): Kinship => ({
   ...{ kind: 'ancestor', generations, side: 'maternal', grandparentBranches: 8 },
 })
-const plain = { branch: null, legendary: false }
+const plain = { grandparent: null, legendary: false }
 
 describe('kinship phrases', () => {
   it('test_an_ancestor_is_named_with_the_grandparent_they_come_through', () => {
-    const branch = 'mothersMother'
+    const grandparent = { branch: 'mothersMother', gender: 'female' } as const
     const kinship = view(ancestor(10), '9.º abuelo')
 
-    expect(kinshipSentence(kinship, { branch, legendary: false }, 'es')).toEqual({
+    expect(kinshipSentence(kinship, { grandparent, legendary: false }, 'es')).toEqual({
       key: 'relation.isThrough.mothersMother',
       params: { kinship: '9.º abuelo' },
     })
-    expect(kinshipSentence(kinship, { branch, legendary: true }, 'es').key).toBe(
+    expect(kinshipSentence(kinship, { grandparent, legendary: true }, 'es').key).toBe(
       'relation.wouldBeThrough.mothersMother'
     )
-    expect(kinshipSentence(view(ancestor(2)), { branch, legendary: false }, 'es').key).toBe(
+    expect(kinshipSentence(view(ancestor(2)), { grandparent, legendary: false }, 'es').key).toBe(
       'relation.grandparent.mothersMother'
     )
     expect(kinshipSentence(view(ancestor(1)), plain, 'es').key).toBe('relation.is')
+  })
+
+  it('test_the_word_for_the_grandparent_follows_their_gender', () => {
+    // Two women are the parents of the mother: one of them has the place of her father.
+    const grandparent = { branch: 'mothersFather', gender: 'female' } as const
+    const keyOf = (generations: number, legendary = false) =>
+      kinshipSentence(view(ancestor(generations)), { grandparent, legendary }, 'es').key
+
+    expect(keyOf(2)).toBe('relation.grandparent.mothersMother')
+    expect(keyOf(5)).toBe('relation.isThrough.mothersMother')
+    expect(keyOf(5, true)).toBe('relation.wouldBeThrough.mothersMother')
   })
 
   it('test_a_partner_is_told_by_the_children_never_by_a_marriage', () => {

@@ -17,6 +17,7 @@ import { numberText } from '../../domain/number_text'
 import { pluralKey } from '../../domain/plural_key'
 import { generationsShareCard } from '../../domain/sharing/generations_share_card'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
+import { grandparentWord } from '../../domain/tree/grandparent_word'
 import { speaksToYou } from '../../domain/tree/viewer_choice'
 import { PageHead } from '../../layouts/page_head/page_head'
 import { ChartAsTable } from '../../layouts/reading/chart_as_table'
@@ -234,9 +235,9 @@ export default class LineEndsPage {
   protected readonly names = computed(
     () =>
       Object.fromEntries(
-        this.grandparents().map(({ branch, givenName }) => [
+        this.grandparents().map(({ branch, givenName, gender }) => [
           branch,
-          givenName || this.texts.key(`cover.grandparent.${branch}`),
+          givenName || this.texts.key(`cover.grandparent.${grandparentWord(branch, gender)}`),
         ])
       ) as Record<GrandparentBranch, string>
   )

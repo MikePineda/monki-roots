@@ -7,6 +7,7 @@ import { numberText } from '../../domain/number_text'
 import type { Phrase } from '../../domain/phrase'
 import { pluralKey } from '../../domain/plural_key'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
+import { grandparentWord } from '../../domain/tree/grandparent_word'
 import { RtDisclosureComponent } from '../../shared/ui/disclosure/disclosure.component'
 import { RtListComponent } from '../../shared/ui/list/list.component'
 import { RtCardComponent } from '../../shared/ui/card/card.component'
@@ -112,7 +113,7 @@ export class PersonPaths {
         slot: branch && GRANDPARENT_SLOTS[branch],
         through: throughPhrase(
           grandparent?.givenName.trim() ?? '',
-          branch,
+          grandparent && grandparentWord(grandparent.branch, grandparent.gender),
           pathGrandparents.slice(0, at).some((earlier) => earlier?.branch === branch)
         ),
         kinship: steps[length].kinship[language],
@@ -124,12 +125,12 @@ export class PersonPaths {
 }
 
 /** The second path of a grandparent is "another line": two rows never say the same. */
-function throughPhrase(name: string, branch: string | null, isRepeated: boolean): Phrase {
-  if (branch === null) return { key: 'person.directly', params: {} }
+function throughPhrase(name: string, word: string | null, isRepeated: boolean): Phrase {
+  if (word === null) return { key: 'person.directly', params: {} }
   if (isRepeated) {
     return { key: `person.throughAgain${name ? '' : 'Hidden'}`, params: name ? { name } : {} }
   }
   return name
-    ? { key: `person.through.${branch}`, params: { name } }
-    : { key: `person.throughHidden.${branch}`, params: {} }
+    ? { key: `person.through.${word}`, params: { name } }
+    : { key: `person.throughHidden.${word}`, params: {} }
 }

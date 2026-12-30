@@ -58,7 +58,7 @@ describe('a card is computed as if the living were absent', () => {
 
     expect(engine.answer({ kind: 'cardLine', viewerId, ...line })).toEqual({
       ...{ end: 'Quimbo Tarnablix', endYear: null },
-      ...{ generations: 3, hasLegend: false },
+      ...{ generations: 3, hasLegend: false, grandparentGender: 'male' },
     })
     const dated = engineOf(family({ great: { born: 1905 } }))
     expect(dated.answer({ kind: 'cardLine', viewerId, ...line })?.endYear).toEqual({

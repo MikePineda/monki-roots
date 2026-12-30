@@ -15,6 +15,7 @@ const deepest = (branch: GrandparentBranch, grandparent: typeof person | null): 
   kind: 'deepest_line_by_grandparent',
   branch,
   grandparent,
+  grandparentGender: 'unknown',
   generations: 22,
 })
 const paths = (count: number, pathCount: bigint): TreeFact => ({
@@ -46,6 +47,11 @@ function read(fact: TreeFact, language: Language): string {
 }
 
 describe('factPhrase', () => {
+  it('test_the_deepest_line_names_the_grandparent_by_their_gender', () => {
+    const fact = { ...deepest('mothersFather', null), grandparentGender: 'female' } as TreeFact
+    expect(factPhrase(fact, 'es').key).toBe('fact.deepestLine.unnamed.mothersMother')
+  })
+
   it('test_every_fact_has_a_whole_sentence_in_both_languages', () => {
     for (const language of LANGUAGES) {
       for (const fact of FACTS) expect(read(fact, language)).toMatch(/^[^{}]+[^.]\.$/)

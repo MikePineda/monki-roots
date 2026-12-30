@@ -152,9 +152,9 @@ describe('TreeQueryEngine', () => {
 
   it('test_grandparents_come_with_how_far_the_tree_goes_through_them', () => {
     expect(ask('grandparentReach', {})).toEqual([
-      { branch: 'fathersFather', givenName: 'Íñigo', generations: 5 },
-      { branch: 'fathersMother', givenName: 'Brisella', generations: 2 },
-      { branch: 'mothersFather', givenName: 'Yortu', generations: 5 },
+      { branch: 'fathersFather', givenName: 'Íñigo', gender: 'male', generations: 5 },
+      { branch: 'fathersMother', givenName: 'Brisella', gender: 'female', generations: 2 },
+      { branch: 'mothersFather', givenName: 'Yortu', gender: 'male', generations: 5 },
     ])
   })
 
@@ -305,8 +305,8 @@ describe('TreeQueryEngine', () => {
     const { examplePaths, pathGrandparents } = ask('person', { personId: 'founder' })
 
     expect(pathGrandparents).toEqual([
-      { branch: 'fathersFather', givenName: 'Íñigo' },
-      { branch: 'mothersFather', givenName: 'Yortu' },
+      { branch: 'fathersFather', givenName: 'Íñigo', gender: 'male' },
+      { branch: 'mothersFather', givenName: 'Yortu', gender: 'male' },
     ])
     expect(examplePaths[1].map(({ kinship }) => kinship.es)).toEqual([
       ...['tú', 'madre', 'abuelo', 'bisabuelo'],

@@ -1,5 +1,5 @@
 import { inject } from '@angular/core'
-import type { GrandparentBranch } from '@monkiroots/shared'
+import type { PathGrandparent } from '@monkiroots/shared'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { PortraitStore } from '../../core/portrait/portrait.store'
 import { TreeStore } from '../../core/tree/tree.store'
@@ -8,6 +8,7 @@ import { monogram } from '../../domain/fan/short_name'
 import { uniqueGrandparent } from '../../domain/fan/unique_grandparent'
 import { deviceOnlyKind } from '../../domain/tree/device_only_person'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
+import { grandparentWord } from '../../domain/tree/grandparent_word'
 import { namePlaceholderKey } from '../../domain/tree/name_placeholder'
 import type { PersonBrief } from '../../domain/tree/person_brief'
 import type { BranchRef, BranchSlot } from '../../shared/ui/branch/branch'
@@ -25,12 +26,16 @@ export function personFaces() {
   const texts = inject(PhraseTexts)
 
   const nameOf = (person: Named) => person.name.trim() || texts.key(namePlaceholderKey(person))
-  const branchRef = (grandparent: GrandparentBranch | null): BranchRef | undefined =>
+  const branchRef = (
+    grandparent: Pick<PathGrandparent, 'branch' | 'gender'> | null
+  ): BranchRef | undefined =>
     grandparent === null
       ? undefined
       : {
-          slot: GRANDPARENT_SLOTS[grandparent],
-          name: texts.key(`cover.grandparent.${grandparent}`),
+          slot: GRANDPARENT_SLOTS[grandparent.branch],
+          name: texts.key(
+            `cover.grandparent.${grandparentWord(grandparent.branch, grandparent.gender)}`
+          ),
         }
   return {
     nameOf,
@@ -45,7 +50,9 @@ export function personFaces() {
     }),
     branchRef,
     /** The one grandparent they descend with; none for whoever has several or none. */
-    branchOf: (kinship: KinshipView | undefined): BranchRef | undefined =>
-      kinship && branchRef(uniqueGrandparent(kinship.value)),
+    branchOf: (kinship: KinshipView | undefined): Pick<BranchRef, 'slot'> | undefined => {
+      const branch = kinship === undefined ? null : uniqueGrandparent(kinship.value)
+      return branch === null ? undefined : { slot: GRANDPARENT_SLOTS[branch] }
+    },
   }
 }

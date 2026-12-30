@@ -7,6 +7,7 @@ import type { GrandparentReach } from '../../core/tree/tree_view_models'
 import { numberText } from '../../domain/number_text'
 import { pluralKey } from '../../domain/plural_key'
 import { GRANDPARENT_SLOTS, GRANDPARENTS } from '../../domain/tree/grandparent_slot'
+import { grandparentWord } from '../../domain/tree/grandparent_word'
 
 /**
  * The four grandparents as something to choose from, and the one whose line is
@@ -37,7 +38,9 @@ export function grandparentChoice(
         const grandparent = known.find((one) => one.branch === branch)
         return {
           value: branch,
-          label: grandparent?.givenName || String(names[branch]),
+          label:
+            grandparent?.givenName ||
+            String(names[grandparentWord(branch, grandparent?.gender ?? 'unknown')]),
           branch: GRANDPARENT_SLOTS[branch],
           detail: grandparent
             ? transloco.translate('thread.generationsShort', {
@@ -59,8 +62,8 @@ export function grandparentChoice(
       known.find(({ branch }) => branch === wanted) ??
       known.find(({ generations }) => generations === farthest)
     if (grandparent === undefined) return null
-    const { branch, givenName, generations } = grandparent
-    const name = givenName || String(relations()[branch])
+    const { branch, givenName, gender, generations } = grandparent
+    const name = givenName || String(relations()[grandparentWord(branch, gender)])
     return {
       ...{ branch, name, slot: GRANDPARENT_SLOTS[branch] },
       /** "Por Yortu: 76 generaciones", for the pill of a phone. */

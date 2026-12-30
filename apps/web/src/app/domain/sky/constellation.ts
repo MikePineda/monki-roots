@@ -1,4 +1,4 @@
-import type { EstimatedYear, GrandparentBranch, KinshipLocale } from '@monkiroots/shared'
+import type { EstimatedYear, Gender, GrandparentBranch, KinshipLocale } from '@monkiroots/shared'
 
 /** The stars of nobody's branch: the viewer, the parents and the grandparents. */
 export const NO_CONSTELLATION = 0
@@ -13,8 +13,13 @@ export interface Constellation {
   isShared: boolean
   /** What the head is to the viewer: "bisabuela". */
   kinship: Record<KinshipLocale, string>
-  /** The grandparent whose parent the head is. With the kinship, no two are alike. */
+  /**
+   * The grandparent whose parent the head is. With the kinship, no two are
+   * alike, unless two parents of somebody have the same gender.
+   */
   branch: GrandparentBranch
+  /** Of that grandparent: it picks the word for them. */
+  grandparentGender: Gender
   stars: number
   /** The generation of its head, and the one of its farthest star. */
   nearest: number

@@ -93,7 +93,7 @@ export function surnameThreadFrom(
 function endAt(graph: TreeGraph, last: number): SurnameThreadEnd {
   const father = graph.fatherOf[last]
   if (father === NO_PERSON) {
-    return { reason: isFatherCut(graph, graph.persons[last].id) ? 'cycle_cut' : 'no_father' }
+    return { reason: isFatherCut(graph, last) ? 'cycle_cut' : 'no_father' }
   }
   const fatherId = graph.persons[father].id
   const surname = surnameOf(graph, father)
@@ -102,12 +102,16 @@ function endAt(graph: TreeGraph, last: number): SurnameThreadEnd {
     : { reason: 'other_surname', fatherId, surname }
 }
 
-function isFatherCut(graph: TreeGraph, childId: string): boolean {
-  return graph.cycleWarnings.some(({ cutLink }) => {
-    if (cutLink.childId !== childId || cutLink.role === 'mother') return false
-    const parent = graph.indexById.get(cutLink.parentId)
-    return (
-      cutLink.role === 'father' || parent === undefined || graph.persons[parent].gender !== 'female'
-    )
+/** For somebody without a father: a link was cut whose parent would have his place. */
+function isFatherCut(graph: TreeGraph, child: number): boolean {
+  const { persons, motherOf, indexById, cycleWarnings } = graph
+  return cycleWarnings.some(({ cutLink }) => {
+    if (cutLink.childId !== persons[child].id) return false
+    const parent = indexById.get(cutLink.parentId)
+    const gender = parent === undefined ? 'unknown' : persons[parent].gender
+    if (gender === 'male') return true
+    if (gender === 'unknown') return cutLink.role !== 'mother'
+    // A woman recorded as the father is one only beside another mother.
+    return cutLink.role === 'father' && motherOf[child] !== NO_PERSON
   })
 }

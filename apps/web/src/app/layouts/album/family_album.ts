@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core'
-import type { GrandparentBranch } from '@monkiroots/shared'
+import type { Gender, GrandparentBranch } from '@monkiroots/shared'
 import { PhraseTexts } from '../../core/i18n/phrase_texts'
 import { PortraitStore } from '../../core/portrait/portrait.store'
 import { TreeStore } from '../../core/tree/tree.store'
@@ -8,6 +8,7 @@ import { familyAlbum, type AlbumPlace } from '../../domain/album/family_album'
 import { monogram } from '../../domain/fan/short_name'
 import type { FanPerson } from '../../domain/tree/ancestor_fan'
 import { GRANDPARENT_SLOTS, GRANDPARENTS } from '../../domain/tree/grandparent_slot'
+import { grandparentWord } from '../../domain/tree/grandparent_word'
 import { namelessKey } from '../../domain/tree/nameless_key'
 import type { AlbumFace, AlbumFamily, AlbumSide } from '../../shared/ui/album/album-family'
 import { RtAlbumComponent } from '../../shared/ui/album/album.component'
@@ -64,12 +65,12 @@ export class FamilyAlbumOfViewer {
       }
       const [first, second] = two.map((place) => {
         const branch = GRANDPARENTS[place.position - 4]
-        return this.relative(place, is(branch), branch)
+        return this.relative(place, is(grandparentWord(branch, genderOf(place))), branch)
       })
       return [first, second]
     }
     const [father, mother] = parents.map((place) => {
-      const relation = is(place.position === 2 ? 'father' : 'mother')
+      const relation = is(isMan(place) ? 'father' : 'mother')
       return place.person === null
         ? { ...missing(capital(relation)), note: this.texts.key('album.notInTree.one') }
         : this.relative(place, relation)
@@ -118,8 +119,8 @@ export class FamilyAlbumOfViewer {
     is: (relative: string) => string
   ): AlbumFamily['beyond'] {
     const branch = GRANDPARENTS[over - 4]
-    const [first, second] = people.map((place, at) =>
-      this.relative(place, is(at === 0 ? 'greatGrandfather' : 'greatGrandmother'), branch)
+    const [first, second] = people.map((place) =>
+      this.relative(place, is(isMan(place) ? 'greatGrandfather' : 'greatGrandmother'), branch)
     )
     return { side: over < 6 ? 0 : 1, child: over % 2 === 0 ? 0 : 1, people: [first, second] }
   }
@@ -132,6 +133,16 @@ export class FamilyAlbumOfViewer {
     if (!this.linked()) return null
     return personPath(this.store.slug() ?? '', person.id)
   }
+}
+
+type Place = AlbumPlace<FanPerson>
+
+const genderOf = ({ person }: Place): Gender => person?.gender ?? 'unknown'
+
+/** By the place, whose even numbers are the fathers, where nobody recorded a gender. */
+function isMan(place: Place): boolean {
+  const gender = genderOf(place)
+  return gender === 'unknown' ? place.position % 2 === 0 : gender === 'male'
 }
 
 function missing(name: string, relation?: string): AlbumFace {

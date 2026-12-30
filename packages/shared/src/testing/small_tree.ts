@@ -31,7 +31,8 @@ type LaterPlaceField = 'standardName' | 'precision' | 'approximate'
 
 /**
  * Builds a tree by hand for a test. The first person is the root. A parent who
- * is not described is added without data, with the gender of their role.
+ * is not described is added without data. Without a gender, a parent has the one of
+ * their role, and none when they are a father and a mother.
  */
 export function smallTree(
   described: Record<string, SmallTreePerson>,
@@ -46,7 +47,8 @@ export function smallTree(
     ] as const) {
       if (parentId === undefined) continue
       parentLinks.push({ childId, parentId, role, lineage: 'biological', preferred: true })
-      genders.set(parentId, role === 'father' ? 'male' : 'female')
+      const gender = role === 'father' ? 'male' : 'female'
+      genders.set(parentId, (genders.get(parentId) ?? gender) === gender ? gender : 'unknown')
     }
   }
 

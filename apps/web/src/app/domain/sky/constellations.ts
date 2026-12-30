@@ -1,4 +1,4 @@
-import { NO_PERSON, paternalSurname, type GrandparentBranch } from '@monkiroots/shared'
+import { NO_PERSON, paternalSurname } from '@monkiroots/shared'
 import { deceasedYear } from '../surnames/deceased_year'
 import { ancestorKinship } from '../tree/ancestor_kinship'
 import type { AnnotatedTree } from '../tree/annotated_tree'
@@ -80,18 +80,21 @@ export function constellations(
   }))
 }
 
-/** By the link and not by the recorded gender, which can be missing: so no two heads are alike. */
+/** By the gender, and by the link where it is missing. */
 function headKinship(
   graph: AnnotatedTree['graph'],
   stars: SpanningTree,
   head: number
-): { kinship: Constellation['kinship']; branch: GrandparentBranch } {
+): Pick<Constellation, 'kinship' | 'branch' | 'grandparentGender'> {
   const path = nearestOnPath(stars, head)
-  const isFather = graph.fatherOf[path[2]] === stars.rows[head]
+  const { gender } = graph.persons[stars.rows[head]]
+  const place = graph.fatherOf[path[2]] === stars.rows[head] ? 'male' : 'female'
+  // A head always has a grandparent under it, with a star or without one.
+  const grandparent = pathGrandparent(graph, path)!
   return {
-    kinship: ancestorKinship(HEADS_GENERATION, isFather ? 'male' : 'female'),
-    // A head always has a grandparent under it, with a star or without one.
-    branch: pathGrandparent(graph, path)!.branch,
+    kinship: ancestorKinship(HEADS_GENERATION, gender === 'unknown' ? place : gender),
+    branch: grandparent.branch,
+    grandparentGender: grandparent.gender,
   }
 }
 

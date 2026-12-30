@@ -2,6 +2,7 @@ import {
   longestLines,
   personIndex,
   type EstimatedYear,
+  type Gender,
   type GrandparentBranch,
   type LineRanking,
 } from '@monkiroots/shared'
@@ -9,7 +10,7 @@ import type { AnnotatedTree } from '../tree/annotated_tree'
 import { recordedYearOf } from '../tree/person_year'
 import { nameOnCard } from './card_cast'
 
-/** What a card may tell of the longest line through a grandparent, whom only the branch says. */
+/** What a card may tell of the longest line through a grandparent, who is said by what they are. */
 export interface CardLine {
   /** Who the line ends with; `null` without a name, and when they are alive. */
   end: string | null
@@ -19,6 +20,8 @@ export interface CardLine {
   generations: number
   /** Somebody on it is legendary. */
   hasLegend: boolean
+  /** It picks the word for them. */
+  grandparentGender: Gender
 }
 
 /**
@@ -38,5 +41,6 @@ export function cardLine(
   const endYear = recordedYearOf(graph, graph.persons[personIndex(graph, endId)])
   const hasLegend = line.personIds.some((id) => reliability.get(id) === 'legendary')
   if (end === null && endYear === null && !hasLegend) return null
-  return { end, endYear, generations: line.generations, hasLegend }
+  const { gender } = graph.persons[personIndex(graph, line.personIds[2])]
+  return { end, endYear, generations: line.generations, hasLegend, grandparentGender: gender }
 }

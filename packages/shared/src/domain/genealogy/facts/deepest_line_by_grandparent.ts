@@ -1,7 +1,7 @@
 import { GRANDPARENT_BRANCH_NAMES, grandparentsOf } from '../ancestor_paths.ts'
 import type { GrandparentBranch } from '../ancestor_paths.ts'
 import { NO_PERSON } from '../tree_graph.ts'
-import type { TreeGraph } from '../tree_graph.ts'
+import type { Gender, TreeGraph } from '../tree_graph.ts'
 import { factPerson } from './fact_person.ts'
 import type { FactPerson } from './fact_person.ts'
 import { viewerAncestry } from './viewer_ancestry.ts'
@@ -11,6 +11,8 @@ export interface DeepestLineByGrandparentFact {
   branch: GrandparentBranch
   /** `null` when that grandparent is living or has no name. */
   grandparent: FactPerson | null
+  /** Told of the living too: it picks the word for them. */
+  grandparentGender: Gender
   /** Generations from the viewer to the end of the line. */
   generations: number
 }
@@ -28,10 +30,12 @@ export function deepestLineByGrandparent(
     .sort((a, b) => b.generations - a.generations)
   if (lines.length === 0 || lines[0].generations === lines[1]?.generations) return null
   const [{ branch, generations }] = lines
+  const grandparent = graph.persons[grandparents[branch]]
   return {
     kind: 'deepest_line_by_grandparent',
     branch,
-    grandparent: factPerson(graph.persons[grandparents[branch]]),
+    grandparent: factPerson(grandparent),
+    grandparentGender: grandparent.gender,
     generations,
   }
 }

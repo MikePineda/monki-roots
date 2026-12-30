@@ -4,6 +4,7 @@ import { numberText } from '../number_text'
 import type { Phrase } from '../phrase'
 import { pluralKey } from '../plural_key'
 import { yearText } from '../year_text'
+import { grandparentWord } from './grandparent_word'
 
 /** From here on the exact number of paths says less than "more than a million". */
 export const TOO_MANY_PATHS = 1_000_000n
@@ -49,7 +50,7 @@ export function factPhrase(fact: TreeFact, language: Language): Phrase {
     case 'deepest_line_by_grandparent':
       // Never one: a grandparent is two generations away.
       return {
-        key: `fact.deepestLine.${fact.grandparent ? 'named' : 'unnamed'}.${fact.branch}`,
+        key: `fact.deepestLine.${fact.grandparent ? 'named' : 'unnamed'}.${grandparentWord(fact.branch, fact.grandparentGender)}`,
         params: {
           count: number(fact.generations),
           ...(fact.grandparent && { name: fact.grandparent.name }),

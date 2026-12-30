@@ -18,6 +18,8 @@ export const FACTS: { [Kind in FeedFact['kind']]: Extract<FeedFact, { kind: Kind
   deepest_line_by_grandparent: {
     kind: 'deepest_line_by_grandparent',
     ...{ branch: 'mothersFather', grandparent: other, generations: 21 },
+    // The word is the one of the branch, whichever a spec puts in its place.
+    grandparentGender: 'unknown',
   },
   youngest_parent: {
     ...{ kind: 'youngest_parent', parent: somebody, child: other, age: 15, year: 1712 },

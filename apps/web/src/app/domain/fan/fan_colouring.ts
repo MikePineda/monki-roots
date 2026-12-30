@@ -5,6 +5,7 @@ import { numberText } from '../number_text'
 import type { Phrase } from '../phrase'
 import type { FanPerson } from '../tree/ancestor_fan'
 import { GRANDPARENTS, type GrandparentSlot } from '../tree/grandparent_slot'
+import { grandparentWord } from '../tree/grandparent_word'
 import { OWN_ANCESTOR_PLACES } from '../tree/own_ancestry'
 import { countryName } from './country_name'
 import type { FanChoice } from './fan_address'
@@ -117,7 +118,8 @@ function byGrandparent(ancestors: readonly FanPlace[]): Colour {
     // Two grandparents may share a given name, and a colour alone must not tell them apart.
     const isShared = given.indexOf(given[at]) !== given.lastIndexOf(given[at])
     const name = isShared ? persons[at]?.name.trim() : given[at]
-    return name || text(`cover.grandparent.${branch}`)
+    const word = grandparentWord(branch, persons[at]?.gender ?? 'unknown')
+    return name || text(`cover.grandparent.${word}`)
   })
   return ({ position, generation, slot }) => {
     if (slot === null) {
