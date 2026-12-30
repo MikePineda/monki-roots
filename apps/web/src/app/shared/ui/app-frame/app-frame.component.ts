@@ -9,9 +9,10 @@ import {
   input,
   viewChild,
 } from '@angular/core'
+import { NEWS_PLACE } from '../news/news-place'
 
 /**
- * How tall the top line and the bottom navigation are now, for the `scroll-padding` of
+ * How tall the top line and what stands at the foot (the navigation, and news over it) are now, for the `scroll-padding` of
  * `styles.css` and for whatever a page keeps at the top or the foot of the window: a larger
  * text, or a second row under the top line, makes them taller than their tokens.
  */
@@ -19,6 +20,11 @@ const TOP = '--frame-top'
 const FOOT = '--frame-foot'
 /** How wide the rail is now (nothing on a phone), for what a page fixes to the window. */
 const LEFT = '--frame-left'
+
+/** On a phone the sheet about whoever was chosen in a drawing has the foot for itself. */
+const NEWS =
+  `${NEWS_PLACE} has-[rt-news]:px-2 desktop:has-[rt-news]:pr-6 ` +
+  'max-desktop:group-has-[rt-person-peek]/frame:hidden max-desktop:group-has-[rt-place-peek]/frame:hidden'
 
 /** The gutter of a phone, never under a notch, and the padding of a desktop beside each rail. */
 const GUTTER =
@@ -36,9 +42,11 @@ const WIDE = `${COLUMN} desktop:max-w-(--content-max)`
  *   until there is room for its words. Narrow, it is 88px with the text of the browser and
  *   grows with a larger one (5.5rem), or a word under an icon would break by syllables.
  * - `rtFrameTopLine`: who looks and the search. It does not scroll away.
- * - `rtFrameNotice`: what the app says over any page, a newer build for one. It takes no
- *   room while it holds no `rt-note`, so a live region can wait there.
+ * - `rtFrameNotice`: what the app says at the top of any page. It takes no room while it
+ *   holds no `rt-note`, so a live region can wait there.
  * - the page itself, in the one `<main>`.
+ * - `rtFrameNews`: an `rt-news`, in sight wherever the page is scrolled: over the navigation
+ *   of a phone, in the right corner of a desktop. It is in the flow, so the page ends above it.
  * - `rtFrameNav`: the bottom navigation, below a desktop. It pads itself over the safe
  *   area, since its paper reaches the edge of the screen.
  *
@@ -59,7 +67,7 @@ const WIDE = `${COLUMN} desktop:max-w-(--content-max)`
 @Component({
   selector: 'rt-app-frame',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex min-h-dvh w-full' },
+  host: { class: 'group/frame flex min-h-dvh w-full' },
   template: `
     @if (skipLabel(); as label) {
       <!-- Above the window until it has the focus: it is for the keyboard and for a reader. -->
@@ -79,10 +87,11 @@ const WIDE = `${COLUMN} desktop:max-w-(--content-max)`
       <ng-content select="[rtFrameRail]" />
     </div>
     <div class="flex min-w-0 flex-1 flex-col">
+      <!-- On a desktop over the news as well: the answers of its search hang down to them. -->
       <header
         #top
         [class]="
-          'sticky top-0 z-10 bg-surface-0 pt-[env(safe-area-inset-top)] ' +
+          'sticky top-0 z-10 desktop:z-15 bg-surface-0 pt-[env(safe-area-inset-top)] ' +
           (ownTop() ? 'max-desktop:hidden ' : '') +
           gutter
         "
@@ -111,8 +120,12 @@ const WIDE = `${COLUMN} desktop:max-w-(--content-max)`
           <ng-content />
         </div>
       </main>
-      <div #foot class="sticky bottom-0 z-10 desktop:hidden" data-region="nav">
-        <ng-content select="[rtFrameNav]" />
+      <!-- A press beside the news is for the page behind. -->
+      <div class="pointer-events-none sticky bottom-0 z-10">
+        <div #news [class]="newsPlace"><ng-content select="[rtFrameNews]" /></div>
+        <div #foot class="pointer-events-auto desktop:hidden" data-region="nav">
+          <ng-content select="[rtFrameNav]" />
+        </div>
       </div>
     </div>
   `,
@@ -128,8 +141,10 @@ export class RtAppFrameComponent {
   protected readonly gutter = GUTTER
   protected readonly narrow = COLUMN
   protected readonly wide = WIDE
+  protected readonly newsPlace = NEWS
   private readonly rail = viewChild.required<ElementRef<HTMLElement>>('rail')
   private readonly top = viewChild.required<ElementRef<HTMLElement>>('top')
+  private readonly news = viewChild.required<ElementRef<HTMLElement>>('news')
   private readonly foot = viewChild.required<ElementRef<HTMLElement>>('foot')
 
   constructor() {
@@ -138,15 +153,16 @@ export class RtAppFrameComponent {
     afterNextRender(() => {
       if (typeof ResizeObserver === 'undefined') return
       const [top, foot] = [this.top().nativeElement, this.foot().nativeElement]
-      const rail = this.rail().nativeElement
+      const [rail, news] = [this.rail().nativeElement, this.news().nativeElement]
+      const height = (part: HTMLElement) => part.getBoundingClientRect().height || 0
       const observer = new ResizeObserver(() => {
         root.style.setProperty(TOP, `${top.getBoundingClientRect().height}px`)
-        // Nothing on a desktop, where the navigation is not displayed.
-        root.style.setProperty(FOOT, `${foot.getBoundingClientRect().height}px`)
+        // Of the navigation nothing on a desktop, where it is not displayed.
+        root.style.setProperty(FOOT, `${height(news) + height(foot)}px`)
         // Nothing on a phone, where the rail is not displayed.
         root.style.setProperty(LEFT, `${rail.getBoundingClientRect().width}px`)
       })
-      for (const part of [top, foot, rail]) observer.observe(part)
+      for (const part of [top, foot, rail, news]) observer.observe(part)
       destroyRef.onDestroy(() => {
         observer.disconnect()
         for (const name of [TOP, FOOT, LEFT]) root.style.removeProperty(name)

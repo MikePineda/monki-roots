@@ -188,6 +188,55 @@ describe('NewBuild', () => {
     expect(reload).toHaveBeenCalledTimes(1)
   })
 
+  it('test_a_build_put_aside_is_not_offered_again_and_still_arrives_by_itself', async () => {
+    const { build, go } = await load()
+    touch()
+    worker.ready('b')
+    expect(build.offer()).toBe('ready')
+    build.putAside()
+    expect(build.offer()).toBe('none')
+    worker.ready('b')
+    expect(build.offer()).toBe('none')
+    expect(reload).not.toHaveBeenCalled()
+
+    await go('/fan')
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('test_a_build_put_aside_stays_so_when_the_tab_loads_the_old_one_again', async () => {
+    const first = await load()
+    touch()
+    worker.ready('b')
+    first.build.putAside()
+
+    const { build } = await load()
+    touch()
+    worker.ready('b')
+    expect([build.status(), build.offer()]).toEqual(['ready', 'none'])
+  })
+
+  it('test_a_later_build_is_offered_after_one_was_put_aside', async () => {
+    const { build } = await load()
+    touch()
+    worker.ready('b')
+    build.putAside()
+    worker.ready('c')
+
+    expect(build.offer()).toBe('ready')
+  })
+
+  it('test_a_broken_copy_cannot_be_put_aside', async () => {
+    const { build } = await load()
+    touch()
+    worker.ready('b')
+    build.putAside()
+    worker.breakDown()
+    expect(build.offer()).toBe('broken')
+
+    build.putAside()
+    expect(build.offer()).toBe('broken')
+  })
+
   it('test_a_tab_never_loads_itself_twice_for_the_same_build', async () => {
     await load()
     worker.ready('b')

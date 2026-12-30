@@ -38,6 +38,7 @@ import { RtNumberedRowComponent } from '../../shared/ui/numbered-row/numbered-ro
 import { RtMessageRowComponent } from '../../shared/ui/message/message-row.component'
 import { RtMessageComponent } from '../../shared/ui/message/message.component'
 import { RtTextAreaComponent } from '../../shared/ui/text-area/text-area.component'
+import { RtNewsComponent } from '../../shared/ui/news/news.component'
 import { RtNoteComponent } from '../../shared/ui/note/note.component'
 import { RtOptionGroupComponent } from '../../shared/ui/option/option-group.component'
 import { RtOptionComponent } from '../../shared/ui/option/option.component'
@@ -174,6 +175,7 @@ import { RtWelcomeComponent } from '../../shared/ui/welcome/welcome.component'
     RtModeTabsComponent,
     RtMessageComponent,
     RtMessageRowComponent,
+    RtNewsComponent,
     RtNoteComponent,
     RtTextAreaComponent,
     RtOptionComponent,
@@ -1420,6 +1422,22 @@ import { RtWelcomeComponent } from '../../shared/ui/welcome/welcome.component'
               />
               <rt-note icon="key-round" [text]="'kit.noteKey' | transloco" />
               <rt-note icon="hourglass" tone="plain" [text]="'kit.noteText' | transloco" />
+            </rt-stack>
+
+            <rt-stack gap="sm">
+              <h4 rtText="caption">{{ 'kit.news' | transloco }}</h4>
+              <rt-news
+                icon="refresh-cw"
+                [attr.data-testid]="'kit.' + theme + '.news'"
+                [text]="'newBuild.ready' | transloco"
+              >
+                <button rt-button type="button" variant="primary">
+                  {{ 'newBuild.take' | transloco }}
+                </button>
+                <button rt-button type="button" variant="text">
+                  {{ 'newBuild.notNow' | transloco }}
+                </button>
+              </rt-news>
             </rt-stack>
 
             <rt-stack gap="sm" [attr.data-testid]="'kit.' + theme + '.message'">

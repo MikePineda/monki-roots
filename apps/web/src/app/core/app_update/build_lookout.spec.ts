@@ -37,7 +37,7 @@ describe('BuildLookout', () => {
     expect(looks()).toBe(1)
   })
 
-  it('test_coming_back_looks_again_but_not_more_than_once_every_few_minutes', () => {
+  it('test_coming_back_looks_again_but_not_more_than_once_a_minute', () => {
     start()
     vi.advanceTimersByTime(SHORTEST_PAUSE_MS - 1)
     comeBack()
@@ -49,6 +49,34 @@ describe('BuildLookout', () => {
     setVisibility('visible')
     comeBack()
     expect(looks()).toBe(2)
+  })
+
+  it('test_it_looks_after_a_minute_away_and_every_five_minutes_in_sight', () => {
+    expect([SHORTEST_PAUSE_MS, LOOK_EVERY_MS]).toEqual([60_000, 300_000])
+  })
+
+  it('test_a_hidden_tab_asks_nobody_until_somebody_comes_back', () => {
+    start()
+    setVisibility('hidden')
+    vi.advanceTimersByTime(10 * LOOK_EVERY_MS)
+    expect(looks()).toBe(1)
+
+    setVisibility('visible')
+    expect(looks()).toBe(2)
+    vi.advanceTimersByTime(LOOK_EVERY_MS)
+    expect(looks()).toBe(3)
+  })
+
+  it('test_the_five_minutes_count_from_the_last_look', () => {
+    start()
+    vi.advanceTimersByTime(LOOK_EVERY_MS - 1_000)
+    comeBack()
+    expect(looks()).toBe(2)
+
+    vi.advanceTimersByTime(LOOK_EVERY_MS - 1)
+    expect(looks()).toBe(2)
+    vi.advanceTimersByTime(1)
+    expect(looks()).toBe(3)
   })
 
   it('test_an_app_that_stays_open_looks_now_and_then', () => {

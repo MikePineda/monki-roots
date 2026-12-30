@@ -279,7 +279,8 @@
 
   /*
    * The frame of the app keeps its top line over the page and, on a phone, the navigation
-   * under it: what gets the focus stops clear of both. A desktop has nothing at its foot.
+   * under it: what gets the focus stops clear of both, and of news of the app at the foot. A
+   * desktop has nothing else there.
    */
   html:has(rt-app-frame) {
     /* The top line pads itself over the safe area: what stands under it has none to clear. */
@@ -294,8 +295,13 @@
 
     @variant desktop {
       scroll-padding-top: calc(var(--frame-top, var(--top-line-desktop)) + var(--space-2));
-      scroll-padding-bottom: auto;
+      scroll-padding-bottom: calc(var(--frame-foot, 0px) + var(--space-2));
     }
+  }
+
+  /* The same for news in the other frame, which measures nothing: about as tall as they are. */
+  html:has([rtFirstVisitNews] rt-news) {
+    scroll-padding-bottom: 10rem;
   }
 
   /*

@@ -48,8 +48,9 @@
     "oldAppSaved": "Hay una versión más nueva del árbol, pero esta copia de la app es más vieja y no sabe leerla. Ves la última copia guardada."
   },
   "newBuild": {
-    "ready": "Hay una versión nueva.",
+    "ready": "Hay una versión nueva de la app.",
     "take": "Actualizar",
+    "notNow": "Ahora no",
     "broken": "A esta copia de la app le faltan partes. Vuelve a cargarla para seguir.",
     "reload": "Volver a cargar"
   },
@@ -2951,6 +2952,7 @@
       "enter": "Entrar",
       "more": "Este enlace es de la familia."
     },
+    "news": "Aviso de la app",
     "noteSide": "Este árbol conoce la familia de Yortu y de Krellia. Tu otro lado, el de tu mamá, no está aquí.",
     "actionRow": "Una cosa y lo que se hace con ella",
     "actionRowName": "Enlace del {{name}} de diciembre",

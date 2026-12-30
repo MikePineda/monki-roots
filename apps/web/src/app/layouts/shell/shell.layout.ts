@@ -33,9 +33,9 @@ import { PreferencesComponent } from '../preferences/preferences'
       <rt-stack gap="md">
         <!-- On a phone the frame has no banner: the page names the app itself. -->
         <h1 rtText="display">{{ 'app.name' | transloco }}</h1>
-        <app-new-build-notice />
         <router-outlet />
       </rt-stack>
+      <app-new-build-notice rtFirstVisitNews />
     </rt-first-visit-frame>
   `,
 })

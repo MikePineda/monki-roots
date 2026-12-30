@@ -48,8 +48,9 @@
     "oldAppSaved": "There is a newer version of the tree, but this copy of the app is older and cannot read it. You see the last saved copy."
   },
   "newBuild": {
-    "ready": "There is a new version.",
+    "ready": "There is a new version of the app.",
     "take": "Update",
+    "notNow": "Not now",
     "broken": "This copy of the app is missing parts. Load it again to go on.",
     "reload": "Load again"
   },
@@ -2951,6 +2952,7 @@
       "enter": "Come in",
       "more": "This link is for the family."
     },
+    "news": "News of the app",
     "noteSide": "This tree knows the family of Yortu and Krellia. Your other side, your mum’s, is not here.",
     "actionRow": "A thing and what is done with it",
     "actionRowName": "Link from December {{name}}",
