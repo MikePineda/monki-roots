@@ -1,5 +1,6 @@
 import { ancestorsInOrder } from '../ancestor_order.ts'
 import { eventPlace } from '../event_place.ts'
+import { credibleEventYear } from '../recorded_credible_year.ts'
 import { isRecorded, personIndex } from '../tree_graph.ts'
 import type { Place } from '../tree_graph.ts'
 import { isNameable } from './fact_person.ts'
@@ -15,7 +16,7 @@ export interface ViewerAncestry {
   readonly deceased: Int32Array
   /** Those of `deceased` whom a fact may name. */
   readonly nameable: Int32Array
-  /** By graph position, for `deceased` only: signed years as recorded, `NaN` when there is none. */
+  /** By graph position, for `deceased` only: signed years as recorded, `NaN` without one that can be true. */
   readonly birthYears: Float64Array
   readonly deathYears: Float64Array
   /** The same for the places (`eventPlace`), `null` when the tree does not say. */
@@ -41,8 +42,8 @@ export const viewerAncestry = rememberLastViewer((graph, viewerId): ViewerAncest
     if (row === viewer || person.living || !isRecorded(graph, row)) continue
     deceased[deceasedCount++] = row
     if (isNameable(person)) nameable[nameableCount++] = row
-    birthYears[row] = person.birth?.year ?? Number.NaN
-    deathYears[row] = person.death?.year ?? Number.NaN
+    birthYears[row] = credibleEventYear(graph, row, 'birth') ?? Number.NaN
+    deathYears[row] = credibleEventYear(graph, row, 'death') ?? Number.NaN
     birthPlaces[row] = eventPlace(graph, person.birth)
     deathPlaces[row] = eventPlace(graph, person.death)
   }

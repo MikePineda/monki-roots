@@ -28,7 +28,7 @@ export function originsOfASurname(
   const centuries: number[] = []
   const births = new Map<string, number>()
   for (const person of dead) {
-    const year = deceasedYear(person)
+    const year = deceasedYear(graph, person)
     if (year !== null) centuries.push(centuryOf(year.year))
     const country = eventCountry(graph, person.birth)
     if (country === null || country.approximate) continue

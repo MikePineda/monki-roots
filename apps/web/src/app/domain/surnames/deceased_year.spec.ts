@@ -1,11 +1,14 @@
+import { buildTreeGraph } from '@monkiroots/shared'
 import { smallTree } from '@monkiroots/shared/testing'
 import { deceasedYear } from './deceased_year'
 
 const on = (formal: string | null, original: string | null = null) => ({
   ...{ year: 1650, formal, original, placeId: null },
 })
-const yearOf = (person: Parameters<typeof smallTree>[0][string]) =>
-  deceasedYear(smallTree({ person }).persons[0])
+const yearOf = (person: Parameters<typeof smallTree>[0][string]) => {
+  const graph = buildTreeGraph(smallTree({ person }))
+  return deceasedYear(graph, graph.persons[0])
+}
 
 describe('deceasedYear', () => {
   it.each([

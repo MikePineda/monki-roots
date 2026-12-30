@@ -1,5 +1,5 @@
 import { redactLiving, type TreeData } from '@monkiroots/shared'
-import { cpuMsInTurns, smallTree, syntheticTree } from '@monkiroots/shared/testing'
+import { cpuMsInTurns, smallEvent, smallTree, syntheticTree } from '@monkiroots/shared/testing'
 import { fictionalFamily } from '../../../testing/fictional-family'
 import { annotateTree } from '../tree/annotated_tree'
 import { TimelineLives } from './timeline_lives'
@@ -9,17 +9,17 @@ const livesOf = (tree: TreeData = fictionalFamily(), viewer = 'root') =>
   new TimelineLives(annotateTree(tree), viewer, NOW)
 const person = (tree: TreeData, id: string) => tree.persons.find((one) => one.id === id)!
 
-/** 121 fathers and mothers, a generation every 10 years, from 1990 back. */
+/** 121 fathers and mothers, all of them alive in 1850 and nobody longer than 110 years. */
 function manyAlive(): TreeData {
   const persons: Parameters<typeof smallTree>[0] = {}
   for (let at = 0; at < 60; at++) {
     persons[`p${at}`] = {
       ...{ father: `p${at + 1}`, mother: `m${at + 1}` },
-      ...{ born: 1800 - at, died: 1900 },
+      ...{ born: 1800 - at, died: 1850 },
     }
     persons[`m${at + 1}`] = { born: 1800, died: 1900 }
   }
-  persons['p60'] = { born: 1700, died: 1900 }
+  persons['p60'] = { born: 1740, died: 1850 }
   return smallTree(persons)
 }
 
@@ -29,6 +29,29 @@ describe('TimelineLives', () => {
       range: { from: { year: 1100, isEstimate: false }, to: NOW },
       undated: 0,
     })
+  })
+
+  it('test_the_range_and_the_ages_come_from_years_that_can_be_true', () => {
+    const lives = livesOf(
+      smallTree({
+        me: { father: 'dad', born: 1100 },
+        dad: { father: 'old', born: 1040, died: 1110 },
+        old: { father: 'myth', died: smallEvent('/+2020') },
+        myth: { father: 'undated', born: smallEvent('-9998'), died: 1005 },
+      }),
+      'me'
+    )
+
+    // The father of whoever has the placeholder, one generation before 1005.
+    expect(lives.summary().range?.from).toEqual({ year: 945, isEstimate: true })
+    expect(lives.aliveIn(2016, 0).total).toBe(0)
+    expect(lives.aliveIn(1050, 0).rows.map(({ id, age }) => [id, age])).toEqual([
+      ['dad', { years: 10, isEstimate: false }],
+      ['old', { years: 40, isEstimate: true }],
+    ])
+    for (let year = 940; year <= NOW; year += 10) {
+      for (const { age } of lives.aliveIn(year, 0).rows) expect(age.years).toBeLessThanOrEqual(110)
+    }
   })
 
   it('test_who_was_alive_is_listed_nearest_generation_first', () => {

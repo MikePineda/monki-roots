@@ -2,7 +2,7 @@ import { GRANDPARENT_BRANCH, GRANDPARENT_BRANCH_NAMES } from '../ancestor_paths.
 import type { GrandparentBranch, GrandparentBranches } from '../ancestor_paths.ts'
 import { centuryOf } from '../century.ts'
 import { certainCountry } from '../event_country.ts'
-import { bestKnownYear } from '../known_year.ts'
+import { recordedCredibleYear } from '../recorded_credible_year.ts'
 import { countOne, rankedCounts } from '../ranked_counts.ts'
 import type { TreeGraph } from '../tree_graph.ts'
 import { exactYear } from './exact_year.ts'
@@ -124,11 +124,11 @@ function describe(
     const person = graph.persons[row]
     branches |= branchesOf[row]
     if (generationOf[row] === nearestGeneration) nearestBranches |= branchesOf[row]
-    const exact = exactYear(person)
+    const exact = exactYear(graph, row)
     if (exact !== null && (earliestYear === null || exact.year < earliestYear.year)) {
       earliestYear = exact
     }
-    const year = bestKnownYear(person)
+    const year = recordedCredibleYear(graph, row)
     if (year !== null) {
       firstYear = Math.min(firstYear, year)
       lastYear = Math.max(lastYear, year)

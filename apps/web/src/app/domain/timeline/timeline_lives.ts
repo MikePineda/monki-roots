@@ -1,7 +1,6 @@
 import {
   aliveInYear,
   ancestorGenerations,
-  ASSUMED_LIFE_YEARS,
   type EstimatedYear,
   GRANDPARENT_BRANCH,
   GRANDPARENT_BRANCH_NAMES,
@@ -11,6 +10,8 @@ import {
   type KinshipLocale,
   type LifeSpan,
   lifeSpans,
+  type LifeYears as SpanYears,
+  lifeYearsOf,
   longestLines,
   type LongestLines,
   personIndex,
@@ -19,11 +20,9 @@ import {
 import { ancestorKinship } from '../tree/ancestor_kinship'
 import type { AnnotatedTree } from '../tree/annotated_tree'
 import { personRef, type PersonRef } from '../tree/person_ref'
-import { recordedYear } from '../tree/person_year'
 import { periodIndex, periodsBetween, periodYears, type Period } from './periods'
 import { recordedAbout } from './recorded_about'
 import { ALIVE_PAGE } from './timeline_page_size'
-import { fromScale, toScale } from './year_scale'
 
 /** Persons of a line that are drawn, the viewer included. */
 export const LONGEST_LIFE_LINE = 150
@@ -114,15 +113,9 @@ export class TimelineLives {
     readonly untilYear: number
   ) {
     const { graph } = tree
-    this.#rows = lifeSpans(graph, viewerId, { untilYear }).map((row) => {
-      const { birth, death } = graph.persons[personIndex(graph, row.person)]
-      return {
-        ...row,
-        // The core takes a recorded "about 1650" for exact.
-        fromIsEstimate: row.fromIsEstimate || recordedAbout(birth),
-        toIsEstimate: row.toIsEstimate || (row.to !== null && recordedAbout(death)),
-      }
-    })
+    this.#rows = lifeSpans(graph, viewerId, { untilYear }).map((row) =>
+      this.#withDoubts(row, row.person)
+    )
   }
 
   /** Whether any of the years is worked out and not recorded. */
@@ -234,27 +227,20 @@ export class TimelineLives {
 
   /** The core leaves the viewer out of the rows. The same rules, for one person. */
   #viewerLife(): LifeYears | null {
-    const { graph } = this.tree
-    const viewer = graph.persons[personIndex(graph, this.viewerId)]
-    const { birth, death, living } = viewer
-    const { untilYear } = this
-    const born = recordedYear(birth)
-    const from = born === null ? null : { year: born, isEstimate: recordedAbout(birth) }
-    if (living) return from && from.year <= untilYear ? { from, to: null } : null
+    const { tree, viewerId, untilYear } = this
+    const years = lifeYearsOf(tree.graph, viewerId, { untilYear })
+    return years && lifeOf(this.#withDoubts(years, viewerId))
+  }
 
-    const died = recordedYear(death)
-    const to = died === null ? null : { year: died, isEstimate: recordedAbout(death) }
-    const after = ({ year }: EstimatedYear): LifeYears['to'] => ({
-      year: fromScale(Math.min(toScale(year) + ASSUMED_LIFE_YEARS, toScale(untilYear))),
-      isEstimate: true,
-    })
-    const start =
-      from ??
-      (to === null
-        ? this.tree.yearOf(viewer)
-        : { year: fromScale(toScale(to.year) - ASSUMED_LIFE_YEARS), isEstimate: true })
-    if (start === null || start.year > untilYear) return null
-    return { from: start, to: to !== null && to.year >= start.year ? to : after(start) }
+  /** The core takes a recorded "about 1650" for exact. */
+  #withDoubts<Years extends SpanYears>(years: Years, id: string): Years {
+    const { graph } = this.tree
+    const { birth, death } = graph.persons[personIndex(graph, id)]
+    return {
+      ...years,
+      fromIsEstimate: years.fromIsEstimate || recordedAbout(birth),
+      toIsEstimate: years.toIsEstimate || (years.to !== null && recordedAbout(death)),
+    }
   }
 
   #isLegendary(id: string): boolean {
@@ -262,14 +248,14 @@ export class TimelineLives {
   }
 }
 
-function lifeOf(row: LifeSpan): LifeYears {
+function lifeOf(row: SpanYears): LifeYears {
   return {
     from: startOf(row),
     to: row.to === null ? null : { year: row.to, isEstimate: row.toIsEstimate },
   }
 }
 
-function startOf({ from, fromIsEstimate }: LifeSpan): EstimatedYear {
+function startOf({ from, fromIsEstimate }: SpanYears): EstimatedYear {
   return { year: from, isEstimate: fromIsEstimate }
 }
 

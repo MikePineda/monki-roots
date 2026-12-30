@@ -4,12 +4,11 @@ import {
   grandparentBranchArray,
 } from './ancestor_paths.ts'
 import type { GrandparentBranch, GrandparentBranches } from './ancestor_paths.ts'
-import { estimatedYearArray } from './estimated_year.ts'
+import { credibleYears } from './credible_years.ts'
 import type { EstimatedYear } from './estimated_year.ts'
 import { eventCountry } from './event_country.ts'
 import type { EventCountry } from './event_country.ts'
 import { generationArrays } from './generations.ts'
-import { bestKnownYear } from './known_year.ts'
 import { compareText } from './ranked_counts.ts'
 import { DEFAULT_LEGEND_CUTOFF_YEAR, reliabilityArray } from './reliability.ts'
 import type { Reliability } from './reliability.ts'
@@ -24,7 +23,7 @@ export interface LineEnd {
   generation: number
   /** Every grandparent of the viewer they are reached through: `GRANDPARENT_BRANCH` bits. */
   branch: GrandparentBranches
-  /** Birth, else death, else an estimate. `null` when nothing tells, and never estimated for the living. */
+  /** The credible one: birth, else death, else an estimate. `null` when nothing tells, and never estimated for the living. */
   year: EstimatedYear | null
   /** Of the birth. */
   country: EventCountry | null
@@ -56,18 +55,18 @@ export function lineEnds(
   const viewer = personIndex(graph, viewerId)
   const { ancestors, min } = generationArrays(graph, viewer)
   const branches = grandparentBranchArray(graph, ancestors)
-  const estimates = estimatedYearArray(graph)
+  const credible = credibleYears(graph)
   const reliabilities = reliabilityArray(graph, cutoffYear)
 
   const endAt = (row: number): LineEnd => {
     const person = graph.persons[row]
-    const known = bestKnownYear(person)
-    const year = known ?? (person.living ? null : estimates[row])
+    const { year, yearIsEstimate } = credible[row]
+    const isKept = year !== null && !(person.living && yearIsEstimate)
     return {
       person: person.id,
       generation: min[row],
       branch: branches[row],
-      year: year === null ? null : { year, isEstimate: known === null },
+      year: isKept ? { year, isEstimate: yearIsEstimate } : null,
       country: eventCountry(graph, person.birth),
       reliability: reliabilities[row],
     }

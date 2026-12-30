@@ -31,8 +31,8 @@ export function journeyRows(
       generation: at + 1,
       known: stars.length,
       possible: possibleAncestors(at + 1, filter),
-      year: typicalYear(persons),
-      isLegend: mostBornBefore(persons, legendCutoffYear),
+      year: typicalYear(graph, persons),
+      isLegend: mostBornBefore(graph, persons, legendCutoffYear),
       located: byCountry.reduce((sum, { count }) => sum + count, 0),
       countries: byCountry.sort(
         (a, b) => b.count - a.count || (a.countryCode < b.countryCode ? -1 : 1)

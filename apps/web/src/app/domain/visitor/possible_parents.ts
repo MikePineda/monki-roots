@@ -1,6 +1,6 @@
 import { isRecorded } from '@monkiroots/shared'
 import type { AnnotatedTree } from '../tree/annotated_tree'
-import { recordedYear } from '../tree/person_year'
+import { credibleYearOf } from '../tree/person_year'
 import { mayHaveAdultDescendant, type RecordedLife } from './adult_descendant_span'
 import { mayHaveLivingDescendant, type PossibleAncestor } from './living_descendant_span'
 import type { PersonNames } from './person_names'
@@ -102,8 +102,8 @@ export function possibleParents(
     const year = yearOf(person)?.year ?? null
     const about: PossibleAncestor = { living, gender, generation: generations[row], year }
     const life: RecordedLife = {
-      born: recordedYear(person.birth),
-      died: recordedYear(person.death),
+      born: credibleYearOf(graph, person, 'birth'),
+      died: credibleYearOf(graph, person, 'death'),
     }
     const may = (steps: 1 | 2) =>
       mayHaveLivingDescendant(about, steps, thisYear) &&

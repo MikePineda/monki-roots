@@ -46,6 +46,6 @@ export function treeSummary(
     viewer: personRef(personOf(viewerId)),
     stats,
     earliest: earliest && personRef(earliest),
-    earliestYear: earliest && recordedYearOf(earliest),
+    earliestYear: earliest && recordedYearOf(graph, earliest),
   }
 }

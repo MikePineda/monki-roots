@@ -268,7 +268,7 @@ function oldestAncestor(graph: TreeGraph, viewerId: string): FeedFact | null {
   let oldest: OldestAncestorFact | null = null
   for (const row of ancestorsInOrder(graph, viewer)) {
     const person = row === viewer ? null : factPerson(graph.persons[row])
-    const year = datedYear(graph.persons[row])
+    const year = datedYear(graph, row)
     if (person === null || year === null) continue
     if (
       oldest === null ||

@@ -126,7 +126,7 @@ export class LineEndLists {
       generation,
       kinship: ancestorKinship(generation, person.gender),
       // The core takes a recorded "about 1650" for exact.
-      year: recordedYearOf(person) ?? end.year,
+      year: recordedYearOf(graph, person) ?? end.year,
       country,
       trust: reliability === 'unsourced' && person.sourceCount === null ? 'uncounted' : reliability,
       branch:

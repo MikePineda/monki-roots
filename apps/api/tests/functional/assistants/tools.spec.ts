@@ -39,6 +39,34 @@ const FAMILY = smallTree(
   }
 )
 
+test.group('Assistants: years that cannot be true', () => {
+  test('test_a_placeholder_and_a_limit_date_nobody_and_stay_as_written_in_the_sheet', async ({
+    assert,
+  }) => {
+    const { ask, close } = await asking(
+      smallTree({
+        zelpha: { father: 'dorn', born: 1100 },
+        dorn: { father: 'quimbo', born: 1040, died: 1110 },
+        quimbo: { father: 'brum', died: smallEvent('/+2020') },
+        brum: { born: smallEvent('-9998'), died: 1005 },
+      })
+    )
+
+    const byBirth = await ask('query_people', { sort_by: 'born', direction: 'ascending' })
+    const byAge = await ask('query_people', { lifespan_min: 100 })
+    const byDeath = await ask('query_people', { died_from: 1900 })
+    const sheet = await ask('get_person', { person: 'quimbo' })
+    await close()
+
+    assert.equal(byBirth.people[0].id, 'dorn')
+    assert.deepEqual([byAge.total, byDeath.total], [0, 0])
+    assert.isNull(sheet.person.died)
+    assert.equal(sheet.person.estimated_year, 1010)
+    assert.equal(sheet.death.date.year, 2020)
+    assert.equal(sheet.death.formal_date, '/+2020')
+  })
+})
+
 test.group('Assistants: the catalog', () => {
   test('test_these_are_the_tools_and_none_writes', async ({ assert }) => {
     const { client, close } = await asking(FAMILY)

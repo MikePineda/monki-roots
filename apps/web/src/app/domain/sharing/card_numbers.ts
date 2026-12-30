@@ -23,6 +23,7 @@ export function cardNumbers({ graph }: AnnotatedTree, viewerId: string): CardNum
     generations: stats.deepestGeneration,
     countries: stats.distinctBirthCountries,
     surnames: stats.distinctSurnames,
-    oldestYear: earliest && recordedYearOf(graph.persons[personIndex(graph, earliest.personId)]),
+    oldestYear:
+      earliest && recordedYearOf(graph, graph.persons[personIndex(graph, earliest.personId)]),
   }
 }

@@ -1,4 +1,4 @@
-import { centuryOf, eventCountry, foldName, recordedYear, shownText } from '@monkiroots/shared'
+import { centuryOf, credibleYearOf, eventCountry, foldName, shownText } from '@monkiroots/shared'
 import type { TreeGraph } from '@monkiroots/shared'
 import { longestNameRuns } from '#domain/tree_questions/given_name_runs'
 import { measureOf } from '#domain/tree_questions/person_measures'
@@ -92,7 +92,7 @@ function keyOf(
   by: Grouping
 ): string | number | null {
   const person = graph.persons[row]
-  const born = recordedYear(person.birth)
+  const born = credibleYearOf(graph, person, 'birth')
   switch (by) {
     case 'century':
       return born && centuryOf(born)

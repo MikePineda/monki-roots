@@ -69,7 +69,7 @@ export function surnameThreadFrom(
       name: shownText(person.displayName),
       generation: generation + steps.length,
       recorded: recorded[row]!.text,
-      year: exactYear(person),
+      year: exactYear(graph, row),
     }
     steps.push(step)
     if (step.year !== null) earliestDated = step

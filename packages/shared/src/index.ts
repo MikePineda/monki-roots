@@ -129,7 +129,6 @@ export type { DatePoint, GedcomxDate } from './domain/genealogy/gedcomx_date.ts'
 export { centuryOf } from './domain/genealogy/century.ts'
 export { ancestorsBornOnTheDayOf } from './domain/genealogy/facts/born_on_the_viewers_day.ts'
 export type { SharedBirthday } from './domain/genealogy/facts/born_on_the_viewers_day.ts'
-export { datedYear } from './domain/genealogy/facts/dated_year.ts'
 export { feedFacts } from './domain/genealogy/facts/feed_facts.ts'
 export type { FeedFact } from './domain/genealogy/facts/feed_facts.ts'
 export { treeFacts } from './domain/genealogy/facts/tree_facts.ts'
@@ -145,13 +144,19 @@ export {
   ageAtDeath,
   isAliveInYear,
   LONGEST_ASSUMED_LIFE,
+  LONGEST_PLAUSIBLE_LIFE,
   parentAgeAtBirth,
   parentAgesAtBirth,
   yearsBefore,
   yearsBetween,
 } from './domain/genealogy/lifespan.ts'
-export { ASSUMED_LIFE_YEARS, aliveInYear, lifeSpans } from './domain/genealogy/life_spans.ts'
-export type { LifeSpan, LifeSpanOptions } from './domain/genealogy/life_spans.ts'
+export {
+  ASSUMED_LIFE_YEARS,
+  aliveInYear,
+  lifeSpans,
+  lifeYearsOf,
+} from './domain/genealogy/life_spans.ts'
+export type { LifeSpan, LifeSpanOptions, LifeYears } from './domain/genealogy/life_spans.ts'
 export { lineEnds } from './domain/genealogy/line_ends.ts'
 export type { HalfOpenLine, LineEnd, LineEnds } from './domain/genealogy/line_ends.ts'
 export { migrations, originsByCentury, originsByCountry } from './domain/genealogy/origins.ts'
@@ -286,7 +291,12 @@ export type { TreeStats } from './domain/genealogy/tree_stats.ts'
 
 export { annotateTree, withLegendCutoff } from './domain/explorer/annotated_tree.ts'
 export type { AnnotatedTree } from './domain/explorer/annotated_tree.ts'
-export { yearOfTheDeceased, recordedYear, recordedYearOf } from './domain/explorer/person_year.ts'
+export {
+  credibleYearOf,
+  recordedYear,
+  recordedYearOf,
+  yearOfTheDeceased,
+} from './domain/explorer/person_year.ts'
 export type { YearOf } from './domain/explorer/person_year.ts'
 export { eventYear } from './domain/explorer/event_year.ts'
 export { personBrief } from './domain/explorer/person_brief.ts'

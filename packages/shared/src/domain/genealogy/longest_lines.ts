@@ -2,7 +2,7 @@ import { ancestorsInOrder } from './ancestor_order.ts'
 import { grandparentsOf } from './ancestor_paths.ts'
 import type { GrandparentBranch } from './ancestor_paths.ts'
 import { DEFAULT_GENERATION_YEARS } from './estimated_year.ts'
-import { bestKnownYear } from './known_year.ts'
+import { recordedCredibleYear } from './recorded_credible_year.ts'
 import { DEFAULT_LEGEND_CUTOFF_YEAR, reliabilityArray } from './reliability.ts'
 import { NO_PERSON, personIndex } from './tree_graph.ts'
 import type { TreeGraph } from './tree_graph.ts'
@@ -13,7 +13,7 @@ export interface AncestorLine {
   personIds: string[]
   /** Generations above the root. */
   generations: number
-  /** Best known year of the last person. */
+  /** Recorded year of the last person, birth before death, when it can be true. */
   lastYear: number | null
 }
 
@@ -114,14 +114,14 @@ function longestLinesAbove(
     return {
       personIds: line.map((person) => persons[person].id),
       generations: line.length - 1,
-      lastYear: bestKnownYear(persons[end]),
+      lastYear: recordedCredibleYear(graph, end),
     }
   })
 }
 
 /** Earliest known year first, unknown years last, then the smallest id. */
 function compareEnds(graph: TreeGraph, a: number, b: number): number {
-  const yearA = bestKnownYear(graph.persons[a]) ?? Number.MAX_SAFE_INTEGER
-  const yearB = bestKnownYear(graph.persons[b]) ?? Number.MAX_SAFE_INTEGER
+  const yearA = recordedCredibleYear(graph, a) ?? Number.MAX_SAFE_INTEGER
+  const yearB = recordedCredibleYear(graph, b) ?? Number.MAX_SAFE_INTEGER
   return yearA - yearB || (graph.persons[a].id < graph.persons[b].id ? -1 : 1)
 }

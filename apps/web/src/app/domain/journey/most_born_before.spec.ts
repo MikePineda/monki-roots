@@ -1,11 +1,11 @@
+import { buildTreeGraph } from '@monkiroots/shared'
 import { smallTree, type SmallTreePerson } from '@monkiroots/shared/testing'
 import { mostBornBefore } from './most_born_before'
 
-const isLegend = (...persons: SmallTreePerson[]) =>
-  mostBornBefore(
-    smallTree(Object.fromEntries(persons.map((person, at) => [`p${at}`, person]))).persons,
-    1500
-  )
+const isLegend = (...persons: SmallTreePerson[]) => {
+  const tree = smallTree(Object.fromEntries(persons.map((person, at) => [`p${at}`, person])))
+  return mostBornBefore(buildTreeGraph(tree), tree.persons, 1500)
+}
 
 describe('mostBornBefore', () => {
   it('test_half_is_not_most', () => {
