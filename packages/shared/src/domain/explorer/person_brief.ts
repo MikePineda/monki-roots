@@ -1,3 +1,4 @@
+import { dateLimit } from '../genealogy/date_limit.ts'
 import type { EstimatedYear } from '../genealogy/estimated_year.ts'
 import type { Person, TreeGraph } from '../genealogy/tree_graph.ts'
 import type { Reliability } from '../genealogy/reliability.ts'
@@ -12,7 +13,7 @@ export interface PersonBrief extends PersonRef {
   /** Known or estimated: show an estimate as "c. 1650". Always `null` for the living. */
   year: EstimatedYear | null
   /**
-   * Only years of their own that can be true; an estimate when somebody wrote "about". What
+   * Only years of their own that can be true; an estimate when somebody wrote "about" or "before". What
    * was written stays on the page of the person (`lifeEventView`).
    */
   birth: EstimatedYear | null
@@ -34,5 +35,8 @@ export function personBrief(tree: AnnotatedTree, row: number): PersonBrief {
 }
 
 function credibleEvent(graph: TreeGraph, person: Person, event: 'birth' | 'death') {
-  return credibleYearOf(graph, person, event) === null ? null : eventYear(person[event])
+  if (credibleYearOf(graph, person, event) === null) return null
+  const dated = eventYear(person[event])
+  // A limit is told only when nothing else places them, and never as the year itself.
+  return dated && { ...dated, isEstimate: dated.isEstimate || dateLimit(person[event]!) !== null }
 }

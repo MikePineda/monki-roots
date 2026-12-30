@@ -16,6 +16,7 @@ import { pedigreeCollapse } from '../pedigree_collapse.ts'
 import { compareText, countOne, rankedCounts } from '../ranked_counts.ts'
 import { buildTreeGraph, NO_PERSON, personIndex } from '../tree_graph.ts'
 import type { LifeEvent, Person, TreeData, TreeGraph } from '../tree_graph.ts'
+import { credibleEventYear } from '../recorded_credible_year.ts'
 import { datedYear } from './dated_year.ts'
 import { yearsOfAge } from './exact_date.ts'
 import type { FactPerson } from './fact_person.ts'
@@ -500,7 +501,8 @@ function centuryWithMostAncestors(graph: TreeGraph, viewerId: string): FeedFact 
   const centuries = new Map<number, number>()
   let datedAncestors = 0
   for (const row of deceasedAncestors(graph, viewerId)) {
-    const year = graph.persons[row].birth?.year ?? null
+    // An open date ("after 1850") is no year of birth: `slow_reference.test.ts` judges which.
+    const year = credibleEventYear(graph, row, 'birth')
     if (year === null) continue
     datedAncestors++
     countOne(centuries, centuryOf(year))

@@ -27,7 +27,10 @@ export interface CredibleYears {
   /** The one year of the person: birth, else death, else an estimate, also about the living. */
   readonly year: number | null
   readonly yearIsEstimate: boolean
-  /** Whether the recorded year may be true. False without one. */
+  /**
+   * Whether the recorded year may be told as the year of the event. False without one, when
+   * it cannot be true, and for a mere limit that does not place the person.
+   */
   readonly birthHolds: boolean
   readonly deathHolds: boolean
 }
@@ -42,7 +45,9 @@ const known = new WeakMap<TreeGraph, readonly CredibleYears[]>()
  *   when the descendants give an estimate: it only keeps the estimate on its side. With
  *   nothing else it does place them, as an estimate.
  * - A birth and a death more than `LONGEST_PLAUSIBLE_LIFE` apart contradict each other. The
- *   one that fits the children stays, else the one that fits the parents, else the death.
+ *   one that fits the children stays, else the one that fits the parents, else the death. A
+ *   mere limit never wins over a date.
+ * - Whoever has a birth that is not used is dated by the one worked out, not by their death.
  * - Without a birth, a death that long after somebody was born to them is not used.
  *
  * What is missing is worked out: `ASSUMED_LIFE_YEARS` from the other year, and without any
@@ -172,13 +177,18 @@ function yearsOfTheDead(
   let birth = recordedDate(person.birth)
   let death = recordedDate(person.death)
   // One that comes before the birth was never used, and is no matter of too long a life.
-  const isBeforeBirth = birth !== null && death !== null && death.latest < birth.earliest
-  const diedFirst = isBeforeBirth ? death : null
-  if (isBeforeBirth) death = null
+  let diedFirst = false
+  if (birth !== null && death !== null && death.latest < birth.earliest) {
+    if (isExact(death) && !isExact(birth)) birth = null
+    else {
+      diedFirst = isExact(death)
+      death = null
+    }
+  }
   if (birth !== null && death !== null && isTooLong(birth.latest, death.earliest)) {
-    const expected = orNull(family.estimateByTheDead) ?? byParents()
-    if (expected !== null && isBirthNearer(birth.year, death.year, expected)) death = null
-    else birth = null
+    if (isBirthKept(birth, death, () => orNull(family.estimateByTheDead) ?? byParents())) {
+      death = null
+    } else birth = null
   }
   if (!isExact(birth)) {
     if (death !== null && isTooLong(family.bornBy, death.earliest)) death = null
@@ -195,8 +205,11 @@ function yearsOfTheDead(
   const to = isExact(death)
     ? death.year
     : within(yearsAfter(from.year, ASSUMED_LIFE_YEARS), death?.earliest, death?.latest)
-  // Without anything about the birth, the death says when they lived, as it always did.
-  const isByDeath = birth === null && death !== null && !from.isByFamily
+  // Of whom nobody recorded a birth, the death says when they lived, as it always did. Not
+  // of whom has one that is not used: they would be younger than their own life.
+  const hadBirth = (person.birth?.year ?? null) !== null
+  const isPlacedByDeath = birth === null && death !== null && !from.isByFamily
+  const isByDeath = isPlacedByDeath && !hadBirth
   const year = isByDeath ? death!.year : from.year
   const bornBy = isExact(birth)
     ? birth.year
@@ -206,9 +219,11 @@ function yearsOfTheDead(
       ...{ birth: from.year, birthIsEstimate: !isExact(birth) },
       ...{ death: to, deathIsEstimate: !isExact(death) },
       ...{ year, yearIsEstimate: !isExact(isByDeath ? death : birth) },
-      birthHolds: birth !== null && isNear(birth.year, from.year),
-      deathHolds: diedFirst !== null || (death !== null && isNear(death.year, from.year)),
+      birthHolds: isExact(birth) || (birth !== null && !isExact(death) && !from.isByFamily),
+      deathHolds: diedFirst || isExact(death) || isPlacedByDeath,
     },
+    // Undated, they pass on what a living descendant says too, so an undated grandparent can be
+    // dated from somebody living, as ever: the redacted copy decides which years are there.
     passedOn: {
       estimate: year,
       estimateByTheDead: wasDated ? year : family.estimateByTheDead,
@@ -287,14 +302,21 @@ function isTooLong(from: number, to: number): boolean {
   return yearsBetween(from, to) > LONGEST_PLAUSIBLE_LIFE
 }
 
-function isNear(year: number, other: number): boolean {
-  return Math.abs(yearsBetween(year, other)) <= LONGEST_PLAUSIBLE_LIFE
-}
-
-/** Of two equally far, the birth: it is the one that can come before the children. */
-function isBirthNearer(birth: number, death: number, expected: number): boolean {
-  const byDeath = yearsBefore(death, ASSUMED_LIFE_YEARS)
-  return Math.abs(yearsBetween(birth, expected)) <= Math.abs(yearsBetween(byDeath, expected))
+/**
+ * Which of two dates too far apart stays: the one that is not only a limit, else the nearer to
+ * the birth that the family expects, else the death. Of two equally near, the birth: it is the
+ * one that can come before the children.
+ */
+function isBirthKept(
+  birth: RecordedDate,
+  death: RecordedDate,
+  expectedBirth: () => number | null
+): boolean {
+  if (isExact(birth) !== isExact(death)) return isExact(birth)
+  const expected = expectedBirth()
+  if (expected === null) return false
+  const byDeath = yearsBefore(death.year, ASSUMED_LIFE_YEARS)
+  return Math.abs(yearsBetween(birth.year, expected)) <= Math.abs(yearsBetween(byDeath, expected))
 }
 
 function within(year: number, earliest = -NO_YEAR, latest = NO_YEAR): number {

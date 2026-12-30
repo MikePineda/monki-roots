@@ -1,5 +1,5 @@
 import { annotateTree, withLegendCutoff, type TreeData } from '@monkiroots/shared'
-import { smallTree } from '@monkiroots/shared/testing'
+import { smallEvent, smallTree } from '@monkiroots/shared/testing'
 import { visitingFamily } from '../../../testing/visiting-family'
 import { AS_GRANDPARENT, AS_PARENT, firstSurnameKeys, isFirstSurname } from './possible_parents'
 import { VisitorFamily } from './visitor_family'
@@ -28,6 +28,24 @@ describe('who of a tree could be a parent of somebody alive', () => {
   it('test_somebody_older_still_could_be_neither', () => {
     expect(can('oldPa')).toBe(0)
     expect(can('oldMa')).toBe(0)
+  })
+
+  it('test_a_birth_that_cannot_be_true_makes_nobody_a_better_candidate', () => {
+    const contradicted = familyOf(
+      smallTree({
+        old: { surname: 'Glimworth', born: 1800, died: 2015 },
+        unknown: { surname: 'Glimworth', born: smallEvent('-9998'), died: 2015 },
+        right: { surname: 'Glimworth', born: 1955, died: 2015 },
+        written: { surname: 'Glimworth', born: 1800 },
+      })
+    )
+    const { bornAgo } = contradicted.possibleParents(TODAY)
+
+    // No more than with that birth alone: a grandparent at the very most, and among the last.
+    expect(['old', 'written'].map(canOf(contradicted))).toEqual([AS_GRANDPARENT, AS_GRANDPARENT])
+    expect([...bornAgo].filter((years) => years === TODAY - 1800)).toHaveLength(2)
+    expect(canOf(contradicted)('unknown')).toBe(0)
+    expect(canOf(contradicted)('right')).toBe(AS_PARENT | AS_GRANDPARENT)
   })
 
   it('test_nobody_from_before_the_legend_cutoff_is_among_them', () => {

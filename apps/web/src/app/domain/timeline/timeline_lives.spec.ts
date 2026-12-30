@@ -42,14 +42,14 @@ describe('TimelineLives', () => {
       'me'
     )
 
-    // The father of whoever has the placeholder, one generation before 1005.
-    expect(lives.summary().range?.from).toEqual({ year: 945, isEstimate: true })
+    // The father of whoever has the placeholder, one generation before the 945 worked out.
+    expect(lives.summary().range?.from).toEqual({ year: 915, isEstimate: true })
     expect(lives.aliveIn(2016, 0).total).toBe(0)
     expect(lives.aliveIn(1050, 0).rows.map(({ id, age }) => [id, age])).toEqual([
       ['dad', { years: 10, isEstimate: false }],
       ['old', { years: 40, isEstimate: true }],
     ])
-    for (let year = 940; year <= NOW; year += 10) {
+    for (let year = 910; year <= NOW; year += 10) {
       for (const { age } of lives.aliveIn(year, 0).rows) expect(age.years).toBeLessThanOrEqual(110)
     }
   })

@@ -1,6 +1,6 @@
 import { isRecorded } from '@monkiroots/shared'
 import type { AnnotatedTree } from '../tree/annotated_tree'
-import { credibleYearOf } from '../tree/person_year'
+import { recordedYear } from '../tree/person_year'
 import { mayHaveAdultDescendant, type RecordedLife } from './adult_descendant_span'
 import { mayHaveLivingDescendant, type PossibleAncestor } from './living_descendant_span'
 import type { PersonNames } from './person_names'
@@ -99,12 +99,16 @@ export function possibleParents(
     const { living, gender } = person
     traits[row] =
       (living ? IS_LIVING : 0) | (gender === 'female' ? IS_FEMALE : gender === 'male' ? IS_MALE : 0)
-    const year = yearOf(person)?.year ?? null
-    const about: PossibleAncestor = { living, gender, generation: generations[row], year }
     const life: RecordedLife = {
-      born: credibleYearOf(graph, person, 'birth'),
-      died: credibleYearOf(graph, person, 'death'),
+      born: recordedYear(person.birth),
+      died: recordedYear(person.death),
     }
+    // The earlier of the written birth and the credible year. Nobody is offered for a birth
+    // worked out in the place of a wrong one (1955 for "born 1800, died 2015"), nor for a
+    // limit of our days ("before 2020").
+    const credible = living ? null : (yearOf(person)?.year ?? null)
+    const year = living ? null : earlierOf(life.born, credible)
+    const about: PossibleAncestor = { living, gender, generation: generations[row], year }
     const may = (steps: 1 | 2) =>
       mayHaveLivingDescendant(about, steps, thisYear) &&
       mayHaveAdultDescendant(life, steps, thisYear)
@@ -120,6 +124,10 @@ export function possibleParents(
     }
   }
   return { can, byFirstSurname, bornAgo, traits, roles: new Map() }
+}
+
+function earlierOf(a: number | null, b: number | null): number | null {
+  return a === null || b === null ? (a ?? b) : Math.min(a, b)
 }
 
 /** The texts a first surname is found by: one, or each beginning of a field nobody could split. */

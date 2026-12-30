@@ -10,7 +10,7 @@ const limitOf = (
 
 test('test_a_formal_date_with_an_open_side_is_a_limit', () => {
   assert.deepEqual(
-    ['/+1700', 'A/+1700', '/-0050'].map((formal) => limitOf(formal)),
+    ['/+1700', 'A/+1700', ' /-0050 '].map((formal) => limitOf(formal)),
     [...['before', 'before', 'before']]
   )
   assert.deepEqual(

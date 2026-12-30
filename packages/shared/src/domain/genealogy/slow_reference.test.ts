@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { SeededRandom } from '../../testing/seeded_random.ts'
+import { smallEvent } from '../../testing/small_event.ts'
 import { smallTree } from '../../testing/small_tree.ts'
 import type { SmallTreePerson } from '../../testing/small_tree.ts'
 import {
@@ -20,7 +21,7 @@ import { classifyReliability } from './reliability.ts'
 import type { Reliability } from './reliability.ts'
 import { decodeSnapshot, encodeSnapshot } from './snapshot_codec.ts'
 import { buildTreeGraph } from './tree_graph.ts'
-import type { ParentLink, TreeData } from './tree_graph.ts'
+import type { LifeEvent, ParentLink, TreeData } from './tree_graph.ts'
 import { treeStats } from './tree_stats.ts'
 
 /*
@@ -41,6 +42,13 @@ function randomTree(seed: number): TreeData {
     ;[ids[at], ids[other]] = [ids[other], ids[at]]
   }
   const described: Record<string, SmallTreePerson> = {}
+  /** A year, a limit or what people type for "unknown". */
+  const date = () => {
+    const year = random.between(1300, 1700)
+    return random.chance(0.6)
+      ? year
+      : smallEvent(random.pick([`/+${year}`, `+${year}/`, '-9998', `A+${year}`]))
+  }
   for (const [at, id] of ids.entries()) {
     const older = (offset: number) =>
       ids.filter((_, index) => index > at && index <= at + 5 && index % 2 === offset)
@@ -48,8 +56,8 @@ function randomTree(seed: number): TreeData {
     described[id] = {
       father: fathers.length > 0 && random.chance(0.75) ? random.pick(fathers) : undefined,
       mother: mothers.length > 0 && random.chance(0.75) ? random.pick(mothers) : undefined,
-      born: random.chance(0.6) ? random.between(1300, 1700) : undefined,
-      died: random.chance(0.3) ? random.between(1300, 1700) : undefined,
+      born: random.chance(0.6) ? date() : undefined,
+      died: random.chance(0.4) ? date() : undefined,
       living: random.chance(0.1),
       sources: random.pick([null, 0, 3]),
     }
@@ -61,6 +69,25 @@ function randomTree(seed: number): TreeData {
   }))
   return smallTree(described, { couples })
 }
+
+/** The years between which something happened, and the one that was written. */
+interface SlowDate {
+  year: number
+  first: number
+  last: number
+}
+
+function slowDate(event: LifeEvent | null): SlowDate | null {
+  if (event === null || event.year! < -5000) return null
+  const year = event.year!
+  return {
+    year,
+    first: event.formal?.startsWith('/') ? -Infinity : year,
+    last: event.formal?.endsWith('/') ? Infinity : year,
+  }
+}
+
+const isLimit = ({ first, last }: SlowDate) => first !== last
 
 /** Slow facts about a tree, straight from its lists. */
 class SlowTree {
@@ -105,19 +132,59 @@ class SlowTree {
       .map(({ childId }) => childId)
   }
 
-  /** The recorded years that do not contradict each other nor the children. */
-  credible(id: string): { birth: number | null; death: number | null } {
-    const { living, birth, death } = this.person(id)
-    const [born, died] = [birth?.year ?? null, death?.year ?? null]
-    if (living || died === null) return { birth: born, death: died }
-    if (born !== null && died - born <= 110) return { birth: born, death: died }
-    if (born !== null) {
+  /** The dates of somebody dead that the others do not contradict. */
+  datesLeft(id: string): { birth: SlowDate | null; death: SlowDate | null } {
+    const person = this.person(id)
+    let [birth, death] = [slowDate(person.birth), slowDate(person.death)]
+    if (birth && death && death.last < birth.first) {
+      if (isLimit(birth) && !isLimit(death)) birth = null
+      else death = null
+    } else if (birth && death && death.first - birth.last > 110) {
       const expected = this.expectedBirth(id)
       const isBirthNearer =
-        expected !== null && Math.abs(born - expected) <= Math.abs(died - 60 - expected)
-      if (isBirthNearer) return { birth: born, death: null }
+        expected !== null && Math.abs(birth.year - expected) <= Math.abs(death.year - 60 - expected)
+      const isBirthKept = isLimit(birth) === isLimit(death) ? isBirthNearer : isLimit(death)
+      if (isBirthKept) death = null
+      else birth = null
     }
-    return { birth: null, death: died - this.lastBirth(id) > 110 ? null : died }
+    const bornBy = this.lastBirth(id)
+    if (birth === null || isLimit(birth)) {
+      if (death && death.first - bornBy > 110) death = null
+      if (birth && birth.first > bornBy) birth = null
+    }
+    return { birth, death }
+  }
+
+  /** The year that dates somebody, and the recorded one that is told, if any. */
+  years(id: string): { own: number | null; told: number | null } {
+    const { living, ...person } = this.person(id)
+    const [born, died] = [slowDate(person.birth), slowDate(person.death)]
+    if (living) {
+      const recorded = (born ?? died)?.year ?? null
+      return { own: recorded ?? this.estimateOfChildren(id), told: recorded }
+    }
+    if (person.birth === null && person.death === null) {
+      return { own: this.estimateOfChildren(id), told: null }
+    }
+    const { birth, death } = this.datesLeft(id)
+    if (birth && !isLimit(birth)) return { own: birth.year, told: birth.year }
+
+    /** The nearest year in which they can be born, by what is left. */
+    const possible = (wanted: number) =>
+      Array.from({ length: 2000 }, (_, at) => 500 + at)
+        .filter((year) => !birth || (year >= birth.first && year <= birth.last))
+        .filter((year) => !death || death.first - year <= 110)
+        .sort((x, y) => Math.abs(x - wanted) - Math.abs(y - wanted))[0]
+    const byDeath = (year: number) => (person.birth === null ? year : possible(year - 60))
+    if (death && !isLimit(death)) return { own: byDeath(death.year), told: death.year }
+    const latest = death?.last ?? Infinity
+    const byFamily = this.estimateOfChildren(id, { byTheDead: true })
+    if (byFamily !== null && byFamily <= latest) return { own: possible(byFamily), told: null }
+    if (birth) {
+      const wanted = birth.year <= latest ? birth.year : death!.year - 60
+      return { own: possible(wanted), told: birth.year }
+    }
+    return death ? { own: byDeath(death.year), told: death.year } : { own: null, told: null }
   }
 
   /** One generation before the children, else after the parents, without the living. */
@@ -127,26 +194,30 @@ class SlowTree {
     const parents = this.parents(id).flatMap((parent) => {
       const { living, birth, death } = this.person(parent.id)
       if (living) return []
-      if (birth && death && death.year! - birth.year! > 110) return []
-      return birth?.year ?? (death ? death.year! - 60 : [])
+      const [born, died] = [slowDate(birth), slowDate(death)].map((date) =>
+        date && date.first === date.last ? date.year : null
+      )
+      if (born !== null && died !== null && died - born > 110) return []
+      return born ?? (died === null ? [] : died - 60)
     })
     return parents.length === 0 ? null : Math.max(...parents) + 30
   }
 
-  /** The birth of the first dated person on each way down: nobody above was born later. */
+  /** Nobody is born after any of those below them, as far as the dead tell. */
   lastBirth(id: string): number {
     return Math.min(
       ...this.children(id).map((child) => {
-        const { birth, death } = this.credible(child)
         if (this.person(child).living) return this.lastBirth(child)
-        return birth ?? Math.min(death ?? Infinity, this.lastBirth(child))
+        const { birth, death } = this.datesLeft(child)
+        if (birth && !isLimit(birth)) return birth.year
+        return Math.min(birth?.last ?? Infinity, death?.last ?? Infinity, this.lastBirth(child))
       })
     )
   }
 
+  /** The recorded year that is told. */
   year(id: string): number | null {
-    const { birth, death } = this.credible(id)
-    return birth ?? death
+    return this.years(id).told
   }
 
   branches(path: string[]): number {
@@ -162,24 +233,21 @@ class SlowTree {
   }
 
   /** `byTheDead` for what may not depend on a year of somebody living. */
-  estimate(id: string, { byTheDead } = { byTheDead: false }): number | null {
-    const known = byTheDead && this.person(id).living ? null : this.year(id)
-    // Somebody with a date that cannot be true is dated by the dead alone.
-    const { living, birth, death } = this.person(id)
-    const isDoubted = !living && known === null && (birth ?? death) !== null
-    return known ?? this.estimateOfChildren(id, { byTheDead: byTheDead || isDoubted })
-  }
-
-  estimateOfChildren(id: string, options: { byTheDead: boolean }): number | null {
+  estimateOfChildren(id: string, options = { byTheDead: false }): number | null {
     const years = this.children(id)
-      .map((child) => this.estimate(child, options))
+      .map((child) => {
+        const { living, birth, death } = this.person(child)
+        const isDated = birth !== null || death !== null
+        const own = isDated && !(living && options.byTheDead) ? this.years(child).own : null
+        return own ?? this.estimateOfChildren(child, options)
+      })
       .filter((year) => year !== null)
     return years.length === 0 ? null : Math.min(...years) - 30
   }
 
   reliability(id: string): Reliability {
     const { living, sourceCount } = this.person(id)
-    const year = this.estimate(id)
+    const year = this.years(id).own
     if (!living && year !== null && year < CUTOFF) return 'legendary'
     return sourceCount ? 'documented' : 'unsourced'
   }
