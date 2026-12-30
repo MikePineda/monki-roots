@@ -12,7 +12,7 @@
 # gitsha: record the commit being built. Needs .git in the build context,
 # so .dockerignore must not exclude it. A GIT_SHA build arg wins.
 ########################################################################
-FROM alpine/git:v2.54.1 AS gitsha
+FROM alpine/git:v2.56.1 AS gitsha
 ARG GIT_SHA=""
 WORKDIR /src
 COPY .git ./.git
