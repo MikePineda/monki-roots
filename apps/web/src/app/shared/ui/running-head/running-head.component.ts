@@ -5,6 +5,8 @@ import {
   DestroyRef,
   ElementRef,
   afterRenderEffect,
+  booleanAttribute,
+  computed,
   inject,
   input,
   model,
@@ -17,9 +19,16 @@ export interface OnScreen {
   box(): DOMRect
 }
 
-/** As wide as a page drawn for a desktop, with the padding the frame gives it. */
-const WIDE =
-  'max-w-(--column-max) desktop:max-w-[calc(var(--content-max)+2*var(--page-pad-desktop))] desktop:px-6 wide:px-(--page-pad-desktop) '
+/**
+ * From a desktop on it stands in the column it is written in, a box without height that stays
+ * under the top line: the column says where its edges are, whatever is beside it.
+ */
+const IN_ITS_COLUMN =
+  'contents desktop:sticky desktop:top-(--frame-top,0px) desktop:z-10 desktop:block desktop:h-0'
+/** On a phone it goes from edge to edge of the window; on a desktop its column places it. */
+const BAR =
+  'fixed right-0 left-(--frame-left,0px) top-(--frame-top,0px) z-10 mx-auto max-w-(--column-max) px-4 ' +
+  'pt-(--frame-safe-top,env(safe-area-inset-top)) desktop:static desktop:max-w-none '
 
 /** Its measured height, for the `scroll-padding-top` of `styles.css`: it grows with the text. */
 const HEIGHT = '--running-head'
@@ -30,8 +39,9 @@ const HEIGHT = '--running-head'
  * one with `rtRunningHeadBack` before the text. It comes once `after` has
  * scrolled away and goes when it returns.
  *
- * In the frame of the app it stands under the top line and beside the rail, over the column
- * of the page (`--frame-top`, `--frame-left`); anywhere else at the top of the window.
+ * In the frame of the app it stands under the top line (`--frame-top`); anywhere else at the
+ * top of the window. On a desktop it has the left and right edges of the column it is written
+ * in, so it goes first in that column; `inCard` when that is a card with the padding of `rows`.
  *
  * `position` is the first of `passes` that starts below it, so it never covers the
  * row it names. It is plain text, not a live region: it changes with every
@@ -40,19 +50,15 @@ const HEIGHT = '--running-head'
 @Component({
   selector: 'rt-running-head',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // No box of its own: it takes no room, nor a gap, in the page.
-  host: { 'class': 'contents', '[attr.data-shown]': 'shown() ? "" : null' },
+  // It takes no room in the page: no box on a phone, and one without height on a desktop.
+  host: { '[class]': 'place()', '[attr.data-shown]': 'shown() ? "" : null' },
   template: `
     @if (shown() || still()) {
       <div
-        #bar
+        #line
         [class]="
           'border-b border-hairline-strong bg-surface-0 ' +
-          (still()
-            ? ''
-            : 'fixed right-0 left-(--frame-left,0px) top-(--frame-top,0px) z-10 mx-auto px-4 ' +
-              (wide() ? wideLook : 'max-w-(--column-max) ') +
-              'pt-(--frame-safe-top,env(safe-area-inset-top))')
+          (still() ? '' : bar + (inCard() ? 'desktop:-mx-4' : 'desktop:mx-0 desktop:px-0'))
         "
       >
         <div class="flex min-h-(--row) flex-wrap items-center gap-x-3">
@@ -77,15 +83,16 @@ export class RtRunningHeadComponent {
   readonly passes = input<readonly OnScreen[]>([])
   /** Which of them is at the top of the view. */
   readonly position = model(0)
-  /** Over a page that takes the width of a desktop, instead of one column. */
-  readonly wide = input(false)
+  /** Its column is an `rt-card` of rows: it reaches the edges of the card, over its padding. */
+  readonly inCard = input(false, { transform: booleanAttribute })
   /** Always there and in its place, as the kit shows it. */
   readonly still = input(false)
 
-  protected readonly wideLook = WIDE
+  protected readonly bar = BAR
+  protected readonly place = computed(() => (this.still() ? 'contents' : IN_ITS_COLUMN))
   protected readonly shown = signal(false)
   private readonly root = inject(DOCUMENT).documentElement
-  private readonly bar = viewChild<ElementRef<HTMLElement>>('bar')
+  private readonly line = viewChild<ElementRef<HTMLElement>>('line')
 
   constructor() {
     const view = inject(DOCUMENT).defaultView!
@@ -116,7 +123,7 @@ export class RtRunningHeadComponent {
   private measure(): void {
     const after = this.after()
     const passes = this.passes()
-    const bar = this.bar()
+    const bar = this.line()
     // Under the top line of the app, what scrolled past its foot is out of sight already.
     const top = Number.parseFloat(this.root.style.getPropertyValue('--frame-top')) || 0
     const isShown = after !== undefined && after.box().bottom < top

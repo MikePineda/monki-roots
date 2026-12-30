@@ -91,7 +91,6 @@ import { PersonPaths } from './person_paths'
       [text]="name"
       [kind]="legendary() ? 'legendary' : 'name'"
       [after]="header()"
-      [wide]="true"
     >
       <app-back-button rtRunningHeadBack testId="person.backAgain" />
     </rt-running-head>

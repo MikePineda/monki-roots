@@ -147,6 +147,42 @@ describe('RtRunningHeadComponent', () => {
     expect(height()).toBe('')
   })
 
+  it('test_on_a_desktop_its_column_gives_it_its_edges_and_on_a_phone_the_window', async () => {
+    const { host, scrollTo } = await render()
+    await scrollTo(300)
+    const head = host.querySelector('rt-running-head')!
+    const bar = head.querySelector('div')!
+
+    // A box without height in the column, that stays under the top line.
+    expect([...head.classList]).toEqual(
+      expect.arrayContaining(['contents', 'desktop:sticky', 'desktop:block', 'desktop:h-0'])
+    )
+    expect([...bar.classList]).toEqual(
+      expect.arrayContaining(['fixed', 'right-0', 'max-w-(--column-max)', 'px-4'])
+    )
+    // Nothing of the window is left there to place it.
+    expect([...bar.classList]).toEqual(
+      expect.arrayContaining(['desktop:static', 'desktop:max-w-none', 'desktop:mx-0'])
+    )
+  })
+
+  it('test_in_a_card_it_reaches_the_edges_of_the_card_and_not_only_of_its_rows', async () => {
+    @Component({
+      imports: [RtRunningHeadComponent],
+      template: `<rt-running-head inCard text="Fila 3" [after]="heading" />`,
+    })
+    class InCard {
+      readonly heading = at(0)
+    }
+    scrolled = 300
+    const fixture = TestBed.createComponent(InCard)
+    await fixture.whenStable()
+    const bar = (fixture.nativeElement as HTMLElement).querySelector('rt-running-head > div')!
+
+    expect([...bar.classList]).toEqual(expect.arrayContaining(['desktop:-mx-4', 'px-4']))
+    expect([...bar.classList]).not.toContain('desktop:px-0')
+  })
+
   it('test_the_running_head_announces_nothing_while_it_changes', async () => {
     const { host, scrollTo } = await render()
     await scrollTo(400)
