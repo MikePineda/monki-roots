@@ -53,6 +53,7 @@ const FOLD: PathFold = { first: 4, last: 1, fewestFolded: 3 }
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <rt-running-head
+      inCard
       data-testid="thread.position"
       [text]="'thread.position' | transloco: reached()"
       [after]="people().at(0)"

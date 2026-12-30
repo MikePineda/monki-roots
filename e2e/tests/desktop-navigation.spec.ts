@@ -328,7 +328,9 @@ test.describe('the app on a desktop', () => {
       expect(line.y).toBe(0)
       expect(Math.abs(head.y - (line.y + line.height))).toBeLessThan(1)
       expect(head.x).toBeGreaterThanOrEqual(RAIL)
-      expect(head.width).toBeLessThanOrEqual(COLUMN_MAX)
+      // As wide as the card of the line (desktop-running-head.spec.ts), not as a phone.
+      const card = (await page.locator('rt-card:has(> div [rt-thread])').boundingBox())!
+      expect(Math.abs(head.width - card.width)).toBeLessThan(1)
       expect(brought.y).toBeGreaterThanOrEqual(head.y + head.height)
       expect(brought.y).toBeLessThan(head.y + head.height + 48)
     })
