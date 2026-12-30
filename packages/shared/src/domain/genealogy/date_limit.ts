@@ -12,8 +12,9 @@ const FORMAL_STARTS = ['+', '-', '/', 'A']
  * (`+1700/`). `null` for a date, also an "about" one or a range with both ends. Its text is
  * asked only when there is no formal date, as for the year itself.
  */
-export function dateLimit({ year, formal, original }: LifeEvent): DateLimit | null {
+export function dateLimit({ year, formal: written, original }: LifeEvent): DateLimit | null {
   if (year === null) return null
+  const formal = written === null ? null : written.trim()
   // A tree has two hundred thousand dates, so the formal one is looked at and not parsed.
   if (formal !== null && FORMAL_STARTS.includes(formal.charAt(0))) {
     if (formal.endsWith('/')) return 'after'

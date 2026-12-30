@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { smallEvent, smallPlaces } from '../../testing/small_event.ts'
 import { smallTree } from '../../testing/small_tree.ts'
+import type { SmallTreePerson } from '../../testing/small_tree.ts'
 import { annotateTree } from '../explorer/annotated_tree.ts'
 import { personBrief } from '../explorer/person_brief.ts'
 import { typicalYear } from '../journey/typical_year.ts'
@@ -43,7 +44,7 @@ test('test_no_fact_nor_number_of_the_tree_comes_from_a_placeholder', () => {
   assert.equal(longestLivedAncestor(graph, 'me')?.age, 60)
   assert.deepEqual(treeStats(graph, 'me').earliest, { year: 1005, personId: 'myth' })
   assert.equal(longestLines(graph, 'me').overall[0].lastYear, 1005)
-  assert.deepEqual(lineEnds(graph, 'me').ends[0].year, { year: 1005, isEstimate: false })
+  assert.deepEqual(lineEnds(graph, 'me').ends[0].year, { year: 945, isEstimate: true })
   assert.deepEqual(typicalYear(graph, [graph.persons[row('myth')]]), {
     ...{ year: 945, isEstimate: true },
   })
@@ -69,6 +70,24 @@ test('test_a_list_says_when_somebody_lived_and_not_what_was_typed', () => {
   })
   assert.deepEqual(brief('myth').birth, null)
   assert.deepEqual(brief('myth').death, { year: 1005, isEstimate: false })
+})
+
+test('test_a_limit_is_told_only_when_it_places_somebody_and_as_an_estimate', () => {
+  const briefOf = (persons: Record<string, SmallTreePerson>) => {
+    const family = annotateTree(smallTree(persons))
+    const { birth, death } = personBrief(family, family.graph.indexById.get('old')!)
+    return [birth, death]
+  }
+  const limit = smallEvent('/+2020')
+  assert.deepEqual(briefOf({ me: { father: 'old', born: 1960 }, old: { died: limit } }), [
+    null,
+    null,
+  ])
+  assert.deepEqual(briefOf({ old: { born: limit, died: 1980 } }), [
+    null,
+    { year: 1980, isEstimate: false },
+  ])
+  assert.deepEqual(briefOf({ old: { died: limit } }), [null, { year: 2020, isEstimate: true }])
 })
 
 test('test_no_age_is_worked_out_from_a_limit_nor_goes_over_110_years', () => {

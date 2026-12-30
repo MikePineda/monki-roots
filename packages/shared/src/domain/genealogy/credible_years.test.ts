@@ -7,7 +7,8 @@ import type { SmallTreePerson } from '../../testing/small_tree.ts'
 import { syntheticTree } from '../../testing/synthetic_tree.ts'
 import { credibleYears } from './credible_years.ts'
 import { estimatedYear } from './estimated_year.ts'
-import { ageAtDeath, LONGEST_PLAUSIBLE_LIFE, yearsBetween } from './lifespan.ts'
+import { ageAtDeath, LONGEST_PLAUSIBLE_LIFE, yearsBefore, yearsBetween } from './lifespan.ts'
+import { classifyReliability } from './reliability.ts'
 import { aliveInYear, lifeSpans } from './life_spans.ts'
 import { buildTreeGraph } from './tree_graph.ts'
 import type { LifeEvent, Person } from './tree_graph.ts'
@@ -84,8 +85,9 @@ test('test_a_placeholder_is_not_passed_to_the_parents', () => {
     old: { father: 'elder', born: smallEvent('-9998'), died: -1049 },
     elder: { father: 'eldest' },
   })
-  assert.equal(estimatedYear(graph, 'elder')?.year, -1079)
-  assert.equal(estimatedYear(graph, 'eldest')?.year, -1109)
+  // One generation before the birth worked out from the death, -1109.
+  assert.equal(estimatedYear(graph, 'elder')?.year, -1139)
+  assert.equal(estimatedYear(graph, 'eldest')?.year, -1169)
 })
 
 test('test_a_life_of_centuries_keeps_the_year_that_fits_the_family', () => {
@@ -100,6 +102,31 @@ test('test_a_life_of_centuries_keeps_the_year_that_fits_the_family', () => {
   assert.equal(lifeOf({ old: long }), 'c.1340 1400')
   // Neither fits.
   assert.equal(lifeOf(medieval({ born: 100, died: 1700 })), 'c.1010 c.1070')
+})
+
+test('test_whoever_has_a_rejected_birth_is_dated_by_the_one_worked_out', () => {
+  const yearOf = (persons: Record<string, SmallTreePerson>, id: string) =>
+    estimatedYear(graphOf(persons), id)
+  const late = { old: { born: 1390, died: 1510, sources: 2 } }
+  assert.deepEqual(yearOf(late, 'old'), { year: 1450, isEstimate: true })
+  assert.equal(classifyReliability(graphOf(late)).get('old'), 'legendary')
+  const recent = { old: { father: 'dad', born: 1900, died: 2015 } }
+  assert.deepEqual(yearOf(recent, 'dad'), { year: 1925, isEstimate: true })
+  assert.equal(lifeOf(recent, 'dad'), 'c.1925 c.1985')
+  // Nobody recorded a birth: as always.
+  assert.deepEqual(yearOf({ old: { died: 1510 } }, 'old'), { year: 1510, isEstimate: false })
+})
+
+test('test_a_date_always_wins_over_a_limit', () => {
+  assert.equal(lifeOf({ old: { born: 1010, died: after(1900) } }), '1010 c.1070')
+  assert.equal(lifeOf({ old: { born: before(1500), died: 1900 } }), 'c.1840 1900')
+  assert.equal(lifeOf({ old: { born: after(1800), died: 1750 } }), 'c.1690 1750')
+  assert.equal(lifeOf({ old: { born: 1750, died: before(1700) } }), '1750 c.1810')
+  // Also when the family is nearer to the limit.
+  assert.equal(
+    lifeOf({ me: { father: 'old', born: 1890 }, old: { born: 1010, died: after(1900) } }),
+    '1010 c.1070'
+  )
 })
 
 test('test_a_life_of_110_years_is_kept_and_of_111_is_not', () => {
@@ -147,7 +174,9 @@ test('test_a_recorded_year_holds_unless_it_cannot_be_true', () => {
   }
   assert.deepEqual(holds({ born: 1010, died: 1070 }), [true, true])
   assert.deepEqual(holds({}), [false, false])
-  assert.deepEqual(holds({ died: before(1090) }), [false, true])
+  assert.deepEqual(holds({ died: before(1090) }), [false, false])
+  assert.deepEqual(holds({ died: before(1005) }), [false, true])
+  assert.deepEqual(holds({ born: before(2020), died: 1080 }), [false, true])
   assert.deepEqual(holds({ died: before(2020) }), [false, false])
   assert.deepEqual(holds({ born: smallEvent('-9998'), died: 1070 }), [false, true])
   assert.deepEqual(holds({ born: 1010, died: 1400 }), [true, false])
@@ -184,6 +213,16 @@ test('test_nobody_is_ever_older_than_the_longest_plausible_life', () => {
       assert.ok(age >= 0 && age <= LONGEST_PLAUSIBLE_LIFE, `seed ${seed} ${person}: ${from} ${to}`)
     }
     assert.ok(dead > 500)
+    for (const [row, { living, birth }] of persons.entries()) {
+      const years = credibleYears(graph)[row]
+      if (living || birth === null || years.birthHolds || years.birth === null) continue
+      // Neither are their undated parents younger than one generation before.
+      assert.equal(years.year, years.birth, `seed ${seed} ${persons[row].id}`)
+      for (const parent of [graph.fatherOf[row], graph.motherOf[row]]) {
+        if (parent < 0 || persons[parent].birth || persons[parent].death) continue
+        assert.ok(credibleYears(graph)[parent].year! <= yearsBefore(years.birth, 30))
+      }
+    }
     for (const person of persons) assert.ok((ageAtDeath(person) ?? 0) <= LONGEST_PLAUSIBLE_LIFE)
   }
 })
