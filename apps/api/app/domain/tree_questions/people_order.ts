@@ -1,4 +1,4 @@
-import { recordedYear } from '@monkiroots/shared'
+import { credibleYearOf } from '@monkiroots/shared'
 import type { TreeGraph } from '@monkiroots/shared'
 import { MEASURES, measureOf } from '#domain/tree_questions/person_measures'
 import type { Measure } from '#domain/tree_questions/person_measures'
@@ -35,12 +35,13 @@ function keyOf(
   generation: number | null,
   field: SortField
 ): number | string | null {
-  const { birth, death, displayName } = graph.persons[row]
+  const person = graph.persons[row]
+  const { displayName } = person
   switch (field) {
     case 'born':
-      return recordedYear(birth)
+      return credibleYearOf(graph, person, 'birth')
     case 'died':
-      return recordedYear(death)
+      return credibleYearOf(graph, person, 'death')
     case 'generation':
       return generation
     case 'name':

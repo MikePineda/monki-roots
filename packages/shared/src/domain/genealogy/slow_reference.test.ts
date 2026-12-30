@@ -99,9 +99,54 @@ class SlowTree {
     return this.tree.persons.find((person) => person.id === id)!
   }
 
+  children(id: string): string[] {
+    return this.tree.parentLinks
+      .filter(({ parentId }) => parentId === id)
+      .map(({ childId }) => childId)
+  }
+
+  /** The recorded years that do not contradict each other nor the children. */
+  credible(id: string): { birth: number | null; death: number | null } {
+    const { living, birth, death } = this.person(id)
+    const [born, died] = [birth?.year ?? null, death?.year ?? null]
+    if (living || died === null) return { birth: born, death: died }
+    if (born !== null && died - born <= 110) return { birth: born, death: died }
+    if (born !== null) {
+      const expected = this.expectedBirth(id)
+      const isBirthNearer =
+        expected !== null && Math.abs(born - expected) <= Math.abs(died - 60 - expected)
+      if (isBirthNearer) return { birth: born, death: null }
+    }
+    return { birth: null, death: died - this.lastBirth(id) > 110 ? null : died }
+  }
+
+  /** One generation before the children, else after the parents, without the living. */
+  expectedBirth(id: string): number | null {
+    const byChildren = this.estimateOfChildren(id, { byTheDead: true })
+    if (byChildren !== null) return byChildren
+    const parents = this.parents(id).flatMap((parent) => {
+      const { living, birth, death } = this.person(parent.id)
+      if (living) return []
+      if (birth && death && death.year! - birth.year! > 110) return []
+      return birth?.year ?? (death ? death.year! - 60 : [])
+    })
+    return parents.length === 0 ? null : Math.max(...parents) + 30
+  }
+
+  /** The birth of the first dated person on each way down: nobody above was born later. */
+  lastBirth(id: string): number {
+    return Math.min(
+      ...this.children(id).map((child) => {
+        const { birth, death } = this.credible(child)
+        if (this.person(child).living) return this.lastBirth(child)
+        return birth ?? Math.min(death ?? Infinity, this.lastBirth(child))
+      })
+    )
+  }
+
   year(id: string): number | null {
-    const { birth, death } = this.person(id)
-    return birth?.year ?? death?.year ?? null
+    const { birth, death } = this.credible(id)
+    return birth ?? death
   }
 
   branches(path: string[]): number {
@@ -116,12 +161,18 @@ class SlowTree {
     return second === 'father' ? GRANDPARENT_BRANCH.mothersFather : GRANDPARENT_BRANCH.mothersMother
   }
 
-  estimate(id: string): number | null {
-    const known = this.year(id)
-    if (known !== null) return known
-    const children = this.tree.parentLinks.filter(({ parentId }) => parentId === id)
-    const years = children
-      .map(({ childId }) => this.estimate(childId))
+  /** `byTheDead` for what may not depend on a year of somebody living. */
+  estimate(id: string, { byTheDead } = { byTheDead: false }): number | null {
+    const known = byTheDead && this.person(id).living ? null : this.year(id)
+    // Somebody with a date that cannot be true is dated by the dead alone.
+    const { living, birth, death } = this.person(id)
+    const isDoubted = !living && known === null && (birth ?? death) !== null
+    return known ?? this.estimateOfChildren(id, { byTheDead: byTheDead || isDoubted })
+  }
+
+  estimateOfChildren(id: string, options: { byTheDead: boolean }): number | null {
+    const years = this.children(id)
+      .map((child) => this.estimate(child, options))
       .filter((year) => year !== null)
     return years.length === 0 ? null : Math.min(...years) - 30
   }

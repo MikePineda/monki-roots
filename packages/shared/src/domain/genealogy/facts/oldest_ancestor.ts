@@ -12,7 +12,7 @@ export interface OldestAncestorFact {
   year: EstimatedYear
 }
 
-/** The ancestor with the earliest date of their own; the smallest id among equals. */
+/** The ancestor with the earliest credible date of their own; the smallest id among equals. */
 export function oldestAncestor(graph: TreeGraph, viewerId: string): OldestAncestorFact | null {
   const { persons } = graph
   const { nameable, birthYears, deathYears } = viewerAncestry(graph, viewerId)
@@ -30,6 +30,6 @@ export function oldestAncestor(graph: TreeGraph, viewerId: string): OldestAncest
   return {
     kind: 'oldest_ancestor',
     person: factPerson(persons[oldest])!,
-    year: datedYear(persons[oldest])!,
+    year: datedYear(graph, oldest)!,
   }
 }

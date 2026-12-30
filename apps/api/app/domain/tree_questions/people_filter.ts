@@ -1,4 +1,4 @@
-import { eventCountry, foldName, recordedYear, writtenPlace } from '@monkiroots/shared'
+import { credibleYearOf, eventCountry, foldName, writtenPlace } from '@monkiroots/shared'
 import type { Gender, Reliability } from '@monkiroots/shared'
 import type { ExploredTree } from '#domain/tree_questions/explored_tree'
 import { isWithin } from '#domain/tree_questions/number_range'
@@ -43,8 +43,8 @@ export function peopleMatching(
   const birthplaceOf = (row: number) => writtenPlace(graph, persons[row].birth)
 
   if (gender !== undefined) checks.push((row) => persons[row].gender === gender)
-  if (born) checks.push((row) => isWithin(recordedYear(persons[row].birth), born))
-  if (died) checks.push((row) => isWithin(recordedYear(persons[row].death), died))
+  if (born) checks.push((row) => isWithin(credibleYearOf(graph, persons[row], 'birth'), born))
+  if (died) checks.push((row) => isWithin(credibleYearOf(graph, persons[row], 'death'), died))
   if (reliability !== undefined) {
     checks.push((row) => annotated.reliability.get(persons[row].id) === reliability)
   }

@@ -19,6 +19,9 @@ const YEAR_FUNCTIONS = [
   'estimatedYears',
   'bestKnownYear',
   'datedYear',
+  'credibleYears',
+  'credibleEventYear',
+  'recordedCredibleYear',
   'resolveYear',
   'yearFromText',
 ]

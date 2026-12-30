@@ -2,6 +2,7 @@
 const DOUBT =
   /(?<!\p{L})(?:abt|about|around|approx|aprox|ca?\.|ca|circa|cal|est|hacia|alrededor|bef|before|antes|aft|after|despu[eé]s|bet|between|entre)(?!\p{L})|~|\?/iu
 const OPEN_END = /(?<!\p{L})(?:aft|after|despu[eé]s)(?!\p{L})/iu
+const OPEN_START = /(?<!\p{L})(?:bef|before|antes)(?!\p{L})/iu
 /** "50 a. C." is an era, not a doubt. */
 const ERA =
   /(?:antes|despu[eé]s) de (?:cristo|christ)|(?:before|after) christ|[abd]\. ?c\.|c\. ?e\.?/giu
@@ -14,6 +15,11 @@ export function isWrittenInDoubt(text: string): boolean {
 /** Whether it only says what the date came after: "after 1480". */
 export function isWrittenAsAfter(text: string): boolean {
   return OPEN_END.test(withoutEra(text))
+}
+
+/** Whether it only says what the date came before: "before 1480". */
+export function isWrittenAsBefore(text: string): boolean {
+  return OPEN_START.test(withoutEra(text))
 }
 
 function withoutEra(text: string): string {

@@ -58,7 +58,7 @@ export function constellations(
     own.deepest = generations[star]
     own.legendary += isHollow[star]
     own.severalPaths += severalPaths[star]
-    const year = deceasedYear(person)
+    const year = deceasedYear(graph, person)
     if (year !== null && (own.oldest === null || year.year < own.oldest.year)) {
       own.oldest = { year: year.year, isEstimate: year.isEstimate }
     }

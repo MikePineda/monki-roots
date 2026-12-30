@@ -1,7 +1,7 @@
 import { generationArrays } from './generations.ts'
 import { DEFAULT_GENERATION_YEARS } from './estimated_year.ts'
 import { eventCountry } from './event_country.ts'
-import { bestKnownYear } from './known_year.ts'
+import { recordedCredibleYear } from './recorded_credible_year.ts'
 import { DEFAULT_LEGEND_CUTOFF_YEAR, reliabilityArray } from './reliability.ts'
 import type { Reliability } from './reliability.ts'
 import { isRecorded, personIndex } from './tree_graph.ts'
@@ -13,6 +13,7 @@ export interface TreeStats {
   distinctAncestors: number
   /** Generations up to the farthest ancestor, by the longest path. */
   deepestGeneration: number
+  /** By a recorded year that can be true. */
   earliest: { year: number; personId: string } | null
   /** Ignoring case and surrounding spaces; empty surnames do not count. */
   distinctSurnames: number
@@ -51,11 +52,11 @@ export function treeStats(
   const surnames = new Set<string>()
   let livingPersons = 0
   let earliest: TreeStats['earliest'] = null
-  for (const person of graph.persons.slice(0, graph.recordedPersons)) {
+  for (const [row, person] of graph.persons.slice(0, graph.recordedPersons).entries()) {
     const surname = person.surname.trim().toLowerCase()
     if (surname !== '') surnames.add(surname)
     if (person.living) livingPersons++
-    const year = bestKnownYear(person)
+    const year = recordedCredibleYear(graph, row)
     if (year === null) continue
     if (
       earliest === null ||

@@ -41,7 +41,7 @@ export function cardSurname(
   const spellings = new Map(found.carriers.map(({ personId, surname }) => [personId, surname]))
   const longest = longestLine(graph, viewerId, spellings)
   const carriers = longest.filter(({ id }) => spellings.has(id))
-  const years = carriers.map(deceasedYear)
+  const years = carriers.map((person) => deceasedYear(graph, person))
   const earliestYear = years.filter((year) => year !== null).at(-1) ?? null
   if (longest.length === 1 && earliestYear === null) return null
   return {
@@ -77,15 +77,20 @@ function longestLine(
       row = fatherOf[row]
     }
     const line = steps.slice(0, end)
-    if (isBetter(line, longest, carriers)) longest = line
+    if (isBetter(graph, line, longest, carriers)) longest = line
   }
   return longest
 }
 
 /** The longer one; of two equally long, the first with a year for one of the carriers. */
-function isBetter(line: Person[], other: Person[], carriers: ReadonlyMap<string, string>): boolean {
+function isBetter(
+  graph: TreeGraph,
+  line: Person[],
+  other: Person[],
+  carriers: ReadonlyMap<string, string>
+): boolean {
   const isDated = (one: Person[]) =>
-    one.some((person) => carriers.has(person.id) && deceasedYear(person) !== null)
+    one.some((person) => carriers.has(person.id) && deceasedYear(graph, person) !== null)
   return line.length === other.length
     ? isDated(line) && !isDated(other)
     : line.length > other.length

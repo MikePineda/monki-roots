@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { smallTree } from '../../../testing/small_tree.ts'
+import { buildTreeGraph } from '../tree_graph.ts'
 import { datedYear } from './dated_year.ts'
 
 const on = (formal: string | null, year: number | null) => ({
@@ -10,7 +11,7 @@ const on = (formal: string | null, year: number | null) => ({
   placeId: null,
 })
 const yearOf = (person: Parameters<typeof smallTree>[0][string]) =>
-  datedYear(smallTree({ person }).persons[0])
+  datedYear(buildTreeGraph(smallTree({ person })), 0)
 
 test('test_the_birth_goes_before_the_death', () => {
   assert.deepEqual(yearOf({ born: 1650, died: 1700 }), { year: 1650, isEstimate: false })

@@ -1,14 +1,13 @@
 import { grandparentBranchArray } from './ancestor_paths.ts'
 import type { GrandparentBranches } from './ancestor_paths.ts'
-import { estimatedYearArray } from './estimated_year.ts'
+import { credibleYears } from './credible_years.ts'
+import type { CredibleYears } from './credible_years.ts'
 import { generationArrays } from './generations.ts'
-import { yearsAfter, yearsBefore } from './lifespan.ts'
 import { compareText } from './ranked_counts.ts'
 import { isRecorded, personIndex } from './tree_graph.ts'
-import type { Person, TreeGraph } from './tree_graph.ts'
+import type { TreeGraph } from './tree_graph.ts'
 
-/** Years between a known birth and an unknown death, or the other way round. */
-export const ASSUMED_LIFE_YEARS = 60
+export { ASSUMED_LIFE_YEARS } from './credible_years.ts'
 
 /** The bar of one ancestor on a timeline. */
 export interface LifeSpan extends LifeYears {
@@ -25,12 +24,13 @@ export interface LifeSpanOptions {
   untilYear: number
 }
 
-interface LifeYears {
+/** From when to when somebody lived. */
+export interface LifeYears {
   /** Signed years, both included. */
   from: number
   /** `null` while living: not an estimate, there is no end yet. */
   to: number | null
-  /** True when the tree has no such year and this one is worked out. */
+  /** True when the tree has no such year that can be believed, and this one is worked out. */
   fromIsEstimate: boolean
   toIsEstimate: boolean
 }
@@ -39,6 +39,8 @@ interface LifeYears {
  * The life of every ancestor of the viewer whom something places in time,
  * nearest generation first, then by first year and id.
  *
+ * - The years are the credible ones (`credibleYears`): a date that cannot be true, or that
+ *   is only a limit, is not taken for the year of an event.
  * - A recorded year is exact, also when its date says "about".
  * - With only one of the two, the other is `ASSUMED_LIFE_YEARS` away. So is the
  *   death when the recorded one comes before the birth.
@@ -55,13 +57,12 @@ export function lifeSpans(
   const viewer = personIndex(graph, viewerId)
   const { ancestors, min } = generationArrays(graph, viewer)
   const branches = grandparentBranchArray(graph, ancestors)
-  const estimates = estimatedYearArray(graph)
+  const credible = credibleYears(graph)
   const spans: LifeSpan[] = []
   for (const row of ancestors) {
     if (row === viewer || !isRecorded(graph, row)) continue
-    const years = lifeYears(graph.persons[row], estimates[row])
-    if (years === null || years.from > untilYear) continue
-    if (years.toIsEstimate && years.to !== null) years.to = Math.min(years.to, untilYear)
+    const years = lifeYears(credible[row], untilYear)
+    if (years === null) continue
     const { id } = graph.persons[row]
     spans.push({ person: id, generation: min[row], branch: branches[row], ...years })
   }
@@ -76,22 +77,18 @@ export function aliveInYear(rows: readonly LifeSpan[], year: number): LifeSpan[]
   return rows.filter(({ from, to }) => from <= year && (to === null || year <= to))
 }
 
-function lifeYears(person: Person, estimate: number | null): LifeYears | null {
-  const birth = person.birth?.year ?? null
-  const death = person.death?.year ?? null
-  if (person.living) {
-    if (birth === null) return null
-    return { from: birth, to: null, fromIsEstimate: false, toIsEstimate: false }
-  }
-  if (birth !== null && death !== null && birth <= death) {
-    return { from: birth, to: death, fromIsEstimate: false, toIsEstimate: false }
-  }
-  if (birth === null && death !== null) {
-    const from = yearsBefore(death, ASSUMED_LIFE_YEARS)
-    return { from, to: death, fromIsEstimate: true, toIsEstimate: false }
-  }
-  const from = birth ?? estimate
-  if (from === null) return null
-  const to = yearsAfter(from, ASSUMED_LIFE_YEARS)
-  return { from, to, fromIsEstimate: birth === null, toIsEstimate: true }
+/** The life of one person by the same rules, the viewer too; `null` when nothing places it. */
+export function lifeYearsOf(
+  graph: TreeGraph,
+  personId: string,
+  { untilYear }: LifeSpanOptions
+): LifeYears | null {
+  return lifeYears(credibleYears(graph)[personIndex(graph, personId)], untilYear)
+}
+
+function lifeYears(years: CredibleYears, untilYear: number): LifeYears | null {
+  const { birth: from, birthIsEstimate, death, deathIsEstimate } = years
+  if (from === null || from > untilYear) return null
+  const to = death !== null && deathIsEstimate ? Math.min(death, untilYear) : death
+  return { from, to, fromIsEstimate: birthIsEstimate, toIsEstimate: deathIsEstimate }
 }

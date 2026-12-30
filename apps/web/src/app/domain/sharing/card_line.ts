@@ -13,7 +13,7 @@ import { nameOnCard } from './card_cast'
 export interface CardLine {
   /** Who the line ends with; `null` without a name, and when they are alive. */
   end: string | null
-  /** Recorded for that person, never worked out from their family. */
+  /** Recorded for that person and credible, never worked out from their family. */
   endYear: EstimatedYear | null
   /** Steps from the viewer up to the end: a distance, not a count of people. */
   generations: number
@@ -35,7 +35,7 @@ export function cardLine(
   if (line === undefined) return null
   const endId = line.personIds.at(-1)!
   const end = nameOnCard(graph, endId)
-  const endYear = recordedYearOf(graph.persons[personIndex(graph, endId)])
+  const endYear = recordedYearOf(graph, graph.persons[personIndex(graph, endId)])
   const hasLegend = line.personIds.some((id) => reliability.get(id) === 'legendary')
   if (end === null && endYear === null && !hasLegend) return null
   return { end, endYear, generations: line.generations, hasLegend }

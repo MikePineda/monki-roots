@@ -2,11 +2,12 @@ import { ancestorsInOrder } from './ancestor_order.ts'
 import { centuryOf } from './century.ts'
 import { certainCountry, eventCountry } from './event_country.ts'
 import type { EventCountry } from './event_country.ts'
+import { credibleEventYear } from './recorded_credible_year.ts'
 import { compareText, countOne, rankedCounts } from './ranked_counts.ts'
 import { NO_PERSON, personIndex } from './tree_graph.ts'
 import type { TreeGraph } from './tree_graph.ts'
 
-/** Both years included. With any of them, births without a year are left out. */
+/** Both years included. With any of them, births without a credible year are left out. */
 export interface OriginYears {
   fromYear?: number
   toYear?: number
@@ -99,7 +100,7 @@ export function migrations(
   const bornIn = (row: number) =>
     row === NO_PERSON ? null : certainCountry(graph, persons[row].birth)
   for (const child of ancestorsInOrder(graph, personIndex(graph, viewerId))) {
-    const to = isWithin(persons[child].birth?.year ?? null, years) ? bornIn(child) : null
+    const to = isWithin(credibleEventYear(graph, child, 'birth'), years) ? bornIn(child) : null
     if (to === null) continue
     for (const from of new Set([bornIn(fatherOf[child]), bornIn(motherOf[child])])) {
       if (from !== null && from !== to) countOne(edges, `${from} ${to}`)
@@ -120,7 +121,7 @@ function* births(
   for (const row of ancestorsInOrder(graph, viewer)) {
     const { birth } = graph.persons[row]
     const country = row === viewer ? null : eventCountry(graph, birth)
-    if (country !== null) yield { country, year: birth?.year ?? null }
+    if (country !== null) yield { country, year: credibleEventYear(graph, row, 'birth') }
   }
 }
 

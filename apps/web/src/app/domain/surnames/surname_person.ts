@@ -27,7 +27,7 @@ export function surnamePerson(
     ...shownPersonRef(person),
     generation,
     kinship: ancestorKinship(generation, person.gender),
-    year: deceasedYear(person),
+    year: deceasedYear(tree.graph, person),
     legendary: !person.living && tree.reliability.get(person.id) === 'legendary',
   }
 }

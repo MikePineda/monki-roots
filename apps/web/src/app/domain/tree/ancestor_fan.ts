@@ -11,7 +11,7 @@ import type { AnnotatedTree } from './annotated_tree'
 import { OWN_GENERATIONS } from './own_ancestry'
 import { kinshipView, type KinshipView } from './kinship_view'
 import { personBrief, type PersonBrief } from './person_brief'
-import { recordedYear } from './person_year'
+import { credibleYearOf } from './person_year'
 import type { ViewerPerspective } from './viewer_perspective'
 
 /** 8,191 positions: more would not be visible, and the count doubles each time. */
@@ -39,7 +39,7 @@ export interface AncestorFan {
   person: Int32Array
   /** All the grandparents of the centre the person descends through, also outside this position. */
   branches: Uint8Array
-  /** Only known years. */
+  /** Only recorded years that can be true. */
   birthYear: (number | null)[]
   /** Country code of the place of birth. */
   country: (string | null)[]
@@ -83,7 +83,7 @@ export function ancestorFan(
     if (!fanRow.has(row)) fanRow.set(row, fan.persons.push(fanPerson(tree, viewer, row)) - 1)
     fan.person[at] = fanRow.get(row) ?? NO_PERSON
     fan.branches[at] = branchesOf.get(person.id) ?? 0
-    fan.birthYear[at] = recordedYear(person.birth)
+    fan.birthYear[at] = credibleYearOf(graph, person, 'birth')
     fan.country[at] = eventCountry(graph, person.birth)?.countryCode ?? null
   }
   return fan

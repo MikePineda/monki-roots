@@ -1,13 +1,10 @@
-import { yearsBetween } from '../lifespan.ts'
+import { ageAtDeath } from '../lifespan.ts'
 import { NO_PERSON } from '../tree_graph.ts'
 import type { TreeGraph } from '../tree_graph.ts'
 import { factPerson } from './fact_person.ts'
 import type { FactPerson } from './fact_person.ts'
 import { hasSources } from './has_sources.ts'
 import { viewerAncestry } from './viewer_ancestry.ts'
-
-/** In years. A tree has far more wrong dates than persons who lived longer. */
-const LONGEST_PLAUSIBLE_LIFE = 110
 
 export interface LongestLivedAncestorFact {
   kind: 'longest_lived_ancestor'
@@ -31,14 +28,13 @@ export function longestLivedAncestor(
   viewerId: string
 ): LongestLivedAncestorFact | null {
   const { persons } = graph
-  const { nameable, birthYears, deathYears } = viewerAncestry(graph, viewerId)
+  const { nameable } = viewerAncestry(graph, viewerId)
   let longest = NO_PERSON
   let longestAge = 0
   let isLongestDocumented = false
   for (const row of nameable) {
-    const age = yearsBetween(birthYears[row], deathYears[row])
-    // Also false when a year is missing, which makes the age `NaN`.
-    if (!(age > 0 && age <= LONGEST_PLAUSIBLE_LIFE)) continue
+    const age = ageAtDeath(persons[row])
+    if (age === null || age === 0) continue
     const documented = hasSources(persons[row])
     if (
       longest === NO_PERSON ||

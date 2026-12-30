@@ -16,7 +16,7 @@ import {
 import { ancestorKinship } from '../tree/ancestor_kinship'
 import type { AnnotatedTree } from '../tree/annotated_tree'
 import { personRef, type PersonRef } from '../tree/person_ref'
-import { recordedYear } from '../tree/person_year'
+import { credibleYearOf } from '../tree/person_year'
 import { writtenPlace, type WrittenPlace } from '../tree/written_place'
 import { recordedAbout } from '../timeline/recorded_about'
 import { BIRTH_PAGE } from './birth_page_size'
@@ -49,6 +49,7 @@ interface Birth {
   /** Position in the graph. */
   row: number
   generation: number
+  /** One that can be true: it decides the century. */
   year: number | null
   /** `null` when the tree does not tell. */
   countryCode: string | null
@@ -79,7 +80,7 @@ export class ViewerOrigins {
       this.#births.push({
         row,
         generation: min,
-        year: recordedYear(birth),
+        year: credibleYearOf(graph, graph.persons[row], 'birth'),
         countryCode: country?.countryCode ?? null,
         approximate: country?.approximate ?? false,
         birthPlace: eventPlace(graph, birth),
@@ -158,7 +159,7 @@ export class ViewerOrigins {
   #view({ row, generation, approximate }: Birth): BirthView {
     const { graph, reliability } = this.tree
     const person = graph.persons[row]
-    const year = recordedYear(person.birth)
+    const year = credibleYearOf(graph, person, 'birth')
     return {
       ...personRef(person),
       generation,
