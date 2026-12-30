@@ -15,10 +15,8 @@ export function mostCommonOccupation(
   viewerId: string
 ): MostCommonOccupationFact | null {
   const tally = new FoldedTally()
-  const { deceased } = viewerAncestry(graph, viewerId)
-  for (const row of deceased) {
-    tally.add(graph.persons[row].occupations ?? [])
-  }
+  const { withOccupation } = viewerAncestry(graph, viewerId)
+  for (const row of withOccupation) tally.add(graph.persons[row].occupations!)
   const most = tally.mostShared()
   return most && { kind: 'most_common_occupation', occupation: most.text, count: most.count }
 }

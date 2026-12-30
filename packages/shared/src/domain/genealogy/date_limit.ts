@@ -13,9 +13,8 @@ const FORMAL_STARTS = ['+', '-', '/', 'A']
  * asked only when there is no formal date, as for the year itself.
  */
 export function dateLimit({ year, formal: written, original }: LifeEvent): DateLimit | null {
-  if (year === null) return null
+  if (year === null || (written !== null && isPlainlyOneDate(written))) return null
   const formal = written === null ? null : written.trim()
-  // A tree has two hundred thousand dates, so the formal one is looked at and not parsed.
   if (formal !== null && FORMAL_STARTS.includes(formal.charAt(0))) {
     if (formal.endsWith('/')) return 'after'
     return formal.startsWith('/') || formal.startsWith('A/') ? 'before' : null
@@ -23,4 +22,19 @@ export function dateLimit({ year, formal: written, original }: LifeEvent): DateL
   const text = original ?? ''
   if (isWrittenAsBefore(text)) return 'before'
   return isWrittenAsAfter(text) ? 'after' : null
+}
+
+const PLUS = 43
+const MINUS = 45
+const ZERO = 48
+const NINE = 57
+
+/**
+ * Whether a formal date has no side open, by its two ends alone: `+1700`, `+1700/+1710`.
+ * A tree has two hundred thousand dates and nearly all are like that. False decides nothing.
+ */
+function isPlainlyOneDate(formal: string): boolean {
+  const first = formal.charCodeAt(0)
+  const last = formal.charCodeAt(formal.length - 1)
+  return (first === PLUS || first === MINUS) && last >= ZERO && last <= NINE
 }

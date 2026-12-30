@@ -13,19 +13,13 @@ export interface TitledAncestorsFact {
 /** Case and accents do not matter; among equal titles the first in alphabetical order. */
 export function titledAncestors(graph: TreeGraph, viewerId: string): TitledAncestorsFact | null {
   const tally = new FoldedTally()
-  let count = 0
-  const { deceased } = viewerAncestry(graph, viewerId)
-  for (const row of deceased) {
-    const titles = graph.persons[row].titles ?? []
-    if (titles.length === 0) continue
-    count++
-    tally.add(titles)
-  }
-  if (count === 0) return null
+  const { titled } = viewerAncestry(graph, viewerId)
+  if (titled.length === 0) return null
+  for (const row of titled) tally.add(graph.persons[row].titles!)
   const most = tally.mostShared()
   return {
     kind: 'titled_ancestors',
-    count,
+    count: titled.length,
     mostFrequent: most && { title: most.text, count: most.count },
   }
 }

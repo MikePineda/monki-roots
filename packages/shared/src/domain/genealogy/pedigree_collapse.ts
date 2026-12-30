@@ -52,6 +52,7 @@ export function mostRepeatedAncestor(
     if (mother !== NO_PERSON) waiting[mother] += pathCount
     if (pathCount < 2n) continue
     repeatedAncestors++
+    if (most !== null && pathCount < most.pathCount) continue
     const { id } = persons[person]
     if (
       most === null ||

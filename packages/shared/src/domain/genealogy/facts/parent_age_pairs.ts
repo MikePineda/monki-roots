@@ -37,10 +37,11 @@ export const parentAgePairs = rememberLastViewer((graph, viewerId): ParentAgePai
 
   const isNameableAncestor = new Uint8Array(persons.length)
   for (const row of viewerAncestry(graph, viewerId).nameable) isNameableAncestor[row] = 1
+  const isAsked = (parent: number) => parent !== NO_PERSON && isNameableAncestor[parent] === 1
   const birthOf = exactBirths(graph)
 
   const addPair = (parent: number, child: number, birth: DatePoint) => {
-    if (parent === NO_PERSON || isNameableAncestor[parent] === 0) return
+    if (!isAsked(parent)) return
     const parentBirth = birthOf(parent)
     if (parentBirth === null) return
     const age = yearsOfAge(parentBirth, birth)
@@ -52,9 +53,12 @@ export const parentAgePairs = rememberLastViewer((graph, viewerId): ParentAgePai
   }
   for (const [child, father] of fatherOf.entries()) {
     const mother = motherOf[child]
-    if (father === NO_PERSON && mother === NO_PERSON) continue
+    // Before the date is read, which is the slow part.
+    if (!isAsked(father) && !isAsked(mother)) continue
+    // Most children are ancestors too, whose names were looked at already.
+    if (isNameableAncestor[child] === 0 && !isNameable(persons[child])) continue
     const birth = birthOf(child)
-    if (birth === null || !isNameable(persons[child])) continue
+    if (birth === null) continue
     addPair(father, child, birth)
     addPair(mother, child, birth)
   }

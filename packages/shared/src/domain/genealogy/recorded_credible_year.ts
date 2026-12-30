@@ -1,5 +1,5 @@
-import { credibleYears } from './credible_years.ts'
-import type { TreeGraph } from './tree_graph.ts'
+import { BIRTH_HOLDS, yearsThatHold, DEATH_HOLDS } from './credible_years.ts'
+import type { Person, TreeGraph } from './tree_graph.ts'
 
 /**
  * The year somebody recorded for a birth or a death, by graph position; `null` without
@@ -10,9 +10,20 @@ export function credibleEventYear(
   row: number,
   event: 'birth' | 'death'
 ): number | null {
-  const { birthHolds, deathHolds } = credibleYears(graph)[row]
-  const holds = event === 'birth' ? birthHolds : deathHolds
-  return holds ? (graph.persons[row][event]?.year ?? null) : null
+  const person = graph.persons[row]
+  // Without a year there is nothing to ask.
+  if ((person[event]?.year ?? null) === null) return null
+  return eventYearThatHolds(person, yearsThatHold(graph, row), event)
+}
+
+/** The same for whoever goes through many persons and has the `credibleYearFlags` at hand. */
+export function eventYearThatHolds(
+  person: Person,
+  flags: number,
+  event: 'birth' | 'death'
+): number | null {
+  const holds = event === 'birth' ? BIRTH_HOLDS : DEATH_HOLDS
+  return (flags & holds) !== 0 ? (person[event]?.year ?? null) : null
 }
 
 /** The best of them: birth, else death. What `bestKnownYear` is before there is a graph. */
