@@ -33,10 +33,11 @@ export function ancestorsBornOnTheDayOf(graph: TreeGraph, viewerId: string): Sha
   if (own === null || own.month === null || own.day === null) return null
   const { month, day } = own
   const { nameable } = viewerAncestry(graph, viewerId)
-  const rows = Array.from(nameable).filter((row) => {
+  const rows: number[] = []
+  for (const row of nameable) {
     const birth = birthOf(row)
-    return birth !== null && birth.month === month && birth.day === day
-  })
+    if (birth !== null && birth.month === month && birth.day === day) rows.push(row)
+  }
   rows.sort(
     (a, b) => birthOf(a)!.year - birthOf(b)!.year || (persons[a].id < persons[b].id ? -1 : 1)
   )

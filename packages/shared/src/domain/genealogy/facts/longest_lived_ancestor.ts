@@ -33,14 +33,16 @@ export function longestLivedAncestor(
   let longestAge = 0
   let isLongestDocumented = false
   for (const row of nameable) {
+    const documented = hasSources(persons[row])
+    // Most have no source, and their age no longer matters.
+    if (isLongestDocumented && !documented) continue
     const age = ageAtDeath(persons[row])
     if (age === null || age === 0) continue
-    const documented = hasSources(persons[row])
     if (
       longest === NO_PERSON ||
-      (documented !== isLongestDocumented
-        ? documented
-        : age > longestAge || (age === longestAge && persons[row].id < persons[longest].id))
+      documented !== isLongestDocumented ||
+      age > longestAge ||
+      (age === longestAge && persons[row].id < persons[longest].id)
     ) {
       longest = row
       longestAge = age

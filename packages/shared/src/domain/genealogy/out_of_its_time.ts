@@ -25,6 +25,9 @@ const FIRST_YEARS: Record<LateLand, number> = {
   new_zealand: 1642,
 }
 
+/** From this year on every land is right, whichever it is. */
+const LAST_FIRST_YEAR = Math.max(...Object.values(FIRST_YEARS))
+
 const LANDS: ReadonlyMap<string, LateLand> = new Map([
   ...AMERICAS.map((code) => [code, 'americas'] as const),
   ['AU', 'australia'],
@@ -41,9 +44,10 @@ export function isOutOfItsTime(
   place: Pick<Place, 'countryCode' | 'lat' | 'lng'>,
   event: LifeEvent
 ): boolean {
+  if (event.year === null || event.year >= LAST_FIRST_YEAR) return false
   const firstYear = firstYearOf(place)
   // The year alone settles nearly all of them, without reading the date again.
-  if (firstYear === null || event.year === null || event.year >= firstYear) return false
+  if (firstYear === null || event.year >= firstYear) return false
   return latestYear(event)! < firstYear
 }
 

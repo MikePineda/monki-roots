@@ -47,7 +47,8 @@ export function largestFamily(graph: TreeGraph, viewerId: string): LargestFamily
 
   let largest: Family | null = null
   for (const parent of everybody) {
-    if (offsets[parent + 1] - offsets[parent] < 2) continue
+    // Not even with all their children in one family.
+    if (offsets[parent + 1] - offsets[parent] < (largest?.children ?? 2)) continue
     for (let at = offsets[parent]; at < offsets[parent + 1]; at++) {
       const family = familyOf(values[at], parent)
       if (family === -1) continue

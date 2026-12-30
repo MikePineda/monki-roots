@@ -5,7 +5,13 @@ import { smallEvent } from '../../testing/small_event.ts'
 import { smallTree } from '../../testing/small_tree.ts'
 import type { SmallTreePerson } from '../../testing/small_tree.ts'
 import { syntheticTree } from '../../testing/synthetic_tree.ts'
-import { credibleYears } from './credible_years.ts'
+import {
+  BIRTH_HOLDS,
+  credibleYears,
+  credibleYearFlags,
+  DEATH_HOLDS,
+  yearsThatHold,
+} from './credible_years.ts'
 import { estimatedYear } from './estimated_year.ts'
 import { ageAtDeath, LONGEST_PLAUSIBLE_LIFE, yearsBefore, yearsBetween } from './lifespan.ts'
 import { classifyReliability } from './reliability.ts'
@@ -224,5 +230,32 @@ test('test_nobody_is_ever_older_than_the_longest_plausible_life', () => {
       }
     }
     for (const person of persons) assert.ok((ageAtDeath(person) ?? 0) <= LONGEST_PLAUSIBLE_LIFE)
+  }
+})
+
+test('test_the_flags_say_which_years_hold_as_the_years_in_full_do', () => {
+  const people: SmallTreePerson[] = [
+    { born: 1010, died: 1070 },
+    { died: before(1005) },
+    { born: before(2020), died: 1080 },
+    { living: true, born: 1950 },
+    { living: true, born: smallEvent('-9998') },
+    {},
+  ]
+  for (const old of people) {
+    const graph = graphOf(medieval(old))
+    const flags = Array.from(credibleYearFlags(graph), (flag) => [
+      (flag & BIRTH_HOLDS) !== 0,
+      (flag & DEATH_HOLDS) !== 0,
+    ])
+    const inFull = credibleYears(graph).map(({ birthHolds, deathHolds }) => [
+      birthHolds,
+      deathHolds,
+    ])
+    assert.deepEqual(flags, inFull)
+    // Asked one by one of a graph that knows nothing yet.
+    for (const [row, flag] of credibleYearFlags(graph).entries()) {
+      assert.equal(yearsThatHold({ ...graph }, row), flag & (BIRTH_HOLDS | DEATH_HOLDS))
+    }
   }
 })

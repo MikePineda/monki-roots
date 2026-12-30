@@ -1,11 +1,15 @@
 import { foldText } from '../folded_text.ts'
-import { countOne } from '../ranked_counts.ts'
 import { LeadingCount } from './leading_count.ts'
+
+interface CountedText {
+  readonly folded: string
+  count: number
+}
 
 /** Counts texts that differ in case, accents and spaces as one. */
 export class FoldedTally {
   /** By text as written: a tree repeats its texts, and folding one is the slow part. */
-  readonly #counts = new Map<string, number>()
+  readonly #texts = new Map<string, CountedText>()
 
   /** One person's texts: the same one twice counts once. Empty ones do not count. */
   add(texts: readonly string[]): void {
@@ -15,7 +19,7 @@ export class FoldedTally {
 
   /** The same for a person with one text. */
   addOnly(text: string): void {
-    countOne(this.#counts, text)
+    this.#counted(text).count++
   }
 
   /**
@@ -23,18 +27,16 @@ export class FoldedTally {
    * Among equals the first in alphabetical order, both for texts and spellings.
    */
   mostShared(): { text: string; count: number } | null {
-    const texts = [...this.#counts.keys()]
-    const foldedTexts = texts.map(foldText)
     const totals = new LeadingCount()
-    for (const [at, folded] of foldedTexts.entries()) {
-      if (folded !== '') totals.add(folded, this.#counts.get(texts[at])!)
+    for (const { folded, count } of this.#texts.values()) {
+      if (folded !== '' && count > 0) totals.add(folded, count)
     }
     if (totals.count < 2) return null
 
     const spellings = new LeadingCount()
-    for (const [at, folded] of foldedTexts.entries()) {
-      if (folded !== totals.leader) continue
-      spellings.add(texts[at].trim().replace(/\s+/g, ' '), this.#counts.get(texts[at])!)
+    for (const [text, { folded, count }] of this.#texts) {
+      if (folded === totals.leader && count > 0)
+        spellings.add(text.trim().replace(/\s+/g, ' '), count)
     }
     return { text: spellings.leader!, count: totals.count }
   }
@@ -42,10 +44,18 @@ export class FoldedTally {
   #addDifferent(texts: readonly string[]): void {
     const seen = new Set<string>()
     for (const text of texts) {
-      const folded = foldText(text)
-      if (seen.has(folded)) continue
-      seen.add(folded)
-      this.addOnly(text)
+      const counted = this.#counted(text)
+      if (seen.has(counted.folded)) continue
+      seen.add(counted.folded)
+      counted.count++
     }
+  }
+
+  #counted(text: string): CountedText {
+    let counted = this.#texts.get(text)
+    if (counted === undefined) {
+      this.#texts.set(text, (counted = { folded: foldText(text), count: 0 }))
+    }
+    return counted
   }
 }

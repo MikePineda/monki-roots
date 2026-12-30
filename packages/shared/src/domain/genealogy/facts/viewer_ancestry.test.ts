@@ -26,6 +26,20 @@ test('test_the_ancestors_are_sorted_out_by_what_a_fact_may_say', () => {
   assert.deepEqual(idsOf(ancestry.nameable), ['gramps'])
 })
 
+test('test_those_with_a_title_or_an_occupation_are_listed_apart_and_never_the_living', () => {
+  const tree = smallTree({
+    me: { father: 'dad', mother: 'mum', titles: ['Duke'], occupations: ['Smith'] },
+    dad: { father: 'gramps', living: true, titles: ['Duke'], occupations: ['Smith'] },
+    mum: { occupations: ['Weaver'] },
+    gramps: { titles: ['Baron'] },
+  })
+  const { titled, withOccupation } = viewerAncestry(buildTreeGraph(tree), 'me')
+
+  const idAt = (row: number) => tree.persons[row].id
+  assert.deepEqual(Array.from(titled, idAt), ['gramps'])
+  assert.deepEqual(Array.from(withOccupation, idAt), ['mum'])
+})
+
 test('test_the_years_are_those_of_deceased_ancestors_only', () => {
   const { birthYears, deathYears } = viewerAncestry(graph, 'me')
 

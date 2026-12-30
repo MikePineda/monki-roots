@@ -35,7 +35,24 @@ export interface CredibleYears {
   readonly deathHolds: boolean
 }
 
+/** The same as columns, by graph position: a large tree has too many persons for objects. */
+interface YearColumns {
+  /** `NaN` for `null`, here and in the next two. */
+  readonly births: Float64Array
+  readonly deaths: Float64Array
+  readonly years: Float64Array
+  /** The rest, as the sum of the five values below. */
+  readonly flags: Uint8Array
+}
+
+export const BIRTH_HOLDS = 1
+export const DEATH_HOLDS = 2
+const BIRTH_IS_ESTIMATE = 4
+const DEATH_IS_ESTIMATE = 8
+const YEAR_IS_ESTIMATE = 16
+
 const known = new WeakMap<TreeGraph, readonly CredibleYears[]>()
+const knownColumns = new WeakMap<TreeGraph, YearColumns>()
 
 /**
  * The credible years of everybody, by graph position. A recorded year counts as it is, but:
@@ -61,10 +78,64 @@ export function credibleYears(
   generationYears: number = DEFAULT_GENERATION_YEARS
 ): readonly CredibleYears[] {
   // Every view asks for these, and a graph never changes.
-  if (generationYears !== DEFAULT_GENERATION_YEARS) return readYears(graph, generationYears)
+  if (generationYears !== DEFAULT_GENERATION_YEARS) {
+    return inFull(readYears(graph, generationYears))
+  }
   let years = known.get(graph)
-  if (years === undefined) known.set(graph, (years = readYears(graph, generationYears)))
+  if (years === undefined) known.set(graph, (years = inFull(columnsOf(graph))))
   return years
+}
+
+/**
+ * Only `birthHolds` and `deathHolds` of everybody, by graph position, as the bits
+ * `BIRTH_HOLDS` and `DEATH_HOLDS` next to others. For whoever needs no more: `credibleYears`
+ * makes an object for each person, which costs as much as working it all out.
+ */
+export function credibleYearFlags(graph: TreeGraph): Uint8Array {
+  return columnsOf(graph).flags
+}
+
+/**
+ * The bits `BIRTH_HOLDS` and `DEATH_HOLDS` of one person, and no other. The own dates of
+ * nearly everybody settle them, so a page about a few persons does not work out the whole tree.
+ */
+export function yearsThatHold(graph: TreeGraph, row: number): number {
+  const person = graph.persons[row]
+  const columns = knownColumns.get(graph)
+  const flags = columns === undefined ? flagsByOwnDates(person) : columns.flags[row]
+  return (flags ?? columnsOf(graph).flags[row]) & (BIRTH_HOLDS | DEATH_HOLDS)
+}
+
+/** `null` for whoever has to be looked at together with the family. */
+function flagsByOwnDates(person: Person): number | null {
+  if (!person.living) return isWithoutDoubt(person) ? flagsWithoutDoubt(person) : null
+  const { birth, death } = person
+  return (recordedDate(birth) ? BIRTH_HOLDS : 0) | (recordedDate(death) ? DEATH_HOLDS : 0)
+}
+
+function columnsOf(graph: TreeGraph): YearColumns {
+  let columns = knownColumns.get(graph)
+  if (columns === undefined) {
+    knownColumns.set(graph, (columns = readYears(graph, DEFAULT_GENERATION_YEARS)))
+  }
+  return columns
+}
+
+function inFull({ births, deaths, years, flags }: YearColumns): CredibleYears[] {
+  return Array.from(flags, (flag, row) => ({
+    birth: numberOrNull(births[row]),
+    birthIsEstimate: (flag & BIRTH_IS_ESTIMATE) !== 0,
+    death: numberOrNull(deaths[row]),
+    deathIsEstimate: (flag & DEATH_IS_ESTIMATE) !== 0,
+    year: numberOrNull(years[row]),
+    yearIsEstimate: (flag & YEAR_IS_ESTIMATE) !== 0,
+    birthHolds: (flag & BIRTH_HOLDS) !== 0,
+    deathHolds: (flag & DEATH_HOLDS) !== 0,
+  }))
+}
+
+function numberOrNull(year: number): number | null {
+  return Number.isNaN(year) ? null : year
 }
 
 /** What the descendants say of somebody. `NO_YEAR` when they say nothing. */
@@ -80,29 +151,42 @@ interface FamilyYears {
 /** Later than any year, so that the smallest of several needs no exception. */
 const NO_YEAR = Number.POSITIVE_INFINITY
 
-function readYears(graph: TreeGraph, generationYears: number): CredibleYears[] {
+function readYears(graph: TreeGraph, generationYears: number): YearColumns {
   const { persons, topologicalOrder, fatherOf, motherOf } = graph
   const estimates = new Float64Array(persons.length).fill(NO_YEAR)
   const estimatesByTheDead = estimates.slice()
   const bornBy = estimates.slice()
-  const years = new Array<CredibleYears>(persons.length)
+  const births = new Float64Array(persons.length).fill(Number.NaN)
+  const deaths = births.slice()
+  const years = births.slice()
+  const flags = new Uint8Array(persons.length)
+  // Nearly everybody: nothing of the family changes them, so the persons are read one after
+  // the other. In the order of the family, reaching each one is the slow part.
+  for (const [row, person] of persons.entries()) {
+    if (!isWithoutDoubt(person)) continue
+    const from = person.birth.year
+    const to = person.death?.year ?? null
+    births[row] = years[row] = from
+    deaths[row] = to ?? yearsAfter(from, ASSUMED_LIFE_YEARS)
+    flags[row] = flagsWithoutDoubt(person)
+  }
   const tell = (parent: number, estimate: number, byTheDead: number, born: number) => {
+    if (parent === NO_PERSON) return
     if (estimate < estimates[parent]) estimates[parent] = estimate
     if (byTheDead < estimatesByTheDead[parent]) estimatesByTheDead[parent] = byTheDead
     if (born < bornBy[parent]) bornBy[parent] = born
   }
   for (const row of topologicalOrder) {
-    const person = persons[row]
     const father = fatherOf[row]
     const mother = motherOf[row]
-    const plain = yearsWithoutDoubt(person)
-    if (plain !== null) {
-      years[row] = plain
-      const estimate = yearsBefore(plain.year, generationYears)
-      if (father !== NO_PERSON) tell(father, estimate, estimate, plain.year)
-      if (mother !== NO_PERSON) tell(mother, estimate, estimate, plain.year)
+    // Only those without a doubt have any by now.
+    if (flags[row] !== 0) {
+      const estimate = yearsBefore(years[row], generationYears)
+      tell(father, estimate, estimate, years[row])
+      tell(mother, estimate, estimate, years[row])
       continue
     }
+    const person = persons[row]
     const family: FamilyYears = {
       estimate: estimates[row],
       estimateByTheDead: estimatesByTheDead[row],
@@ -111,40 +195,41 @@ function readYears(graph: TreeGraph, generationYears: number): CredibleYears[] {
     const { own, passedOn } = person.living
       ? yearsOfTheLiving(person, family)
       : yearsOfTheDead(person, family, () => birthByParents(graph, row, generationYears))
-    years[row] = own
+    births[row] = own.birth ?? Number.NaN
+    deaths[row] = own.death ?? Number.NaN
+    years[row] = own.year ?? Number.NaN
+    flags[row] =
+      (own.birthHolds ? BIRTH_HOLDS : 0) |
+      (own.deathHolds ? DEATH_HOLDS : 0) |
+      (own.birthIsEstimate ? BIRTH_IS_ESTIMATE : 0) |
+      (own.deathIsEstimate ? DEATH_IS_ESTIMATE : 0) |
+      (own.yearIsEstimate ? YEAR_IS_ESTIMATE : 0)
     const estimate = yearsBefore(passedOn.estimate, generationYears)
     const estimateByTheDead = yearsBefore(passedOn.estimateByTheDead, generationYears)
-    if (father !== NO_PERSON) tell(father, estimate, estimateByTheDead, passedOn.bornBy)
-    if (mother !== NO_PERSON) tell(mother, estimate, estimateByTheDead, passedOn.bornBy)
+    tell(father, estimate, estimateByTheDead, passedOn.bornBy)
+    tell(mother, estimate, estimateByTheDead, passedOn.bornBy)
   }
-  return years
+  return { births, deaths, years, flags }
 }
 
 /**
- * Of somebody dead with a date of birth and a death that agrees with it, or none: nearly
- * everybody who has dates, and nothing of the family changes it. `null` for the others, for
- * whom `yearsOfTheDead` gives the same and looks at everything.
+ * Whether somebody dead has a date of birth and a death that agrees with it, or none: nearly
+ * everybody who has dates. For them `yearsOfTheDead` gives the same and looks at everything.
  */
-function yearsWithoutDoubt({
-  living,
-  birth,
-  death,
-}: Person): (CredibleYears & { year: number }) | null {
-  if (living || birth === null || birth.year === null) return null
-  const from = birth.year
-  if (from < EARLIEST_CREDIBLE_YEAR || dateLimit(birth) !== null) return null
-  const to = death === null ? null : death.year
-  if (to !== null && (to < from || isTooLong(from, to) || dateLimit(death!) !== null)) return null
-  return {
-    birth: from,
-    birthIsEstimate: false,
-    death: to ?? yearsAfter(from, ASSUMED_LIFE_YEARS),
-    deathIsEstimate: to === null,
-    year: from,
-    yearIsEstimate: false,
-    birthHolds: true,
-    deathHolds: to !== null,
-  }
+function isWithoutDoubt(
+  person: Person
+): person is Person & { birth: LifeEvent & { year: number } } {
+  const { living, birth, death } = person
+  if (living || birth === null || birth.year === null) return false
+  if (birth.year < EARLIEST_CREDIBLE_YEAR || dateLimit(birth) !== null) return false
+  if (death === null || death.year === null) return true
+  const isLifeOfAnybody = death.year >= birth.year && !isTooLong(birth.year, death.year)
+  return isLifeOfAnybody && dateLimit(death) === null
+}
+
+/** Of whoever `isWithoutDoubt`. */
+function flagsWithoutDoubt({ death }: Person): number {
+  return BIRTH_HOLDS | ((death?.year ?? null) === null ? DEATH_IS_ESTIMATE : DEATH_HOLDS)
 }
 
 interface Placed {
