@@ -371,7 +371,8 @@ the import. One in-memory copy per snapshot, two at most.
 
 - A person is `{ id, name, living, gender, born, died, estimated_year, birthplace,
 reliability, generation?, relation?, path }`. `born` and `died` are `{ year, about }`,
-  signed. `birthplace` is `{ name, country, approximate, doubtful, corrected? }`: a doubtful one has no
+  signed, and `null` for a year that is not credible (below): `get_person` has it as written,
+  and filters, orders and groups by year leave it out as well. `birthplace` is `{ name, country, approximate, doubtful, corrected? }`: a doubtful one has no
   country, and a corrected one has the country that whoever keeps the tree gave. `relation` is `{ es, en }`. `path` is the address in the app, without the host.
 - `viewer` is optional everywhere and means the root of the tree.
 - Pages have 25 rows, 100 at most, with `total` and `next_cursor`. A cursor only goes on
@@ -575,7 +576,7 @@ The API and the web app import them and never write them again.
 | `pedigreeCollapse`, `completeness`                    | repeated ancestors, positions against persons per generation, where the tree ends                             |
 | `kinshipBetween`, `kinshipFrom`                       | the relationship as a value; `kinshipFrom(graph, root)` prepares the root once for many persons               |
 | `kinshipLabel`                                        | that value in `es` or `en` with the person's gender                                                           |
-| `ageAtDeath`, `parentAgesAtBirth`, `isAliveInYear`    | `null` when the years cannot tell                                                                             |
+| `ageAtDeath`, `parentAgesAtBirth`, `isAliveInYear`    | `null` when the years cannot tell; an age also from a limit or above 110                                      |
 | `lifeSpans`, `aliveInYear`                            | a row per ancestor for a timeline; those alive in a year                                                      |
 | `originsByCountry`, `originsByCentury`, `migrations`  | birth countries of the ancestors, the same by century, children born in another country than a parent         |
 | `lineEnds`                                            | ancestors without recorded parents, those with only one, and totals per grandparent                           |
@@ -603,7 +604,25 @@ current path closes a cycle, and one link of that cycle is cut:
 Pass `persons`, or no link can be found impossible. The order of the links does
 not matter. An import never fails because of cycles: it reports the cuts.
 
-**Estimated years.** A person's year is the birth, else the death. Without
+**Credible years** (`credible_years.ts`). What places somebody in time, never what their
+own page shows as written:
+
+- A year before 5000 BCE (`EARLIEST_CREDIBLE_YEAR`) is no date: "9999 BC" means "unknown".
+- "Before 1700" (`/+1700`) and "after 1700" (`+1700/`) are only limits. With dated descendants
+  their estimate places the person, kept on the right side of the limit. With nothing else the
+  limit does, flagged as an estimate.
+- A birth and a death more than 110 years apart (`LONGEST_PLAUSIBLE_LIFE`) contradict each
+  other. The one nearer to what the children say stays, else to what the parents say, else the
+  death. The other is worked out, 60 years away.
+- Without a birth, a death more than 110 years after somebody was born to them is not used.
+- A year of somebody living decides none of this. It only dates parents without any date.
+
+`recordedYearOf` and `credibleYearOf` give a recorded year only when it can be true. A limit
+can when it is within 110 years of the first year of that life. Lists, cards, facts, the map,
+the fan and the assistants' tools take years from them (`PersonBrief`). A birth recorded after
+that of a child, or long before every child, stays as it is: nothing says which one is wrong.
+
+**Estimated years.** A person's year is the credible birth, else the death. Without
 either it is the earliest year, known or estimated, among their children minus
 `generationYears` (30). Without dated descendants there is none.
 
@@ -616,11 +635,11 @@ are never legendary.
 `.er` (`3.er abuelo`, `21.er abuelo`), except those that end in 11 (`11.º`).
 Every other masculine is `.º`, every feminine `.ª`.
 
-**Life spans.** A recorded year is exact, also when its date says "about". With
+**Life spans.** The years are the credible ones. A recorded year is exact, also when its date says "about". With
 one of the two, the other is 60 years away and flagged; so is a death recorded
 before the birth. With neither, the life starts in the estimated year. A living
 ancestor needs a recorded birth, `to` is `null`, and nothing is estimated about
-them. `untilYear` is required, usually the present year: an estimated death is
+them. `lifeYearsOf` is the same for one person. `untilYear` is required, usually the present year: an estimated death is
 never later, and whoever would begin after it is left out. `lineEnds` does not estimate a year for the living either.
 
 **Origins** look at the ancestors, the viewer not included, and count what the
