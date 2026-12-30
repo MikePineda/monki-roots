@@ -613,12 +613,13 @@ own page shows as written:
   limit does, flagged as an estimate.
 - A birth and a death more than 110 years apart (`LONGEST_PLAUSIBLE_LIFE`) contradict each
   other. The one nearer to what the children say stays, else to what the parents say, else the
-  death. The other is worked out, 60 years away.
+  death. A mere limit never wins over a date. The other is worked out, 60 years away, and whoever
+  has a birth that is not used is dated by the one worked out, never by the death.
 - Without a birth, a death more than 110 years after somebody was born to them is not used.
 - A year of somebody living decides none of this. It only dates parents without any date.
 
 `recordedYearOf` and `credibleYearOf` give a recorded year only when it can be true. A limit
-can when it is within 110 years of the first year of that life. Lists, cards, facts, the map,
+is told, as an estimate, only when nothing else places the person. Lists, cards, facts, the map,
 the fan and the assistants' tools take years from them (`PersonBrief`). A birth recorded after
 that of a child, or long before every child, stays as it is: nothing says which one is wrong.
 
