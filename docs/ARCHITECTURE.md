@@ -1359,7 +1359,24 @@ eight (`NAMES_OFFERED`) and adds the year from `CLOCK`.
   the name and the note as the server would keep them, by its own rule (`plainText` of
   the shared package: nothing that nobody sees, single spaces), cut where the server
   stops; a text with nothing to see in it is `null`. `drawnFrom` says whom to draw
-  from: the person, the descendant, or `root` for the last two.
+  from: the person, the descendant, or `beside` somebody for the last two (next point).
+- **Beside a person, without being them.** After "Otro parentesco" the tree is drawn from
+  the person they chose. The first rule drew it from the root, because being close to
+  somebody is not being them. That is still true, but it is a rule about whom the app speaks
+  to, not about whose family it shows: a godchild came to see the family of their godfather.
+  The owner tried it and asked for what the design had said, so the two are apart now:
+  - `TreeStore.chooseBeside(personId)` keeps ` beside:["id"]` in the place of the viewer, and
+    `[null]` for "No conozco a nadie". `viewerFrom` gives that person while the tree has them
+    and knows a parent of theirs, else the root, on every load: a later import can take the
+    person away or bring them back, and nobody is asked again.
+  - `whoLooks` is `watching`, as for anybody who only looks: no greeting, no "Tú eres".
+    `TreeStore.you` is nobody, and `speaksOfTheTree` is true.
+  - Then `TreeLayout` turns the `Voice` of the app: `SinglePassTranspiler` says a text with
+    its twin under `ofTree`, wherever the catalogs have one ("Es abuelo paterno de la persona
+    al pie del árbol"), cards included. No page asks for it. A new text that speaks to its
+    reader needs a twin: `speaks_of_the_tree.spec.ts` walks the pages.
+  - A guest who had answered so before was kept as "not now". `EarlierAnswer` takes the person
+    from the answer that waits on the device, or from `GET /visitor`, once.
 - **Built once.** `VisitorFamily` reads the names of the living, the sides and the
   first surnames of the possible parents the first time one of the questions is asked,
   and the engine keeps it for the tree and its cutoff. `first_visit_budget.spec.ts`
@@ -1532,7 +1549,7 @@ ViewerStorage ──┘                              └── this thread, when
   the worker and the viewer of that tree. A tree is written to IndexedDB
   (`monkiroots`, one record per slug) and `localStorage`
   (`monkiroots:viewer:<slug>`: the id of a person, whose descendant the viewer
-  is and through whom, or empty after "not now")
+  is and through whom, the person a guest is something else to, or empty after "not now")
   and nowhere else: `tree_privacy.spec.ts`. A lock also drops the answer that a
   tab kept in memory because the storage was blocked, what a visitor said about
   themselves and the server does not have yet (`monkiroots:visitor-answer:<slug>`),
