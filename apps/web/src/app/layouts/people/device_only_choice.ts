@@ -21,7 +21,7 @@ export function deviceOnlyChoice(): (person: RelatedPerson) => ChosenPerson {
       ...{ id: person.id, name, givenName: name, legendary: false, lines: [], detail: '' },
       face: isViewer ? { initials: texts.key('fan.you'), you: true } : { missing: true },
       relation: texts.say(
-        kinshipSentence(person.kinship, { branch: null, legendary: false }, texts.language())
+        kinshipSentence(person.kinship, { grandparent: null, legendary: false }, texts.language())
       ),
       groups: [],
     }

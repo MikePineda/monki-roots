@@ -512,3 +512,36 @@ test.group('Assistants: long answers', () => {
     assert.include(text, 'too large')
   })
 })
+
+test.group('Assistants: a couple listed the other way round', () => {
+  test('test_assistants_read_the_places_by_the_gender_like_the_pages', async ({ assert }) => {
+    const { ask, close } = await asking(
+      smallTree({
+        zelpha: { mother: 'mirl' },
+        mirl: { father: 'ilsa', mother: 'tam' },
+        ilsa: { gender: 'female', father: 'brum' },
+        tam: { gender: 'male' },
+      })
+    )
+
+    const lines = await ask('get_longest_lines', {})
+    const sheet = await ask('get_person', { person: 'mirl' })
+    await close()
+
+    assert.deepEqual(
+      lines.lines.map(
+        (one: { grandparent: string; line: { last_person: { id: string } } | null }) => [
+          one.grandparent,
+          one.line?.last_person.id ?? null,
+        ]
+      ),
+      [
+        ['fathersFather', null],
+        ['fathersMother', null],
+        ['mothersFather', 'tam'],
+        ['mothersMother', 'brum'],
+      ]
+    )
+    assert.deepEqual(idsOf(sheet.parents), ['tam', 'ilsa'])
+  })
+})

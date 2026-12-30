@@ -350,10 +350,12 @@ function deepestLineByGrandparent(graph: TreeGraph, viewerId: string): FeedFact 
   ).sort((a, b) => b.generations - a.generations)
   if (lines.length === 0 || lines[0].generations === lines[1]?.generations) return null
   const [{ branch, generations, grandparentId }] = lines
+  const grandparent = graph.persons[personIndex(graph, grandparentId)]
   return {
     kind: 'deepest_line_by_grandparent',
     branch,
-    grandparent: factPerson(graph.persons[personIndex(graph, grandparentId)]),
+    grandparent: factPerson(grandparent),
+    grandparentGender: grandparent.gender,
     generations,
   }
 }

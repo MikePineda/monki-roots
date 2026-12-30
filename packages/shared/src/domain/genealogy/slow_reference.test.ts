@@ -67,6 +67,11 @@ function randomTree(seed: number): TreeData {
     person2Id: random.pick(ids),
     marriage: null,
   }))
+  // Files list some couples the other way round, or two parents of one gender.
+  const genders = new SeededRandom(seed + 10_000)
+  for (const id of ids) {
+    if (genders.chance(0.4)) described[id].gender = genders.pick(['male', 'female', 'unknown'])
+  }
   return smallTree(described, { couples })
 }
 
@@ -96,10 +101,21 @@ class SlowTree {
     this.tree = tree
   }
 
+  /** With the place of their gender, unless a parent who belongs there has it. */
   parents(id: string): { role: string; id: string }[] {
-    return this.tree.parentLinks
+    const recorded = this.tree.parentLinks
       .filter(({ childId }) => childId === id)
-      .map(({ role, parentId }) => ({ role, id: parentId }))
+      .map(({ role, parentId }) => {
+        const { gender } = this.person(parentId)
+        const own = gender === 'male' ? 'father' : gender === 'female' ? 'mother' : role
+        return { role, own, id: parentId }
+      })
+    const isTaken = (place: string) =>
+      recorded.some(({ role, own }) => role === place && own === place)
+    return recorded.map(({ role, own, id: parentId }) => ({
+      role: isTaken(own) ? role : own,
+      id: parentId,
+    }))
   }
 
   /** Every path from `id` up to anybody, `id` alone included. */
@@ -455,10 +471,8 @@ test('test_kinship_matches_the_definitions', () => {
       const parents = slow.parents(id)
       const rootParents = slow.parents(root)
       if (parents.some((parent) => rootParents.some((other) => other.id === parent.id))) {
-        const half = parents.some((parent) =>
-          rootParents.some((other) => other.role === parent.role && other.id !== parent.id)
-        )
-        return { kind: 'sibling', half }
+        const everyParent = new Set([...parents, ...rootParents].map((parent) => parent.id))
+        return { kind: 'sibling', half: everyParent.size > 2 }
       }
       const auntOf = parents
         .filter((parent) => rootAncestors.includes(parent.id))

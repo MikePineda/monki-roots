@@ -99,11 +99,11 @@ export class SurnameThreadBlock {
   })
   protected readonly owner = computed(() => {
     const { owner } = this.thread()
-    const said = this.texts.key(`surnames.threads.owner.${owner}`)
-    if (owner === 'viewer') return said
+    if (owner === 'viewer') return this.texts.key('surnames.threads.owner.viewer')
+    const said = this.texts.relation('surnames.threads.owner', owner)
     const name = this.texts.grandparent(owner)
     // Without a given name it would say the relation twice.
-    return name === this.texts.key(`cover.grandparent.${owner}`) ? said : `${said}, ${name}`
+    return name === this.texts.relation('cover.grandparent', owner) ? said : `${said}, ${name}`
   })
   protected readonly reach = computed(() => {
     const { missing, steps, earliestYear, isLastDated } = this.thread()

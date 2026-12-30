@@ -82,6 +82,10 @@ test.group('Cycle cutting', () => {
           preferred: random.next() < 0.8,
         })
       }
+      // A gender that contradicts the role moves a parent and never the choice.
+      for (const person of tree.persons) {
+        if (random.next() < 0.2) person.gender = random.pick(['male', 'female', 'unknown'])
+      }
 
       const expected = buildTreeGraph(tree).cycleWarnings
       const found = cutCyclesOnce(followedParentLinks(tree), tree, Infinity)

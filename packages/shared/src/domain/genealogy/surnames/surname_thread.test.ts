@@ -81,6 +81,25 @@ test('test_a_surname_thread_ends_where_a_cycle_was_cut', () => {
   assert.deepEqual(thread.end, { reason: 'cycle_cut' })
 })
 
+test('test_the_cut_father_of_a_thread_is_told_by_his_gender', () => {
+  const endOf = (links: { father?: string; mother?: string }, gender: 'male' | 'female') => {
+    const looped = buildTreeGraph(
+      smallTree({
+        a: { surname: 'Glim', father: 'b' },
+        b: { surname: 'Glim', gender: 'male', ...links },
+        // A parent and a child of the same person.
+        a2: { surname: 'Glim', gender, father: 'b' },
+      })
+    )
+    assert.equal(looped.cycleWarnings.length, 1)
+    return surnameThread(looped, 'a')!.end.reason
+  }
+  assert.equal(endOf({ mother: 'a2' }, 'male'), 'cycle_cut')
+  assert.equal(endOf({ father: 'a2' }, 'female'), 'no_father')
+  // Two women: the one recorded as the father had his place.
+  assert.equal(endOf({ father: 'a2', mother: 'other' }, 'female'), 'cycle_cut')
+})
+
 test('test_each_grandparent_has_a_thread_of_their_own', () => {
   const threads = surnameThreadsOfGrandparents(graph, 'me')
 

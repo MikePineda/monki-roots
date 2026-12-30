@@ -77,6 +77,23 @@ test.group('Build import', () => {
     assert.deepEqual(stats, treeStats(graph, tree.rootPersonId))
   })
 
+  test('test_a_couple_listed_the_other_way_round_is_stored_as_recorded_and_read_right', ({
+    assert,
+  }) => {
+    const source = smallTree({
+      a: { father: 'granny', mother: 'gramps' },
+      granny: { gender: 'female' },
+      gramps: { gender: 'male' },
+    })
+
+    const { tree } = buildImport(source, { treeName: '', rootPersonId: 'a' })
+    const { fatherOf, motherOf, persons } = buildTreeGraph(tree)
+
+    assert.deepEqual(tree.parentLinks, source.parentLinks)
+    assert.equal(persons[fatherOf[0]].id, 'gramps')
+    assert.equal(persons[motherOf[0]].id, 'granny')
+  })
+
   test('test_a_parent_promoted_by_a_cut_cannot_bring_a_cycle_back', ({ assert }) => {
     // Both fathers of `b` descend from `b`; the second one waits behind the first.
     const source = smallTree(

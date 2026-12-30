@@ -20,6 +20,7 @@ test('test_the_deepest_line_names_its_grandparent', () => {
     kind: 'deepest_line_by_grandparent',
     branch: 'mothersMother',
     grandparent: { id: 'grandma', name: 'Brisella' },
+    grandparentGender: 'female',
     generations: 4,
   })
 })

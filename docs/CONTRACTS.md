@@ -201,7 +201,9 @@ Both need the tree unlocked, by a link or by the passphrase, and are `no-store`.
 
 - `identity` is exactly one of the three, and has no key besides those of its kind.
   `through` is a letter `m` or `f` for each of one to three steps up, the ancestor last,
-  as the web writes it (`descendant_line.ts`); `partner` is never the ancestor.
+  as the web writes it (`descendant_line.ts`); `partner` is never the ancestor. The letters
+  are what the person said, and the ancestor's own follows their gender: no recorded role
+  is read for them.
 - Every person named has to be in the snapshot that the tree serves now.
 - Text is kept as plain text (`plain_text.ts`): no `<` or `>`; no character that nobody
   sees (control and format characters, among them the zero width ones, the marks of a
@@ -556,6 +558,8 @@ The API and the web app import them and never write them again.
 - Ancestry follows **preferred** parent links, at most one father and one
   mother. The rest are in `graph.alternateParentLinks`. Links that close a
   cycle are left out and listed in `graph.cycleWarnings`.
+- Who is the father and who the mother is told by `graph.fatherOf` and `graph.motherOf`,
+  never by `ParentLink.role`, which is what the file says (**Father and mother**).
 - Years are signed: 50 BCE is `-50`. There is no year 0 and no `Date`.
 - Path counts and pedigree positions are `bigint`. `JSON.stringify` throws on
   them; `structuredClone` and `postMessage` carry them. In a `FeedFact` there is
@@ -592,9 +596,24 @@ The API and the web app import them and never write them again.
 
 ### Rules
 
+**Father and mother.** The recorded role chooses which links are followed: one preferred
+father and one preferred mother for each child, the first of each. The place of each is
+decided after that, and after the cycles are cut, so it never changes who is followed:
+
+- A parent whose known gender contradicts the role takes the place of their gender, when it
+  is free or belongs to somebody who has to leave it too. A swapped couple is put right, and
+  a woman alone in the place of the father is the mother.
+- Otherwise everybody keeps the recorded place: two parents of one gender, and a parent of
+  unknown gender. With neither a role nor a gender, a parent takes the place that is left.
+
+Branches, sides, pedigree numbers, lines and surnames follow these places, in the web app,
+the API and for assistants alike. A branch such as `mothersFather` names a place: in a
+couple of one gender whoever is in it may be a woman. So the texts take the side from the
+branch and the word from the gender of the person (`grandparentWord` in the web app).
+
 **Cycles.** `cutCycles(links, { rootId, persons })` climbs the preferred links
 depth first: from the root, then from every person not visited yet in id order;
-father, mother, unknown role, then by id. A link back to somebody on the
+father, mother, unknown role as recorded, then by id. A link back to somebody on the
 current path closes a cycle, and one link of that cycle is cut:
 
 - `impossible_dates`: the parent's best known year is not earlier than the
@@ -1141,7 +1160,9 @@ The question of `/t/:slug/arbol`. Each field is checked in `tree_query_reader.ts
 
 `TreeImportDocument` types the export file the API reads. An export without
 the details pass has only `persons` and `preferredParents`. `parent1` is the
-father, `parent2` the mother; either may be missing.
+father, `parent2` the mother; either may be missing. Some couples come the other way
+round, or with two parents of one gender: the role is stored as it comes, and the core puts
+it right when it reads the tree (**Father and mother**).
 
 How the API reads it:
 

@@ -381,7 +381,9 @@ export default class FamilyTreePage {
     const { kinship, reliability } = this.centre()!
     const { phrases } = this.texts
     const legendary = reliability === 'legendary'
-    return phrases.say(kinshipSentence(kinship, { branch: null, legendary }, phrases.language()))
+    return phrases.say(
+      kinshipSentence(kinship, { grandparent: null, legendary }, phrases.language())
+    )
   })
 
   /** Generations above the focus by the longest line, drawn or not. */

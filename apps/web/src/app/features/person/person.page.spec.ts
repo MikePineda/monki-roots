@@ -137,6 +137,41 @@ describe('PersonPage', () => {
     await vi.waitFor(() => expect(text(find('person.header'))).toContain('Es tu abuelo paterno.'))
   })
 
+  it('test_the_mothers_mother_of_a_swapped_couple_is_the_maternal_grandmother', async () => {
+    // The file has the couple the other way round: the woman as the father.
+    const swapped = smallTree({
+      me: { mother: 'mum' },
+      mum: { father: 'granny', mother: 'gramps' },
+      granny: { gender: 'female', givenName: 'Brisella', father: 'old' },
+      gramps: { gender: 'male', givenName: 'Yortu' },
+    })
+    const { find, text, go } = await visit('granny', swapped)
+    const header = () => text(find('person.header'))
+
+    expect(header()).toContain('Es tu abuela materna.')
+    await go('gramps')
+    expect(header()).toContain('Es tu abuelo materno.')
+    await go('old')
+    expect(header()).toContain('Es tu bisabuelo por tu abuela materna.')
+  })
+
+  it('test_nobody_is_called_by_the_word_of_the_other_gender_in_a_couple_of_two_women', async () => {
+    const twoWomen = smallTree({
+      me: { mother: 'mum' },
+      mum: { father: 'one', mother: 'two' },
+      one: { gender: 'female', father: 'old' },
+      two: { gender: 'female' },
+    })
+    const { host, find, text, go } = await visit('one', twoWomen)
+
+    expect(text(find('person.header'))).toContain('Es tu abuela materna.')
+    await go('two')
+    expect(text(find('person.header'))).toContain('Es tu abuela materna.')
+    await go('old')
+    expect(text(find('person.header'))).toContain('Es tu bisabuelo por tu abuela materna.')
+    expect(text(host)).not.toMatch(/\babuelo\b/)
+  })
+
   it('test_reliability_is_told_with_a_sentence', async () => {
     const tree = fictionalFamily()
     tree.persons.find(({ id }) => id === 'grandma')!.sourceCount = 0

@@ -8,6 +8,7 @@ const branch = (
 ): LineEndBranch => ({
   ...{ branch: name, nearestGeneration, ends },
   ...{ known: nearestGeneration !== null, givenName: '', name: '', halfOpen: 0 },
+  gender: 'unknown',
 })
 
 describe('easiestBranch', () => {

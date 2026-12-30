@@ -100,6 +100,13 @@ describe('share cards', () => {
     expect(said.lines[0]).toContain('llega hasta alrededor de 50\u00a0a.\u00a0C.:')
   })
 
+  it('test_a_line_is_told_by_the_gender_of_the_grandparent', () => {
+    const spoken = (grandparentGender: 'male' | 'female') =>
+      inWords(lineShareCard({ ...lineOf(LONGEST), grandparentGender }, LONGEST, 'es')).lines.join()
+    expect(spoken('female')).toMatch(/mi abuela (paterna|materna)/)
+    expect(spoken('male')).toMatch(/mi abuelo (paterno|materno)/)
+  })
+
   it('test_a_line_reads_the_same_whether_the_grandparent_is_alive', () => {
     const tree = fictionalFamily()
     tree.persons.find(({ id }) => id === 'grandpa')!.living = true

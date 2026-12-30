@@ -81,7 +81,10 @@ export interface ImportFact {
   place?: { original?: string; description?: string; normalized?: ImportNormalizedText[] }
 }
 
-/** `parent1` is the father and `parent2` the mother; either may be missing. */
+/**
+ * `parent1` is the father and `parent2` the mother; either may be missing. Some couples come
+ * the other way round: it is stored as it comes, and `buildTreeGraph` reads it by the gender.
+ */
 export interface ImportParents {
   child: ImportReference
   parent1?: ImportReference

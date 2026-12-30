@@ -8,6 +8,7 @@ import { numberText } from '../../domain/number_text'
 import { pluralKey } from '../../domain/plural_key'
 import type { SurnamePerson } from '../../domain/surnames/surname_person'
 import { GRANDPARENT_SLOTS } from '../../domain/tree/grandparent_slot'
+import { grandparentWord } from '../../domain/tree/grandparent_word'
 import type { PersonRef } from '../../domain/tree/person_ref'
 import { yearText } from '../../domain/year_text'
 import type { BranchRef } from '../../shared/ui/branch/branch'
@@ -20,9 +21,7 @@ export class SurnameTexts {
   readonly phrases = inject(PhraseTexts)
   private readonly store = inject(TreeStore)
   private readonly reach = lastValue(this.store.grandparentReach())
-  private readonly givenNames = computed(
-    () => new Map(this.reach()?.map(({ branch, givenName }) => [branch, givenName]))
-  )
+  private readonly known = computed(() => new Map(this.reach()?.map((one) => [one.branch, one])))
 
   key(key: string, params: NestedPhrase['params'] = {}): string {
     return this.phrases.key(key, params)
@@ -47,7 +46,13 @@ export class SurnameTexts {
 
   /** By their relation when nobody recorded who they are, or the server hides it. */
   grandparent(branch: GrandparentBranch): string {
-    return this.givenNames().get(branch) || this.key(`cover.grandparent.${branch}`)
+    return this.known().get(branch)?.givenName || this.relation('cover.grandparent', branch)
+  }
+
+  /** One of the four texts of a group, with the word that fits the grandparent. */
+  relation(group: string, branch: GrandparentBranch): string {
+    const gender = this.known().get(branch)?.gender ?? 'unknown'
+    return this.key(`${group}.${grandparentWord(branch, gender)}`)
   }
 
   branch(branch: GrandparentBranch | null): BranchRef | undefined {

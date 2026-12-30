@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing'
 import { provideRouter } from '@angular/router'
 import type { TreeData } from '@monkiroots/shared'
+import { smallTree } from '@monkiroots/shared/testing'
 import { below, descendantOf } from '../../../testing/descendants-of'
 import { FakeTreeServer } from '../../../testing/fake-tree-server'
 import { FakeTreeWorker } from '../../../testing/fake-tree-worker'
@@ -61,6 +62,23 @@ describe('FamilyAlbumOfViewer', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
+  })
+
+  it('test_two_parents_of_one_gender_are_both_called_by_it', async () => {
+    const { said } = await render(
+      (store) => store.chooseViewer('me'),
+      smallTree({
+        me: { father: 'one', mother: 'two' },
+        one: { gender: 'female', givenName: 'Brisella' },
+        two: { gender: 'female', givenName: 'Fenna', father: 'three', mother: 'four' },
+        three: { gender: 'male', givenName: 'Yortu' },
+        four: { gender: 'male', givenName: 'Krellan' },
+      })
+    )
+    expect(said).toEqual(expect.arrayContaining(['Brisella, tu mamá', 'Fenna, tu mamá']))
+    expect(said).toEqual(
+      expect.arrayContaining(['Yortu, tu abuelo materno', 'Krellan, tu abuelo materno'])
+    )
   })
 
   it('test_somebody_of_the_tree_sees_themself_under_their_parents_and_grandparents', async () => {

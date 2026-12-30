@@ -1,25 +1,30 @@
-import type { GrandparentBranch } from '@monkiroots/shared'
+import type { PathGrandparent } from '@monkiroots/shared'
 import type { Language } from '../language'
 import type { Phrase } from '../phrase'
+import { grandparentWord } from './grandparent_word'
 import type { KinshipView } from './kinship_view'
+
+/** The grandparent of the viewer somebody is reached through. */
+type ComesThrough = Pick<PathGrandparent, 'branch' | 'gender'>
 
 /** The sentence of the person page: "Es tu 9.º abuelo por tu abuela materna." */
 export function kinshipSentence(
   kinship: KinshipView,
-  { branch, legendary }: { branch: GrandparentBranch | null; legendary: boolean },
+  { grandparent, legendary }: { grandparent: ComesThrough | null; legendary: boolean },
   language: Language
 ): Phrase {
   const { value, label } = kinship
   if (value.kind === 'self') return { key: 'relation.self', params: {} }
   const tie = tiePhrase(kinship, 'relation', language)
   if (tie !== null) return tie
-  if (value.kind === 'ancestor' && value.generations === 2 && branch !== null && !legendary) {
-    return { key: `relation.grandparent.${branch}`, params: {} }
+  const word = grandparent && grandparentWord(grandparent.branch, grandparent.gender)
+  if (value.kind === 'ancestor' && value.generations === 2 && word !== null && !legendary) {
+    return { key: `relation.grandparent.${word}`, params: {} }
   }
   const verb = legendary ? 'wouldBe' : 'is'
-  const isFar = value.kind === 'ancestor' && value.generations > 2 && branch !== null
+  const isFar = value.kind === 'ancestor' && value.generations > 2 && word !== null
   return {
-    key: isFar ? `relation.${verb}Through.${branch}` : `relation.${verb}`,
+    key: isFar ? `relation.${verb}Through.${word}` : `relation.${verb}`,
     params: { kinship: label[language] },
   }
 }

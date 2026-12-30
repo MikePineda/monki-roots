@@ -48,6 +48,7 @@ export type ParentLineage = 'biological' | 'adoptive' | 'step' | 'unknown'
 export interface ParentLink {
   childId: string
   parentId: string
+  /** As recorded. It can contradict the gender of the parent: `fatherOf` and `motherOf` decide. */
   role: ParentRole
   lineage: ParentLineage
   /** Ancestry follows preferred links only; the others are alternates. */
@@ -110,7 +111,11 @@ export interface TreeGraph {
   readonly recordedPersons: number
   readonly indexById: ReadonlyMap<string, number>
   readonly placesById: ReadonlyMap<string, Place>
-  /** Preferred father and mother of each person, or `NO_PERSON`. */
+  /**
+   * Preferred father and mother of each person, or `NO_PERSON`. By the gender of the
+   * parent, and by the recorded role where it is unknown or both have the same: read who is
+   * the father here and never in `ParentLink.role`.
+   */
   readonly fatherOf: Int32Array
   readonly motherOf: Int32Array
   /** Children through preferred links. */
@@ -167,7 +172,7 @@ export function buildTreeGraph(tree: TreeData): TreeGraph {
   }
 
   const chosen = chooseFollowedLinks(tree, indexById)
-  let parents = parentArrays(persons.length, chosen.followed, indexById)
+  let parents = parentArrays(persons, chosen.followed, indexById)
   let topologicalOrder = childrenFirst(parents.fatherOf, parents.motherOf)
   let cycleWarnings: CycleWarning[] = []
   // A short order means some persons wait forever for each other: a cycle.
@@ -179,7 +184,7 @@ export function buildTreeGraph(tree: TreeData): TreeGraph {
     const kept = new Set(links)
     cycleWarnings = warnings
     parents = parentArrays(
-      persons.length,
+      persons,
       chosen.followed.filter(({ link }) => kept.has(link)),
       indexById
     )
@@ -209,7 +214,11 @@ interface FollowedLink {
   slot: ParentSlot
 }
 
-/** At most one father and one mother per child; the first preferred link wins a slot. */
+/**
+ * At most two links per child, one of each recorded role; the first preferred link wins.
+ * Genders say nothing here, but for a parent without a role: who is the father and who the
+ * mother comes after, in `parentArrays`.
+ */
 function chooseFollowedLinks(tree: TreeData, indexById: ReadonlyMap<string, number>) {
   const slots = new Map<string, { father?: ParentLink; mother?: ParentLink }>()
   const followedSlot = new Map<ParentLink, ParentSlot>()
@@ -259,17 +268,50 @@ function chooseFollowedLinks(tree: TreeData, indexById: ReadonlyMap<string, numb
 }
 
 function parentArrays(
-  count: number,
+  persons: readonly Person[],
   followed: readonly FollowedLink[],
   indexById: ReadonlyMap<string, number>
 ) {
-  const fatherOf = new Int32Array(count).fill(NO_PERSON)
-  const motherOf = new Int32Array(count).fill(NO_PERSON)
+  const fatherOf = new Int32Array(persons.length).fill(NO_PERSON)
+  const motherOf = new Int32Array(persons.length).fill(NO_PERSON)
+  /** Children of a parent without a role or a gender, who fits either place. */
+  const undecided = new Map<number, ParentSlot>()
   for (const { link, slot } of followed) {
+    const child = indexById.get(link.childId)!
+    const parent = indexById.get(link.parentId)!
     const slotOf = slot === 'father' ? fatherOf : motherOf
-    slotOf[indexById.get(link.childId)!] = indexById.get(link.parentId)!
+    slotOf[child] = parent
+    if (link.role === 'unknown' && persons[parent].gender === 'unknown') undecided.set(child, slot)
   }
+  placeByGender({ fatherOf, motherOf }, persons, undecided)
   return { fatherOf, motherOf }
+}
+
+/**
+ * Files list some couples the other way round: a woman as the father and a man as the
+ * mother. A parent whose gender contradicts the recorded place takes the other one, unless
+ * it belongs to whoever has it. So a couple of one gender stays as recorded, and nobody is
+ * ever left out.
+ */
+function placeByGender(
+  { fatherOf, motherOf }: Pick<TreeGraph, 'fatherOf' | 'motherOf'>,
+  persons: readonly Person[],
+  undecided: ReadonlyMap<number, ParentSlot>
+): void {
+  for (let child = 0; child < persons.length; child++) {
+    const father = fatherOf[child]
+    const mother = motherOf[child]
+    const isFatherWrong = father !== NO_PERSON && persons[father].gender === 'female'
+    const isMotherWrong = mother !== NO_PERSON && persons[mother].gender === 'male'
+    if (!isFatherWrong && !isMotherWrong) continue
+    const yields = undecided.get(child)
+    const canMove =
+      (isFatherWrong || father === NO_PERSON || yields === 'father') &&
+      (isMotherWrong || mother === NO_PERSON || yields === 'mother')
+    if (!canMove) continue
+    fatherOf[child] = mother
+    motherOf[child] = father
+  }
 }
 
 /** Kahn's algorithm; persons on or above a cycle are missing from the result. */

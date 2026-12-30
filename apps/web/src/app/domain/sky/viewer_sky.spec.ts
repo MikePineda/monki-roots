@@ -33,6 +33,22 @@ describe('ViewerSky', () => {
     ])
   })
 
+  it('test_the_head_of_a_constellation_is_called_by_its_gender', () => {
+    const tree = smallTree({
+      me: { mother: 'mum' },
+      mum: { father: 'granny' },
+      granny: { gender: 'female', father: 'one', mother: 'two' },
+      one: { gender: 'female' },
+      two: { gender: 'female' },
+    })
+    const { constellations } = skyOf(tree).chart()
+    expect(constellations.map(({ kinship }) => kinship.es)).toEqual(['bisabuela', 'bisabuela'])
+    expect(constellations.map(({ branch }) => branch)).toEqual(['mothersMother', 'mothersMother'])
+    expect(constellations.map(({ grandparentGender }) => grandparentGender)).toEqual([
+      ...['female', 'female'],
+    ])
+  })
+
   it('test_fewer_great_grandparents_make_fewer_constellations', () => {
     expect(names(fictionalFamily())).toEqual([['Vexlantis', false, 'bisabuelo', 'fathersFather']])
     expect(names(smallTree({ me: { father: 'dad' }, dad: { father: 'a' } }))).toEqual([])

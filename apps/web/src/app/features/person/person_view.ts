@@ -265,7 +265,7 @@ export class PersonView {
   })
 
   protected readonly legendary = computed(() => this.sheet().reliability === 'legendary')
-  private readonly grandparent = computed(() => this.sheet().pathGrandparents.at(0)?.branch ?? null)
+  private readonly grandparent = computed(() => this.sheet().pathGrandparents.at(0) ?? null)
   protected readonly branch = computed(() => this.faces.branchRef(this.grandparent()))
   /** On the tint of a branch only when every way to them goes through it. */
   protected readonly face = computed(() =>
@@ -284,7 +284,7 @@ export class PersonView {
   protected readonly relation = computed(() =>
     kinshipSentence(
       this.sheet().kinship,
-      { branch: this.grandparent(), legendary: this.legendary() },
+      { grandparent: this.grandparent(), legendary: this.legendary() },
       this.language()
     )
   )

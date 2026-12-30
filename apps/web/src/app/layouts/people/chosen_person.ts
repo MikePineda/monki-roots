@@ -50,7 +50,9 @@ export function chosenPerson(personId: () => string | null): Signal<ChosenPerson
     if (id === null || person === undefined) return null
     const language = texts.language()
     const legendary = person.reliability === 'legendary'
-    const grandparent = uniqueGrandparent(person.kinship.value)
+    // With one grandparent below them, every path climbs through that one.
+    const isOfOne = uniqueGrandparent(person.kinship.value) !== null
+    const grandparent = isOfOne ? (person.pathGrandparents.at(0) ?? null) : null
     const branch = branchOf(grandparent)
     const years = [
       ...yearsOf({
@@ -77,9 +79,7 @@ export function chosenPerson(personId: () => string | null): Signal<ChosenPerson
       legendary,
       lines: [...years, ...(place === null ? [] : [texts.say(place)])],
       detail: [...years, ...(country ? [countryName(country.code, language)] : [])].join(' · '),
-      relation: texts.say(
-        kinshipSentence(person.kinship, { branch: grandparent, legendary }, language)
-      ),
+      relation: texts.say(kinshipSentence(person.kinship, { grandparent, legendary }, language)),
       ...(branch && { branch }),
       ...(way.length > 2 && {
         way: {

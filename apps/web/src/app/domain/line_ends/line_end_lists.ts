@@ -6,6 +6,7 @@ import {
   personIndex,
   type EstimatedYear,
   type EventCountry,
+  type Gender,
   type GrandparentBranch,
   type HalfOpenLine,
   type KinshipLocale,
@@ -51,6 +52,7 @@ export interface LineEndBranch {
   /** Empty when the server hides the names of living persons. */
   givenName: string
   name: string
+  gender: Gender
   ends: number
   halfOpen: number
   /** Generation of the nearest end. */
@@ -98,6 +100,7 @@ export class LineEndLists {
           known: person !== null,
           givenName: person?.givenName.trim() ?? '',
           name: person?.displayName.trim() ?? '',
+          gender: person?.gender ?? 'unknown',
           ...byBranch[branch],
           nearestGeneration: ends.find((end) => leadsThrough(end, branch))?.generation ?? null,
         }
